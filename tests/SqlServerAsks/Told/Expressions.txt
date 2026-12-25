@@ -1,0 +1,253 @@
+SELECT 1/2, -7/2, 7.0/2, -7%3, 7%-3
+  ? int, ? int, ? decimal(7,6), ? int, ? int
+  | 0 | -3 | 3.500000 | -1 | 1
+  count 1
+SELECT 1/0
+  ? int
+  error 8134, 16: Divide by zero error encountered.
+SELECT 1.0/0
+  ? decimal(7,6)
+  error 8134, 16: Divide by zero error encountered.
+SELECT 5%0
+  ? int
+  error 8134, 16: Divide by zero error encountered.
+SELECT CASE WHEN 'a'='A' THEN 1 ELSE 0 END, CASE WHEN 'a'='a  ' THEN 1 ELSE 0 END, CASE WHEN 'é'='e' THEN 1 ELSE 0 END, CASE WHEN N'ß'=N'ss' THEN 1 ELSE 0 END, CASE WHEN ' a'='a' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 1 | 0
+  count 1
+SELECT '1'+'2', '1'+2, 1+'2', 'a'+NULL, 'x'+N'y'
+  ? varchar(2) not null, ? int, ? int, ? varchar(2), ? nvarchar(2) not null
+  | '12' | 3 | 3 | NULL | 'xy'
+  count 1
+SELECT 'a'+1
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'a' to data type int.
+SELECT LEN('ab  '), LEN('  ab'), LEN(''), LEN(NULL), LEN(N'žlu'), DATALENGTH('ab  '), DATALENGTH(N'ab')
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  | 2 | 4 | 0 | NULL | 3 | 4 | 4
+  count 1
+SELECT 0.1+0.2, 0.1*0.2, 1.10, .5, 100., 1e0/3
+  ? decimal(2,1), ? decimal(3,2), ? decimal(3,2) not null, ? decimal(1,1) not null, ? decimal(3,0) not null, ? float not null
+  | 0.3 | 0.02 | 1.10 | 0.5 | 100 | 0.3333333333333333
+  count 1
+SELECT CAST(0.1 AS money)*3, CAST(10 AS money)/3, CAST(1 AS money)/CAST(3 AS money), CAST(10 AS money)*0.5
+  ? money, ? money, ? money, ? decimal(21,5)
+  | 0.3000 | 3.3333 | 0.3333 | 5.00000
+  count 1
+SELECT CAST(10 AS decimal(10,2))/3, CAST(1 AS decimal(38,10))/3, CAST(1 AS decimal(18,2))*CAST(1.5 AS decimal(18,4))
+  ? decimal(14,6), ? decimal(38,10), ? decimal(37,6)
+  | 3.333333 | 0.3333333333 | 1.500000
+  count 1
+SELECT ROUND(2.5,0), ROUND(2.675,2), ROUND(-2.5,0), ROUND(1234.567,-2), ROUND(2.5e0,0), ROUND(7,-1), ROUND(2.678,2,1), ROUND(CAST(2.675 AS money),2)
+  ? decimal(2,1) not null, ? decimal(4,3) not null, ? decimal(2,1) not null, ? decimal(7,3) not null, ? float not null, ? int not null, ? decimal(4,3) not null, ? money
+  | 3.0 | 2.680 | -3.0 | 1200.000 | 3 | 10 | 2.670 | 2.6800
+  count 1
+SELECT ROUND(99.9,-2), ROUND(0.05,1), ROUND(5,0)
+  ? decimal(3,1) not null, ? decimal(2,2) not null, ? int not null
+  error 8115, 16: Arithmetic overflow error converting expression to data type numeric.
+SELECT CAST(2.5 AS int), CAST(-2.7 AS int), CAST(2.7e0 AS int), CAST(CAST(2.5 AS money) AS int), CAST(CAST(2.7 AS money) AS int), CAST(2.55 AS decimal(5,1)), CAST(2.55e0 AS decimal(5,1))
+  ? int, ? int, ? int, ? int, ? int, ? decimal(5,1), ? decimal(5,1)
+  | 2 | -2 | 2 | 3 | 3 | 2.6 | 2.5
+  count 1
+SELECT CAST('12abc' AS int)
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value '12abc' to data type int.
+SELECT CAST('' AS int), CAST('  12 ' AS int), CAST('-5' AS int), CAST('+5' AS int)
+  ? int, ? int, ? int, ? int
+  | 0 | 12 | -5 | 5
+  count 1
+SELECT CAST('1.5' AS int)
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value '1.5' to data type int.
+SELECT CAST('1.5' AS decimal(5,2)), CAST('1.555' AS decimal(5,2)), CAST('$1,234.5' AS money), CAST('1e3' AS float), CAST(' 7 ' AS float)
+  ? decimal(5,2), ? decimal(5,2), ? money, ? float, ? float
+  | 1.50 | 1.56 | 1234.5000 | 1000 | 7
+  count 1
+SELECT CAST('1e3' AS decimal(9,2))
+  ? decimal(9,2)
+  error 8114, 16: Error converting data type varchar to numeric.
+SELECT CAST('' AS decimal(9,2))
+  ? decimal(9,2)
+  error 8114, 16: Error converting data type varchar to numeric.
+SELECT CAST('' AS money), CAST('' AS float), CAST('' AS bigint), CAST('' AS bit)
+  ? money, ? float, ? bigint, ? bit
+  | 0.0000 | 0 | 0 | False
+  count 1
+SELECT 2147483647+1
+  ? int
+  error 8115, 16: Arithmetic overflow error converting expression to data type int.
+SELECT 9223372036854775807+1
+  ? decimal(20,0)
+  | 9223372036854775808
+  count 1
+SELECT CAST(9223372036854775807 AS bigint)+1
+  ? bigint
+  error 8115, 16: Arithmetic overflow error converting expression to data type bigint.
+SELECT 2147483647+CAST(1 AS bigint), 2147483648
+  ? bigint, ? decimal(10,0) not null
+  | 2147483648 | 2147483648
+  count 1
+SELECT CAST(300 AS tinyint)
+  ? tinyint
+  error 220, 16: Arithmetic overflow error for data type tinyint, value = 300.
+SELECT CAST(-1 AS tinyint)
+  ? tinyint
+  error 220, 16: Arithmetic overflow error for data type tinyint, value = -1.
+SELECT CAST('300' AS tinyint)
+  ? tinyint
+  error 244, 16: The conversion of the varchar value '300' overflowed an INT1 column. Use a larger integer column.
+SELECT CAST(40000 AS smallint)
+  ? smallint
+  error 220, 16: Arithmetic overflow error for data type smallint, value = 40000.
+SELECT CAST(3000000000 AS int)
+  ? int
+  error 8115, 16: Arithmetic overflow error converting expression to data type int.
+SELECT CAST(12345.67 AS decimal(5,2))
+  ? decimal(5,2)
+  error 8115, 16: Arithmetic overflow error converting numeric to data type numeric.
+SELECT CAST('12345.67' AS decimal(5,2))
+  ? decimal(5,2)
+  error 8115, 16: Arithmetic overflow error converting varchar to data type numeric.
+SELECT CAST(1e10 AS int)
+  ? int
+  error 232, 16: Arithmetic overflow error for type int, value = 10000000000.000000.
+SELECT CAST('99999999999' AS int)
+  ? int
+  error 248, 16: The conversion of the varchar value '99999999999' overflowed an int column.
+SELECT -5, -5.5, +5, ~5, - -5, -(3-5)
+  ? int not null, ? decimal(2,1) not null, ? int not null, ? int not null, ? int not null, ? int
+  | -5 | -5.5 | 5 | -6 | 5 | 2
+  count 1
+SELECT 5&3, 5|3, 5^3
+  ? int not null, ? int not null, ? int not null
+  | 1 | 7 | 6
+  count 1
+SELECT CAST(1 AS bit)+0, CAST(5 AS bit), CAST(0.4 AS bit), CAST('true' AS bit), CAST('FALSE' AS bit), CAST('1' AS bit)
+  ? int, ? bit, ? bit, ? bit, ? bit, ? bit
+  | 1 | True | True | True | False | True
+  count 1
+SELECT CAST('yes' AS bit)
+  ? bit
+  error 245, 16: Conversion failed when converting the varchar value 'yes' to data type bit.
+SELECT AVG(x), SUM(x), MIN(x), MAX(x), COUNT(x), COUNT(*) FROM (VALUES (1),(2),(NULL)) v(x)
+  ? int, ? int, ? int, ? int, ? int, ? int
+  | 1 | 3 | 1 | 2 | 2 | 3
+  count 1
+SELECT AVG(x), SUM(x) FROM (VALUES (1.5),(2.25)) v(x)
+  ? decimal(38,6), ? decimal(38,2)
+  | 1.875000 | 3.75
+  count 1
+SELECT AVG(x), SUM(x) FROM (VALUES (1e0),(2e0)) v(x)
+  ? float, ? float
+  | 1.5 | 3
+  count 1
+SELECT AVG(x), SUM(x) FROM (VALUES (CAST(1 AS money)),(CAST(2.0001 AS money))) v(x)
+  ? money, ? money
+  | 1.5000 | 3.0001
+  count 1
+SELECT SUM(x) FROM (VALUES (2147483647),(1)) v(x)
+  ? int
+  error 8115, 16: Arithmetic overflow error converting expression to data type int.
+SELECT AVG(x), SUM(x) FROM (VALUES (CAST(200 AS tinyint)),(CAST(100 AS tinyint))) v(x)
+  ? int, ? int
+  | 150 | 300
+  count 1
+SELECT SUM(x), AVG(x) FROM (VALUES (CAST(1 AS decimal(38,30))),(2)) v(x)
+  ? decimal(38,30), ? decimal(38,30)
+  | 3.000000000000000000000000000000 | 1.500000000000000000000000000000
+  count 1
+SELECT SUM(x), AVG(x), MIN(x), COUNT(x) FROM (VALUES (1)) v(x) WHERE x > 5
+  ? int, ? int, ? int, ? int
+  | NULL | NULL | NULL | 0
+  count 1
+SELECT ISNULL(CAST(NULL AS varchar(2)),'long'), ISNULL(NULL,5), ISNULL(1,2.5), COALESCE(NULL,1,2.5), COALESCE(NULL,'a'), NULLIF(CAST(1 AS int),1), NULLIF(CAST(1 AS int),2)
+  ? varchar(2) not null, ? int not null, ? int not null, ? decimal(2,1), ? varchar(1) not null, ? int, ? int
+  | 'lo' | 5 | 1 | 1.0 | 'a' | NULL | 1
+  count 1
+SELECT CASE 1 WHEN 1 THEN 'one' WHEN 2 THEN 'two' END, CASE 3 WHEN 1 THEN 'one' END, CASE WHEN 1=1 THEN 1 ELSE 2.5 END, IIF(1=2,'a','bcd')
+  ? varchar(3) not null, ? varchar(3), ? decimal(2,1), ? varchar(3) not null
+  | 'one' | NULL | 1.0 | 'bcd'
+  count 1
+SELECT CASE WHEN 1=0 THEN 'x' ELSE 5 END
+  ? int not null
+  | 5
+  count 1
+SELECT CASE WHEN 1=1 THEN 'x' ELSE 5 END
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+SELECT CASE WHEN NULL=NULL THEN 1 ELSE 0 END, CASE WHEN NOT (NULL=1) THEN 1 ELSE 0 END, CASE WHEN 1 IN (2,NULL) THEN 1 ELSE 0 END, CASE WHEN 1 NOT IN (2,NULL) THEN 1 ELSE 0 END, CASE WHEN 5 BETWEEN 1 AND 5 THEN 1 ELSE 0 END, CASE WHEN 5 NOT BETWEEN 1 AND 5 THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 0 | 0 | 0 | 0 | 1 | 0
+  count 1
+SELECT CASE WHEN '10'=10 THEN 1 ELSE 0 END, CASE WHEN '10'>'9' THEN 1 ELSE 0 END, CASE WHEN '10'>9 THEN 1 ELSE 0 END, CASE WHEN 1.0=1 THEN 1 ELSE 0 END, CASE WHEN CAST(1 AS money)=1.00000 THEN 1 ELSE 0 END, CASE WHEN CAST(1 AS bit)=1 THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 1 | 1 | 1 | 1
+  count 1
+SELECT CASE WHEN 'x'=1 THEN 1 ELSE 0 END
+  ? int not null
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+SELECT CASE WHEN 1 !> 0 THEN 1 ELSE 0 END, CASE WHEN 1 !< 0 THEN 1 ELSE 0 END, CASE WHEN 1 != 0 THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null
+  | 0 | 1 | 1
+  count 1
+SELECT ABS(-5), ABS(-5.5), ABS(CAST(-5 AS money)), ABS(-5e0), SIGN(-5), SIGN(2.5), CEILING(2.1), FLOOR(-2.1), CEILING(CAST(2.1 AS money)), FLOOR(2.1e0), POWER(2,10), POWER(2.0,3), SQRT(16), SQUARE(3), PI()
+  ? int, ? decimal(2,1), ? money, ? float, ? int not null, ? decimal(2,1) not null, ? decimal(2,0) not null, ? decimal(2,0) not null, ? money, ? float not null, ? int, ? decimal(38,1), ? float, ? float, ? float not null
+  | 5 | 5.5 | 5.0000 | 5 | -1 | 1.0 | 3 | -3 | 3.0000 | 2 | 1024 | 8.0 | 4 | 9 | 3.141592653589793
+  count 1
+SELECT EXP(1), LOG(10), LOG10(1000), SIN(0), COS(0), POWER(2,-1), POWER(2e0,-1)
+  ? float, ? float, ? float, ? float, ? float, ? int, ? float
+  | 2.718281828459045 | 2.302585092994046 | 3 | 0 | 1 | 0 | 0.5
+  count 1
+SELECT SQRT(-1)
+  ? float
+  error 3623, 16: An invalid floating point operation occurred.
+SELECT ABS(CAST(-2147483648 AS int))
+  ? int
+  error 8115, 16: Arithmetic overflow error converting expression to data type int.
+SELECT CONCAT('a',NULL,1,2.50,N'ž'), CONCAT('a','b')
+  ? nvarchar(55) not null, ? varchar(2) not null
+  | 'a12.50ž' | 'ab'
+  count 1
+SELECT NULL, NULL+1, 1 AS one, two=2, [three]=3
+  ? int, ? int, one int not null, two int not null, three int not null
+  | NULL | NULL | 1 | 2 | 3
+  count 1
+SELECT 'it''s', N'žluťoučký', 0x0102, 0x, 0xABC
+  ? varchar(4) not null, ? nvarchar(9) not null, ? varbinary(2) not null, ? varbinary(1) not null, ? varbinary(2) not null
+  | 'it's' | 'žluťoučký' | 0x0102 | 0x | 0x0ABC
+  count 1
+SELECT CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier), CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS varchar(36))
+  ? uniqueidentifier, ? varchar(36)
+  | 6f9619ff-8b86-d011-b42d-00c04fc964ff | '6F9619FF-8B86-D011-B42D-00C04FC964FF'
+  count 1
+SELECT CAST('nonsense' AS uniqueidentifier)
+  ? uniqueidentifier
+  error 8169, 16: Conversion failed when converting from a character string to uniqueidentifier.
+SELECT CASE WHEN CAST('00000001-0000-0000-0000-000000000000' AS uniqueidentifier) > CAST('00000000-0000-0000-0000-000000000001' AS uniqueidentifier) THEN 1 ELSE 0 END
+  ? int not null
+  | 0
+  count 1
+SELECT CAST('ab' AS varbinary(5)), CAST(N'ab' AS varbinary(5)), CAST(1 AS varbinary(4)), CAST('ab' AS binary(5)), CAST(0x6162 AS varchar(5)), CAST(0x01 AS int), CAST(0x010203040506 AS int)
+  ? varbinary(5), ? varbinary(5), ? varbinary(4), ? binary(5), ? varchar(5), ? int, ? int
+  | 0x6162 | 0x61006200 | 0x00000001 | 0x6162000000 | 'ab' | 1 | 50595078
+  count 1
+SELECT TRY_CAST('x' AS int), TRY_CAST('5' AS int), TRY_CONVERT(date,'2024-13-01'), TRY_CAST(300 AS tinyint)
+  ? int, ? int, ? date, ? tinyint
+  | NULL | 5 | NULL | NULL
+  count 1
+SELECT @@TRANCOUNT, @@ROWCOUNT, @@ERROR, SCOPE_IDENTITY(), @@IDENTITY
+  ? int not null, ? int not null, ? int not null, ? decimal(38,0), ? decimal(38,0)
+  | 0 | 1 | 0 | NULL | NULL
+  count 1
+SELECT unknown
+  error 207, 16: Invalid column name 'unknown'.
+SELECT nofunction(1)
+  error 195, 15: 'nofunction' is not a recognized built-in function name.
+SELECT 1 +
+  error 102, 15: Incorrect syntax near '+'.
+SELEC 1
+  error 2812, 16: Could not find stored procedure 'SELEC'.
+SELECT 'a' COLLATE Latin1_General_BIN
+  ? varchar(1) not null
+  | 'a'
+  count 1

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../Refusals.resx">
+    <body>
+      <trans-unit id="Unanswered">
+        <source>SQL Server answers this on Windows. The database this app uses on macOS and Linux can't yet: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows ਉੱਤੇ SQL Server ਇਸ ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ। macOS ਅਤੇ Linux ਉੱਤੇ ਇਹ ਐਪ ਜਿਹੜਾ ਡਾਟਾਬੇਸ ਵਰਤਦੀ ਹੈ, ਉਹ ਹਾਲੇ ਨਹੀਂ ਦੇ ਸਕਦਾ: {what}</target>
+        <note>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. {what} is the part of the app's SQL statement that isn't supported, such as "MERGE products USING orders…".</note>
+      </trans-unit>
+      <trans-unit id="NotMade">
+        <source>There is no database {name} on this computer yet: nothing has made it. A .sql script that makes it on Windows isn't run here by itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਕੰਪਿਊਟਰ ਉੱਤੇ ਹਾਲੇ ਕੋਈ ਡਾਟਾਬੇਸ {name} ਨਹੀਂ ਹੈ: ਇਸ ਨੂੰ ਕਿਸੇ ਨੇ ਨਹੀਂ ਬਣਾਇਆ। Windows ਉੱਤੇ ਇਸ ਨੂੰ ਬਣਾਉਣ ਵਾਲੀ .sql ਸਕ੍ਰਿਪਟ ਇੱਥੇ ਆਪਣੇ-ਆਪ ਨਹੀਂ ਚੱਲਦੀ।</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string.</note>
+      </trans-unit>
+      <trans-unit id="NoFile">
+        <source>The app's database file {file} is neither where the app looks for it nor beside the app.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਦੀ ਡਾਟਾਬੇਸ ਫਾਈਲ {file} ਨਾ ਉੱਥੇ ਹੈ ਜਿੱਥੇ ਐਪ ਇਸ ਨੂੰ ਲੱਭਦੀ ਹੈ, ਨਾ ਐਪ ਦੇ ਕੋਲ।</target>
+        <note>An app's error message, on macOS and Linux. {file} is the path of an .mdf file from the app's connection string.</note>
+      </trans-unit>
+      <trans-unit id="NotReadable">
+        <source>{file} was made by SQL Server, which alone can read it. It can't be opened on macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਨੂੰ SQL Server ਨੇ ਬਣਾਇਆ ਹੈ ਅਤੇ ਸਿਰਫ਼ ਉਹੀ ਇਸ ਨੂੰ ਪੜ੍ਹ ਸਕਦਾ ਹੈ। ਇਸ ਨੂੰ macOS ਅਤੇ Linux ਉੱਤੇ ਨਹੀਂ ਖੋਲ੍ਹਿਆ ਜਾ ਸਕਦਾ।</target>
+        <note>An app's error message, on macOS and Linux. {file} is the path of an .mdf file.</note>
+      </trans-unit>
+      <trans-unit id="Undone">
+        <source>All that this transaction had changed is undone, and nothing of it is saved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਟ੍ਰਾਂਜ਼ੈਕਸ਼ਨ ਦੀਆਂ ਸਾਰੀਆਂ ਤਬਦੀਲੀਆਂ ਵਾਪਸ ਲੈ ਲਈਆਂ ਗਈਆਂ ਹਨ, ਅਤੇ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੁਝ ਵੀ ਸੰਭਾਲਿਆ ਨਹੀਂ ਗਿਆ।</target>
+        <note>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. Follows a message of what went wrong, such as a full disk. A transaction is a group of changes that are saved together or not at all.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

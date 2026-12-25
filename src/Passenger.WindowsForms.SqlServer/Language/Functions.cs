@@ -1,0 +1,261 @@
+using System.Globalization;
+using Microsoft.SqlServer.TransactSql.ScriptDom;
+using Passenger.WindowsForms.SqlServer.Store;
+
+namespace Passenger.WindowsForms.SqlServer.Language;
+
+/// <summary>SQL Server's functions, each with the types it takes and gives; what they do is <see cref="Scalars"/>'.</summary>
+internal sealed partial class Binder
+{
+    private static readonly SqlType Seven = new(SqlKind.DateTime2, 0, 0, 7), Name = new(SqlKind.NVarChar, 128), PartName = new(SqlKind.NVarChar, 30);
+
+    private Bound Call(FunctionCall call, Scope scope)
+    {
+        if (call.OverClause is not null || call.CallTarget is not null || call.WithinGroupClause is not null)
+        {
+            throw No(call);
+        }
+        string name = call.FunctionName.Value.ToUpperInvariant();
+        return name is "COUNT" or "COUNT_BIG" or "SUM" or "AVG" or "MIN" or "MAX" ? OfGroup(name, call, scope) : Call(name, call, call.Parameters, scope);
+    }
+
+    /// <summary>A function of a whole group.</summary>
+    private Bound OfGroup(string name, FunctionCall call, Scope scope)
+    {
+        bool isCount = name is "COUNT" or "COUNT_BIG", isOnce = call.UniqueRowFilter == UniqueRowFilter.Distinct;
+        SqlType counted = name == "COUNT" ? SqlType.Int : SqlType.BigInt;
+        if (call.Parameters is not [ScalarExpression given])
+        {
+            throw new SqlFault(174, $"The {name.ToLowerInvariant()} function requires 1 argument(s).", 15);
+        }
+        if (given is ColumnReferenceExpression { ColumnType: ColumnType.Wildcard })
+        {
+            return new Bound("COUNT(*)", counted);
+        }
+        bool was = scope.IsInSum;
+        scope.IsInSum = true;
+        Bound one = Of(given, scope);
+        scope.IsInSum = was;
+        SqlType type = one.Type;
+        if (isCount)
+        {
+            return new Bound($"COUNT({(isOnce ? "DISTINCT " : string.Empty)}{one.Ordered})", counted);
+        }
+        if (name is "MIN" or "MAX")
+        {
+            return type.Kind == SqlKind.Bit || type.IsOld ? throw Invalid() : new Bound($"{name}({one.Ordered})", type);
+        }
+        if (!type.IsNumber || type.Kind == SqlKind.Bit)
+        {
+            throw Invalid();
+        }
+        SqlType answer = type.Kind switch
+        {
+            SqlKind.TinyInt or SqlKind.SmallInt => SqlType.Int,
+            SqlKind.SmallMoney => SqlType.Money,
+            SqlKind.Real => SqlType.Float,
+            SqlKind.Decimal => SqlType.Decimal(38, name == "SUM" ? type.Scale : Math.Max(type.Scale, (byte)6)),
+            _ => type,
+        };
+        return new Bound($"{session.OfGroup(name == "AVG", type, answer)}({(isOnce ? "DISTINCT " : string.Empty)}{one.Sql})", answer);
+
+        SqlFault Invalid() => new(8117, $"Operand data type {type.Name} is invalid for {name.ToLowerInvariant()} operator.");
+    }
+
+    private Bound Call(string name, TSqlFragment call, IList<ScalarExpression> given, Scope scope)
+    {
+        Bound At(int i) => Of(given[i], scope);
+
+        Bound Whole(int i) => Cast(At(i), SqlType.Int);
+
+        // How long an answer may be: as a number written out says, else as long as what it is made from.
+        int Long(int i, int most) => given[i] is IntegerLiteral number && int.TryParse(number.Value, CultureInfo.InvariantCulture, out int length) && (most == SqlType.Max || length < most) ? Math.Max(1, length) : given[i] is UnaryExpression ? 1 : most;
+
+        void Counts(int i)
+        {
+            if (given[i] is UnaryExpression { UnaryExpressionType: UnaryExpressionType.Negative, Expression: IntegerLiteral })
+            {
+                throw new SqlFault(536, $"Invalid length parameter passed to the {name.ToLowerInvariant()} function.");
+            }
+        }
+
+        void Takes(int least, int? most = null)
+        {
+            if (given.Count < least || given.Count > (most ?? least))
+            {
+                throw most is null || most == least ? new SqlFault(174, $"The {name.ToLowerInvariant()} function requires {least.ToString(CultureInfo.InvariantCulture)} argument(s).", 15)
+                    : new SqlFault(189, $"The {name.ToLowerInvariant()} function requires {least.ToString(CultureInfo.InvariantCulture)} to {most.Value.ToString(CultureInfo.InvariantCulture)} arguments.", 15);
+            }
+        }
+
+        switch (name)
+        {
+            case "GETDATE":
+                return Value(session.Now(SqlType.DateTime), SqlType.DateTime, isNull: false);
+            case "SYSDATETIME":
+                return Value(session.Now(Seven), Seven, isNull: false);
+            case "GETUTCDATE":
+                return Value(session.Now(SqlType.DateTime, isUniversal: true), SqlType.DateTime, isNull: false);
+            case "SYSUTCDATETIME":
+                return Value(session.Now(Seven, isUniversal: true), Seven, isNull: false);
+            case "SCOPE_IDENTITY":
+                return Value(session.ScopeIdentity, SqlType.Identity);
+            case "IDENT_CURRENT" when given is [StringLiteral table]:
+                return Value(session.Catalog.LastNumber(table.Value) is { } last ? Numbers.Decimal(last, SqlType.Identity) : null, SqlType.Identity);
+            case "DB_NAME" when given.Count == 0:
+                return Value(session.Database, Name);
+            case "NEWID":
+                return new Bound("s_newid()", new SqlType(SqlKind.UniqueIdentifier), false);
+            case "PI":
+                return Value(Math.PI, SqlType.Float, isNull: false);
+            case "ISNULL":
+                Takes(2);
+                (Bound first, Bound second) = (At(0), At(1));
+                SqlType type = first.IsNothing ? second.Type : first.Type;
+                return new Bound($"coalesce({Cast(first, type).Sql},{Cast(second, type, isAsked: type.IsText).Sql})", type, second.IsNull);
+            case "LEN":
+                Takes(1);
+                Bound measured = Texted(At(0));
+                return new Bound(Function(name, measured), measured.Type is { IsMax: true, IsText: true } ? SqlType.BigInt : SqlType.Int);
+            case "DATALENGTH":
+                Takes(1);
+                Bound sized = At(0);
+                return new Bound(sized.Type.IsText || sized.Type.IsBinary ? Function(name, sized) : $"CASE WHEN {sized.Sql} IS NOT NULL THEN {Size(sized.Type, call).ToString(CultureInfo.InvariantCulture)} END", sized.Type.IsMax ? SqlType.BigInt : SqlType.Int);
+            case "SUBSTRING":
+                Takes(3);
+                Counts(2);
+                Bound cut = At(0).Type.IsBinary ? At(0) : Texted(At(0));
+                return new Bound(Function(name, cut, Whole(1), Whole(2)), cut.Type with { Kind = Varying(cut.Type), Length = Long(2, cut.Type.Length) });
+            case "LEFT" or "RIGHT":
+                Takes(2);
+                Counts(1);
+                Bound side = Texted(At(0));
+                return new Bound(Function(name, side, Whole(1)), side.Type with { Kind = Varying(side.Type), Length = Long(1, side.Type.Length) });
+            case "UPPER" or "LOWER" or "LTRIM" or "RTRIM" or "TRIM" or "REVERSE":
+                Takes(1);
+                Bound changed = Texted(At(0));
+                return new Bound(Function(name, changed), changed.Type with { Kind = Varying(changed.Type) });
+            case "REPLACE":
+                Takes(3);
+                List<Bound> three = Alike([At(0), At(1), At(2)]);
+                return new Bound(Function(name, [.. three]), three[0].Type.IsMax ? three[0].Type : three[0].Type with { Length = three[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest });
+            case "CHARINDEX":
+                Takes(2, 3);
+                List<Bound> pair = Alike([At(0), At(1)]);
+                return new Bound(Function(name, [.. pair, given.Count > 2 ? Whole(2) : new Bound("0", SqlType.Int)]), SqlType.Int);
+            case "PATINDEX":
+                Takes(2);
+                return new Bound(Function(name, [.. Alike([At(0), At(1)])]), SqlType.Int);
+            case "REPLICATE":
+                Takes(2);
+                Bound repeated = Texted(At(0));
+                int most = repeated.Type.IsWide ? SqlType.LongestWide : SqlType.Longest;
+                return new Bound(Function(name, repeated, Whole(1), new Bound((repeated.Type.IsMax ? int.MaxValue : most).ToString(CultureInfo.InvariantCulture), SqlType.Int)), repeated.Type with { Kind = Varying(repeated.Type), Length = repeated.Type.IsMax ? SqlType.Max : given[1] is IntegerLiteral ? Math.Clamp(repeated.Type.Length * Long(1, most), 1, most) : most });
+            case "SPACE":
+                Takes(1);
+                return new Bound(Function(name, Whole(0)), new SqlType(SqlKind.VarChar, Long(0, SqlType.Longest)));
+            case "STUFF":
+                Takes(4);
+                List<Bound> stuffed = Alike([At(0), At(3)]);
+                return new Bound(Function(name, stuffed[0], Whole(1), Whole(2), stuffed[1]), stuffed[0].Type with { Length = stuffed[0].Type.IsMax ? SqlType.Max : stuffed[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest });
+            case "CHAR" or "NCHAR":
+                Takes(1);
+                return new Bound(Function(name, Whole(0)), new SqlType(name == "CHAR" ? SqlKind.Char : SqlKind.NChar, 1));
+            case "ASCII" or "UNICODE":
+                Takes(1);
+                return new Bound(Function(name, Texted(At(0))), SqlType.Int);
+            case "STR":
+                Takes(1, 3);
+                return new Bound(Function(name, Cast(At(0), SqlType.Float), given.Count > 1 ? Whole(1) : new Bound("10", SqlType.Int), given.Count > 2 ? Whole(2) : new Bound("0", SqlType.Int)), new SqlType(SqlKind.VarChar, given.Count > 1 ? Long(1, SqlType.Longest) : 10));
+            case "QUOTENAME":
+                Takes(1);
+                return new Bound(Function(name, Cast(At(0), Name)), new SqlType(SqlKind.NVarChar, 258));
+            case "CONCAT":
+                Takes(2, 254);
+                List<Bound> joined = Alike([.. given.Select((_, i) => At(i))]);
+                return new Bound($"({string.Join("||", joined.Select(each => $"coalesce({each.Sql},'')"))})", joined[0].Type with { Length = joined.Any(each => each.Type.IsMax) ? SqlType.Max : Math.Min(joined[0].Type.IsWide ? SqlType.LongestWide : SqlType.Longest, joined.Sum(each => each.Type.Length)) }, false);
+            case "ISNUMERIC" or "ISDATE":
+                Takes(1);
+                return new Bound($"coalesce({Function(name, Cast(At(0), SqlType.LongText))},0)", SqlType.Int);
+            case "ABS" or "SIGN" or "CEILING" or "FLOOR":
+                Takes(1);
+                Bound number = Numbered(At(0), call);
+                SqlType kept = number.Type.Kind == SqlKind.Decimal && name is "CEILING" or "FLOOR" ? SqlType.Decimal(number.Type.Precision, 0) : number.Type;
+                return new Bound(Function(name, number, Said(number.Type)), kept);
+            case "ROUND":
+                Takes(2, 3);
+                Bound rounded = Numbered(At(0), call);
+                return new Bound(Function(name, rounded, Whole(1), given.Count > 2 ? Whole(2) : new Bound("0", SqlType.Int), Said(rounded.Type)), rounded.Type);
+            case "POWER":
+                Takes(2);
+                Bound raised = Numbered(At(0), call);
+                SqlType power = raised.Type.Kind == SqlKind.Decimal ? SqlType.Decimal(38, raised.Type.Scale) : raised.Type;
+                return Cast(new Bound(Function(name, Cast(raised, SqlType.Float), Cast(At(1), SqlType.Float)), SqlType.Float), power);
+            case "SQRT" or "SQUARE" or "EXP" or "LOG" or "LOG10" or "SIN" or "COS" or "TAN":
+                Takes(1);
+                return new Bound(Function(name, Cast(At(0), SqlType.Float)), SqlType.Float);
+            case "DATEADD":
+                Takes(3);
+                Bound to = At(2).Type.IsMoment ? At(2) : Cast(At(2), SqlType.DateTime);
+                return new Bound(Function(name, new Bound(Text(PartOf(given[0], name)), Name), Cast(At(1), SqlType.Int, isAsked: true), to, Said(to.Type)), to.Type);
+            case "DATEDIFF":
+                Takes(3);
+                (Bound from, Bound until) = (Momentary(At(1)), Momentary(At(2)));
+                return new Bound(Function(name, new Bound(Text(PartOf(given[0], name)), Name), from, Said(from.Type), until, Said(until.Type)), SqlType.Int);
+            case "DATEPART" or "DATENAME":
+                Takes(2);
+                Bound moment = Momentary(At(1));
+                return new Bound(Function(name, new Bound(Text(PartOf(given[0], name)), Name), moment, Said(moment.Type)), name == "DATEPART" ? SqlType.Int : PartName);
+            case "YEAR" or "MONTH" or "DAY":
+                Takes(1);
+                Bound day = Momentary(At(0));
+                return new Bound(Function("DATEPART", new Bound(Text(name.ToLowerInvariant()), Name), day, Said(day.Type)), SqlType.Int);
+            case "EOMONTH":
+                Takes(1, 2);
+                return new Bound(Function(name, Cast(At(0), SqlType.Date), given.Count > 1 ? Whole(1) : new Bound("0", SqlType.Int)), SqlType.Date);
+            case "DATEFROMPARTS":
+                Takes(3);
+                return new Bound(Function(name, Whole(0), Whole(1), Whole(2)), SqlType.Date);
+            default:
+                throw IsServers(name) ? No(call) : new SqlFault(195, $"'{((FunctionCall)call).FunctionName.Value}' is not a recognized built-in function name.", 15);
+        }
+    }
+
+    /// <summary>Functions SQL Server has that aren't answered here: refused as such, never as a name it doesn't know.</summary>
+    private static bool IsServers(string name) => name is "FORMAT" or "STRING_AGG" or "STRING_SPLIT" or "STDEV" or "STDEVP" or "VAR" or "VARP" or "CHECKSUM" or "CHECKSUM_AGG" or "GROUPING" or "RAND" or "OBJECT_ID" or "OBJECT_NAME" or "COL_LENGTH" or "HASHBYTES"
+        or "SUSER_NAME" or "SUSER_SNAME" or "USER_NAME" or "HOST_NAME" or "APP_NAME" or "SERVERPROPERTY" or "DATABASEPROPERTYEX" or "NEWSEQUENTIALID" or "SOUNDEX" or "DIFFERENCE" or "TRANSLATE" or "CONCAT_WS" or "CHOOSE" or "GREATEST" or "LEAST"
+        or "DATETIMEFROMPARTS" or "DATETIME2FROMPARTS" or "TIMEFROMPARTS" or "SWITCHOFFSET" or "TODATETIMEOFFSET" or "SYSDATETIMEOFFSET" or "DATETRUNC" or "DATEDIFF_BIG" or "ACOS" or "ASIN" or "ATAN" or "ATN2" or "COT" or "DEGREES" or "RADIANS"
+        or "PARSENAME" or "ERROR_MESSAGE" or "ERROR_NUMBER" or "ROWCOUNT_BIG" or "DB_ID" or "DB_NAME" or "SCHEMA_NAME" or "TYPE_NAME" or "COL_NAME" or "IDENT_CURRENT" or "IDENT_SEED" or "IDENT_INCR" or "COMPRESS" or "DECOMPRESS" or "JSON_VALUE" or "JSON_QUERY" or "ISJSON" or "BINARY_CHECKSUM" or "FORMATMESSAGE" or "STRING_ESCAPE";
+
+    private static string Function(string name, params IReadOnlyList<Bound> given) => $"s_call({Text(name)},{((given.Count > 0 && given[0].Type.IsWide) ? 1 : 0).ToString(CultureInfo.InvariantCulture)}{string.Concat(given.Select(each => $",{each.Sql}"))})";
+
+    private static Bound Said(SqlType type) => new(Text(type.ToString()), Name);
+
+    private static SqlKind Varying(SqlType type) => type.Kind switch { SqlKind.Char or SqlKind.Text => SqlKind.VarChar, SqlKind.NChar or SqlKind.NText => SqlKind.NVarChar, SqlKind.Binary or SqlKind.Image => SqlKind.VarBinary, _ => type.Kind };
+
+    private static Bound Texted(Bound one) => one.Type.IsText ? one with { Type = one.Type.IsOld ? new SqlType(Varying(one.Type), SqlType.Max) : one.Type } : Cast(one, new SqlType(SqlKind.VarChar, one.Type.IsWhole ? 12 : 40));
+
+    /// <summary>Texts made one kind, wide where any is.</summary>
+    private static List<Bound> Alike(IReadOnlyList<Bound> all)
+    {
+        List<Bound> texts = [.. all.Select(each => each.IsNothing ? each with { Type = new SqlType(SqlKind.VarChar, 1) } : Texted(each))];
+        bool isWide = texts.Any(each => each.Type.IsWide);
+        return [.. texts.Select(each => each with { Type = each.Type with { Kind = isWide ? SqlKind.NVarChar : SqlKind.VarChar } })];
+    }
+
+    private static Bound Numbered(Bound one, TSqlFragment call) => one.Type.IsNumber ? one : one.Type.IsText || one.IsNothing ? Cast(one, SqlType.Float) : throw No(call);
+
+    private static Bound Momentary(Bound one) => one.Type.IsMoment ? one : one.Type.IsText ? Cast(one, Seven) : Cast(one, SqlType.DateTime);
+
+    private static string PartOf(ScalarExpression named, string function)
+    {
+        string name = named.FirstTokenIndex == named.LastTokenIndex ? named.ScriptTokenStream[named.FirstTokenIndex].Text : string.Empty;
+        return Moments.PartOf(name) ?? throw new SqlFault(155, $"'{name}' is not a recognized {function.ToLowerInvariant()} option.", 15);
+    }
+
+    private static int Size(SqlType type, TSqlFragment call) => type.Kind switch
+    {
+        SqlKind.Bit or SqlKind.TinyInt => 1, SqlKind.SmallInt => 2, SqlKind.Int or SqlKind.Real or SqlKind.SmallMoney or SqlKind.SmallDateTime => 4, SqlKind.BigInt or SqlKind.Float or SqlKind.Money or SqlKind.DateTime => 8, SqlKind.Date => 3, SqlKind.UniqueIdentifier => 16,
+        _ => throw No(call),
+    };
+}

@@ -45,6 +45,15 @@
       "below": "10.0.17"
     },
     {
+      "pin": "nuget:SQLite (SqliteVersion)",
+      "why": "the version Microsoft.Data.Sqlite's bundle (SQLitePCLRaw) names, one for the app and for what goes into others'",
+      "reasoned": "2026-12-25",
+      "while": {
+        "pin": "nuget:Microsoft.Data.Sqlite",
+        "newest": "11.0.1"
+      }
+    },
+    {
       "pin": "nuget:Npgsql.EntityFrameworkCore.PostgreSQL (NpgsqlEfVersion)",
       "why": "Npgsql's provider whose range holds EfCoreVersion (10.0)",
       "reasoned": "2026-12-12",

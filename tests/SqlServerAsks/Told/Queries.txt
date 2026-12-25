@@ -1,0 +1,418 @@
+CREATE TABLE goods (id int IDENTITY PRIMARY KEY, code varchar(20), kind nvarchar(30), price decimal(10,2), stock int, added date)
+CREATE TABLE sales (id int IDENTITY PRIMARY KEY, buyer int, code varchar(20), qty int, total decimal(12,2), at datetime)
+INSERT INTO goods(code,kind,price,stock,added) VALUES ('A1',N'food',1.50,10,'2024-01-01'),('B2',N'Food',2.25,0,'2024-02-01'),('C3',N'tools',99.99,5,'2024-03-01'),('D4',NULL,NULL,NULL,NULL)
+  count 4
+INSERT INTO sales(buyer,code,qty,total,at) VALUES (1,'a1',2,3.00,'2024-05-06T10:00:00'),(1,'C3',1,99.99,'2024-05-06T23:59:59.997'),(2,'A1',5,7.50,'2024-05-07'),(3,'none',1,1,'2024-05-08')
+  count 4
+SELECT * FROM goods
+  id int not null identity, code varchar(20), kind nvarchar(30), price decimal(10,2), stock int, added date
+  | 1 | 'A1' | 'food' | 1.50 | 10 | 2024-01-01 00:00:00.0000000
+  | 2 | 'B2' | 'Food' | 2.25 | 0 | 2024-02-01 00:00:00.0000000
+  | 3 | 'C3' | 'tools' | 99.99 | 5 | 2024-03-01 00:00:00.0000000
+  | 4 | 'D4' | NULL | NULL | NULL | NULL
+  count 4
+SELECT * FROM goods WHERE kind = 'FOOD' AND stock > 0
+  id int not null identity, code varchar(20), kind nvarchar(30), price decimal(10,2), stock int, added date
+  | 1 | 'A1' | 'food' | 1.50 | 10 | 2024-01-01 00:00:00.0000000
+  count 1
+SELECT SUM(total) FROM sales WHERE CAST(at AS DATE) = '2024-05-06'
+  ? decimal(38,2)
+  | 102.99
+  count 1
+SELECT SUM(total) FROM sales WHERE CONVERT(DATE,at)=DATEADD(day,DATEDIFF(day,0,CAST('2024-05-07T12:00' AS datetime)),-1)
+  ? decimal(38,2)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT SUM(total) FROM sales WHERE at >= '2024-05-06' AND at <= '2024-05-07'
+  ? decimal(38,2)
+  | 110.49
+  count 1
+SELECT MAX(buyer) FROM sales WHERE buyer > 100
+  ? int
+  | NULL
+  count 1
+SELECT COUNT(id) FROM goods WHERE added BETWEEN '2024-01-01' AND '2024-02-01'
+  ? int
+  | 2
+  count 1
+SELECT g.code, s.qty, s.total FROM goods g INNER JOIN sales s ON g.code = s.code ORDER BY s.id
+  code varchar(20), qty int, total decimal(12,2)
+  | 'A1' | 2 | 3.00
+  | 'C3' | 1 | 99.99
+  | 'A1' | 5 | 7.50
+  count 3
+SELECT g.code, s.qty FROM goods g LEFT JOIN sales s ON g.code = s.code ORDER BY g.id, s.id
+  code varchar(20), qty int
+  | 'A1' | 2
+  | 'A1' | 5
+  | 'B2' | NULL
+  | 'C3' | 1
+  | 'D4' | NULL
+  count 5
+SELECT s.code, g.price FROM goods g RIGHT OUTER JOIN sales s ON g.code = s.code ORDER BY s.id
+  code varchar(20), price decimal(10,2)
+  | 'a1' | 1.50
+  | 'C3' | 99.99
+  | 'A1' | 1.50
+  | 'none' | NULL
+  count 4
+SELECT g.code, s.code FROM goods g FULL JOIN sales s ON g.code = s.code ORDER BY g.id, s.id
+  code varchar(20), code varchar(20)
+  | NULL | 'none'
+  | 'A1' | 'a1'
+  | 'A1' | 'A1'
+  | 'B2' | NULL
+  | 'C3' | 'C3'
+  | 'D4' | NULL
+  count 6
+SELECT COUNT(*) FROM goods, sales
+  ? int
+  | 16
+  count 1
+SELECT COUNT(*) FROM goods CROSS JOIN sales
+  ? int
+  | 16
+  count 1
+SELECT kind, COUNT(*) AS n, SUM(stock) total, AVG(price) FROM goods GROUP BY kind ORDER BY n DESC, kind
+  kind nvarchar(30), n int, total int, ? decimal(38,6)
+  | 'food' | 2 | 10 | 1.875000
+  | NULL | 1 | NULL | NULL
+  | 'tools' | 1 | 5 | 99.990000
+  count 3
+SELECT kind FROM goods GROUP BY kind HAVING COUNT(*) > 1
+  kind nvarchar(30)
+  | 'food'
+  count 1
+SELECT kind, code FROM goods GROUP BY kind
+  error 8120, 16: Column 'goods.code' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause.
+SELECT kind, COUNT(*) FROM goods
+  error 8120, 16: Column 'goods.kind' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause.
+SELECT DISTINCT kind FROM goods ORDER BY kind
+  kind nvarchar(30)
+  | NULL
+  | 'food'
+  | 'tools'
+  count 3
+SELECT TOP 2 code FROM goods ORDER BY price DESC
+  code varchar(20)
+  | 'C3'
+  | 'B2'
+  count 2
+SELECT TOP (1) code, price*2 AS twice FROM goods ORDER BY twice
+  code varchar(20), twice decimal(12,2)
+  | 'D4' | NULL
+  count 1
+SELECT TOP 0 code FROM goods
+  code varchar(20)
+  count 0
+SELECT code FROM goods ORDER BY added DESC, id
+  code varchar(20)
+  | 'C3'
+  | 'B2'
+  | 'A1'
+  | 'D4'
+  count 4
+SELECT code, price FROM goods ORDER BY 2 DESC
+  code varchar(20), price decimal(10,2)
+  | 'C3' | 99.99
+  | 'B2' | 2.25
+  | 'A1' | 1.50
+  | 'D4' | NULL
+  count 4
+SELECT code FROM goods WHERE price IS NULL OR stock IS NOT NULL AND stock = 0
+  code varchar(20)
+  | 'B2'
+  | 'D4'
+  count 2
+SELECT code FROM goods WHERE code IN ('a1','B2') ORDER BY id
+  code varchar(20)
+  | 'A1'
+  | 'B2'
+  count 2
+SELECT code FROM goods WHERE code IN (SELECT code FROM sales) ORDER BY id
+  code varchar(20)
+  | 'A1'
+  | 'C3'
+  count 2
+SELECT code FROM goods WHERE code NOT IN (SELECT code FROM sales WHERE code IS NOT NULL) ORDER BY id
+  code varchar(20)
+  | 'B2'
+  | 'D4'
+  count 2
+SELECT code FROM goods g WHERE EXISTS (SELECT 1 FROM sales s WHERE s.code = g.code AND qty > 2)
+  code varchar(20)
+  | 'A1'
+  count 1
+SELECT code, (SELECT SUM(qty) FROM sales s WHERE s.code = g.code) AS sold FROM goods g ORDER BY id
+  code varchar(20), sold int
+  | 'A1' | 7
+  | 'B2' | NULL
+  | 'C3' | 1
+  | 'D4' | NULL
+  count 4
+SELECT id FROM goods WHERE id = (SELECT id FROM goods)
+  id int not null identity
+  error 512, 16: Subquery returned more than 1 value. This is not permitted when the subquery follows =, !=, <, <= , >, >= or when the subquery is used as an expression.
+INSERT INTO sales(buyer,code,qty,at) VALUES ((SELECT id FROM goods WHERE code='B2'),(SELECT code FROM goods WHERE id=99),'7',NULL); SELECT buyer, code, qty, total, at FROM sales WHERE id = SCOPE_IDENTITY()
+  count 1
+  buyer int, code varchar(20), qty int, total decimal(12,2), at datetime
+  | 2 | NULL | 7 | NULL | NULL
+  count 1
+SELECT UPPER(code) FROM goods UNION SELECT UPPER(code) FROM sales ORDER BY 1
+  ? varchar(20)
+  | NULL
+  | 'A1'
+  | 'B2'
+  | 'C3'
+  | 'D4'
+  | 'NONE'
+  count 6
+SELECT code FROM goods UNION ALL SELECT kind FROM goods
+  code nvarchar(30)
+  | 'A1'
+  | 'B2'
+  | 'C3'
+  | 'D4'
+  | 'food'
+  | 'Food'
+  | 'tools'
+  | NULL
+  count 8
+SELECT id, 'x' FROM goods UNION SELECT 1.5, N'y' ORDER BY id
+  id decimal(11,1) not null, ? nvarchar(1) not null
+  | 1.0 | 'x'
+  | 1.5 | 'y'
+  | 2.0 | 'x'
+  | 3.0 | 'x'
+  | 4.0 | 'x'
+  count 5
+SELECT id FROM goods INTERSECT SELECT buyer FROM sales
+  id int not null identity
+  | 1
+  | 2
+  | 3
+  count 3
+SELECT id FROM goods EXCEPT SELECT buyer FROM sales
+  id int not null identity
+  | 4
+  count 1
+SELECT id, code FROM goods ORDER BY id OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY
+  id int not null identity, code varchar(20)
+  | 2 | 'B2'
+  | 3 | 'C3'
+  count 2
+SELECT t.kind, t.n FROM (SELECT kind, COUNT(*) n FROM goods GROUP BY kind) t WHERE t.n > 1
+  kind nvarchar(30), n int
+  | 'food' | 2
+  count 1
+SELECT id, id FROM goods WHERE id = 1
+  id int not null identity, id int not null identity
+  | 1 | 1
+  count 1
+SELECT g.id, s.id FROM goods g JOIN sales s ON g.id = s.id WHERE id = 1
+  error 209, 16: Ambiguous column name 'id'.
+SELECT goods.id, dbo.goods.code FROM dbo.goods WHERE goods.id = 1
+  id int not null identity, code varchar(20)
+  | 1 | 'A1'
+  count 1
+SELECT x.* FROM goods x WHERE x.id = 1
+  id int not null identity, code varchar(20), kind nvarchar(30), price decimal(10,2), stock int, added date
+  | 1 | 'A1' | 'food' | 1.50 | 10 | 2024-01-01 00:00:00.0000000
+  count 1
+SELECT y.id FROM goods x
+  error 4104, 16: The multi-part identifier "y.id" could not be bound.
+SELECT code + ' ' + kind AS both, price * stock AS worth, stock + 1, price + 1, id * 1.5 FROM goods
+  both nvarchar(51), worth decimal(21,2), ? int, ? decimal(11,2), ? decimal(13,1)
+  | 'A1 food' | 15.00 | 11 | 2.50 | 1.5
+  | 'B2 Food' | 0.00 | 1 | 3.25 | 3.0
+  | 'C3 tools' | 499.95 | 6 | 100.99 | 4.5
+  | NULL | NULL | NULL | NULL | 6.0
+  count 4
+SELECT code FROM goods WHERE price * stock > 10 ORDER BY code
+  code varchar(20)
+  | 'A1'
+  | 'C3'
+  count 2
+SELECT code FROM goods WHERE price = '1.50'
+  code varchar(20)
+  | 'A1'
+  count 1
+SELECT code FROM goods WHERE price = '1,50'
+  code varchar(20)
+  error 8114, 16: Error converting data type varchar to numeric.
+SELECT code FROM goods WHERE stock = '10'
+  code varchar(20)
+  | 'A1'
+  count 1
+SELECT code FROM goods WHERE stock = ''
+  code varchar(20)
+  | 'B2'
+  count 1
+SELECT code FROM goods WHERE stock = 'ten'
+  code varchar(20)
+  error 245, 16: Conversion failed when converting the varchar value 'ten' to data type int.
+SELECT code FROM goods WHERE added = '2024-01-01T00:00:00'
+  code varchar(20)
+  | 'A1'
+  count 1
+SELECT YEAR(at), MONTH(at), SUM(total) FROM sales GROUP BY YEAR(at), MONTH(at)
+  ? int, ? int, ? decimal(38,2)
+  | NULL | NULL | NULL
+  | 2024 | 5 | 111.49
+  count 2
+SELECT COUNT(DISTINCT buyer), COUNT(DISTINCT code) FROM sales
+  ? int, ? int
+  | 3 | 3
+  count 1
+SELECT CASE WHEN stock > 5 THEN 'many' WHEN stock > 0 THEN 'few' ELSE 'none' END AS level, code FROM goods ORDER BY id
+  level varchar(4) not null, code varchar(20)
+  | 'many' | 'A1'
+  | 'none' | 'B2'
+  | 'few' | 'C3'
+  | 'none' | 'D4'
+  count 4
+SELECT MIN(added), MAX(added) FROM goods
+  ? date, ? date
+  | 2024-01-01 00:00:00.0000000 | 2024-03-01 00:00:00.0000000
+  count 1
+SELECT ISNULL(SUM(price),0), ISNULL(kind,'-') FROM goods GROUP BY kind ORDER BY 2
+  ? decimal(38,2) not null, ? nvarchar(30) not null
+  | 0.00 | '-'
+  | 3.75 | 'food'
+  | 99.99 | 'tools'
+  count 3
+SELECT code FROM goods WHERE kind LIKE '%OO%' ORDER BY code DESC
+  code varchar(20)
+  | 'C3'
+  | 'B2'
+  | 'A1'
+  count 3
+SELECT * FROM goods WHERE 1 = 2
+  id int not null identity, code varchar(20), kind nvarchar(30), price decimal(10,2), stock int, added date
+  count 0
+SELECT s.*, g.kind FROM sales s, goods g WHERE s.code = g.code AND g.price > 50
+  id int not null identity, buyer int, code varchar(20), qty int, total decimal(12,2), at datetime, kind nvarchar(30)
+  | 2 | 1 | 'C3' | 1 | 99.99 | 2024-05-06 23:59:59.997 | 'tools'
+  count 1
+DELETE FROM sales WHERE code IN (SELECT code FROM goods WHERE kind = N'tools'); SELECT COUNT(*) FROM sales
+  count 1
+  ? int
+  | 4
+  count 1
+UPDATE goods SET price = price * 1.1, stock = stock - 1 WHERE kind = 'food'; SELECT price, stock FROM goods ORDER BY id
+  count 2
+  price decimal(10,2), stock int
+  | 1.65 | 9
+  | 2.48 | -1
+  | 99.99 | 5
+  | NULL | NULL
+  count 4
+UPDATE goods SET kind = (SELECT MAX(code) FROM sales) WHERE id = 4; SELECT kind FROM goods WHERE id = 4
+  count 1
+  kind nvarchar(30)
+  | 'none'
+  count 1
+SELECT ROW_NUMBER() OVER (ORDER BY price DESC) FROM goods
+  ? bigint
+  | 1
+  | 2
+  | 3
+  | 4
+  count 4
+SELECT * FROM goods WITH (NOLOCK) WHERE id = 1
+  id int not null identity, code varchar(20), kind nvarchar(30), price decimal(10,2), stock int, added date
+  | 1 | 'A1' | 'food' | 1.65 | 9 | 2024-01-01 00:00:00.0000000
+  count 1
+WITH c AS (SELECT kind FROM goods) SELECT COUNT(*) FROM c
+  ? int
+  | 4
+  count 1
+EXEC sp_who
+  spid smallint not null, ecid smallint not null, status nchar(30) not null, loginame nvarchar(128), hostname nchar(128) not null, blk char(5), dbname nvarchar(128), cmd nchar(26) not null, request_id int not null
+  | 1 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 2 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 3 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 4 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 5 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 6 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 7 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 8 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 9 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 10 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 11 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 12 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 13 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 14 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 15 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 16 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 17 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 18 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_AADTOKEN_RENEWAL_TASK ' | 0
+  | 19 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_RETRY_WORKER          ' | 0
+  | 20 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 21 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 22 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_LEASE_RENEWAL_WORKER  ' | 0
+  | 23 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 24 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 25 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 26 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 27 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 28 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XTP_CKPT_AGENT            ' | 0
+  | 29 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'RECOVERY WRITER           ' | 0
+  | 30 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | '                          ' | 0
+  | 31 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PVS_PREALLOCATOR          ' | 0
+  | 32 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LAZY WRITER               ' | 0
+  | 33 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LOG WRITER                ' | 0
+  | 34 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LOG WRITER                ' | 0
+  | 35 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LOG WRITER                ' | 0
+  | 36 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'LOCK MONITOR              ' | 0
+  | 37 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'SIGNAL HANDLER            ' | 0
+  | 38 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 39 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 41 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'RESOURCE MONITOR          ' | 0
+  | 42 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'RESOURCE MONITOR          ' | 0
+  | 43 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XE DISPATCHER             ' | 0
+  | 44 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XE TIMER                  ' | 0
+  | 45 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 47 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 48 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'RECEIVE                   ' | 0
+  | 49 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 50 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 51 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 52 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 53 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 54 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 55 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 56 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'TASK MANAGER              ' | 0
+  | 57 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 58 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 59 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 60 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 61 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 62 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 63 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 64 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 65 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 66 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TRACE QUEUE TASK          ' | 0
+  | 67 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'SYSTEM_HEALTH_MONITOR     ' | 0
+  | 68 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR EVENT HNDLR          ' | 0
+  | 69 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 70 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'CHECKPOINT                ' | 0
+  | 71 | 0 | 'runnable                      ' | 'sa' | 'Teddys-MacBook-Pro-4                                                                                                            ' | '0    ' | 'Cases' | 'SELECT                    ' | 0
+  | 72 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 73 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 74 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | '                          ' | 0
+  | 75 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 76 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 77 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 78 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 79 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 80 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 81 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 82 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 83 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 84 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 85 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 86 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 87 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  count 85
+MERGE goods USING sales ON goods.id = sales.id WHEN MATCHED THEN DELETE;
+  count 3

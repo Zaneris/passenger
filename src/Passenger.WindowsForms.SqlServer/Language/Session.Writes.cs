@@ -1,0 +1,683 @@
+using System.Globalization;
+using Microsoft.SqlServer.TransactSql.ScriptDom;
+using Passenger.WindowsForms.SqlServer.Store;
+
+namespace Passenger.WindowsForms.SqlServer.Language;
+
+/// <summary>Transactions, and the statements that change rows. Rows to be added, changed or deleted are read whole first and written one
+/// at a time, so that each error can name its row's values as SQL Server does, and one that is cancelled stops between two.</summary>
+internal sealed partial class Session
+{
+    /// <summary>The numbers identity columns have given since the transaction began: SQL Server never gives one twice, undone or not.</summary>
+    private readonly Dictionary<string, long> numbers = new(StringComparer.OrdinalIgnoreCase);
+
+    private const string WholeMark = "\"~all\"", StatementMark = "\"~statement\"";
+
+    /// <summary>The name the outermost transaction was begun by, and those of the points saved in it, the last at the end.</summary>
+    private string? named;
+    private readonly List<string> saves = [];
+
+    /// <summary>Whether the session's transaction has one of SQLite's, begun as it first wrote.</summary>
+    private bool isHeld;
+
+    /// <summary>Whether SQLite has undone the open transaction by itself, as where the disk is full: nothing of it is left to keep.</summary>
+    private bool IsLost => Depth > 0 && isHeld && !store.IsInTransaction;
+
+    public void Begin(string? name = null)
+    {
+        if (Depth == 0)
+        {
+            if (HoldsReads)
+            {
+                _ = Running(Hold);
+            }
+            named = name;
+        }
+        Depth++;
+    }
+
+    /// <summary>Takes the right to write, which one connection has at a time. A transaction asks for it as it first writes: until then it
+    /// reads what others have saved, as SQL Server's does, and holds nobody up.</summary>
+    private bool Hold()
+    {
+        if (store.IsInTransaction)
+        {
+            return false;
+        }
+        if (IsLost)
+        {
+            throw Refusals.Undone();
+        }
+        store.Run("BEGIN IMMEDIATE");
+        try
+        {
+            store.Run($"SAVEPOINT {WholeMark}");
+            Catalog.Refresh();
+        }
+        catch
+        {
+            End();
+            throw;
+        }
+        return isHeld = true;
+    }
+
+    public void Commit()
+    {
+        if (Depth == 0)
+        {
+            throw new SqlFault(3902, "The COMMIT TRANSACTION request has no corresponding BEGIN TRANSACTION.") { IsRunning = true };
+        }
+        if (Depth == 1 && isHeld)
+        {
+            _ = Running(Keep);
+        }
+        Depth--;
+    }
+
+    /// <summary>Saves the transaction. One that can't be is undone whole, and stays <see cref="IsLost"/> until its client is told.</summary>
+    private bool Keep()
+    {
+        if (!store.IsInTransaction)
+        {
+            throw Refusals.Undone();
+        }
+        try
+        {
+            store.Run("COMMIT");
+        }
+        catch
+        {
+            End();
+            throw;
+        }
+        isHeld = false;
+        numbers.Clear();
+        saves.Clear();
+        return true;
+    }
+
+    /// <summary>Ends SQLite's transaction with nothing of it kept. Where even that fails the connection has to end, and the file with it.</summary>
+    private void End()
+    {
+        if (store.IsInTransaction)
+        {
+            try
+            {
+                store.Run("ROLLBACK");
+            }
+            catch (SqliteFault fault) when (store.IsInTransaction)
+            {
+                throw new IOException(fault.Message, fault);
+            }
+        }
+    }
+
+    public void Rollback(string? name = null)
+    {
+        if (Depth == 0)
+        {
+            throw new SqlFault(3903, "The ROLLBACK TRANSACTION request has no corresponding BEGIN TRANSACTION.") { IsRunning = true };
+        }
+        int at = name is null ? -1 : saves.FindLastIndex(each => each.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (at >= 0)
+        {
+            Back(Saved(at));
+            saves.RemoveRange(at, saves.Count - at);
+            if (IsLost)
+            {
+                throw Refusals.Undone();
+            }
+            return;
+        }
+        if (name is not null && name != named)
+        {
+            throw new SqlFault(6401, $"Cannot roll back {name}. No transaction or savepoint of that name was found.") { IsRunning = true };
+        }
+        Undo();
+    }
+
+    /// <summary>A saved point's name to SQLite, which takes two that differ in capitals for one, as SQL Server doesn't its transactions'.</summary>
+    private static string Saved(int at) => $"\"~save{at.ToString(CultureInfo.InvariantCulture)}\"";
+
+    public void Save(string name)
+    {
+        if (Depth == 0)
+        {
+            throw new SqlFault(628, "Cannot issue SAVE TRANSACTION when there is no active transaction.") { IsRunning = true };
+        }
+        _ = Running(() =>
+        {
+            _ = Hold();
+            return store.Run($"SAVEPOINT {Saved(saves.Count)}");
+        });
+        saves.Add(name);
+    }
+
+    /// <summary>Undoes the whole transaction, whoever has begun to: this session's word, an error or SQLite itself.</summary>
+    private void Undo()
+    {
+        Depth = 0;
+        named = null;
+        saves.Clear();
+        TakeBack();
+    }
+
+    /// <summary>Takes back all that was written since the transaction began, but for the numbers it gave: those are written down before
+    /// another connection has its turn, or where SQLite has ended the transaction already, in one of their own.</summary>
+    private void TakeBack()
+    {
+        try
+        {
+            if (numbers.Count > 0)
+            {
+                store.Run(store.IsInTransaction ? $"ROLLBACK TO {WholeMark}" : "BEGIN IMMEDIATE");
+                KeepNumbers();
+                store.Run("COMMIT");
+            }
+        }
+        catch (SqliteFault)
+        {
+            // Where there is no room for the numbers either, one may be given again, and to a row for the first time.
+        }
+        End();
+        isHeld = false;
+        numbers.Clear();
+        Reread();
+    }
+
+    /// <summary>Takes back what was written since a point, which is gone with it, but for the numbers given. Where not even that can be done
+    /// nothing is left half undone: the whole transaction goes.</summary>
+    private void Back(string point)
+    {
+        try
+        {
+            store.Run($"ROLLBACK TO {point}");
+            store.Run($"RELEASE {point}");
+            KeepNumbers();
+        }
+        catch (SqliteFault)
+        {
+            End();
+        }
+        Reread();
+    }
+
+    /// <summary>Has the catalog say what the file does now. Where that can't be read, the next statement asks again and tells why.</summary>
+    private void Reread()
+    {
+        try
+        {
+            Catalog.Refresh();
+        }
+        catch (SqliteFault)
+        {
+            // What was undone is undone all the same.
+        }
+    }
+
+    private void KeepNumbers()
+    {
+        foreach ((string table, long last) in numbers)
+        {
+            if (store.One("SELECT step FROM \"~columns\" WHERE tab=?1 AND isidentity=1", table) is long step)
+            {
+                Catalog.KeepNumber(table, last, step);
+            }
+        }
+    }
+
+    /// <summary>Another connection has changed the tables since a statement was bound to them: it is to be bound again.</summary>
+    private sealed class StaleException : Exception;
+
+    /// <summary>Runs what writes: all of it or, where it fails, nothing.</summary>
+    private T Writing<T>(Func<T> work) => Running(() =>
+    {
+        bool isAlone = Depth == 0;
+        hasWritten = true;
+        int bound = Catalog.Readings;
+        _ = Hold();
+        try
+        {
+            store.Run($"SAVEPOINT {StatementMark}");
+            T made = Catalog.Readings == bound ? work() : throw new StaleException();
+            store.Run($"RELEASE {StatementMark}");
+            if (isAlone)
+            {
+                _ = Keep();
+            }
+            return made;
+        }
+        catch
+        {
+            if (isAlone)
+            {
+                TakeBack();
+            }
+            else if (store.IsInTransaction)
+            {
+                Back(StatementMark);
+            }
+            throw;
+        }
+    });
+
+    private Table Target(TableReference target, out string name)
+    {
+        NamedTableReference named = target as NamedTableReference ?? throw Binder.No(target);
+        Table table = Find(named.SchemaObject);
+        name = named.Alias?.Value ?? table.Name;
+        return table;
+    }
+
+    private Func<long> Inserted(InsertSpecification insert)
+    {
+        if (insert.OutputClause is not null || insert.OutputIntoClause is not null || insert.TopRowFilter is not null || insert.InsertOption == InsertOption.Over)
+        {
+            throw Binder.No(insert);
+        }
+        Table table = Target(insert.Target, out _);
+        bool givesNumbers = insertsNumbers?.Equals(table.Name, StringComparison.OrdinalIgnoreCase) == true;
+        List<Column> to = [.. insert.Columns.Count == 0 ? table.Columns.Where(each => !each.IsIdentity) : insert.Columns.Select(each => table.Of(each.MultiPartIdentifier.Identifiers[^1].Value) ?? throw SqlFault.NoColumn(each.MultiPartIdentifier.Identifiers[^1].Value))];
+        Binder binder = new(this);
+        (string sql, IReadOnlyList<Bound> given) = insert.InsertSource switch
+        {
+            ValuesInsertSource { IsDefaultValues: true } => ("SELECT 1", []),
+            ValuesInsertSource values => Binder.Rows([.. values.RowValues.Select(row => Row(row, to, binder, insert.Columns.Count == 0 && row.ColumnValues.Count == table.Columns.Count ? table : null))]),
+            SelectInsertSource select => binder.Query(select.Select, null) is var asked ? (asked.Sql, [.. asked.Fields.Select(each => each.From)]) : default,
+            _ => throw Binder.No(insert.InsertSource),
+        };
+        bool isPreset = insert.InsertSource is ValuesInsertSource { IsDefaultValues: true };
+        if (!isPreset && given.Count != to.Count)
+        {
+            throw given.Count < to.Count ? new SqlFault(120, "The select list for the INSERT statement contains fewer items than the insert list. The number of SELECT values must match the number of INSERT columns.", 15)
+                : new SqlFault(121, "The select list for the INSERT statement contains more items than the insert list. The number of SELECT values must match the number of INSERT columns.", 15);
+        }
+        if (to.Find(each => each.IsIdentity) is not null && insert.Columns.Count > 0 && !givesNumbers)
+        {
+            throw new SqlFault(544, $"Cannot insert explicit value for identity column in table '{table.Name}' when IDENTITY_INSERT is set to OFF.");
+        }
+        to = isPreset ? [] : to;
+        for (int i = 0; i < to.Count; i++)
+        {
+            _ = Binder.Cast(given[i], to[i].Type);
+        }
+        List<Column> presets = [.. table.Columns.Where(each => !each.IsIdentity && !to.Contains(each))];
+        List<Bound?> preset = [.. presets.Select(each => each.Default is null ? null : Preset(each, new Binder(this) { IsInline = true }))];
+        Column? numbered = table.Columns.FirstOrDefault(each => each.IsIdentity);
+        List<Column> all = [.. to, .. presets, .. numbered is null || to.Contains(numbered) ? [] : (Column[])[numbered]];
+        string write = $"INSERT INTO {Catalog.Quoted(table.Name)} ({string.Join(',', all.Select(each => Catalog.Quoted(each.Name)))}) VALUES ({string.Join(',', all.Select((_, i) => $"?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))})";
+        return () =>
+        {
+            object? number = ScopeIdentity;
+            long count = Writing(() =>
+            {
+                List<object?[]> rows = Read(table, sql, binder, numbered is not null && !to.Contains(numbered) ? numbered : null, out List<long> taken);
+                // Each that isn't given a value has what its column holds by itself, worked out once for all the rows.
+                object?[] fixedOnes = [.. preset.Select(each => each is null ? null : store.One($"SELECT {each.Sql}"))];
+                Loosely(rows.Count > 1 && Children(table).Any(each => each.Child == table), Add, table, "INSERT", all);
+                return (long)rows.Count;
+
+                void Add()
+                {
+                    for (int i = 0; i < rows.Count; i++)
+                    {
+                        object?[] row = new object?[all.Count];
+                        for (int c = 0; c < to.Count; c++)
+                        {
+                            row[c] = Fit(rows[i][c], given[c].Type, to[c], table, "INSERT");
+                        }
+                        for (int c = 0; c < presets.Count; c++)
+                        {
+                            row[to.Count + c] = Fit(fixedOnes[c], presets[c].Type, presets[c], table, "INSERT");
+                        }
+                        if (numbered is not null)
+                        {
+                            int at = all.IndexOf(numbered);
+                            row[at] = at < to.Count ? row[at] : Kept(taken[i], numbered);
+                            long last = (long)Numbers.Whole(row[at]!);
+                            if (at < to.Count && (Catalog.LastNumber(table.Name) is not { } before || (numbered.Step > 0 ? last > before : last < before)))
+                            {
+                                Number(table, last, numbered.Step);
+                            }
+                            number = Numbers.Decimal(last, SqlType.Identity);
+                        }
+                        Write(write, row, table, all, "INSERT");
+                    }
+                }
+            });
+            (ScopeIdentity, LastIdentity) = numbered is null || count == 0 ? (ScopeIdentity, numbered is null ? null : LastIdentity) : (number, number);
+            return count;
+        };
+    }
+
+    private static object Kept(long number, Column column) => column.Type.Kind == SqlKind.Decimal ? Numbers.Decimal(number, column.Type) ?? throw Full(column) : number >= Numbers.Range(column.Type.Kind).Low && number <= Numbers.Range(column.Type.Kind).High ? number : throw Full(column);
+
+    private static SqlFault Full(Column column) => SqlFault.Overflow("IDENTITY", column.Type.Name);
+
+    private static Bound Preset(Column column, Binder binder)
+    {
+        ScalarExpression preset = (ScalarExpression)new TSql160Parser(initialQuotedIdentifiers: true).ParseExpression(new StringReader(column.Default!), out _);
+        return Binder.Cast(binder.Of(preset, new Scope()), column.Type, isAsked: true);
+    }
+
+    private IReadOnlyList<Bound> Row(RowValue row, List<Column> to, Binder binder, Table? whole)
+    {
+        if (row.ColumnValues.Count != to.Count)
+        {
+            throw whole?.Columns.Any(each => each.IsIdentity) == true ? new SqlFault(8101, $"An explicit value for the identity column in table '{whole.Name}' can only be specified when a column list is used and IDENTITY_INSERT is ON.")
+                : row.ColumnValues.Count < to.Count ? new SqlFault(109, "There are more columns in the INSERT statement than values specified in the VALUES clause. The number of values in the VALUES clause must match the number of columns specified in the INSERT statement.", 15)
+                : new SqlFault(110, "There are fewer columns in the INSERT statement than values specified in the VALUES clause. The number of values in the VALUES clause must match the number of columns specified in the INSERT statement.", 15);
+        }
+        return [.. row.ColumnValues.Select((each, i) => each is DefaultLiteral ? to[i].Default is null ? new Bound("NULL", to[i].Type) : Preset(to[i], binder) : binder.Of(each, new Scope()))];
+    }
+
+    /// <summary>The rows a query answers with, a number of the identity column's taken for each before it is worked out.</summary>
+    private List<object?[]> Read(Table table, string sql, Binder binder, Column? numbered, out List<long> taken)
+    {
+        (List<object?[]> rows, taken) = ([], []);
+        using IEnumerator<object?[]> all = store.Ask(sql, binder.Given).GetEnumerator();
+        long? last = numbered is null ? null : numbers.TryGetValue(table.Name, out long used) ? used : Catalog.LastNumber(table.Name);
+        while (true)
+        {
+            long next = numbered is null ? 0 : last is null ? numbered.Seed : last.Value + numbered.Step;
+            try
+            {
+                if (!all.MoveNext())
+                {
+                    break;
+                }
+            }
+            catch
+            {
+                Take(next);
+                throw;
+            }
+            Take(next);
+            rows.Add(all.Current);
+            taken.Add(next);
+        }
+        if (last is { } end && taken.Count > 0)
+        {
+            Number(table, end, numbered!.Step);
+        }
+        return rows;
+
+        void Take(long number)
+        {
+            if (numbered is not null)
+            {
+                numbers[table.Name] = number;
+                last = number;
+            }
+        }
+    }
+
+    private void Number(Table table, long last, long step)
+    {
+        numbers[table.Name] = last;
+        Catalog.KeepNumber(table.Name, last, step);
+    }
+
+    /// <summary>A value made a column's, refused where the column can't hold it.</summary>
+    private object? Fit(object? value, SqlType type, Column to, Table table, string statement)
+    {
+        if (value is null)
+        {
+            return to.IsNull ? null : throw new SqlFault(515, $"Cannot insert the value NULL into column '{to.Name}', table '{Database}.{table.Shown}'; column does not allow nulls. {statement} fails.");
+        }
+        if (to.Type.IsMax || !(type.IsText && to.Type.IsText || type.IsBinary && to.Type.IsBinary))
+        {
+            return Conversions.To(value, type, to.Type);
+        }
+        int length = value is string text ? text.TrimEnd(' ').Length : ((byte[])value).Length;
+        if (length > to.Type.Length)
+        {
+            string cut = value is string whole ? whole[..to.Type.Length] : string.Empty;
+            throw new SqlFault(2628, $"String or binary data would be truncated in table '{Database}.{table.Shown}', column '{to.Name}'. Truncated value: '{cut}'.");
+        }
+        return Conversions.To(value, type, to.Type);
+    }
+
+    private void Write(string sql, object?[] values, Table table, IReadOnlyList<Column> columns, string statement)
+    {
+        store.Heed();
+        try
+        {
+            store.Run(sql, values);
+        }
+        catch (SqliteFault fault) when ((fault.Code & 0xFF) == Native.Constraint)
+        {
+            throw Broken(fault, table, statement, name => columns.Select((each, i) => (each, i)).FirstOrDefault(each => each.each.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { each: { } column } found ? (column.Type, values[found.i]) : null);
+        }
+    }
+
+    /// <summary>What rule of a table a row breaks, in SQL Server's words.</summary>
+    private SqlFault Broken(SqliteFault fault, Table table, string statement, Func<string, (SqlType Type, object? Value)?> given)
+    {
+        const string Unique = "UNIQUE constraint failed: ", Check = "CHECK constraint failed: ";
+        if (fault.Message.StartsWith(Unique, StringComparison.Ordinal))
+        {
+            string what = fault.Message[Unique.Length..];
+            Key? key = table.Keys.FirstOrDefault(each => what == $"index '{Physical(table, each)}'") ?? table.Keys.FirstOrDefault(each => each.Kind is KeyKind.Primary or KeyKind.Unique or KeyKind.UniqueIndex && what.Equals(string.Join(", ", each.Columns.Select(column => $"{table.Name}.{column}")), StringComparison.OrdinalIgnoreCase));
+            if (key is not null)
+            {
+                string values = string.Join(", ", key.Columns.Select(each => given(each) is { } one ? one.Value is null ? "<NULL>" : (string)Conversions.To(one.Value, one.Type, SqlType.LongWide)! : "?"));
+                return key.Kind == KeyKind.UniqueIndex ? new SqlFault(2601, $"Cannot insert duplicate key row in object '{table.Shown}' with unique index '{key.Name}'. The duplicate key value is ({values}).", 14)
+                    : new SqlFault(2627, $"Violation of {(key.Kind == KeyKind.Primary ? "PRIMARY" : "UNIQUE")} KEY constraint '{key.Name}'. Cannot insert duplicate key in object '{table.Shown}'. The duplicate key value is ({values}).", 14);
+            }
+        }
+        if (fault.Message.StartsWith(Check, StringComparison.Ordinal) && table.Keys.FirstOrDefault(each => each.Kind == KeyKind.Check && each.Name == fault.Message[Check.Length..]) is { } rule)
+        {
+            return Conflict(statement, "CHECK", rule.Name, table.Shown, rule.Columns);
+        }
+        Key? leads = table.Keys.FirstOrDefault(each => each.Kind == KeyKind.Foreign && each.Columns.All(column => given(column) is { Value: not null }) && !Exists(each.Table!, each.Theirs!, [.. each.Columns.Select(column => given(column)!.Value.Value)]));
+        if (leads is not null)
+        {
+            return Conflict(statement, OfKey(leads, table), leads.Name, $"dbo.{Catalog.Find(leads.Table!)?.Name ?? leads.Table}", leads.Theirs!);
+        }
+        if (statement == "INSERT")
+        {
+            return new SqlFault(547, fault.Message);
+        }
+        (Table? child, Key? to) = Catalog.Tables.SelectMany(each => each.Keys, (each, key) => (each, key)).FirstOrDefault(each => each.key.Kind == KeyKind.Foreign && table.Name.Equals(each.key.Table, StringComparison.OrdinalIgnoreCase));
+        return to is null ? new SqlFault(547, fault.Message) : Conflict(statement, "REFERENCE", to.Name, child.Shown, to.Columns);
+    }
+
+    private static string OfKey(Key key, Table table) => table.Name.Equals(key.Table, StringComparison.OrdinalIgnoreCase) ? "FOREIGN KEY SAME TABLE" : "FOREIGN KEY";
+
+    private SqlFault Conflict(string statement, string kind, string name, string table, IReadOnlyList<string> columns) =>
+        new(547, $"The {statement} statement conflicted with the {kind} constraint \"{name}\". The conflict occurred in database \"{Database}\", table \"{table}\"{(columns is [var only] ? $", column '{only}'" : string.Empty)}.");
+
+    private bool Exists(string table, IReadOnlyList<string> columns, object?[] values) =>
+        store.One($"SELECT 1 FROM {Catalog.Quoted(table)} WHERE {string.Join(" AND ", columns.Select((each, i) => $"{Catalog.Quoted(each)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))}", values) is not null;
+
+    private Func<long> Updated(UpdateSpecification update)
+    {
+        if (update.OutputClause is not null || update.OutputIntoClause is not null || update.TopRowFilter is not null || update.FromClause is not null)
+        {
+            throw Binder.No(update);
+        }
+        Table table = Target(update.Target, out string name);
+        Binder binder = new(this);
+        Scope scope = new();
+        string from = Binder.Named(table, name, scope);
+        List<(Column To, Bound From)> sets = [];
+        foreach (SetClause each in update.SetClauses)
+        {
+            AssignmentSetClause set = each is AssignmentSetClause { Column: not null, Variable: null } plain ? plain : throw Binder.No(each);
+            string to = set.Column.MultiPartIdentifier.Identifiers[^1].Value;
+            Column column = table.Of(to) ?? throw SqlFault.NoColumn(to);
+            if (column.IsIdentity)
+            {
+                throw new SqlFault(8102, $"Cannot update identity column '{column.Name}'.");
+            }
+            Bound value = set.NewValue is DefaultLiteral ? column.Default is null ? new Bound("NULL", column.Type) : Preset(column, binder) : binder.Changed(set, scope);
+            _ = Binder.Cast(value, column.Type);
+            sets.Add((column, value));
+        }
+        string where = binder.Condition(update.WhereClause, scope);
+        IReadOnlyList<string> locator = table.Locator;
+        string sql = $"SELECT {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))},{string.Join(',', sets.Select(each => each.From.Sql))} FROM {from}{where}";
+        string write = $"UPDATE {Catalog.Quoted(table.Name)} SET {string.Join(',', sets.Select((each, i) => $"{Catalog.Quoted(each.To.Name)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))} WHERE {string.Join(" AND ", locator.Select((each, i) => $"{Row(each)}=?{(sets.Count + i + 1).ToString(CultureInfo.InvariantCulture)}"))}";
+        return () => Writing(() =>
+        {
+            List<object?[]> rows = [];
+            foreach (object?[] each in store.Ask(sql, binder.Given))
+            {
+                rows.Add([.. sets.Select((set, i) => Fit(each[locator.Count + i], set.From.Type, set.To, table, "UPDATE")), .. each[..locator.Count]]);
+            }
+            // A key others refer to may go to another row, or its row's own reference with it.
+            bool isKey = Children(table).Any(each => each.Key.Theirs!.Any(theirs => sets.Exists(set => set.To.Name.Equals(theirs, StringComparison.OrdinalIgnoreCase))));
+            List<Column> changed = [.. sets.Select(each => each.To)];
+            Loosely(isKey, () => Change(write, rows, table, changed), table, "UPDATE", changed);
+            return (long)rows.Count;
+        });
+    }
+
+    /// <summary>Writes changed rows. SQL Server looks for doubles once all are changed, SQLite at each: one that meets a value another is
+    /// about to give up waits until that has.</summary>
+    private void Change(string write, List<object?[]> rows, Table table, IReadOnlyList<Column> columns)
+    {
+        while (rows.Count > 0)
+        {
+            List<object?[]> left = [];
+            foreach (object?[] row in rows)
+            {
+                try
+                {
+                    Write(write, row, table, columns, "UPDATE");
+                }
+                catch (SqlFault fault) when (fault.Number is 2627 or 2601 && rows.Count > 1)
+                {
+                    left.Add(row);
+                }
+            }
+            if (left.Count == rows.Count)
+            {
+                Exchange(left, table, columns);
+                return;
+            }
+            // From the other end next, where those stand that can go first.
+            left.Reverse();
+            rows = left;
+        }
+    }
+
+    /// <summary>Rows that wait for each other's values, as where two are exchanged: taken out together and put back changed. A true double
+    /// is met as they come back.</summary>
+    private void Exchange(List<object?[]> rows, Table table, IReadOnlyList<Column> columns)
+    {
+        if (store.Ask("SELECT 1 FROM sqlite_schema s, pragma_foreign_key_list(s.name) f WHERE s.type='table' AND f.\"table\"=?1 COLLATE NOCASE AND f.on_delete NOT IN ('NO ACTION','RESTRICT')", table.Name).Any())
+        {
+            throw Refusals.Unanswered($"UPDATE {table.Name}");
+        }
+        IReadOnlyList<string> locator = table.Locator;
+        bool isOfOwnOrder = locator is ["rowid"] && table.RowNumber is null;
+        List<string> all = [.. isOfOwnOrder ? ["rowid"] : Array.Empty<string>(), .. table.Columns.Select(each => Catalog.Quoted(each.Name))];
+        string where = string.Join(" AND ", locator.Select((each, i) => $"{(each == "rowid" ? each : Catalog.Quoted(each))}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"));
+        // What refers to them finds them again as the statement ends.
+        Loosely(true, Swap, table, "UPDATE", columns);
+
+        void Swap()
+        {
+            List<object?[]> whole = [];
+            foreach (object?[] row in rows)
+            {
+                object?[] at = row[columns.Count..];
+                object?[] now = store.Ask($"SELECT {string.Join(',', all)} FROM {Catalog.Quoted(table.Name)} WHERE {where}", at).First();
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    now[all.IndexOf(Catalog.Quoted(columns[i].Name))] = row[i];
+                }
+                whole.Add(now);
+                store.Run($"DELETE FROM {Catalog.Quoted(table.Name)} WHERE {where}", at);
+            }
+            Column[] order = [.. isOfOwnOrder ? [new Column("rowid", SqlType.BigInt, false)] : Array.Empty<Column>(), .. table.Columns];
+            string write = $"INSERT INTO {Catalog.Quoted(table.Name)} ({string.Join(',', all)}) VALUES ({string.Join(',', all.Select((_, i) => $"?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))})";
+            whole.ForEach(each => Write(write, each, table, order, "UPDATE"));
+        }
+    }
+
+    private Func<long> Deleted(DeleteSpecification delete)
+    {
+        if (delete.OutputClause is not null || delete.OutputIntoClause is not null || delete.TopRowFilter is not null || delete.FromClause is not null)
+        {
+            throw Binder.No(delete);
+        }
+        Table table = Target(delete.Target, out string name);
+        Binder binder = new(this);
+        Scope scope = new();
+        string from = Binder.Named(table, name, scope), where = binder.Condition(delete.WhereClause, scope);
+        bool isReferred = Children(table).Any();
+        if (where.Length == 0 && !isReferred)
+        {
+            // All at once, which SQLite does by letting go of the table's pages.
+            return () => Writing(() => store.Run($"DELETE FROM {from}"));
+        }
+        IReadOnlyList<string> locator = table.Locator;
+        string sql = $"SELECT {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))} FROM {from}{where}";
+        string write = $"DELETE FROM {Catalog.Quoted(table.Name)} WHERE {string.Join(" AND ", locator.Select((each, i) => $"{Row(each)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))}";
+        return () => Writing(() =>
+        {
+            List<object?[]> rows = [.. store.Ask(sql, binder.Given)];
+            Loosely(isReferred, () => rows.ForEach(each =>
+            {
+                store.Heed();
+                store.Run(write, each);
+            }), table, "DELETE", []);
+            return (long)rows.Count;
+        });
+    }
+
+    private static string Row(string column) => column == "rowid" ? column : Catalog.Quoted(column);
+
+    /// <summary>The keys that refer to a table, its own among them.</summary>
+    private IEnumerable<(Table Child, Key Key)> Children(Table table) => Catalog.Tables.SelectMany(each => each.Keys, (each, key) => (each, key)).Where(each => each.key.Kind == KeyKind.Foreign && table.Name.Equals(each.key.Table, StringComparison.OrdinalIgnoreCase));
+
+    private bool isLoose;
+
+    /// <summary>Changes rows one at a time that may refer to one another: SQL Server looks for what is missing once all are changed. SQLite
+    /// forgets what it has found missing as it is told to look at each again, so it is asked before.</summary>
+    private void Loosely(bool isAsked, Action work, Table table, string statement, IReadOnlyList<Column> written)
+    {
+        if (!isAsked || isLoose)
+        {
+            work();
+            return;
+        }
+        store.Run("PRAGMA defer_foreign_keys=ON");
+        isLoose = true;
+        try
+        {
+            work();
+            if (store.HasLoose)
+            {
+                throw Missing(table, statement, written);
+            }
+        }
+        finally
+        {
+            isLoose = false;
+            store.Run("PRAGMA defer_foreign_keys=OFF");
+        }
+    }
+
+    /// <summary>Which key now refers to a row that isn't there: one whose columns were written, or another's to this table.</summary>
+    private SqlFault Missing(Table table, string statement, IReadOnlyList<Column> written)
+    {
+        IEnumerable<(Table Child, Key Key)> own = table.Keys.Where(each => each.Kind == KeyKind.Foreign && written.Any(column => each.Columns.Contains(column.Name, StringComparer.OrdinalIgnoreCase))).Select(each => (table, each));
+        // One of the table to itself is found last, whichever end of it was written.
+        foreach ((Table child, Key key) in own.Concat(Children(table)).OrderBy(each => table.Name.Equals(each.Key.Table, StringComparison.OrdinalIgnoreCase) && each.Child == table))
+        {
+            if (Catalog.Find(key.Table!) is { } parent && IsMissing(child, key))
+            {
+                return child == table && statement != "DELETE" ? Conflict(statement, OfKey(key, table), key.Name, parent.Shown, key.Theirs!)
+                    : Conflict(statement, child == table ? "SAME TABLE REFERENCE" : "REFERENCE", key.Name, child.Shown, key.Columns);
+            }
+        }
+        return new SqlFault(547, $"The {statement} statement conflicted with a FOREIGN KEY constraint.");
+
+        bool IsMissing(Table child, Key key) => store.One($"SELECT 1 FROM {Catalog.Quoted(child.Name)} AS \"~child\" WHERE {string.Join(" AND ", key.Columns.Select(each => $"\"~child\".{Catalog.Quoted(each)} IS NOT NULL"))} AND NOT EXISTS (SELECT 1 FROM {Catalog.Quoted(key.Table!)} AS \"~parent\" WHERE {string.Join(" AND ", key.Columns.Zip(key.Theirs!, (mine, theirs) => $"\"~parent\".{Catalog.Quoted(theirs)}=\"~child\".{Catalog.Quoted(mine)}"))}) LIMIT 1") is not null;
+    }
+}

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Unanswered" xml:space="preserve">
+    <value>SQL Server answers this on Windows. The database this app uses on macOS and Linux can't yet: {what}</value>
+    <comment>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. {what} is the part of the app's SQL statement that isn't supported, such as "MERGE products USING orders…".</comment>
+  </data>
+  <data name="NotMade" xml:space="preserve">
+    <value>There is no database {name} on this computer yet: nothing has made it. A .sql script that makes it on Windows isn't run here by itself.</value>
+    <comment>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string.</comment>
+  </data>
+  <data name="NoFile" xml:space="preserve">
+    <value>The app's database file {file} is neither where the app looks for it nor beside the app.</value>
+    <comment>An app's error message, on macOS and Linux. {file} is the path of an .mdf file from the app's connection string.</comment>
+  </data>
+  <data name="NotReadable" xml:space="preserve">
+    <value>{file} was made by SQL Server, which alone can read it. It can't be opened on macOS and Linux.</value>
+    <comment>An app's error message, on macOS and Linux. {file} is the path of an .mdf file.</comment>
+  </data>
+  <data name="Undone" xml:space="preserve">
+    <value>All that this transaction had changed is undone, and nothing of it is saved.</value>
+    <comment>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. Follows a message of what went wrong, such as a full disk. A transaction is a group of changes that are saved together or not at all.</comment>
+  </data>
+</root>

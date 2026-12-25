@@ -14,6 +14,27 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   reaches the disk only through `Here.At`, one it is answered with through `Here.Shown`, what a search finds through
   `PathPlaces.Back`; `File.WriteAll…` stands in `FileWrites.cs` alone. A member of .NET's that takes a path is stood in
   for or left with a reason (PathCallsTests) (#3592).
+- `Passenger.WindowsForms.SqlServer` stands for SQL Server LocalDB in an app off Windows (#3748): a server inside the
+  app's process that speaks TDS to Microsoft's own clients over a socket file, its databases SQLite files. Nothing it
+  answers is a guess: `tests/SqlServerAsks` asks a real server its `Cases/`, `Told/` keeps what that said, and
+  SqlServerAnswersTests holds every answer to it; a new function or conversion begins with its cases asked
+  (`PASSENGER_SQL_SERVER`), and what isn't answered is refused through `Refusals.Unanswered`, listed in
+  `Told/Refused.txt`. A value's form in the store is `Numbers`' and `Moments`' alone, never a binary fraction for an
+  exact number; how texts compare `Collation`'s (`SqlServerAsks --letters` measures its table); SQLite is called by its
+  own functions (`Store/Native`), so no package of the app's can meet ours. A database lies in the very file CREATE
+  DATABASE names, as apps ask File.Exists for it. C# names `ConnectionString` where DbConnection declares it, so the
+  helper for it meets every kind of database and leaves the others' as given. Traps of its store, each held by
+  SqlServerTransactionsTests:
+  - SQLite undoes a whole transaction by itself where a statement that writes is interrupted, the disk is full or can't
+    be read: a writing statement is stopped only between its rows (`Sqlite.Heed`), and whether the transaction is still
+    there is asked of SQLite (`Session.IsLost`), never of `Depth`; a COMMIT answers only for one that is.
+  - The order of letters stands in the indexes of people's files: a change of `Letters.gz` or of how `Collation`
+    compares raises `Collation.Version`, by which `Catalog` writes them anew, twice, as one REINDEX leaves ties in a
+    table kept by its key in the old order.
+  - Another connection changes tables while one waits for its turn to write: what `Catalog.Keep` writes leaves a new
+    mark every connection reads, and a statement bound before it is bound again.
+  - `PRAGMA defer_foreign_keys=OFF` forgets what is missing: `Session.Loosely` asks first.
+  - A text's units are kept as they are, half a pair too: text and bytes meet only in `Units`, never in .NET's encodings.
 - **The form designer** (Passenger.Workspace): a design is `FormModel`, edited only through `FormEdits` and written
   only by `FormCode`, the one serializer, in the file's own style; the Windows helper edits no form
   (`Refusals.DesignChangeUnwritten`). An edit that would lose or repeat code no designer writes is refused whole

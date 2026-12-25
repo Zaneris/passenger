@@ -1,0 +1,22 @@
+<Project>
+  <!-- System.Data.SqlClient, the older of SQL Server's two clients, by its assembly alone: the package itself is MIT, but it brings Windows'
+       native part of it, which isn't open source, so it is downloaded without what it depends on and held to its content's
+       hash, as no lock file holds such a one. CarriesOlderClient=true puts the one of macOS and Linux
+       beside what is built, to be found there by its name: Microsoft calls it obsolete, though most apps have it. -->
+  <PropertyGroup>
+    <OlderClientFolder>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))system.data.sqlclient/$(SystemDataSqlClientVersion)/</OlderClientFolder>
+    <OlderClientHash>A7RK9I4UaVHJ407GTfy37S4ABHt1+lZ+/uoA54zTv0XaaWgHO5BtXSMzMVqB6socIHEeeK5K1YRgaxCEfD79wQ==</OlderClientHash>
+    <CarriesOlderClient Condition="'$(CarriesOlderClient)' == ''">false</CarriesOlderClient>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageDownload Include="System.Data.SqlClient" Version="[$(SystemDataSqlClientVersion)]" />
+    <Reference Include="System.Data.SqlClient" HintPath="$(OlderClientFolder)lib/net8.0/System.Data.SqlClient.dll" Private="false" Condition="'$(CarriesOlderClient)' != 'true'" />
+    <None Include="$(OlderClientFolder)runtimes/unix/lib/net8.0/System.Data.SqlClient.dll" Link="System.Data.SqlClient.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="'$(CarriesOlderClient)' == 'true'" />
+  </ItemGroup>
+
+  <Target Name="HoldOlderClient" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!$([System.IO.File]::ReadAllText('$(OlderClientFolder).nupkg.metadata').Contains('&quot;$(OlderClientHash)&quot;'))"
+           Text="System.Data.SqlClient $(SystemDataSqlClientVersion) is not the package OlderClient.targets names: the contentHash in $(OlderClientFolder).nupkg.metadata is another. Where its version moved, check the package's signature (dotnet nuget verify) and write its hash there." />
+  </Target>
+</Project>

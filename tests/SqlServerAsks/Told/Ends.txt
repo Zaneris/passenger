@@ -1,0 +1,211 @@
+CREATE TABLE t (a int, b varchar(3), c decimal(5,2), d date, u uniqueidentifier, m money, s smallmoney, w smalldatetime, y tinyint, g bigint)
+BEGIN TRAN; SELECT CAST('x' AS decimal(5,2)); SELECT @@TRANCOUNT
+  ? decimal(5,2)
+  error 8114, 16: Error converting data type varchar to numeric.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN; SELECT CAST('300' AS tinyint); SELECT @@TRANCOUNT
+  ? tinyint
+  count 1
+  error 244, 16: The conversion of the varchar value '300' overflowed an INT1 column. Use a larger integer column.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; SELECT CAST('99999999999' AS int); SELECT @@TRANCOUNT
+  ? int
+  count 1
+  error 248, 16: The conversion of the varchar value '99999999999' overflowed an int column.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; SELECT CAST('x' AS uniqueidentifier); SELECT @@TRANCOUNT
+  ? uniqueidentifier
+  error 8169, 16: Conversion failed when converting from a character string to uniqueidentifier.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN; SELECT CAST('x' AS money); SELECT @@TRANCOUNT
+  ? money
+  error 235, 16: Cannot convert a char value to money. The char value has incorrect syntax.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN; SELECT CAST('x' AS smallmoney); SELECT @@TRANCOUNT
+  ? smallmoney
+  error 293, 16: Cannot convert char value to smallmoney. The char value has incorrect syntax.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN; SELECT CAST('x' AS smalldatetime); SELECT @@TRANCOUNT
+  ? smalldatetime
+  error 295, 16: Conversion failed when converting character string to smalldatetime data type.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN; SELECT CAST('x' AS date); SELECT @@TRANCOUNT
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN; SELECT CAST('2024-02-30' AS datetime); SELECT @@TRANCOUNT
+  ? datetime
+  count 1
+  error 242, 16: The conversion of a varchar data type to a datetime data type resulted in an out-of-range value.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; SELECT CAST('x' AS bigint); SELECT @@TRANCOUNT
+  ? bigint
+  error 8114, 16: Error converting data type varchar to bigint.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN; SELECT CAST(1e10 AS int); SELECT @@TRANCOUNT
+  ? int
+  count 1
+  error 232, 16: Arithmetic overflow error for type int, value = 10000000000.000000.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; SELECT CAST(12345 AS nvarchar(3)); SELECT @@TRANCOUNT
+  ? nvarchar(3)
+  count 1
+  error 8115, 16: Arithmetic overflow error converting expression to data type nvarchar.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; INSERT INTO t(b) VALUES ('four'); SELECT @@TRANCOUNT
+  count 1
+  error 2628, 16: String or binary data would be truncated in table 'Cases.dbo.t', column 'b'. Truncated value: 'fou'.
+  error 3621, 0: The statement has been terminated.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; INSERT INTO t(c) VALUES (1000); SELECT @@TRANCOUNT
+  count 1
+  error 8115, 16: Arithmetic overflow error converting int to data type numeric.
+  error 3621, 0: The statement has been terminated.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; INSERT INTO t(a) SELECT 1/0; SELECT @@TRANCOUNT
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+  error 3621, 0: The statement has been terminated.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; SELECT SUBSTRING('a',1,x) FROM (VALUES (-1)) v(x); SELECT @@TRANCOUNT
+  ? varchar(1)
+  count 1
+  error 537, 16: Invalid length parameter passed to the LEFT or SUBSTRING function.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; SELECT (SELECT x FROM (VALUES (1),(2)) v(x)); SELECT @@TRANCOUNT
+  ? int
+  count 1
+  error 512, 16: Subquery returned more than 1 value. This is not permitted when the subquery follows =, !=, <, <= , >, >= or when the subquery is used as an expression.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; SELECT SQRT(-1); SELECT @@TRANCOUNT
+  ? float
+  error 3623, 16: An invalid floating point operation occurred.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN; SELECT DATEADD(year,9000,GETDATE()); SELECT @@TRANCOUNT
+  ? datetime
+  count 1
+  error 517, 16: Adding a value to a 'datetime' column caused an overflow.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; SELECT * FROM nowhere; SELECT @@TRANCOUNT
+  error 208, 16: Invalid object name 'nowhere'.
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+INSERT INTO t(a) VALUES (1); SELECT nothing FROM t
+  error 207, 16: Invalid column name 'nothing'.
+SELECT COUNT(*) FROM t
+  ? int
+  | 0
+  count 1
+INSERT INTO t(a) VALUES (1); SELECT * FROM nowhere
+  count 1
+  error 208, 16: Invalid object name 'nowhere'.
+SELECT COUNT(*) FROM t
+  ? int
+  | 1
+  count 1
+CREATE TABLE early (a int); INSERT INTO early VALUES (1); SELECT a FROM early
+  count 1
+  a int
+  | 1
+  count 1
+CREATE TABLE late (a int); INSERT INTO late(b) VALUES (1)
+  error 207, 16: Invalid column name 'b'.
+SELECT COUNT(*) FROM late
+  ? int
+  | 0
+  count 1
+SELECT CASE WHEN N'😀'=N'' THEN 1 ELSE 0 END, CASE WHEN N'😀'=N'😁' THEN 1 ELSE 0 END, LEN(N'😀')
+  ? int not null, ? int not null, ? int
+  | 1 | 1 | 2
+  count 1
+CREATE TABLE swaps (k int PRIMARY KEY, x int UNIQUE); INSERT INTO swaps VALUES (1,1),(2,2),(3,3); UPDATE swaps SET x = x + 1; SELECT * FROM swaps; UPDATE swaps SET k = k + 1; SELECT * FROM swaps
+  count 3
+  count 3
+  k int not null, x int
+  | 1 | 2
+  | 2 | 3
+  | 3 | 4
+  count 3
+  count 3
+  k int not null, x int
+  | 2 | 2
+  | 3 | 3
+  | 4 | 4
+  count 3
+UPDATE swaps SET x = 6 - x; SELECT * FROM swaps ORDER BY k
+  count 3
+  k int not null, x int
+  | 2 | 4
+  | 3 | 3
+  | 4 | 2
+  count 3
+IF EXISTS (SELECT 1 FROM swaps WHERE k = 9) SELECT 'there' ELSE SELECT 'not there'
+  ? varchar(9) not null
+  | 'not there'
+  count 1
+IF 1 = 1 BEGIN SELECT 'one'; SELECT 'two' END
+  ? varchar(3) not null
+  | 'one'
+  count 1
+  ? varchar(3) not null
+  | 'two'
+  count 1

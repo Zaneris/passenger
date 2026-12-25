@@ -82,6 +82,11 @@
     <!-- Npgsql's provider of EF Core, at a version whose range holds EfCoreVersion, for the test of a compose run's
          Postgres. -->
     <NpgsqlEfVersion>10.0.4</NpgsqlEfVersion>
+    <!-- SQLite's own library, whose files the build of an app that has SQL Server's client takes too (tests/OffWindows.targets). -->
+    <SqliteVersion>3.53.4</SqliteVersion>
+    <!-- The older of SQL Server's two clients, downloaded without what it depends on
+         (src/Passenger.WindowsForms.SqlServer/OlderClient.targets). -->
+    <SystemDataSqlClientVersion>4.9.1</SystemDataSqlClientVersion>
     <!-- GoDotTest at its release for Godot 4.7.2, and what it depends on but Godot's own GodotSharp, downloaded for the
          Godot tests' GoDotTest tests (tests/GodotGraphs): restored as a graph, nuget.org's GodotSharp would go into the
          package cache under the version a Godot's own packages give a game, and fail the next locked restore of either. -->
@@ -305,6 +310,10 @@
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- What stands for SQL Server LocalDB in a Windows Forms app off Windows (src/Passenger.WindowsForms.SqlServer): Microsoft's
+         reader of the language, and SQLite itself, at the version Microsoft.Data.Sqlite's bundle brings the app. -->
+    <PackageVersion Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="180.154.0" />
+    <PackageVersion Include="SQLite" Version="$(SqliteVersion)" />
     <!-- SqlClient's, which asks for 10.0.15, a version CVE-2026-128145 names: the app references the release that fixes
          it, until a SqlClient asks for one itself. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />

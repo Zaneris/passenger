@@ -1,0 +1,345 @@
+CREATE TABLE t (id int IDENTITY PRIMARY KEY, x int UNIQUE)
+BEGIN TRAN; INSERT INTO t(x) VALUES (1); SELECT @@TRANCOUNT; ROLLBACK; SELECT @@TRANCOUNT, (SELECT COUNT(*) FROM t)
+  count 1
+  ? int not null
+  | 1
+  count 1
+  ? int not null, ? int
+  | 0 | 0
+  count 1
+INSERT INTO t(x) VALUES (1); SELECT id, x FROM t
+  count 1
+  id int not null identity, x int
+  | 2 | 1
+  count 1
+INSERT INTO t(x) VALUES (1)
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__t__#'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+INSERT INTO t(x) VALUES (2); SELECT id, x FROM t ORDER BY id
+  count 1
+  id int not null identity, x int
+  | 2 | 1
+  | 4 | 2
+  count 2
+BEGIN TRANSACTION; INSERT INTO t(x) VALUES (3); BEGIN TRAN; SELECT @@TRANCOUNT; COMMIT; SELECT @@TRANCOUNT; COMMIT TRANSACTION; SELECT COUNT(*) FROM t
+  count 1
+  ? int not null
+  | 2
+  count 1
+  ? int not null
+  | 1
+  count 1
+  ? int
+  | 3
+  count 1
+BEGIN TRAN; INSERT INTO t(x) VALUES (4); INSERT INTO t(x) VALUES (4); SELECT @@TRANCOUNT, COUNT(*) FROM t; COMMIT; SELECT COUNT(*) FROM t
+  count 1
+  count 1
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__t__#'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (4).
+  error 3621, 0: The statement has been terminated.
+BEGIN TRAN; INSERT INTO t(x) VALUES (5); INSERT INTO t(x) VALUES ('x'); SELECT 1
+  count 1
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+SELECT @@TRANCOUNT, COUNT(*) FROM t
+  ? int not null, ? int
+  | 0 | 4
+  count 1
+BEGIN TRAN; INSERT INTO t(x) VALUES (6); SAVE TRAN s; INSERT INTO t(x) VALUES (7); ROLLBACK TRAN s; COMMIT; SELECT x FROM t WHERE x > 5
+  count 1
+  count 1
+  x int
+  | 6
+  count 1
+COMMIT
+  error 3902, 16: The COMMIT TRANSACTION request has no corresponding BEGIN TRANSACTION.
+ROLLBACK
+  error 3903, 16: The ROLLBACK TRANSACTION request has no corresponding BEGIN TRANSACTION.
+INSERT INTO t(x) VALUES (1); SELECT 'after a double', @@ERROR
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__t__#'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+SELECT 1/0; SELECT 'after a division'
+  ? int
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+SELECT CAST('x' AS int); SELECT 'after a conversion'
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+SELECT * FROM nowhere; SELECT 'after an unknown table'
+  error 208, 16: Invalid object name 'nowhere'.
+SELECT 1; SELECT * FROM nowhere; SELECT 'not reached'
+  ? int not null
+  | 1
+  count 1
+  error 208, 16: Invalid object name 'nowhere'.
+INSERT INTO t(x) VALUES (NULL),(NULL); SELECT 'after a NULL twice'
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__t__#'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (<NULL>).
+  error 3621, 0: The statement has been terminated.
+UPDATE t SET x = 99999999999; SELECT 'after an overflow'
+  count 1
+  error 8115, 16: Arithmetic overflow error converting expression to data type int.
+  error 3621, 0: The statement has been terminated.
+SELECT CAST('2024-02-30' AS datetime); SELECT 'after a date'
+  ? datetime
+  count 1
+  error 242, 16: The conversion of a varchar data type to a datetime data type resulted in an out-of-range value.
+SELECT CAST(300 AS tinyint); SELECT 'after a number too large'
+  ? tinyint
+  count 1
+  error 220, 16: Arithmetic overflow error for data type tinyint, value = 300.
+INSERT INTO t(x) VALUES (10),(11),(1); SELECT COUNT(*) FROM t
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__t__#'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+DECLARE @a int; SET @a = 5; SELECT @a, @a + 1
+  ? int, ? int
+  | 5 | 6
+  count 1
+DECLARE @a int = 7, @b varchar(10) = 'x'; SELECT @a, @b, @c
+  error 137, 15: Must declare the scalar variable "@c".
+DECLARE @n int; SELECT @n = COUNT(*) FROM t; SELECT @n
+  ? int
+  | 5
+  count 1
+SET NOCOUNT ON; INSERT INTO t(x) VALUES (20); SET NOCOUNT OFF; INSERT INTO t(x) VALUES (21)
+  count 1
+PRINT 'said'
+SELECT 1; SELECT 2 AS b; UPDATE t SET x = x WHERE id = 1
+  ? int not null
+  | 1
+  count 1
+  b int not null
+  | 2
+  count 1
+  count 0
+CREATE TABLE n (id int IDENTITY PRIMARY KEY, x int)
+BEGIN TRAN; INSERT INTO n(x) VALUES (30); ROLLBACK TRAN nosuch; SELECT @@TRANCOUNT, COUNT(*) FROM n; ROLLBACK; SELECT @@TRANCOUNT, COUNT(*) FROM n
+  count 1
+  count 1
+  count 1
+  error 6401, 16: Cannot roll back nosuch. No transaction or savepoint of that name was found.
+BEGIN TRAN outside; INSERT INTO n(x) VALUES (31); BEGIN TRAN inside; ROLLBACK TRAN inside; SELECT @@TRANCOUNT, COUNT(*) FROM n; ROLLBACK TRAN outside; SELECT @@TRANCOUNT, COUNT(*) FROM n
+  count 1
+  count 1
+  count 1
+  error 6401, 16: Cannot roll back inside. No transaction or savepoint of that name was found.
+BEGIN TRAN Outside; INSERT INTO n(x) VALUES (32); ROLLBACK TRAN outside; SELECT @@TRANCOUNT, COUNT(*) FROM n
+  count 1
+  count 1
+  error 6401, 16: Cannot roll back outside. No transaction or savepoint of that name was found.
+IF @@TRANCOUNT > 0 ROLLBACK
+BEGIN TRAN; SAVE TRAN s; INSERT INTO n(x) VALUES (33); SAVE TRAN S; INSERT INTO n(x) VALUES (34); ROLLBACK TRAN s; SELECT x FROM n; ROLLBACK TRAN S; SELECT x FROM n; COMMIT; SELECT x FROM n
+  count 1
+  count 1
+  x int
+  | 33
+  count 1
+  x int
+  count 0
+  x int
+  count 0
+IF @@TRANCOUNT > 0 ROLLBACK; DELETE FROM n
+  count 0
+BEGIN TRAN; SAVE TRAN s; INSERT INTO n(x) VALUES (35); SAVE TRAN s; INSERT INTO n(x) VALUES (36); ROLLBACK TRAN s; SELECT x FROM n; ROLLBACK TRAN s; SELECT x FROM n; INSERT INTO n(x) VALUES (37); ROLLBACK TRAN s; SELECT x FROM n; COMMIT
+  count 1
+  count 1
+  x int
+  | 35
+  count 1
+  x int
+  count 0
+  count 1
+  count 1
+  error 6401, 16: Cannot roll back s. No transaction or savepoint of that name was found.
+IF @@TRANCOUNT > 0 ROLLBACK; DELETE FROM n
+  count 1
+BEGIN TRAN; SAVE TRAN a; INSERT INTO n(x) VALUES (38); SAVE TRAN b; INSERT INTO n(x) VALUES (39); ROLLBACK TRAN a; SELECT x FROM n; ROLLBACK TRAN b; SELECT @@TRANCOUNT; COMMIT; SELECT x FROM n
+  count 1
+  count 1
+  x int
+  count 0
+  count 1
+  count 0
+  error 6401, 16: Cannot roll back b. No transaction or savepoint of that name was found.
+IF @@TRANCOUNT > 0 ROLLBACK; DELETE FROM n
+  count 0
+BEGIN TRAN; INSERT INTO n(x) VALUES (40); SAVE TRAN later; COMMIT; BEGIN TRAN; INSERT INTO n(x) VALUES (41); ROLLBACK TRAN later; SELECT @@TRANCOUNT; COMMIT; SELECT x FROM n
+  count 1
+  count 1
+  count 1
+  count 2
+  error 6401, 16: Cannot roll back later. No transaction or savepoint of that name was found.
+IF @@TRANCOUNT > 0 ROLLBACK; DELETE FROM n
+  count 2
+BEGIN TRAN same; INSERT INTO n(x) VALUES (42); SAVE TRAN same; INSERT INTO n(x) VALUES (43); ROLLBACK TRAN same; SELECT @@TRANCOUNT, x FROM n; ROLLBACK TRAN same; SELECT @@TRANCOUNT, COUNT(*) FROM n
+  count 1
+  count 1
+  ? int not null, x int
+  | 1 | 42
+  count 1
+  ? int not null, ? int
+  | 0 | 0
+  count 1
+IF @@TRANCOUNT > 0 ROLLBACK
+DECLARE @t varchar(10) = 'named'; BEGIN TRAN @t; INSERT INTO n(x) VALUES (44); SAVE TRAN @t; INSERT INTO n(x) VALUES (45); ROLLBACK TRAN @t; SELECT x FROM n; COMMIT TRAN @t; DELETE FROM n
+  count 1
+  count 1
+  x int
+  | 44
+  count 1
+  count 1
+DECLARE @t varchar(10) = 'other'; BEGIN TRAN; INSERT INTO n(x) VALUES (46); ROLLBACK TRAN @t; SELECT @@TRANCOUNT, COUNT(*) FROM n; ROLLBACK
+  count 1
+  count 1
+  error 6401, 16: Cannot roll back other. No transaction or savepoint of that name was found.
+BEGIN TRAN; BEGIN TRAN; INSERT INTO n(x) VALUES (47); SAVE TRAN deep; INSERT INTO n(x) VALUES (48); ROLLBACK TRAN deep; SELECT @@TRANCOUNT, x FROM n; ROLLBACK; SELECT @@TRANCOUNT, COUNT(*) FROM n
+  count 1
+  count 1
+  ? int not null, x int
+  | 2 | 47
+  count 1
+  ? int not null, ? int
+  | 0 | 0
+  count 1
+BEGIN TRAN; INSERT INTO n(x) VALUES (49); COMMIT TRAN nosuch; SELECT @@TRANCOUNT, x FROM n; DELETE FROM n
+  count 1
+  ? int not null, x int
+  | 0 | 49
+  count 1
+  count 1
+SAVE TRAN alone
+  error 628, 16: Cannot issue SAVE TRANSACTION when there is no active transaction.
+BEGIN TRAN; CREATE TABLE gone (a int); SAVE TRAN s; CREATE TABLE after (a int); ROLLBACK TRAN s; INSERT INTO gone VALUES (1); SELECT * FROM gone; ROLLBACK
+  count 1
+  a int
+  | 1
+  count 1
+SELECT * FROM gone
+  error 208, 16: Invalid object name 'gone'.
+BEGIN TRAN; CREATE TABLE gone (a int); SAVE TRAN s; CREATE TABLE after (a int); ROLLBACK TRAN s; SELECT * FROM after
+  error 208, 16: Invalid object name 'after'.
+IF @@TRANCOUNT > 0 ROLLBACK
+BEGIN TRAN; CREATE DATABASE Other; SELECT @@TRANCOUNT
+  count 1
+  error 226, 16: CREATE DATABASE statement not allowed within multi-statement transaction.
+IF @@TRANCOUNT > 0 ROLLBACK
+BEGIN TRAN; DROP DATABASE Other
+  error 574, 16: DROP DATABASE statement cannot be used inside a user transaction.
+IF @@TRANCOUNT > 0 ROLLBACK
+CREATE TABLE numbered (id int IDENTITY PRIMARY KEY, x int); INSERT INTO numbered(x) VALUES (1),(2)
+  count 2
+BEGIN TRAN; INSERT INTO numbered(x) VALUES (3),(4); SAVE TRAN s; INSERT INTO numbered(x) VALUES (5); ROLLBACK TRAN s; INSERT INTO numbered(x) VALUES (6); SELECT id, x FROM numbered; ROLLBACK
+  count 2
+  count 1
+  count 1
+  id int not null identity, x int
+  | 1 | 1
+  | 2 | 2
+  | 3 | 3
+  | 4 | 4
+  | 6 | 6
+  count 5
+INSERT INTO numbered(x) VALUES (7); SELECT id, x FROM numbered
+  count 1
+  id int not null identity, x int
+  | 1 | 1
+  | 2 | 2
+  | 7 | 7
+  count 3
+BEGIN TRAN; TRUNCATE TABLE numbered; INSERT INTO numbered(x) VALUES (8); SELECT id, x FROM numbered; ROLLBACK
+  count 1
+  id int not null identity, x int
+  | 1 | 8
+  count 1
+INSERT INTO numbered(x) VALUES (9); SELECT id, x FROM numbered
+  count 1
+  id int not null identity, x int
+  | 1 | 1
+  | 2 | 2
+  | 7 | 7
+  | 8 | 9
+  count 4
+CREATE TABLE downwards (id int IDENTITY(-1,-1) PRIMARY KEY, x int); INSERT INTO downwards(x) VALUES (1)
+  count 1
+BEGIN TRAN; INSERT INTO downwards(x) VALUES (2),(3); ROLLBACK; INSERT INTO downwards(x) VALUES (4); SELECT id, x FROM downwards
+  count 2
+  count 1
+  id int not null identity, x int
+  | -4 | 4
+  | -1 | 1
+  count 2
+CREATE TABLE parent (id int PRIMARY KEY, k int UNIQUE, up int NULL CONSTRAINT above REFERENCES parent(id)); CREATE TABLE child (id int PRIMARY KEY, p int NULL CONSTRAINT leads REFERENCES parent(id)); INSERT INTO parent VALUES (1,1,NULL),(2,2,1),(3,3,2); INSERT INTO child VALUES (1,3)
+  count 3
+  count 1
+DELETE FROM parent WHERE id = 1
+  error 547, 16: The DELETE statement conflicted with the SAME TABLE REFERENCE constraint "above". The conflict occurred in database "Cases", table "dbo.parent", column 'up'.
+  error 3621, 0: The statement has been terminated.
+DELETE FROM parent WHERE id = 3
+  error 547, 16: The DELETE statement conflicted with the REFERENCE constraint "leads". The conflict occurred in database "Cases", table "dbo.child", column 'p'.
+  error 3621, 0: The statement has been terminated.
+BEGIN TRAN; DELETE FROM parent WHERE id < 3; SELECT @@TRANCOUNT, COUNT(*) FROM parent; DELETE FROM child; DELETE FROM parent; SELECT COUNT(*) FROM parent; COMMIT; SELECT COUNT(*) FROM parent
+  count 1
+  count 1
+  count 3
+  count 1
+  count 1
+  error 547, 16: The DELETE statement conflicted with the SAME TABLE REFERENCE constraint "above". The conflict occurred in database "Cases", table "dbo.parent", column 'up'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO parent VALUES (1,1,NULL),(2,2,1),(3,3,2); INSERT INTO child VALUES (1,3); BEGIN TRAN; UPDATE parent SET k = 4 - k; UPDATE parent SET k = 7 WHERE id > 1; DELETE FROM parent WHERE id > 1; SELECT id, k FROM parent; COMMIT
+  count 3
+  count 1
+  count 3
+  count 3
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__parent__#'. Cannot insert duplicate key in object 'dbo.parent'. The duplicate key value is (7).
+  error 547, 16: The DELETE statement conflicted with the REFERENCE constraint "leads". The conflict occurred in database "Cases", table "dbo.child", column 'p'.
+  error 3621, 0: The statement has been terminated.
+  error 3621, 0: The statement has been terminated.
+DELETE FROM child; DELETE FROM parent; INSERT INTO parent VALUES (2,2,1),(1,1,NULL); SELECT id, up FROM parent
+  count 1
+  count 3
+  count 2
+  id int not null, up int
+  | 1 | NULL
+  | 2 | 1
+  count 2
+INSERT INTO parent VALUES (3,3,9),(4,4,3)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY SAME TABLE constraint "above". The conflict occurred in database "Cases", table "dbo.parent", column 'id'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO parent VALUES (5,5,9)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY SAME TABLE constraint "above". The conflict occurred in database "Cases", table "dbo.parent", column 'id'.
+  error 3621, 0: The statement has been terminated.
+UPDATE parent SET id = id + 10, up = up + 10; SELECT id, up FROM parent
+  count 2
+  id int not null, up int
+  | 11 | NULL
+  | 12 | 11
+  count 2
+UPDATE parent SET id = id + 1
+  error 547, 16: The UPDATE statement conflicted with the FOREIGN KEY SAME TABLE constraint "above". The conflict occurred in database "Cases", table "dbo.parent", column 'id'.
+  error 3621, 0: The statement has been terminated.
+UPDATE parent SET up = 99 WHERE id = 12
+  error 547, 16: The UPDATE statement conflicted with the FOREIGN KEY SAME TABLE constraint "above". The conflict occurred in database "Cases", table "dbo.parent", column 'id'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO child VALUES (1,12); UPDATE parent SET id = 23 - id, up = 23 - up; SELECT id, up FROM parent
+  count 1
+  count 2
+  id int not null, up int
+  | 11 | 12
+  | 12 | NULL
+  count 2
+UPDATE parent SET id = 30 WHERE id = 12
+  error 547, 16: The UPDATE statement conflicted with the REFERENCE constraint "leads". The conflict occurred in database "Cases", table "dbo.child", column 'p'.
+  error 3621, 0: The statement has been terminated.
+UPDATE child SET p = 77
+  error 547, 16: The UPDATE statement conflicted with the FOREIGN KEY constraint "leads". The conflict occurred in database "Cases", table "dbo.parent", column 'id'.
+  error 3621, 0: The statement has been terminated.
+SELECT * FROM child; SELECT id, up FROM parent
+  id int not null, p int
+  | 1 | 12
+  count 1
+  id int not null, up int
+  | 11 | 12
+  | 12 | NULL
+  count 2

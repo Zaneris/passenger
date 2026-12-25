@@ -1,0 +1,273 @@
+using System.Data;
+using System.Data.Common;
+using System.Security.Cryptography;
+using Passenger.WindowsForms.SqlServer;
+using Passenger.WindowsForms.SqlServer.Language;
+using Passenger.WindowsForms.SqlServer.Store;
+
+namespace Passenger.Tests.Forms;
+
+/// <summary>What stands for SQL Server LocalDB off Windows never tells an app that something is saved which isn't: not where the disk is
+/// full, a statement is cancelled, or SQLite ends a transaction by itself, nor where another connection changes what one has read.</summary>
+[Collection(Beside.Name)]
+public sealed class SqlServerTransactionsTests
+{
+    private const string Shop = "Shop";
+
+    public static TheoryData<string> Clients => ["System.Data.SqlClient", "Microsoft.Data.SqlClient"];
+
+    private static DbProviderFactory Client(string name) => name == "System.Data.SqlClient" ? SqlServerRig.Older : SqlServerRig.Newer;
+
+    private static SqlServerRig Rig()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), SqlServerRig.OnWindows);
+        return new SqlServerRig();
+    }
+
+    private static object? Ask(DbTransaction transaction, string sql, params (string Name, object Value)[] given)
+    {
+        using DbCommand command = SqlServerRig.Command(transaction.Connection!, sql, given);
+        command.Transaction = transaction;
+        return command.ExecuteScalar();
+    }
+
+    private static int Count(DbConnection connection) => (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM log")!;
+
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public async Task A_cancelled_statement_takes_back_itself_alone(string client)
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection connection = rig.Made(Client(client), Shop);
+        SqlServerRig.Do(connection, "CREATE TABLE log (id int IDENTITY PRIMARY KEY, who varchar(20)); CREATE TABLE n (x int PRIMARY KEY, y int)");
+        SqlServerRig.Do(connection, $"INSERT INTO n(x, y) VALUES {string.Join(',', Enumerable.Range(1, 1000).Select(each => $"({each},{each})"))}");
+        const string Endless = "SELECT p.x FROM n p, n q, n r WHERE p.x + q.x + r.x = -1";
+        foreach (string slow in (string[])[$"DELETE FROM n WHERE x % 2 = 0 AND y NOT IN ({Endless})", $"UPDATE n SET y = 0 WHERE y NOT IN ({Endless})", $"INSERT INTO log(who) SELECT 'slow' FROM n WHERE x NOT IN ({Endless})"])
+        {
+            int before = Count(connection);
+            using DbTransaction transaction = connection.BeginTransaction();
+            _ = Ask(transaction, "INSERT INTO log(who) VALUES ('before')");
+            using (DbCommand cancelled = SqlServerRig.Command(connection, $"{slow}; INSERT INTO log(who) VALUES ('same batch')"))
+            {
+                (cancelled.Transaction, cancelled.CommandTimeout) = (transaction, 1);
+                await Assert.ThrowsAnyAsync<DbException>(() => cancelled.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
+            }
+            Assert.Equal((1, before + 1), ((int)Ask(transaction, "SELECT @@TRANCOUNT")!, (int)Ask(transaction, "SELECT COUNT(*) FROM log")!));
+            _ = Ask(transaction, "INSERT INTO log(who) VALUES ('after')");
+            transaction.Commit();
+            Assert.Equal(before + 2, Count(connection));
+            Assert.Equal((1000, 500500), ((int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM n")!, (int)SqlServerRig.Ask(connection, "SELECT SUM(y) FROM n")!));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void What_a_full_disk_undoes_is_never_said_to_be_saved(string client)
+    {
+        SqlServerRig rig = Rig();
+        rig.Instance.Opening = store => store.Run("PRAGMA max_page_count=400");
+        using DbConnection connection = rig.Made(Client(client), Shop);
+        SqlServerRig.Do(connection, "CREATE TABLE log (id int IDENTITY PRIMARY KEY, who varchar(20), photo varbinary(max))");
+        (string, object) large = ("@photo", new byte[4_000_000]);
+        using (DbTransaction transaction = connection.BeginTransaction())
+        {
+            _ = Ask(transaction, "INSERT INTO log(who) VALUES ('before')");
+            Assert.Equal(1105, SqlServerRig.Refused(() => Ask(transaction, "INSERT INTO log(who, photo) VALUES ('large', @photo); INSERT INTO log(who) VALUES ('same batch')", large)));
+            Assert.ThrowsAny<Exception>(transaction.Commit);
+        }
+        Assert.Equal((0, 0), ((int)SqlServerRig.Ask(connection, "SELECT @@TRANCOUNT")!, Count(connection)));
+
+        // As an app that writes its transactions into its statements has it.
+        SqlServerRig.Do(connection, "BEGIN TRANSACTION; INSERT INTO log(who) VALUES ('before')");
+        Assert.Equal(1105, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO log(who, photo) VALUES ('large', @photo)", large)));
+        Assert.Equal(3902, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "COMMIT")));
+        Assert.Equal(1105, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO log(who, photo) VALUES ('large', @photo)", large)));
+        SqlServerRig.Do(connection, "INSERT INTO log(who) VALUES ('small')");
+        using DbConnection other = rig.Again(Client(client), Shop);
+        Assert.Equal(1, Count(other));
+    }
+
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void A_commit_that_fails_leaves_nothing_open_and_says_so(string client)
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection connection = rig.Made(Client(client), Shop);
+        SqlServerRig.Do(connection, "CREATE TABLE log (id int)");
+        using (Sqlite beneath = new(rig.File(Shop)))
+        {
+            // Each row brings one that refers to nothing, which SQLite minds only as it commits.
+            beneath.Run("CREATE TABLE \"~none\"(id INTEGER PRIMARY KEY)");
+            beneath.Run("CREATE TABLE \"~loose\"(id INTEGER REFERENCES \"~none\"(id) DEFERRABLE INITIALLY DEFERRED)");
+            beneath.Run("CREATE TRIGGER \"~spoils\" AFTER INSERT ON log WHEN NEW.id=1 BEGIN INSERT INTO \"~loose\" VALUES (7); END");
+        }
+        using (DbTransaction transaction = connection.BeginTransaction())
+        {
+            _ = Ask(transaction, "INSERT INTO log VALUES (1)");
+            Assert.ThrowsAny<DbException>(transaction.Commit);
+        }
+        Assert.NotEqual(0, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "BEGIN TRANSACTION; INSERT INTO log VALUES (1); COMMIT")));
+        Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT @@TRANCOUNT"));
+        Assert.NotEqual(0, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO log VALUES (1)")));
+        SqlServerRig.Do(connection, "INSERT INTO log VALUES (2)");
+        // Another connection has its turn, and finds what was saved alone.
+        using DbConnection other = rig.Again(Client(client), Shop);
+        SqlServerRig.Do(other, "INSERT INTO log VALUES (3)");
+        Assert.Equal((2, 5), (Count(other), (int)SqlServerRig.Ask(other, "SELECT SUM(id) FROM log")!));
+    }
+
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void A_commit_never_answers_for_a_transaction_that_is_gone(string client)
+    {
+        SqlServerRig rig = Rig();
+        List<Sqlite> stores = [];
+        rig.Instance.Opening = stores.Add;
+        using DbConnection connection = rig.Made(Client(client), Shop);
+        SqlServerRig.Do(connection, "CREATE TABLE log (id int)");
+        using (DbTransaction transaction = connection.BeginTransaction())
+        {
+            _ = Ask(transaction, "INSERT INTO log VALUES (1)");
+            stores[^1].Run("ROLLBACK");
+            Assert.ThrowsAny<DbException>(transaction.Commit);
+        }
+        using (DbTransaction transaction = connection.BeginTransaction())
+        {
+            _ = Ask(transaction, "INSERT INTO log VALUES (2)");
+            stores[^1].Run("ROLLBACK");
+            // The next write would begin a transaction of its own, which the commit would then save.
+            Assert.NotEqual(0, SqlServerRig.Refused(() => Ask(transaction, "INSERT INTO log VALUES (3)")));
+            Assert.ThrowsAny<Exception>(transaction.Commit);
+        }
+        Assert.Equal((0, 0), ((int)SqlServerRig.Ask(connection, "SELECT @@TRANCOUNT")!, Count(connection)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void A_transaction_that_could_not_begin_is_not_open(string client)
+    {
+        SqlServerRig rig = Rig();
+        rig.Instance.Opening = store => store.Patience = TimeSpan.FromMilliseconds(50);
+        using DbConnection writes = rig.Made(Client(client), Shop), waits = rig.Again(Client(client), Shop);
+        SqlServerRig.Do(writes, "CREATE TABLE log (id int)");
+        using (DbTransaction holds = writes.BeginTransaction())
+        {
+            _ = Ask(holds, "INSERT INTO log VALUES (1)");
+            Assert.Equal(1222, SqlServerRig.Refused(() => waits.BeginTransaction(IsolationLevel.Serializable).Dispose()));
+            holds.Commit();
+        }
+        SqlServerRig.Do(waits, "INSERT INTO log VALUES (2)");
+        Assert.Equal(2, Count(writes));
+    }
+
+    [Fact]
+    public async Task What_one_connection_changes_of_a_table_every_other_knows()
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection changes = rig.Made(SqlServerRig.Newer, Shop), writes = rig.Again(SqlServerRig.Newer, Shop);
+        SqlServerRig.Do(changes, "CREATE TABLE goods (id int, state varchar(10) NULL, place varchar(10) NULL)");
+        SqlServerRig.Do(writes, "INSERT INTO goods(id) VALUES (1)");
+        SqlServerRig.Do(changes, "ALTER TABLE goods ADD CONSTRAINT state_is DEFAULT 'new' FOR state");
+        SqlServerRig.Do(writes, "INSERT INTO goods(id) VALUES (2)");
+        Assert.Equal("new", SqlServerRig.Ask(writes, "SELECT state FROM goods WHERE id = 2"));
+
+        // One that waits for its turn to write was bound to the table as it was before.
+        using DbTransaction holds = changes.BeginTransaction();
+        _ = Ask(holds, "ALTER TABLE goods ADD CONSTRAINT place_is DEFAULT 'shelf' FOR place");
+        using DbCommand waits = SqlServerRig.Command(writes, "INSERT INTO goods(id) VALUES (3)");
+        Task<int> written = waits.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        holds.Commit();
+        Assert.Equal(1, await written);
+        Assert.Equal("shelf", SqlServerRig.Ask(writes, "SELECT place FROM goods WHERE id = 3"));
+    }
+
+    [Fact]
+    public void An_identity_goes_on_from_the_furthest_number_given()
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection one = rig.Made(SqlServerRig.Newer, Shop), other = rig.Again(SqlServerRig.Newer, Shop);
+        SqlServerRig.Do(one, "CREATE TABLE log (id int IDENTITY PRIMARY KEY, who varchar(20)); CREATE TABLE back (id int IDENTITY(-1,-1) PRIMARY KEY)");
+        using (DbTransaction transaction = one.BeginTransaction())
+        {
+            _ = Ask(transaction, "INSERT INTO log(who) VALUES ('undone'), ('undone')");
+            transaction.Rollback();
+        }
+        SqlServerRig.Do(other, "INSERT INTO log(who) VALUES ('other')");
+        SqlServerRig.Do(one, "INSERT INTO log(who) VALUES ('one')");
+        Assert.Equal((3, 4), ((int)SqlServerRig.Ask(one, "SELECT MIN(id) FROM log")!, (int)SqlServerRig.Ask(one, "SELECT MAX(id) FROM log")!));
+
+        // As where a transaction that was undone by itself writes its numbers down behind another's.
+        using Sqlite store = new(rig.File(Shop));
+        Catalog catalog = new(store);
+        catalog.KeepNumber("log", 2, 1);
+        catalog.KeepNumber("back", -5, -1);
+        catalog.KeepNumber("back", -2, -1);
+        Assert.Equal((4, -5), (catalog.LastNumber("log"), catalog.LastNumber("back")));
+    }
+
+    [Fact]
+    public void An_index_written_in_another_order_is_put_in_this_one()
+    {
+        SqlServerRig rig = Rig();
+        using (DbConnection made = rig.Made(SqlServerRig.Newer, Shop))
+        {
+            SqlServerRig.Do(made, "CREATE TABLE names (name nvarchar(20) PRIMARY KEY, short varchar(20) UNIQUE, town nvarchar(20)); CREATE INDEX towns ON names(town)");
+            SqlServerRig.Do(made, $"INSERT INTO names VALUES {string.Join(',', Enumerable.Range(100, 300).Select(each => $"(N'n{each}', 's{each}', N't{each % 7}')"))}");
+            Microsoft.Data.SqlClient.SqlConnection.ClearPool((Microsoft.Data.SqlClient.SqlConnection)made);
+        }
+        using (Sqlite before = new(rig.File(Shop)))
+        {
+            // As a version leaves it whose letters stood the other way round.
+            before.AddOrder("s_wide", static (one, other) => Collation.Compare(other, one, isWide: true));
+            before.AddOrder("s_narrow", static (one, other) => Collation.Compare(other, one, isWide: false));
+            before.Run("REINDEX");
+            before.Run("REINDEX");
+            before.Run("UPDATE \"~about\" SET letters=0");
+        }
+        using (DbConnection now = rig.Again(SqlServerRig.Newer, Shop))
+        {
+            Assert.Equal((1, 1, 43), ((int)SqlServerRig.Ask(now, "SELECT COUNT(*) FROM names WHERE name = N'N150'")!, (int)SqlServerRig.Ask(now, "SELECT COUNT(*) FROM names WHERE short = 'S399'")!, (int)SqlServerRig.Ask(now, "SELECT COUNT(*) FROM names WHERE town = N'T3'")!));
+            Assert.Equal(2627, SqlServerRig.Refused(() => SqlServerRig.Do(now, "INSERT INTO names VALUES (N'n200', 'x', N'x')")));
+        }
+        using Sqlite after = new(rig.File(Shop));
+        Scalars.AddTo(after);
+        Assert.Equal((Collation.Version, "ok"), ((long)after.One("SELECT letters FROM \"~about\"")!, (string)after.One("PRAGMA integrity_check")!));
+    }
+
+    /// <summary>The order of letters stands in people's files: one that changes has to say so by its number, or nobody writes their indexes anew.</summary>
+    [Fact]
+    public void An_order_that_changes_has_another_number()
+    {
+        const string Letters = "aAbzZéÉeßæñžŽоЯ中か゛ー0129 -'_.,\t\u0301\u0302\u0327\u200D\u00AD\uD83D\uDE00";
+        using IncrementalHash all = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        for (int each = 1; each <= char.MaxValue; each++)
+        {
+            Add(((char)(each - 1)).ToString(), ((char)each).ToString());
+            Add("e" + (char)each, "é");
+        }
+        Random random = new(1);
+        for (int i = 0; i < 50_000; i++)
+        {
+            Add(Word(), Word());
+        }
+        Assert.Equal((1L, "ED43B7B20AA4D130"), (Collation.Version, Convert.ToHexString(all.GetHashAndReset())[..16]));
+
+        string Word() => string.Create(random.Next(6), random, static (letters, random) => random.GetItems(Letters, letters));
+
+        void Add(string one, string other) => all.AppendData([(byte)Math.Sign(Collation.Compare(one, other, isWide: true)), (byte)Math.Sign(Collation.Compare(one, other, isWide: false))]);
+    }
+
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void Nothing_is_written_to_a_file_that_is_gone(string client)
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection connection = rig.Made(Client(client), Shop), master = rig.Open(Client(client), SqlServerRig.LocalServer);
+        SqlServerRig.Do(connection, "CREATE TABLE log (id int); INSERT INTO log VALUES (1)");
+        Assert.Equal(3702, SqlServerRig.Refused(() => SqlServerRig.Do(master, $"DROP DATABASE {Shop}")));
+        Assert.Equal(1, Count(connection));
+        rig.Rest(Shop);
+        File.Delete(rig.File(Shop));
+        Assert.NotEqual(0, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO log VALUES (2)")));
+    }
+}

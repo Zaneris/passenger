@@ -1,0 +1,4808 @@
+SELECT CAST(200 AS tinyint)+CAST(200 AS tinyint), CAST(200 AS tinyint)-CAST(200 AS tinyint)
+  ? tinyint, ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT CAST(200 AS tinyint)*CAST(200 AS tinyint)
+  ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT CAST(200 AS tinyint)/CAST(200 AS tinyint)
+  ? tinyint
+  | 1
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(200 AS tinyint)
+  ? tinyint
+  | 0
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? tinyint
+  | 0 | 200
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(-300 AS smallint), CAST(200 AS tinyint)-CAST(-300 AS smallint)
+  ? smallint, ? smallint
+  | -100 | 500
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(-300 AS smallint)
+  ? smallint
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallint.
+SELECT CAST(200 AS tinyint)/CAST(-300 AS smallint)
+  ? smallint
+  | 0
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(-300 AS smallint)
+  ? smallint
+  | 200
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? smallint
+  | 1 | 200
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(70000 AS int), CAST(200 AS tinyint)-CAST(70000 AS int)
+  ? int, ? int
+  | 70200 | -69800
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(70000 AS int)
+  ? int
+  | 14000000
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(70000 AS int)
+  ? int
+  | 0
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(70000 AS int)
+  ? int
+  | 200
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(70000 AS int) END
+  ? int not null, ? int
+  | 0 | 200
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(5000000000 AS bigint), CAST(200 AS tinyint)-CAST(5000000000 AS bigint)
+  ? bigint, ? bigint
+  | 5000000200 | -4999999800
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(5000000000 AS bigint)
+  ? bigint
+  | 1000000000000
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(5000000000 AS bigint)
+  ? bigint
+  | 0
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(5000000000 AS bigint)
+  ? bigint
+  | 200
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? bigint
+  | 0 | 200
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(1 AS bit), CAST(200 AS tinyint)-CAST(1 AS bit)
+  ? tinyint, ? tinyint
+  | 201 | 199
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(1 AS bit)
+  ? tinyint
+  | 200
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(1 AS bit)
+  ? tinyint
+  | 200
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(1 AS bit)
+  ? tinyint
+  | 0
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(1 AS bit) END
+  ? int not null, ? tinyint
+  | 1 | 200
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(12.345 AS decimal(9,3)), CAST(200 AS tinyint)-CAST(12.345 AS decimal(9,3))
+  ? decimal(10,3), ? decimal(10,3)
+  | 212.345 | 187.655
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(12.345 AS decimal(9,3))
+  ? decimal(13,3)
+  | 2469.000
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(12.345 AS decimal(9,3))
+  ? decimal(16,10)
+  | 16.2008910490
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(12.345 AS decimal(9,3))
+  ? decimal(6,3)
+  | 2.480
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(9,3)
+  | 1 | 200.000
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(-1234567890.123456 AS decimal(28,8)), CAST(200 AS tinyint)-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567690.12345600 | 1234568090.12345600
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(32,8)
+  | -246913578024.69120000
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,27)
+  | -0.000000162000001458000116802
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(11,8)
+  | 200.00000000
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 200.00000000
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(0.5 AS decimal(38,20)), CAST(200 AS tinyint)-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 200.50000000000000000000 | 199.50000000000000000000
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,16)
+  | 100.0000000000000000
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,15)
+  | 400.000000000000000
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(0.5 AS decimal(38,20))
+  ? decimal(23,20)
+  | 0.00000000000000000000
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 200.00000000000000000000
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(19.99 AS money), CAST(200 AS tinyint)-CAST(19.99 AS money)
+  ? money, ? money
+  | 219.9900 | 180.0100
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(19.99 AS money)
+  ? money
+  | 3998.0000
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(19.99 AS money)
+  ? money
+  | 10.0050
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(19.99 AS money)
+  ? money
+  | 0.1000
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 1 | 200.0000
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(-2.5 AS smallmoney), CAST(200 AS tinyint)-CAST(-2.5 AS smallmoney)
+  ? smallmoney, ? smallmoney
+  | 197.5000 | 202.5000
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -500.0000
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -80.0000
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 0.0000
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? smallmoney
+  | 1 | 200.0000
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(1.1 AS float), CAST(200 AS tinyint)-CAST(1.1 AS float)
+  ? float, ? float
+  | 201.1 | 198.9
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(1.1 AS float)
+  ? float
+  | 220.00000000000003
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(1.1 AS float)
+  ? float
+  | 181.8181818181818
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(1.1 AS float)
+  error 402, 16: The data types tinyint and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 200
+  count 1
+SELECT CAST(200 AS tinyint)+CAST(2.5 AS real), CAST(200 AS tinyint)-CAST(2.5 AS real)
+  ? real, ? real
+  | 202.5 | 197.5
+  count 1
+SELECT CAST(200 AS tinyint)*CAST(2.5 AS real)
+  ? real
+  | 500
+  count 1
+SELECT CAST(200 AS tinyint)/CAST(2.5 AS real)
+  ? real
+  | 80
+  count 1
+SELECT CAST(200 AS tinyint)%CAST(2.5 AS real)
+  error 402, 16: The data types tinyint and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(200 AS tinyint)>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 1 | 200
+  count 1
+SELECT CAST(200 AS tinyint)+7, CAST(200 AS tinyint)-7
+  ? int, ? int
+  | 207 | 193
+  count 1
+SELECT CAST(200 AS tinyint)*7
+  ? int
+  | 1400
+  count 1
+SELECT CAST(200 AS tinyint)/7
+  ? int
+  | 28
+  count 1
+SELECT CAST(200 AS tinyint)%7
+  ? int
+  | 4
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE 7 END
+  ? int not null, ? int
+  | 1 | 200
+  count 1
+SELECT CAST(200 AS tinyint)+1.25, CAST(200 AS tinyint)-1.25
+  ? decimal(6,2), ? decimal(6,2)
+  | 201.25 | 198.75
+  count 1
+SELECT CAST(200 AS tinyint)*1.25
+  ? decimal(7,2)
+  | 250.00
+  count 1
+SELECT CAST(200 AS tinyint)/1.25
+  ? decimal(11,6)
+  | 160.000000
+  count 1
+SELECT CAST(200 AS tinyint)%1.25
+  ? decimal(3,2)
+  | 0.00
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE 1.25 END
+  ? int not null, ? decimal(5,2)
+  | 1 | 200.00
+  count 1
+SELECT CAST(200 AS tinyint)+'3', CAST(200 AS tinyint)-'3'
+  ? tinyint, ? tinyint
+  | 203 | 197
+  count 1
+SELECT CAST(200 AS tinyint)*'3'
+  ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT CAST(200 AS tinyint)/'3'
+  ? tinyint
+  | 66
+  count 1
+SELECT CAST(200 AS tinyint)%'3'
+  ? tinyint
+  | 2
+  count 1
+SELECT CASE WHEN CAST(200 AS tinyint)>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE '3' END
+  ? int not null, ? tinyint
+  | 1 | 200
+  count 1
+SELECT CAST(200 AS tinyint)+N'4.5', CAST(200 AS tinyint)-N'4.5'
+  ? tinyint, ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type tinyint.
+SELECT CAST(200 AS tinyint)*N'4.5'
+  ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type tinyint.
+SELECT CAST(200 AS tinyint)/N'4.5'
+  ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type tinyint.
+SELECT CAST(200 AS tinyint)%N'4.5'
+  ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type tinyint.
+SELECT CASE WHEN CAST(200 AS tinyint)>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(200 AS tinyint) ELSE N'4.5' END
+  ? int not null, ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CAST(-300 AS smallint)+CAST(200 AS tinyint), CAST(-300 AS smallint)-CAST(200 AS tinyint)
+  ? smallint, ? smallint
+  | -100 | -500
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(200 AS tinyint)
+  ? smallint
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallint.
+SELECT CAST(-300 AS smallint)/CAST(200 AS tinyint)
+  ? smallint
+  | -1
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(200 AS tinyint)
+  ? smallint
+  | -100
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? smallint
+  | 0 | -300
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(-300 AS smallint), CAST(-300 AS smallint)-CAST(-300 AS smallint)
+  ? smallint, ? smallint
+  | -600 | 0
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(-300 AS smallint)
+  ? smallint
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallint.
+SELECT CAST(-300 AS smallint)/CAST(-300 AS smallint)
+  ? smallint
+  | 1
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(-300 AS smallint)
+  ? smallint
+  | 0
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? smallint
+  | 0 | -300
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(70000 AS int), CAST(-300 AS smallint)-CAST(70000 AS int)
+  ? int, ? int
+  | 69700 | -70300
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(70000 AS int)
+  ? int
+  | -21000000
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(70000 AS int)
+  ? int
+  | 0
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(70000 AS int)
+  ? int
+  | -300
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(70000 AS int) END
+  ? int not null, ? int
+  | 0 | -300
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(5000000000 AS bigint), CAST(-300 AS smallint)-CAST(5000000000 AS bigint)
+  ? bigint, ? bigint
+  | 4999999700 | -5000000300
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(5000000000 AS bigint)
+  ? bigint
+  | -1500000000000
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(5000000000 AS bigint)
+  ? bigint
+  | 0
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(5000000000 AS bigint)
+  ? bigint
+  | -300
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? bigint
+  | 0 | -300
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(1 AS bit), CAST(-300 AS smallint)-CAST(1 AS bit)
+  ? smallint, ? smallint
+  | -299 | -301
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(1 AS bit)
+  ? smallint
+  | -300
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(1 AS bit)
+  ? smallint
+  | -300
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(1 AS bit)
+  ? smallint
+  | 0
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(1 AS bit) END
+  ? int not null, ? smallint
+  | 0 | -300
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(12.345 AS decimal(9,3)), CAST(-300 AS smallint)-CAST(12.345 AS decimal(9,3))
+  ? decimal(10,3), ? decimal(10,3)
+  | -287.655 | -312.345
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(12.345 AS decimal(9,3))
+  ? decimal(15,3)
+  | -3703.500
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(12.345 AS decimal(9,3))
+  ? decimal(18,10)
+  | -24.3013365735
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(12.345 AS decimal(9,3))
+  ? decimal(8,3)
+  | -3.720
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(9,3)
+  | 0 | -300.000
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(-1234567890.123456 AS decimal(28,8)), CAST(-300 AS smallint)-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234568190.12345600 | 1234567590.12345600
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(34,8)
+  | 370370367037.03680000
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,25)
+  | 0.0000002430000021870001752
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(13,8)
+  | -300.00000000
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | -300.00000000
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(0.5 AS decimal(38,20)), CAST(-300 AS smallint)-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | -299.50000000000000000000 | -300.50000000000000000000
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,14)
+  | -150.00000000000000
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,13)
+  | -600.0000000000000
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(0.5 AS decimal(38,20))
+  ? decimal(25,20)
+  | 0.00000000000000000000
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 0 | -300.00000000000000000000
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(19.99 AS money), CAST(-300 AS smallint)-CAST(19.99 AS money)
+  ? money, ? money
+  | -280.0100 | -319.9900
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(19.99 AS money)
+  ? money
+  | -5997.0000
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(19.99 AS money)
+  ? money
+  | -15.0075
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(19.99 AS money)
+  ? money
+  | -0.1500
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 0 | -300.0000
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(-2.5 AS smallmoney), CAST(-300 AS smallint)-CAST(-2.5 AS smallmoney)
+  ? smallmoney, ? smallmoney
+  | -302.5000 | -297.5000
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 750.0000
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 120.0000
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 0.0000
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? smallmoney
+  | 0 | -300.0000
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(1.1 AS float), CAST(-300 AS smallint)-CAST(1.1 AS float)
+  ? float, ? float
+  | -298.9 | -301.1
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(1.1 AS float)
+  ? float
+  | -330
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(1.1 AS float)
+  ? float
+  | -272.7272727272727
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(1.1 AS float)
+  error 402, 16: The data types smallint and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 0 | -300
+  count 1
+SELECT CAST(-300 AS smallint)+CAST(2.5 AS real), CAST(-300 AS smallint)-CAST(2.5 AS real)
+  ? real, ? real
+  | -297.5 | -302.5
+  count 1
+SELECT CAST(-300 AS smallint)*CAST(2.5 AS real)
+  ? real
+  | -750
+  count 1
+SELECT CAST(-300 AS smallint)/CAST(2.5 AS real)
+  ? real
+  | -120
+  count 1
+SELECT CAST(-300 AS smallint)%CAST(2.5 AS real)
+  error 402, 16: The data types smallint and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-300 AS smallint)>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 0 | -300
+  count 1
+SELECT CAST(-300 AS smallint)+7, CAST(-300 AS smallint)-7
+  ? int, ? int
+  | -293 | -307
+  count 1
+SELECT CAST(-300 AS smallint)*7
+  ? int
+  | -2100
+  count 1
+SELECT CAST(-300 AS smallint)/7
+  ? int
+  | -42
+  count 1
+SELECT CAST(-300 AS smallint)%7
+  ? int
+  | -6
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE 7 END
+  ? int not null, ? int
+  | 0 | -300
+  count 1
+SELECT CAST(-300 AS smallint)+1.25, CAST(-300 AS smallint)-1.25
+  ? decimal(8,2), ? decimal(8,2)
+  | -298.75 | -301.25
+  count 1
+SELECT CAST(-300 AS smallint)*1.25
+  ? decimal(9,2)
+  | -375.00
+  count 1
+SELECT CAST(-300 AS smallint)/1.25
+  ? decimal(13,6)
+  | -240.000000
+  count 1
+SELECT CAST(-300 AS smallint)%1.25
+  ? decimal(3,2)
+  | 0.00
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE 1.25 END
+  ? int not null, ? decimal(7,2)
+  | 0 | -300.00
+  count 1
+SELECT CAST(-300 AS smallint)+'3', CAST(-300 AS smallint)-'3'
+  ? smallint, ? smallint
+  | -297 | -303
+  count 1
+SELECT CAST(-300 AS smallint)*'3'
+  ? smallint
+  | -900
+  count 1
+SELECT CAST(-300 AS smallint)/'3'
+  ? smallint
+  | -100
+  count 1
+SELECT CAST(-300 AS smallint)%'3'
+  ? smallint
+  | 0
+  count 1
+SELECT CASE WHEN CAST(-300 AS smallint)>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE '3' END
+  ? int not null, ? smallint
+  | 0 | -300
+  count 1
+SELECT CAST(-300 AS smallint)+N'4.5', CAST(-300 AS smallint)-N'4.5'
+  ? smallint, ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type smallint.
+SELECT CAST(-300 AS smallint)*N'4.5'
+  ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type smallint.
+SELECT CAST(-300 AS smallint)/N'4.5'
+  ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type smallint.
+SELECT CAST(-300 AS smallint)%N'4.5'
+  ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type smallint.
+SELECT CASE WHEN CAST(-300 AS smallint)>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-300 AS smallint) ELSE N'4.5' END
+  ? int not null, ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CAST(70000 AS int)+CAST(200 AS tinyint), CAST(70000 AS int)-CAST(200 AS tinyint)
+  ? int, ? int
+  | 70200 | 69800
+  count 1
+SELECT CAST(70000 AS int)*CAST(200 AS tinyint)
+  ? int
+  | 14000000
+  count 1
+SELECT CAST(70000 AS int)/CAST(200 AS tinyint)
+  ? int
+  | 350
+  count 1
+SELECT CAST(70000 AS int)%CAST(200 AS tinyint)
+  ? int
+  | 0
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? int
+  | 1 | 70000
+  count 1
+SELECT CAST(70000 AS int)+CAST(-300 AS smallint), CAST(70000 AS int)-CAST(-300 AS smallint)
+  ? int, ? int
+  | 69700 | 70300
+  count 1
+SELECT CAST(70000 AS int)*CAST(-300 AS smallint)
+  ? int
+  | -21000000
+  count 1
+SELECT CAST(70000 AS int)/CAST(-300 AS smallint)
+  ? int
+  | -233
+  count 1
+SELECT CAST(70000 AS int)%CAST(-300 AS smallint)
+  ? int
+  | 100
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? int
+  | 1 | 70000
+  count 1
+SELECT CAST(70000 AS int)+CAST(70000 AS int), CAST(70000 AS int)-CAST(70000 AS int)
+  ? int, ? int
+  | 140000 | 0
+  count 1
+SELECT CAST(70000 AS int)*CAST(70000 AS int)
+  ? int
+  error 8115, 16: Arithmetic overflow error converting expression to data type int.
+SELECT CAST(70000 AS int)/CAST(70000 AS int)
+  ? int
+  | 1
+  count 1
+SELECT CAST(70000 AS int)%CAST(70000 AS int)
+  ? int
+  | 0
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(70000 AS int) END
+  ? int not null, ? int
+  | 0 | 70000
+  count 1
+SELECT CAST(70000 AS int)+CAST(5000000000 AS bigint), CAST(70000 AS int)-CAST(5000000000 AS bigint)
+  ? bigint, ? bigint
+  | 5000070000 | -4999930000
+  count 1
+SELECT CAST(70000 AS int)*CAST(5000000000 AS bigint)
+  ? bigint
+  | 350000000000000
+  count 1
+SELECT CAST(70000 AS int)/CAST(5000000000 AS bigint)
+  ? bigint
+  | 0
+  count 1
+SELECT CAST(70000 AS int)%CAST(5000000000 AS bigint)
+  ? bigint
+  | 70000
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? bigint
+  | 0 | 70000
+  count 1
+SELECT CAST(70000 AS int)+CAST(1 AS bit), CAST(70000 AS int)-CAST(1 AS bit)
+  ? int, ? int
+  | 70001 | 69999
+  count 1
+SELECT CAST(70000 AS int)*CAST(1 AS bit)
+  ? int
+  | 70000
+  count 1
+SELECT CAST(70000 AS int)/CAST(1 AS bit)
+  ? int
+  | 70000
+  count 1
+SELECT CAST(70000 AS int)%CAST(1 AS bit)
+  ? int
+  | 0
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(1 AS bit) END
+  ? int not null, ? int
+  | 1 | 70000
+  count 1
+SELECT CAST(70000 AS int)+CAST(12.345 AS decimal(9,3)), CAST(70000 AS int)-CAST(12.345 AS decimal(9,3))
+  ? decimal(14,3), ? decimal(14,3)
+  | 70012.345 | 69987.655
+  count 1
+SELECT CAST(70000 AS int)*CAST(12.345 AS decimal(9,3))
+  ? decimal(20,3)
+  | 864150.000
+  count 1
+SELECT CAST(70000 AS int)/CAST(12.345 AS decimal(9,3))
+  ? decimal(23,10)
+  | 5670.3118671526
+  count 1
+SELECT CAST(70000 AS int)%CAST(12.345 AS decimal(9,3))
+  ? decimal(9,3)
+  | 3.850
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(13,3)
+  | 1 | 70000.000
+  count 1
+SELECT CAST(70000 AS int)+CAST(-1234567890.123456 AS decimal(28,8)), CAST(70000 AS int)-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234497890.12345600 | 1234637890.12345600
+  count 1
+SELECT CAST(70000 AS int)*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,7)
+  | -86419752308641.9200000
+  count 1
+SELECT CAST(70000 AS int)/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,20)
+  | -0.00005670000051030004
+  count 1
+SELECT CAST(70000 AS int)%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(18,8)
+  | 70000.00000000
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 70000.00000000
+  count 1
+SELECT CAST(70000 AS int)+CAST(0.5 AS decimal(38,20)), CAST(70000 AS int)-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 70000.50000000000000000000 | 69999.50000000000000000000
+  count 1
+SELECT CAST(70000 AS int)*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,9)
+  | 35000.000000000
+  count 1
+SELECT CAST(70000 AS int)/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,8)
+  | 140000.00000000
+  count 1
+SELECT CAST(70000 AS int)%CAST(0.5 AS decimal(38,20))
+  ? decimal(30,20)
+  | 0.00000000000000000000
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 70000.00000000000000000000
+  count 1
+SELECT CAST(70000 AS int)+CAST(19.99 AS money), CAST(70000 AS int)-CAST(19.99 AS money)
+  ? money, ? money
+  | 70019.9900 | 69980.0100
+  count 1
+SELECT CAST(70000 AS int)*CAST(19.99 AS money)
+  ? money
+  | 1399300.0000
+  count 1
+SELECT CAST(70000 AS int)/CAST(19.99 AS money)
+  ? money
+  | 3501.7508
+  count 1
+SELECT CAST(70000 AS int)%CAST(19.99 AS money)
+  ? money
+  | 15.0100
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 1 | 70000.0000
+  count 1
+SELECT CAST(70000 AS int)+CAST(-2.5 AS smallmoney), CAST(70000 AS int)-CAST(-2.5 AS smallmoney)
+  ? smallmoney, ? smallmoney
+  | 69997.5000 | 70002.5000
+  count 1
+SELECT CAST(70000 AS int)*CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -175000.0000
+  count 1
+SELECT CAST(70000 AS int)/CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -28000.0000
+  count 1
+SELECT CAST(70000 AS int)%CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 0.0000
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? smallmoney
+  | 1 | 70000.0000
+  count 1
+SELECT CAST(70000 AS int)+CAST(1.1 AS float), CAST(70000 AS int)-CAST(1.1 AS float)
+  ? float, ? float
+  | 70001.1 | 69998.9
+  count 1
+SELECT CAST(70000 AS int)*CAST(1.1 AS float)
+  ? float
+  | 77000
+  count 1
+SELECT CAST(70000 AS int)/CAST(1.1 AS float)
+  ? float
+  | 63636.36363636363
+  count 1
+SELECT CAST(70000 AS int)%CAST(1.1 AS float)
+  error 402, 16: The data types int and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(70000 AS int)>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 70000
+  count 1
+SELECT CAST(70000 AS int)+CAST(2.5 AS real), CAST(70000 AS int)-CAST(2.5 AS real)
+  ? real, ? real
+  | 70002.5 | 69997.5
+  count 1
+SELECT CAST(70000 AS int)*CAST(2.5 AS real)
+  ? real
+  | 175000
+  count 1
+SELECT CAST(70000 AS int)/CAST(2.5 AS real)
+  ? real
+  | 28000
+  count 1
+SELECT CAST(70000 AS int)%CAST(2.5 AS real)
+  error 402, 16: The data types int and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(70000 AS int)>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 1 | 70000
+  count 1
+SELECT CAST(70000 AS int)+7, CAST(70000 AS int)-7
+  ? int, ? int
+  | 70007 | 69993
+  count 1
+SELECT CAST(70000 AS int)*7
+  ? int
+  | 490000
+  count 1
+SELECT CAST(70000 AS int)/7
+  ? int
+  | 10000
+  count 1
+SELECT CAST(70000 AS int)%7
+  ? int
+  | 0
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE 7 END
+  ? int not null, ? int
+  | 1 | 70000
+  count 1
+SELECT CAST(70000 AS int)+1.25, CAST(70000 AS int)-1.25
+  ? decimal(13,2), ? decimal(13,2)
+  | 70001.25 | 69998.75
+  count 1
+SELECT CAST(70000 AS int)*1.25
+  ? decimal(14,2)
+  | 87500.00
+  count 1
+SELECT CAST(70000 AS int)/1.25
+  ? decimal(18,6)
+  | 56000.000000
+  count 1
+SELECT CAST(70000 AS int)%1.25
+  ? decimal(3,2)
+  | 0.00
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE 1.25 END
+  ? int not null, ? decimal(12,2)
+  | 1 | 70000.00
+  count 1
+SELECT CAST(70000 AS int)+'3', CAST(70000 AS int)-'3'
+  ? int, ? int
+  | 70003 | 69997
+  count 1
+SELECT CAST(70000 AS int)*'3'
+  ? int
+  | 210000
+  count 1
+SELECT CAST(70000 AS int)/'3'
+  ? int
+  | 23333
+  count 1
+SELECT CAST(70000 AS int)%'3'
+  ? int
+  | 1
+  count 1
+SELECT CASE WHEN CAST(70000 AS int)>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE '3' END
+  ? int not null, ? int
+  | 1 | 70000
+  count 1
+SELECT CAST(70000 AS int)+N'4.5', CAST(70000 AS int)-N'4.5'
+  ? int, ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CAST(70000 AS int)*N'4.5'
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CAST(70000 AS int)/N'4.5'
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CAST(70000 AS int)%N'4.5'
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CASE WHEN CAST(70000 AS int)>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(70000 AS int) ELSE N'4.5' END
+  ? int not null, ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CAST(5000000000 AS bigint)+CAST(200 AS tinyint), CAST(5000000000 AS bigint)-CAST(200 AS tinyint)
+  ? bigint, ? bigint
+  | 5000000200 | 4999999800
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(200 AS tinyint)
+  ? bigint
+  | 1000000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(200 AS tinyint)
+  ? bigint
+  | 25000000
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(200 AS tinyint)
+  ? bigint
+  | 0
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? bigint
+  | 1 | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(-300 AS smallint), CAST(5000000000 AS bigint)-CAST(-300 AS smallint)
+  ? bigint, ? bigint
+  | 4999999700 | 5000000300
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(-300 AS smallint)
+  ? bigint
+  | -1500000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(-300 AS smallint)
+  ? bigint
+  | -16666666
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(-300 AS smallint)
+  ? bigint
+  | 200
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? bigint
+  | 1 | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(70000 AS int), CAST(5000000000 AS bigint)-CAST(70000 AS int)
+  ? bigint, ? bigint
+  | 5000070000 | 4999930000
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(70000 AS int)
+  ? bigint
+  | 350000000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(70000 AS int)
+  ? bigint
+  | 71428
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(70000 AS int)
+  ? bigint
+  | 40000
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(70000 AS int) END
+  ? int not null, ? bigint
+  | 1 | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(5000000000 AS bigint), CAST(5000000000 AS bigint)-CAST(5000000000 AS bigint)
+  ? bigint, ? bigint
+  | 10000000000 | 0
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(5000000000 AS bigint)
+  ? bigint
+  error 8115, 16: Arithmetic overflow error converting expression to data type bigint.
+SELECT CAST(5000000000 AS bigint)/CAST(5000000000 AS bigint)
+  ? bigint
+  | 1
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(5000000000 AS bigint)
+  ? bigint
+  | 0
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? bigint
+  | 0 | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(1 AS bit), CAST(5000000000 AS bigint)-CAST(1 AS bit)
+  ? bigint, ? bigint
+  | 5000000001 | 4999999999
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(1 AS bit)
+  ? bigint
+  | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(1 AS bit)
+  ? bigint
+  | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(1 AS bit)
+  ? bigint
+  | 0
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(1 AS bit) END
+  ? int not null, ? bigint
+  | 1 | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(12.345 AS decimal(9,3)), CAST(5000000000 AS bigint)-CAST(12.345 AS decimal(9,3))
+  ? decimal(23,3), ? decimal(23,3)
+  | 5000000012.345 | 4999999987.655
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(12.345 AS decimal(9,3))
+  ? decimal(29,3)
+  | 61725000000.000
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(12.345 AS decimal(9,3))
+  ? decimal(32,10)
+  | 405022276.2251923855
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(12.345 AS decimal(9,3))
+  ? decimal(9,3)
+  | 2.780
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(22,3)
+  | 1 | 5000000000.000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(-1234567890.123456 AS decimal(28,8)), CAST(5000000000 AS bigint)-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | 3765432109.87654400 | 6234567890.12345600
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,6)
+  | -6172839450617280000.000000
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,11)
+  | -4.05000003645
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(27,8)
+  | 61728439.50617600
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 5000000000.00000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(0.5 AS decimal(38,20)), CAST(5000000000 AS bigint)-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,19), ? decimal(38,19)
+  | 5000000000.5000000000000000000 | 4999999999.5000000000000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 2500000000.000000
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 10000000000.000000
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20)
+  | 0.00000000000000000000
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,19)
+  | 1 | 5000000000.0000000000000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(19.99 AS money), CAST(5000000000 AS bigint)-CAST(19.99 AS money)
+  ? money, ? money
+  | 5000000019.9900 | 4999999980.0100
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(19.99 AS money)
+  ? money
+  | 99950000000.0000
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(19.99 AS money)
+  ? money
+  | 250125062.5312
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(19.99 AS money)
+  ? money
+  | 10.6200
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 1 | 5000000000.0000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(-2.5 AS smallmoney), CAST(5000000000 AS bigint)-CAST(-2.5 AS smallmoney)
+  ? smallmoney, ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CAST(5000000000 AS bigint)*CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CAST(5000000000 AS bigint)/CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CAST(5000000000 AS bigint)%CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CAST(5000000000 AS bigint)+CAST(1.1 AS float), CAST(5000000000 AS bigint)-CAST(1.1 AS float)
+  ? float, ? float
+  | 5000000001.1 | 4999999998.9
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(1.1 AS float)
+  ? float
+  | 5500000000
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(1.1 AS float)
+  ? float
+  | 4545454545.454545
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(1.1 AS float)
+  error 402, 16: The data types bigint and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+CAST(2.5 AS real), CAST(5000000000 AS bigint)-CAST(2.5 AS real)
+  ? real, ? real
+  | 5E+09 | 5E+09
+  count 1
+SELECT CAST(5000000000 AS bigint)*CAST(2.5 AS real)
+  ? real
+  | 1.25E+10
+  count 1
+SELECT CAST(5000000000 AS bigint)/CAST(2.5 AS real)
+  ? real
+  | 2E+09
+  count 1
+SELECT CAST(5000000000 AS bigint)%CAST(2.5 AS real)
+  error 402, 16: The data types bigint and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(5000000000 AS bigint)>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 1 | 5E+09
+  count 1
+SELECT CAST(5000000000 AS bigint)+7, CAST(5000000000 AS bigint)-7
+  ? bigint, ? bigint
+  | 5000000007 | 4999999993
+  count 1
+SELECT CAST(5000000000 AS bigint)*7
+  ? bigint
+  | 35000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)/7
+  ? bigint
+  | 714285714
+  count 1
+SELECT CAST(5000000000 AS bigint)%7
+  ? bigint
+  | 2
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE 7 END
+  ? int not null, ? bigint
+  | 1 | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+1.25, CAST(5000000000 AS bigint)-1.25
+  ? decimal(22,2), ? decimal(22,2)
+  | 5000000001.25 | 4999999998.75
+  count 1
+SELECT CAST(5000000000 AS bigint)*1.25
+  ? decimal(23,2)
+  | 6250000000.00
+  count 1
+SELECT CAST(5000000000 AS bigint)/1.25
+  ? decimal(27,6)
+  | 4000000000.000000
+  count 1
+SELECT CAST(5000000000 AS bigint)%1.25
+  ? decimal(3,2)
+  | 0.00
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE 1.25 END
+  ? int not null, ? decimal(21,2)
+  | 1 | 5000000000.00
+  count 1
+SELECT CAST(5000000000 AS bigint)+'3', CAST(5000000000 AS bigint)-'3'
+  ? bigint, ? bigint
+  | 5000000003 | 4999999997
+  count 1
+SELECT CAST(5000000000 AS bigint)*'3'
+  ? bigint
+  | 15000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)/'3'
+  ? bigint
+  | 1666666666
+  count 1
+SELECT CAST(5000000000 AS bigint)%'3'
+  ? bigint
+  | 2
+  count 1
+SELECT CASE WHEN CAST(5000000000 AS bigint)>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE '3' END
+  ? int not null, ? bigint
+  | 1 | 5000000000
+  count 1
+SELECT CAST(5000000000 AS bigint)+N'4.5', CAST(5000000000 AS bigint)-N'4.5'
+  ? bigint, ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT CAST(5000000000 AS bigint)*N'4.5'
+  ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT CAST(5000000000 AS bigint)/N'4.5'
+  ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT CAST(5000000000 AS bigint)%N'4.5'
+  ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT CASE WHEN CAST(5000000000 AS bigint)>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(5000000000 AS bigint) ELSE N'4.5' END
+  ? int not null, ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT CAST(1 AS bit)+CAST(200 AS tinyint), CAST(1 AS bit)-CAST(200 AS tinyint)
+  ? tinyint, ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT CAST(1 AS bit)*CAST(200 AS tinyint)
+  ? tinyint
+  | 200
+  count 1
+SELECT CAST(1 AS bit)/CAST(200 AS tinyint)
+  ? tinyint
+  | 0
+  count 1
+SELECT CAST(1 AS bit)%CAST(200 AS tinyint)
+  ? tinyint
+  | 1
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? tinyint
+  | 0 | 1
+  count 1
+SELECT CAST(1 AS bit)+CAST(-300 AS smallint), CAST(1 AS bit)-CAST(-300 AS smallint)
+  ? smallint, ? smallint
+  | -299 | 301
+  count 1
+SELECT CAST(1 AS bit)*CAST(-300 AS smallint)
+  ? smallint
+  | -300
+  count 1
+SELECT CAST(1 AS bit)/CAST(-300 AS smallint)
+  ? smallint
+  | 0
+  count 1
+SELECT CAST(1 AS bit)%CAST(-300 AS smallint)
+  ? smallint
+  | 1
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? smallint
+  | 1 | 1
+  count 1
+SELECT CAST(1 AS bit)+CAST(70000 AS int), CAST(1 AS bit)-CAST(70000 AS int)
+  ? int, ? int
+  | 70001 | -69999
+  count 1
+SELECT CAST(1 AS bit)*CAST(70000 AS int)
+  ? int
+  | 70000
+  count 1
+SELECT CAST(1 AS bit)/CAST(70000 AS int)
+  ? int
+  | 0
+  count 1
+SELECT CAST(1 AS bit)%CAST(70000 AS int)
+  ? int
+  | 1
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(70000 AS int) END
+  ? int not null, ? int
+  | 0 | 1
+  count 1
+SELECT CAST(1 AS bit)+CAST(5000000000 AS bigint), CAST(1 AS bit)-CAST(5000000000 AS bigint)
+  ? bigint, ? bigint
+  | 5000000001 | -4999999999
+  count 1
+SELECT CAST(1 AS bit)*CAST(5000000000 AS bigint)
+  ? bigint
+  | 5000000000
+  count 1
+SELECT CAST(1 AS bit)/CAST(5000000000 AS bigint)
+  ? bigint
+  | 0
+  count 1
+SELECT CAST(1 AS bit)%CAST(5000000000 AS bigint)
+  ? bigint
+  | 1
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? bigint
+  | 0 | 1
+  count 1
+SELECT CAST(1 AS bit)+CAST(1 AS bit), CAST(1 AS bit)-CAST(1 AS bit)
+  error 402, 16: The data types bit and bit are incompatible in the add operator.
+SELECT CAST(1 AS bit)*CAST(1 AS bit)
+  error 8117, 16: Operand data type bit is invalid for multiply operator.
+SELECT CAST(1 AS bit)/CAST(1 AS bit)
+  error 8117, 16: Operand data type bit is invalid for divide operator.
+SELECT CAST(1 AS bit)%CAST(1 AS bit)
+  error 402, 16: The data types bit and bit are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1 AS bit)>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(1 AS bit) END
+  ? int not null, ? bit
+  | 0 | True
+  count 1
+SELECT CAST(1 AS bit)+CAST(12.345 AS decimal(9,3)), CAST(1 AS bit)-CAST(12.345 AS decimal(9,3))
+  ? decimal(10,3), ? decimal(10,3)
+  | 13.345 | -11.345
+  count 1
+SELECT CAST(1 AS bit)*CAST(12.345 AS decimal(9,3))
+  ? decimal(19,6)
+  | 12.345000
+  count 1
+SELECT CAST(1 AS bit)/CAST(12.345 AS decimal(9,3))
+  ? decimal(22,13)
+  | 0.0810044552450
+  count 1
+SELECT CAST(1 AS bit)%CAST(12.345 AS decimal(9,3))
+  ? decimal(9,3)
+  | 1.000
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(9,3)
+  | 0 | 1.000
+  count 1
+SELECT CAST(1 AS bit)+CAST(-1234567890.123456 AS decimal(28,8)), CAST(1 AS bit)-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567889.12345600 | 1234567891.12345600
+  count 1
+SELECT CAST(1 AS bit)*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,6)
+  | -1234567890.123456
+  count 1
+SELECT CAST(1 AS bit)/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,10)
+  | -0.0000000008
+  count 1
+SELECT CAST(1 AS bit)%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(28,8)
+  | 1.00000000
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 1.00000000
+  count 1
+SELECT CAST(1 AS bit)+CAST(0.5 AS decimal(38,20)), CAST(1 AS bit)-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 1.50000000000000000000 | 0.50000000000000000000
+  count 1
+SELECT CAST(1 AS bit)*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 0.500000
+  count 1
+SELECT CAST(1 AS bit)/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 2.000000
+  count 1
+SELECT CAST(1 AS bit)%CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20)
+  | 0.00000000000000000000
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 1.00000000000000000000
+  count 1
+SELECT CAST(1 AS bit)+CAST(19.99 AS money), CAST(1 AS bit)-CAST(19.99 AS money)
+  ? money, ? money
+  | 20.9900 | -18.9900
+  count 1
+SELECT CAST(1 AS bit)*CAST(19.99 AS money)
+  ? money
+  | 19.9900
+  count 1
+SELECT CAST(1 AS bit)/CAST(19.99 AS money)
+  ? money
+  | 0.0500
+  count 1
+SELECT CAST(1 AS bit)%CAST(19.99 AS money)
+  ? money
+  | 1.0000
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 0 | 1.0000
+  count 1
+SELECT CAST(1 AS bit)+CAST(-2.5 AS smallmoney), CAST(1 AS bit)-CAST(-2.5 AS smallmoney)
+  ? smallmoney, ? smallmoney
+  | -1.5000 | 3.5000
+  count 1
+SELECT CAST(1 AS bit)*CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -2.5000
+  count 1
+SELECT CAST(1 AS bit)/CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -0.4000
+  count 1
+SELECT CAST(1 AS bit)%CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 1.0000
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? smallmoney
+  | 1 | 1.0000
+  count 1
+SELECT CAST(1 AS bit)+CAST(1.1 AS float), CAST(1 AS bit)-CAST(1.1 AS float)
+  ? float, ? float
+  | 2.1 | -0.10000000000000009
+  count 1
+SELECT CAST(1 AS bit)*CAST(1.1 AS float)
+  ? float
+  | 1.1
+  count 1
+SELECT CAST(1 AS bit)/CAST(1.1 AS float)
+  ? float
+  | 0.9090909090909091
+  count 1
+SELECT CAST(1 AS bit)%CAST(1.1 AS float)
+  error 402, 16: The data types bit and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1 AS bit)>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 0 | 1
+  count 1
+SELECT CAST(1 AS bit)+CAST(2.5 AS real), CAST(1 AS bit)-CAST(2.5 AS real)
+  ? real, ? real
+  | 3.5 | -1.5
+  count 1
+SELECT CAST(1 AS bit)*CAST(2.5 AS real)
+  ? real
+  | 2.5
+  count 1
+SELECT CAST(1 AS bit)/CAST(2.5 AS real)
+  ? real
+  | 0.4
+  count 1
+SELECT CAST(1 AS bit)%CAST(2.5 AS real)
+  error 402, 16: The data types bit and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1 AS bit)>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 0 | 1
+  count 1
+SELECT CAST(1 AS bit)+7, CAST(1 AS bit)-7
+  ? int, ? int
+  | 8 | -6
+  count 1
+SELECT CAST(1 AS bit)*7
+  ? int
+  | 7
+  count 1
+SELECT CAST(1 AS bit)/7
+  ? int
+  | 0
+  count 1
+SELECT CAST(1 AS bit)%7
+  ? int
+  | 1
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE 7 END
+  ? int not null, ? int
+  | 0 | 1
+  count 1
+SELECT CAST(1 AS bit)+1.25, CAST(1 AS bit)-1.25
+  ? decimal(4,2), ? decimal(4,2)
+  | 2.25 | -0.25
+  count 1
+SELECT CAST(1 AS bit)*1.25
+  ? decimal(7,4)
+  | 1.2500
+  count 1
+SELECT CAST(1 AS bit)/1.25
+  ? decimal(9,6)
+  | 0.800000
+  count 1
+SELECT CAST(1 AS bit)%1.25
+  ? decimal(3,2)
+  | 1.00
+  count 1
+SELECT CASE WHEN CAST(1 AS bit)>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE 1.25 END
+  ? int not null, ? decimal(3,2)
+  | 0 | 1.00
+  count 1
+SELECT CAST(1 AS bit)+'3', CAST(1 AS bit)-'3'
+  error 402, 16: The data types bit and varchar are incompatible in the add operator.
+SELECT CAST(1 AS bit)*'3'
+  error 8117, 16: Operand data type bit is invalid for multiply operator.
+SELECT CAST(1 AS bit)/'3'
+  error 8117, 16: Operand data type bit is invalid for divide operator.
+SELECT CAST(1 AS bit)%'3'
+  error 402, 16: The data types bit and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1 AS bit)>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE '3' END
+  ? int not null, ? bit
+  | 0 | True
+  count 1
+SELECT CAST(1 AS bit)+N'4.5', CAST(1 AS bit)-N'4.5'
+  error 402, 16: The data types bit and nvarchar are incompatible in the add operator.
+SELECT CAST(1 AS bit)*N'4.5'
+  error 8117, 16: Operand data type bit is invalid for multiply operator.
+SELECT CAST(1 AS bit)/N'4.5'
+  error 8117, 16: Operand data type bit is invalid for divide operator.
+SELECT CAST(1 AS bit)%N'4.5'
+  error 402, 16: The data types bit and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1 AS bit)>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1 AS bit) ELSE N'4.5' END
+  ? int not null, ? bit
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type bit.
+SELECT CAST(12.345 AS decimal(9,3))+CAST(200 AS tinyint), CAST(12.345 AS decimal(9,3))-CAST(200 AS tinyint)
+  ? decimal(10,3), ? decimal(10,3)
+  | 212.345 | -187.655
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(200 AS tinyint)
+  ? decimal(13,3)
+  | 2469.000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(200 AS tinyint)
+  ? decimal(13,7)
+  | 0.0617250
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(200 AS tinyint)
+  ? decimal(6,3)
+  | 12.345
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? decimal(9,3)
+  | 0 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(-300 AS smallint), CAST(12.345 AS decimal(9,3))-CAST(-300 AS smallint)
+  ? decimal(10,3), ? decimal(10,3)
+  | -287.655 | 312.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(-300 AS smallint)
+  ? decimal(15,3)
+  | -3703.500
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(-300 AS smallint)
+  ? decimal(15,9)
+  | -0.041150000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(-300 AS smallint)
+  ? decimal(8,3)
+  | 12.345
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? decimal(9,3)
+  | 1 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(70000 AS int), CAST(12.345 AS decimal(9,3))-CAST(70000 AS int)
+  ? decimal(14,3), ? decimal(14,3)
+  | 70012.345 | -69987.655
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(70000 AS int)
+  ? decimal(20,3)
+  | 864150.000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(70000 AS int)
+  ? decimal(20,14)
+  | 0.00017635714285
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(70000 AS int)
+  ? decimal(9,3)
+  | 12.345
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(70000 AS int) END
+  ? int not null, ? decimal(13,3)
+  | 0 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(5000000000 AS bigint), CAST(12.345 AS decimal(9,3))-CAST(5000000000 AS bigint)
+  ? decimal(23,3), ? decimal(23,3)
+  | 5000000012.345 | -4999999987.655
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(5000000000 AS bigint)
+  ? decimal(29,3)
+  | 61725000000.000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(5000000000 AS bigint)
+  ? decimal(29,23)
+  | 0.00000000246900000000000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(5000000000 AS bigint)
+  ? decimal(9,3)
+  | 12.345
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? decimal(22,3)
+  | 0 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(1 AS bit), CAST(12.345 AS decimal(9,3))-CAST(1 AS bit)
+  ? decimal(10,3), ? decimal(10,3)
+  | 13.345 | 11.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(1 AS bit)
+  ? decimal(19,6)
+  | 12.345000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(1 AS bit)
+  ? decimal(22,13)
+  | 12.3450000000000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(1 AS bit)
+  ? decimal(9,3)
+  | 0.345
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(1 AS bit) END
+  ? int not null, ? decimal(9,3)
+  | 1 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(12.345 AS decimal(9,3)), CAST(12.345 AS decimal(9,3))-CAST(12.345 AS decimal(9,3))
+  ? decimal(10,3), ? decimal(10,3)
+  | 24.690 | 0.000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(12.345 AS decimal(9,3))
+  ? decimal(19,6)
+  | 152.399025
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(12.345 AS decimal(9,3))
+  ? decimal(22,13)
+  | 1.0000000000000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(12.345 AS decimal(9,3))
+  ? decimal(9,3)
+  | 0.000
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(9,3)
+  | 0 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(-1234567890.123456 AS decimal(28,8)), CAST(12.345 AS decimal(9,3))-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567877.77845600 | 1234567902.46845600
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,11)
+  | -15240740603.57406432000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,24)
+  | -0.000000009999450089995057
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(14,8)
+  | 12.34500000
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 12.34500000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(0.5 AS decimal(38,20)), CAST(12.345 AS decimal(9,3))-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 12.84500000000000000000 | 11.84500000000000000000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,13)
+  | 6.1725000000000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,12)
+  | 24.690000000000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(0.5 AS decimal(38,20))
+  ? decimal(26,20)
+  | 0.34500000000000000000
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 12.34500000000000000000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(19.99 AS money), CAST(12.345 AS decimal(9,3))-CAST(19.99 AS money)
+  ? decimal(20,4), ? decimal(20,4)
+  | 32.3350 | -7.6450
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(19.99 AS money)
+  ? decimal(29,7)
+  | 246.7765500
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(19.99 AS money)
+  ? decimal(33,23)
+  | 0.61755877938969484742371
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(19.99 AS money)
+  ? decimal(10,4)
+  | 12.3450
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(19.99 AS money) END
+  ? int not null, ? decimal(19,4)
+  | 0 | 12.3450
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(-2.5 AS smallmoney), CAST(12.345 AS decimal(9,3))-CAST(-2.5 AS smallmoney)
+  ? decimal(11,4), ? decimal(11,4)
+  | 9.8450 | 14.8450
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(-2.5 AS smallmoney)
+  ? decimal(20,7)
+  | -30.8625000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(-2.5 AS smallmoney)
+  ? decimal(24,14)
+  | -4.93800000000000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(-2.5 AS smallmoney)
+  ? decimal(10,4)
+  | 2.3450
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? decimal(10,4)
+  | 1 | 12.3450
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(1.1 AS float), CAST(12.345 AS decimal(9,3))-CAST(1.1 AS float)
+  ? float, ? float
+  | 13.445 | 11.245000000000001
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(1.1 AS float)
+  ? float
+  | 13.579500000000001
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(1.1 AS float)
+  ? float
+  | 11.222727272727273
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(1.1 AS float)
+  error 402, 16: The data types decimal and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+CAST(2.5 AS real), CAST(12.345 AS decimal(9,3))-CAST(2.5 AS real)
+  ? real, ? real
+  | 14.845 | 9.845
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*CAST(2.5 AS real)
+  ? real
+  | 30.862501
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/CAST(2.5 AS real)
+  ? real
+  | 4.938
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%CAST(2.5 AS real)
+  error 402, 16: The data types decimal and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 1 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+7, CAST(12.345 AS decimal(9,3))-7
+  ? decimal(10,3), ? decimal(10,3)
+  | 19.345 | 5.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*7
+  ? decimal(11,3)
+  | 86.415
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/7
+  ? decimal(12,6)
+  | 1.763571
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%7
+  ? decimal(4,3)
+  | 5.345
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE 7 END
+  ? int not null, ? decimal(9,3)
+  | 1 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+1.25, CAST(12.345 AS decimal(9,3))-1.25
+  ? decimal(10,3), ? decimal(10,3)
+  | 13.595 | 11.095
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*1.25
+  ? decimal(13,5)
+  | 15.43125
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/1.25
+  ? decimal(15,7)
+  | 9.8760000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%1.25
+  ? decimal(4,3)
+  | 1.095
+  count 1
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE 1.25 END
+  ? int not null, ? decimal(9,3)
+  | 1 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+'3', CAST(12.345 AS decimal(9,3))-'3'
+  ? decimal(10,3), ? decimal(10,3)
+  | 15.345 | 9.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*'3'
+  ? decimal(19,6)
+  | 37.035000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/'3'
+  ? decimal(22,13)
+  | 4.1150000000000
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%'3'
+  error 402, 16: The data types decimal and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE '3' END
+  ? int not null, ? decimal(9,3)
+  | 1 | 12.345
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))+N'4.5', CAST(12.345 AS decimal(9,3))-N'4.5'
+  ? decimal(10,3), ? decimal(10,3)
+  | 16.845 | 7.845
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))*N'4.5'
+  ? decimal(19,6)
+  | 55.552500
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))/N'4.5'
+  ? decimal(22,13)
+  | 2.7433333333333
+  count 1
+SELECT CAST(12.345 AS decimal(9,3))%N'4.5'
+  error 402, 16: The data types decimal and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(12.345 AS decimal(9,3))>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(12.345 AS decimal(9,3)) ELSE N'4.5' END
+  ? int not null, ? decimal(9,3)
+  | 1 | 12.345
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(200 AS tinyint), CAST(-1234567890.123456 AS decimal(28,8))-CAST(200 AS tinyint)
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567690.12345600 | -1234568090.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(200 AS tinyint)
+  ? decimal(32,8)
+  | -246913578024.69120000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(200 AS tinyint)
+  ? decimal(32,12)
+  | -6172839.450617280000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(200 AS tinyint)
+  ? decimal(11,8)
+  | -90.12345600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(-300 AS smallint), CAST(-1234567890.123456 AS decimal(28,8))-CAST(-300 AS smallint)
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234568190.12345600 | -1234567590.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(-300 AS smallint)
+  ? decimal(34,8)
+  | 370370367037.03680000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(-300 AS smallint)
+  ? decimal(34,14)
+  | 4115226.30041152000000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(-300 AS smallint)
+  ? decimal(13,8)
+  | -90.12345600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(70000 AS int), CAST(-1234567890.123456 AS decimal(28,8))-CAST(70000 AS int)
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234497890.12345600 | -1234637890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(70000 AS int)
+  ? decimal(38,7)
+  | -86419752308641.9200000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(70000 AS int)
+  ? decimal(38,18)
+  | -17636.684144620800000000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(70000 AS int)
+  ? decimal(18,8)
+  | -47890.12345600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(70000 AS int) END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(5000000000 AS bigint), CAST(-1234567890.123456 AS decimal(28,8))-CAST(5000000000 AS bigint)
+  ? decimal(29,8), ? decimal(29,8)
+  | 3765432109.87654400 | -6234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(5000000000 AS bigint)
+  ? decimal(38,6)
+  | -6172839450617280000.000000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(5000000000 AS bigint)
+  ? decimal(38,18)
+  | -0.246913578024691200
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(5000000000 AS bigint)
+  ? decimal(27,8)
+  | -1234567890.12345600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(1 AS bit), CAST(-1234567890.123456 AS decimal(28,8))-CAST(1 AS bit)
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567889.12345600 | -1234567891.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(1 AS bit)
+  ? decimal(38,6)
+  | -1234567890.123456
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(1 AS bit)
+  ? decimal(38,10)
+  | -1234567890.1234560000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(1 AS bit)
+  ? decimal(28,8)
+  | -0.12345600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(1 AS bit) END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(12.345 AS decimal(9,3)), CAST(-1234567890.123456 AS decimal(28,8))-CAST(12.345 AS decimal(9,3))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567877.77845600 | -1234567902.46845600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(12.345 AS decimal(9,3))
+  ? decimal(38,11)
+  | -15240740603.57406432000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(12.345 AS decimal(9,3))
+  ? decimal(38,15)
+  | -100005499.402467071688942
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(12.345 AS decimal(9,3))
+  ? decimal(14,8)
+  | -4.96845600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(-1234567890.123456 AS decimal(28,8)), CAST(-1234567890.123456 AS decimal(28,8))-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -2469135780.24691200 | 0.00000000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,6)
+  | 1524157875323881726.870921
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,10)
+  | 1.0000000000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(28,8)
+  | 0.00000000
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(0.5 AS decimal(38,20)), CAST(-1234567890.123456 AS decimal(28,8))-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,18), ? decimal(38,18)
+  | -1234567889.623456000000000000 | -1234567890.623456000000000000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | -617283945.061728
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | -2469135780.246912
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20)
+  | -0.12345600000000000000
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,18)
+  | 0 | -1234567890.123456000000000000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(19.99 AS money), CAST(-1234567890.123456 AS decimal(28,8))-CAST(19.99 AS money)
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567870.13345600 | -1234567910.11345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(19.99 AS money)
+  ? decimal(38,6)
+  | -24679012123.567885
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(19.99 AS money)
+  ? decimal(38,14)
+  | -61759274.14324442221110
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(19.99 AS money)
+  ? decimal(23,8)
+  | -2.86345600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(19.99 AS money) END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(-2.5 AS smallmoney), CAST(-1234567890.123456 AS decimal(28,8))-CAST(-2.5 AS smallmoney)
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567892.62345600 | -1234567887.62345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(-2.5 AS smallmoney)
+  ? decimal(38,11)
+  | 3086419725.30864000000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(-2.5 AS smallmoney)
+  ? decimal(38,14)
+  | 493827156.04938240000000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(-2.5 AS smallmoney)
+  ? decimal(14,8)
+  | -0.12345600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(1.1 AS float), CAST(-1234567890.123456 AS decimal(28,8))-CAST(1.1 AS float)
+  ? float, ? float
+  | -1234567889.023456 | -1234567891.223456
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(1.1 AS float)
+  ? float
+  | -1358024679.1358018
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(1.1 AS float)
+  ? float
+  | -1122334445.5667782
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(1.1 AS float)
+  error 402, 16: The data types decimal and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 0 | -1234567890.123456
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+CAST(2.5 AS real), CAST(-1234567890.123456 AS decimal(28,8))-CAST(2.5 AS real)
+  ? real, ? real
+  | -1.234568E+09 | -1.234568E+09
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*CAST(2.5 AS real)
+  ? real
+  | -3.08642E+09
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/CAST(2.5 AS real)
+  ? real
+  | -493827170
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%CAST(2.5 AS real)
+  error 402, 16: The data types decimal and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 0 | -1.234568E+09
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+7, CAST(-1234567890.123456 AS decimal(28,8))-7
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567883.12345600 | -1234567897.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*7
+  ? decimal(30,8)
+  | -8641975230.86419200
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/7
+  ? decimal(30,10)
+  | -176366841.4462080000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%7
+  ? decimal(9,8)
+  | -3.12345600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE 7 END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+1.25, CAST(-1234567890.123456 AS decimal(28,8))-1.25
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567888.87345600 | -1234567891.37345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*1.25
+  ? decimal(32,10)
+  | -1543209862.6543200000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/1.25
+  ? decimal(34,12)
+  | -987654312.098764800000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%1.25
+  ? decimal(9,8)
+  | -0.12345600
+  count 1
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE 1.25 END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+'3', CAST(-1234567890.123456 AS decimal(28,8))-'3'
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567887.12345600 | -1234567893.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*'3'
+  ? decimal(38,6)
+  | -3703703670.370368
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/'3'
+  ? decimal(38,10)
+  | -411522630.0411520000
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%'3'
+  error 402, 16: The data types decimal and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE '3' END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))+N'4.5', CAST(-1234567890.123456 AS decimal(28,8))-N'4.5'
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567885.62345600 | -1234567894.62345600
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))*N'4.5'
+  ? decimal(38,6)
+  | -5555555505.555552
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))/N'4.5'
+  ? decimal(38,10)
+  | -274348420.0274346666
+  count 1
+SELECT CAST(-1234567890.123456 AS decimal(28,8))%N'4.5'
+  error 402, 16: The data types decimal and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-1234567890.123456 AS decimal(28,8))>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-1234567890.123456 AS decimal(28,8)) ELSE N'4.5' END
+  ? int not null, ? decimal(28,8)
+  | 0 | -1234567890.12345600
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(200 AS tinyint), CAST(0.5 AS decimal(38,20))-CAST(200 AS tinyint)
+  ? decimal(38,20), ? decimal(38,20)
+  | 200.50000000000000000000 | -199.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(200 AS tinyint)
+  ? decimal(38,16)
+  | 100.0000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(200 AS tinyint)
+  ? decimal(38,20)
+  | 0.00250000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(200 AS tinyint)
+  ? decimal(23,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(-300 AS smallint), CAST(0.5 AS decimal(38,20))-CAST(-300 AS smallint)
+  ? decimal(38,20), ? decimal(38,20)
+  | -299.50000000000000000000 | 300.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(-300 AS smallint)
+  ? decimal(38,14)
+  | -150.00000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(-300 AS smallint)
+  ? decimal(38,20)
+  | -0.00166666666666666666
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(-300 AS smallint)
+  ? decimal(25,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(70000 AS int), CAST(0.5 AS decimal(38,20))-CAST(70000 AS int)
+  ? decimal(38,20), ? decimal(38,20)
+  | 70000.50000000000000000000 | -69999.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(70000 AS int)
+  ? decimal(38,9)
+  | 35000.000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(70000 AS int)
+  ? decimal(38,20)
+  | 0.00000714285714285714
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(70000 AS int)
+  ? decimal(30,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(70000 AS int) END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(5000000000 AS bigint), CAST(0.5 AS decimal(38,20))-CAST(5000000000 AS bigint)
+  ? decimal(38,19), ? decimal(38,19)
+  | 5000000000.5000000000000000000 | -4999999999.5000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(5000000000 AS bigint)
+  ? decimal(38,6)
+  | 2500000000.000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(5000000000 AS bigint)
+  ? decimal(38,20)
+  | 0.00000000010000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(5000000000 AS bigint)
+  ? decimal(38,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? decimal(38,19)
+  | 0 | 0.5000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(1 AS bit), CAST(0.5 AS decimal(38,20))-CAST(1 AS bit)
+  ? decimal(38,20), ? decimal(38,20)
+  | 1.50000000000000000000 | -0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(1 AS bit)
+  ? decimal(38,6)
+  | 0.500000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(1 AS bit)
+  ? decimal(38,6)
+  | 0.500000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(1 AS bit)
+  ? decimal(38,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(1 AS bit) END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(12.345 AS decimal(9,3)), CAST(0.5 AS decimal(38,20))-CAST(12.345 AS decimal(9,3))
+  ? decimal(38,20), ? decimal(38,20)
+  | 12.84500000000000000000 | -11.84500000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(12.345 AS decimal(9,3))
+  ? decimal(38,13)
+  | 6.1725000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(12.345 AS decimal(9,3))
+  ? decimal(38,17)
+  | 0.04050222762251923
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(12.345 AS decimal(9,3))
+  ? decimal(26,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(-1234567890.123456 AS decimal(28,8)), CAST(0.5 AS decimal(38,20))-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,18), ? decimal(38,18)
+  | -1234567889.623456000000000000 | 1234567890.623456000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,6)
+  | -617283945.061728
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,12)
+  | -0.000000000405
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(38,18)
+  | 1 | 0.500000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(0.5 AS decimal(38,20)), CAST(0.5 AS decimal(38,20))-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 1.00000000000000000000 | 0.00000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 0.250000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 1.000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20)
+  | 0.00000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(19.99 AS money), CAST(0.5 AS decimal(38,20))-CAST(19.99 AS money)
+  ? decimal(38,20), ? decimal(38,20)
+  | 20.49000000000000000000 | -19.49000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(19.99 AS money)
+  ? decimal(38,6)
+  | 9.995000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(19.99 AS money)
+  ? decimal(38,16)
+  | 0.0250125062531265
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(19.99 AS money)
+  ? decimal(35,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(19.99 AS money) END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(-2.5 AS smallmoney), CAST(0.5 AS decimal(38,20))-CAST(-2.5 AS smallmoney)
+  ? decimal(38,20), ? decimal(38,20)
+  | -2.00000000000000000000 | 3.00000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(-2.5 AS smallmoney)
+  ? decimal(38,13)
+  | -1.2500000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(-2.5 AS smallmoney)
+  ? decimal(38,16)
+  | -0.2000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(-2.5 AS smallmoney)
+  ? decimal(26,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(1.1 AS float), CAST(0.5 AS decimal(38,20))-CAST(1.1 AS float)
+  ? float, ? float
+  | 1.6 | -0.6000000000000001
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(1.1 AS float)
+  ? float
+  | 0.55
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(1.1 AS float)
+  ? float
+  | 0.45454545454545453
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(1.1 AS float)
+  error 402, 16: The data types decimal and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 0 | 0.5
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+CAST(2.5 AS real), CAST(0.5 AS decimal(38,20))-CAST(2.5 AS real)
+  ? real, ? real
+  | 3 | -2
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*CAST(2.5 AS real)
+  ? real
+  | 1.25
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/CAST(2.5 AS real)
+  ? real
+  | 0.2
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%CAST(2.5 AS real)
+  error 402, 16: The data types decimal and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 0 | 0.5
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+7, CAST(0.5 AS decimal(38,20))-7
+  ? decimal(38,20), ? decimal(38,20)
+  | 7.50000000000000000000 | -6.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*7
+  ? decimal(38,18)
+  | 3.500000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/7
+  ? decimal(38,20)
+  | 0.07142857142857142857
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%7
+  ? decimal(21,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE 7 END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+1.25, CAST(0.5 AS decimal(38,20))-1.25
+  ? decimal(38,20), ? decimal(38,20)
+  | 1.75000000000000000000 | -0.75000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*1.25
+  ? decimal(38,18)
+  | 0.625000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/1.25
+  ? decimal(38,18)
+  | 0.400000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%1.25
+  ? decimal(21,20)
+  | 0.50000000000000000000
+  count 1
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE 1.25 END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+'3', CAST(0.5 AS decimal(38,20))-'3'
+  ? decimal(38,20), ? decimal(38,20)
+  | 3.50000000000000000000 | -2.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*'3'
+  ? decimal(38,6)
+  | 1.500000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/'3'
+  ? decimal(38,6)
+  | 0.166666
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%'3'
+  error 402, 16: The data types decimal and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE '3' END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))+N'4.5', CAST(0.5 AS decimal(38,20))-N'4.5'
+  ? decimal(38,20), ? decimal(38,20)
+  | 5.00000000000000000000 | -4.00000000000000000000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))*N'4.5'
+  ? decimal(38,6)
+  | 2.250000
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))/N'4.5'
+  ? decimal(38,6)
+  | 0.111111
+  count 1
+SELECT CAST(0.5 AS decimal(38,20))%N'4.5'
+  error 402, 16: The data types decimal and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(0.5 AS decimal(38,20))>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(0.5 AS decimal(38,20)) ELSE N'4.5' END
+  ? int not null, ? decimal(38,20)
+  | 0 | 0.50000000000000000000
+  count 1
+SELECT CAST(19.99 AS money)+CAST(200 AS tinyint), CAST(19.99 AS money)-CAST(200 AS tinyint)
+  ? money, ? money
+  | 219.9900 | -180.0100
+  count 1
+SELECT CAST(19.99 AS money)*CAST(200 AS tinyint)
+  ? money
+  | 3998.0000
+  count 1
+SELECT CAST(19.99 AS money)/CAST(200 AS tinyint)
+  ? money
+  | 0.0999
+  count 1
+SELECT CAST(19.99 AS money)%CAST(200 AS tinyint)
+  ? money
+  | 19.9900
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? money
+  | 0 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+CAST(-300 AS smallint), CAST(19.99 AS money)-CAST(-300 AS smallint)
+  ? money, ? money
+  | -280.0100 | 319.9900
+  count 1
+SELECT CAST(19.99 AS money)*CAST(-300 AS smallint)
+  ? money
+  | -5997.0000
+  count 1
+SELECT CAST(19.99 AS money)/CAST(-300 AS smallint)
+  ? money
+  | -0.0666
+  count 1
+SELECT CAST(19.99 AS money)%CAST(-300 AS smallint)
+  ? money
+  | 19.9900
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? money
+  | 1 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+CAST(70000 AS int), CAST(19.99 AS money)-CAST(70000 AS int)
+  ? money, ? money
+  | 70019.9900 | -69980.0100
+  count 1
+SELECT CAST(19.99 AS money)*CAST(70000 AS int)
+  ? money
+  | 1399300.0000
+  count 1
+SELECT CAST(19.99 AS money)/CAST(70000 AS int)
+  ? money
+  | 0.0002
+  count 1
+SELECT CAST(19.99 AS money)%CAST(70000 AS int)
+  ? money
+  | 19.9900
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(70000 AS int) END
+  ? int not null, ? money
+  | 0 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+CAST(5000000000 AS bigint), CAST(19.99 AS money)-CAST(5000000000 AS bigint)
+  ? money, ? money
+  | 5000000019.9900 | -4999999980.0100
+  count 1
+SELECT CAST(19.99 AS money)*CAST(5000000000 AS bigint)
+  ? money
+  | 99950000000.0000
+  count 1
+SELECT CAST(19.99 AS money)/CAST(5000000000 AS bigint)
+  ? money
+  | 0.0000
+  count 1
+SELECT CAST(19.99 AS money)%CAST(5000000000 AS bigint)
+  ? money
+  | 19.9900
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? money
+  | 0 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+CAST(1 AS bit), CAST(19.99 AS money)-CAST(1 AS bit)
+  ? money, ? money
+  | 20.9900 | 18.9900
+  count 1
+SELECT CAST(19.99 AS money)*CAST(1 AS bit)
+  ? money
+  | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)/CAST(1 AS bit)
+  ? money
+  | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)%CAST(1 AS bit)
+  ? money
+  | 0.9900
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(1 AS bit) END
+  ? int not null, ? money
+  | 1 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+CAST(12.345 AS decimal(9,3)), CAST(19.99 AS money)-CAST(12.345 AS decimal(9,3))
+  ? decimal(20,4), ? decimal(20,4)
+  | 32.3350 | 7.6450
+  count 1
+SELECT CAST(19.99 AS money)*CAST(12.345 AS decimal(9,3))
+  ? decimal(29,7)
+  | 246.7765500
+  count 1
+SELECT CAST(19.99 AS money)/CAST(12.345 AS decimal(9,3))
+  ? decimal(32,14)
+  | 1.61927906034831
+  count 1
+SELECT CAST(19.99 AS money)%CAST(12.345 AS decimal(9,3))
+  ? decimal(10,4)
+  | 7.6450
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(19,4)
+  | 1 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+CAST(-1234567890.123456 AS decimal(28,8)), CAST(19.99 AS money)-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567870.13345600 | 1234567910.11345600
+  count 1
+SELECT CAST(19.99 AS money)*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,6)
+  | -24679012123.567885
+  count 1
+SELECT CAST(19.99 AS money)/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,15)
+  | -0.000000016191900
+  count 1
+SELECT CAST(19.99 AS money)%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(23,8)
+  | 19.99000000
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 19.99000000
+  count 1
+SELECT CAST(19.99 AS money)+CAST(0.5 AS decimal(38,20)), CAST(19.99 AS money)-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 20.49000000000000000000 | 19.49000000000000000000
+  count 1
+SELECT CAST(19.99 AS money)*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 9.995000
+  count 1
+SELECT CAST(19.99 AS money)/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 39.980000
+  count 1
+SELECT CAST(19.99 AS money)%CAST(0.5 AS decimal(38,20))
+  ? decimal(35,20)
+  | 0.49000000000000000000
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 19.99000000000000000000
+  count 1
+SELECT CAST(19.99 AS money)+CAST(19.99 AS money), CAST(19.99 AS money)-CAST(19.99 AS money)
+  ? money, ? money
+  | 39.9800 | 0.0000
+  count 1
+SELECT CAST(19.99 AS money)*CAST(19.99 AS money)
+  ? money
+  | 399.6001
+  count 1
+SELECT CAST(19.99 AS money)/CAST(19.99 AS money)
+  ? money
+  | 1.0000
+  count 1
+SELECT CAST(19.99 AS money)%CAST(19.99 AS money)
+  ? money
+  | 0.0000
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 0 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+CAST(-2.5 AS smallmoney), CAST(19.99 AS money)-CAST(-2.5 AS smallmoney)
+  ? money, ? money
+  | 17.4900 | 22.4900
+  count 1
+SELECT CAST(19.99 AS money)*CAST(-2.5 AS smallmoney)
+  ? money
+  | -49.9750
+  count 1
+SELECT CAST(19.99 AS money)/CAST(-2.5 AS smallmoney)
+  ? money
+  | -7.9960
+  count 1
+SELECT CAST(19.99 AS money)%CAST(-2.5 AS smallmoney)
+  ? money
+  | 2.4900
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? money
+  | 1 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+CAST(1.1 AS float), CAST(19.99 AS money)-CAST(1.1 AS float)
+  ? float, ? float
+  | 21.09 | 18.889999999999997
+  count 1
+SELECT CAST(19.99 AS money)*CAST(1.1 AS float)
+  ? float
+  | 21.989
+  count 1
+SELECT CAST(19.99 AS money)/CAST(1.1 AS float)
+  ? float
+  | 18.17272727272727
+  count 1
+SELECT CAST(19.99 AS money)%CAST(1.1 AS float)
+  error 402, 16: The data types money and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 19.99
+  count 1
+SELECT CAST(19.99 AS money)+CAST(2.5 AS real), CAST(19.99 AS money)-CAST(2.5 AS real)
+  ? real, ? real
+  | 22.49 | 17.49
+  count 1
+SELECT CAST(19.99 AS money)*CAST(2.5 AS real)
+  ? real
+  | 49.975
+  count 1
+SELECT CAST(19.99 AS money)/CAST(2.5 AS real)
+  ? real
+  | 7.996
+  count 1
+SELECT CAST(19.99 AS money)%CAST(2.5 AS real)
+  error 402, 16: The data types money and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(19.99 AS money)>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 1 | 19.99
+  count 1
+SELECT CAST(19.99 AS money)+7, CAST(19.99 AS money)-7
+  ? money, ? money
+  | 26.9900 | 12.9900
+  count 1
+SELECT CAST(19.99 AS money)*7
+  ? money
+  | 139.9300
+  count 1
+SELECT CAST(19.99 AS money)/7
+  ? money
+  | 2.8557
+  count 1
+SELECT CAST(19.99 AS money)%7
+  ? money
+  | 5.9900
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE 7 END
+  ? int not null, ? money
+  | 1 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+1.25, CAST(19.99 AS money)-1.25
+  ? decimal(20,4), ? decimal(20,4)
+  | 21.2400 | 18.7400
+  count 1
+SELECT CAST(19.99 AS money)*1.25
+  ? decimal(23,6)
+  | 24.987500
+  count 1
+SELECT CAST(19.99 AS money)/1.25
+  ? decimal(25,8)
+  | 15.99200000
+  count 1
+SELECT CAST(19.99 AS money)%1.25
+  ? decimal(5,4)
+  | 1.2400
+  count 1
+SELECT CASE WHEN CAST(19.99 AS money)>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE 1.25 END
+  ? int not null, ? decimal(19,4)
+  | 1 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+'3', CAST(19.99 AS money)-'3'
+  ? money, ? money
+  | 22.9900 | 16.9900
+  count 1
+SELECT CAST(19.99 AS money)*'3'
+  ? money
+  | 59.9700
+  count 1
+SELECT CAST(19.99 AS money)/'3'
+  ? money
+  | 6.6633
+  count 1
+SELECT CAST(19.99 AS money)%'3'
+  error 402, 16: The data types money and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(19.99 AS money)>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE '3' END
+  ? int not null, ? money
+  | 1 | 19.9900
+  count 1
+SELECT CAST(19.99 AS money)+N'4.5', CAST(19.99 AS money)-N'4.5'
+  ? money, ? money
+  | 24.4900 | 15.4900
+  count 1
+SELECT CAST(19.99 AS money)*N'4.5'
+  ? money
+  | 89.9550
+  count 1
+SELECT CAST(19.99 AS money)/N'4.5'
+  ? money
+  | 4.4422
+  count 1
+SELECT CAST(19.99 AS money)%N'4.5'
+  error 402, 16: The data types money and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(19.99 AS money)>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(19.99 AS money) ELSE N'4.5' END
+  ? int not null, ? money
+  | 1 | 19.9900
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(200 AS tinyint), CAST(-2.5 AS smallmoney)-CAST(200 AS tinyint)
+  ? smallmoney, ? smallmoney
+  | 197.5000 | -202.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(200 AS tinyint)
+  ? smallmoney
+  | -500.0000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(200 AS tinyint)
+  ? smallmoney
+  | -0.0125
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(200 AS tinyint)
+  ? smallmoney
+  | -2.5000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? smallmoney
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(-300 AS smallint), CAST(-2.5 AS smallmoney)-CAST(-300 AS smallint)
+  ? smallmoney, ? smallmoney
+  | -302.5000 | 297.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(-300 AS smallint)
+  ? smallmoney
+  | 750.0000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(-300 AS smallint)
+  ? smallmoney
+  | 0.0083
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(-300 AS smallint)
+  ? smallmoney
+  | -2.5000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? smallmoney
+  | 1 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(70000 AS int), CAST(-2.5 AS smallmoney)-CAST(70000 AS int)
+  ? smallmoney, ? smallmoney
+  | 69997.5000 | -70002.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(70000 AS int)
+  ? smallmoney
+  | -175000.0000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(70000 AS int)
+  ? smallmoney
+  | 0.0000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(70000 AS int)
+  ? smallmoney
+  | -2.5000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(70000 AS int) END
+  ? int not null, ? smallmoney
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(5000000000 AS bigint), CAST(-2.5 AS smallmoney)-CAST(5000000000 AS bigint)
+  ? smallmoney, ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CAST(-2.5 AS smallmoney)*CAST(5000000000 AS bigint)
+  ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CAST(-2.5 AS smallmoney)/CAST(5000000000 AS bigint)
+  ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CAST(-2.5 AS smallmoney)%CAST(5000000000 AS bigint)
+  ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? smallmoney
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(1 AS bit), CAST(-2.5 AS smallmoney)-CAST(1 AS bit)
+  ? smallmoney, ? smallmoney
+  | -1.5000 | -3.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(1 AS bit)
+  ? smallmoney
+  | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(1 AS bit)
+  ? smallmoney
+  | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(1 AS bit)
+  ? smallmoney
+  | -0.5000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(1 AS bit) END
+  ? int not null, ? smallmoney
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(12.345 AS decimal(9,3)), CAST(-2.5 AS smallmoney)-CAST(12.345 AS decimal(9,3))
+  ? decimal(11,4), ? decimal(11,4)
+  | 9.8450 | -14.8450
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(12.345 AS decimal(9,3))
+  ? decimal(20,7)
+  | -30.8625000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(12.345 AS decimal(9,3))
+  ? decimal(23,14)
+  | -0.20251113811259
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(12.345 AS decimal(9,3))
+  ? decimal(10,4)
+  | -2.5000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(10,4)
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(-1234567890.123456 AS decimal(28,8)), CAST(-2.5 AS smallmoney)-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567892.62345600 | 1234567887.62345600
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,11)
+  | 3086419725.30864000000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,24)
+  | 0.000000002025000018225001
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(14,8)
+  | -2.50000000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | -2.50000000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(0.5 AS decimal(38,20)), CAST(-2.5 AS smallmoney)-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | -2.00000000000000000000 | -3.00000000000000000000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,13)
+  | -1.2500000000000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,12)
+  | -5.000000000000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(0.5 AS decimal(38,20))
+  ? decimal(26,20)
+  | 0.00000000000000000000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 0 | -2.50000000000000000000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(19.99 AS money), CAST(-2.5 AS smallmoney)-CAST(19.99 AS money)
+  ? money, ? money
+  | 17.4900 | -22.4900
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(19.99 AS money)
+  ? money
+  | -49.9750
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(19.99 AS money)
+  ? money
+  | -0.1250
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(19.99 AS money)
+  ? money
+  | -2.5000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(-2.5 AS smallmoney), CAST(-2.5 AS smallmoney)-CAST(-2.5 AS smallmoney)
+  ? smallmoney, ? smallmoney
+  | -5.0000 | 0.0000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 6.2500
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 1.0000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 0.0000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? smallmoney
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(1.1 AS float), CAST(-2.5 AS smallmoney)-CAST(1.1 AS float)
+  ? float, ? float
+  | -1.4 | -3.6
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(1.1 AS float)
+  ? float
+  | -2.75
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(1.1 AS float)
+  ? float
+  | -2.2727272727272725
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(1.1 AS float)
+  error 402, 16: The data types smallmoney and float are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 0 | -2.5
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+CAST(2.5 AS real), CAST(-2.5 AS smallmoney)-CAST(2.5 AS real)
+  ? real, ? real
+  | 0 | -5
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*CAST(2.5 AS real)
+  ? real
+  | -6.25
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/CAST(2.5 AS real)
+  ? real
+  | -1
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%CAST(2.5 AS real)
+  error 402, 16: The data types smallmoney and real are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 0 | -2.5
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+7, CAST(-2.5 AS smallmoney)-7
+  ? smallmoney, ? smallmoney
+  | 4.5000 | -9.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*7
+  ? smallmoney
+  | -17.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/7
+  ? smallmoney
+  | -0.3571
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%7
+  ? smallmoney
+  | -2.5000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE 7 END
+  ? int not null, ? smallmoney
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+1.25, CAST(-2.5 AS smallmoney)-1.25
+  ? decimal(11,4), ? decimal(11,4)
+  | -1.2500 | -3.7500
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*1.25
+  ? decimal(14,6)
+  | -3.125000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/1.25
+  ? decimal(16,8)
+  | -2.00000000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%1.25
+  ? decimal(5,4)
+  | 0.0000
+  count 1
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE 1.25 END
+  ? int not null, ? decimal(10,4)
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+'3', CAST(-2.5 AS smallmoney)-'3'
+  ? smallmoney, ? smallmoney
+  | 0.5000 | -5.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*'3'
+  ? smallmoney
+  | -7.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/'3'
+  ? smallmoney
+  | -0.8333
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%'3'
+  error 402, 16: The data types smallmoney and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE '3' END
+  ? int not null, ? smallmoney
+  | 0 | -2.5000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)+N'4.5', CAST(-2.5 AS smallmoney)-N'4.5'
+  ? smallmoney, ? smallmoney
+  | 2.0000 | -7.0000
+  count 1
+SELECT CAST(-2.5 AS smallmoney)*N'4.5'
+  ? smallmoney
+  | -11.2500
+  count 1
+SELECT CAST(-2.5 AS smallmoney)/N'4.5'
+  ? smallmoney
+  | -0.5555
+  count 1
+SELECT CAST(-2.5 AS smallmoney)%N'4.5'
+  error 402, 16: The data types smallmoney and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(-2.5 AS smallmoney)>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(-2.5 AS smallmoney) ELSE N'4.5' END
+  ? int not null, ? smallmoney
+  | 0 | -2.5000
+  count 1
+SELECT CAST(1.1 AS float)+CAST(200 AS tinyint), CAST(1.1 AS float)-CAST(200 AS tinyint)
+  ? float, ? float
+  | 201.1 | -198.9
+  count 1
+SELECT CAST(1.1 AS float)*CAST(200 AS tinyint)
+  ? float
+  | 220.00000000000003
+  count 1
+SELECT CAST(1.1 AS float)/CAST(200 AS tinyint)
+  ? float
+  | 0.0055000000000000005
+  count 1
+SELECT CAST(1.1 AS float)%CAST(200 AS tinyint)
+  error 402, 16: The data types float and tinyint are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(-300 AS smallint), CAST(1.1 AS float)-CAST(-300 AS smallint)
+  ? float, ? float
+  | -298.9 | 301.1
+  count 1
+SELECT CAST(1.1 AS float)*CAST(-300 AS smallint)
+  ? float
+  | -330
+  count 1
+SELECT CAST(1.1 AS float)/CAST(-300 AS smallint)
+  ? float
+  | -0.003666666666666667
+  count 1
+SELECT CAST(1.1 AS float)%CAST(-300 AS smallint)
+  error 402, 16: The data types float and smallint are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? float
+  | 1 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(70000 AS int), CAST(1.1 AS float)-CAST(70000 AS int)
+  ? float, ? float
+  | 70001.1 | -69998.9
+  count 1
+SELECT CAST(1.1 AS float)*CAST(70000 AS int)
+  ? float
+  | 77000
+  count 1
+SELECT CAST(1.1 AS float)/CAST(70000 AS int)
+  ? float
+  | 1.5714285714285715E-05
+  count 1
+SELECT CAST(1.1 AS float)%CAST(70000 AS int)
+  error 402, 16: The data types float and int are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(70000 AS int) END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(5000000000 AS bigint), CAST(1.1 AS float)-CAST(5000000000 AS bigint)
+  ? float, ? float
+  | 5000000001.1 | -4999999998.9
+  count 1
+SELECT CAST(1.1 AS float)*CAST(5000000000 AS bigint)
+  ? float
+  | 5500000000
+  count 1
+SELECT CAST(1.1 AS float)/CAST(5000000000 AS bigint)
+  ? float
+  | 2.2000000000000002E-10
+  count 1
+SELECT CAST(1.1 AS float)%CAST(5000000000 AS bigint)
+  error 402, 16: The data types float and bigint are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(1 AS bit), CAST(1.1 AS float)-CAST(1 AS bit)
+  ? float, ? float
+  | 2.1 | 0.10000000000000009
+  count 1
+SELECT CAST(1.1 AS float)*CAST(1 AS bit)
+  ? float
+  | 1.1
+  count 1
+SELECT CAST(1.1 AS float)/CAST(1 AS bit)
+  ? float
+  | 1.1
+  count 1
+SELECT CAST(1.1 AS float)%CAST(1 AS bit)
+  error 402, 16: The data types float and bit are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(1 AS bit) END
+  ? int not null, ? float
+  | 1 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(12.345 AS decimal(9,3)), CAST(1.1 AS float)-CAST(12.345 AS decimal(9,3))
+  ? float, ? float
+  | 13.445 | -11.245000000000001
+  count 1
+SELECT CAST(1.1 AS float)*CAST(12.345 AS decimal(9,3))
+  ? float
+  | 13.579500000000001
+  count 1
+SELECT CAST(1.1 AS float)/CAST(12.345 AS decimal(9,3))
+  ? float
+  | 0.08910490076954233
+  count 1
+SELECT CAST(1.1 AS float)%CAST(12.345 AS decimal(9,3))
+  error 402, 16: The data types float and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(-1234567890.123456 AS decimal(28,8)), CAST(1.1 AS float)-CAST(-1234567890.123456 AS decimal(28,8))
+  ? float, ? float
+  | -1234567889.023456 | 1234567891.223456
+  count 1
+SELECT CAST(1.1 AS float)*CAST(-1234567890.123456 AS decimal(28,8))
+  ? float
+  | -1358024679.1358018
+  count 1
+SELECT CAST(1.1 AS float)/CAST(-1234567890.123456 AS decimal(28,8))
+  ? float
+  | -8.910000080190007E-10
+  count 1
+SELECT CAST(1.1 AS float)%CAST(-1234567890.123456 AS decimal(28,8))
+  error 402, 16: The data types float and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? float
+  | 1 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(0.5 AS decimal(38,20)), CAST(1.1 AS float)-CAST(0.5 AS decimal(38,20))
+  ? float, ? float
+  | 1.6 | 0.6000000000000001
+  count 1
+SELECT CAST(1.1 AS float)*CAST(0.5 AS decimal(38,20))
+  ? float
+  | 0.55
+  count 1
+SELECT CAST(1.1 AS float)/CAST(0.5 AS decimal(38,20))
+  ? float
+  | 2.2
+  count 1
+SELECT CAST(1.1 AS float)%CAST(0.5 AS decimal(38,20))
+  error 402, 16: The data types float and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? float
+  | 1 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(19.99 AS money), CAST(1.1 AS float)-CAST(19.99 AS money)
+  ? float, ? float
+  | 21.09 | -18.889999999999997
+  count 1
+SELECT CAST(1.1 AS float)*CAST(19.99 AS money)
+  ? float
+  | 21.989
+  count 1
+SELECT CAST(1.1 AS float)/CAST(19.99 AS money)
+  ? float
+  | 0.05502751375687845
+  count 1
+SELECT CAST(1.1 AS float)%CAST(19.99 AS money)
+  error 402, 16: The data types float and money are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(19.99 AS money) END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(-2.5 AS smallmoney), CAST(1.1 AS float)-CAST(-2.5 AS smallmoney)
+  ? float, ? float
+  | -1.4 | 3.6
+  count 1
+SELECT CAST(1.1 AS float)*CAST(-2.5 AS smallmoney)
+  ? float
+  | -2.75
+  count 1
+SELECT CAST(1.1 AS float)/CAST(-2.5 AS smallmoney)
+  ? float
+  | -0.44000000000000006
+  count 1
+SELECT CAST(1.1 AS float)%CAST(-2.5 AS smallmoney)
+  error 402, 16: The data types float and smallmoney are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? float
+  | 1 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(1.1 AS float), CAST(1.1 AS float)-CAST(1.1 AS float)
+  ? float, ? float
+  | 2.2 | 0
+  count 1
+SELECT CAST(1.1 AS float)*CAST(1.1 AS float)
+  ? float
+  | 1.2100000000000002
+  count 1
+SELECT CAST(1.1 AS float)/CAST(1.1 AS float)
+  ? float
+  | 1
+  count 1
+SELECT CAST(1.1 AS float)%CAST(1.1 AS float)
+  error 8117, 16: Operand data type float is invalid for modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+CAST(2.5 AS real), CAST(1.1 AS float)-CAST(2.5 AS real)
+  ? float, ? float
+  | 3.6 | -1.4
+  count 1
+SELECT CAST(1.1 AS float)*CAST(2.5 AS real)
+  ? float
+  | 2.75
+  count 1
+SELECT CAST(1.1 AS float)/CAST(2.5 AS real)
+  ? float
+  | 0.44000000000000006
+  count 1
+SELECT CAST(1.1 AS float)%CAST(2.5 AS real)
+  error 8117, 16: Operand data type float is invalid for modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE CAST(2.5 AS real) END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+7, CAST(1.1 AS float)-7
+  ? float, ? float
+  | 8.1 | -5.9
+  count 1
+SELECT CAST(1.1 AS float)*7
+  ? float
+  | 7.700000000000001
+  count 1
+SELECT CAST(1.1 AS float)/7
+  ? float
+  | 0.15714285714285717
+  count 1
+SELECT CAST(1.1 AS float)%7
+  error 402, 16: The data types float and int are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE 7 END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+1.25, CAST(1.1 AS float)-1.25
+  ? float, ? float
+  | 2.35 | -0.1499999999999999
+  count 1
+SELECT CAST(1.1 AS float)*1.25
+  ? float
+  | 1.375
+  count 1
+SELECT CAST(1.1 AS float)/1.25
+  ? float
+  | 0.8800000000000001
+  count 1
+SELECT CAST(1.1 AS float)%1.25
+  error 402, 16: The data types float and numeric are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE 1.25 END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+'3', CAST(1.1 AS float)-'3'
+  ? float, ? float
+  | 4.1 | -1.9
+  count 1
+SELECT CAST(1.1 AS float)*'3'
+  ? float
+  | 3.3000000000000003
+  count 1
+SELECT CAST(1.1 AS float)/'3'
+  ? float
+  | 0.3666666666666667
+  count 1
+SELECT CAST(1.1 AS float)%'3'
+  error 402, 16: The data types float and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE '3' END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(1.1 AS float)+N'4.5', CAST(1.1 AS float)-N'4.5'
+  ? float, ? float
+  | 5.6 | -3.4
+  count 1
+SELECT CAST(1.1 AS float)*N'4.5'
+  ? float
+  | 4.95
+  count 1
+SELECT CAST(1.1 AS float)/N'4.5'
+  ? float
+  | 0.24444444444444446
+  count 1
+SELECT CAST(1.1 AS float)%N'4.5'
+  error 402, 16: The data types float and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(1.1 AS float)>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(1.1 AS float) ELSE N'4.5' END
+  ? int not null, ? float
+  | 0 | 1.1
+  count 1
+SELECT CAST(2.5 AS real)+CAST(200 AS tinyint), CAST(2.5 AS real)-CAST(200 AS tinyint)
+  ? real, ? real
+  | 202.5 | -197.5
+  count 1
+SELECT CAST(2.5 AS real)*CAST(200 AS tinyint)
+  ? real
+  | 500
+  count 1
+SELECT CAST(2.5 AS real)/CAST(200 AS tinyint)
+  ? real
+  | 0.0125
+  count 1
+SELECT CAST(2.5 AS real)%CAST(200 AS tinyint)
+  error 402, 16: The data types real and tinyint are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(200 AS tinyint) END
+  ? int not null, ? real
+  | 0 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(-300 AS smallint), CAST(2.5 AS real)-CAST(-300 AS smallint)
+  ? real, ? real
+  | -297.5 | 302.5
+  count 1
+SELECT CAST(2.5 AS real)*CAST(-300 AS smallint)
+  ? real
+  | -750
+  count 1
+SELECT CAST(2.5 AS real)/CAST(-300 AS smallint)
+  ? real
+  | -0.008333334
+  count 1
+SELECT CAST(2.5 AS real)%CAST(-300 AS smallint)
+  error 402, 16: The data types real and smallint are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(-300 AS smallint) END
+  ? int not null, ? real
+  | 1 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(70000 AS int), CAST(2.5 AS real)-CAST(70000 AS int)
+  ? real, ? real
+  | 70002.5 | -69997.5
+  count 1
+SELECT CAST(2.5 AS real)*CAST(70000 AS int)
+  ? real
+  | 175000
+  count 1
+SELECT CAST(2.5 AS real)/CAST(70000 AS int)
+  ? real
+  | 3.5714285E-05
+  count 1
+SELECT CAST(2.5 AS real)%CAST(70000 AS int)
+  error 402, 16: The data types real and int are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(70000 AS int) END
+  ? int not null, ? real
+  | 0 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(5000000000 AS bigint), CAST(2.5 AS real)-CAST(5000000000 AS bigint)
+  ? real, ? real
+  | 5E+09 | -5E+09
+  count 1
+SELECT CAST(2.5 AS real)*CAST(5000000000 AS bigint)
+  ? real
+  | 1.25E+10
+  count 1
+SELECT CAST(2.5 AS real)/CAST(5000000000 AS bigint)
+  ? real
+  | 5E-10
+  count 1
+SELECT CAST(2.5 AS real)%CAST(5000000000 AS bigint)
+  error 402, 16: The data types real and bigint are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? real
+  | 0 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(1 AS bit), CAST(2.5 AS real)-CAST(1 AS bit)
+  ? real, ? real
+  | 3.5 | 1.5
+  count 1
+SELECT CAST(2.5 AS real)*CAST(1 AS bit)
+  ? real
+  | 2.5
+  count 1
+SELECT CAST(2.5 AS real)/CAST(1 AS bit)
+  ? real
+  | 2.5
+  count 1
+SELECT CAST(2.5 AS real)%CAST(1 AS bit)
+  error 402, 16: The data types real and bit are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(1 AS bit) END
+  ? int not null, ? real
+  | 1 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(12.345 AS decimal(9,3)), CAST(2.5 AS real)-CAST(12.345 AS decimal(9,3))
+  ? real, ? real
+  | 14.845 | -9.845
+  count 1
+SELECT CAST(2.5 AS real)*CAST(12.345 AS decimal(9,3))
+  ? real
+  | 30.862501
+  count 1
+SELECT CAST(2.5 AS real)/CAST(12.345 AS decimal(9,3))
+  ? real
+  | 0.20251113
+  count 1
+SELECT CAST(2.5 AS real)%CAST(12.345 AS decimal(9,3))
+  error 402, 16: The data types real and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? real
+  | 0 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(-1234567890.123456 AS decimal(28,8)), CAST(2.5 AS real)-CAST(-1234567890.123456 AS decimal(28,8))
+  ? real, ? real
+  | -1.234568E+09 | 1.234568E+09
+  count 1
+SELECT CAST(2.5 AS real)*CAST(-1234567890.123456 AS decimal(28,8))
+  ? real
+  | -3.08642E+09
+  count 1
+SELECT CAST(2.5 AS real)/CAST(-1234567890.123456 AS decimal(28,8))
+  ? real
+  | -2.025E-09
+  count 1
+SELECT CAST(2.5 AS real)%CAST(-1234567890.123456 AS decimal(28,8))
+  error 402, 16: The data types real and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? real
+  | 1 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(0.5 AS decimal(38,20)), CAST(2.5 AS real)-CAST(0.5 AS decimal(38,20))
+  ? real, ? real
+  | 3 | 2
+  count 1
+SELECT CAST(2.5 AS real)*CAST(0.5 AS decimal(38,20))
+  ? real
+  | 1.25
+  count 1
+SELECT CAST(2.5 AS real)/CAST(0.5 AS decimal(38,20))
+  ? real
+  | 5
+  count 1
+SELECT CAST(2.5 AS real)%CAST(0.5 AS decimal(38,20))
+  error 402, 16: The data types real and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? real
+  | 1 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(19.99 AS money), CAST(2.5 AS real)-CAST(19.99 AS money)
+  ? real, ? real
+  | 22.49 | -17.49
+  count 1
+SELECT CAST(2.5 AS real)*CAST(19.99 AS money)
+  ? real
+  | 49.975
+  count 1
+SELECT CAST(2.5 AS real)/CAST(19.99 AS money)
+  ? real
+  | 0.12506253
+  count 1
+SELECT CAST(2.5 AS real)%CAST(19.99 AS money)
+  error 402, 16: The data types real and money are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(19.99 AS money) END
+  ? int not null, ? real
+  | 0 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(-2.5 AS smallmoney), CAST(2.5 AS real)-CAST(-2.5 AS smallmoney)
+  ? real, ? real
+  | 0 | 5
+  count 1
+SELECT CAST(2.5 AS real)*CAST(-2.5 AS smallmoney)
+  ? real
+  | -6.25
+  count 1
+SELECT CAST(2.5 AS real)/CAST(-2.5 AS smallmoney)
+  ? real
+  | -1
+  count 1
+SELECT CAST(2.5 AS real)%CAST(-2.5 AS smallmoney)
+  error 402, 16: The data types real and smallmoney are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? real
+  | 1 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(1.1 AS float), CAST(2.5 AS real)-CAST(1.1 AS float)
+  ? float, ? float
+  | 3.6 | 1.4
+  count 1
+SELECT CAST(2.5 AS real)*CAST(1.1 AS float)
+  ? float
+  | 2.75
+  count 1
+SELECT CAST(2.5 AS real)/CAST(1.1 AS float)
+  ? float
+  | 2.2727272727272725
+  count 1
+SELECT CAST(2.5 AS real)%CAST(1.1 AS float)
+  error 8117, 16: Operand data type real is invalid for modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+CAST(2.5 AS real), CAST(2.5 AS real)-CAST(2.5 AS real)
+  ? real, ? real
+  | 5 | 0
+  count 1
+SELECT CAST(2.5 AS real)*CAST(2.5 AS real)
+  ? real
+  | 6.25
+  count 1
+SELECT CAST(2.5 AS real)/CAST(2.5 AS real)
+  ? real
+  | 1
+  count 1
+SELECT CAST(2.5 AS real)%CAST(2.5 AS real)
+  error 8117, 16: Operand data type real is invalid for modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 0 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+7, CAST(2.5 AS real)-7
+  ? real, ? real
+  | 9.5 | -4.5
+  count 1
+SELECT CAST(2.5 AS real)*7
+  ? real
+  | 17.5
+  count 1
+SELECT CAST(2.5 AS real)/7
+  ? real
+  | 0.35714287
+  count 1
+SELECT CAST(2.5 AS real)%7
+  error 402, 16: The data types real and int are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE 7 END
+  ? int not null, ? real
+  | 0 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+1.25, CAST(2.5 AS real)-1.25
+  ? real, ? real
+  | 3.75 | 1.25
+  count 1
+SELECT CAST(2.5 AS real)*1.25
+  ? real
+  | 3.125
+  count 1
+SELECT CAST(2.5 AS real)/1.25
+  ? real
+  | 2
+  count 1
+SELECT CAST(2.5 AS real)%1.25
+  error 402, 16: The data types real and numeric are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE 1.25 END
+  ? int not null, ? real
+  | 1 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+'3', CAST(2.5 AS real)-'3'
+  ? real, ? real
+  | 5.5 | -0.5
+  count 1
+SELECT CAST(2.5 AS real)*'3'
+  ? real
+  | 7.5
+  count 1
+SELECT CAST(2.5 AS real)/'3'
+  ? real
+  | 0.8333333
+  count 1
+SELECT CAST(2.5 AS real)%'3'
+  error 402, 16: The data types real and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE '3' END
+  ? int not null, ? real
+  | 0 | 2.5
+  count 1
+SELECT CAST(2.5 AS real)+N'4.5', CAST(2.5 AS real)-N'4.5'
+  ? real, ? real
+  | 7 | -2
+  count 1
+SELECT CAST(2.5 AS real)*N'4.5'
+  ? real
+  | 11.25
+  count 1
+SELECT CAST(2.5 AS real)/N'4.5'
+  ? real
+  | 0.5555556
+  count 1
+SELECT CAST(2.5 AS real)%N'4.5'
+  error 402, 16: The data types real and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN CAST(2.5 AS real)>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN CAST(2.5 AS real) ELSE N'4.5' END
+  ? int not null, ? real
+  | 0 | 2.5
+  count 1
+SELECT 7+CAST(200 AS tinyint), 7-CAST(200 AS tinyint)
+  ? int, ? int
+  | 207 | -193
+  count 1
+SELECT 7*CAST(200 AS tinyint)
+  ? int
+  | 1400
+  count 1
+SELECT 7/CAST(200 AS tinyint)
+  ? int
+  | 0
+  count 1
+SELECT 7%CAST(200 AS tinyint)
+  ? int
+  | 7
+  count 1
+SELECT CASE WHEN 7>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(200 AS tinyint) END
+  ? int not null, ? int not null
+  | 0 | 7
+  count 1
+SELECT 7+CAST(-300 AS smallint), 7-CAST(-300 AS smallint)
+  ? int, ? int
+  | -293 | 307
+  count 1
+SELECT 7*CAST(-300 AS smallint)
+  ? int
+  | -2100
+  count 1
+SELECT 7/CAST(-300 AS smallint)
+  ? int
+  | 0
+  count 1
+SELECT 7%CAST(-300 AS smallint)
+  ? int
+  | 7
+  count 1
+SELECT CASE WHEN 7>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(-300 AS smallint) END
+  ? int not null, ? int not null
+  | 1 | 7
+  count 1
+SELECT 7+CAST(70000 AS int), 7-CAST(70000 AS int)
+  ? int, ? int
+  | 70007 | -69993
+  count 1
+SELECT 7*CAST(70000 AS int)
+  ? int
+  | 490000
+  count 1
+SELECT 7/CAST(70000 AS int)
+  ? int
+  | 0
+  count 1
+SELECT 7%CAST(70000 AS int)
+  ? int
+  | 7
+  count 1
+SELECT CASE WHEN 7>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(70000 AS int) END
+  ? int not null, ? int not null
+  | 0 | 7
+  count 1
+SELECT 7+CAST(5000000000 AS bigint), 7-CAST(5000000000 AS bigint)
+  ? bigint, ? bigint
+  | 5000000007 | -4999999993
+  count 1
+SELECT 7*CAST(5000000000 AS bigint)
+  ? bigint
+  | 35000000000
+  count 1
+SELECT 7/CAST(5000000000 AS bigint)
+  ? bigint
+  | 0
+  count 1
+SELECT 7%CAST(5000000000 AS bigint)
+  ? bigint
+  | 7
+  count 1
+SELECT CASE WHEN 7>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? bigint
+  | 0 | 7
+  count 1
+SELECT 7+CAST(1 AS bit), 7-CAST(1 AS bit)
+  ? int, ? int
+  | 8 | 6
+  count 1
+SELECT 7*CAST(1 AS bit)
+  ? int
+  | 7
+  count 1
+SELECT 7/CAST(1 AS bit)
+  ? int
+  | 7
+  count 1
+SELECT 7%CAST(1 AS bit)
+  ? int
+  | 0
+  count 1
+SELECT CASE WHEN 7>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(1 AS bit) END
+  ? int not null, ? int not null
+  | 1 | 7
+  count 1
+SELECT 7+CAST(12.345 AS decimal(9,3)), 7-CAST(12.345 AS decimal(9,3))
+  ? decimal(10,3), ? decimal(10,3)
+  | 19.345 | -5.345
+  count 1
+SELECT 7*CAST(12.345 AS decimal(9,3))
+  ? decimal(11,3)
+  | 86.415
+  count 1
+SELECT 7/CAST(12.345 AS decimal(9,3))
+  ? decimal(14,10)
+  | 0.5670311867
+  count 1
+SELECT 7%CAST(12.345 AS decimal(9,3))
+  ? decimal(4,3)
+  | 7.000
+  count 1
+SELECT CASE WHEN 7>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(9,3)
+  | 0 | 7.000
+  count 1
+SELECT 7+CAST(-1234567890.123456 AS decimal(28,8)), 7-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567883.12345600 | 1234567897.12345600
+  count 1
+SELECT 7*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(30,8)
+  | -8641975230.86419200
+  count 1
+SELECT 7/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,29)
+  | -0.00000000567000005103000408807
+  count 1
+SELECT 7%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(9,8)
+  | 7.00000000
+  count 1
+SELECT CASE WHEN 7>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 7.00000000
+  count 1
+SELECT 7+CAST(0.5 AS decimal(38,20)), 7-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 7.50000000000000000000 | 6.50000000000000000000
+  count 1
+SELECT 7*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,18)
+  | 3.500000000000000000
+  count 1
+SELECT 7/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,17)
+  | 14.00000000000000000
+  count 1
+SELECT 7%CAST(0.5 AS decimal(38,20))
+  ? decimal(21,20)
+  | 0.00000000000000000000
+  count 1
+SELECT CASE WHEN 7>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 7.00000000000000000000
+  count 1
+SELECT 7+CAST(19.99 AS money), 7-CAST(19.99 AS money)
+  ? money, ? money
+  | 26.9900 | -12.9900
+  count 1
+SELECT 7*CAST(19.99 AS money)
+  ? money
+  | 139.9300
+  count 1
+SELECT 7/CAST(19.99 AS money)
+  ? money
+  | 0.3501
+  count 1
+SELECT 7%CAST(19.99 AS money)
+  ? money
+  | 7.0000
+  count 1
+SELECT CASE WHEN 7>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 0 | 7.0000
+  count 1
+SELECT 7+CAST(-2.5 AS smallmoney), 7-CAST(-2.5 AS smallmoney)
+  ? smallmoney, ? smallmoney
+  | 4.5000 | 9.5000
+  count 1
+SELECT 7*CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -17.5000
+  count 1
+SELECT 7/CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -2.8000
+  count 1
+SELECT 7%CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | 2.0000
+  count 1
+SELECT CASE WHEN 7>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? smallmoney
+  | 1 | 7.0000
+  count 1
+SELECT 7+CAST(1.1 AS float), 7-CAST(1.1 AS float)
+  ? float, ? float
+  | 8.1 | 5.9
+  count 1
+SELECT 7*CAST(1.1 AS float)
+  ? float
+  | 7.700000000000001
+  count 1
+SELECT 7/CAST(1.1 AS float)
+  ? float
+  | 6.363636363636363
+  count 1
+SELECT 7%CAST(1.1 AS float)
+  error 402, 16: The data types int and float are incompatible in the modulo operator.
+SELECT CASE WHEN 7>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 7
+  count 1
+SELECT 7+CAST(2.5 AS real), 7-CAST(2.5 AS real)
+  ? real, ? real
+  | 9.5 | 4.5
+  count 1
+SELECT 7*CAST(2.5 AS real)
+  ? real
+  | 17.5
+  count 1
+SELECT 7/CAST(2.5 AS real)
+  ? real
+  | 2.8
+  count 1
+SELECT 7%CAST(2.5 AS real)
+  error 402, 16: The data types int and real are incompatible in the modulo operator.
+SELECT CASE WHEN 7>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 1 | 7
+  count 1
+SELECT 7+7, 7-7
+  ? int, ? int
+  | 14 | 0
+  count 1
+SELECT 7*7
+  ? int
+  | 49
+  count 1
+SELECT 7/7
+  ? int
+  | 1
+  count 1
+SELECT 7%7
+  ? int
+  | 0
+  count 1
+SELECT CASE WHEN 7>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE 7 END
+  ? int not null, ? int not null
+  | 0 | 7
+  count 1
+SELECT 7+1.25, 7-1.25
+  ? decimal(4,2), ? decimal(4,2)
+  | 8.25 | 5.75
+  count 1
+SELECT 7*1.25
+  ? decimal(5,2)
+  | 8.75
+  count 1
+SELECT 7/1.25
+  ? decimal(9,6)
+  | 5.600000
+  count 1
+SELECT 7%1.25
+  ? decimal(3,2)
+  | 0.75
+  count 1
+SELECT CASE WHEN 7>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE 1.25 END
+  ? int not null, ? decimal(3,2)
+  | 1 | 7.00
+  count 1
+SELECT 7+'3', 7-'3'
+  ? int, ? int
+  | 10 | 4
+  count 1
+SELECT 7*'3'
+  ? int
+  | 21
+  count 1
+SELECT 7/'3'
+  ? int
+  | 2
+  count 1
+SELECT 7%'3'
+  ? int
+  | 1
+  count 1
+SELECT CASE WHEN 7>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE '3' END
+  ? int not null, ? int not null
+  | 1 | 7
+  count 1
+SELECT 7+N'4.5', 7-N'4.5'
+  ? int, ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT 7*N'4.5'
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT 7/N'4.5'
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT 7%N'4.5'
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CASE WHEN 7>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 7 ELSE N'4.5' END
+  ? int not null, ? int not null
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT 1.25+CAST(200 AS tinyint), 1.25-CAST(200 AS tinyint)
+  ? decimal(6,2), ? decimal(6,2)
+  | 201.25 | -198.75
+  count 1
+SELECT 1.25*CAST(200 AS tinyint)
+  ? decimal(7,2)
+  | 250.00
+  count 1
+SELECT 1.25/CAST(200 AS tinyint)
+  ? decimal(7,6)
+  | 0.006250
+  count 1
+SELECT 1.25%CAST(200 AS tinyint)
+  ? decimal(3,2)
+  | 1.25
+  count 1
+SELECT CASE WHEN 1.25>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(200 AS tinyint) END
+  ? int not null, ? decimal(5,2)
+  | 0 | 1.25
+  count 1
+SELECT 1.25+CAST(-300 AS smallint), 1.25-CAST(-300 AS smallint)
+  ? decimal(8,2), ? decimal(8,2)
+  | -298.75 | 301.25
+  count 1
+SELECT 1.25*CAST(-300 AS smallint)
+  ? decimal(9,2)
+  | -375.00
+  count 1
+SELECT 1.25/CAST(-300 AS smallint)
+  ? decimal(9,8)
+  | -0.00416666
+  count 1
+SELECT 1.25%CAST(-300 AS smallint)
+  ? decimal(3,2)
+  | 1.25
+  count 1
+SELECT CASE WHEN 1.25>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(-300 AS smallint) END
+  ? int not null, ? decimal(7,2)
+  | 1 | 1.25
+  count 1
+SELECT 1.25+CAST(70000 AS int), 1.25-CAST(70000 AS int)
+  ? decimal(13,2), ? decimal(13,2)
+  | 70001.25 | -69998.75
+  count 1
+SELECT 1.25*CAST(70000 AS int)
+  ? decimal(14,2)
+  | 87500.00
+  count 1
+SELECT 1.25/CAST(70000 AS int)
+  ? decimal(14,13)
+  | 0.0000178571428
+  count 1
+SELECT 1.25%CAST(70000 AS int)
+  ? decimal(3,2)
+  | 1.25
+  count 1
+SELECT CASE WHEN 1.25>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(70000 AS int) END
+  ? int not null, ? decimal(12,2)
+  | 0 | 1.25
+  count 1
+SELECT 1.25+CAST(5000000000 AS bigint), 1.25-CAST(5000000000 AS bigint)
+  ? decimal(22,2), ? decimal(22,2)
+  | 5000000001.25 | -4999999998.75
+  count 1
+SELECT 1.25*CAST(5000000000 AS bigint)
+  ? decimal(23,2)
+  | 6250000000.00
+  count 1
+SELECT 1.25/CAST(5000000000 AS bigint)
+  ? decimal(23,22)
+  | 0.0000000002500000000000
+  count 1
+SELECT 1.25%CAST(5000000000 AS bigint)
+  ? decimal(3,2)
+  | 1.25
+  count 1
+SELECT CASE WHEN 1.25>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? decimal(21,2)
+  | 0 | 1.25
+  count 1
+SELECT 1.25+CAST(1 AS bit), 1.25-CAST(1 AS bit)
+  ? decimal(4,2), ? decimal(4,2)
+  | 2.25 | 0.25
+  count 1
+SELECT 1.25*CAST(1 AS bit)
+  ? decimal(7,4)
+  | 1.2500
+  count 1
+SELECT 1.25/CAST(1 AS bit)
+  ? decimal(9,6)
+  | 1.250000
+  count 1
+SELECT 1.25%CAST(1 AS bit)
+  ? decimal(3,2)
+  | 0.25
+  count 1
+SELECT CASE WHEN 1.25>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(1 AS bit) END
+  ? int not null, ? decimal(3,2) not null
+  | 1 | 1.25
+  count 1
+SELECT 1.25+CAST(12.345 AS decimal(9,3)), 1.25-CAST(12.345 AS decimal(9,3))
+  ? decimal(10,3), ? decimal(10,3)
+  | 13.595 | -11.095
+  count 1
+SELECT 1.25*CAST(12.345 AS decimal(9,3))
+  ? decimal(13,5)
+  | 15.43125
+  count 1
+SELECT 1.25/CAST(12.345 AS decimal(9,3))
+  ? decimal(16,12)
+  | 0.101255569056
+  count 1
+SELECT 1.25%CAST(12.345 AS decimal(9,3))
+  ? decimal(4,3)
+  | 1.250
+  count 1
+SELECT CASE WHEN 1.25>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(9,3)
+  | 0 | 1.250
+  count 1
+SELECT 1.25+CAST(-1234567890.123456 AS decimal(28,8)), 1.25-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567888.87345600 | 1234567891.37345600
+  count 1
+SELECT 1.25*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(32,10)
+  | -1543209862.6543200000
+  count 1
+SELECT 1.25/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,29)
+  | -0.00000000101250000911250073001
+  count 1
+SELECT 1.25%CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(9,8)
+  | 1.25000000
+  count 1
+SELECT CASE WHEN 1.25>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 1.25000000
+  count 1
+SELECT 1.25+CAST(0.5 AS decimal(38,20)), 1.25-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 1.75000000000000000000 | 0.75000000000000000000
+  count 1
+SELECT 1.25*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,18)
+  | 0.625000000000000000
+  count 1
+SELECT 1.25/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,17)
+  | 2.50000000000000000
+  count 1
+SELECT 1.25%CAST(0.5 AS decimal(38,20))
+  ? decimal(21,20)
+  | 0.25000000000000000000
+  count 1
+SELECT CASE WHEN 1.25>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 1.25000000000000000000
+  count 1
+SELECT 1.25+CAST(19.99 AS money), 1.25-CAST(19.99 AS money)
+  ? decimal(20,4), ? decimal(20,4)
+  | 21.2400 | -18.7400
+  count 1
+SELECT 1.25*CAST(19.99 AS money)
+  ? decimal(23,6)
+  | 24.987500
+  count 1
+SELECT 1.25/CAST(19.99 AS money)
+  ? decimal(27,22)
+  | 0.0625312656328164082041
+  count 1
+SELECT 1.25%CAST(19.99 AS money)
+  ? decimal(5,4)
+  | 1.2500
+  count 1
+SELECT CASE WHEN 1.25>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(19.99 AS money) END
+  ? int not null, ? decimal(19,4)
+  | 0 | 1.2500
+  count 1
+SELECT 1.25+CAST(-2.5 AS smallmoney), 1.25-CAST(-2.5 AS smallmoney)
+  ? decimal(11,4), ? decimal(11,4)
+  | -1.2500 | 3.7500
+  count 1
+SELECT 1.25*CAST(-2.5 AS smallmoney)
+  ? decimal(14,6)
+  | -3.125000
+  count 1
+SELECT 1.25/CAST(-2.5 AS smallmoney)
+  ? decimal(18,13)
+  | -0.5000000000000
+  count 1
+SELECT 1.25%CAST(-2.5 AS smallmoney)
+  ? decimal(5,4)
+  | 1.2500
+  count 1
+SELECT CASE WHEN 1.25>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? decimal(10,4)
+  | 1 | 1.2500
+  count 1
+SELECT 1.25+CAST(1.1 AS float), 1.25-CAST(1.1 AS float)
+  ? float, ? float
+  | 2.35 | 0.1499999999999999
+  count 1
+SELECT 1.25*CAST(1.1 AS float)
+  ? float
+  | 1.375
+  count 1
+SELECT 1.25/CAST(1.1 AS float)
+  ? float
+  | 1.1363636363636362
+  count 1
+SELECT 1.25%CAST(1.1 AS float)
+  error 402, 16: The data types numeric and float are incompatible in the modulo operator.
+SELECT CASE WHEN 1.25>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 1.25
+  count 1
+SELECT 1.25+CAST(2.5 AS real), 1.25-CAST(2.5 AS real)
+  ? real, ? real
+  | 3.75 | -1.25
+  count 1
+SELECT 1.25*CAST(2.5 AS real)
+  ? real
+  | 3.125
+  count 1
+SELECT 1.25/CAST(2.5 AS real)
+  ? real
+  | 0.5
+  count 1
+SELECT 1.25%CAST(2.5 AS real)
+  error 402, 16: The data types numeric and real are incompatible in the modulo operator.
+SELECT CASE WHEN 1.25>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 0 | 1.25
+  count 1
+SELECT 1.25+7, 1.25-7
+  ? decimal(4,2), ? decimal(4,2)
+  | 8.25 | -5.75
+  count 1
+SELECT 1.25*7
+  ? decimal(5,2)
+  | 8.75
+  count 1
+SELECT 1.25/7
+  ? decimal(7,6)
+  | 0.178571
+  count 1
+SELECT 1.25%7
+  ? decimal(3,2)
+  | 1.25
+  count 1
+SELECT CASE WHEN 1.25>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE 7 END
+  ? int not null, ? decimal(3,2) not null
+  | 0 | 1.25
+  count 1
+SELECT 1.25+1.25, 1.25-1.25
+  ? decimal(4,2), ? decimal(4,2)
+  | 2.50 | 0.00
+  count 1
+SELECT 1.25*1.25
+  ? decimal(7,4)
+  | 1.5625
+  count 1
+SELECT 1.25/1.25
+  ? decimal(9,6)
+  | 1.000000
+  count 1
+SELECT 1.25%1.25
+  ? decimal(3,2)
+  | 0.00
+  count 1
+SELECT CASE WHEN 1.25>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE 1.25 END
+  ? int not null, ? decimal(3,2) not null
+  | 0 | 1.25
+  count 1
+SELECT 1.25+'3', 1.25-'3'
+  ? decimal(4,2), ? decimal(4,2)
+  | 4.25 | -1.75
+  count 1
+SELECT 1.25*'3'
+  ? decimal(7,4)
+  | 3.7500
+  count 1
+SELECT 1.25/'3'
+  ? decimal(9,6)
+  | 0.416666
+  count 1
+SELECT 1.25%'3'
+  error 402, 16: The data types numeric and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN 1.25>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE '3' END
+  ? int not null, ? decimal(3,2) not null
+  | 0 | 1.25
+  count 1
+SELECT 1.25+N'4.5', 1.25-N'4.5'
+  ? decimal(4,2), ? decimal(4,2)
+  | 5.75 | -3.25
+  count 1
+SELECT 1.25*N'4.5'
+  ? decimal(7,4)
+  | 5.6250
+  count 1
+SELECT 1.25/N'4.5'
+  ? decimal(9,6)
+  | 0.277777
+  count 1
+SELECT 1.25%N'4.5'
+  error 402, 16: The data types numeric and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN 1.25>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN 1.25 ELSE N'4.5' END
+  ? int not null, ? decimal(3,2) not null
+  | 0 | 1.25
+  count 1
+SELECT '3'+CAST(200 AS tinyint), '3'-CAST(200 AS tinyint)
+  ? tinyint, ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT '3'*CAST(200 AS tinyint)
+  ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT '3'/CAST(200 AS tinyint)
+  ? tinyint
+  | 0
+  count 1
+SELECT '3'%CAST(200 AS tinyint)
+  ? tinyint
+  | 3
+  count 1
+SELECT CASE WHEN '3'>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(200 AS tinyint) END
+  ? int not null, ? tinyint
+  | 0 | 3
+  count 1
+SELECT '3'+CAST(-300 AS smallint), '3'-CAST(-300 AS smallint)
+  ? smallint, ? smallint
+  | -297 | 303
+  count 1
+SELECT '3'*CAST(-300 AS smallint)
+  ? smallint
+  | -900
+  count 1
+SELECT '3'/CAST(-300 AS smallint)
+  ? smallint
+  | 0
+  count 1
+SELECT '3'%CAST(-300 AS smallint)
+  ? smallint
+  | 3
+  count 1
+SELECT CASE WHEN '3'>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(-300 AS smallint) END
+  ? int not null, ? smallint
+  | 1 | 3
+  count 1
+SELECT '3'+CAST(70000 AS int), '3'-CAST(70000 AS int)
+  ? int, ? int
+  | 70003 | -69997
+  count 1
+SELECT '3'*CAST(70000 AS int)
+  ? int
+  | 210000
+  count 1
+SELECT '3'/CAST(70000 AS int)
+  ? int
+  | 0
+  count 1
+SELECT '3'%CAST(70000 AS int)
+  ? int
+  | 3
+  count 1
+SELECT CASE WHEN '3'>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(70000 AS int) END
+  ? int not null, ? int
+  | 0 | 3
+  count 1
+SELECT '3'+CAST(5000000000 AS bigint), '3'-CAST(5000000000 AS bigint)
+  ? bigint, ? bigint
+  | 5000000003 | -4999999997
+  count 1
+SELECT '3'*CAST(5000000000 AS bigint)
+  ? bigint
+  | 15000000000
+  count 1
+SELECT '3'/CAST(5000000000 AS bigint)
+  ? bigint
+  | 0
+  count 1
+SELECT '3'%CAST(5000000000 AS bigint)
+  ? bigint
+  | 3
+  count 1
+SELECT CASE WHEN '3'>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? bigint
+  | 0 | 3
+  count 1
+SELECT '3'+CAST(1 AS bit), '3'-CAST(1 AS bit)
+  error 402, 16: The data types varchar and bit are incompatible in the add operator.
+SELECT '3'*CAST(1 AS bit)
+  error 8117, 16: Operand data type varchar is invalid for multiply operator.
+SELECT '3'/CAST(1 AS bit)
+  error 8117, 16: Operand data type varchar is invalid for divide operator.
+SELECT '3'%CAST(1 AS bit)
+  error 402, 16: The data types varchar and bit are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(1 AS bit) END
+  ? int not null, ? bit
+  | 0 | True
+  count 1
+SELECT '3'+CAST(12.345 AS decimal(9,3)), '3'-CAST(12.345 AS decimal(9,3))
+  ? decimal(10,3), ? decimal(10,3)
+  | 15.345 | -9.345
+  count 1
+SELECT '3'*CAST(12.345 AS decimal(9,3))
+  ? decimal(19,6)
+  | 37.035000
+  count 1
+SELECT '3'/CAST(12.345 AS decimal(9,3))
+  ? decimal(22,13)
+  | 0.2430133657351
+  count 1
+SELECT '3'%CAST(12.345 AS decimal(9,3))
+  error 402, 16: The data types varchar and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(9,3)
+  | 0 | 3.000
+  count 1
+SELECT '3'+CAST(-1234567890.123456 AS decimal(28,8)), '3'-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567887.12345600 | 1234567893.12345600
+  count 1
+SELECT '3'*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,6)
+  | -3703703670.370368
+  count 1
+SELECT '3'/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,10)
+  | -0.0000000024
+  count 1
+SELECT '3'%CAST(-1234567890.123456 AS decimal(28,8))
+  error 402, 16: The data types varchar and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 3.00000000
+  count 1
+SELECT '3'+CAST(0.5 AS decimal(38,20)), '3'-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 3.50000000000000000000 | 2.50000000000000000000
+  count 1
+SELECT '3'*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 1.500000
+  count 1
+SELECT '3'/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 6.000000
+  count 1
+SELECT '3'%CAST(0.5 AS decimal(38,20))
+  error 402, 16: The data types varchar and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 3.00000000000000000000
+  count 1
+SELECT '3'+CAST(19.99 AS money), '3'-CAST(19.99 AS money)
+  ? money, ? money
+  | 22.9900 | -16.9900
+  count 1
+SELECT '3'*CAST(19.99 AS money)
+  ? money
+  | 59.9700
+  count 1
+SELECT '3'/CAST(19.99 AS money)
+  ? money
+  | 0.1500
+  count 1
+SELECT '3'%CAST(19.99 AS money)
+  error 402, 16: The data types varchar and money are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 0 | 3.0000
+  count 1
+SELECT '3'+CAST(-2.5 AS smallmoney), '3'-CAST(-2.5 AS smallmoney)
+  ? smallmoney, ? smallmoney
+  | 0.5000 | 5.5000
+  count 1
+SELECT '3'*CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -7.5000
+  count 1
+SELECT '3'/CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -1.2000
+  count 1
+SELECT '3'%CAST(-2.5 AS smallmoney)
+  error 402, 16: The data types varchar and smallmoney are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? smallmoney
+  | 1 | 3.0000
+  count 1
+SELECT '3'+CAST(1.1 AS float), '3'-CAST(1.1 AS float)
+  ? float, ? float
+  | 4.1 | 1.9
+  count 1
+SELECT '3'*CAST(1.1 AS float)
+  ? float
+  | 3.3000000000000003
+  count 1
+SELECT '3'/CAST(1.1 AS float)
+  ? float
+  | 2.727272727272727
+  count 1
+SELECT '3'%CAST(1.1 AS float)
+  error 402, 16: The data types varchar and float are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 3
+  count 1
+SELECT '3'+CAST(2.5 AS real), '3'-CAST(2.5 AS real)
+  ? real, ? real
+  | 5.5 | 0.5
+  count 1
+SELECT '3'*CAST(2.5 AS real)
+  ? real
+  | 7.5
+  count 1
+SELECT '3'/CAST(2.5 AS real)
+  ? real
+  | 1.2
+  count 1
+SELECT '3'%CAST(2.5 AS real)
+  error 402, 16: The data types varchar and real are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 1 | 3
+  count 1
+SELECT '3'+7, '3'-7
+  ? int, ? int
+  | 10 | -4
+  count 1
+SELECT '3'*7
+  ? int
+  | 21
+  count 1
+SELECT '3'/7
+  ? int
+  | 0
+  count 1
+SELECT '3'%7
+  ? int
+  | 3
+  count 1
+SELECT CASE WHEN '3'>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE 7 END
+  ? int not null, ? int
+  | 0 | 3
+  count 1
+SELECT '3'+1.25, '3'-1.25
+  ? decimal(4,2), ? decimal(4,2)
+  | 4.25 | 1.75
+  count 1
+SELECT '3'*1.25
+  ? decimal(7,4)
+  | 3.7500
+  count 1
+SELECT '3'/1.25
+  ? decimal(9,6)
+  | 2.400000
+  count 1
+SELECT '3'%1.25
+  error 402, 16: The data types varchar and numeric are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE 1.25 END
+  ? int not null, ? decimal(3,2)
+  | 1 | 3.00
+  count 1
+SELECT '3'+'3', '3'-'3'
+  error 402, 16: The data types varchar and varchar are incompatible in the subtract operator.
+SELECT '3'*'3'
+  error 8117, 16: Operand data type varchar is invalid for multiply operator.
+SELECT '3'/'3'
+  error 8117, 16: Operand data type varchar is invalid for divide operator.
+SELECT '3'%'3'
+  error 402, 16: The data types varchar and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE '3' END
+  ? int not null, ? varchar(1) not null
+  | 0 | '3'
+  count 1
+SELECT '3'+N'4.5', '3'-N'4.5'
+  error 402, 16: The data types varchar and nvarchar are incompatible in the subtract operator.
+SELECT '3'*N'4.5'
+  error 8117, 16: Operand data type varchar is invalid for multiply operator.
+SELECT '3'/N'4.5'
+  error 8117, 16: Operand data type varchar is invalid for divide operator.
+SELECT '3'%N'4.5'
+  error 402, 16: The data types varchar and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN '3'>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN '3' ELSE N'4.5' END
+  ? int not null, ? nvarchar(3) not null
+  | 0 | '3'
+  count 1
+SELECT N'4.5'+CAST(200 AS tinyint), N'4.5'-CAST(200 AS tinyint)
+  ? tinyint, ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type tinyint.
+SELECT N'4.5'*CAST(200 AS tinyint)
+  ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type tinyint.
+SELECT N'4.5'/CAST(200 AS tinyint)
+  ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type tinyint.
+SELECT N'4.5'%CAST(200 AS tinyint)
+  ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type tinyint.
+SELECT CASE WHEN N'4.5'>CAST(200 AS tinyint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(200 AS tinyint) END
+  ? int not null, ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'+CAST(-300 AS smallint), N'4.5'-CAST(-300 AS smallint)
+  ? smallint, ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type smallint.
+SELECT N'4.5'*CAST(-300 AS smallint)
+  ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type smallint.
+SELECT N'4.5'/CAST(-300 AS smallint)
+  ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type smallint.
+SELECT N'4.5'%CAST(-300 AS smallint)
+  ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type smallint.
+SELECT CASE WHEN N'4.5'>CAST(-300 AS smallint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(-300 AS smallint) END
+  ? int not null, ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'+CAST(70000 AS int), N'4.5'-CAST(70000 AS int)
+  ? int, ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'*CAST(70000 AS int)
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'/CAST(70000 AS int)
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'%CAST(70000 AS int)
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CASE WHEN N'4.5'>CAST(70000 AS int) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(70000 AS int) END
+  ? int not null, ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'+CAST(5000000000 AS bigint), N'4.5'-CAST(5000000000 AS bigint)
+  ? bigint, ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT N'4.5'*CAST(5000000000 AS bigint)
+  ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT N'4.5'/CAST(5000000000 AS bigint)
+  ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT N'4.5'%CAST(5000000000 AS bigint)
+  ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT CASE WHEN N'4.5'>CAST(5000000000 AS bigint) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(5000000000 AS bigint) END
+  ? int not null, ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT N'4.5'+CAST(1 AS bit), N'4.5'-CAST(1 AS bit)
+  error 402, 16: The data types nvarchar and bit are incompatible in the add operator.
+SELECT N'4.5'*CAST(1 AS bit)
+  error 8117, 16: Operand data type nvarchar is invalid for multiply operator.
+SELECT N'4.5'/CAST(1 AS bit)
+  error 8117, 16: Operand data type nvarchar is invalid for divide operator.
+SELECT N'4.5'%CAST(1 AS bit)
+  error 402, 16: The data types nvarchar and bit are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>CAST(1 AS bit) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(1 AS bit) END
+  ? int not null, ? bit
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type bit.
+SELECT N'4.5'+CAST(12.345 AS decimal(9,3)), N'4.5'-CAST(12.345 AS decimal(9,3))
+  ? decimal(10,3), ? decimal(10,3)
+  | 16.845 | -7.845
+  count 1
+SELECT N'4.5'*CAST(12.345 AS decimal(9,3))
+  ? decimal(19,6)
+  | 55.552500
+  count 1
+SELECT N'4.5'/CAST(12.345 AS decimal(9,3))
+  ? decimal(22,13)
+  | 0.3645200486026
+  count 1
+SELECT N'4.5'%CAST(12.345 AS decimal(9,3))
+  error 402, 16: The data types nvarchar and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>CAST(12.345 AS decimal(9,3)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(12.345 AS decimal(9,3)) END
+  ? int not null, ? decimal(9,3)
+  | 0 | 4.500
+  count 1
+SELECT N'4.5'+CAST(-1234567890.123456 AS decimal(28,8)), N'4.5'-CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(29,8), ? decimal(29,8)
+  | -1234567885.62345600 | 1234567894.62345600
+  count 1
+SELECT N'4.5'*CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,6)
+  | -5555555505.555552
+  count 1
+SELECT N'4.5'/CAST(-1234567890.123456 AS decimal(28,8))
+  ? decimal(38,10)
+  | -0.0000000036
+  count 1
+SELECT N'4.5'%CAST(-1234567890.123456 AS decimal(28,8))
+  error 402, 16: The data types nvarchar and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>CAST(-1234567890.123456 AS decimal(28,8)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(-1234567890.123456 AS decimal(28,8)) END
+  ? int not null, ? decimal(28,8)
+  | 1 | 4.50000000
+  count 1
+SELECT N'4.5'+CAST(0.5 AS decimal(38,20)), N'4.5'-CAST(0.5 AS decimal(38,20))
+  ? decimal(38,20), ? decimal(38,20)
+  | 5.00000000000000000000 | 4.00000000000000000000
+  count 1
+SELECT N'4.5'*CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 2.250000
+  count 1
+SELECT N'4.5'/CAST(0.5 AS decimal(38,20))
+  ? decimal(38,6)
+  | 9.000000
+  count 1
+SELECT N'4.5'%CAST(0.5 AS decimal(38,20))
+  error 402, 16: The data types nvarchar and decimal are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>CAST(0.5 AS decimal(38,20)) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(0.5 AS decimal(38,20)) END
+  ? int not null, ? decimal(38,20)
+  | 1 | 4.50000000000000000000
+  count 1
+SELECT N'4.5'+CAST(19.99 AS money), N'4.5'-CAST(19.99 AS money)
+  ? money, ? money
+  | 24.4900 | -15.4900
+  count 1
+SELECT N'4.5'*CAST(19.99 AS money)
+  ? money
+  | 89.9550
+  count 1
+SELECT N'4.5'/CAST(19.99 AS money)
+  ? money
+  | 0.2251
+  count 1
+SELECT N'4.5'%CAST(19.99 AS money)
+  error 402, 16: The data types nvarchar and money are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>CAST(19.99 AS money) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(19.99 AS money) END
+  ? int not null, ? money
+  | 0 | 4.5000
+  count 1
+SELECT N'4.5'+CAST(-2.5 AS smallmoney), N'4.5'-CAST(-2.5 AS smallmoney)
+  ? smallmoney, ? smallmoney
+  | 2.0000 | 7.0000
+  count 1
+SELECT N'4.5'*CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -11.2500
+  count 1
+SELECT N'4.5'/CAST(-2.5 AS smallmoney)
+  ? smallmoney
+  | -1.8000
+  count 1
+SELECT N'4.5'%CAST(-2.5 AS smallmoney)
+  error 402, 16: The data types nvarchar and smallmoney are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>CAST(-2.5 AS smallmoney) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(-2.5 AS smallmoney) END
+  ? int not null, ? smallmoney
+  | 1 | 4.5000
+  count 1
+SELECT N'4.5'+CAST(1.1 AS float), N'4.5'-CAST(1.1 AS float)
+  ? float, ? float
+  | 5.6 | 3.4
+  count 1
+SELECT N'4.5'*CAST(1.1 AS float)
+  ? float
+  | 4.95
+  count 1
+SELECT N'4.5'/CAST(1.1 AS float)
+  ? float
+  | 4.090909090909091
+  count 1
+SELECT N'4.5'%CAST(1.1 AS float)
+  error 402, 16: The data types nvarchar and float are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>CAST(1.1 AS float) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(1.1 AS float) END
+  ? int not null, ? float
+  | 1 | 4.5
+  count 1
+SELECT N'4.5'+CAST(2.5 AS real), N'4.5'-CAST(2.5 AS real)
+  ? real, ? real
+  | 7 | 2
+  count 1
+SELECT N'4.5'*CAST(2.5 AS real)
+  ? real
+  | 11.25
+  count 1
+SELECT N'4.5'/CAST(2.5 AS real)
+  ? real
+  | 1.8
+  count 1
+SELECT N'4.5'%CAST(2.5 AS real)
+  error 402, 16: The data types nvarchar and real are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>CAST(2.5 AS real) THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE CAST(2.5 AS real) END
+  ? int not null, ? real
+  | 1 | 4.5
+  count 1
+SELECT N'4.5'+7, N'4.5'-7
+  ? int, ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'*7
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'/7
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'%7
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT CASE WHEN N'4.5'>7 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE 7 END
+  ? int not null, ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '4.5' to data type int.
+SELECT N'4.5'+1.25, N'4.5'-1.25
+  ? decimal(4,2), ? decimal(4,2)
+  | 5.75 | 3.25
+  count 1
+SELECT N'4.5'*1.25
+  ? decimal(7,4)
+  | 5.6250
+  count 1
+SELECT N'4.5'/1.25
+  ? decimal(9,6)
+  | 3.600000
+  count 1
+SELECT N'4.5'%1.25
+  error 402, 16: The data types nvarchar and numeric are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>1.25 THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE 1.25 END
+  ? int not null, ? decimal(3,2)
+  | 1 | 4.50
+  count 1
+SELECT N'4.5'+'3', N'4.5'-'3'
+  error 402, 16: The data types nvarchar and varchar are incompatible in the subtract operator.
+SELECT N'4.5'*'3'
+  error 8117, 16: Operand data type nvarchar is invalid for multiply operator.
+SELECT N'4.5'/'3'
+  error 8117, 16: Operand data type nvarchar is invalid for divide operator.
+SELECT N'4.5'%'3'
+  error 402, 16: The data types nvarchar and varchar are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>'3' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE '3' END
+  ? int not null, ? nvarchar(3) not null
+  | 1 | '4.5'
+  count 1
+SELECT N'4.5'+N'4.5', N'4.5'-N'4.5'
+  error 402, 16: The data types nvarchar and nvarchar are incompatible in the subtract operator.
+SELECT N'4.5'*N'4.5'
+  error 8117, 16: Operand data type nvarchar is invalid for multiply operator.
+SELECT N'4.5'/N'4.5'
+  error 8117, 16: Operand data type nvarchar is invalid for divide operator.
+SELECT N'4.5'%N'4.5'
+  error 402, 16: The data types nvarchar and nvarchar are incompatible in the modulo operator.
+SELECT CASE WHEN N'4.5'>N'4.5' THEN 1 ELSE 0 END, CASE WHEN 1=1 THEN N'4.5' ELSE N'4.5' END
+  ? int not null, ? nvarchar(3) not null
+  | 0 | '4.5'
+  count 1

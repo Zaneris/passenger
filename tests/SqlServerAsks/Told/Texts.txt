@@ -1,0 +1,390 @@
+SELECT SUBSTRING('abc',0,2), SUBSTRING('abc',2,5), SUBSTRING('abc',5,1), SUBSTRING('abc',-1,3), SUBSTRING(N'žluť',2,2), SUBSTRING(0x010203,2,1)
+  ? varchar(2), ? varchar(3), ? varchar(1), ? varchar(3), ? nvarchar(2), ? varbinary(1)
+  | 'a' | 'bc' | '' | 'a' | 'lu' | 0x02
+  count 1
+SELECT SUBSTRING('abc',1,-1)
+  error 536, 16: Invalid length parameter passed to the substring function.
+SELECT LEFT('abc',2), RIGHT('abc',2), LEFT('abc',9), RIGHT('abc',0), LEFT(12345,2), RIGHT(N'žluť',3)
+  ? varchar(2), ? varchar(2), ? varchar(3), ? varchar(1), ? varchar(2), ? nvarchar(3)
+  | 'ab' | 'bc' | 'abc' | '' | '12' | 'luť'
+  count 1
+SELECT LEFT('abc',-1)
+  error 536, 16: Invalid length parameter passed to the left function.
+SELECT UPPER('žluť'), UPPER(N'žluťß'), LOWER('ÁBČ'), LOWER(N'ÁBČİ'), UPPER(N'ıÿ'), UPPER('ÿ')
+  ? varchar(4), ? nvarchar(5), ? varchar(3), ? nvarchar(4), ? nvarchar(2), ? varchar(1)
+  | 'ŽLUT' | 'ŽLUŤß' | 'ábc' | 'ábči' | 'IŸ' | 'Ÿ'
+  count 1
+SELECT LTRIM('  a '), RTRIM(' a  '), TRIM('  a  '), LTRIM(5), '['+RTRIM('a  ')+']', '['+LTRIM('  ')+']'
+  ? varchar(4), ? varchar(4), ? varchar(5), ? varchar(12), ? varchar(5), ? varchar(4)
+  | 'a ' | ' a' | 'a' | '5' | '[a]' | '[]'
+  count 1
+SELECT REPLACE('abcABC','b','x'), REPLACE('abc','','x'), REPLACE('abc','c',''), REPLACE('áa','a','-'), REPLACE(N'straße',N'ss',N'x'), REPLACE('abc',NULL,'x')
+  ? varchar(8000), ? varchar(8000), ? varchar(8000), ? varchar(8000), ? nvarchar(4000), ? varchar(8000)
+  | 'axcAxC' | 'abc' | 'ab' | 'á-' | 'straxe' | NULL
+  count 1
+SELECT CHARINDEX('B','abc'), CHARINDEX('x','abc'), CHARINDEX('b','abcb',3), CHARINDEX('','abc'), CHARINDEX('é','cafe'), CHARINDEX('b','abc',-5)
+  ? int, ? int, ? int, ? int, ? int, ? int
+  | 2 | 0 | 4 | 0 | 0 | 2
+  count 1
+SELECT PATINDEX('%b%','abc'), PATINDEX('%[0-9]%','ab5'), PATINDEX('b','abc'), PATINDEX('a%','abc')
+  ? int, ? int, ? int, ? int
+  | 2 | 3 | 0 | 1
+  count 1
+SELECT REVERSE('abc'), REPLICATE('ab',3), CAST(REPLICATE('a',0) AS varchar(9)), CAST(REPLICATE('a',-1) AS varchar(9)), SPACE(3)+'|', CAST(STUFF('abcdef',2,3,'xy') AS varchar(9)), STUFF('abc',9,1,'x'), CHAR(65), NCHAR(382), ASCII('A'), UNICODE(N'ž'), CHAR(300), ASCII('')
+  ? varchar(3), ? varchar(6), ? varchar(9), ? varchar(9), ? varchar(4), ? varchar(9), ? varchar(8000), ? char(1), ? nchar(1), ? int, ? int, ? char(1), ? int
+  | 'cba' | 'ababab' | '' | NULL | '   |' | 'axyef' | NULL | 'A' | 'ž' | 65 | 382 | NULL | NULL
+  count 1
+SELECT STR(123.456,8,2), STR(5), STR(123456,3), STR(1.5,5), STR(-7.125,10,2)
+  ? varchar(8), ? varchar(10), ? varchar(3), ? varchar(5), ? varchar(10)
+  | '  123.46' | '         5' | '***' | '    2' | '     -7.13'
+  count 1
+SELECT CASE WHEN 'A' LIKE 'a' THEN 1 ELSE 0 END, CASE WHEN 'É' LIKE 'é' THEN 1 ELSE 0 END, CASE WHEN 'é' LIKE 'e' THEN 1 ELSE 0 END, CASE WHEN 'x5' LIKE 'x[0-9]' THEN 1 ELSE 0 END, CASE WHEN 'xa' LIKE 'x[^0-9]' THEN 1 ELSE 0 END, CASE WHEN 'x5' LIKE 'x[^0-9]' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 1 | 1 | 0
+  count 1
+SELECT CASE WHEN 'ab ' LIKE 'ab' THEN 1 ELSE 0 END, CASE WHEN 'ab' LIKE 'ab ' THEN 1 ELSE 0 END, CASE WHEN N'ab ' LIKE N'ab' THEN 1 ELSE 0 END, CASE WHEN N'ab' LIKE N'ab ' THEN 1 ELSE 0 END, CASE WHEN CAST('ab' AS char(5)) LIKE 'ab' THEN 1 ELSE 0 END, CASE WHEN CAST(N'ab' AS nchar(5)) LIKE N'ab' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 0 | 0 | 1 | 0
+  count 1
+SELECT CASE WHEN 'a%b' LIKE 'a[%]b' THEN 1 ELSE 0 END, CASE WHEN 'a%b' LIKE 'a!%b' ESCAPE '!' THEN 1 ELSE 0 END, CASE WHEN 'axb' LIKE 'a!%b' ESCAPE '!' THEN 1 ELSE 0 END, CASE WHEN 'a_b' LIKE 'a[_]b' THEN 1 ELSE 0 END, CASE WHEN 'a[b' LIKE 'a[[]b' THEN 1 ELSE 0 END, CASE WHEN 'a]b' LIKE 'a]b' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 1 | 1 | 1
+  count 1
+SELECT CASE WHEN '' LIKE '' THEN 1 ELSE 0 END, CASE WHEN '' LIKE '%' THEN 1 ELSE 0 END, CASE WHEN 'a' LIKE '' THEN 1 ELSE 0 END, CASE WHEN ' ' LIKE '' THEN 1 ELSE 0 END, CASE WHEN 'abc' LIKE '%' THEN 1 ELSE 0 END, CASE WHEN 'abc' LIKE '_b_' THEN 1 ELSE 0 END, CASE WHEN 'abc' LIKE '__' THEN 1 ELSE 0 END, CASE WHEN 'aXbXc' LIKE '%x%x%' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 1 | 1 | 1 | 0 | 1
+  count 1
+SELECT CASE WHEN 'abc' LIKE 'a[' THEN 1 ELSE 0 END, CASE WHEN 'b' LIKE '[a-c]' THEN 1 ELSE 0 END, CASE WHEN 'B' LIKE '[a-c]' THEN 1 ELSE 0 END, CASE WHEN 'á' LIKE '[a-c]' THEN 1 ELSE 0 END, CASE WHEN '-' LIKE '[a-]' THEN 1 ELSE 0 END, CASE WHEN 'c' LIKE '[abc]' THEN 1 ELSE 0 END, CASE WHEN 'Z' LIKE '[a-z]' THEN 1 ELSE 0 END, CASE WHEN 'ž' LIKE '[a-z]' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 0 | 1 | 1 | 1 | 1 | 1 | 1 | 0
+  count 1
+SELECT CASE WHEN 12 LIKE '1%' THEN 1 ELSE 0 END, CASE WHEN NULL LIKE 'a' THEN 1 ELSE 0 END, CASE WHEN 'a' NOT LIKE 'b' THEN 1 ELSE 0 END, CASE WHEN CAST('2024-05-06' AS date) LIKE '2024%' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 1 | 1
+  count 1
+SELECT CASE WHEN 'ª'='a' THEN 1 ELSE 0 END, CASE WHEN '²'='2' THEN 1 ELSE 0 END, CASE WHEN 'ÿ'='Ÿ' THEN 1 ELSE 0 END, CASE WHEN 'æ'='ae' THEN 1 ELSE 0 END, CASE WHEN N'æ'=N'ae' THEN 1 ELSE 0 END, CASE WHEN N'Æ'=N'æ' THEN 1 ELSE 0 END, CASE WHEN 'ß'='ss' THEN 1 ELSE 0 END, CASE WHEN N'ñ'=N'n' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0
+  count 1
+SELECT CASE WHEN 'a-b'='ab' THEN 1 ELSE 0 END, CASE WHEN N'a-b'=N'ab' THEN 1 ELSE 0 END, CASE WHEN N'co-op'<N'coop' THEN 1 ELSE 0 END, CASE WHEN 'co-op'<'coop' THEN 1 ELSE 0 END, CASE WHEN N''''=N'' THEN 1 ELSE 0 END, CASE WHEN 'a'<'B' THEN 1 ELSE 0 END, CASE WHEN 'á'<'b' THEN 1 ELSE 0 END, CASE WHEN 'a'='a'+CHAR(9) THEN 1 ELSE 0 END, CASE WHEN 'a'>'a'+CHAR(9) THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 0 | 1
+  count 1
+SELECT x FROM (VALUES ('a'),('B'),('Z'),('é'),('z'),('Á'),('_'),('1'),('-a'),('ab'),('a b'),('a-b'),('A'),('10'),('9'),(''),(' x'),('ž'),('Ž')) v(x) ORDER BY x, DATALENGTH(x)
+  x varchar(3) not null
+  | ''
+  | ' x'
+  | '-a'
+  | '_'
+  | 'Ž'
+  | 'ž'
+  | '1'
+  | '10'
+  | '9'
+  | 'a'
+  | 'A'
+  | 'Á'
+  | 'a b'
+  | 'a-b'
+  | 'ab'
+  | 'B'
+  | 'é'
+  | 'Z'
+  | 'z'
+  count 19
+SELECT x FROM (VALUES (N'a'),(N'B'),(N'é'),(N'Á'),(N'_'),(N'1'),(N'-a'),(N'ab'),(N'a b'),(N'a-b'),(N'10'),(N'9'),(N''),(N' x'),(N'ž'),(N'č'),(N'c'),(N'd'),(N'ch'),(N'h'),(N'ß'),(N'st'),(N'日本'),(N'Привет')) v(x) ORDER BY x
+  x nvarchar(6) not null
+  | ''
+  | ' x'
+  | '_'
+  | '1'
+  | '10'
+  | '9'
+  | 'a'
+  | '-a'
+  | 'Á'
+  | 'a b'
+  | 'ab'
+  | 'a-b'
+  | 'B'
+  | 'c'
+  | 'č'
+  | 'ch'
+  | 'd'
+  | 'é'
+  | 'h'
+  | 'ß'
+  | 'st'
+  | 'ž'
+  | 'Привет'
+  | '日本'
+  count 24
+SELECT MAX(UPPER(x)), COUNT(*) FROM (VALUES ('Novák'),('NOVÁK'),('novak'),('Novák ')) v(x) GROUP BY x ORDER BY COUNT(*) DESC
+  ? varchar(6), ? int
+  | 'NOVÁK' | 3
+  | 'NOVAK' | 1
+  count 2
+SELECT DISTINCT x FROM (VALUES (N'one'),(N'two'),(N'three')) v(x) ORDER BY x
+  x nvarchar(5) not null
+  | 'one'
+  | 'three'
+  | 'two'
+  count 3
+SELECT MAX(x), MIN(x) FROM (VALUES ('b'),('C'),('a')) v(x)
+  ? varchar(1), ? varchar(1)
+  | 'C' | 'a'
+  count 1
+SELECT CAST('abcdef' AS varchar(3)), CAST('ab' AS char(4))+'|', CAST(N'žluť' AS varchar(10)), CAST(N'日本' AS varchar(10)), CAST('x' AS varchar), CAST(REPLICATE('x',40) AS varchar), CAST(12345 AS varchar(5))
+  ? varchar(3), ? varchar(5), ? varchar(10), ? varchar(10), ? varchar(30), ? varchar(30), ? varchar(5)
+  | 'abc' | 'ab  |' | 'žlut' | '??' | 'x' | 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' | '12345'
+  count 1
+SELECT CAST(12345 AS varchar(3)), CAST(-5 AS varchar(1)), CAST(CAST(5 AS smallint) AS varchar(1))
+  ? varchar(3), ? varchar(1), ? varchar(1)
+  | '*' | '*' | '5'
+  count 1
+SELECT CAST(12345 AS nvarchar(3))
+  ? nvarchar(3)
+  error 8115, 16: Arithmetic overflow error converting expression to data type nvarchar.
+SELECT CAST(123.45 AS varchar(4))
+  ? varchar(4)
+  error 8115, 16: Arithmetic overflow error converting numeric to data type varchar.
+SELECT CAST(CAST(5 AS money) AS varchar(2))
+  ? varchar(2)
+  error 234, 16: There is insufficient result space to convert a money value to varchar.
+SELECT 'a'+CAST('b' AS char(3))+'c', CAST('a' AS char(3))+CAST('b' AS char(3))+'|'
+  ? varchar(5), ? varchar(7)
+  | 'ab  c' | 'a  b  |'
+  count 1
+SELECT DATALENGTH(CAST('ab' AS char(5))), LEN(CAST('ab' AS char(5))), DATALENGTH(CAST('' AS varchar(5)))
+  ? int, ? int, ? int
+  | 5 | 2 | 0
+  count 1
+SELECT ISNUMERIC('12'), ISNUMERIC('1e5'), ISNUMERIC('abc'), ISNUMERIC('$5'), ISNUMERIC(''), ISNUMERIC('-'), ISNUMERIC(NULL), ISNUMERIC('1,000')
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  | 1 | 1 | 0 | 1 | 0 | 1 | 0 | 1
+  count 1
+SELECT STRING_AGG(x,',') FROM (VALUES ('a'),('b')) v(x)
+  ? varchar(8000)
+  | 'a,b'
+  count 1
+SELECT QUOTENAME('a]b'), FORMAT(5,'00')
+  ? nvarchar(258), ? nvarchar(4000)
+  | '[a]]b]' | '05'
+  count 1
+SELECT CAST(NCHAR(55357) AS varbinary(10)), CAST(NCHAR(56832) AS varbinary(10)), LEN(NCHAR(55357)), UNICODE(NCHAR(55357)), DATALENGTH(NCHAR(55357))
+  ? varbinary(10), ? varbinary(10), ? int, ? int, ? int
+  | 0x3DD8 | 0x00DE | 1 | 55357 | 2
+  count 1
+SELECT CAST(LEFT(N'a😀b',2) AS varbinary(10)), CAST(RIGHT(N'a😀b',2) AS varbinary(10)), CAST(SUBSTRING(N'a😀b',2,1) AS varbinary(10)), CAST(REVERSE(N'a😀b') AS varbinary(10))
+  ? varbinary(10), ? varbinary(10), ? varbinary(10), ? varbinary(10)
+  | 0x61003DD8 | 0x00DE6200 | 0x3DD8 | 0x620000DE3DD86100
+  count 1
+SELECT CAST(STUFF(N'a😀b',2,1,N'x') AS varbinary(10)), CAST(CAST(N'a😀' AS nvarchar(2)) AS varbinary(10)), CAST(UPPER(LEFT(N'😀',1) + N'a') AS varbinary(10)), CAST(LOWER(N'A' + LEFT(N'😀',1)) AS varbinary(10))
+  ? varbinary(10), ? varbinary(10), ? varbinary(10), ? varbinary(10)
+  | 0x6100780000DE6200 | 0x61003DD8 | 0x3DD84100 | 0x61003DD8
+  count 1
+SELECT CAST(REPLICATE(LEFT(N'😀',1),2) AS varbinary(10)), CAST(REPLACE(N'x' + LEFT(N'😀',1),N'x',N'y') AS varbinary(10)), CAST(LTRIM(N' ' + LEFT(N'😀',1)) AS varbinary(10)), CAST(CONCAT(LEFT(N'😀',1), RIGHT(N'😀',1)) AS varbinary(10))
+  ? varbinary(10), ? varbinary(10), ? varbinary(10), ? varbinary(10)
+  | 0x3DD83DD8 | 0x79003DD8 | 0x3DD8 | 0x3DD800DE
+  count 1
+SELECT CAST(CAST(0x3DD8 AS nvarchar(5)) AS varbinary(10)), CAST(CAST(0x00DE3DD8 AS nvarchar(5)) AS varbinary(10)), CAST(CAST(0x410000004200 AS nvarchar(5)) AS varbinary(10))
+  ? varbinary(10), ? varbinary(10), ? varbinary(10)
+  | 0x3DD8 | 0x00DE3DD8 | 0x410000004200
+  count 1
+SELECT CASE WHEN LEFT(N'😀',1) + RIGHT(N'😀',1) = N'😀' THEN 1 ELSE 0 END, CASE WHEN N'x' + NCHAR(55357) = N'x' + NCHAR(56832) THEN 1 ELSE 0 END, CASE WHEN N'x' + NCHAR(55357) LIKE N'x_' THEN 1 ELSE 0 END, CHARINDEX(N'b', NCHAR(55357) + N'b')
+  ? int not null, ? int not null, ? int not null, ? int
+  | 1 | 1 | 0 | 2
+  count 1
+SELECT CAST(CAST(NCHAR(55357) AS varchar(5)) AS varbinary(10)), CAST(CAST(N'a😀b' AS varchar(5)) AS varbinary(10)), CAST(CAST(N'😀' AS varchar(1)) AS varbinary(10))
+  ? varbinary(10), ? varbinary(10), ? varbinary(10)
+  | 0x3F | 0x613F3F62 | 0x3F
+  count 1
+CREATE TABLE units (id int PRIMARY KEY, v nvarchar(10) NULL, m nvarchar(max) NULL, k nvarchar(10) NOT NULL DEFAULT NCHAR(55357) + N'd'); INSERT INTO units(id, v, m) VALUES (1, NCHAR(55357) + N'a', NCHAR(56832) + NCHAR(55357)),(2, N'a' + NCHAR(0) + N'b', N'x' + NCHAR(0))
+  count 2
+SELECT id, CAST(v AS varbinary(20)), CAST(m AS varbinary(20)), CAST(k AS varbinary(20)), LEN(v), DATALENGTH(m) FROM units ORDER BY id
+  id int not null, ? varbinary(20), ? varbinary(20), ? varbinary(20), ? int, ? bigint
+  | 1 | 0x3DD86100 | 0x00DE3DD8 | 0x3DD86400 | 2 | 4
+  | 2 | 0x610000006200 | 0x78000000 | 0x3DD86400 | 3 | 4
+  count 2
+SELECT id FROM units WHERE v = NCHAR(55357) + N'a'
+  id int not null
+  | 1
+  count 1
+UPDATE units SET v = v + NCHAR(56832); SELECT CAST(MAX(v) AS varbinary(20)), COUNT(DISTINCT v) FROM units; SELECT id FROM units WHERE v LIKE N'%' + NCHAR(56832)
+  count 2
+  ? varbinary(20), ? int
+  | 0x61000000620000DE | 2
+  count 1
+  id int not null
+  | 1
+  | 2
+  count 2
+SELECT CAST(CAST(0x410042 AS nvarchar(5)) AS varbinary(10)), CAST(CAST(0x41 AS nvarchar(5)) AS varbinary(10)), CAST(CAST(0x4100E9 AS nvarchar(max)) AS varbinary(10))
+  ? varbinary(10), ? varbinary(10), ? varbinary(10)
+  | 0x41004200 | 0x4100 | 0x4100E900
+  count 1
+SELECT CASE WHEN N'x😀' LIKE N'x' THEN 1 ELSE 0 END, CASE WHEN N'x😀' LIKE N'x_' THEN 1 ELSE 0 END, CASE WHEN N'x😀' LIKE N'x__' THEN 1 ELSE 0 END, CASE WHEN N'x😀' LIKE N'x___' THEN 1 ELSE 0 END, CASE WHEN N'x😀' LIKE N'x%' THEN 1 ELSE 0 END, CASE WHEN N'x😀' LIKE N'%😀' THEN 1 ELSE 0 END, CASE WHEN N'x😀' LIKE N'x😀' THEN 1 ELSE 0 END, CASE WHEN N'x😀' LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN N'x😀' LIKE N'__' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 0
+  count 1
+SELECT CASE WHEN N'😀x' LIKE N'x' THEN 1 ELSE 0 END, CASE WHEN N'😀x' LIKE N'_x' THEN 1 ELSE 0 END, CASE WHEN N'😀x' LIKE N'__x' THEN 1 ELSE 0 END, CASE WHEN N'😀x' LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN N'😀x' LIKE N'%x' THEN 1 ELSE 0 END, CASE WHEN N'😀x' LIKE N'😀%' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 0 | 1 | 1 | 1
+  count 1
+SELECT CASE WHEN N'x😀y' LIKE N'xy' THEN 1 ELSE 0 END, CASE WHEN N'x😀y' LIKE N'x_y' THEN 1 ELSE 0 END, CASE WHEN N'x😀y' LIKE N'x__y' THEN 1 ELSE 0 END, CASE WHEN N'x😀y' LIKE N'x%y' THEN 1 ELSE 0 END, CASE WHEN N'x😀y' LIKE N'x😀y' THEN 1 ELSE 0 END, CASE WHEN N'x😀y' LIKE N'x[😀]y' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 0 | 1 | 1 | 0
+  count 1
+SELECT CASE WHEN N'xy' LIKE N'x😀y' THEN 1 ELSE 0 END, CASE WHEN N'xy' LIKE N'x_y' THEN 1 ELSE 0 END, CASE WHEN N'xy' LIKE N'x%😀y' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 1
+  count 1
+SELECT CASE WHEN N'😀' LIKE N'' THEN 1 ELSE 0 END, CASE WHEN N'😀' LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN N'😀' LIKE N'__' THEN 1 ELSE 0 END, CASE WHEN N'😀' LIKE N'%' THEN 1 ELSE 0 END, CASE WHEN N'😀' LIKE N'[a-z]' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 0 | 1 | 0
+  count 1
+SELECT CASE WHEN N'' LIKE N'😀' THEN 1 ELSE 0 END, CASE WHEN N'' LIKE N'_' THEN 1 ELSE 0 END
+  ? int not null, ? int not null
+  | 1 | 0
+  count 1
+SELECT CASE WHEN N'x' + NCHAR(173) LIKE N'x' THEN 1 ELSE 0 END, CASE WHEN N'x' + NCHAR(173) LIKE N'x_' THEN 1 ELSE 0 END
+  ? int not null, ? int not null
+  | 0 | 1
+  count 1
+SELECT CASE WHEN N'x' + NCHAR(8205) + N'y' LIKE N'xy' THEN 1 ELSE 0 END, CASE WHEN N'x' + NCHAR(8205) + N'y' LIKE N'x_y' THEN 1 ELSE 0 END
+  ? int not null, ? int not null
+  | 1 | 0
+  count 1
+SELECT CASE WHEN N'e' + NCHAR(769) LIKE N'e' THEN 1 ELSE 0 END, CASE WHEN N'e' + NCHAR(769) LIKE N'e_' THEN 1 ELSE 0 END, CASE WHEN N'e' + NCHAR(769) LIKE N'é' THEN 1 ELSE 0 END, CASE WHEN N'e' + NCHAR(769) LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN N'e' + NCHAR(769) LIKE N'__' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 0 | 0 | 1 | 1 | 0
+  count 1
+SELECT CASE WHEN N'é' LIKE N'e' + NCHAR(769) THEN 1 ELSE 0 END, CASE WHEN N'é' LIKE N'_' THEN 1 ELSE 0 END
+  ? int not null, ? int not null
+  | 1 | 1
+  count 1
+SELECT CHARINDEX(N'b', N'😀b'), CHARINDEX(N'b', N'a😀b'), CHARINDEX(N'😀', N'a😀'), CHARINDEX(N'😀b', N'a😀b'), CHARINDEX(N'ab', N'a😀b'), CHARINDEX(N'😀', N'ab'), CHARINDEX(N'a😀', N'xab'), CHARINDEX(N'', N'ab'), CHARINDEX(N'b', N'a😀b', 3), CHARINDEX(N'b', NCHAR(173) + N'b')
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  | 3 | 4 | 0 | 4 | 1 | 0 | 2 | 0 | 4 | 2
+  count 1
+SELECT REPLACE(N'a😀b', N'b', N'c'), REPLACE(N'a😀b', N'a', N'c'), REPLACE(N'a😀b', N'😀', N'c'), REPLACE(N'a😀b', N'ab', N'c'), REPLACE(N'ab', N'😀', N'c'), REPLACE(N'e' + NCHAR(769) + N'x', N'e', N'c'), REPLACE(N'xe' + NCHAR(769), N'x', N'c')
+  ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000)
+  | 'a😀c' | 'c😀b' | 'a😀b' | 'c' | 'ab' | 'éx' | 'cé'
+  count 1
+SELECT PATINDEX(N'%b%', N'a😀b'), PATINDEX(N'%😀%', N'a😀b'), PATINDEX(N'%[😀]%', N'a😀b'), PATINDEX(N'%[^a]%', N'a😀b'), CHARINDEX(N'e', N'xe' + NCHAR(769)), CHARINDEX(N'é', N'xe' + NCHAR(769)), CHARINDEX(N'x', NCHAR(769) + N'x')
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  | 4 | 1 | 0 | 4 | 0 | 2 | 2
+  count 1
+SELECT CASE WHEN N'ß' LIKE N'ss' THEN 1 ELSE 0 END, CASE WHEN N'ß' LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN N'ß' LIKE N'__' THEN 1 ELSE 0 END, CASE WHEN N'ß' LIKE N's_' THEN 1 ELSE 0 END, CASE WHEN N'ß' LIKE N's%' THEN 1 ELSE 0 END, CASE WHEN N'ß' LIKE N'%s' THEN 1 ELSE 0 END, CASE WHEN N'ß' LIKE N'[s]' THEN 1 ELSE 0 END, CASE WHEN N'ß' LIKE N'[ß]' THEN 1 ELSE 0 END, CASE WHEN N'ß' LIKE N'%' THEN 1 ELSE 0 END, CASE WHEN N'ß' LIKE N'ß' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1
+  count 1
+SELECT CASE WHEN N'ss' LIKE N'ß' THEN 1 ELSE 0 END, CASE WHEN N'ss' LIKE N'_ß' THEN 1 ELSE 0 END, CASE WHEN N'ss' LIKE N'%ß' THEN 1 ELSE 0 END, CASE WHEN N'ss' LIKE N'[ß]' THEN 1 ELSE 0 END, CASE WHEN N'ss' LIKE N'[ß]s' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 1 | 0 | 0
+  count 1
+SELECT CASE WHEN N'xßy' LIKE N'xssy' THEN 1 ELSE 0 END, CASE WHEN N'xßy' LIKE N'x_y' THEN 1 ELSE 0 END, CASE WHEN N'xßy' LIKE N'x__y' THEN 1 ELSE 0 END, CASE WHEN N'xßy' LIKE N'xs%' THEN 1 ELSE 0 END, CASE WHEN N'xßy' LIKE N'x[^a]y' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 0 | 1
+  count 1
+SELECT CASE WHEN N'æ' LIKE N'ae' THEN 1 ELSE 0 END, CASE WHEN N'æ' LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN N'æ' LIKE N'__' THEN 1 ELSE 0 END, CASE WHEN N'æ' LIKE N'a_' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 0
+  count 1
+SELECT CASE WHEN NCHAR(769)+N'x' LIKE N'x' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769)+N'x' LIKE N'_x' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769)+N'x' LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769)+N'x' LIKE N'__' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769)+N'x' LIKE N'%x' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769)+N'x' LIKE NCHAR(769)+N'x' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 0 | 1 | 0 | 1 | 1 | 1
+  count 1
+SELECT CASE WHEN N'e'+NCHAR(769)+NCHAR(769) LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN N'e'+NCHAR(769)+NCHAR(769) LIKE N'é' THEN 1 ELSE 0 END, CASE WHEN N'e'+NCHAR(769)+NCHAR(769) LIKE N'é'+NCHAR(769) THEN 1 ELSE 0 END, CASE WHEN N'e'+NCHAR(769)+NCHAR(769) LIKE N'__' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 1 | 0
+  count 1
+SELECT CASE WHEN N'e'+NCHAR(173)+NCHAR(769) LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN N'e'+NCHAR(173)+NCHAR(769) LIKE N'é' THEN 1 ELSE 0 END, CASE WHEN N'e'+NCHAR(173)+NCHAR(769) LIKE N'__' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null
+  | 0 | 0 | 1
+  count 1
+SELECT CASE WHEN NCHAR(769) LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769) LIKE N'' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769) LIKE N'%' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769) LIKE NCHAR(769) THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 1 | 1
+  count 1
+SELECT CASE WHEN N'é'+NCHAR(769) LIKE N'_' THEN 1 ELSE 0 END, CASE WHEN N'é'+NCHAR(769) LIKE N'é' THEN 1 ELSE 0 END
+  ? int not null, ? int not null
+  | 1 | 0
+  count 1
+SELECT CASE WHEN N'xe'+NCHAR(769)+N'y' LIKE N'xéy' THEN 1 ELSE 0 END, CASE WHEN N'xe'+NCHAR(769)+N'y' LIKE N'x_y' THEN 1 ELSE 0 END, CASE WHEN N'xe'+NCHAR(769)+N'y' LIKE N'x[é]y' THEN 1 ELSE 0 END, CASE WHEN N'xe'+NCHAR(769)+N'y' LIKE N'x[e]y' THEN 1 ELSE 0 END, CASE WHEN N'xe'+NCHAR(769)+N'y' LIKE N'x[^e]y' THEN 1 ELSE 0 END, CASE WHEN N'xe'+NCHAR(769)+N'y' LIKE N'x[a-z]y' THEN 1 ELSE 0 END, CASE WHEN N'xe'+NCHAR(769)+N'y' LIKE N'xe%' THEN 1 ELSE 0 END, CASE WHEN N'xe'+NCHAR(769)+N'y' LIKE N'%y' THEN 1 ELSE 0 END, CASE WHEN N'xe'+NCHAR(769)+N'y' LIKE N'xe'+NCHAR(769)+N'%' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 1 | 0 | 1 | 1 | 0 | 1 | 1
+  count 1
+SELECT CASE WHEN N'xéy' LIKE N'x[a-z]y' THEN 1 ELSE 0 END, CASE WHEN N'xéy' LIKE N'xe%' THEN 1 ELSE 0 END, CASE WHEN N'xéy' LIKE N'x[e'+NCHAR(769)+N']y' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 1
+  count 1
+SELECT CASE WHEN N'é' = N'e'+NCHAR(769) THEN 1 ELSE 0 END, CASE WHEN N'xéy' = N'xe'+NCHAR(769)+N'y' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769) = N'' THEN 1 ELSE 0 END, CASE WHEN NCHAR(769)+N'x' = N'x' THEN 1 ELSE 0 END, CASE WHEN N'e'+NCHAR(173)+NCHAR(769) = N'é' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 1 | 1 | 0 | 0 | 0
+  count 1
+SELECT CHARINDEX(N's', N'xßy'), CHARINDEX(N'ss', N'xßy'), CHARINDEX(N'ß', N'xssy'), CHARINDEX(N'sy', N'xßy'), CHARINDEX(N'xs', N'xßy'), CHARINDEX(N'ß', N'xsssy'), CHARINDEX(N'a', N'xæy'), CHARINDEX(N'ae', N'xæy'), CHARINDEX(N'ssy', N'xsßy'), CHARINDEX(N'sssy', N'xsßy')
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  | 0 | 2 | 2 | 0 | 0 | 2 | 0 | 2 | 3 | 2
+  count 1
+SELECT REPLACE(N'xßy', N's', N'c'), REPLACE(N'xßy', N'ss', N'c'), REPLACE(N'xssy', N'ß', N'c'), REPLACE(N'xsssy', N'ß', N'c'), REPLACE(N'xæy', N'ae', N'c'), REPLACE(N'xßßy', N'ss', N'c'), REPLACE(N'xéy', N'e'+NCHAR(769), N'c'), REPLACE(N'xe'+NCHAR(769)+N'y', N'é', N'c'), REPLACE(N'xe'+NCHAR(769)+N'y', N'x', N'c'), REPLACE(N'x'+NCHAR(173)+N'y', N'xy', N'c'), REPLACE(N'x'+NCHAR(173)+N'y', N'x'+NCHAR(173), N'c')
+  ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000)
+  | 'xßy' | 'xcy' | 'xcy' | 'xcsy' | 'xcy' | 'xccy' | 'xcy' | 'xcy' | 'céy' | 'x­y' | 'cy'
+  count 1
+SELECT CHARINDEX(NCHAR(769), N'xe'+NCHAR(769)), CHARINDEX(NCHAR(769), NCHAR(769)+N'x'), CHARINDEX(N'xe', N'xe'+NCHAR(769)), CHARINDEX(N'x', N'x'+NCHAR(173)+NCHAR(769)), CHARINDEX(N'e'+NCHAR(769), N'xéy'), CHARINDEX(N' ', N'a b'), CHARINDEX(N'b ', N'ab'), CHARINDEX(N' ', N'ab'), CHARINDEX(N'a ', N'a')
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  | 0 | 1 | 0 | 1 | 2 | 2 | 0 | 0 | 0
+  count 1
+SELECT CHARINDEX(N'-', N'a-b'), CHARINDEX(N'b', N'a-b'), CHARINDEX(N'''', N'a''b'), CHARINDEX(N'ab', N'a-b'), CHARINDEX(N'a-b', N'xab')
+  ? int, ? int, ? int, ? int, ? int
+  | 2 | 3 | 2 | 0 | 0
+  count 1
+SELECT PATINDEX(N'%_y%', N'xßy'), PATINDEX(N'%y', N'x😀y'), PATINDEX(N'x%', N'😀x'), PATINDEX(N'%[é]%', N'xe'+NCHAR(769)), PATINDEX(N'%e%', N'xe'+NCHAR(769)), PATINDEX(N'%[^x]%', N'xx😀'), PATINDEX(N'%_%', N'😀x'), PATINDEX(N'%%', N'😀x'), PATINDEX(N'%', N''), PATINDEX(N'%-%', N'a-b'), PATINDEX(N'%ab%', N'a-b')
+  ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int, ? int
+  | 2 | 4 | 1 | 2 | 0 | 0 | 3 | 1 | 1 | 2 | 0
+  count 1
+SELECT CASE WHEN N'a-b' LIKE N'ab' THEN 1 ELSE 0 END, CASE WHEN N'a-b' LIKE N'a_b' THEN 1 ELSE 0 END, CASE WHEN N'a-b' LIKE N'a-b' THEN 1 ELSE 0 END, CASE WHEN N'a-b' LIKE N'a[-]b' THEN 1 ELSE 0 END, CASE WHEN N'a-b' LIKE N'a[^x]b' THEN 1 ELSE 0 END, CASE WHEN N'a-b' LIKE N'a%b' THEN 1 ELSE 0 END, CASE WHEN N'a-b' LIKE N'_-_' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null, ? int not null
+  | 0 | 1 | 1 | 1 | 1 | 1 | 1
+  count 1
+SELECT CASE WHEN N'it''s' LIKE N'it_s' THEN 1 ELSE 0 END, CASE WHEN N'it''s' LIKE N'its' THEN 1 ELSE 0 END, CASE WHEN N'it''s' LIKE N'it''s' THEN 1 ELSE 0 END
+  ? int not null, ? int not null, ? int not null
+  | 1 | 0 | 1
+  count 1
+SELECT CASE WHEN N'its' LIKE N'it''s' THEN 1 ELSE 0 END, CASE WHEN N'its' LIKE N'it[''s]' THEN 1 ELSE 0 END
+  ? int not null, ? int not null
+  | 0 | 1
+  count 1
+SELECT REPLACE(N'a-b-c', N'-', N'+'), REPLACE(N'abc', N'-', N'+'), REPLACE(N'a-b', N'ab', N'+'), REPLACE(N'x  y', N' ', N''), REPLACE(N'👩‍💻 and 👩', N'and', N'&'), REPLACE(N'I ❤️ it', N'it', N'you'), REPLACE(N'I ❤️ it', N'❤', N'love'), LEN(REPLACE(N'I ❤️ it', N'❤️', N'love'))
+  ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? nvarchar(4000), ? int
+  | 'a+b+c' | 'abc' | 'a-b' | 'xy' | '👩‍💻 & 👩' | 'I ❤️ you' | 'I love️ it' | 9
+  count 1
+CREATE TABLE notes (id int PRIMARY KEY, said nvarchar(50)); INSERT INTO notes VALUES (1,N'👍 fine'),(2,N'fine 👍'),(3,N'👍'),(4,N'née'),(5,N'nee'),(6,N''); SELECT id FROM notes WHERE said LIKE N'%fine%' ORDER BY id
+  count 6
+  id int not null
+  | 1
+  | 2
+  count 2
+SELECT id FROM notes WHERE said LIKE N'%👍%' ORDER BY id
+  id int not null
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  count 6
+SELECT id FROM notes WHERE said LIKE N'fine%' ORDER BY id
+  id int not null
+  | 2
+  count 1
+UPDATE notes SET said = REPLACE(said, N'fine', N'good'); SELECT id, said, LEN(said) FROM notes ORDER BY id
+  count 6
+  id int not null, said nvarchar(50), ? int
+  | 1 | '👍 good' | 7
+  | 2 | 'good 👍' | 7
+  | 3 | '👍' | 2
+  | 4 | 'née' | 3
+  | 5 | 'nee' | 3
+  | 6 | '' | 0
+  count 6

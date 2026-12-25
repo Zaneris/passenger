@@ -1,0 +1,370 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Net.Sockets;
+using System.Text;
+using Passenger.WindowsForms.SqlServer.Language;
+using Passenger.WindowsForms.SqlServer.Store;
+
+namespace Passenger.WindowsForms.SqlServer.Wire;
+
+/// <summary>One connection from its first word to its last, on a thread of its own. Whatever goes wrong in answering is an error of the app's
+/// statement, never the end of the app.</summary>
+internal sealed class Talk(Door door, Socket client) : IHears
+{
+    private const int Head = 8;
+
+    private readonly NetworkStream stream = new(client, ownsSocket: true);
+    private Session? session;
+    private Database? first;
+    private Writer? answer;
+    private IReadOnlyList<Field> fields = [];
+    private ulong transaction;
+    private byte done = Token.Done;
+    private bool isSelect, isAnew;
+
+    public void Run()
+    {
+        try
+        {
+            using (stream)
+            {
+                answer = new Writer(stream);
+                while (Rested() && Message(out byte kind, out bool isReset) is { } body && Answered(kind, body, isReset))
+                {
+                    answer.End();
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or InvalidDataException or SqliteFault)
+        {
+            // The app has let go of its connection, or says what nobody can read: there is nobody left to tell.
+        }
+        finally
+        {
+            session?.Dispose();
+        }
+    }
+
+    /// <summary>Waits a little for the app's next word, and puts what it has saved in its place once none comes.</summary>
+    private bool Rested()
+    {
+        const int Moment = 1_000_000;
+        if (session is not null && !client.Poll(Moment, SelectMode.SelectRead))
+        {
+            session.Settle();
+        }
+        return true;
+    }
+
+    private byte[]? Message(out byte kind, out bool isReset)
+    {
+        (kind, isReset) = (0, false);
+        byte[] head = new byte[Head];
+        using MemoryStream all = new();
+        do
+        {
+            if (stream.ReadAtLeast(head, Head, throwOnEndOfStream: false) < Head)
+            {
+                return null;
+            }
+            kind = head[0];
+            isReset |= (head[1] & Token.Reset) != 0;
+            byte[] part = new byte[Math.Max(0, BinaryPrimitives.ReadUInt16BigEndian(head.AsSpan(2)) - Head)];
+            stream.ReadExactly(part);
+            all.Write(part);
+        }
+        while ((head[1] & Token.Last) == 0);
+        return all.ToArray();
+    }
+
+    /// <summary>Writes a message's answer; false where the connection ends with it.</summary>
+    private bool Answered(byte kind, byte[] body, bool isReset)
+    {
+        switch (kind)
+        {
+            case Token.PreLogin:
+                // This version, and no encryption: what is said here never leaves the process.
+                answer!.Bytes(0, 0, 11, 0, 6, 1, 0, 17, 0, 1, 0xFF, 16, 0, 0x03, 0xE8, 0, 0, 2);
+                return true;
+            case Token.Login:
+                return LoggedIn(body);
+            case Token.Attention:
+                answer!.Done(Token.Done, Token.Stopped, 0, 0);
+                return true;
+        }
+        if (session is null)
+        {
+            return false;
+        }
+        if (session.IsGone)
+        {
+            // Grave enough for the client to let go of its connection: its next one looks for the file anew.
+            answer!.Told(945, 21, $"Database '{session.Database}' cannot be opened due to inaccessible files or insufficient memory or disk space.  See the SQL Server errorlog for details.").Done(Token.Done, Token.Failed, 0, 0).End();
+            return false;
+        }
+        if (isReset)
+        {
+            session.Reset(first!);
+            if (transaction != 0)
+            {
+                // Left open by whoever had the connection before: its client names it once more here, and has to hear that it is gone.
+                Undone();
+            }
+            answer!.Change(Token.WasReset, [], []);
+        }
+        isAnew = isReset;
+        done = kind == Token.Call ? Token.DoneInProcedure : Token.Done;
+        try
+        {
+            switch (kind)
+            {
+                case Token.Transaction:
+                    Transact(body);
+                    break;
+                case Token.Batch:
+                    Reader batch = new(body);
+                    Meet(batch.Heads());
+                    session.Execute(batch.Rest(), null, this);
+                    break;
+                case Token.Call:
+                    Called(body);
+                    return true;
+                default:
+                    throw Refusals.Unanswered($"0x{kind:X2}");
+            }
+        }
+        catch (Exception e) when (e is not (IOException or SocketException or ObjectDisposedException))
+        {
+            session.Fail(e, this);
+        }
+        answer!.Done(Token.Done, 0, 0, 0);
+        return true;
+    }
+
+    private bool LoggedIn(byte[] body)
+    {
+        const int User = 40, Password = 44;
+        string name = Encoding.Unicode.GetString(Part(body, User));
+        // Each byte's halves are changed about, and it is turned by a number everybody knows.
+        byte[] word = [.. Part(body, Password).ToArray().Select(each => (byte)((each ^ 0xA5) >> 4 | (each ^ 0xA5) << 4))];
+        if (door.LetIn(name, word) is not { } wanted)
+        {
+            answer!.Told(18456, 14, $"Login failed for user '{name}'.").Done(Token.Done, Token.Failed, 0, 0).End();
+            return false;
+        }
+        try
+        {
+            first = wanted.Instance.Open(wanted.Name, wanted.File);
+            door.Open(first);
+            session = new Session(wanted.Instance, first) { IsStopped = () => client.Poll(0, SelectMode.SelectRead) };
+        }
+        catch (Exception e) when (e is SqlFault or SqliteFault or IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            SqlFault fault = e as SqlFault ?? new SqlFault(5120, e.Message);
+            answer!.Told(fault.Number, Math.Max((byte)11, fault.Grade), fault.Message).Done(Token.Done, Token.Failed, 0, 0).End();
+            return false;
+        }
+        answer!.Welcome(first.Name);
+        return true;
+
+        static ReadOnlySpan<byte> Part(byte[] body, int at)
+        {
+            ReadOnlySpan<byte> all = body;
+            return all.Slice(BinaryPrimitives.ReadUInt16LittleEndian(all[at..]), BinaryPrimitives.ReadUInt16LittleEndian(all[(at + 2)..]) * 2);
+        }
+    }
+
+    /// <summary>Holds a client that asks something of a transaction to the one that is open: what it asks isn't done outside of one, or in another.</summary>
+    private void Meet(ulong asked)
+    {
+        if (asked != 0 && asked != transaction && !isAnew)
+        {
+            throw new SqlFault(3971, $"The server failed to resume the transaction. Desc:{asked.ToString("x", CultureInfo.InvariantCulture)}.") { IsRunning = true };
+        }
+    }
+
+    /// <summary>What SqlTransaction asks, which a client doesn't write as a statement.</summary>
+    private void Transact(byte[] body)
+    {
+        Reader reader = new(body);
+        Meet(reader.Heads());
+        int what = reader.Short();
+        switch (what)
+        {
+            case Token.Begin:
+                const byte Repeatable = 3, Snapshot = 5;
+                byte level = reader.Byte();
+                session!.HoldsReads = level is >= Repeatable and <= Snapshot;
+                string begun = reader.Text(reader.Byte() / 2);
+                session.Begin(begun.Length == 0 ? null : begun);
+                Begun();
+                break;
+            case Token.Commit:
+                session!.Commit();
+                if (session.Depth == 0)
+                {
+                    Committed();
+                }
+                break;
+            case Token.Rollback:
+                string name = reader.Text(reader.Byte() / 2);
+                session!.Rollback(name.Length == 0 ? null : name);
+                if (session.Depth == 0)
+                {
+                    Undone();
+                }
+                break;
+            case Token.Save:
+                session!.Save(reader.Text(reader.Byte() / 2));
+                break;
+            default:
+                throw Refusals.Unanswered($"transaction request {what}");
+        }
+    }
+
+    /// <summary>A procedure called by the client: sp_executesql, which is how a command with parameters is sent.</summary>
+    private void Called(byte[] body)
+    {
+        List<(string Name, SqlType Type, object? Value)> given = [];
+        List<string> back = [];
+        try
+        {
+            Reader reader = new(body);
+            Meet(reader.Heads());
+            int length = reader.Short(), number = 0;
+            string procedure = string.Empty;
+            if (length == 0xFFFF)
+            {
+                number = reader.Short();
+            }
+            else
+            {
+                procedure = reader.Text(length);
+            }
+            if (number != Token.ExecuteSql)
+            {
+                throw procedure.Length == 0 ? Refusals.Unanswered($"procedure {number}") : procedure.StartsWith("sp_", StringComparison.OrdinalIgnoreCase) ? Refusals.Unanswered(procedure) : new SqlFault(2812, $"Could not find stored procedure '{procedure}'.");
+            }
+            _ = reader.Short();
+            while (reader.HasMore)
+            {
+                string name = reader.Text(reader.Byte());
+                bool isBack = (reader.Byte() & 1) != 0;
+                (SqlType type, object? value) = reader.Value();
+                given.Add((name, type, value));
+                if (isBack)
+                {
+                    back.Add(name);
+                }
+            }
+            // The statement, then what its parameters are declared as, which their own types say already.
+            session!.Execute((string)given[0].Value!, [.. given.Skip(2)], this);
+        }
+        catch (Exception e) when (e is not (IOException or SocketException or ObjectDisposedException))
+        {
+            session!.Fail(e, this);
+        }
+        answer!.Bytes(Token.ReturnStatus).Int((uint)session.LastError);
+        for (int i = 0; i < back.Count; i++)
+        {
+            (SqlType type, object? value) = session.Variable(back[i]);
+            answer.Bytes(Token.ReturnValue).Short(i).Text(back[i]).Bytes(1).Int(0).Short(1).Type(type, isNull: true).Value(value, type, isNull: true);
+        }
+        answer.Done(Token.DoneProcedure, 0, 0, 0);
+    }
+
+    public void Fields(IReadOnlyList<Field> fields, bool withKeys)
+    {
+        const int Nullable = 0x01, Updatable = 0x08, Identity = 0x10;
+        (this.fields, isSelect) = (fields, true);
+        answer!.Bytes(Token.Columns).Short(fields.Count);
+        foreach (Field each in fields)
+        {
+            bool isIdentity = each.From.Column?.IsIdentity == true;
+            answer.Int(0).Short((IsNull(each) ? Nullable : 0) | (isIdentity ? Identity : each.From.Column is not null ? Updatable : 0)).Type(each.Type, IsNull(each)).Text(each.Name);
+        }
+        if (!withKeys)
+        {
+            return;
+        }
+        List<Table> tables = [.. fields.Select(each => each.From.Table).OfType<Table>().Distinct()];
+        if (tables.Count > 0)
+        {
+            answer.Whole(Token.TableNames, all => tables.ForEach(each => all.Bytes(1).LongText(each.Name)));
+        }
+        answer.Whole(Token.ColumnInfo, all =>
+        {
+            for (int i = 0; i < fields.Count; i++)
+            {
+                Bound from = fields[i].From;
+                bool isRenamed = from.Column is { } column && column.Name != fields[i].Name;
+                all.Bytes((byte)(i + 1), (byte)(from.Table is null ? 0 : tables.IndexOf(from.Table) + 1), (byte)((from.Column is null ? Token.IsExpression : 0) | (from.Column is not null && from.Table!.IsKey(from.Column.Name) ? Token.IsKey : 0) | (fields[i].IsHidden ? Token.IsHidden : 0) | (isRenamed ? Token.IsRenamed : 0)));
+                if (isRenamed)
+                {
+                    all.Text(from.Column!.Name);
+                }
+            }
+        });
+    }
+
+    private static bool IsNull(Field field) => field.From.IsNull;
+
+    public void Row(IReadOnlyList<object?> row)
+    {
+        answer!.Bytes(Token.Row);
+        try
+        {
+            for (int i = 0; i < row.Count; i++)
+            {
+                answer.Value(row[i], fields[i].Type, IsNull(fields[i]));
+            }
+        }
+        catch (Exception e) when (e is not IOException)
+        {
+            // Half a row is on its way: nothing said after it would be understood, so the connection ends.
+            throw new IOException(e.Message, e);
+        }
+    }
+
+    public void Done(long? count)
+    {
+        answer!.Done(done, Token.More | (count is null ? 0 : Token.Counts), isSelect ? Token.Selected : 0, count ?? 0);
+        isSelect = false;
+    }
+
+    public void Fault(SqlFault fault)
+    {
+        const int Terminated = 3621;
+        // One that stopped as its client asked is answered with that alone.
+        if (fault.Number != SqlFault.Stopped)
+        {
+            answer!.Told(fault.Number, fault.Grade, fault.Message);
+            if (fault.IsTerminated)
+            {
+                answer.Told(Terminated, 0, "The statement has been terminated.");
+            }
+        }
+        answer!.Done(done, Token.More | Token.Failed, isSelect ? Token.Selected : 0, 0);
+        isSelect = false;
+    }
+
+    public void Said(string text) => answer!.Told(0, 0, text);
+
+    public void Begun()
+    {
+        transaction = transaction != 0 ? transaction : (ulong)Random.Shared.NextInt64(1, long.MaxValue);
+        answer!.Change(Token.Begun, BitConverter.GetBytes(transaction), []);
+    }
+
+    public void Committed()
+    {
+        answer!.Change(Token.Committed, [], BitConverter.GetBytes(transaction));
+        transaction = 0;
+    }
+
+    public void Undone()
+    {
+        answer!.Change(Token.RolledBack, [], BitConverter.GetBytes(transaction));
+        transaction = 0;
+    }
+}

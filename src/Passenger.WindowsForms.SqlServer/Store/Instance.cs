@@ -1,0 +1,166 @@
+using Microsoft.SqlServer.TransactSql.ScriptDom;
+using Passenger.WindowsForms.SqlServer.Language;
+
+namespace Passenger.WindowsForms.SqlServer.Store;
+
+/// <summary>A database by its name and the file it is kept in.</summary>
+internal sealed record Database(string Name, string File);
+
+/// <summary>The databases of an app, as LocalDB's instance has them on Windows: those made with no place named lie in one folder, and which
+/// there are, and where, stands in the file of the first, master.</summary>
+/// <param name="folder">Where a database lies that names no place of its own.</param>
+/// <param name="beside">Where the app itself lies: a file its author named by a folder of their own computer is looked for there too.</param>
+/// <param name="at">Where a path the app gives is on this system.</param>
+internal sealed class Instance(string folder, string beside, Func<string, string> at)
+{
+    public const string First = "master";
+
+    private const string Extension = ".mdf", DataDirectory = "|DataDirectory|";
+
+    private static ReadOnlySpan<byte> Header => "SQLite format 3\0"u8;
+
+    public string Folder => folder;
+
+    /// <summary>What is done to each connection's store as it opens: a test's way to a disk that is full, or to one that ends a transaction.</summary>
+    internal Action<Sqlite>? Opening { get; set; }
+
+    private Database Master
+    {
+        get
+        {
+            Directory.CreateDirectory(folder);
+            return new Database(First, Path.Combine(folder, First + Extension));
+        }
+    }
+
+    private T Known<T>(Func<Sqlite, T> ask)
+    {
+        using Sqlite master = new(Master.File);
+        master.Run("PRAGMA journal_mode=WAL");
+        master.Run("CREATE TABLE IF NOT EXISTS \"~databases\"(name TEXT COLLATE NOCASE PRIMARY KEY, file TEXT) STRICT");
+        return ask(master);
+    }
+
+    /// <summary>A database made before, by its name; null for none, or one whose file is gone.</summary>
+    public Database? Find(string name)
+    {
+        if (name.Equals(First, StringComparison.OrdinalIgnoreCase))
+        {
+            return Master;
+        }
+        return Known(master => master.Ask("SELECT name, file FROM \"~databases\" WHERE name=?1", name).Select(row => new Database((string)row[0]!, (string)row[1]!)).FirstOrDefault()) is { } found && File.Exists(found.File) ? found : null;
+    }
+
+    /// <summary>The database a connection asks for: by the file it attaches, by its name, or master where it names neither.</summary>
+    public Database Open(string? name, string? file)
+    {
+        if (string.IsNullOrEmpty(file))
+        {
+            return Find(string.IsNullOrEmpty(name) ? First : name) ?? throw Refusals.NotMade(name!);
+        }
+        string there = Placed(file);
+        string bare = file[(file.LastIndexOfAny(['\\', '/']) + 1)..];
+        string? found = File.Exists(there) ? there : File.Exists(Path.Combine(beside, bare)) ? Path.Combine(beside, bare) : null;
+        if (found is null)
+        {
+            throw Refusals.NoFile(file);
+        }
+        if (!IsOurs(found))
+        {
+            throw Refusals.NotReadable(found);
+        }
+        return new Database(string.IsNullOrEmpty(name) ? Known(master => master.One("SELECT name FROM \"~databases\" WHERE file=?1", found)) as string ?? file.ToUpperInvariant() : name, found);
+    }
+
+    /// <summary>Where a path the app gives is, the folder .NET keeps for an app's data put in where it names that.</summary>
+    private string Placed(string file)
+    {
+        if (file.StartsWith(DataDirectory, StringComparison.OrdinalIgnoreCase))
+        {
+            string data = AppDomain.CurrentDomain.GetData("DataDirectory") as string is { Length: > 0 } set ? set : beside;
+            file = $"{data.TrimEnd('/', '\\')}/{file[DataDirectory.Length..].TrimStart('/', '\\')}";
+        }
+        return Path.GetFullPath(at(file));
+    }
+
+    /// <summary>Whether a file is one of this server's: SQLite's, whatever its name ends in.</summary>
+    private static bool IsOurs(string file)
+    {
+        using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        byte[] start = new byte[Header.Length];
+        return stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) is 0 || start.AsSpan().SequenceEqual(Header);
+    }
+
+    /// <summary>Makes a database in the very file the app names, as an app looks there for whether it has made it already.</summary>
+    public void Create(CreateDatabaseStatement create)
+    {
+        string name = create.DatabaseName.Value;
+        if (create.CopyOf is not null || create.AttachMode != AttachMode.None || create.DatabaseSnapshot is not null || create.FileGroups.Count > 1)
+        {
+            throw Binder.No(create);
+        }
+        if (Find(name) is not null)
+        {
+            throw new SqlFault(1801, $"Database '{name}' already exists. Choose a different database name.") { IsRunning = true };
+        }
+        string? named = (create.FileGroups.FirstOrDefault()?.FileDeclarations.FirstOrDefault()?.Options.OfType<FileNameFileDeclarationOption>().FirstOrDefault()?.OSFileName as StringLiteral)?.Value;
+        string file = named is null ? Path.Combine(folder, name + Extension) : Placed(named);
+        if (File.Exists(file))
+        {
+            throw new SqlFault(5170, $"Cannot create file '{named ?? file}' because it already exists. Change the file path or the file name, and retry the operation.") { IsRunning = true };
+        }
+        if (!Directory.Exists(Path.GetDirectoryName(file)))
+        {
+            throw new SqlFault(5133, $"Directory lookup for the file \"{named ?? file}\" failed with the operating system error 3(The system cannot find the path specified.).") { IsRunning = true };
+        }
+        using (Sqlite made = new(file))
+        {
+            made.Run("PRAGMA journal_mode=WAL");
+            _ = new Catalog(made);
+        }
+        _ = Known(master => master.Run("INSERT INTO \"~databases\" VALUES (?1,?2) ON CONFLICT(name) DO UPDATE SET file=excluded.file", name, file));
+    }
+
+    /// <summary>Whether another connection, of whichever process, has a database open, a pooled one too: SQLite changes how a file is written
+    /// only for one that is alone with it. What it went on to write would be in no file any more.</summary>
+    private static bool IsInUse(string file)
+    {
+        try
+        {
+            using Sqlite alone = new(file) { Patience = TimeSpan.Zero };
+            return alone.One("PRAGMA journal_mode=DELETE") is not "delete";
+        }
+        catch (SqliteFault fault)
+        {
+            return (fault.Code & 0xFF) == Native.Busy;
+        }
+    }
+
+    public void Drop(DropDatabaseStatement drop, string current)
+    {
+        foreach (string name in drop.Databases.Select(each => each.Value))
+        {
+            if (Find(name) is not { } found || name.Equals(First, StringComparison.OrdinalIgnoreCase))
+            {
+                if (drop.IsIfExists)
+                {
+                    continue;
+                }
+                throw new SqlFault(3701, $"Cannot drop the database '{name}', because it does not exist or you do not have permission.", 11) { IsRunning = true };
+            }
+            if (name.Equals(current, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new SqlFault(3702, $"Cannot drop database \"{name}\" because it is currently in use.") { IsRunning = true };
+            }
+            if (IsInUse(found.File))
+            {
+                throw new SqlFault(3702, $"Cannot drop database \"{name}\" because it is currently in use.") { IsRunning = true };
+            }
+            foreach (string part in (string[])[string.Empty, "-wal", "-shm"])
+            {
+                File.Delete(found.File + part);
+            }
+            _ = Known(master => master.Run("DELETE FROM \"~databases\" WHERE name=?1", name));
+        }
+    }
+}

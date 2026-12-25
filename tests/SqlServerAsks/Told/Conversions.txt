@@ -1,0 +1,1837 @@
+SELECT CAST(CAST(1 AS bit) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(1 AS bit) AS tinyint)
+  ? tinyint
+  | 1
+  count 1
+SELECT CAST(CAST(1 AS bit) AS smallint)
+  ? smallint
+  | 1
+  count 1
+SELECT CAST(CAST(1 AS bit) AS int)
+  ? int
+  | 1
+  count 1
+SELECT CAST(CAST(1 AS bit) AS bigint)
+  ? bigint
+  | 1
+  count 1
+SELECT CAST(CAST(1 AS bit) AS decimal(9,2))
+  ? decimal(9,2)
+  | 1.00
+  count 1
+SELECT CAST(CAST(1 AS bit) AS decimal(38,4))
+  ? decimal(38,4)
+  | 1.0000
+  count 1
+SELECT CAST(CAST(1 AS bit) AS money)
+  ? money
+  | 1.0000
+  count 1
+SELECT CAST(CAST(1 AS bit) AS smallmoney)
+  ? smallmoney
+  | 1.0000
+  count 1
+SELECT CAST(CAST(1 AS bit) AS float)
+  ? float
+  | 1
+  count 1
+SELECT CAST(CAST(1 AS bit) AS real)
+  ? real
+  | 1
+  count 1
+SELECT CAST(CAST(1 AS bit) AS date)
+  error 529, 16: Explicit conversion from data type bit to date is not allowed.
+SELECT CAST(CAST(1 AS bit) AS datetime)
+  ? datetime
+  | 1900-01-02 00:00:00.000
+  count 1
+SELECT CAST(CAST(1 AS bit) AS smalldatetime)
+  ? smalldatetime
+  | 1900-01-02 00:00:00.000
+  count 1
+SELECT CAST(CAST(1 AS bit) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type bit to datetime2 is not allowed.
+SELECT CAST(CAST(1 AS bit) AS time(2))
+  error 529, 16: Explicit conversion from data type bit to time is not allowed.
+SELECT CAST(CAST(1 AS bit) AS varchar(30))
+  ? varchar(30)
+  | '1'
+  count 1
+SELECT CAST(CAST(1 AS bit) AS nvarchar(8))
+  ? nvarchar(8)
+  | '1'
+  count 1
+SELECT CAST(CAST(1 AS bit) AS char(12))
+  ? char(12)
+  | '1           '
+  count 1
+SELECT CAST(CAST(1 AS bit) AS varbinary(20))
+  ? varbinary(20)
+  | 0x01
+  count 1
+SELECT CAST(CAST(1 AS bit) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type bit to uniqueidentifier is not allowed.
+SELECT CAST(CAST(1 AS bit) AS text)
+  error 529, 16: Explicit conversion from data type bit to text is not allowed.
+SELECT CAST(CAST(200 AS tinyint) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS tinyint)
+  ? tinyint
+  | 200
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS smallint)
+  ? smallint
+  | 200
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS int)
+  ? int
+  | 200
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS bigint)
+  ? bigint
+  | 200
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS decimal(9,2))
+  ? decimal(9,2)
+  | 200.00
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS decimal(38,4))
+  ? decimal(38,4)
+  | 200.0000
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS money)
+  ? money
+  | 200.0000
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS smallmoney)
+  ? smallmoney
+  | 200.0000
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS float)
+  ? float
+  | 200
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS real)
+  ? real
+  | 200
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS date)
+  error 529, 16: Explicit conversion from data type tinyint to date is not allowed.
+SELECT CAST(CAST(200 AS tinyint) AS datetime)
+  ? datetime
+  | 1900-07-20 00:00:00.000
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS smalldatetime)
+  ? smalldatetime
+  | 1900-07-20 00:00:00.000
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type tinyint to datetime2 is not allowed.
+SELECT CAST(CAST(200 AS tinyint) AS time(2))
+  error 529, 16: Explicit conversion from data type tinyint to time is not allowed.
+SELECT CAST(CAST(200 AS tinyint) AS varchar(30))
+  ? varchar(30)
+  | '200'
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS nvarchar(8))
+  ? nvarchar(8)
+  | '200'
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS char(12))
+  ? char(12)
+  | '200         '
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS varbinary(20))
+  ? varbinary(20)
+  | 0xC8
+  count 1
+SELECT CAST(CAST(200 AS tinyint) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type tinyint to uniqueidentifier is not allowed.
+SELECT CAST(CAST(200 AS tinyint) AS text)
+  error 529, 16: Explicit conversion from data type tinyint to text is not allowed.
+SELECT CAST(CAST(-300 AS smallint) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS tinyint)
+  ? tinyint
+  error 220, 16: Arithmetic overflow error for data type tinyint, value = -300.
+SELECT CAST(CAST(-300 AS smallint) AS smallint)
+  ? smallint
+  | -300
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS int)
+  ? int
+  | -300
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS bigint)
+  ? bigint
+  | -300
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS decimal(9,2))
+  ? decimal(9,2)
+  | -300.00
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS decimal(38,4))
+  ? decimal(38,4)
+  | -300.0000
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS money)
+  ? money
+  | -300.0000
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS smallmoney)
+  ? smallmoney
+  | -300.0000
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS float)
+  ? float
+  | -300
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS real)
+  ? real
+  | -300
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS date)
+  error 529, 16: Explicit conversion from data type smallint to date is not allowed.
+SELECT CAST(CAST(-300 AS smallint) AS datetime)
+  ? datetime
+  | 1899-03-07 00:00:00.000
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS smalldatetime)
+  ? smalldatetime
+  error 8115, 16: Arithmetic overflow error converting expression to data type smalldatetime.
+SELECT CAST(CAST(-300 AS smallint) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type smallint to datetime2 is not allowed.
+SELECT CAST(CAST(-300 AS smallint) AS time(2))
+  error 529, 16: Explicit conversion from data type smallint to time is not allowed.
+SELECT CAST(CAST(-300 AS smallint) AS varchar(30))
+  ? varchar(30)
+  | '-300'
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS nvarchar(8))
+  ? nvarchar(8)
+  | '-300'
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS char(12))
+  ? char(12)
+  | '-300        '
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS varbinary(20))
+  ? varbinary(20)
+  | 0xFED4
+  count 1
+SELECT CAST(CAST(-300 AS smallint) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type smallint to uniqueidentifier is not allowed.
+SELECT CAST(CAST(-300 AS smallint) AS text)
+  error 529, 16: Explicit conversion from data type smallint to text is not allowed.
+SELECT CAST(CAST(70000 AS int) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(70000 AS int) AS tinyint)
+  ? tinyint
+  error 220, 16: Arithmetic overflow error for data type tinyint, value = 70000.
+SELECT CAST(CAST(70000 AS int) AS smallint)
+  ? smallint
+  error 220, 16: Arithmetic overflow error for data type smallint, value = 70000.
+SELECT CAST(CAST(70000 AS int) AS int)
+  ? int
+  | 70000
+  count 1
+SELECT CAST(CAST(70000 AS int) AS bigint)
+  ? bigint
+  | 70000
+  count 1
+SELECT CAST(CAST(70000 AS int) AS decimal(9,2))
+  ? decimal(9,2)
+  | 70000.00
+  count 1
+SELECT CAST(CAST(70000 AS int) AS decimal(38,4))
+  ? decimal(38,4)
+  | 70000.0000
+  count 1
+SELECT CAST(CAST(70000 AS int) AS money)
+  ? money
+  | 70000.0000
+  count 1
+SELECT CAST(CAST(70000 AS int) AS smallmoney)
+  ? smallmoney
+  | 70000.0000
+  count 1
+SELECT CAST(CAST(70000 AS int) AS float)
+  ? float
+  | 70000
+  count 1
+SELECT CAST(CAST(70000 AS int) AS real)
+  ? real
+  | 70000
+  count 1
+SELECT CAST(CAST(70000 AS int) AS date)
+  error 529, 16: Explicit conversion from data type int to date is not allowed.
+SELECT CAST(CAST(70000 AS int) AS datetime)
+  ? datetime
+  | 2091-08-27 00:00:00.000
+  count 1
+SELECT CAST(CAST(70000 AS int) AS smalldatetime)
+  ? smalldatetime
+  error 8115, 16: Arithmetic overflow error converting expression to data type smalldatetime.
+SELECT CAST(CAST(70000 AS int) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type int to datetime2 is not allowed.
+SELECT CAST(CAST(70000 AS int) AS time(2))
+  error 529, 16: Explicit conversion from data type int to time is not allowed.
+SELECT CAST(CAST(70000 AS int) AS varchar(30))
+  ? varchar(30)
+  | '70000'
+  count 1
+SELECT CAST(CAST(70000 AS int) AS nvarchar(8))
+  ? nvarchar(8)
+  | '70000'
+  count 1
+SELECT CAST(CAST(70000 AS int) AS char(12))
+  ? char(12)
+  | '70000       '
+  count 1
+SELECT CAST(CAST(70000 AS int) AS varbinary(20))
+  ? varbinary(20)
+  | 0x00011170
+  count 1
+SELECT CAST(CAST(70000 AS int) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type int to uniqueidentifier is not allowed.
+SELECT CAST(CAST(70000 AS int) AS text)
+  error 529, 16: Explicit conversion from data type int to text is not allowed.
+SELECT CAST(CAST(-5000000000 AS bigint) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(-5000000000 AS bigint) AS tinyint)
+  ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT CAST(CAST(-5000000000 AS bigint) AS smallint)
+  ? smallint
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallint.
+SELECT CAST(CAST(-5000000000 AS bigint) AS int)
+  ? int
+  error 8115, 16: Arithmetic overflow error converting expression to data type int.
+SELECT CAST(CAST(-5000000000 AS bigint) AS bigint)
+  ? bigint
+  | -5000000000
+  count 1
+SELECT CAST(CAST(-5000000000 AS bigint) AS decimal(9,2))
+  ? decimal(9,2)
+  error 8115, 16: Arithmetic overflow error converting bigint to data type numeric.
+SELECT CAST(CAST(-5000000000 AS bigint) AS decimal(38,4))
+  ? decimal(38,4)
+  | -5000000000.0000
+  count 1
+SELECT CAST(CAST(-5000000000 AS bigint) AS money)
+  ? money
+  | -5000000000.0000
+  count 1
+SELECT CAST(CAST(-5000000000 AS bigint) AS smallmoney)
+  ? smallmoney
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallmoney.
+SELECT CAST(CAST(-5000000000 AS bigint) AS float)
+  ? float
+  | -5000000000
+  count 1
+SELECT CAST(CAST(-5000000000 AS bigint) AS real)
+  ? real
+  | -5E+09
+  count 1
+SELECT CAST(CAST(-5000000000 AS bigint) AS date)
+  error 529, 16: Explicit conversion from data type bigint to date is not allowed.
+SELECT CAST(CAST(-5000000000 AS bigint) AS datetime)
+  ? datetime
+  error 8115, 16: Arithmetic overflow error converting expression to data type datetime.
+SELECT CAST(CAST(-5000000000 AS bigint) AS smalldatetime)
+  ? smalldatetime
+  error 8115, 16: Arithmetic overflow error converting expression to data type smalldatetime.
+SELECT CAST(CAST(-5000000000 AS bigint) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type bigint to datetime2 is not allowed.
+SELECT CAST(CAST(-5000000000 AS bigint) AS time(2))
+  error 529, 16: Explicit conversion from data type bigint to time is not allowed.
+SELECT CAST(CAST(-5000000000 AS bigint) AS varchar(30))
+  ? varchar(30)
+  | '-5000000000'
+  count 1
+SELECT CAST(CAST(-5000000000 AS bigint) AS nvarchar(8))
+  ? nvarchar(8)
+  error 8115, 16: Arithmetic overflow error converting expression to data type nvarchar.
+SELECT CAST(CAST(-5000000000 AS bigint) AS char(12))
+  ? char(12)
+  | '-5000000000 '
+  count 1
+SELECT CAST(CAST(-5000000000 AS bigint) AS varbinary(20))
+  ? varbinary(20)
+  | 0xFFFFFFFED5FA0E00
+  count 1
+SELECT CAST(CAST(-5000000000 AS bigint) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type bigint to uniqueidentifier is not allowed.
+SELECT CAST(CAST(-5000000000 AS bigint) AS text)
+  error 529, 16: Explicit conversion from data type bigint to text is not allowed.
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS tinyint)
+  ? tinyint
+  | 12
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS smallint)
+  ? smallint
+  | 12
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS int)
+  ? int
+  | 12
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS bigint)
+  ? bigint
+  | 12
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS decimal(9,2))
+  ? decimal(9,2)
+  | 12.36
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS decimal(38,4))
+  ? decimal(38,4)
+  | 12.3550
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS money)
+  ? money
+  | 12.3550
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS smallmoney)
+  ? smallmoney
+  | 12.3550
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS float)
+  ? float
+  | 12.355
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS real)
+  ? real
+  | 12.355
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS date)
+  error 529, 16: Explicit conversion from data type decimal to date is not allowed.
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS datetime)
+  ? datetime
+  | 1900-01-13 08:31:12.000
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS smalldatetime)
+  ? smalldatetime
+  | 1900-01-13 08:31:00.000
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type decimal to datetime2 is not allowed.
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS time(2))
+  error 529, 16: Explicit conversion from data type decimal to time is not allowed.
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS varchar(30))
+  ? varchar(30)
+  | '12.355'
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS nvarchar(8))
+  ? nvarchar(8)
+  | '12.355'
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS char(12))
+  ? char(12)
+  | '12.355      '
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS varbinary(20))
+  ? varbinary(20)
+  | 0x0903000143300000
+  count 1
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type decimal to uniqueidentifier is not allowed.
+SELECT CAST(CAST(12.355 AS decimal(9,3)) AS text)
+  error 529, 16: Explicit conversion from data type decimal to text is not allowed.
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS tinyint)
+  ? tinyint
+  | 0
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS smallint)
+  ? smallint
+  | 0
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS int)
+  ? int
+  | 0
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS bigint)
+  ? bigint
+  | 0
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS decimal(9,2))
+  ? decimal(9,2)
+  | -0.50
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS decimal(38,4))
+  ? decimal(38,4)
+  | -0.5000
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS money)
+  ? money
+  | -0.5000
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS smallmoney)
+  ? smallmoney
+  | -0.5000
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS float)
+  ? float
+  | -0.5
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS real)
+  ? real
+  | -0.5
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS date)
+  error 529, 16: Explicit conversion from data type decimal to date is not allowed.
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS datetime)
+  ? datetime
+  | 1899-12-31 12:00:00.000
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS smalldatetime)
+  ? smalldatetime
+  error 8115, 16: Arithmetic overflow error converting expression to data type smalldatetime.
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type decimal to datetime2 is not allowed.
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS time(2))
+  error 529, 16: Explicit conversion from data type decimal to time is not allowed.
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS varchar(30))
+  ? varchar(30)
+  | '-0.50'
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS nvarchar(8))
+  ? nvarchar(8)
+  | '-0.50'
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS char(12))
+  ? char(12)
+  | '-0.50       '
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS varbinary(20))
+  ? varbinary(20)
+  | 0x0502000032000000
+  count 1
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type decimal to uniqueidentifier is not allowed.
+SELECT CAST(CAST(-0.5 AS decimal(5,2)) AS text)
+  error 529, 16: Explicit conversion from data type decimal to text is not allowed.
+SELECT CAST(CAST(1234.5678 AS money) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS tinyint)
+  ? tinyint
+  error 232, 16: Arithmetic overflow error for type tinyint, value = 1234.567800.
+SELECT CAST(CAST(1234.5678 AS money) AS smallint)
+  ? smallint
+  | 1235
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS int)
+  ? int
+  | 1235
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS bigint)
+  ? bigint
+  | 1235
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS decimal(9,2))
+  ? decimal(9,2)
+  | 1234.57
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS decimal(38,4))
+  ? decimal(38,4)
+  | 1234.5678
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS money)
+  ? money
+  | 1234.5678
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS smallmoney)
+  ? smallmoney
+  | 1234.5678
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS float)
+  ? float
+  | 1234.5678
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS real)
+  ? real
+  | 1234.5677
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS date)
+  error 529, 16: Explicit conversion from data type money to date is not allowed.
+SELECT CAST(CAST(1234.5678 AS money) AS datetime)
+  ? datetime
+  | 1903-05-20 13:37:37.920
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS smalldatetime)
+  ? smalldatetime
+  | 1903-05-20 13:38:00.000
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type money to datetime2 is not allowed.
+SELECT CAST(CAST(1234.5678 AS money) AS time(2))
+  error 529, 16: Explicit conversion from data type money to time is not allowed.
+SELECT CAST(CAST(1234.5678 AS money) AS varchar(30))
+  ? varchar(30)
+  | '1234.57'
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS nvarchar(8))
+  ? nvarchar(8)
+  | '1234.57'
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS char(12))
+  ? char(12)
+  | '     1234.57'
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS varbinary(20))
+  ? varbinary(20)
+  | 0x0000000000BC614E
+  count 1
+SELECT CAST(CAST(1234.5678 AS money) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type money to uniqueidentifier is not allowed.
+SELECT CAST(CAST(1234.5678 AS money) AS text)
+  error 529, 16: Explicit conversion from data type money to text is not allowed.
+SELECT CAST(CAST(-2.5 AS smallmoney) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS tinyint)
+  ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT CAST(CAST(-2.5 AS smallmoney) AS smallint)
+  ? smallint
+  | -3
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS int)
+  ? int
+  | -3
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS bigint)
+  ? bigint
+  | -3
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS decimal(9,2))
+  ? decimal(9,2)
+  | -2.50
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS decimal(38,4))
+  ? decimal(38,4)
+  | -2.5000
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS money)
+  ? money
+  | -2.5000
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS smallmoney)
+  ? smallmoney
+  | -2.5000
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS float)
+  ? float
+  | -2.5
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS real)
+  ? real
+  | -2.5
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS date)
+  error 529, 16: Explicit conversion from data type smallmoney to date is not allowed.
+SELECT CAST(CAST(-2.5 AS smallmoney) AS datetime)
+  ? datetime
+  | 1899-12-29 12:00:00.000
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS smalldatetime)
+  ? smalldatetime
+  error 8115, 16: Arithmetic overflow error converting expression to data type smalldatetime.
+SELECT CAST(CAST(-2.5 AS smallmoney) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type smallmoney to datetime2 is not allowed.
+SELECT CAST(CAST(-2.5 AS smallmoney) AS time(2))
+  error 529, 16: Explicit conversion from data type smallmoney to time is not allowed.
+SELECT CAST(CAST(-2.5 AS smallmoney) AS varchar(30))
+  ? varchar(30)
+  | '-2.50'
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS nvarchar(8))
+  ? nvarchar(8)
+  | '-2.50'
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS char(12))
+  ? char(12)
+  | '       -2.50'
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS varbinary(20))
+  ? varbinary(20)
+  | 0xFFFF9E58
+  count 1
+SELECT CAST(CAST(-2.5 AS smallmoney) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type smallmoney to uniqueidentifier is not allowed.
+SELECT CAST(CAST(-2.5 AS smallmoney) AS text)
+  error 529, 16: Explicit conversion from data type smallmoney to text is not allowed.
+SELECT CAST(CAST(1234.56789 AS float) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS tinyint)
+  ? tinyint
+  error 232, 16: Arithmetic overflow error for type tinyint, value = 1234.567890.
+SELECT CAST(CAST(1234.56789 AS float) AS smallint)
+  ? smallint
+  | 1234
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS int)
+  ? int
+  | 1234
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS bigint)
+  ? bigint
+  | 1234
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS decimal(9,2))
+  ? decimal(9,2)
+  | 1234.57
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS decimal(38,4))
+  ? decimal(38,4)
+  | 1234.5679
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS money)
+  ? money
+  | 1234.5679
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS smallmoney)
+  ? smallmoney
+  | 1234.5679
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS float)
+  ? float
+  | 1234.56789
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS real)
+  ? real
+  | 1234.5679
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS date)
+  error 529, 16: Explicit conversion from data type float to date is not allowed.
+SELECT CAST(CAST(1234.56789 AS float) AS datetime)
+  ? datetime
+  | 1903-05-20 13:37:45.697
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS smalldatetime)
+  ? smalldatetime
+  | 1903-05-20 13:38:00.000
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type float to datetime2 is not allowed.
+SELECT CAST(CAST(1234.56789 AS float) AS time(2))
+  error 529, 16: Explicit conversion from data type float to time is not allowed.
+SELECT CAST(CAST(1234.56789 AS float) AS varchar(30))
+  ? varchar(30)
+  | '1234.57'
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS nvarchar(8))
+  ? nvarchar(8)
+  | '1234.57'
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS char(12))
+  ? char(12)
+  | '1234.57     '
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS varbinary(20))
+  ? varbinary(20)
+  | 0x40934A4584F4C6E7
+  count 1
+SELECT CAST(CAST(1234.56789 AS float) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type float to uniqueidentifier is not allowed.
+SELECT CAST(CAST(1234.56789 AS float) AS text)
+  error 529, 16: Explicit conversion from data type float to text is not allowed.
+SELECT CAST(CAST(-0.25 AS real) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS tinyint)
+  ? tinyint
+  | 0
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS smallint)
+  ? smallint
+  | 0
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS int)
+  ? int
+  | 0
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS bigint)
+  ? bigint
+  | 0
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS decimal(9,2))
+  ? decimal(9,2)
+  | -0.25
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS decimal(38,4))
+  ? decimal(38,4)
+  | -0.2500
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS money)
+  ? money
+  | -0.2500
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS smallmoney)
+  ? smallmoney
+  | -0.2500
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS float)
+  ? float
+  | -0.25
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS real)
+  ? real
+  | -0.25
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS date)
+  error 529, 16: Explicit conversion from data type real to date is not allowed.
+SELECT CAST(CAST(-0.25 AS real) AS datetime)
+  ? datetime
+  | 1899-12-31 18:00:00.000
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS smalldatetime)
+  ? smalldatetime
+  error 8115, 16: Arithmetic overflow error converting expression to data type smalldatetime.
+SELECT CAST(CAST(-0.25 AS real) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type real to datetime2 is not allowed.
+SELECT CAST(CAST(-0.25 AS real) AS time(2))
+  error 529, 16: Explicit conversion from data type real to time is not allowed.
+SELECT CAST(CAST(-0.25 AS real) AS varchar(30))
+  ? varchar(30)
+  | '-0.25'
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS nvarchar(8))
+  ? nvarchar(8)
+  | '-0.25'
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS char(12))
+  ? char(12)
+  | '-0.25       '
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS varbinary(20))
+  ? varbinary(20)
+  | 0xBE800000
+  count 1
+SELECT CAST(CAST(-0.25 AS real) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type real to uniqueidentifier is not allowed.
+SELECT CAST(CAST(-0.25 AS real) AS text)
+  error 529, 16: Explicit conversion from data type real to text is not allowed.
+SELECT CAST(CAST(1e20 AS float) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST(1e20 AS float) AS tinyint)
+  ? tinyint
+  error 232, 16: Arithmetic overflow error for type tinyint, value = 100000000000000000000.000000.
+SELECT CAST(CAST(1e20 AS float) AS smallint)
+  ? smallint
+  error 232, 16: Arithmetic overflow error for type smallint, value = 100000000000000000000.000000.
+SELECT CAST(CAST(1e20 AS float) AS int)
+  ? int
+  error 232, 16: Arithmetic overflow error for type int, value = 100000000000000000000.000000.
+SELECT CAST(CAST(1e20 AS float) AS bigint)
+  ? bigint
+  error 8115, 16: Arithmetic overflow error converting expression to data type bigint.
+SELECT CAST(CAST(1e20 AS float) AS decimal(9,2))
+  ? decimal(9,2)
+  error 8115, 16: Arithmetic overflow error converting float to data type numeric.
+SELECT CAST(CAST(1e20 AS float) AS decimal(38,4))
+  ? decimal(38,4)
+  | 100000000000000000000.0000
+  count 1
+SELECT CAST(CAST(1e20 AS float) AS money)
+  ? money
+  error 232, 16: Arithmetic overflow error for type money, value = 100000000000000000000.000000.
+SELECT CAST(CAST(1e20 AS float) AS smallmoney)
+  ? smallmoney
+  error 232, 16: Arithmetic overflow error for type smallmoney, value = 100000000000000000000.000000.
+SELECT CAST(CAST(1e20 AS float) AS float)
+  ? float
+  | 1E+20
+  count 1
+SELECT CAST(CAST(1e20 AS float) AS real)
+  ? real
+  | 1E+20
+  count 1
+SELECT CAST(CAST(1e20 AS float) AS date)
+  error 529, 16: Explicit conversion from data type float to date is not allowed.
+SELECT CAST(CAST(1e20 AS float) AS datetime)
+  ? datetime
+  error 8115, 16: Arithmetic overflow error converting expression to data type datetime.
+SELECT CAST(CAST(1e20 AS float) AS smalldatetime)
+  ? smalldatetime
+  error 8115, 16: Arithmetic overflow error converting expression to data type smalldatetime.
+SELECT CAST(CAST(1e20 AS float) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type float to datetime2 is not allowed.
+SELECT CAST(CAST(1e20 AS float) AS time(2))
+  error 529, 16: Explicit conversion from data type float to time is not allowed.
+SELECT CAST(CAST(1e20 AS float) AS varchar(30))
+  ? varchar(30)
+  | '1e+020'
+  count 1
+SELECT CAST(CAST(1e20 AS float) AS nvarchar(8))
+  ? nvarchar(8)
+  | '1e+020'
+  count 1
+SELECT CAST(CAST(1e20 AS float) AS char(12))
+  ? char(12)
+  | '1e+020      '
+  count 1
+SELECT CAST(CAST(1e20 AS float) AS varbinary(20))
+  ? varbinary(20)
+  | 0x4415AF1D78B58C40
+  count 1
+SELECT CAST(CAST(1e20 AS float) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type float to uniqueidentifier is not allowed.
+SELECT CAST(CAST(1e20 AS float) AS text)
+  error 529, 16: Explicit conversion from data type float to text is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS bit)
+  error 529, 16: Explicit conversion from data type date to bit is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS tinyint)
+  error 529, 16: Explicit conversion from data type date to tinyint is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS smallint)
+  error 529, 16: Explicit conversion from data type date to smallint is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS int)
+  error 529, 16: Explicit conversion from data type date to int is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS bigint)
+  error 529, 16: Explicit conversion from data type date to bigint is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS decimal(9,2))
+  error 529, 16: Explicit conversion from data type date to decimal is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS decimal(38,4))
+  error 529, 16: Explicit conversion from data type date to decimal is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS money)
+  error 529, 16: Explicit conversion from data type date to money is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS smallmoney)
+  error 529, 16: Explicit conversion from data type date to smallmoney is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS float)
+  error 529, 16: Explicit conversion from data type date to float is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS real)
+  error 529, 16: Explicit conversion from data type date to real is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS date)
+  ? date
+  | 2024-05-06 00:00:00.0000000
+  count 1
+SELECT CAST(CAST('2024-05-06' AS date) AS datetime)
+  ? datetime
+  | 2024-05-06 00:00:00.000
+  count 1
+SELECT CAST(CAST('2024-05-06' AS date) AS smalldatetime)
+  ? smalldatetime
+  | 2024-05-06 00:00:00.000
+  count 1
+SELECT CAST(CAST('2024-05-06' AS date) AS datetime2(3))
+  ? datetime2(3)
+  | 2024-05-06 00:00:00.0000000
+  count 1
+SELECT CAST(CAST('2024-05-06' AS date) AS time(2))
+  error 529, 16: Explicit conversion from data type date to time is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS varchar(30))
+  ? varchar(30)
+  | '2024-05-06'
+  count 1
+SELECT CAST(CAST('2024-05-06' AS date) AS nvarchar(8))
+  ? nvarchar(8)
+  | '2024-05-'
+  count 1
+SELECT CAST(CAST('2024-05-06' AS date) AS char(12))
+  ? char(12)
+  | '2024-05-06  '
+  count 1
+SELECT CAST(CAST('2024-05-06' AS date) AS varbinary(20))
+  ? varbinary(20)
+  | 0xC3460B
+  count 1
+SELECT CAST(CAST('2024-05-06' AS date) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type date to uniqueidentifier is not allowed.
+SELECT CAST(CAST('2024-05-06' AS date) AS text)
+  error 529, 16: Explicit conversion from data type date to text is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS tinyint)
+  ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS smallint)
+  ? smallint
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallint.
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS int)
+  ? int
+  | 45417
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS bigint)
+  ? bigint
+  | 45417
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS decimal(9,2))
+  ? decimal(9,2)
+  | 45416.71
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS decimal(38,4))
+  ? decimal(38,4)
+  | 45416.7140
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS money)
+  ? money
+  | 45416.7140
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS smallmoney)
+  ? smallmoney
+  | 45416.7140
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS float)
+  ? float
+  | 45416.71400459105
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS real)
+  ? real
+  | 45416.715
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS date)
+  ? date
+  | 2024-05-06 00:00:00.0000000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS datetime)
+  ? datetime
+  | 2024-05-06 17:08:09.997
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS smalldatetime)
+  ? smalldatetime
+  | 2024-05-06 17:08:00.000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS datetime2(3))
+  ? datetime2(3)
+  | 2024-05-06 17:08:09.9970000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS time(2))
+  ? time(2)
+  | 17:08:10
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS varchar(30))
+  ? varchar(30)
+  | 'May  6 2024  5:08PM'
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS nvarchar(8))
+  ? nvarchar(8)
+  | 'May  6 2'
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS char(12))
+  ? char(12)
+  | 'May  6 2024 '
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS varbinary(20))
+  ? varbinary(20)
+  | 0x0000B168011A64F7
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type datetime to uniqueidentifier is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.997' AS datetime) AS text)
+  error 529, 16: Explicit conversion from data type datetime to text is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS tinyint)
+  ? tinyint
+  error 8115, 16: Arithmetic overflow error converting expression to data type tinyint.
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS smallint)
+  ? smallint
+  error 8115, 16: Arithmetic overflow error converting expression to data type smallint.
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS int)
+  ? int
+  | 45417
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS bigint)
+  ? bigint
+  | 45417
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS decimal(9,2))
+  ? decimal(9,2)
+  | 45416.71
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS decimal(38,4))
+  ? decimal(38,4)
+  | 45416.7146
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS money)
+  ? money
+  | 45416.7146
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS smallmoney)
+  ? smallmoney
+  | 45416.7146
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS float)
+  ? float
+  | 45416.714583333334
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS real)
+  ? real
+  | 45416.715
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS date)
+  ? date
+  | 2024-05-06 00:00:00.0000000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS datetime)
+  ? datetime
+  | 2024-05-06 17:09:00.000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS smalldatetime)
+  ? smalldatetime
+  | 2024-05-06 17:09:00.000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS datetime2(3))
+  ? datetime2(3)
+  | 2024-05-06 17:09:00.0000000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS time(2))
+  ? time(2)
+  | 17:09:00
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS varchar(30))
+  ? varchar(30)
+  | 'May  6 2024  5:09PM'
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS nvarchar(8))
+  ? nvarchar(8)
+  | 'May  6 2'
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS char(12))
+  ? char(12)
+  | 'May  6 2024 '
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS varbinary(20))
+  ? varbinary(20)
+  | 0xB1680405
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type smalldatetime to uniqueidentifier is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:39' AS smalldatetime) AS text)
+  error 529, 16: Explicit conversion from data type smalldatetime to text is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS bit)
+  error 529, 16: Explicit conversion from data type datetime2 to bit is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS tinyint)
+  error 529, 16: Explicit conversion from data type datetime2 to tinyint is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS smallint)
+  error 529, 16: Explicit conversion from data type datetime2 to smallint is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS int)
+  error 529, 16: Explicit conversion from data type datetime2 to int is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS bigint)
+  error 529, 16: Explicit conversion from data type datetime2 to bigint is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS decimal(9,2))
+  error 529, 16: Explicit conversion from data type datetime2 to decimal is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS decimal(38,4))
+  error 529, 16: Explicit conversion from data type datetime2 to decimal is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS money)
+  error 529, 16: Explicit conversion from data type datetime2 to money is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS smallmoney)
+  error 529, 16: Explicit conversion from data type datetime2 to smallmoney is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS float)
+  error 529, 16: Explicit conversion from data type datetime2 to float is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS real)
+  error 529, 16: Explicit conversion from data type datetime2 to real is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS date)
+  ? date
+  | 2024-05-06 00:00:00.0000000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS datetime)
+  ? datetime
+  | 2024-05-06 17:08:09.123
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS smalldatetime)
+  ? smalldatetime
+  | 2024-05-06 17:08:00.000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS datetime2(3))
+  ? datetime2(3)
+  | 2024-05-06 17:08:09.1230000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS time(2))
+  ? time(2)
+  | 17:08:09.1200000
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS varchar(30))
+  ? varchar(30)
+  | '2024-05-06 17:08:09.1234567'
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS nvarchar(8))
+  ? nvarchar(8)
+  | '2024-05-'
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS char(12))
+  ? char(12)
+  | '2024-05-06 1'
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS varbinary(20))
+  ? varbinary(20)
+  | 0x07073995A18FC3460B
+  count 1
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type datetime2 to uniqueidentifier is not allowed.
+SELECT CAST(CAST('2024-05-06T17:08:09.1234567' AS datetime2) AS text)
+  error 529, 16: Explicit conversion from data type datetime2 to text is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS bit)
+  error 529, 16: Explicit conversion from data type time to bit is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS tinyint)
+  error 529, 16: Explicit conversion from data type time to tinyint is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS smallint)
+  error 529, 16: Explicit conversion from data type time to smallint is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS int)
+  error 529, 16: Explicit conversion from data type time to int is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS bigint)
+  error 529, 16: Explicit conversion from data type time to bigint is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS decimal(9,2))
+  error 529, 16: Explicit conversion from data type time to decimal is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS decimal(38,4))
+  error 529, 16: Explicit conversion from data type time to decimal is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS money)
+  error 529, 16: Explicit conversion from data type time to money is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS smallmoney)
+  error 529, 16: Explicit conversion from data type time to smallmoney is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS float)
+  error 529, 16: Explicit conversion from data type time to float is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS real)
+  error 529, 16: Explicit conversion from data type time to real is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS date)
+  error 529, 16: Explicit conversion from data type time to date is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS datetime)
+  ? datetime
+  | 1900-01-01 17:08:09.123
+  count 1
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS smalldatetime)
+  ? smalldatetime
+  | 1900-01-01 17:08:00.000
+  count 1
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS datetime2(3))
+  ? datetime2(3)
+  | 1900-01-01 17:08:09.1230000
+  count 1
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS time(2))
+  ? time(2)
+  | 17:08:09.1200000
+  count 1
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS varchar(30))
+  ? varchar(30)
+  | '17:08:09.1234567'
+  count 1
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS nvarchar(8))
+  ? nvarchar(8)
+  | '17:08:09'
+  count 1
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS char(12))
+  ? char(12)
+  | '17:08:09.123'
+  count 1
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS varbinary(20))
+  ? varbinary(20)
+  | 0x07073995A18F
+  count 1
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type time to uniqueidentifier is not allowed.
+SELECT CAST(CAST('17:08:09.1234567' AS time) AS text)
+  error 529, 16: Explicit conversion from data type time to text is not allowed.
+SELECT CAST('12' AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST('12' AS tinyint)
+  ? tinyint
+  | 12
+  count 1
+SELECT CAST('12' AS smallint)
+  ? smallint
+  | 12
+  count 1
+SELECT CAST('12' AS int)
+  ? int
+  | 12
+  count 1
+SELECT CAST('12' AS bigint)
+  ? bigint
+  | 12
+  count 1
+SELECT CAST('12' AS decimal(9,2))
+  ? decimal(9,2)
+  | 12.00
+  count 1
+SELECT CAST('12' AS decimal(38,4))
+  ? decimal(38,4)
+  | 12.0000
+  count 1
+SELECT CAST('12' AS money)
+  ? money
+  | 12.0000
+  count 1
+SELECT CAST('12' AS smallmoney)
+  ? smallmoney
+  | 12.0000
+  count 1
+SELECT CAST('12' AS float)
+  ? float
+  | 12
+  count 1
+SELECT CAST('12' AS real)
+  ? real
+  | 12
+  count 1
+SELECT CAST('12' AS date)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('12' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('12' AS smalldatetime)
+  ? smalldatetime
+  error 295, 16: Conversion failed when converting character string to smalldatetime data type.
+SELECT CAST('12' AS datetime2(3))
+  ? datetime2(3)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('12' AS time(2))
+  ? time(2)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('12' AS varchar(30))
+  ? varchar(30)
+  | '12'
+  count 1
+SELECT CAST('12' AS nvarchar(8))
+  ? nvarchar(8)
+  | '12'
+  count 1
+SELECT CAST('12' AS char(12))
+  ? char(12)
+  | '12          '
+  count 1
+SELECT CAST('12' AS varbinary(20))
+  ? varbinary(20)
+  | 0x3132
+  count 1
+SELECT CAST('12' AS uniqueidentifier)
+  ? uniqueidentifier
+  error 8169, 16: Conversion failed when converting from a character string to uniqueidentifier.
+SELECT CAST('12' AS text)
+  ? text
+  | '12'
+  count 1
+SELECT CAST('12.5' AS bit)
+  ? bit
+  error 245, 16: Conversion failed when converting the varchar value '12.5' to data type bit.
+SELECT CAST('12.5' AS tinyint)
+  ? tinyint
+  error 245, 16: Conversion failed when converting the varchar value '12.5' to data type tinyint.
+SELECT CAST('12.5' AS smallint)
+  ? smallint
+  error 245, 16: Conversion failed when converting the varchar value '12.5' to data type smallint.
+SELECT CAST('12.5' AS int)
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value '12.5' to data type int.
+SELECT CAST('12.5' AS bigint)
+  ? bigint
+  error 8114, 16: Error converting data type varchar to bigint.
+SELECT CAST('12.5' AS decimal(9,2))
+  ? decimal(9,2)
+  | 12.50
+  count 1
+SELECT CAST('12.5' AS decimal(38,4))
+  ? decimal(38,4)
+  | 12.5000
+  count 1
+SELECT CAST('12.5' AS money)
+  ? money
+  | 12.5000
+  count 1
+SELECT CAST('12.5' AS smallmoney)
+  ? smallmoney
+  | 12.5000
+  count 1
+SELECT CAST('12.5' AS float)
+  ? float
+  | 12.5
+  count 1
+SELECT CAST('12.5' AS real)
+  ? real
+  | 12.5
+  count 1
+SELECT CAST('12.5' AS date)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('12.5' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('12.5' AS smalldatetime)
+  ? smalldatetime
+  error 295, 16: Conversion failed when converting character string to smalldatetime data type.
+SELECT CAST('12.5' AS datetime2(3))
+  ? datetime2(3)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('12.5' AS time(2))
+  ? time(2)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST('12.5' AS varchar(30))
+  ? varchar(30)
+  | '12.5'
+  count 1
+SELECT CAST('12.5' AS nvarchar(8))
+  ? nvarchar(8)
+  | '12.5'
+  count 1
+SELECT CAST('12.5' AS char(12))
+  ? char(12)
+  | '12.5        '
+  count 1
+SELECT CAST('12.5' AS varbinary(20))
+  ? varbinary(20)
+  | 0x31322E35
+  count 1
+SELECT CAST('12.5' AS uniqueidentifier)
+  ? uniqueidentifier
+  error 8169, 16: Conversion failed when converting from a character string to uniqueidentifier.
+SELECT CAST('12.5' AS text)
+  ? text
+  | '12.5'
+  count 1
+SELECT CAST(' x ' AS bit)
+  ? bit
+  error 245, 16: Conversion failed when converting the varchar value ' x ' to data type bit.
+SELECT CAST(' x ' AS tinyint)
+  ? tinyint
+  error 245, 16: Conversion failed when converting the varchar value ' x ' to data type tinyint.
+SELECT CAST(' x ' AS smallint)
+  ? smallint
+  error 245, 16: Conversion failed when converting the varchar value ' x ' to data type smallint.
+SELECT CAST(' x ' AS int)
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value ' x ' to data type int.
+SELECT CAST(' x ' AS bigint)
+  ? bigint
+  error 8114, 16: Error converting data type varchar to bigint.
+SELECT CAST(' x ' AS decimal(9,2))
+  ? decimal(9,2)
+  error 8114, 16: Error converting data type varchar to numeric.
+SELECT CAST(' x ' AS decimal(38,4))
+  ? decimal(38,4)
+  error 8114, 16: Error converting data type varchar to numeric.
+SELECT CAST(' x ' AS money)
+  ? money
+  error 235, 16: Cannot convert a char value to money. The char value has incorrect syntax.
+SELECT CAST(' x ' AS smallmoney)
+  ? smallmoney
+  error 293, 16: Cannot convert char value to smallmoney. The char value has incorrect syntax.
+SELECT CAST(' x ' AS float)
+  ? float
+  error 8114, 16: Error converting data type varchar to float.
+SELECT CAST(' x ' AS real)
+  ? real
+  error 8114, 16: Error converting data type varchar to real.
+SELECT CAST(' x ' AS date)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(' x ' AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(' x ' AS smalldatetime)
+  ? smalldatetime
+  error 295, 16: Conversion failed when converting character string to smalldatetime data type.
+SELECT CAST(' x ' AS datetime2(3))
+  ? datetime2(3)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(' x ' AS time(2))
+  ? time(2)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(' x ' AS varchar(30))
+  ? varchar(30)
+  | ' x '
+  count 1
+SELECT CAST(' x ' AS nvarchar(8))
+  ? nvarchar(8)
+  | ' x '
+  count 1
+SELECT CAST(' x ' AS char(12))
+  ? char(12)
+  | ' x          '
+  count 1
+SELECT CAST(' x ' AS varbinary(20))
+  ? varbinary(20)
+  | 0x207820
+  count 1
+SELECT CAST(' x ' AS uniqueidentifier)
+  ? uniqueidentifier
+  error 8169, 16: Conversion failed when converting from a character string to uniqueidentifier.
+SELECT CAST(' x ' AS text)
+  ? text
+  | ' x '
+  count 1
+SELECT CAST(N'2024-05-06' AS bit)
+  ? bit
+  error 245, 16: Conversion failed when converting the nvarchar value '2024-05-06' to data type bit.
+SELECT CAST(N'2024-05-06' AS tinyint)
+  ? tinyint
+  error 245, 16: Conversion failed when converting the nvarchar value '2024-05-06' to data type tinyint.
+SELECT CAST(N'2024-05-06' AS smallint)
+  ? smallint
+  error 245, 16: Conversion failed when converting the nvarchar value '2024-05-06' to data type smallint.
+SELECT CAST(N'2024-05-06' AS int)
+  ? int
+  error 245, 16: Conversion failed when converting the nvarchar value '2024-05-06' to data type int.
+SELECT CAST(N'2024-05-06' AS bigint)
+  ? bigint
+  error 8114, 16: Error converting data type nvarchar to bigint.
+SELECT CAST(N'2024-05-06' AS decimal(9,2))
+  ? decimal(9,2)
+  error 8114, 16: Error converting data type nvarchar to numeric.
+SELECT CAST(N'2024-05-06' AS decimal(38,4))
+  ? decimal(38,4)
+  error 8114, 16: Error converting data type nvarchar to numeric.
+SELECT CAST(N'2024-05-06' AS money)
+  ? money
+  error 235, 16: Cannot convert a char value to money. The char value has incorrect syntax.
+SELECT CAST(N'2024-05-06' AS smallmoney)
+  ? smallmoney
+  error 293, 16: Cannot convert char value to smallmoney. The char value has incorrect syntax.
+SELECT CAST(N'2024-05-06' AS float)
+  ? float
+  error 8114, 16: Error converting data type nvarchar to float.
+SELECT CAST(N'2024-05-06' AS real)
+  ? real
+  error 8114, 16: Error converting data type nvarchar to real.
+SELECT CAST(N'2024-05-06' AS date)
+  ? date
+  | 2024-05-06 00:00:00.0000000
+  count 1
+SELECT CAST(N'2024-05-06' AS datetime)
+  ? datetime
+  | 2024-05-06 00:00:00.000
+  count 1
+SELECT CAST(N'2024-05-06' AS smalldatetime)
+  ? smalldatetime
+  | 2024-05-06 00:00:00.000
+  count 1
+SELECT CAST(N'2024-05-06' AS datetime2(3))
+  ? datetime2(3)
+  | 2024-05-06 00:00:00.0000000
+  count 1
+SELECT CAST(N'2024-05-06' AS time(2))
+  ? time(2)
+  | 00:00:00
+  count 1
+SELECT CAST(N'2024-05-06' AS varchar(30))
+  ? varchar(30)
+  | '2024-05-06'
+  count 1
+SELECT CAST(N'2024-05-06' AS nvarchar(8))
+  ? nvarchar(8)
+  | '2024-05-'
+  count 1
+SELECT CAST(N'2024-05-06' AS char(12))
+  ? char(12)
+  | '2024-05-06  '
+  count 1
+SELECT CAST(N'2024-05-06' AS varbinary(20))
+  ? varbinary(20)
+  | 0x32003000320034002D00300035002D0030003600
+  count 1
+SELECT CAST(N'2024-05-06' AS uniqueidentifier)
+  ? uniqueidentifier
+  error 8169, 16: Conversion failed when converting from a character string to uniqueidentifier.
+SELECT CAST(N'2024-05-06' AS text)
+  ? text
+  | '2024-05-06'
+  count 1
+SELECT CAST(CAST('ab' AS char(4)) AS bit)
+  ? bit
+  error 245, 16: Conversion failed when converting the varchar value 'ab  ' to data type bit.
+SELECT CAST(CAST('ab' AS char(4)) AS tinyint)
+  ? tinyint
+  error 245, 16: Conversion failed when converting the varchar value 'ab  ' to data type tinyint.
+SELECT CAST(CAST('ab' AS char(4)) AS smallint)
+  ? smallint
+  error 245, 16: Conversion failed when converting the varchar value 'ab  ' to data type smallint.
+SELECT CAST(CAST('ab' AS char(4)) AS int)
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'ab  ' to data type int.
+SELECT CAST(CAST('ab' AS char(4)) AS bigint)
+  ? bigint
+  error 8114, 16: Error converting data type varchar to bigint.
+SELECT CAST(CAST('ab' AS char(4)) AS decimal(9,2))
+  ? decimal(9,2)
+  error 8114, 16: Error converting data type varchar to numeric.
+SELECT CAST(CAST('ab' AS char(4)) AS decimal(38,4))
+  ? decimal(38,4)
+  error 8114, 16: Error converting data type varchar to numeric.
+SELECT CAST(CAST('ab' AS char(4)) AS money)
+  ? money
+  error 235, 16: Cannot convert a char value to money. The char value has incorrect syntax.
+SELECT CAST(CAST('ab' AS char(4)) AS smallmoney)
+  ? smallmoney
+  error 293, 16: Cannot convert char value to smallmoney. The char value has incorrect syntax.
+SELECT CAST(CAST('ab' AS char(4)) AS float)
+  ? float
+  error 8114, 16: Error converting data type varchar to float.
+SELECT CAST(CAST('ab' AS char(4)) AS real)
+  ? real
+  error 8114, 16: Error converting data type varchar to real.
+SELECT CAST(CAST('ab' AS char(4)) AS date)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(CAST('ab' AS char(4)) AS datetime)
+  ? datetime
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(CAST('ab' AS char(4)) AS smalldatetime)
+  ? smalldatetime
+  error 295, 16: Conversion failed when converting character string to smalldatetime data type.
+SELECT CAST(CAST('ab' AS char(4)) AS datetime2(3))
+  ? datetime2(3)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(CAST('ab' AS char(4)) AS time(2))
+  ? time(2)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(CAST('ab' AS char(4)) AS varchar(30))
+  ? varchar(30)
+  | 'ab  '
+  count 1
+SELECT CAST(CAST('ab' AS char(4)) AS nvarchar(8))
+  ? nvarchar(8)
+  | 'ab  '
+  count 1
+SELECT CAST(CAST('ab' AS char(4)) AS char(12))
+  ? char(12)
+  | 'ab          '
+  count 1
+SELECT CAST(CAST('ab' AS char(4)) AS varbinary(20))
+  ? varbinary(20)
+  | 0x61622020
+  count 1
+SELECT CAST(CAST('ab' AS char(4)) AS uniqueidentifier)
+  ? uniqueidentifier
+  error 8169, 16: Conversion failed when converting from a character string to uniqueidentifier.
+SELECT CAST(CAST('ab' AS char(4)) AS text)
+  ? text
+  | 'ab  '
+  count 1
+SELECT CAST(0x0102 AS bit)
+  ? bit
+  | True
+  count 1
+SELECT CAST(0x0102 AS tinyint)
+  ? tinyint
+  | 2
+  count 1
+SELECT CAST(0x0102 AS smallint)
+  ? smallint
+  | 258
+  count 1
+SELECT CAST(0x0102 AS int)
+  ? int
+  | 258
+  count 1
+SELECT CAST(0x0102 AS bigint)
+  ? bigint
+  | 258
+  count 1
+SELECT CAST(0x0102 AS decimal(9,2))
+  ? decimal(9,2)
+  error 8114, 16: Error converting data type varbinary to numeric.
+SELECT CAST(0x0102 AS decimal(38,4))
+  ? decimal(38,4)
+  error 8114, 16: Error converting data type varbinary to numeric.
+SELECT CAST(0x0102 AS money)
+  ? money
+  | 0.0258
+  count 1
+SELECT CAST(0x0102 AS smallmoney)
+  ? smallmoney
+  | 0.0258
+  count 1
+SELECT CAST(0x0102 AS float)
+  error 529, 16: Explicit conversion from data type varbinary to float is not allowed.
+SELECT CAST(0x0102 AS real)
+  error 529, 16: Explicit conversion from data type varbinary to real is not allowed.
+SELECT CAST(0x0102 AS date)
+  ? date
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(0x0102 AS datetime)
+  ? datetime
+  | 1900-01-01 00:00:00.860
+  count 1
+SELECT CAST(0x0102 AS smalldatetime)
+  ? smalldatetime
+  | 1900-01-01 04:18:00.000
+  count 1
+SELECT CAST(0x0102 AS datetime2(3))
+  ? datetime2(3)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(0x0102 AS time(2))
+  ? time(2)
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+SELECT CAST(0x0102 AS varchar(30))
+  ? varchar(30)
+  | ''
+  count 1
+SELECT CAST(0x0102 AS nvarchar(8))
+  ? nvarchar(8)
+  | 'ȁ'
+  count 1
+SELECT CAST(0x0102 AS char(12))
+  ? char(12)
+  | '          '
+  count 1
+SELECT CAST(0x0102 AS varbinary(20))
+  ? varbinary(20)
+  | 0x0102
+  count 1
+SELECT CAST(0x0102 AS uniqueidentifier)
+  ? uniqueidentifier
+  | 00000201-0000-0000-0000-000000000000
+  count 1
+SELECT CAST(0x0102 AS text)
+  error 529, 16: Explicit conversion from data type varbinary to text is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS bit)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to bit is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS tinyint)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to tinyint is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS smallint)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to smallint is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS int)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to int is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS bigint)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to bigint is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS decimal(9,2))
+  error 529, 16: Explicit conversion from data type uniqueidentifier to decimal is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS decimal(38,4))
+  error 529, 16: Explicit conversion from data type uniqueidentifier to decimal is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS money)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to money is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS smallmoney)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to smallmoney is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS float)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to float is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS real)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to real is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS date)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to date is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS datetime)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to datetime is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS smalldatetime)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to smalldatetime is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type uniqueidentifier to datetime2 is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS time(2))
+  error 529, 16: Explicit conversion from data type uniqueidentifier to time is not allowed.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS varchar(30))
+  ? varchar(30)
+  error 8170, 16: Insufficient result space to convert uniqueidentifier value to char.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS nvarchar(8))
+  ? nvarchar(8)
+  error 8115, 16: Arithmetic overflow error converting expression to data type nvarchar.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS char(12))
+  ? char(12)
+  error 8170, 16: Insufficient result space to convert uniqueidentifier value to char.
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS varbinary(20))
+  ? varbinary(20)
+  | 0xFF19966F868B11D0B42D00C04FC964FF
+  count 1
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS uniqueidentifier)
+  ? uniqueidentifier
+  | 6f9619ff-8b86-d011-b42d-00c04fc964ff
+  count 1
+SELECT CAST(CAST('6F9619FF-8B86-D011-B42D-00C04FC964FF' AS uniqueidentifier) AS text)
+  error 529, 16: Explicit conversion from data type uniqueidentifier to text is not allowed.
+SELECT CAST(CAST(NULL AS int) AS bit)
+  ? bit
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS tinyint)
+  ? tinyint
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS smallint)
+  ? smallint
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS int)
+  ? int
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS bigint)
+  ? bigint
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS decimal(9,2))
+  ? decimal(9,2)
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS decimal(38,4))
+  ? decimal(38,4)
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS money)
+  ? money
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS smallmoney)
+  ? smallmoney
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS float)
+  ? float
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS real)
+  ? real
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS date)
+  error 529, 16: Explicit conversion from data type int to date is not allowed.
+SELECT CAST(CAST(NULL AS int) AS datetime)
+  ? datetime
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS smalldatetime)
+  ? smalldatetime
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS datetime2(3))
+  error 529, 16: Explicit conversion from data type int to datetime2 is not allowed.
+SELECT CAST(CAST(NULL AS int) AS time(2))
+  error 529, 16: Explicit conversion from data type int to time is not allowed.
+SELECT CAST(CAST(NULL AS int) AS varchar(30))
+  ? varchar(30)
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS nvarchar(8))
+  ? nvarchar(8)
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS char(12))
+  ? char(12)
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS varbinary(20))
+  ? varbinary(20)
+  | NULL
+  count 1
+SELECT CAST(CAST(NULL AS int) AS uniqueidentifier)
+  error 529, 16: Explicit conversion from data type int to uniqueidentifier is not allowed.
+SELECT CAST(CAST(NULL AS int) AS text)
+  error 529, 16: Explicit conversion from data type int to text is not allowed.

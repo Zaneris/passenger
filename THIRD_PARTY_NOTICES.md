@@ -305,12 +305,23 @@ here.
 | `ICSharpCode.Decompiler` | ILSpy's decompiler: the debugger's frames without source | MIT | Copyright 2011-2026 AlphaSierraPapa |
 | `ZLinq` | the debugger's queries | MIT | © Cysharp, Inc. |
 
+## In a Windows Forms app off Windows
+
+What the `Passenger.WindowsForms` package puts beside an app on macOS and Linux that has SQL Server's client, to stand for
+SQL Server LocalDB there (`src/Passenger.WindowsForms.SqlServer`); an app without one has none of it.
+
+| Package | In the app | Licence | Copyright |
+|---|---|---|---|
+| `Microsoft.SqlServer.TransactSql.ScriptDom` | Microsoft's own reader of SQL Server's language, which the app's statements go through | MIT | © Microsoft Corporation. All rights reserved. |
+| `SQLite` | the store its databases are kept in: SQLite's native library for the app's system | public domain (the package's LICENSE.txt: "SQLite is Public Domain", https://sqlite.org/copyright.html) | Copyright 2014-2026 SourceGear, LLC (the package's builds) |
+
 ## Building and testing only
 
 Packages the build or the tests use that no app carries.
 
 | Package | In Passenger | Licence | Copyright |
 |---|---|---|---|
+| `System.Data.SqlClient` | the older of SQL Server's two clients, by its one assembly: the tests ask the server that stands for LocalDB by it, and its helpers' signatures name it; downloaded without the package's own dependencies, of which Windows' native part isn't open source | MIT | © Microsoft Corporation. All rights reserved. |
 | `Avalonia.BuildServices` | Avalonia's build task, whose telemetry `AVALONIA_TELEMETRY_OPTOUT` turns off (the README says how) | MIT | Copyright 2023-2026 © The AvaloniaUI Project |
 | `Microsoft.CodeAnalysis.Analyzers` | Roslyn's analyzers, which come with Microsoft.CodeAnalysis.Common | MIT | © Microsoft Corporation. All rights reserved. |
 | `Krafs.Publicizer` | the debugger's build | MIT | © Krafs 2024 |

@@ -1,0 +1,278 @@
+CREATE TABLE members (id INT PRIMARY KEY IDENTITY(1,1), name NVARCHAR(100) NOT NULL UNIQUE, secret NVARCHAR(100) NOT NULL, joined DATE NOT NULL)
+INSERT INTO members(name,secret,joined) VALUES ('one','x','2024-01-02')
+  count 1
+INSERT INTO members(name,secret,joined) VALUES ('ONE','x','2024-01-02')
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__members__#'. Cannot insert duplicate key in object 'dbo.members'. The duplicate key value is (ONE).
+  error 3621, 0: The statement has been terminated.
+INSERT INTO members(name,secret,joined) VALUES ('two',NULL,'2024-01-02')
+  error 515, 16: Cannot insert the value NULL into column 'secret', table 'Cases.dbo.members'; column does not allow nulls. INSERT fails.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO members(name,secret) VALUES ('two','y')
+  error 515, 16: Cannot insert the value NULL into column 'joined', table 'Cases.dbo.members'; column does not allow nulls. INSERT fails.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO members(name,secret,joined) VALUES ('two','y','2024-02-30')
+  error 241, 16: Conversion failed when converting date and/or time from character string.
+INSERT INTO members(name,secret,joined) VALUES ('two','y','03/04/2024'); SELECT * FROM members WHERE id = SCOPE_IDENTITY()
+  count 1
+  id int not null identity, name nvarchar(100) not null, secret nvarchar(100) not null, joined date not null
+  | 6 | 'two' | 'y' | 2024-03-04 00:00:00.0000000
+  count 1
+SELECT SCOPE_IDENTITY(), @@IDENTITY, IDENT_CURRENT('members')
+  ? decimal(38,0), ? decimal(38,0), ? decimal(38,0)
+  | 6 | 6 | 6
+  count 1
+INSERT INTO members VALUES ('three','z',GETDATE())
+  count 1
+INSERT INTO members VALUES (9,'four','z',GETDATE())
+  error 8101, 16: An explicit value for the identity column in table 'members' can only be specified when a column list is used and IDENTITY_INSERT is ON.
+INSERT INTO members(id,name,secret,joined) VALUES (9,'four','z','2024-01-01')
+  error 544, 16: Cannot insert explicit value for identity column in table 'members' when IDENTITY_INSERT is set to OFF.
+INSERT INTO members(name,secret,joined) VALUES ('a','b')
+  error 109, 15: There are more columns in the INSERT statement than values specified in the VALUES clause. The number of values in the VALUES clause must match the number of columns specified in the INSERT statement.
+INSERT INTO members(name,nothing) VALUES ('a','b')
+  error 207, 16: Invalid column name 'nothing'.
+INSERT INTO nowhere(name) VALUES ('a')
+  error 208, 16: Invalid object name 'nowhere'.
+SELECT * FROM members WHERE nothing = 1
+  error 207, 16: Invalid column name 'nothing'.
+SELECT id, name FROM members ORDER BY id
+  id int not null identity, name nvarchar(100) not null
+  | 1 | 'one'
+  | 6 | 'two'
+  | 7 | 'three'
+  count 3
+SELECT COUNT(*) FROM members WHERE name = 'TWO ' AND secret = 'Y'
+  ? int
+  | 1
+  count 1
+UPDATE members SET secret = 'new' WHERE name = 'one'; SELECT @@ROWCOUNT
+  count 1
+  ? int not null
+  | 1
+  count 1
+UPDATE members SET secret = NULL WHERE id = 1
+  error 515, 16: Cannot insert the value NULL into column 'secret', table 'Cases.dbo.members'; column does not allow nulls. UPDATE fails.
+  error 3621, 0: The statement has been terminated.
+UPDATE members SET name = 'two' WHERE id = 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__members__#'. Cannot insert duplicate key in object 'dbo.members'. The duplicate key value is (two).
+  error 3621, 0: The statement has been terminated.
+UPDATE members SET id = 5 WHERE id = 1
+  error 8102, 16: Cannot update identity column 'id'.
+DELETE FROM members WHERE id = 99
+  count 0
+DELETE FROM members WHERE name LIKE 't%'
+  count 2
+SELECT id, name, secret, joined FROM members
+  id int not null identity, name nvarchar(100) not null, secret nvarchar(100) not null, joined date not null
+  | 1 | 'one' | 'new' | 2024-01-02 00:00:00.0000000
+  count 1
+SET IDENTITY_INSERT members ON; INSERT INTO members(id,name,secret,joined) VALUES (50,'fifty','z','2024-01-01'); SET IDENTITY_INSERT members OFF; INSERT INTO members(name,secret,joined) VALUES ('next','z','2024-01-01'); SELECT id FROM members ORDER BY id
+  count 1
+  count 1
+  id int not null identity
+  | 1
+  | 50
+  | 51
+  count 3
+CREATE TABLE members (id int)
+  error 2714, 16: There is already an object named 'members' in the database.
+CREATE TABLE [dbo].[Teams] ([Id] INT IDENTITY (1, 1) NOT NULL, [name] NVARCHAR (50) NULL, [points] INT NULL, PRIMARY KEY CLUSTERED ([Id] ASC))
+CREATE TABLE [dbo].[Team Players] ([Id] INT IDENTITY (1, 1) NOT NULL, [name] VARCHAR (10) NOT NULL, [id_team] INT NULL, [fee] DECIMAL (10, 2) NULL, [active] BIT DEFAULT ((1)) NOT NULL, [since] DATETIME DEFAULT (getdate()) NOT NULL, [note] VARCHAR(MAX) NULL, PRIMARY KEY CLUSTERED ([Id] ASC), CONSTRAINT [FK_Players_Teams] FOREIGN KEY ([id_team]) REFERENCES [dbo].[Teams] ([Id]), CONSTRAINT [CK_Fee] CHECK ([fee] >= 0))
+INSERT INTO Teams(name,points) VALUES (N'Žižkov',3),(N'Real',NULL),(N'Ajax',0)
+  count 3
+INSERT INTO [Team Players]([name],id_team,fee) VALUES ('Novák',1,1200.505),('Smith',2,'0.10'),('Lee',NULL,NULL)
+  count 3
+SELECT Id, name, id_team, fee, active FROM [dbo].[Team Players]
+  Id int not null identity, name varchar(10) not null, id_team int, fee decimal(10,2), active bit not null
+  | 1 | 'Novák' | 1 | 1200.51 | True
+  | 2 | 'Smith' | 2 | 0.10 | True
+  | 3 | 'Lee' | NULL | NULL | True
+  count 3
+INSERT INTO [Team Players]([name],id_team) VALUES ('Nobody',99)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY constraint "FK_Players_Teams". The conflict occurred in database "Cases", table "dbo.Teams", column 'Id'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO [Team Players]([name],fee) VALUES ('Debt',-1)
+  error 547, 16: The INSERT statement conflicted with the CHECK constraint "CK_Fee". The conflict occurred in database "Cases", table "dbo.Team Players", column 'fee'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO [Team Players]([name]) VALUES ('Far too long a name')
+  error 2628, 16: String or binary data would be truncated in table 'Cases.dbo.Team Players', column 'name'. Truncated value: 'Far too lo'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO [Team Players]([name]) VALUES ('trailing             ')
+  count 1
+INSERT INTO [Team Players]([name],fee) VALUES ('Rich',123456789.12)
+  error 8115, 16: Arithmetic overflow error converting numeric to data type numeric.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO [Team Players]([name],fee) VALUES ('Text','abc')
+  error 8114, 16: Error converting data type varchar to numeric.
+DELETE FROM Teams WHERE Id = 1
+  error 547, 16: The DELETE statement conflicted with the REFERENCE constraint "FK_Players_Teams". The conflict occurred in database "Cases", table "dbo.Team Players", column 'id_team'.
+  error 3621, 0: The statement has been terminated.
+UPDATE Teams SET Id = 9 WHERE Id = 2
+  error 8102, 16: Cannot update identity column 'Id'.
+UPDATE [Team Players] SET id_team = 77 WHERE Id = 1
+  error 547, 16: The UPDATE statement conflicted with the FOREIGN KEY constraint "FK_Players_Teams". The conflict occurred in database "Cases", table "dbo.Teams", column 'Id'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO [Team Players]([name]) VALUES ('id'); SELECT SCOPE_IDENTITY()
+  count 1
+  ? decimal(38,0)
+  | 10
+  count 1
+SELECT name, LEN(name), DATALENGTH(name) FROM [Team Players] WHERE name LIKE 'trail%'
+  name varchar(10) not null, ? int, ? int
+  | 'trailing  ' | 8 | 10
+  count 1
+UPDATE Teams SET points = points + '1' WHERE name = N'žižkov'; SELECT points FROM Teams WHERE Id = 1
+  count 1
+  points int
+  | 4
+  count 1
+UPDATE Teams SET points = points + 1; SELECT Id, points FROM Teams
+  count 3
+  Id int not null identity, points int
+  | 1 | 5
+  | 2 | NULL
+  | 3 | 1
+  count 3
+UPDATE Teams SET points += 5, name = name + '!' WHERE Id = 3; SELECT * FROM Teams WHERE Id = 3
+  count 1
+  Id int not null identity, name nvarchar(50), points int
+  | 3 | 'Ajax!' | 6
+  count 1
+UPDATE Teams SET points = 'x' WHERE Id = 1
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+UPDATE Teams SET nothing = 1
+  error 207, 16: Invalid column name 'nothing'.
+CREATE TABLE Plain (a int, b varchar(5) DEFAULT 'dflt', c int UNIQUE, d AS a*2)
+CREATE TABLE Plain2 (a int, b varchar(5) DEFAULT 'dflt', c int UNIQUE)
+INSERT INTO Plain2 DEFAULT VALUES; SELECT * FROM Plain2
+  count 1
+  a int, b varchar(5), c int
+  | NULL | 'dflt' | NULL
+  count 1
+INSERT INTO Plain2(a,c) VALUES (1,NULL)
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__Plain2__#'. Cannot insert duplicate key in object 'dbo.Plain2'. The duplicate key value is (<NULL>).
+  error 3621, 0: The statement has been terminated.
+INSERT INTO Plain2(a,b,c) VALUES (1,DEFAULT,5),(2,NULL,6); SELECT * FROM Plain2 ORDER BY c
+  count 2
+  a int, b varchar(5), c int
+  | NULL | 'dflt' | NULL
+  | 1 | 'dflt' | 5
+  | 2 | NULL | 6
+  count 3
+INSERT INTO Plain2(a,c) SELECT Id, Id+100 FROM Teams; SELECT a, b, c FROM Plain2 WHERE c > 100 ORDER BY c
+  count 3
+  a int, b varchar(5), c int
+  | 1 | 'dflt' | 101
+  | 2 | 'dflt' | 102
+  | 3 | 'dflt' | 103
+  count 3
+CREATE TABLE Pairs (a int NOT NULL, b varchar(10) NOT NULL, v money, PRIMARY KEY (a, b))
+INSERT INTO Pairs VALUES (2,'b',1),(1,'z',2.5),(1,'A',3)
+  count 3
+INSERT INTO Pairs VALUES (1,'a',9)
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__Pairs__#'. Cannot insert duplicate key in object 'dbo.Pairs'. The duplicate key value is (1, a).
+  error 3621, 0: The statement has been terminated.
+SELECT * FROM Pairs
+  a int not null, b varchar(10) not null, v money
+  | 1 | 'A' | 3.0000
+  | 1 | 'z' | 2.5000
+  | 2 | 'b' | 1.0000
+  count 3
+CREATE TABLE Kinds (i int, bi bigint, si smallint, ti tinyint, b bit, d decimal(18,4), n numeric(5,1), m money, sm smallmoney, f float, r real, dt datetime, d2 datetime2(3), da date, t time(0), sd smalldatetime, c char(5), nc nchar(5), v varchar(20), nv nvarchar(20), vm varchar(max), nvm nvarchar(max), x text, nx ntext, bn binary(3), vb varbinary(10), im image, g uniqueidentifier)
+INSERT INTO Kinds VALUES (1,2,3,4,1,5.55555,6.66,7.77777,8.8,9.9,1.1,'2024-05-06T07:08:09.123','2024-05-06T07:08:09.123456','2024-05-06','07:08:09','2024-05-06T07:08:40','ab',N'ž','v',N'ň','vm',N'ď','x',N'ť',0x01,0x0203,0x04,'6F9619FF-8B86-D011-B42D-00C04FC964FF')
+  count 1
+INSERT INTO Kinds(i) VALUES (NULL)
+  count 1
+SELECT * FROM Kinds
+  i int, bi bigint, si smallint, ti tinyint, b bit, d decimal(18,4), n decimal(5,1), m money, sm smallmoney, f float, r real, dt datetime, d2 datetime2(3), da date, t time(0), sd smalldatetime, c char(5), nc nchar(5), v varchar(20), nv nvarchar(20), vm varchar(max), nvm nvarchar(max), x text, nx ntext, bn binary(3), vb varbinary(10), im image, g uniqueidentifier
+  | 1 | 2 | 3 | 4 | True | 5.5556 | 6.7 | 7.7778 | 8.8000 | 9.9 | 1.1 | 2024-05-06 07:08:09.123 | 2024-05-06 07:08:09.1230000 | 2024-05-06 00:00:00.0000000 | 07:08:09 | 2024-05-06 07:09:00.000 | 'ab   ' | 'ž    ' | 'v' | 'ň' | 'vm' | 'ď' | 'x' | 'ť' | 0x010000 | 0x0203 | 0x04 | 6f9619ff-8b86-d011-b42d-00c04fc964ff
+  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  count 2
+SELECT i+bi, d+n, d*n, m+d, m*i, f+i, f+r, d/3, si+ti, b+1, n-1, -d, i/2, i/2.0, dt+1 FROM Kinds
+  ? bigint, ? decimal(19,4), ? decimal(24,5), ? decimal(20,4), ? money, ? float, ? float, ? decimal(20,6), ? smallint, ? int, ? decimal(6,1), ? decimal(18,4), ? int, ? decimal(17,6), ? datetime
+  | 3 | 12.2556 | 37.22252 | 13.3334 | 7.7778 | 10.9 | 11.000000023841858 | 1.851866 | 7 | 2 | 5.7 | -5.5556 | 0 | 0.500000 | 2024-05-07 07:08:09.123
+  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  count 2
+SELECT c+'|', nc+'|', v+nv, vm+'x', LEN(c), LEN(vm), CAST(x AS varchar(5)), UPPER(v) FROM Kinds
+  ? varchar(6), ? nvarchar(6), ? nvarchar(40), ? varchar(max), ? int, ? bigint, ? varchar(5), ? varchar(20)
+  | 'ab   |' | 'ž    |' | 'vň' | 'vmx' | 2 | 2 | 'x' | 'V'
+  | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  count 2
+SELECT x+'a' FROM Kinds
+  error 402, 16: The data types text and varchar are incompatible in the add operator.
+SELECT COUNT(*) FROM Kinds WHERE x = 'x'
+  error 402, 16: The data types text and varchar are incompatible in the equal to operator.
+SELECT COUNT(*) FROM Kinds WHERE x LIKE '%X%'
+  ? int
+  | 1
+  count 1
+SELECT COUNT(*), COUNT(i), SUM(i), SUM(bi), SUM(d), SUM(n), SUM(m), SUM(sm), SUM(f), SUM(r), AVG(d), AVG(m), MAX(dt), MAX(v), MIN(g) FROM Kinds
+  ? int, ? int, ? int, ? bigint, ? decimal(38,4), ? decimal(38,1), ? money, ? money, ? float, ? float, ? decimal(38,6), ? money, ? datetime, ? varchar(20), ? uniqueidentifier
+  | 2 | 1 | 1 | 2 | 5.5556 | 6.7 | 7.7778 | 8.8000 | 9.9 | 1.100000023841858 | 5.555600 | 7.7778 | 2024-05-06 07:08:09.123 | 'v' | 6f9619ff-8b86-d011-b42d-00c04fc964ff
+  count 1
+SELECT COUNT(*) FROM Kinds WHERE d = 5.5556 AND m = 7.7778 AND f = 9.9 AND r = CAST(1.1 AS real) AND da = '2024-05-06' AND dt >= '20240506' AND g = '6F9619FF-8B86-D011-B42D-00C04FC964FF' AND b = 1 AND b = 'true' AND c = 'ab'
+  ? int
+  | 1
+  count 1
+SELECT COUNT(*) FROM Kinds WHERE r = 1.1
+  ? int
+  | 1
+  count 1
+CREATE TABLE Kids (id int PRIMARY KEY, team int NOT NULL REFERENCES Teams(Id) ON DELETE CASCADE)
+INSERT INTO Kids VALUES (1,3); DELETE FROM Teams WHERE Id = 3; SELECT * FROM Kids
+  count 1
+  count 1
+  id int not null, team int not null
+  count 0
+ALTER TABLE Teams ADD founded int NULL, city nvarchar(30) NOT NULL DEFAULT N'Praha', grade int DEFAULT 5; SELECT * FROM Teams
+  Id int not null identity, name nvarchar(50), points int, founded int, city nvarchar(30) not null, grade int
+  | 1 | 'Žižkov' | 5 | NULL | 'Praha' | NULL
+  | 2 | 'Real' | NULL | NULL | 'Praha' | NULL
+  count 2
+ALTER TABLE Teams ADD again int NOT NULL
+  error 4901, 16: ALTER TABLE only allows columns to be added that can contain nulls, or have a DEFAULT definition specified, or the column being added is an identity or timestamp column, or alternatively if none of the previous conditions are satisfied the table must be empty to allow addition of this column. Column 'again' cannot be added to non-empty table 'Teams' because it does not satisfy these conditions.
+INSERT INTO Teams(name) VALUES (N'New'); SELECT name, founded, city, grade FROM Teams WHERE name = N'New'
+  count 1
+  name nvarchar(50), founded int, city nvarchar(30) not null, grade int
+  | 'New' | NULL | 'Praha' | 5
+  count 1
+ALTER TABLE Teams ADD name int
+  error 2705, 16: Column names in each table must be unique. Column name 'name' in table 'Teams' is specified more than once.
+ALTER TABLE nowhere ADD x int
+  error 4902, 16: Cannot find the object "nowhere" because it does not exist or you do not have permissions.
+ALTER TABLE Teams DROP COLUMN founded; SELECT * FROM Teams
+  Id int not null identity, name nvarchar(50), points int, city nvarchar(30) not null, grade int
+  | 1 | 'Žižkov' | 5 | 'Praha' | NULL
+  | 2 | 'Real' | NULL | 'Praha' | NULL
+  | 4 | 'New' | NULL | 'Praha' | 5
+  count 3
+CREATE INDEX ix_team ON Teams(name); CREATE UNIQUE INDEX ux_team ON Teams(city, name)
+INSERT INTO Teams(name) VALUES (N'New')
+  error 2601, 14: Cannot insert duplicate key row in object 'dbo.Teams' with unique index 'ux_team'. The duplicate key value is (Praha, New).
+  error 3621, 0: The statement has been terminated.
+TRUNCATE TABLE Pairs; SELECT COUNT(*) FROM Pairs
+  ? int
+  | 0
+  count 1
+DROP TABLE Pairs; SELECT * FROM Pairs
+  error 208, 16: Invalid object name 'Pairs'.
+DROP TABLE Pairs
+  error 3701, 11: Cannot drop the table 'Pairs', because it does not exist or you do not have permission.
+DROP TABLE IF EXISTS Pairs
+DROP TABLE Teams
+  error 3726, 16: Could not drop object 'Teams' because it is referenced by a FOREIGN KEY constraint.
+CREATE TABLE Numbered (n int IDENTITY(10,5), x int); INSERT INTO Numbered VALUES (1),(2),(3); SELECT * FROM Numbered; TRUNCATE TABLE Numbered; INSERT INTO Numbered VALUES (4); SELECT * FROM Numbered
+  count 3
+  n int not null identity, x int
+  | 10 | 1
+  | 15 | 2
+  | 20 | 3
+  count 3
+  count 1
+  n int not null identity, x int
+  | 10 | 4
+  count 1
+CREATE TABLE BadKind (a nothing)
+  error 2715, 16: Column, parameter, or variable #1: Cannot find data type nothing.
+CREATE TABLE TwoOfAName (a int, A int)
+  error 2705, 16: Column names in each table must be unique. Column name 'A' in table 'TwoOfAName' is specified more than once.

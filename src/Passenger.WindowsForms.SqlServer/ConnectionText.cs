@@ -1,0 +1,79 @@
+using System.Data.Common;
+using System.Diagnostics;
+using System.Reflection;
+using Passenger.WindowsForms.SqlServer.Store;
+using Passenger.WindowsForms.SqlServer.Wire;
+
+namespace Passenger.WindowsForms.SqlServer;
+
+/// <summary>A connection string that leads to LocalDB, or attaches a database's file, made one that leads to this process's own server. Any
+/// other is left as it is: an app's real server is reached by its client as ever.</summary>
+[DebuggerNonUserCode]
+internal static class ConnectionText
+{
+    /// <summary>The file a build puts beside the app and a publish leaves out: where it is, databases that name no place lie beside the app
+    /// too, as while a person works on it, and else in their own app data, where an app's update leaves them be.</summary>
+    public const string BuiltMark = "Passenger.WindowsForms.SqlServer.built";
+
+    private const string LocalServer = "(localdb)";
+
+    /// <summary>What the server is told in other words, or can't be told.</summary>
+    private static readonly string[] Replaced =
+    [
+        "data source", "server", "address", "addr", "network address", "attachdbfilename", "extended properties", "initial file name", "initial catalog", "database", "integrated security", "trusted_connection", "user id", "uid", "user", "password", "pwd",
+        "encrypt", "trustservercertificate", "trust server certificate", "user instance", "failover partner", "network library", "net", "network", "authentication", "context connection", "hostnameincertificate", "host name in certificate", "servercertificate", "server certificate", "connectretrycount", "connect retry count",
+    ];
+
+    private static readonly Lazy<(Door Door, Instance Instance)> Own = new(static () => (Door.Own.Value, Made()));
+
+    private static Instance Made()
+    {
+        // Where the app itself lies: run by a host of Passenger's, .NET's base directory is that one's.
+        string beside = Assembly.GetEntryAssembly()?.Location is { Length: > 0 } app ? Path.GetDirectoryName(app)! : AppContext.BaseDirectory;
+        Instance made = new(File.Exists(Path.Combine(beside, BuiltMark)) ? beside : Path.Combine(Here.Places.Drives, "Databases"), beside, Here.At);
+        Console.Error.WriteLine($"Passenger.WindowsForms: this app's SQL Server databases are kept in SQLite files, in {made.Folder} where it names no place for one");
+        return made;
+    }
+
+    /// <summary>The string to open by in place of an app's own; the same where it isn't for this server.</summary>
+    public static string Turned(string? text) => Turned(text, Own);
+
+    internal static string Turned(string? text, Lazy<(Door Door, Instance Instance)> own)
+    {
+        if (OperatingSystem.IsWindows() || string.IsNullOrEmpty(text) || Read(text) is not { } given)
+        {
+            return text!;
+        }
+        string? One(params string[] names) => names.Select(name => given.TryGetValue(name, out object? value) ? value.ToString()?.Trim() : null).FirstOrDefault(each => !string.IsNullOrEmpty(each));
+        string? server = One("data source", "server", "address", "addr", "network address"), file = One("attachdbfilename", "extended properties", "initial file name");
+        if (file is null && server?.StartsWith(LocalServer, StringComparison.OrdinalIgnoreCase) != true)
+        {
+            return text;
+        }
+        (Door door, Instance instance) = own.Value;
+        string user = door.Ask(instance, One("initial catalog", "database"), file);
+        foreach (string name in Replaced)
+        {
+            given.Remove(name);
+        }
+        given["Data Source"] = door.Server;
+        given["User ID"] = user;
+        given["Password"] = door.Word;
+        given["Encrypt"] = "False";
+        given["ConnectRetryCount"] = "0";
+        return given.ConnectionString;
+    }
+
+    /// <summary>The string's parts; null where it has none that can be read, which its client says better.</summary>
+    private static DbConnectionStringBuilder? Read(string text)
+    {
+        try
+        {
+            return new DbConnectionStringBuilder { ConnectionString = text };
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+}

@@ -1,0 +1,206 @@
+using System.Globalization;
+
+namespace Passenger.WindowsForms.SqlServer.Store;
+
+/// <summary>A column as it was declared. What it holds where nothing is given stays the text it was given in.</summary>
+internal sealed record Column(string Name, SqlType Type, bool IsNull, bool IsIdentity = false, long Seed = 1, long Step = 1, string? Default = null);
+
+internal enum KeyKind
+{
+    Primary, Unique, Foreign, Check, Index, UniqueIndex,
+}
+
+/// <summary>A key, a rule or an index of a table by its name, with its columns and those it refers to.</summary>
+internal sealed record Key(KeyKind Kind, string Name, IReadOnlyList<string> Columns, string? Table = null, IReadOnlyList<string>? Theirs = null);
+
+internal sealed record Table(string Name, IReadOnlyList<Column> Columns, IReadOnlyList<Key> Keys)
+{
+    /// <summary>The name with its schema, as SQL Server's messages have it.</summary>
+    public string Shown => $"dbo.{Name}";
+
+    public Key? Primary => Keys.FirstOrDefault(each => each.Kind == KeyKind.Primary);
+
+    /// <summary>The one column that is SQLite's own number of a row, where the key is one whole number.</summary>
+    public Column? RowNumber => Primary is { Columns: [var only] } && Of(only) is { Type.IsWhole: true } column ? column : null;
+
+    /// <summary>What names one row to SQLite: its number, or its key where rows are kept in the key's order.</summary>
+    public IReadOnlyList<string> Locator => Primary is { Kind: KeyKind.Primary, Theirs: null } key && RowNumber is null ? key.Columns : ["rowid"];
+
+    public Column? Of(string name) => Columns.FirstOrDefault(each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    public bool IsKey(string column) => Primary?.Columns.Contains(column, StringComparer.OrdinalIgnoreCase) == true;
+}
+
+/// <summary>What a database's file says of its tables, in tables of its own beside them: SQL Server's types and names, which SQLite has no
+/// place for.</summary>
+internal sealed class Catalog
+{
+    /// <summary>The names beginning so are the store's own, and no table of an app's.</summary>
+    public const char Own = '~';
+
+    private const char Apart = '\u001F';
+
+    /// <summary>The form this version writes; a file of a later one isn't opened.</summary>
+    private const long Form = 1;
+
+    private readonly Sqlite store;
+    private readonly Dictionary<string, Table> tables = new(StringComparer.OrdinalIgnoreCase);
+    private long? read;
+
+    public Catalog(Sqlite store)
+    {
+        this.store = store;
+        if (store.One("SELECT COUNT(*) FROM sqlite_schema WHERE name='~about'") is 0L)
+        {
+            store.Run("BEGIN IMMEDIATE");
+            store.Run("CREATE TABLE IF NOT EXISTS \"~about\"(form INTEGER, letters INTEGER, changed INTEGER) STRICT");
+            store.Run("INSERT INTO \"~about\" SELECT ?1, ?2, random() WHERE NOT EXISTS (SELECT 1 FROM \"~about\")", Form, Collation.Version);
+            store.Run("CREATE TABLE IF NOT EXISTS \"~columns\"(tab TEXT COLLATE NOCASE, n INTEGER, name TEXT, type TEXT, nullable INTEGER, isidentity INTEGER, seed INTEGER, step INTEGER, preset TEXT, PRIMARY KEY (tab, n)) STRICT, WITHOUT ROWID");
+            store.Run("CREATE TABLE IF NOT EXISTS \"~keys\"(tab TEXT COLLATE NOCASE, n INTEGER, kind INTEGER, name TEXT, columns TEXT, other TEXT, theirs TEXT, PRIMARY KEY (tab, n)) STRICT, WITHOUT ROWID");
+            store.Run("CREATE TABLE IF NOT EXISTS \"~numbers\"(tab TEXT COLLATE NOCASE PRIMARY KEY, last INTEGER) STRICT, WITHOUT ROWID");
+            store.Run("COMMIT");
+        }
+        if (store.One("SELECT form FROM \"~about\"") is not (long and <= Form))
+        {
+            throw new InvalidDataException("a later version's");
+        }
+        if (store.One(Letters) is not Collation.Version)
+        {
+            Order();
+        }
+    }
+
+    private const string Letters = "SELECT letters FROM \"~about\"";
+
+    /// <summary>Puts every index in the order texts have now: one written by a version with another would no longer find what is in it.</summary>
+    private void Order()
+    {
+        store.Run("BEGIN IMMEDIATE");
+        try
+        {
+            if (store.One(Letters) is not Collation.Version)
+            {
+                // Twice: SQLite takes rows that are alike in the order of their table, and one kept by its key is put in order itself by the first.
+                store.Run("REINDEX");
+                store.Run("REINDEX");
+                store.Run("UPDATE \"~about\" SET letters=?1, changed=random()", Collation.Version);
+            }
+            store.Run("COMMIT");
+        }
+        catch
+        {
+            if (store.IsInTransaction)
+            {
+                store.Run("ROLLBACK");
+            }
+            throw;
+        }
+    }
+
+    /// <summary>How many times the tables have been read: another once they have changed.</summary>
+    public int Readings { get; private set; }
+
+    /// <summary>Reads the tables again where a statement, of whichever process, has made or changed one since: each change leaves a new
+    /// number, which none before it had, undone or not.</summary>
+    public void Refresh()
+    {
+        if (store.One("SELECT changed FROM \"~about\"") is long now && now == read)
+        {
+            return;
+        }
+        // All of one moment, where another connection may be changing them.
+        bool isAlone = !store.IsInTransaction;
+        if (isAlone)
+        {
+            store.Run("BEGIN");
+        }
+        try
+        {
+            Read();
+        }
+        finally
+        {
+            if (isAlone && store.IsInTransaction)
+            {
+                store.Run("COMMIT");
+            }
+        }
+    }
+
+    private void Read()
+    {
+        if (store.One(Letters) is not Collation.Version)
+        {
+            throw new InvalidDataException("another version's letters");
+        }
+        Readings++;
+        read = null;
+        tables.Clear();
+        ILookup<string, Column> columns = store.Ask("SELECT tab, name, type, nullable, isidentity, seed, step, preset FROM \"~columns\" ORDER BY tab, n")
+            .Select(row => (Table: (string)row[0]!, Column: new Column((string)row[1]!, SqlType.Read((string)row[2]!), row[3] is 1L, row[4] is 1L, (long)row[5]!, (long)row[6]!, (string?)row[7]))).ToLookup(each => each.Table, each => each.Column, StringComparer.OrdinalIgnoreCase);
+        ILookup<string, Key> keys = store.Ask("SELECT tab, kind, name, columns, other, theirs FROM \"~keys\" ORDER BY tab, n")
+            .Select(row => (Table: (string)row[0]!, Key: new Key((KeyKind)(long)row[1]!, (string)row[2]!, Parted((string)row[3]!), (string?)row[4], row[5] is string theirs ? Parted(theirs) : null))).ToLookup(each => each.Table, each => each.Key, StringComparer.OrdinalIgnoreCase);
+        foreach (IGrouping<string, Column> table in columns)
+        {
+            tables[table.Key] = new Table(table.Key, [.. table], [.. keys[table.Key]]);
+        }
+        read = (long)store.One("SELECT changed FROM \"~about\"")!;
+    }
+
+    private static string[] Parted(string text) => text.Split(Apart, StringSplitOptions.RemoveEmptyEntries);
+
+    public IEnumerable<Table> Tables => tables.Values;
+
+    public Table? Find(string name) => tables.GetValueOrDefault(name);
+
+    /// <summary>Writes down a table just made or changed.</summary>
+    public void Keep(Table table)
+    {
+        Forget(table.Name);
+        for (int i = 0; i < table.Columns.Count; i++)
+        {
+            Column each = table.Columns[i];
+            store.Run("INSERT INTO \"~columns\" VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)", table.Name, (long)i, each.Name, each.Type.ToString(), each.IsNull ? 1L : 0L, each.IsIdentity ? 1L : 0L, each.Seed, each.Step, each.Default);
+        }
+        for (int i = 0; i < table.Keys.Count; i++)
+        {
+            Key each = table.Keys[i];
+            store.Run("INSERT INTO \"~keys\" VALUES (?1,?2,?3,?4,?5,?6,?7)", table.Name, (long)i, (long)each.Kind, each.Name, string.Join(Apart, each.Columns), each.Table, each.Theirs is null ? null : string.Join(Apart, each.Theirs));
+        }
+    }
+
+    public void Forget(string table)
+    {
+        store.Run("DELETE FROM \"~columns\" WHERE tab=?1", table);
+        store.Run("DELETE FROM \"~keys\" WHERE tab=?1", table);
+        // Every connection to the file sees by this that it has to read again.
+        store.Run("UPDATE \"~about\" SET changed=random()");
+    }
+
+    /// <summary>The last number a table's identity column was given, in this file; null before the first.</summary>
+    public long? LastNumber(string table) => (long?)store.One("SELECT last FROM \"~numbers\" WHERE tab=?1", table);
+
+    /// <summary>Notes the last number given, which only ever goes on the way the column counts.</summary>
+    public void KeepNumber(string table, long last, long step) =>
+        store.Run("INSERT INTO \"~numbers\" VALUES (?1,?2) ON CONFLICT(tab) DO UPDATE SET last=iif(?3>0,max(last,excluded.last),min(last,excluded.last))", table, last, step);
+
+    /// <summary>Has a table's numbers begin anew, as those of one made or emptied.</summary>
+    public void ForgetNumber(string table) => store.Run("DELETE FROM \"~numbers\" WHERE tab=?1", table);
+
+    /// <summary>A name as SQLite takes any.</summary>
+    public static string Quoted(string name) => $"\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+
+    /// <summary>A column's declaration to SQLite: the kind of value that stands for its type, and how its texts compare.</summary>
+    public static string Kept(SqlType type) => type switch
+    {
+        { IsText: true } => $"TEXT {Order(type)}",
+        { IsFloat: true } => "REAL",
+        { IsBinary: true } or { Kind: SqlKind.UniqueIdentifier } or { Kind: SqlKind.Decimal, Precision: > 18 } => "BLOB",
+        _ => "INTEGER",
+    };
+
+    public static string Order(SqlType type) => type.IsWide ? "COLLATE s_wide" : "COLLATE s_narrow";
+
+    /// <summary>A name of SQL Server's making for what an app gave none: its kind, its table and a number of its own.</summary>
+    public static string MadeUp(string kind, string table) => $"{kind}__{table[..Math.Min(8, table.Length)]}__{Random.Shared.NextInt64(0x1000_0000_0000_0000, long.MaxValue).ToString("X16", CultureInfo.InvariantCulture)}";
+}
