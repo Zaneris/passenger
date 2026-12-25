@@ -127,16 +127,23 @@ public sealed class X86ProgramTests
         Assert.Equal(OperatingSystem.IsWindows() ? null : nameof(Refusals.DebuggerNotEmulated), DebuggerHosts.WhyNone(other)?.Key);
     }
 
-    /// <summary>On Arm64 Windows a program built for x64, which Windows runs by emulation, is debugged from the debugger's x64
-    /// host: stopped at a breakpoint with its locals, stepped, and its calls said not to be recorded.</summary>
+    /// <summary>On Arm64 Windows a program built for x64, which Windows runs by emulation, runs and is profiled by its own
+    /// apphost, and is debugged from the debugger's x64 host: stopped at a breakpoint with its locals, stepped, and its calls
+    /// said not to be recorded; one carrying no runtime runs, debugs and is profiled on the x64 .NET, and where that is missing
+    /// has it named before it starts (#3717).</summary>
     [AvaloniaFact]
-    public void An_x64_program_on_arm64_windows_stops_and_steps_from_the_debuggers_x64_host()
+    public void An_x64_program_on_arm64_windows_runs_debugs_and_profiles_by_its_apphost_as_x64()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows() && RuntimeInformation.OSArchitecture is Architecture.Arm64, "Only Arm64 Windows runs a program of x64's beside its own");
         string folder = Folder("x64-emulated-", "<PlatformTarget>x64</PlatformTarget>", "<RuntimeIdentifier>win-x64</RuntimeIdentifier>", "<SelfContained>true</SelfContained>");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
+            string started = $"started as {AppHost(folder, "Hello", "win-x64")}\nruns as X64, 64-bit True\n";
+            Ui.Launched(window, window.RunAsync(), "the build and the run's start", TimeSpan.FromMinutes(4));
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, () => $"the run to end; the Run window shows:\n{Output(window)}", TimeSpan.FromMinutes(2));
+            Assert.Contains(started, Output(window), StringComparison.Ordinal);
+
             window.Debugger.Breakpoints.Toggle(Path.Combine(PathNames.Canonical(folder), "Program.cs"), Started);
             Ui.Launched(window, window.DebugAsync(), "the debug session's start", TimeSpan.FromMinutes(4));
             StoppedAt(window, Started, "the breakpoint in the x64 program");
@@ -148,11 +155,64 @@ public sealed class X86ProgramTests
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the x64 program to run to its end: {window.Debugger.Output()}");
             Assert.Contains("runs as X64, 64-bit True", window.Debugger.Output().ToString(), StringComparison.Ordinal);
+
+            Ui.Launched(window, window.ProfileAsync(), "the profiled start", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => window.ProfilerView.Snapshot is not null, () => $"the profiled program's end to show its snapshot; the Run window shows:\n{Output(window)}", TimeSpan.FromMinutes(2));
+            Assert.Contains(started, Output(window), StringComparison.Ordinal);
         }
         finally
         {
             window.Close();
         }
+        An_x64_program_carrying_no_runtime_runs_debugs_and_profiles_on_the_x64_net();
+        A_program_whose_own_net_is_missing_has_it_named_before_it_starts(X64Programs.X64);
+    }
+
+    private static void An_x64_program_carrying_no_runtime_runs_debugs_and_profiles_on_the_x64_net()
+    {
+        string folder = Folder("x64-dependent-", "<PlatformTarget>x64</PlatformTarget>");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            RunConfiguration configuration = new()
+            {
+                Name = "On the x64 .NET",
+                Project = Path.Combine(PathNames.Canonical(folder), "Hello.csproj"),
+                Environment = new Dictionary<string, string> { [RuntimeVariables.RootFor(X64Programs.X64)] = X64Dotnet() },
+            };
+            window.SetConfigurations([configuration], configuration.Name);
+            Ui.Launched(window, window.RunAsync(), "the build and the run's start", TimeSpan.FromMinutes(4));
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, () => $"the run to end; the Run window shows:\n{Output(window)}", TimeSpan.FromMinutes(2));
+            Assert.Contains("Hello.exe\nruns as X64, 64-bit True\n", Output(window), StringComparison.Ordinal);
+            window.Debugger.Breakpoints.Toggle(Path.Combine(PathNames.Canonical(folder), "Program.cs"), Started);
+            Ui.Launched(window, window.DebugAsync(), "the debug session's start", TimeSpan.FromMinutes(2));
+            StoppedAt(window, Started, "the breakpoint in the x64 program on the x64 .NET");
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the x64 program to run to its end: {window.Debugger.Output()}");
+            Ui.Launched(window, window.ProfileAsync(), "the profiled start", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => window.ProfilerView.Snapshot is not null, () => $"the profiled program's end to show its snapshot; the Run window shows:\n{Output(window)}", TimeSpan.FromMinutes(2));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>An x64 .NET installation in a folder of the test's, laid out from the runtime a self-contained x64 build
+    /// restored, as this machine need hold none.</summary>
+    private static string X64Dotnet()
+    {
+        string root = PathNames.Canonical(TestFolders.Create("x64-dotnet-"));
+        string pack = VersionOrder.Newest(Directory.GetDirectories(Path.Combine(TestRun.Packages, "microsoft.netcore.app.runtime.win-x64"))
+            .Where(version => Path.GetFileName(version).StartsWith(TestProjects.Framework["net".Length..], StringComparison.Ordinal)))!;
+        string shared = Directory.CreateDirectory(Path.Combine(root, "shared", "Microsoft.NETCore.App", Path.GetFileName(pack))).FullName;
+        string host = Directory.CreateDirectory(Path.Combine(root, "host", "fxr", Path.GetFileName(pack))).FullName;
+        string runtime = Path.Combine(pack, "runtimes", "win-x64");
+        foreach (string file in Directory.GetFiles(Path.Combine(runtime, "lib", TestProjects.Framework)).Concat(Directory.GetFiles(Path.Combine(runtime, "native"))))
+        {
+            File.Copy(file, Path.Combine(Path.GetFileName(file) == "hostfxr.dll" ? host : shared, Path.GetFileName(file)));
+        }
+        return root;
     }
 
     /// <summary>On a Mac with Apple silicon a program built for x64 is planned on the x64 .NET alone: by its apphost where its
@@ -469,24 +529,33 @@ public sealed class X86ProgramTests
         {
             Assert.Skip(".NET runs x86 programs only on Windows, where an x86 .NET is installed: elsewhere Run refuses one before its build, as the test beside this holds");
         }
-        string folder = Folder("x86-missing-");
-        // A stand-in for a machine without the x86 .NET: the folder the apphost reads first, empty.
-        string none = Directory.CreateDirectory(Path.Combine(PathNames.Canonical(folder), "no-x86-dotnet")).FullName;
+        A_program_whose_own_net_is_missing_has_it_named_before_it_starts(AppHosts.X86);
+    }
+
+    /// <summary>A program built for <paramref name="processor"/> alone, whose .NET of that processor this machine lacks, is
+    /// refused naming the runtime it needs.</summary>
+    private static void A_program_whose_own_net_is_missing_has_it_named_before_it_starts(string processor)
+    {
+        string folder = Folder($"{processor}-missing-", $"<PlatformTarget>{processor}</PlatformTarget>");
+        // A stand-in for a machine without that .NET: the folder the apphost reads first, empty.
+        string none = Directory.CreateDirectory(Path.Combine(PathNames.Canonical(folder), "no-dotnet")).FullName;
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
             // Named apart from the project's own configuration, which its generated one takes.
             RunConfiguration configuration = new()
             {
-                Name = "Without x86 .NET",
+                Name = "Without its .NET",
                 Project = Path.Combine(PathNames.Canonical(folder), "Hello.csproj"),
-                Environment = new Dictionary<string, string> { [RuntimeVariables.RootFor(AppHosts.X86)] = none },
+                Environment = new Dictionary<string, string> { [RuntimeVariables.RootFor(processor)] = none },
             };
             window.SetConfigurations([configuration], configuration.Name);
-            string? refused = Ui.Await(window.RunAsync(), "Run's refusal of an x86 program with no x86 .NET", TimeSpan.FromMinutes(4))?.English;
-            string expected = $"Could not run Hello: {Refusals.X86RuntimeMissing(none, [(".NET Runtime", TestProjects.Framework["net".Length..])]).Shown}";
+            string? refused = Ui.Await(window.RunAsync(), $"Run's refusal of an {processor} program with no {processor} .NET", TimeSpan.FromMinutes(4))?.English;
+            (string, string)[] lacking = [(".NET Runtime", TestProjects.Framework["net".Length..])];
+            Words missing = processor == AppHosts.X86 ? Refusals.X86RuntimeMissing(none, lacking) : Refusals.X64RuntimeMissing(none, lacking);
+            string expected = $"Could not run Hello: {missing.Shown}";
             Assert.True(refused == expected,
-                $"Run of an x86 program with no x86 .NET did not name the runtime to install, so the program would fail as it starts:\n{refused ?? "it ran"}\nwhere it should say\n{expected}");
+                $"Run of an {processor} program with no {processor} .NET did not name the runtime to install, so the program would fail as it starts:\n{refused ?? "it ran"}\nwhere it should say\n{expected}");
             Assert.DoesNotContain("started as", Output(window), StringComparison.Ordinal);
         }
         finally
@@ -510,8 +579,8 @@ public sealed class X86ProgramTests
         return folder;
     }
 
-    /// <summary>The apphost a self-contained x86 project's Debug build makes.</summary>
-    private static string AppHost(string folder, string name) => Path.Combine(PathNames.Canonical(folder), "bin", "Debug", TestProjects.Framework, "win-x86", name + ".exe");
+    /// <summary>The apphost a self-contained project's Debug build makes for a runtime.</summary>
+    private static string AppHost(string folder, string name, string runtime = "win-x86") => Path.Combine(PathNames.Canonical(folder), "bin", "Debug", TestProjects.Framework, runtime, name + ".exe");
 
     /// <summary>Waits for the program to stop on <paramref name="line"/> (from zero) of the file shown.</summary>
     private static void StoppedAt(MainWindow window, int line, string what) =>
