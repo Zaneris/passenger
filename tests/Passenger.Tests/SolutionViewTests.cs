@@ -1346,9 +1346,9 @@ public sealed class SolutionViewTests : IDisposable
         Assert.True(drawn.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsVisible && t.Text == "M" && t.Classes.Contains(StyleClasses.VcsModified)),
             "Shop.Core's row shows no M in the modified colour beside its name, so nothing tells its project file changed");
 
-        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.SwitchExplorerView(window);
         Ui.WaitFor(() => !window.ExplorerView.Tree.IsSolutionView, "the Files view");
-        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.SwitchExplorerView(window);
         Ui.WaitFor(() => window.ExplorerView.Tree.IsSolutionView, "the Solution view again");
         Assert.True(Marked(window, core) == Passenger.Vcs.ChangeKind.Modified && Marked(window, solution) == Passenger.Vcs.ChangeKind.Modified,
             $"Back in the Solution view, Shop.Core's row is {Told(core)} and the solution's {Told(solution)}, their marks lost with the switch");

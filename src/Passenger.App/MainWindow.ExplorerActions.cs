@@ -128,7 +128,7 @@ public partial class MainWindow
             WhyNot = _ => Explorer.Tree.Root is null ? Refusals.NoFolder : Explorer.HasSolutionView ? null : Refusals.NoSolutionView,
             Words = ["Solution View", "Files View", "File System View", "Show Files on Disk"],
         });
-        ActionButtons.Bind(Explorer.ViewSwitchButton, A.SwitchExplorerView, actions, id => Request(id));
+        ActionButtons.Bind(Explorer.ViewSwitchButton, A.SwitchExplorerView, actions, _ => ShowExplorerViews());
 
         static Words? Holds(ExplorerNode row) => NewGoesIn(row) is { } into ? row.KeptOutOf(into) : WindowWords.NothingNewGoesIn(row.Name);
         static string? Referencing(ExplorerNode row) => row.Kind == NodeKind.Project && !row.IsProgram ? row.Path
@@ -194,11 +194,13 @@ public partial class MainWindow
     private void SwitchExplorerView(ActionContext context)
     {
         ExplorerViewKind next = Explorer.ViewShown == ExplorerViewKind.Solution ? ExplorerViewKind.Files : ExplorerViewKind.Solution;
-        Explorer.ShowView(next);
-        if (!context.ByAgent)
+        if (context.ByAgent)
         {
-            explorerView = next;
-            KeepWorkspace();
+            Explorer.ShowView(next);
+        }
+        else
+        {
+            ChooseExplorerView(next);
         }
         if (!Dock.IsShown(ToolWindowIds.Explorer))
         {
@@ -212,6 +214,29 @@ public partial class MainWindow
             }
         }
         ActionWork.Tell(true, next == ExplorerViewKind.Files ? WindowWords.ExplorerShowsFiles : WindowWords.ExplorerShowsSolution);
+    }
+
+    /// <summary>The Explorer shows a view the person chose, kept as the folder's.</summary>
+    private void ChooseExplorerView(ExplorerViewKind view)
+    {
+        Explorer.ShowView(view);
+        explorerView = view;
+        KeepWorkspace();
+    }
+
+    /// <summary>The view's name in the Explorer's header pressed: the two views it shows, the one in force checked.</summary>
+    private bool ShowExplorerViews()
+    {
+        ExplorerViewKind shown = Explorer.ViewShown;
+        Open(new ContextMenu
+        {
+            ItemsSource = (Control[])
+            [
+                MenuChoice.Of(ExplorerWords.SolutionView, shown == ExplorerViewKind.Solution, () => ChooseExplorerView(ExplorerViewKind.Solution)),
+                MenuChoice.Of(ExplorerWords.FilesView, shown == ExplorerViewKind.Files, () => ChooseExplorerView(ExplorerViewKind.Files)),
+            ],
+        }, Explorer.ViewSwitchButton);
+        return true;
     }
 
     /// <summary>The Explorer's own items atop its header's options: whether it follows the file shown and opens a file on

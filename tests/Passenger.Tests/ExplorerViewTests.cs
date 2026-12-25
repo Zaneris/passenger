@@ -132,10 +132,10 @@ public sealed class ExplorerViewTests : IDisposable
         string left = Rows(tree);
         Assert.True(left.Contains("Seed |", StringComparison.Ordinal) && left.Contains("Models+ | Order.cs", StringComparison.Ordinal),
             $"Left on Seed and Right on Host's Models left the rows {left}");
-        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.SwitchExplorerView(window);
         Assert.True(Shown(window) == ExplorerViewKind.Files && tree.Rows.Count(r => r.IsExpanded) == 1,
             $"The Files view first opened as {Rows(tree)}, where only the folder's top stands open");
-        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.SwitchExplorerView(window);
         Assert.True(Rows(tree) == left, $"Switched to the Files view and back, the Solution view shows {Rows(tree)}, not the rows left: {left}");
         window.Close();
         Ui.Settle();
@@ -183,7 +183,7 @@ public sealed class ExplorerViewTests : IDisposable
     {
         MainWindow window = Keeping(shop);
         Assert.Equal(ExplorerViewKind.Solution, Shown(window));
-        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.SwitchExplorerView(window);
         Assert.Equal(ExplorerViewKind.Files, Shown(window));
 
         // Closed under another language, the toolbar and the status bar say No solution in it, and again as English comes back.
@@ -218,7 +218,7 @@ public sealed class ExplorerViewTests : IDisposable
     private void Each_folder_opens_in_the_view_chosen_last_in_it_and_one_never_switched_in_the_solution_view()
     {
         MainWindow window = Keeping(shop);
-        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.SwitchExplorerView(window);
         Assert.Equal(ExplorerViewKind.Files, Shown(window));
 
         window.OpenFolder(tool);
@@ -228,10 +228,10 @@ public sealed class ExplorerViewTests : IDisposable
         Ui.Settle();
         Assert.True(Shown(window) == ExplorerViewKind.Files, "Opened again after another folder, the folder lost the Files view it was left in");
 
-        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.SwitchExplorerView(window);
         window.OpenFolder(tool);
         Ui.Settle();
-        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.SwitchExplorerView(window);
         window.OpenFolder(shop);
         Ui.Settle();
         Assert.True(Shown(window) == ExplorerViewKind.Solution, "Switched back to the Solution view, the folder opened again in the Files view");
@@ -254,7 +254,7 @@ public sealed class ExplorerViewTests : IDisposable
         Assert.True(Shown(window) == ExplorerViewKind.Solution, "A folder whose state an older Passenger wrote, with no view in it, opened in the Files view");
         Assert.True(window.ExplorerView.Tree.Rows.Single(r => r.Kind == NodeKind.Project).IsExpanded,
             $"A folder whose state an older Passenger wrote, with no rows in it, opened as {Rows(window.ExplorerView.Tree)}, its project closed");
-        Ui.Click(window.ExplorerView.ViewSwitchButton);
+        Ui.SwitchExplorerView(window);
         Reopen(window);
         Assert.True(Shown(window) == ExplorerViewKind.Files, "A folder whose state an older Passenger wrote did not keep the view switched to since");
         window.Close();

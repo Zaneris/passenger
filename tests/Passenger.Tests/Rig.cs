@@ -3168,6 +3168,15 @@ public static class Ui
         Settle();
     }
 
+    /// <summary>Chooses the Explorer's other view, the solution's or the files', from the list its header's name opens.</summary>
+    public static void SwitchExplorerView(Passenger.App.MainWindow window)
+    {
+        Click(window.ExplorerView.ViewSwitchButton);
+        MenuItem[] views = [.. window.OpenContextMenu?.Items.OfType<MenuItem>() ?? []];
+        Assert.True(views.Length == 2 && views.Count(v => v.IsChecked) == 1, $"The Explorer's view opened a list of [{string.Join(", ", views.Select(v => $"{WordsOf(v)} {v.IsChecked}"))}], where it has two, the one shown marked");
+        Choose(window.OpenContextMenu, WordsOf(views.Single(v => !v.IsChecked)));
+    }
+
     /// <inheritdoc cref="Choose(ContextMenu?, string[])"/>
     public static void Choose(MenuFlyout? menu, params string[] path)
     {
