@@ -5,7 +5,7 @@ using Passenger.Win32;
 
 namespace Passenger.FormsHost;
 
-/// <summary>Says of each Windows function the program calls that nobody answers here, once, what it is for and who called it: a person who
+/// <summary>Says of each Windows function the program calls that nobody answers here, or whose answer breaks, once, what it is for and who called it: a person who
 /// presses a button and sees nothing happen has to be able to find out why. Those Windows Forms calls fail as Windows' own would;
 /// for any other .NET throws, which a program may take and go on.</summary>
 internal static class Unanswered
@@ -20,6 +20,7 @@ internal static class Unanswered
     public static void Follow(Action<string> tell)
     {
         Answers.Missing = (name, purpose) => Tell(name, $"{name}, which is Windows' for {purpose} and isn't answered here yet: it fails, and the program goes on");
+        Answers.Broke = (name, thrown) => Tell($"{name} {thrown}", $"{name}, whose answer here breaks, and the program goes on without it: {Places(thrown)}");
         AppDomain.CurrentDomain.FirstChanceException += (_, thrown) =>
         {
             if (thrown.Exception is EntryPointNotFoundException or DllNotFoundException)
@@ -48,6 +49,14 @@ internal static class Unanswered
                 isTelling = false;
             }
         }
+    }
+
+    /// <summary>What was thrown and through which methods, innermost first; not its words, which may hold what a person gave the program.</summary>
+    private static string Places(Exception thrown)
+    {
+        const int Most = 6;
+        IEnumerable<string> places = new StackTrace(thrown).GetFrames().Select(frame => frame.GetMethod()).OfType<MethodBase>().Select(method => $"{method.DeclaringType?.FullName}.{method.Name}");
+        return $"{thrown.GetType().Name} in {string.Join(", in ", places.Take(Most))}";
     }
 
     /// <summary>The program's own method that led to the call, as it is the one its author knows; Windows Forms where none did.</summary>

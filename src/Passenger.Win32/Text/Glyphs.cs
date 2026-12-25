@@ -24,19 +24,20 @@ internal static class Glyphs
     /// <summary>A glyph's coverage round its origin, one byte for each stripe or each pixel.</summary>
     private sealed record Mask(int Left, int Top, int Width, int Height, byte[] Coverage);
 
-    public static void Draw(SKCanvas canvas, SKFont font, ReadOnlySpan<ushort> glyphs, ReadOnlySpan<SKPoint> places, SKPaint paint)
+    /// <summary>Glyphs at their places, their edges as asked. The font is every drawing's of its size, on whichever thread, so it is only read.</summary>
+    public static void Draw(SKCanvas canvas, SKFont font, ReadOnlySpan<ushort> glyphs, ReadOnlySpan<SKPoint> places, SKPaint paint, SKFontEdging edging)
     {
         SKMatrix matrix = canvas.TotalMatrix;
         if (glyphs.IsEmpty)
         {
             return;
         }
-        if (font.Edging == SKFontEdging.Alias || matrix.SkewX != 0 || matrix.SkewY != 0 || matrix.ScaleX <= 0 || matrix.ScaleX != matrix.ScaleY)
+        if (edging == SKFontEdging.Alias || matrix.SkewX != 0 || matrix.SkewY != 0 || matrix.ScaleX <= 0 || matrix.ScaleX != matrix.ScaleY)
         {
-            DrawOutlines(canvas, font, glyphs, places, paint);
+            DrawOutlines(canvas, font, glyphs, places, paint, edging);
             return;
         }
-        bool striped = font.Edging == SKFontEdging.SubpixelAntialias && matrix.ScaleX < Sharp;
+        bool striped = edging == SKFontEdging.SubpixelAntialias && matrix.ScaleX < Sharp;
         (Mask Mask, int X, int Y)[] run = new (Mask, int, int)[glyphs.Length];
         SKRectI area = SKRectI.Empty;
         for (int i = 0; i < glyphs.Length; i++)
@@ -50,8 +51,9 @@ internal static class Glyphs
             area = area.IsEmpty ? bounds : bounds.IsEmpty ? area : SKRectI.Union(area, bounds);
         }
         area.Intersect(canvas.DeviceClipBounds);
-        if (area.IsEmpty)
+        if (area is not { Width: > 0, Height: > 0 })
         {
+            // Beside what may be drawn in, or only at its edge, which leaves an area of no width that is not called empty.
             return;
         }
         int each = striped ? Stripes : 1;
@@ -148,9 +150,9 @@ internal static class Glyphs
     }
 
     /// <summary>Glyphs a canvas turns, as their own outlines, as heavy as the others; those of one bit a pixel as the system has them.</summary>
-    private static void DrawOutlines(SKCanvas canvas, SKFont font, ReadOnlySpan<ushort> glyphs, ReadOnlySpan<SKPoint> places, SKPaint paint)
+    private static void DrawOutlines(SKCanvas canvas, SKFont font, ReadOnlySpan<ushort> glyphs, ReadOnlySpan<SKPoint> places, SKPaint paint, SKFontEdging edging)
     {
-        if (font.Edging != SKFontEdging.Alias)
+        if (edging != SKFontEdging.Alias)
         {
             using SKPaint wider = paint.Clone();
             (wider.Style, wider.StrokeWidth, wider.IsAntialias) = (font.Hinting == SKFontHinting.None ? SKPaintStyle.Fill : SKPaintStyle.StrokeAndFill, Wider * Math.Max(1, font.Size / WideFrom), true);
@@ -168,7 +170,8 @@ internal static class Glyphs
             return;
         }
         using SKTextBlobBuilder builder = new();
-        builder.AddPositionedRun(glyphs, font, places);
+        using SKFont plain = new(font.Typeface, font.Size, font.ScaleX, font.SkewX) { Edging = edging, Hinting = font.Hinting, Subpixel = font.Subpixel, Embolden = font.Embolden };
+        builder.AddPositionedRun(glyphs, plain, places);
         using SKTextBlob? blob = builder.Build();
         if (blob is not null)
         {

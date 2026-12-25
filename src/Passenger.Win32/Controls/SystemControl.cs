@@ -54,10 +54,16 @@ internal abstract unsafe class SystemControl(Window window)
             case Wm.Paint:
                 Painting painting;
                 nint context = w != 0 ? w : PaintCalls.BeginPaint(Window.Handle, &painting);
-                Drawn(context);
-                if (w == 0)
+                try
                 {
-                    PaintCalls.EndPaint(Window.Handle, &painting);
+                    Drawn(context);
+                }
+                finally
+                {
+                    if (w == 0)
+                    {
+                        PaintCalls.EndPaint(Window.Handle, &painting);
+                    }
                 }
                 return 0;
             case Wm.PrintClient:
@@ -102,8 +108,14 @@ internal abstract unsafe class SystemControl(Window window)
             int saved = held.Save();
             held.State.Font = FontHandle;
             held.State.BackMode = DeviceContextState.Transparent;
-            Draw(held);
-            held.Restore(saved);
+            try
+            {
+                Draw(held);
+            }
+            finally
+            {
+                held.Restore(saved);
+            }
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace Passenger.Win32;
 
@@ -10,8 +11,18 @@ internal static class Failures
 
     public static Action<string>? Log { get; set; }
 
+    /// <summary>Hears of each answer that threw, once for each place it did: a program goes on without what it asked for, and somebody has to be able to find out why.</summary>
+    public static Action<string, Exception>? Broke { get; set; }
+
     /// <summary>An answer that threw: the function answers its library's failure in its place.</summary>
-    public static void Of(string function, Exception failure) => Once($"{function} failed: {failure}");
+    public static void Of(string function, Exception failure)
+    {
+        Once($"{function} failed: {failure}");
+        if (Broke is { } broke && Told.TryAdd($"{function} broke by {failure.GetType()} at {new StackTrace(failure).GetFrame(0)?.GetMethod()}", true))
+        {
+            broke(function, failure);
+        }
+    }
 
     public static void Same(string function) => Once($"{function} is answered the same whatever it is asked");
 

@@ -125,22 +125,29 @@ internal sealed class Surface : IDisposable
             return;
         }
         int saved = Canvas.Save();
-        if (clip is not null)
+        try
         {
-            // Skia clips to a region's own pixels whatever the canvas is turned or scaled by, so elsewhere its outline clips.
-            if (Canvas.TotalMatrix.IsIdentity)
+            if (clip is not null)
             {
-                Canvas.ClipRegion(clip);
+                // Skia clips to a region's own pixels whatever the canvas is turned or scaled by, so elsewhere its outline clips.
+                if (Canvas.TotalMatrix.IsIdentity)
+                {
+                    Canvas.ClipRegion(clip);
+                }
+                else
+                {
+                    using SKPath outline = clip.GetBoundaryPath() ?? new SKPath();
+                    Canvas.ClipPath(outline);
+                }
             }
-            else
-            {
-                using SKPath outline = clip.GetBoundaryPath() ?? new SKPath();
-                Canvas.ClipPath(outline);
-            }
+            Canvas.Translate(x, y);
+            draw(Canvas);
         }
-        Canvas.Translate(x, y);
-        draw(Canvas);
-        Canvas.RestoreToCount(saved);
+        finally
+        {
+            // One drawing that fails leaves its clip to no other, or the window would show nothing more until it is sized.
+            Canvas.RestoreToCount(saved);
+        }
     }
 
     public void Dispose()

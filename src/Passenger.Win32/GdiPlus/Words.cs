@@ -226,7 +226,6 @@ internal sealed class Words
     {
         bool turned = graphics.Matrix.SkewX != 0 || graphics.Matrix.SkewY != 0;
         SKFontEdging edging = EdgingOf(graphics, turned);
-        font.Edging = edging;
         paint.IsAntialias = true;
         graphics.DrawAs(paint, canvas =>
         {
@@ -247,7 +246,7 @@ internal sealed class Words
                     }
                     else
                     {
-                        Glyphs.Draw(canvas, font, font.GetGlyphs(piece), Places(piece, new SKPoint(left + at, baseline)), paint);
+                        Glyphs.Draw(canvas, font, font.GetGlyphs(piece), Places(piece, new SKPoint(left + at, baseline)), paint, edging);
                     }
                 }
                 Rule(GpFont.UnderlineStyle, baseline + 1);

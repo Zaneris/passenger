@@ -77,6 +77,9 @@ public static unsafe class Answers
     /// <summary>Hears of each function called that nobody answers, once: its name, and what it is for.</summary>
     public static Action<string, string>? Missing { get; set; }
 
+    /// <summary>Hears of each answer that threw, once for each place it did: the function, and what was thrown.</summary>
+    public static Action<string, Exception>? Broke { get => Failures.Broke; set => Failures.Broke = value; }
+
     /// <summary>An answered function's own address, as GetProcAddress gives it; zero for one not answered.</summary>
     internal static nint Address(string name) => !Unanswered.Holds(name) && NativeLibrary.TryGetExport(library, name, out nint found) ? found : 0;
 }

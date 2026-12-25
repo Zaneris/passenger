@@ -48,8 +48,7 @@ internal sealed class Shaped
         foreach (Run run in runs)
         {
             SKPoint[] places = [.. run.Places.Select(place => new SKPoint(x + place.X, baseline + place.Y))];
-            run.Font.Edging = edging;
-            Glyphs.Draw(canvas, run.Font, run.Glyphs, places, paint);
+            Glyphs.Draw(canvas, run.Font, run.Glyphs, places, paint, edging);
             x += run.Width;
         }
     }

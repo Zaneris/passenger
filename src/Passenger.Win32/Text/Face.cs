@@ -194,7 +194,6 @@ internal sealed class Face
             }
             x += Advance(text[i]);
         }
-        Font.Edging = edging;
-        Glyphs.Draw(canvas, Font, glyphs.AsSpan(0, count), places.AsSpan(0, count), paint);
+        Glyphs.Draw(canvas, Font, glyphs.AsSpan(0, count), places.AsSpan(0, count), paint, edging);
     }
 }
