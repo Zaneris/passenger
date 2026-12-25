@@ -82,6 +82,11 @@ public sealed class IdeKeys(Window main, KeymapDispatcher keys, PopupHost popups
     /// <summary>A key's action that throws is reported as an IDE error, never the IDE's end.</summary>
     private void OnKeyDown(TopLevel window, KeyEventArgs e)
     {
+        if (HeldDrag.Ends(window, e))
+        {
+            e.Handled = true;
+            return;
+        }
         Pressing = window;
         PressedWith = e.KeyModifiers;
         popups.WorkIn(window);

@@ -650,7 +650,13 @@ public sealed partial class CodeEditor
             e.Pointer.Capture(this);
             if (point.X < Grip)
             {
-                resizing = (e.GetPosition(editor).X, editor.codeMapWidth);
+                double width = editor.codeMapWidth;
+                resizing = (e.GetPosition(editor).X, width);
+                HeldDrag.Begin(this, () =>
+                {
+                    resizing = null;
+                    editor.CodeMapWidth = width;
+                });
                 InvalidateVisual();
                 return;
             }

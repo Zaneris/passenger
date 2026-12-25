@@ -294,6 +294,10 @@ public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
         }
         if (press.Dragging || Docking.DragGesture.Drags(e.GetPosition(list) - press.Start))
         {
+            if (!press.Dragging)
+            {
+                HeldDrag.Begin(this, EndDrag);
+            }
             pressed = press with { Dragging = true };
             Dragging?.Invoke(this, (press.Entry, e));
         }

@@ -220,6 +220,12 @@ public sealed class ResizeGrip : Control
         from = (e.GetPosition(top), popup.Bounds.Width, grows.Bounds.Height, grows.Bounds.Height + spare);
         e.Pointer.Capture(this);
         e.Handled = true;
+        (double width, double height) = (popup.Width, grows.Height);
+        Passenger.Editor.HeldDrag.Begin(this, () =>
+        {
+            from = null;
+            (popup.Width, grows.Height) = (width, height);
+        });
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)

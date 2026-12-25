@@ -315,6 +315,10 @@ public sealed partial class FormDesignPane : DockPanel
         {
             return;
         }
+        if (!press.Dragging)
+        {
+            HeldDrag.Begin(this, EndDrag);
+        }
         pressed = press with { Dragging = true };
         (Rect box, IReadOnlyList<DesignSnapping.Guide> met) = press.Frames ? (Drawn(press, at), []) : Held(press, at);
         ShowGuides(met);

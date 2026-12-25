@@ -278,6 +278,19 @@ public sealed class Timeline : Control, IOwnKeys
             return;
         }
         dragFrom = MsAt(e.GetPosition(this).X);
+        (double From, double To)? before = axis.Chosen;
+        HeldDrag.Begin(this, () =>
+        {
+            dragFrom = null;
+            if (before is { } stretch)
+            {
+                axis.Choose(stretch.From, stretch.To);
+            }
+            else
+            {
+                axis.ClearChoice();
+            }
+        });
         e.Pointer.Capture(this);
         e.Handled = true;
     }

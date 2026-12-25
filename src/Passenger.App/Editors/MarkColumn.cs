@@ -187,6 +187,8 @@ public sealed class MarkColumn : IGutterColumn
 
     public void Drag(int line) => arrowAt = line;
 
+    public void Abandon() => arrowAt = arrowFrom = -1;
+
     public bool Drop(GutterPress press)
     {
         int from = arrowFrom;

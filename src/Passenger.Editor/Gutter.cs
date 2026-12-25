@@ -41,6 +41,11 @@ public interface IGutterColumn
     {
     }
 
+    /// <summary>The drag it took was ended by Escape: what it carried stays where it was, and the release is no click.</summary>
+    void Abandon()
+    {
+    }
+
     /// <summary>The press it took to drag let go: whether that did something, or was a click after all, which the columns
     /// after it and the host's <see cref="CodeEditor.GutterClicked"/> then hear.</summary>
     bool Drop(GutterPress press) => false;

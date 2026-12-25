@@ -283,6 +283,7 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
     private abstract class Area : Control
     {
         private AreaPeer? peer;
+        private bool dragging;
 
         protected Area(ColourPicker picker)
         {
@@ -360,19 +361,30 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
         {
             Focus(NavigationMethod.Pointer);
             e.Pointer.Capture(this);
+            Point before = Place;
+            dragging = true;
+            HeldDrag.Begin(this, () =>
+            {
+                dragging = false;
+                At(before.X, before.Y);
+            });
             Take(e.GetPosition(this));
             e.Handled = true;
         }
 
         protected override void OnPointerMoved(PointerEventArgs e)
         {
-            if (e.Pointer.Captured == this)
+            if (dragging && e.Pointer.Captured == this)
             {
                 Take(e.GetPosition(this));
             }
         }
 
-        protected override void OnPointerReleased(PointerReleasedEventArgs e) => e.Pointer.Capture(null);
+        protected override void OnPointerReleased(PointerReleasedEventArgs e)
+        {
+            dragging = false;
+            e.Pointer.Capture(null);
+        }
 
         private void Take(Point point) =>
             At(Math.Clamp(point.X / Math.Max(1, Bounds.Width), 0, 1), Math.Clamp(point.Y / Math.Max(1, Bounds.Height), 0, 1));

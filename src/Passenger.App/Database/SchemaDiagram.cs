@@ -116,6 +116,9 @@ public sealed class DiagramCanvas : GraphPicture<string>
     private readonly DiagramPanel panel;
     private (string Table, double X, double Y)? moving;
 
+    /// <summary>Where the person had left the box picked up; null for one that stands where the layout put it.</summary>
+    private (double X, double Y)? left;
+
     public DiagramCanvas(SchemaShape schema, IReadOnlyDictionary<string, (double X, double Y)> places)
     {
         View.Offset = new(Gaps.Wide, Gaps.Wide);
@@ -167,6 +170,7 @@ public sealed class DiagramCanvas : GraphPicture<string>
     protected override void Pressed(string node, Point at)
     {
         Chosen = node;
+        left = panel.Moved.TryGetValue(node, out (double X, double Y) place) ? place : null;
         moving = panel.Boxes.FirstOrDefault(b => b.Table.Name == node) is { } box ? (box.Table.Name, box.X, box.Y) : null;
     }
 
@@ -178,6 +182,12 @@ public sealed class DiagramCanvas : GraphPicture<string>
         }
         panel.MoveTo(box.Table, box.X + (moved.X / View.Zoom), box.Y + (moved.Y / View.Zoom));
         return true;
+    }
+
+    protected override void Abandoned(string node)
+    {
+        panel.PutBack(node, left);
+        moving = null;
     }
 
     protected override void Released(string node, Point at, bool wasDragged)
@@ -254,6 +264,20 @@ public sealed class DiagramPanel : Panel
     public void MoveTo(string table, double x, double y)
     {
         moved[table] = (x, y);
+        InvalidateMeasure();
+    }
+
+    /// <summary>A box back where the person had left it, or where the layout puts it (null).</summary>
+    public void PutBack(string table, (double X, double Y)? left)
+    {
+        if (left is { } place)
+        {
+            moved[table] = place;
+        }
+        else
+        {
+            moved.Remove(table);
+        }
         InvalidateMeasure();
     }
 

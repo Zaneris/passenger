@@ -763,6 +763,16 @@ public sealed partial class CellGrid : Control, IOwnKeys
                 return;
             }
             sizing = edge;
+            (double width, bool given) = (lefts[edge + 1] - lefts[edge], sized.Contains(edge));
+            HeldDrag.Begin(this, () =>
+            {
+                sizing = -1;
+                Resize(edge, width);
+                if (!given)
+                {
+                    sized.Remove(edge);
+                }
+            });
             e.Pointer.Capture(this);
             return;
         }

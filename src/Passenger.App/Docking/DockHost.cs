@@ -217,6 +217,12 @@ public sealed class DockHost : Grid
                 gripFrom = (e.GetPosition(this), over.Anchor is ToolAnchor.BottomLeft or ToolAnchor.BottomRight ? peekFrame.Bounds.Height : peekFrame.Bounds.Width);
                 e.Pointer.Capture(peekGrip);
                 e.Handled = true;
+                (Point At, double Size) from = gripFrom.Value;
+                HeldDrag.Begin(this, () =>
+                {
+                    ResizePeek(from, from.At);
+                    gripFrom = null;
+                });
             }
         };
         peekGrip.PointerMoved += (_, e) =>

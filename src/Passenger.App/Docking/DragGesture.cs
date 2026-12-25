@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Input;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App.Docking;
 
@@ -22,11 +23,15 @@ public static class DragGesture
 /// <summary>Something pressed on to be dragged to a drop place (a tool window by its stripe button or header, an editor
 /// tab): it is a drag, and no click, once the pointer has gone <see cref="DragGesture.Threshold"/> from the press; meanwhile the
 /// overlay lights up the place under the pointer that <paramref name="placeAt"/> gives, and the release hands the point
-/// to <paramref name="drop"/>. Points are in <paramref name="surface"/>'s coordinates, the overlay's own.</summary>
+/// to <paramref name="drop"/>, unless Escape ended it first (<see cref="HeldDrag"/>). Points are in
+/// <paramref name="surface"/>'s coordinates, the overlay's own.</summary>
 public sealed class DragGesture<T>(Visual surface, DropOverlay overlay, Func<T, Point, DropZone?> placeAt, Action<T, Point> drop)
 {
     private (T Item, Point Start, IInputElement? Handle, bool Dragging)? pressed;
     private DropOverlay? lit;
+
+    /// <summary>Whether Escape ended the drag whose button is still down, so its release drops nothing and is no click.</summary>
+    private bool escaped;
 
     /// <summary>A left press on what may be dragged. The handle given takes the pointer until the release; a button,
     /// which takes it itself and is released by losing it, gives none.</summary>
@@ -36,6 +41,7 @@ public sealed class DragGesture<T>(Visual surface, DropOverlay overlay, Func<T, 
         {
             return;
         }
+        escaped = false;
         pressed = (item, e.GetPosition(surface), handle, false);
         if (handle is not null)
         {
@@ -59,6 +65,11 @@ public sealed class DragGesture<T>(Visual surface, DropOverlay overlay, Func<T, 
         if (!current.Dragging)
         {
             pressed = current with { Dragging = true };
+            HeldDrag.Begin(surface, () =>
+            {
+                Cancel();
+                escaped = true;
+            });
             DraggingChanged?.Invoke(this, (current.Item, true));
         }
         if (placeAt(current.Item, at) is { } place)
@@ -78,13 +89,15 @@ public sealed class DragGesture<T>(Visual surface, DropOverlay overlay, Func<T, 
         return true;
     }
 
-    /// <summary>Ends a press: dragged, what it carried is dropped where the pointer is. True when it was a drag, which a
-    /// button then takes as no click.</summary>
+    /// <summary>Ends a press: dragged, what it carried is dropped where the pointer is. True when it was a drag, one Escape
+    /// ended too, which a button then takes as no click.</summary>
     public bool End(PointerEventArgs e)
     {
         if (pressed is not { } current)
         {
-            return false;
+            bool was = escaped;
+            escaped = false;
+            return was;
         }
         pressed = null;
         Unlight();
@@ -105,6 +118,7 @@ public sealed class DragGesture<T>(Visual surface, DropOverlay overlay, Func<T, 
     {
         (T Item, Point Start, IInputElement? Handle, bool Dragging)? was = pressed;
         pressed = null;
+        escaped = false;
         Unlight();
         if (was is { Dragging: true } dragged)
         {

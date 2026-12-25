@@ -332,7 +332,12 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
         if (pressed is { } from)
         {
             Vector moved = at - from;
-            dragged |= Docking.DragGesture.Drags(moved);
+            if (!dragged && Docking.DragGesture.Drags(moved))
+            {
+                dragged = true;
+                bool whole = fitted;
+                HeldDrag.Begin(this, () => Abandon(whole));
+            }
             if (dragged && (pressedNode is null || !Dragged(pressedNode, moved)))
             {
                 // Taken from a node's own part that took the press, so its click does not follow the drag.
@@ -349,6 +354,25 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
             tipped = over;
             ShownWords.Set(this, ToolTip.TipProperty, over is null ? null : TipOf(over));
         }
+    }
+
+    /// <summary>A drag Escape ended: the node carried is back where it stood, or the picture where it was panned from.</summary>
+    private void Abandon(bool whole)
+    {
+        pressed = null;
+        if (pressedNode is { } node)
+        {
+            Abandoned(node);
+        }
+        pressedNode = default;
+        fitted = whole;
+        View.Offset = pressedOffset;
+        View.Place();
+    }
+
+    /// <summary>A node picked up is put back where it stood, its drag ended by Escape.</summary>
+    protected virtual void Abandoned(TNode node)
+    {
     }
 
     /// <summary>The press let go, wherever its release was taken.</summary>
