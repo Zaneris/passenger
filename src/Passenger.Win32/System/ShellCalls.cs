@@ -24,8 +24,12 @@ internal static unsafe class ShellCalls
     {
     }
 
-    [Same]
-    public static int SHAutoComplete(nint window, uint flags) => Results.Ok;
+    /// <summary>A box completed by the system's own words: its addresses and files are none here, so it only completes no more what a program's words did.</summary>
+    public static int SHAutoComplete(nint window, uint flags)
+    {
+        Builtin.Of<EditBox>(Desk.Of(window))?.Completes?.End();
+        return Results.Ok;
+    }
 
     /// <summary>What a program holds for an input method. There is one for every window: how it composes is the system's own affair.</summary>
     private const nint Composes = 1;

@@ -47,6 +47,9 @@ internal unsafe partial class EditBox
     /// <summary>What it is a part of takes a key, or what one types, before it does: a combo box those that go through its list.</summary>
     public Func<uint, int, bool>? KeysFirst { get; set; }
 
+    /// <summary>What completes what is typed in it by a program's own words; none for most.</summary>
+    public Completing? Completes { get; set; }
+
     private nint? Typed(uint message, nint w, nint l)
     {
         switch (message)
@@ -59,7 +62,11 @@ internal unsafe partial class EditBox
                 Repaint();
                 Tell(EditStyle.GotKeys);
                 return 0;
+            case Wm.Destroy when Completes is not null:
+                Completes.End();
+                return null;
             case Wm.KillFocus:
+                Completes?.Rest();
                 (goesOn, composed) = (false, (string.Empty, 0));
                 InputCalls.DestroyCaret();
                 Repaint();

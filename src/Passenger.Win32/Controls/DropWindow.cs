@@ -1,7 +1,8 @@
 namespace Passenger.Win32;
 
 /// <summary>The window under a box that a list or a calendar of its comes up in, held by the box while it is open: over every other window, never in front as
-/// they are. A press beside it closes it and does nothing else. It stands under the box, or over it where there is no room.</summary>
+/// they are. A press beside it closes it and does nothing else. It stands under the box, or over it where there is no room.
+/// GNOME tells no program of a press on its empty desktop, and leaves the keys where they are: there it stays open, where Windows closes it.</summary>
 internal sealed class DropWindow : SystemControl
 {
     public const string ClassName = "DropDown";
@@ -27,11 +28,11 @@ internal sealed class DropWindow : SystemControl
     protected override bool TakesKeys => false;
 
     /// <summary>Makes one for a box, not shown yet: what comes up in it is made in it first.</summary>
-    public static unsafe DropWindow? Of(Window box)
+    public static unsafe DropWindow? Of(Window box, string className = ClassName)
     {
-        fixed (char* name = ClassName)
+        fixed (char* name = className)
         {
-            return Builtin.Of<DropWindow>(WindowKeeper.Create(Builtin.Classes[ClassName], string.Empty, new Creating
+            return Builtin.Of<DropWindow>(WindowKeeper.Create(Builtin.Classes[className], string.Empty, new Creating
             {
                 Class = name, Style = Style.Popup, ExtendedStyle = ExtendedStyle.ToolWindow | ExtendedStyle.Topmost | ExtendedStyle.NoActivate, Parent = box.Top.Handle,
             }));

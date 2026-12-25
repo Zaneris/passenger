@@ -16,6 +16,8 @@ internal static unsafe class ComCalls
     private static readonly KeptInterfaces Kept = new();
 
     /// <summary>One of an object's interfaces, as a COM caller holds it.</summary>
+    private static int Face(object held, Guid asked, nint* made) => Face(held, &asked, made);
+
     private static int Face(object held, Guid* asked, nint* made)
     {
         nint unknown = Wrappers.GetOrCreateComInterfaceForObject(held, CreateComInterfaceFlags.None);
@@ -25,10 +27,13 @@ internal static unsafe class ComCalls
     }
 
     /// <summary>An object made here as one of its interfaces, for a COM caller to let go of.</summary>
-    internal static int Made(object held, Guid face, nint* into) => Face(held, &face, into);
+    internal static int Made(object held, Guid face, nint* into) => Face(held, face, into);
 
     /// <summary>The object made here that a COM caller hands back; null for one of another's.</summary>
     internal static T? Held<T>(nint given) where T : class => ComWrappers.TryGetObject(given, out object? held) ? held as T : null;
+
+    /// <summary>An object of the caller's as one of the interfaces known here; null where it has none such.</summary>
+    internal static T? Given<T>(nint given) where T : class => given == 0 ? null : Wrappers.GetOrCreateObjectForComInstance(given, CreateObjectFlags.None) as T;
 
     public static int OleInitialize(nint reserved) => Results.Ok;
 
