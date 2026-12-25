@@ -31,9 +31,12 @@ public static class PointerTips
 
     public static void Install()
     {
-        InputElement.PointerMovedEvent.AddClassHandler<TopLevel>(Moved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        InputElement.PointerMovedEvent.AddClassHandler<TopLevel>(Stood, RoutingStrategies.Tunnel, handledEventsToo: true);
         // A popup drawn in its window's own layer (a window nobody sees draws its menus so) is no part of the window's route.
-        InputElement.PointerMovedEvent.AddClassHandler<OverlayPopupHost>(Moved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        InputElement.PointerMovedEvent.AddClassHandler<OverlayPopupHost>(Stood, RoutingStrategies.Tunnel, handledEventsToo: true);
+        // A pen put down, or a press given by a program, comes with no move to its place before it.
+        InputElement.PointerPressedEvent.AddClassHandler<TopLevel>(Stood, RoutingStrategies.Tunnel, handledEventsToo: true);
+        InputElement.PointerPressedEvent.AddClassHandler<OverlayPopupHost>(Stood, RoutingStrategies.Tunnel, handledEventsToo: true);
         ToolTip.ToolTipOpeningEvent.AddClassHandler<Control>(Opening);
         ToolTip.IsOpenProperty.Changed.AddClassHandler<Control>((host, change) =>
         {
@@ -45,7 +48,7 @@ public static class PointerTips
         });
     }
 
-    private static void Moved(Visual over, PointerEventArgs e)
+    private static void Stood(Visual over, PointerEventArgs e)
     {
         if (TopLevel.GetTopLevel(over) is { } top)
         {

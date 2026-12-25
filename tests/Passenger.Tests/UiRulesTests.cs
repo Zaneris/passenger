@@ -577,11 +577,10 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
     }
 
-    /// <summary>A widget's menu opens beside the widget that opened it and never over it, wherever the widget stands, by
-    /// the window's edges too, where the menu opens the other way: every tool window's Options, and the toolbar's and the
-    /// status bar's widgets. Nor does a tip by the window's foot cover what it names, so a click on a widget as its tip
-    /// shows reaches it: what the status bar holds opens its tip above the bar, a stripe's buttons beside the stripe, and
-    /// any other at the pointer above what it names where no room is left below (a bottom tool window's foot).</summary>
+    /// <summary>A widget's menu opens beside the widget and never over it, wherever it stands: every tool window's Options, the
+    /// toolbar's and the status bar's widgets. Nor does a tip by the window's foot cover what it names, so a click as it shows
+    /// reaches the widget: the status bar's open above the bar, a stripe's beside the stripe, any other at the pointer above
+    /// what it names where no room is left below, or at a press's place where no move came before it.</summary>
     [AvaloniaFact]
     public void A_widgets_menu_or_tip_never_covers_the_widget()
     {
@@ -680,6 +679,27 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         finally
         {
             window.Close();
+        }
+
+        // Pressed with no move there first, as a pen put down or a program presses: the tip stands by the press, not where the pointer last moved.
+        Button pressed = new() { Width = 90, Height = 28, [ToolTip.TipProperty] = "Pressed" };
+        Window small = new() { Width = 700, Height = 400, Content = new Panel { Children = { pressed } } };
+        small.Show();
+        try
+        {
+            Ui.Settle();
+            small.MouseMove(new Point(20, 20), RawInputModifiers.None);
+            Point at = Placed(small, pressed).Center;
+            small.MouseDown(at, MouseButton.Left, RawInputModifiers.None);
+            small.MouseUp(at, MouseButton.Left, RawInputModifiers.None);
+            ToolTip? Shown() => small.GetVisualDescendants().OfType<ToolTip>().FirstOrDefault(t => t.Bounds.Height > 0);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(pressed) && Shown() is not null, "the pressed button's tip");
+            Rect stands = Placed(small, Shown()!);
+            Assert.True(Math.Abs(stands.Left - at.X) < 40 && stands.Top >= at.Y && stands.Top < at.Y + 60, $"The tip of a button pressed at {at}, the pointer last moved at 20, 20, stands at {stands}");
+        }
+        finally
+        {
+            small.Close();
         }
 
         // The tip a control shows, laid in the window's overlay.
