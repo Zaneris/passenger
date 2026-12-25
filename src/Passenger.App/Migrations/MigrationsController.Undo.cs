@@ -24,7 +24,7 @@ public sealed partial class MigrationsController
     private CommandHistory.Part PartOf(ProjectModel project, string context, string id, string name, bool adds) =>
         new(MigrationsWords.ContextsMigrations(context), _ => null, async redo =>
         {
-            if (redo != adds && await WhyKeptAsync(project, context, id, name) is { } kept)
+            if (redo != adds && (await TakenOutAsync(project, context, id, name)).Kept is { } kept)
             {
                 return kept;
             }
@@ -45,10 +45,17 @@ public sealed partial class MigrationsController
     public static string UnreadTold(string name) =>
         $"The database could not be read, so whether it has the migration {name} is not known: if it does, it still has it, and no code of the project knows it any more.";
 
-    /// <summary>Why a migration's files stay: the database has it and is not rolled back, as the person said or as the roll
-    /// back failed; null once it is not in the database, or once the person agrees where that could not be read.</summary>
-    private async Task<Words?> WhyKeptAsync(ProjectModel project, string context, string id, string name)
+    /// <summary>What taking a migration out of the database came to: why its files stay, null where they may go, and the
+    /// migrations rolled back for it.</summary>
+    private readonly record struct TakenOut(Words? Kept, IReadOnlyList<string> RolledBack);
+
+    /// <summary>Takes a migration out of the database before its files go. They stay where it has it and is not rolled back, as
+    /// the person said or as the roll back failed, and where that could not be read unless the person agrees
+    /// (<paramref name="unread"/>, else Remove's question). One in no build is in no database, but for one
+    /// <paramref name="fromElsewhere"/>, made on a branch not built here.</summary>
+    private async Task<TakenOut> TakenOutAsync(ProjectModel project, string context, string id, string name, EfQuestion? unread = null, bool fromElsewhere = false)
     {
+        static TakenOut Stays(Words why) => new(why, []);
         if (StopReadingSql() is { } reading)
         {
             await reading;
@@ -60,7 +67,7 @@ public sealed partial class MigrationsController
         }
         if (running is { } busy)
         {
-            return ActionWork.Busy(busy);
+            return Stays(ActionWork.Busy(busy));
         }
         ChooseProject(project.Path);
         if (Context != context)
@@ -69,23 +76,24 @@ public sealed partial class MigrationsController
         }
         // Always asked: an app run since may have migrated as it started.
         bool asked = (await ListAsync(AppActions.MigrationsRefresh, build: false)).Done;
-        bool? applied = asked ? Migrations.FirstOrDefault(m => m.Id == id) is { } row ? row.Applied : false : null;
+        bool? applied = asked ? Migrations.FirstOrDefault(m => m.Id == id) is { } row ? row.Applied : fromElsewhere ? null : false : null;
         if (applied is null && Mcp.AgentCall.Current is { } agent)
         {
             agent.ToldToo = UnreadTold(name);
         }
         else if (applied is null && !parts.AsksNoOne())
         {
-            return (await parts.Confirm(new EfQuestion(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveUnreadQuestion(name), [], MigrationsWords.Remove, Lasting: false))).Agreed
-                ? null : MigrationsWords.RemoveCancelled;
+            unread ??= new EfQuestion(ActionTitles.RemoveLastMigration, MigrationsWords.RemoveUnreadQuestion(name), [], MigrationsWords.Remove, Lasting: false);
+            return (await parts.Confirm(unread)).Agreed ? new TakenOut(null, []) : Stays(MigrationsWords.RemoveCancelled);
         }
         if (applied != true)
         {
-            return null;
+            return new TakenOut(null, []);
         }
         int at = MigrationRange.At(Migrations, id);
+        string[] back = [.. Migrations.Skip(at).Where(m => m.Applied == true).Select(m => m.Name)];
         EfDone rolled = await UpdateAsync(AppActions.UpdateDatabaseTo, at > 0 ? Migrations[at - 1].Id : MigrationRange.BeforeFirst, taking: name);
-        return rolled.Done ? null : rolled.Said;
+        return rolled.Done ? new TakenOut(null, back) : Stays(rolled.Said);
     }
 
     /// <summary>Where a removal's files are set aside, each time in a folder named for this process.</summary>

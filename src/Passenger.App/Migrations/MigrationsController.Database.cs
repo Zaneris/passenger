@@ -308,6 +308,10 @@ public sealed partial class MigrationsController
     public Words UpdateToTitle(MigrationRow migration) =>
         MigrationRange.Of(Migrations, migration.Id) is { Unread: false, Undone.Count: > 0 and var back } ? ActionTitles.RollBackToNamed(migration.Name, back) : ActionTitles.UpdateDatabaseToNamed(migration.Name);
 
+    /// <summary>Why an update of the database to a listed migration does nothing: the database stands there; null where it does
+    /// something, or that was not read.</summary>
+    public Words? WhyNotUpdateTo(MigrationRow migration) => Listed && MigrationRange.Of(Migrations, migration.Id).Empty ? MigrationsWords.StandsThere(migration.Name) : null;
+
     /// <summary>Opens a listed migration's file, never its designer file.</summary>
     public void Open(MigrationRow migration)
     {
@@ -468,6 +472,9 @@ public sealed partial class MigrationsController
             case EfFixKind.AddAgain:
                 IdeErrors.Observe(AddAgainAsync());
                 break;
+            case EfFixKind.CompareBefore when rewritten is { } anew:
+                CompareAsked?.Invoke(this, anew);
+                break;
             case EfFixKind.ResolveConflicts:
                 ActionAsked?.Invoke(this, AppActions.ResolveConflicts);
                 break;
@@ -511,6 +518,10 @@ public sealed partial class MigrationsController
             {
                 notices.Add(branched);
             }
+            if (RewrittenGap is { } anew)
+            {
+                notices.Add(anew);
+            }
             if (Elsewhere is { } elsewhere)
             {
                 notices.Add(new EfGap(elsewhere.Said, elsewhere.Listed is { } uses ? [new EfFix(EfFixKind.ShowListed, MigrationsWords.ShowSet(uses.Named))] : [], Blocks: false));
@@ -528,7 +539,7 @@ public sealed partial class MigrationsController
                     0 => MigrationsWords.OwnUpToDate(own.Opened.Named, factory.Name),
                     { } lacks => MigrationsWords.OwnLacks(database: own.Opened.Named, count: lacks, factory: factory.Name),
                 };
-                notices.Add(new EfGap(own.Given is null ? MigrationsWords.Sentences(said, MigrationsWords.OwnHoldsSecret) : said,
+                notices.Add(new EfGap(own.Given is null ? SharedWords.Sentences(said, MigrationsWords.OwnHoldsSecret) : said,
                     own.Given is null || own.Lacks == 0 ? [] : [new EfFix(EfFixKind.UpdateOwn, MigrationsWords.UpdateOwnFix(own.Opened.Named))], Blocks: false));
             }
             return notices;

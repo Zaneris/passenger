@@ -1138,8 +1138,8 @@
         <note>The button, and the name in Undo, of taking the other branch's model snapshot and making one's own migration anew after theirs.</note>
       </trans-unit>
       <trans-unit id="AddingAgainStage">
-        <source>Adding {migration} again on top of theirs</source>
-        <target state="translated" state-qualifier="leveraged-mt">正在重新添加 {migration}</target>
+        <source>Adding {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在其上重新添加 {migration}</target>
         <note>The stage of that step, in the status bar.</note>
       </trans-unit>
       <trans-unit id="ConflictOf">
@@ -1147,15 +1147,70 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} 的冲突</target>
         <note>What Undo of that step also puts back, in the question before it: that Git has the file in conflict.</note>
       </trans-unit>
+      <trans-unit id="TwoBranchesYours">
+        <source>Two branches changed the model. Keep yours and add {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">两个分支都更改了模型。保留您的版本，再在其上重新添加 {migration}</target>
+        <note>As Two branches changed the model, on the branch others work from: your side's model snapshot stays, and the migration the other branch brought, {migration}, is made anew after yours. A button does both.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesYoursSeveral">
+        <source>Two branches changed the model. Keep yours, then remove theirs and add them again on top: {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">两个分支都更改了模型。保留您的版本，然后移除对方的迁移并在其上重新添加：{migrations}</target>
+        <note>As above, where the other branch brought several migrations; no button does it.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesMerged">
+        <source>Two branches changed the model, and no migration holds all of it. Their merge is on {branch} already: leave both and add a migration on top, even if it comes out empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">两个分支都更改了模型，没有任何迁移包含完整的模型。它们的合并已在 {branch} 上：请保留两者，并在其上添加一个迁移，即使它是空的</target>
+        <note>Where the merge was pushed to a remote's branch ({branch}, origin/main), so others may have its migrations in their databases. A button adds a migration.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainOnYours">
+        <source>Keep Yours and Add {migration} Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">保留您的版本并重新添加 {migration}</target>
+        <note>The button, and the name in Undo, of keeping your side's model snapshot and making the migration the other branch brought anew after it. Yours as in Accept Yours.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainUnread">
+        <source>Whether the database has {migration} is not known: it could not be read, or the last build is from before the merge. If it does, cancel and roll it back first, from the branch that made it: added again, it would not apply over itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">不知道数据库中是否有 {migration}：无法读取该数据库，或者上次生成早于此次合并。如果有，请取消，并先从创建它的分支回滚它：重新添加后，它无法在自身之上应用。</target>
+        <note>The question before a migration is added again, where the database was not read to have it or to lack it.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainAnswer">
+        <source>Add Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">重新添加</target>
+        <note>That question's answer.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseStays">
+        <source>The database stays without {migrations} until it is updated again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在再次更新之前，数据库中没有 {migrations}。</target>
+        <note>A sentence after what adding a migration again came to, and in Undo's question: the database was rolled back for it, which Undo does not take back.</note>
+      </trans-unit>
+      <trans-unit id="WrittenAnew">
+        <source>dotnet ef wrote {migration} differently this time, so what was written by hand in it before is not in it now</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef 这次写出的 {migration} 有所不同，因此之前手写的内容已不在其中</target>
+        <note>Said once a migration was added again whose file from before could not stand for the new one, with a button that compares the two.</note>
+      </trans-unit>
+      <trans-unit id="CompareBefore">
+        <source>Compare with the One Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">与之前的版本比较</target>
+        <note>The button that shows a migration's file from before it was added again beside the new one.</note>
+      </trans-unit>
+      <trans-unit id="YoursUnread">
+        <source>Git could not give your branch's {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git 无法提供您的分支的 {file}</target>
+        <note>As Git could not give the other branch's file: why that step could not begin.</note>
+      </trans-unit>
+      <trans-unit id="StandsThere">
+        <source>The database stands at {migration} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">数据库已处于 {migration}</target>
+        <note>Why Update Database to {migration} is greyed: it is the last migration the database has.</note>
+      </trans-unit>
       <trans-unit id="TheirsUnread">
         <source>Git could not give the other branch's {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Git 无法提供另一分支的 {file}</target>
         <note>Why that step could not begin.</note>
       </trans-unit>
       <trans-unit id="NotAddedAgain">
-        <source>{migration} was not added again: {why}. Undo puts everything back</source>
-        <target state="translated" state-qualifier="leveraged-mt">未能重新添加 {migration}：{why}。撤消可恢复全部内容</target>
-        <note>Where that step stopped after taking the other branch's snapshot.</note>
+        <source>{migration} was not added again: {why}. Undo puts the files back</source>
+        <target state="translated" state-qualifier="leveraged-mt">未能重新添加 {migration}：{why}。撤消可恢复文件</target>
+        <note>Where that step stopped after taking one branch's snapshot.</note>
       </trans-unit>
       <trans-unit id="NewTable">
         <source>new table {table}</source>

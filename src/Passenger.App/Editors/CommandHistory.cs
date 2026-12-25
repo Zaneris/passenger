@@ -1045,6 +1045,10 @@ public sealed class CommandHistory
 
         public IReadOnlyList<(string From, string To)> Moves { get; } = moves;
 
+        /// <summary>What its Undo does not put back (a database rolled back), a sentence said as Undo asks and once it is done;
+        /// null for nothing.</summary>
+        public Words? Leaves { get; init; }
+
         /// <summary>When it was last begun, made, taken back or made again, a timestamp of Stopwatch's: what the files'
         /// own steps are set against (<see cref="Latest"/>).</summary>
         public long At { get; internal set; }
@@ -1192,6 +1196,9 @@ public sealed class CommandHistory
 
         /// <summary>The command's name, as Undo names it.</summary>
         public Words Name => name;
+
+        /// <summary>What the command's Undo does not put back (<see cref="Command.Leaves"/>).</summary>
+        public Words? Leaves { get; set; }
 
         /// <summary>Done once the recording is disposed, the command kept when it is one.</summary>
         public Task Ended => ending.Task;
@@ -1656,7 +1663,7 @@ public sealed class CommandHistory
             if (texts.Count > 1 || texts.Any(t => t.Document is null || editors.Goes(t.Document)) || moves.Count > 0 || created.Count > 0 || parts.Count > 0 || deletions.Count > 0
                 || copies.Count > 0)
             {
-                history.Keep(new Command(name, texts, made.Moves, created, [.. parts], [.. deletions], [.. copies]) { At = Started });
+                history.Keep(new Command(name, texts, made.Moves, created, [.. parts], [.. deletions], [.. copies]) { At = Started, Leaves = Leaves });
             }
         }
 

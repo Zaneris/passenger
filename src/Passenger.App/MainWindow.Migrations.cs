@@ -80,6 +80,7 @@ public partial class MainWindow
             FollowBranches();
         };
         controller.TableAsked += (_, table) => IdeErrors.Observe(OpenMigrationsTableAsync(table));
+        controller.CompareAsked += (_, anew) => IdeErrors.Observe(CompareWithTextAsync(anew.Before.Text, anew.Before.Named, anew.File));
         // dotnet ef builds the project and runs its code.
         Func<ActionContext, Words?> none = _ => Folder is null ? Refusals.NoFolder : Untrusted() ?? (controller.Projects.Count == 0 ? Refusals.NoEfCore : null);
         actions!.Add(new IdeAction(A.MigrationsRefresh, ActionTitles.MigrationsRefresh, ActionGroups.Migrations, c => IdeErrors.Observe(controller.ListAsync(A.MigrationsRefresh)))
@@ -115,7 +116,7 @@ public partial class MainWindow
             }
         })
         {
-            WhyNot = context => none(context) ?? (migrationsView?.Chosen is null ? MigrationsWords.NoMigrationChosen : null),
+            WhyNot = context => none(context) ?? (migrationsView?.Chosen is { } chosen ? controller.WhyNotUpdateTo(chosen) : MigrationsWords.NoMigrationChosen),
             TitleIn = _ => migrationsView?.Chosen is { } chosen ? controller.UpdateToTitle(chosen) : ActionTitles.UpdateDatabaseTo,
             Menus = [new MenuPlace("Tools/Migrations", 1, 1)],
             Words = ["Roll Back Migration", "dotnet ef database update"],
@@ -486,11 +487,12 @@ public partial class MainWindow
         lines.AddRange(controller.Migrations.Select(m => $"- {m.Id}: {m.Applied switch { true => "applied", false => "pending", null => "not read" }}{(m is { Applied: not true, Loses: { } loses } ? $", {loses.English}" : string.Empty)}{(m.Failed ? ", failed" : string.Empty)}{(m.Does is { } does ? $" ({does.English})" : string.Empty)}"));
         lines.AddRange(controller.SetsApart.Select(apart => $"~ {apart.English}"));
         IEnumerable<EfGap> gaps = controller.Gaps.Concat(controller.Notices).Concat(controller.Pending.Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),
-            [new EfFix(EfFixKind.AddMigration, Words.Verbatim($"{A.AddMigration} with the name as input"))], Blocks: false)));
+            [new EfFix(EfFixKind.AddMigration, ActionTitles.AddMigration)], Blocks: false)));
         string where = controller.Startup is { } startup ? $"{Mcp.McpTools.CodeActions} on {Path.GetFileName(startup.Path)}:1:1" : Mcp.McpTools.CodeActions;
         foreach (EfGap gap in gaps.Concat(controller.Missing).DistinctBy(g => g.Said))
         {
-            string[] titles = [.. gap.Fixes.Where(f => !f.WindowsAlone && f.Kind != EfFixKind.ScriptPlain).Select(f => f.Title.English)];
+            string[] titles = [.. gap.Fixes.Where(f => !f.WindowsAlone && f.Kind != EfFixKind.ScriptPlain)
+                .Select(f => f.Kind == EfFixKind.AddMigration ? $"{A.AddMigration} with the name as input" : f.Title.English)];
             lines.Add($"! {gap.Said.English}{(titles.Length == 0 ? string.Empty : gap.Fixes[0].Kind == EfFixKind.AddMigration ? $" (fix: {titles[0]})" : $" (fix: {string.Join("; ", titles)}, by {where})")}");
         }
         return string.Join('\n', lines);

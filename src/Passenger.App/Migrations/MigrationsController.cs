@@ -182,6 +182,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         listedIn = null;
         conflicts = [];
         Branched = null;
+        rewritten = null;
         Forget();
         Follow();
     }
@@ -606,9 +607,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         }, Relist.Built | Relist.Listed);
 
     /// <summary>dotnet ef's add of a migration, as part of a command under way: what it wrote taken in, opened and told; one
-    /// added <paramref name="again"/> is listed anew.</summary>
+    /// added <paramref name="again"/> has the file it had before carried over where it can be, and is listed anew.</summary>
     private async Task<EfDone> AddIntoAsync(CommandHistory.Recording recording, (string Others, string Built, IReadOnlyList<Host.Stamp> Reads)? before, EfSetting setting, string name,
-        string? folder, Working work, bool again = false)
+        string? folder, Working work, EfBefore? again = null)
     {
         EfOutcome added = await RunAsync(setting, ["migrations", "add", name, .. folder is null ? (string[])[] : ["--output-dir", folder], "--json"], work);
         if (!added.Succeeded)
@@ -620,12 +621,16 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             recording.Made(wrote);
         }
-        parts.FollowWritten(written);
-        // The folders holding the context's migrations read again, with or without a build after.
-        ReadAgain();
         string? made = MigrationId(added);
         string id = made ?? Path.GetFileNameWithoutExtension(written.FirstOrDefault() ?? name);
         string? file = Answer(added)?.GetValueOrDefault("migrationFile") is { Length: > 0 } named ? named : null;
+        if (again is not null)
+        {
+            rewritten = file is null || await CarriedAsync(again, file) ? null : new EfRewritten(id, name, PathNames.Canonical(file), again);
+        }
+        parts.FollowWritten(written);
+        // The folders holding the context's migrations read again, with or without a build after.
+        ReadAgain();
         if (added.Warnings.Any(EfGaps.LosesData))
         {
             warned.Add(id);
@@ -634,7 +639,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         Words? loses = LosesOf(id, steps);
         Words? does = EfStep.Summary(steps, lossesApart: loses is not null);
         // Add's answer says the listing, with whether the database has the migration where the listing said it was reached.
-        if (!again && Listed && setting.Context is { } context && context == Context && made is not null && reached is { } database
+        if (again is null && Listed && setting.Context is { } context && context == Context && made is not null && reached is { } database
             && (Migrations.Count == 0 || string.CompareOrdinal(Migrations[^1].Id, id) < 0))
         {
             Migrations = [.. Migrations, new MigrationRow(id, name, database ? false : null) { Loses = loses, Does = does }];

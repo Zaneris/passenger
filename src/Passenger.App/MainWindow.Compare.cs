@@ -30,12 +30,22 @@ public partial class MainWindow
     public async Task<IDiffHost> CompareFilesAsync(string left, string right)
     {
         string before = Editors.TextOf(left)?.ToString() ?? string.Empty;
-        (OpenDocument? open, IDisposable? lent) = WorkingFile(right);
+        return await CompareTextAsync(before, InFolder(left), right, left, async () => await CompareFilesAsync(left, right), FilePlace(left));
+    }
+
+    /// <summary>A text a file had before, named by <paramref name="version"/>, beside the file as it is now, where an edit is
+    /// the file's own.</summary>
+    private Task<IDiffHost> CompareWithTextAsync(string before, string version, string path) =>
+        CompareTextAsync(before, version, path, null, async () => await CompareWithTextAsync(before, version, path), null);
+
+    private async Task<IDiffHost> CompareTextAsync(string before, string version, string path, string? other, Func<Task<IDiffHost?>> again, string? leftPlace)
+    {
+        (OpenDocument? open, IDisposable? lent) = WorkingFile(path);
         using IDisposable? lending = lent;
-        TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(right) ?? string.Empty);
+        TextDocument mine = open?.Text ?? new TextDocument(EditorArea.ReadText(path) ?? string.Empty);
         TextSnapshot text = mine.Snapshot;
         FileDiff diff = await ComparedAsync(before, text);
-        return OpenLocalDiff(right, open, mine, diff, InFolder(left), other: left, again: async () => await CompareFilesAsync(left, right), leftPlace: FilePlace(left));
+        return OpenLocalDiff(path, open, mine, diff, version, other: other, again: again, leftPlace: leftPlace);
     }
 
     /// <summary>A file by its path in the open folder, as the Explorer shows it; one outside it by its whole path.</summary>

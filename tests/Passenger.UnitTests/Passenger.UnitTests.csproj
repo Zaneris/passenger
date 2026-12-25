@@ -212,6 +212,7 @@
     <Compile Include="../../src/Passenger.App/Migrations/EfStep.cs" Link="App/EfStep.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfEntities.cs" Link="App/EfEntities.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfScript.cs" Link="App/EfScript.cs" />
+    <Compile Include="../../src/Passenger.App/Migrations/EfCarry.cs" Link="App/EfCarry.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfMigrationSet.cs" Link="App/EfMigrationSet.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/MigrationRow.cs" Link="App/MigrationRow.cs" />
     <Compile Include="../../src/Passenger.App/Migrations/EfOutputFolders.cs" Link="App/EfOutputFolders.cs" />

@@ -59,8 +59,11 @@ public enum EfFixKind
     /// <summary>What dotnet ef wrote, in the Build window.</summary>
     ShowOutput,
 
-    /// <summary>Theirs taken and one's own migration added again on top, where two branches changed the model.</summary>
+    /// <summary>One side's model taken and the other's migration added again on top, where two branches changed it.</summary>
     AddAgain,
+
+    /// <summary>A migration's file from before it was added again, compared with the one dotnet ef wrote.</summary>
+    CompareBefore,
 
     /// <summary>The Conflicts dialog.</summary>
     ResolveConflicts,
@@ -84,7 +87,7 @@ public sealed record EfFix(EfFixKind Kind, Words Title)
     /// <summary>Whether it only leads somewhere, or asks a choice of the person, in the window itself: no fix an editor or an
     /// agent is offered.</summary>
     public bool WindowsAlone => Kind is EfFixKind.ChooseStartup or EfFixKind.ChooseContext or EfFixKind.ChooseEnvironment or EfFixKind.UpdateOwn
-        or EfFixKind.ShowListed or EfFixKind.AddAgain or EfFixKind.ResolveConflicts || OnlyShows;
+        or EfFixKind.ShowListed or EfFixKind.AddAgain or EfFixKind.CompareBefore or EfFixKind.ResolveConflicts || OnlyShows;
 }
 
 /// <summary>Something that keeps <c>dotnet ef</c> from working, said in one plain line, with the fixes that put it right;

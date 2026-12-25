@@ -168,7 +168,7 @@ public sealed class MigrationsView : DockPanel
         ListMenus.Attach(list, () => list.SelectedItem is not MigrationRow chosen ? [] :
         [
             ListMenus.OnKey(ListMenus.Item(MigrationsWords.OpenMigration(chosen.Name), OpenChosen), ListKeys.OpenKey),
-            ListMenus.Item(controller.UpdateToTitle(chosen), () => ActionRequested?.Invoke(this, AppActions.UpdateDatabaseTo)),
+            ListMenus.Item(controller.UpdateToTitle(chosen), () => ActionRequested?.Invoke(this, AppActions.UpdateDatabaseTo), controller.WhyNotUpdateTo(chosen)),
             ListMenus.Item(ActionTitles.UpdateDatabase, () => ActionRequested?.Invoke(this, AppActions.UpdateDatabase)),
             ListMenus.Item(MigrationsWords.CopyId, () => IdeErrors.Observe(ClipboardText.CopyAsync(list, chosen.Id))),
         ]);

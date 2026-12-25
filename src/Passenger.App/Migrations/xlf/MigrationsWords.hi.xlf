@@ -1138,8 +1138,8 @@
         <note>The button, and the name in Undo, of taking the other branch's model snapshot and making one's own migration anew after theirs.</note>
       </trans-unit>
       <trans-unit id="AddingAgainStage">
-        <source>Adding {migration} again on top of theirs</source>
-        <target state="translated" state-qualifier="leveraged-mt">{migration} उनके ऊपर फिर से जोड़ा जा रहा है</target>
+        <source>Adding {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} ऊपर फिर से जोड़ा जा रहा है</target>
         <note>The stage of that step, in the status bar.</note>
       </trans-unit>
       <trans-unit id="ConflictOf">
@@ -1147,15 +1147,70 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} का टकराव</target>
         <note>What Undo of that step also puts back, in the question before it: that Git has the file in conflict.</note>
       </trans-unit>
+      <trans-unit id="TwoBranchesYours">
+        <source>Two branches changed the model. Keep yours and add {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो ब्रांच ने मॉडल बदला है। अपना रखें और {migration} को उसके ऊपर फिर से जोड़ें</target>
+        <note>As Two branches changed the model, on the branch others work from: your side's model snapshot stays, and the migration the other branch brought, {migration}, is made anew after yours. A button does both.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesYoursSeveral">
+        <source>Two branches changed the model. Keep yours, then remove theirs and add them again on top: {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो ब्रांच ने मॉडल बदला है। अपना रखें, फिर उनके हटाकर उसके ऊपर फिर से जोड़ें: {migrations}</target>
+        <note>As above, where the other branch brought several migrations; no button does it.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesMerged">
+        <source>Two branches changed the model, and no migration holds all of it. Their merge is on {branch} already: leave both and add a migration on top, even if it comes out empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">दो ब्रांच ने मॉडल बदला है और किसी माइग्रेशन में पूरा मॉडल नहीं है। उनका मर्ज पहले से {branch} पर है: दोनों को रहने दें और ऊपर एक माइग्रेशन जोड़ें, चाहे वह खाली ही निकले</target>
+        <note>Where the merge was pushed to a remote's branch ({branch}, origin/main), so others may have its migrations in their databases. A button adds a migration.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainOnYours">
+        <source>Keep Yours and Add {migration} Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपना रखें और {migration} फिर से जोड़ें</target>
+        <note>The button, and the name in Undo, of keeping your side's model snapshot and making the migration the other branch brought anew after it. Yours as in Accept Yours.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainUnread">
+        <source>Whether the database has {migration} is not known: it could not be read, or the last build is from before the merge. If it does, cancel and roll it back first, from the branch that made it: added again, it would not apply over itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">पता नहीं कि डेटाबेस में {migration} है या नहीं: वह पढ़ा नहीं जा सका, या पिछला बिल्ड मर्ज से पहले का है। अगर है, तो रद्द करें और पहले उसे बनाने वाली ब्रांच से उसका रोलबैक करें: फिर से जोड़ने पर वह अपने ही ऊपर लागू नहीं होगा।</target>
+        <note>The question before a migration is added again, where the database was not read to have it or to lack it.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainAnswer">
+        <source>Add Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">फिर से जोड़ें</target>
+        <note>That question's answer.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseStays">
+        <source>The database stays without {migrations} until it is updated again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटाबेस फिर से अपडेट होने तक {migrations} के बिना रहता है।</target>
+        <note>A sentence after what adding a migration again came to, and in Undo's question: the database was rolled back for it, which Undo does not take back.</note>
+      </trans-unit>
+      <trans-unit id="WrittenAnew">
+        <source>dotnet ef wrote {migration} differently this time, so what was written by hand in it before is not in it now</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef ने इस बार {migration} अलग तरह से लिखा, इसलिए उसमें पहले हाथ से लिखा हुआ अब नहीं है</target>
+        <note>Said once a migration was added again whose file from before could not stand for the new one, with a button that compares the two.</note>
+      </trans-unit>
+      <trans-unit id="CompareBefore">
+        <source>Compare with the One Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिछले वाले से तुलना करें</target>
+        <note>The button that shows a migration's file from before it was added again beside the new one.</note>
+      </trans-unit>
+      <trans-unit id="YoursUnread">
+        <source>Git could not give your branch's {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git आपकी ब्रांच का {file} नहीं दे सका</target>
+        <note>As Git could not give the other branch's file: why that step could not begin.</note>
+      </trans-unit>
+      <trans-unit id="StandsThere">
+        <source>The database stands at {migration} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">डेटाबेस पहले से {migration} पर है</target>
+        <note>Why Update Database to {migration} is greyed: it is the last migration the database has.</note>
+      </trans-unit>
       <trans-unit id="TheirsUnread">
         <source>Git could not give the other branch's {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Git दूसरी ब्रांच का {file} नहीं दे सका</target>
         <note>Why that step could not begin.</note>
       </trans-unit>
       <trans-unit id="NotAddedAgain">
-        <source>{migration} was not added again: {why}. Undo puts everything back</source>
-        <target state="translated" state-qualifier="leveraged-mt">{migration} फिर से नहीं जोड़ा गया: {why}। पूर्ववत करें सब कुछ वापस ला देता है</target>
-        <note>Where that step stopped after taking the other branch's snapshot.</note>
+        <source>{migration} was not added again: {why}. Undo puts the files back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} फिर से नहीं जोड़ा गया: {why}। पूर्ववत करें फ़ाइलें वापस ला देता है</target>
+        <note>Where that step stopped after taking one branch's snapshot.</note>
       </trans-unit>
       <trans-unit id="NewTable">
         <source>new table {table}</source>

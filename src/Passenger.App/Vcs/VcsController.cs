@@ -3162,12 +3162,12 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>What each side of the merge under way, or of the last one, added (<see cref="Git.AddedApartAsync"/>); null where
-    /// there is none, or git could not say.</summary>
+    /// there is none (a stash's conflicts are no merge's), or git could not say.</summary>
     public async Task<AddedApart?> AddedApartAsync()
     {
         try
         {
-            return git is { } repository ? await repository.AddedApartAsync(Merge.Operation) : null;
+            return git is { } repository && (Merge.Operation is not MergeOperation.None || Conflicts.Count == 0) ? await repository.AddedApartAsync(Merge.Operation) : null;
         }
         catch (GitUnreadException)
         {

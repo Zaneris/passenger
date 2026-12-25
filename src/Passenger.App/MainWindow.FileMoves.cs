@@ -656,6 +656,8 @@ public partial class MainWindow
             [.. (redo ? command.Created.Select(c => c.Path) : command.Deleted.Select(d => d.Path))],
             [.. (redo ? command.Deleted.Select(d => d.Path) : command.Created.Select(c => c.Path))], [.. command.Parts.Select(p => p.Name)],
             [.. command.Copied.Select(c => c.Path)]);
+        Words? leaves = redo ? null : command.Leaves;
+        question = leaves is null ? question : Clauses.Apart(question, leaves);
         if (asks && !await ConfirmAsync(verb, question, verb, null, lasting: false))
         {
             if (left is not null)
@@ -688,7 +690,8 @@ public partial class MainWindow
         }
         if (failed is null)
         {
-            Told(true, redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name));
+            Words put = redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name);
+            Told(true, leaves is null ? put : SharedWords.Sentences(put, leaves.TrimmedEnd('.')));
             return;
         }
         Refused(failed);

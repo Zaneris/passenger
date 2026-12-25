@@ -2835,9 +2835,8 @@ public sealed partial class Git
     /// it does, else the first; null where none has it.</summary>
     public async Task<string?> PushedToAsync()
     {
-        GitResult holding = Sure(await RunAsync(Root, ["for-each-ref", "--contains=HEAD", "--format=%(symref)%(refname:short)", "refs/remotes"]));
-        string[] names = [.. holding.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(name => !name.StartsWith("refs/", StringComparison.Ordinal))];
-        return names.Length < 2 ? names.FirstOrDefault() : await UpstreamAsync() is { } upstream && names.Contains(upstream, StringComparer.Ordinal) ? upstream : names[0];
+        IReadOnlyList<string> names = await RemotesHoldingAsync("HEAD", "refs/remotes");
+        return names.Count < 2 ? names.FirstOrDefault() : await UpstreamAsync() is { } upstream && names.Contains(upstream, StringComparer.Ordinal) ? upstream : names[0];
     }
 
     /// <summary>Whether every commit of a branch is in HEAD's history.</summary>

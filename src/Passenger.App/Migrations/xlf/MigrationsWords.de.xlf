@@ -1138,7 +1138,7 @@
         <note>The button, and the name in Undo, of taking the other branch's model snapshot and making one's own migration anew after theirs.</note>
       </trans-unit>
       <trans-unit id="AddingAgainStage">
-        <source>Adding {migration} again on top of theirs</source>
+        <source>Adding {migration} again on top</source>
         <target state="translated" state-qualifier="leveraged-mt">{migration} wird darauf erneut hinzugefügt</target>
         <note>The stage of that step, in the status bar.</note>
       </trans-unit>
@@ -1147,15 +1147,70 @@
         <target state="translated" state-qualifier="leveraged-mt">den Konflikt von {file}</target>
         <note>What Undo of that step also puts back, in the question before it: that Git has the file in conflict.</note>
       </trans-unit>
+      <trans-unit id="TwoBranchesYours">
+        <source>Two branches changed the model. Keep yours and add {migration} again on top</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zwei Branches haben das Modell geändert. Den eigenen Stand behalten und {migration} darauf erneut hinzufügen</target>
+        <note>As Two branches changed the model, on the branch others work from: your side's model snapshot stays, and the migration the other branch brought, {migration}, is made anew after yours. A button does both.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesYoursSeveral">
+        <source>Two branches changed the model. Keep yours, then remove theirs and add them again on top: {migrations}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zwei Branches haben das Modell geändert. Den eigenen Stand behalten, dann die des anderen Branches entfernen und darauf erneut hinzufügen: {migrations}</target>
+        <note>As above, where the other branch brought several migrations; no button does it.</note>
+      </trans-unit>
+      <trans-unit id="TwoBranchesMerged">
+        <source>Two branches changed the model, and no migration holds all of it. Their merge is on {branch} already: leave both and add a migration on top, even if it comes out empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zwei Branches haben das Modell geändert, und keine Migration enthält es ganz. Der Merge ist schon auf {branch}: beide so lassen und darauf eine Migration hinzufügen, auch wenn sie leer ausfällt</target>
+        <note>Where the merge was pushed to a remote's branch ({branch}, origin/main), so others may have its migrations in their databases. A button adds a migration.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainOnYours">
+        <source>Keep Yours and Add {migration} Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eigenen Stand behalten und {migration} erneut hinzufügen</target>
+        <note>The button, and the name in Undo, of keeping your side's model snapshot and making the migration the other branch brought anew after it. Yours as in Accept Yours.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainUnread">
+        <source>Whether the database has {migration} is not known: it could not be read, or the last build is from before the merge. If it does, cancel and roll it back first, from the branch that made it: added again, it would not apply over itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ob die Datenbank {migration} hat, ist nicht bekannt: Entweder war die Datenbank nicht lesbar, oder der letzte Build stammt aus der Zeit vor dem Merge. Falls ja, brich ab und setze die Migration zuerst von dem Branch aus zurück, der sie erstellt hat: Erneut hinzugefügt ließe sie sich nicht über sich selbst anwenden.</target>
+        <note>The question before a migration is added again, where the database was not read to have it or to lack it.</note>
+      </trans-unit>
+      <trans-unit id="AddAgainAnswer">
+        <source>Add Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Erneut hinzufügen</target>
+        <note>That question's answer.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseStays">
+        <source>The database stays without {migrations} until it is updated again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Datenbank bleibt ohne {migrations}, bis sie wieder aktualisiert wird.</target>
+        <note>A sentence after what adding a migration again came to, and in Undo's question: the database was rolled back for it, which Undo does not take back.</note>
+      </trans-unit>
+      <trans-unit id="WrittenAnew">
+        <source>dotnet ef wrote {migration} differently this time, so what was written by hand in it before is not in it now</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef hat {migration} diesmal anders geschrieben, daher fehlt darin, was vorher von Hand geschrieben war</target>
+        <note>Said once a migration was added again whose file from before could not stand for the new one, with a button that compares the two.</note>
+      </trans-unit>
+      <trans-unit id="CompareBefore">
+        <source>Compare with the One Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mit der vorherigen vergleichen</target>
+        <note>The button that shows a migration's file from before it was added again beside the new one.</note>
+      </trans-unit>
+      <trans-unit id="YoursUnread">
+        <source>Git could not give your branch's {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git konnte {file} des eigenen Branches nicht liefern</target>
+        <note>As Git could not give the other branch's file: why that step could not begin.</note>
+      </trans-unit>
+      <trans-unit id="StandsThere">
+        <source>The database stands at {migration} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Datenbank steht schon auf {migration}</target>
+        <note>Why Update Database to {migration} is greyed: it is the last migration the database has.</note>
+      </trans-unit>
       <trans-unit id="TheirsUnread">
         <source>Git could not give the other branch's {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">Git konnte {file} des anderen Branches nicht liefern</target>
         <note>Why that step could not begin.</note>
       </trans-unit>
       <trans-unit id="NotAddedAgain">
-        <source>{migration} was not added again: {why}. Undo puts everything back</source>
-        <target state="translated" state-qualifier="leveraged-mt">{migration} wurde nicht erneut hinzugefügt: {why}. Rückgängig stellt alles wieder her</target>
-        <note>Where that step stopped after taking the other branch's snapshot.</note>
+        <source>{migration} was not added again: {why}. Undo puts the files back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} wurde nicht erneut hinzugefügt: {why}. Rückgängig stellt die Dateien wieder her</target>
+        <note>Where that step stopped after taking one branch's snapshot.</note>
       </trans-unit>
       <trans-unit id="NewTable">
         <source>new table {table}</source>

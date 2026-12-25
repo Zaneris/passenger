@@ -921,20 +921,64 @@
     <comment>The button, and the name in Undo, of taking the other branch&apos;s model snapshot and making one&apos;s own migration anew after theirs.</comment>
   </data>
   <data name="AddingAgainStage" xml:space="preserve">
-    <value>Adding {migration} again on top of theirs</value>
+    <value>Adding {migration} again on top</value>
     <comment>The stage of that step, in the status bar.</comment>
   </data>
   <data name="ConflictOf" xml:space="preserve">
     <value>the conflict of {file}</value>
     <comment>What Undo of that step also puts back, in the question before it: that Git has the file in conflict.</comment>
   </data>
+  <data name="TwoBranchesYours" xml:space="preserve">
+    <value>Two branches changed the model. Keep yours and add {migration} again on top</value>
+    <comment>As Two branches changed the model, on the branch others work from: your side&apos;s model snapshot stays, and the migration the other branch brought, {migration}, is made anew after yours. A button does both.</comment>
+  </data>
+  <data name="TwoBranchesYoursSeveral" xml:space="preserve">
+    <value>Two branches changed the model. Keep yours, then remove theirs and add them again on top: {migrations}</value>
+    <comment>As above, where the other branch brought several migrations; no button does it.</comment>
+  </data>
+  <data name="TwoBranchesMerged" xml:space="preserve">
+    <value>Two branches changed the model, and no migration holds all of it. Their merge is on {branch} already: leave both and add a migration on top, even if it comes out empty</value>
+    <comment>Where the merge was pushed to a remote&apos;s branch ({branch}, origin/main), so others may have its migrations in their databases. A button adds a migration.</comment>
+  </data>
+  <data name="AddAgainOnYours" xml:space="preserve">
+    <value>Keep Yours and Add {migration} Again</value>
+    <comment>The button, and the name in Undo, of keeping your side&apos;s model snapshot and making the migration the other branch brought anew after it. Yours as in Accept Yours.</comment>
+  </data>
+  <data name="AddAgainUnread" xml:space="preserve">
+    <value>Whether the database has {migration} is not known: it could not be read, or the last build is from before the merge. If it does, cancel and roll it back first, from the branch that made it: added again, it would not apply over itself.</value>
+    <comment>The question before a migration is added again, where the database was not read to have it or to lack it.</comment>
+  </data>
+  <data name="AddAgainAnswer" xml:space="preserve">
+    <value>Add Again</value>
+    <comment>That question&apos;s answer.</comment>
+  </data>
+  <data name="DatabaseStays" xml:space="preserve">
+    <value>The database stays without {migrations} until it is updated again.</value>
+    <comment>A sentence after what adding a migration again came to, and in Undo&apos;s question: the database was rolled back for it, which Undo does not take back.</comment>
+  </data>
+  <data name="WrittenAnew" xml:space="preserve">
+    <value>dotnet ef wrote {migration} differently this time, so what was written by hand in it before is not in it now</value>
+    <comment>Said once a migration was added again whose file from before could not stand for the new one, with a button that compares the two.</comment>
+  </data>
+  <data name="CompareBefore" xml:space="preserve">
+    <value>Compare with the One Before</value>
+    <comment>The button that shows a migration&apos;s file from before it was added again beside the new one.</comment>
+  </data>
+  <data name="YoursUnread" xml:space="preserve">
+    <value>Git could not give your branch&apos;s {file}</value>
+    <comment>As Git could not give the other branch&apos;s file: why that step could not begin.</comment>
+  </data>
+  <data name="StandsThere" xml:space="preserve">
+    <value>The database stands at {migration} already</value>
+    <comment>Why Update Database to {migration} is greyed: it is the last migration the database has.</comment>
+  </data>
   <data name="TheirsUnread" xml:space="preserve">
     <value>Git could not give the other branch&apos;s {file}</value>
     <comment>Why that step could not begin.</comment>
   </data>
   <data name="NotAddedAgain" xml:space="preserve">
-    <value>{migration} was not added again: {why}. Undo puts everything back</value>
-    <comment>Where that step stopped after taking the other branch&apos;s snapshot.</comment>
+    <value>{migration} was not added again: {why}. Undo puts the files back</value>
+    <comment>Where that step stopped after taking one branch&apos;s snapshot.</comment>
   </data>
   <data name="NewTable" xml:space="preserve">
     <value>new table {table}</value>
