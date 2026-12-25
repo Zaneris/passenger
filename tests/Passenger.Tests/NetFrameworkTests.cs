@@ -66,11 +66,11 @@ public sealed class NetFrameworkTests
     }
 
     /// <summary>The code of a project of net48 and two of .NET's, net48 first (#3529): .NET's first is chosen until net48 is, from the
-    /// status bar's list, which says net48 is for the editor. Then its #if NET48 branches are the code, coloured, completed
-    /// with .NET Framework's own members, navigated and checked, in solution-wide analysis too, the choice kept with the
-    /// folder; and Run goes on running .NET's build, Edit Configurations naming it.</summary>
+    /// status bar's list, which off Windows says net48 is for the editor. Then its #if NET48 branches are the code, coloured,
+    /// completed with .NET Framework's own members, navigated and checked, in solution-wide analysis too, the choice kept
+    /// with the folder; and Run and Debug start net48's build on Windows, .NET's elsewhere (#3730).</summary>
     [AvaloniaFact]
-    public void The_code_of_a_net_framework_target_is_read_where_chosen_while_run_and_debug_take_dotnets()
+    public void The_framework_chosen_is_read_and_on_windows_a_net_framework_one_runs_and_debugs_too()
     {
         const string first = TestProjects.Framework;
         string folder = Labels();
@@ -89,11 +89,11 @@ public sealed class NetFrameworkTests
                 Ui.WaitFor(() => window.TargetFrameworkShown == first && Disabled(document, "net48 says") && !Disabled(document, "older says"),
                     () => $"{first}'s branch parsed as the code (the status bar shows {window.TargetFrameworkShown ?? "nothing"})");
             });
-            Flow.Step("the status bar's list offers net48, saying it is for the editor, and .NET's frameworks plainly", () =>
+            Flow.Step("the status bar's list offers net48, saying off Windows that it is for the editor, and .NET's frameworks plainly", () =>
             {
                 Ui.Click(window.FindControl<Button>("TargetFrameworkButton")!);
                 MenuItem[] items = [.. Assert.IsType<ContextMenu>(window.OpenContextMenu).Items.OfType<MenuItem>()];
-                Assert.Equal([WindowWords.FrameworkForEditorAlone.Shown, null, null], items.Select(i => AutomationProperties.GetHelpText(i) is { Length: > 0 } help ? help : null));
+                Assert.Equal([OperatingSystem.IsWindows() ? null : WindowWords.FrameworkForEditorAlone.Shown, null, null], items.Select(i => AutomationProperties.GetHelpText(i) is { Length: > 0 } help ? help : null));
                 Ui.Choose(window.OpenContextMenu, "Labels (net48)");
                 Ui.WaitFor(() => window.TargetFrameworkShown == "net48" && document.ProjectContext == "Labels (net48)", "net48 chosen");
             });
@@ -121,28 +121,49 @@ public sealed class NetFrameworkTests
                 Ui.WaitFor(() => window.CSharpService is { IsAnalysing: false } && Listed().Any(m => m.Contains("NotInFramework", StringComparison.Ordinal)),
                     () => $"Closed.cs's mistake in net48's code, where Problems lists [{string.Join("; ", Listed())}]", TimeSpan.FromMinutes(2));
             });
-            Flow.Step("Run starts .NET's first framework, Debug stays lit, and Edit Configurations names that framework", () =>
+            string runs = OperatingSystem.IsWindows() ? "net48" : first;
+            Flow.Step("Run and Debug start net48 on Windows and .NET's first framework elsewhere, their tips and Edit Configurations naming it", () =>
             {
+                // net48's mistake mended, so its build runs.
+                Typing.Replace(window, "NotThere", "null");
+                TestFolders.Write(folder, "Closed.cs", "internal static class Closed;\n");
+                string says = OperatingSystem.IsWindows() ? "Labels.exe.Config says hello" : "older says hello";
+                Assert.Contains(LaunchWords.StartsFramework("Labels", runs).Shown, ActionTips.Of(window.FindControl<Button>("RunButton")!), StringComparison.Ordinal);
+                Assert.Contains(says, Ran(window), StringComparison.Ordinal);
                 Assert.Null(window.Actions.WhyNot(AppActions.Debug, window.Actions.Context())?.Shown);
-                Ui.Launched(window, window.RunAsync(), "Run of the project while net48 is chosen for the editor", TimeSpan.FromMinutes(3));
-                Ui.WaitFor(() => !window.Runner.IsRunning, "the program to end");
-                string output = window.BottomPanel.Run.Document.Snapshot.ToString();
-                Assert.True(output.Contains("older says hello", StringComparison.Ordinal), $"Run did not run {first}'s build:\n{output}");
+                Ui.Launched(window, window.DebugAsync(), $"Debug of {runs}'s build", TimeSpan.FromMinutes(3));
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the debugged program to end: {window.Debugger.Output()}", TimeSpan.FromMinutes(2));
+                Assert.Contains(says, window.Debugger.Output().ToString(), StringComparison.Ordinal);
 
                 RunConfigurationsDialog dialog = window.ShowRunConfigurations();
                 string[] offered = [.. dialog.FrameworkBox.ItemsSource!.Cast<object>().Select(o => (o is ComboBoxItem item ? item.Content : o)!.ToString()!)];
-                Assert.Equal(LaunchWords.DefaultFramework(first).Shown, offered[0]);
+                Assert.Equal(LaunchWords.DefaultFramework(runs).Shown, offered[0]);
                 Assert.Equal(OperatingSystem.IsWindows() ? ["net48", first, "net11.0"] : [first, "net11.0"], offered[1..]);
                 Assert.Equal(!OperatingSystem.IsWindows(), dialog.Note.Contains(LaunchWords.NetFrameworkLeftOut("net48").Shown, StringComparison.Ordinal));
                 dialog.Close();
+            });
+            Flow.Step("another of .NET's chosen runs, and where the configuration names one, that one still does, which the status bar says", () =>
+            {
+                Ui.Click(window.FindControl<Button>("TargetFrameworkButton")!);
+                Ui.Choose(window.OpenContextMenu, "Labels (net11.0)");
+                Assert.Contains("newer says hello", Ran(window), StringComparison.Ordinal);
+
+                RunConfiguration names = window.Configuration! with { Name = "Names one", Framework = first, Generated = false };
+                window.SetConfigurations([names], names.Name);
+                ProjectModel project = Assert.Single(window.Session.Projects);
+                window.Session.Frameworks.Choose(project, first);
+                window.Session.Frameworks.Choose(project, "net11.0");
+                Assert.True(window.Status == LaunchWords.NamesItsFramework(names.Name, first).Shown && window.StatusPlace is not null,
+                    $"Nothing leads from the choice to the configuration that goes on running {first}, where the status bar says: {window.Status}");
+                Assert.Contains("older says hello", Ran(window), StringComparison.Ordinal);
             });
             Flow.Step("the choice is kept with the folder, and an agent choosing it is told which framework still runs", () =>
             {
                 window.Close();
                 window = Keeping(folder, state, languageServer: false);
-                Ui.WaitFor(() => window.Session.Projects is [{ TargetFrameworks.Count: 3 } project] && window.Session.Frameworks.Of(project) == "net48", "net48 still chosen in the next window");
-                Assert.Equal(first, window.Session.Frameworks.RunOf(window.Session.Projects[0]));
+                Ui.WaitFor(() => window.Session.Projects is [{ TargetFrameworks.Count: 3 } project] && window.Session.Frameworks.Of(project) == "net11.0", "net11.0 still chosen in the next window");
                 Assert.Contains(first, Ui.Await(new PassengerTools(window).IdeAction(AppActions.TargetFramework, "net48"), "an agent's choice of net48"), StringComparison.Ordinal);
+                Assert.Equal(first, window.Session.Frameworks.DotnetOf(window.Session.Projects[0]));
             });
         }
         finally
@@ -187,6 +208,14 @@ public sealed class NetFrameworkTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>What Run of the chosen configuration wrote, once its program ended.</summary>
+    private static string Ran(MainWindow window)
+    {
+        Ui.Launched(window, window.RunAsync(), "Run of the program", TimeSpan.FromMinutes(3));
+        Ui.WaitFor(() => !window.Runner.IsRunning, "the program to end");
+        return window.BottomPanel.Run.Document.Snapshot.ToString();
     }
 
     private static string?[] Codes(MainWindow window, OpenDocument document) => [.. window.CSharpService?.For(document)?.Diagnostics.Where(d => d.Severity == Passenger.Lsp.DiagnosticSeverity.Error).Select(d => d.Code?.ToString()) ?? []];

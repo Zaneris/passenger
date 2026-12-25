@@ -259,7 +259,7 @@ public partial class MainWindow
         else
         {
             using Working? working = work.Begin(AppActions.GodotAddon, GodotWording.BuildingForPlay(project.Name));
-            BuildStep step = new(project.Path, session.Frameworks.RunOf(project));
+            BuildStep step = new(project.Path, session.Frameworks.DotnetOf(project));
             void Reading()
             {
                 edits?.Dispose();

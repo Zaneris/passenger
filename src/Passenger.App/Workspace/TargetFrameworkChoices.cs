@@ -6,9 +6,10 @@ namespace Passenger.App.Workspace;
 
 /// <summary>The target framework chosen for each multi-targeted project of the folder, one choice per project: the one its
 /// code is read in (<see cref="Of"/>: the language server's answers for its C#, its XAML's checks, solution-wide analysis),
-/// and where Passenger runs that one, what its XAML preview draws too (<see cref="RunOf"/>). What a project runs unless a
-/// choice names another (<see cref="ProjectModel.RunFramework"/>) is chosen until another is, and a choice is kept with the
-/// folder (<see cref="WorkspaceState.TargetFrameworks"/>) while the window keeps state. A UI-thread object.</summary>
+/// the one it runs where this machine runs it and its run names none (<see cref="ProjectModel.RunFramework"/>), and where it
+/// is .NET's, what its XAML preview draws too (<see cref="DotnetOf"/>). <see cref="ProjectModel.DefaultFramework"/> is chosen
+/// until another is, and a choice is kept with the folder (<see cref="WorkspaceState.TargetFrameworks"/>) while the window
+/// keeps state. A UI-thread object.</summary>
 public sealed class TargetFrameworkChoices
 {
     private readonly Dictionary<string, string> chosen = new(PathNames.Comparer);
@@ -21,8 +22,11 @@ public sealed class TargetFrameworkChoices
     /// Framework's too, in the project's order; none for a project of one framework.</summary>
     public static IReadOnlyList<string> Offered(ProjectModel project) => project.TargetFrameworks.Count < 2 ? [] : project.TargetFrameworks;
 
-    /// <summary>The framework a project's code is read in: the one kept while the project still targets it, else the one it
-    /// runs (<see cref="ProjectModel.RunFramework"/>); null for a project of one framework.</summary>
+    /// <summary>The framework chosen for a project, by its path, whether or not it targets it still; null while none has been.</summary>
+    public string? Named(string project) => chosen.GetValueOrDefault(project);
+
+    /// <summary>The framework a project's code is read in: the one chosen while the project still targets it, else
+    /// <see cref="ProjectModel.DefaultFramework"/>; null for a project of one framework.</summary>
     public string? Of(ProjectModel project)
     {
         IReadOnlyList<string> offered = Offered(project);
@@ -32,13 +36,13 @@ public sealed class TargetFrameworkChoices
         }
         return chosen.TryGetValue(project.Path, out string? named) && offered.FirstOrDefault(f => f.Equals(named, StringComparison.OrdinalIgnoreCase)) is { } still
             ? still
-            : project.RunFramework;
+            : project.DefaultFramework;
     }
 
-    /// <summary>The framework a project's own program is started from, its XAML preview's previewer among them: the one its
-    /// code is read in where that is .NET's, else the one it runs (<see cref="ProjectModel.RunFor"/>); null for a project of
-    /// one framework.</summary>
-    public string? RunOf(ProjectModel project) => project.RunFor(Of(project));
+    /// <summary>The framework of .NET's a project is built for where a tool of .NET's alone takes it, its XAML preview's
+    /// previewer and Godot's editor: the one chosen where that is .NET's (<see cref="ProjectModel.DotnetFor"/>); null for a
+    /// project of one framework.</summary>
+    public string? DotnetOf(ProjectModel project) => project.DotnetFor(Of(project));
 
     /// <summary>Chooses a framework for a project, kept with the folder; nothing changes where it was chosen already.</summary>
     public void Choose(ProjectModel project, string framework)

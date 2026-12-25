@@ -191,6 +191,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Xaml.Listed = path => ProjectOf(path)?.Path;
         Xaml.Projects = () => [.. Projects.Select(p => p.Path).Where(p => p.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))];
         Xaml.LibraryFiles = new Xaml.SourceLink(() => setup.Settings().SymbolServersInForce());
+        Models.ChosenFrameworkOf = Frameworks.Named;
         Frameworks.Changed += (_, project) => FollowFramework(project);
         BuildChoices.Changed += (_, _) => FollowBuildChoice();
         GodotScenes = new Godot.GodotSceneIndex { Texts = setup.Editors.Texts, Files = () => (Index.Root, Index.Files), FilesWhole = () => Index.IsWhole, GameOf = GodotOf };
@@ -827,11 +828,11 @@ public sealed class ProjectSession : IAsyncDisposable
                 evaluated.Properties.GetValueOrDefault(Passenger.Host.CarriedProperties.NuGetPackageRoot)?.Value,
                 project.Packages.Where(p => p.Version is { Length: > 0 }).DistinctBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(p => p.Name, p => p.Version!, StringComparer.OrdinalIgnoreCase),
-                BuildOutputOf(project, project.RunFor(framework)))
+                BuildOutputOf(project, project.DotnetFor(framework)))
             {
                 Parsing = CompilationSymbols.Of(project, framework),
                 TargetFramework = framework,
-                PreviewFramework = project.RunFor(framework),
+                PreviewFramework = project.DotnetFor(framework),
                 Packs = [.. chosen?.TargetingPacks.Select(p => new ReferencePack(p.Framework, p.Name, p.Version)) ?? []],
                 Made = [.. project.Made.Where(m => m.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Select(m => m.Path)],
             };
@@ -1220,9 +1221,15 @@ public sealed class ProjectSession : IAsyncDisposable
     /// taken), and its XAML and C# followed: what shows the choice, and the previews of its XAML, follow it.</summary>
     public event EventHandler<string?>? FrameworkChosen;
 
-    /// <summary>The XAML read again against the framework chosen and the open C# files answered for in it, then the window told.</summary>
+    /// <summary>What a run takes made the framework chosen (<see cref="ProjectModel.RunFramework"/>), the XAML read again against
+    /// it and the open C# files answered for in it, then the window told.</summary>
     private void FollowFramework(string? project)
     {
+        if (!IsEnded && workspace is { } before)
+        {
+            Workspace = project is null ? Models.Apply(before) : Models.Apply(before, [project]);
+            Configurations.ConfigureAsKept(Projects);
+        }
         FollowEvaluations(frameworksChosen: true);
         CSharp?.FrameworkChosen();
         FrameworkChosen?.Invoke(this, project);

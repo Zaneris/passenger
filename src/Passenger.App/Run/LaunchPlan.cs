@@ -787,7 +787,7 @@ public sealed partial record LaunchPlan
         return Programs.Command(named) ?? named;
     }
 
-    /// <summary>The framework a project runs for: the one <paramref name="chosen"/> names, else the one Passenger runs of its
+    /// <summary>The framework a project runs for: the one <paramref name="chosen"/> names, else the one it runs of its
     /// several (<see cref="ProjectModel.RunFramework"/>); null for a project of one.</summary>
     internal static string? FrameworkOf(string chosen, ProjectModel project) =>
         chosen.Length > 0 ? chosen : project.TargetFrameworks.Count > 1 ? project.RunFramework : null;

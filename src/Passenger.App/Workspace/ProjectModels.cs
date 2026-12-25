@@ -263,7 +263,11 @@ public sealed class ProjectModels
     /// evaluation names (<see cref="ProjectModel.Made"/>): the same list while it stands.</summary>
     public Func<string, IReadOnlyList<EvaluatedItem>> MadeBy { get; set; } = _ => [];
 
-    /// <summary>A project as last evaluated, with the code its builds made, or as given while it never has been.</summary>
+    /// <summary>The target framework chosen for a project, by its path (<see cref="ProjectModel.ChosenFramework"/>).</summary>
+    public Func<string, string?> ChosenFrameworkOf { get; set; } = _ => null;
+
+    /// <summary>A project as last evaluated, with the code its builds made and the framework chosen for it, or as given while
+    /// it never has been.</summary>
     public ProjectModel Apply(ProjectModel project)
     {
         if (!known.TryGetValue(project.Path, out EvaluatedProject? evaluated))
@@ -271,10 +275,11 @@ public sealed class ProjectModels
             return project;
         }
         IReadOnlyList<EvaluatedItem> built = MadeBy(project.Path);
-        if (!made.TryGetValue(project.Path, out ProjectModel? model) || !ReferenceEquals(model.Evaluated, evaluated)
+        string? framework = ChosenFrameworkOf(project.Path);
+        if (!made.TryGetValue(project.Path, out ProjectModel? model) || !ReferenceEquals(model.Evaluated, evaluated) || model.ChosenFramework != framework
             || (!ReferenceEquals(model.Made, built) && !model.Made.SequenceEqual(built)))
         {
-            made[project.Path] = model = ProjectModel.From(project.Path, evaluated, project.FeatureFiles) with { Made = built };
+            made[project.Path] = model = ProjectModel.From(project.Path, evaluated, project.FeatureFiles) with { Made = built, ChosenFramework = framework };
         }
         return model;
     }

@@ -33,8 +33,8 @@ Roslyn's server itself is src/Passenger.Lsp.
   use a file's code failed to load (`ProjectSession.WhyUsesUncounted`), never a partial count, and every list of its
   usages or callers says what it went without (`UsesWithout`), of its subtypes or implementations `DeclaredWithout`, a
   choice list under its rows (`ChoicePopup.Note`). A multi-targeted project's framework is one choice
-  (`TargetFrameworkChoices`), .NET Framework's among them for reading alone: what runs is
-  `ProjectModel.RunFramework`/`RunFor`, never `TargetFrameworks[0]`; solution-wide analysis pulls through the
+  (`TargetFrameworkChoices`), read, run and debugged alike: what runs is `ProjectModel.RunFramework`, what a tool of
+  .NET's alone takes `DotnetFor`, never `TargetFrameworks[0]`; solution-wide analysis pulls through the
   extension (`ChosenFrameworksHandler`, `AsBuilt`, a project's last two analyses kept by a checksum of its state, its
   generators' code and its references', so a round re-analyses only what changed), never Roslyn's FullSolutionAnalysis
   or `workspace/diagnostic`, at once only for files on screen (`EditorArea.OnScreen`), a later round said through

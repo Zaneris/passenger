@@ -2193,8 +2193,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             status += $". {need.Said.English}: {McpTools.Run} with terminal true runs it in a Terminal tab";
         }
-        return new RunResult(code is null, code, status, output);
+        return new RunResult(code is null, code, OnFramework(status), output);
     });
+
+    /// <summary>What a start answered, and after it the framework it started of a project's several, chosen in its Target
+    /// Framework or named by its configuration; as given for a project of one.</summary>
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(answered))]
+    private string? OnFramework(string? answered) => Session.Configurations.Chosen?.StartsOn(Session.Projects) is { } framework
+        ? $"{(answered is null ? string.Empty : $"{answered}. ")}Its framework is {framework} ({McpTools.IdeAction} {AppActions.TargetFramework} chooses another)" : answered;
 
     /// <summary>terminal, as run and debug_start take it: the chosen configuration's program started in a Terminal tab from now
     /// on, or in the Run and Debug windows' consoles, as Edit Configurations keeps its Use external console.</summary>
@@ -3150,7 +3156,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             }
         }
         DebugSnapshot snapshot = await AfterLaunch(TimeSpan.FromSeconds(waitSeconds), cancel);
-        return started is null ? snapshot : snapshot with { Status = $"{started}. The debugger shows {Session.Debug.Chosen?.Name ?? "none of them"}: {snapshot.Status}" };
+        return started is null ? snapshot with { Status = OnFramework(snapshot.Status) } : snapshot with { Status = $"{started}. The debugger shows {Session.Debug.Chosen?.Name ?? "none of them"}: {snapshot.Status}" };
     }
 
     /// <summary>A start an agent waits on (Run's, Debug's), ended as Stop ends one when the agent gives up on the call before

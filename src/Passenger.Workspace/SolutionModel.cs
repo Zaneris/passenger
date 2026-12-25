@@ -591,21 +591,30 @@ public sealed record ProjectModel(
         return null;
     }
 
-    /// <summary>What Passenger runs of its target frameworks where none is named: its first .NET (CoreCLR) one, which the
-    /// debugger, its tools and the previewers take, .NET Framework's only where it targets no other; null for none. The
-    /// code of every one can be read, whichever this is.</summary>
-    public string? RunFramework => TargetFrameworks.FirstOrDefault(f => !FrameworkNames.IsNetFramework(f)) ?? TargetFrameworks.FirstOrDefault();
+    /// <summary>The target framework chosen for it in the folder, as its code is read; null while none has been.</summary>
+    public string? ChosenFramework { get; init; }
 
-    /// <summary>The framework started, previewed or built to be run where its code is read in <paramref name="read"/>: that one
-    /// where it is .NET's, else <see cref="RunFramework"/>; null where none is chosen, as for a project of one.</summary>
-    public string? RunFor(string? read) => read is not null && FrameworkNames.IsNetFramework(read) ? RunFramework : read;
+    /// <summary>What stands for its target frameworks until one is chosen: its first .NET (CoreCLR) one, .NET Framework's only
+    /// where it targets no other; null for none.</summary>
+    public string? DefaultFramework => TargetFrameworks.FirstOrDefault(f => !FrameworkNames.IsNetFramework(f)) ?? TargetFrameworks.FirstOrDefault();
+
+    /// <summary>What Passenger runs of its target frameworks where a run names none: the one chosen, while it still targets it
+    /// and this machine runs it, else <see cref="DefaultFramework"/>; null for none. The code of every one can be read,
+    /// whichever this is.</summary>
+    public string? RunFramework => ChosenFramework is { } chosen && TargetFrameworks.FirstOrDefault(f => f.Equals(chosen, StringComparison.OrdinalIgnoreCase)) is { } targeted
+        && RunsOnlyOnWindows(targeted) is null ? targeted : DefaultFramework;
+
+    /// <summary>The framework a tool of .NET's alone (a XAML previewer, dotnet ef, a container) takes where
+    /// <paramref name="read"/> is chosen: that one where it is .NET's, else <see cref="DefaultFramework"/>; null where none is
+    /// chosen, as for a project of one.</summary>
+    public string? DotnetFor(string? read) => read is not null && FrameworkNames.IsNetFramework(read) ? DefaultFramework : read;
 
     /// <summary>The target frameworks a run on this machine can name, in the project's order: all of them on Windows, .NET
     /// Framework's left out elsewhere.</summary>
     public IReadOnlyList<string> RunFrameworks => OperatingSystem.IsWindows() ? TargetFrameworks : [.. TargetFrameworks.Where(f => !FrameworkNames.IsNetFramework(f))];
 
     /// <summary>The framework its program runs on (<paramref name="framework"/>, else <see cref="RunFramework"/>) where that
-    /// is .NET Framework's, which Passenger runs and tests but never debugs; null for .NET's, or none.</summary>
+    /// is .NET Framework's; null for .NET's, or none.</summary>
     public string? NetFrameworkOf(string? framework = null) =>
         (framework is { Length: > 0 } ? framework : RunFramework) is { } running && FrameworkNames.IsNetFramework(running) ? running : null;
 

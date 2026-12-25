@@ -2,24 +2,26 @@ using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Workspace;
 
-/// <summary>Which of a project's target frameworks Passenger starts, debugs and previews, whichever its code is read in:
-/// .NET's, the first of them where none is named, wherever .NET Framework's stands among them.</summary>
+/// <summary>Which of a project's target frameworks Passenger starts and debugs: the one chosen where this machine runs it, else
+/// .NET's first, wherever .NET Framework's stands among them; and which its tools of .NET's alone take.</summary>
 public sealed class RunFrameworksTests
 {
     [Fact]
-    public void Dotnets_first_framework_is_what_runs_whichever_the_code_is_read_in() => Cases.Each<(string[] Targets, string? Read, string? Runs)>(
+    public void The_framework_chosen_is_what_runs_where_this_machine_runs_it_and_dotnets_first_until_one_is() => Cases.Each<(string[] Targets, string? Chosen, string? OnWindows, string? Elsewhere, string? Dotnets)>(
     [
-        (["net48", "net8.0", "net10.0"], null, "net8.0"),
-        (["net48", "net8.0", "net10.0"], "net48", "net8.0"),
-        (["net48", "net8.0", "net10.0"], "net10.0", "net10.0"),
-        (["net10.0", "net48"], "NET48", "net10.0"),
-        (["net472", "net48"], "net48", "net472"),
-        (["net48"], null, "net48"),
-        ([], null, null),
+        (["net48", "net8.0", "net10.0"], null, "net8.0", "net8.0", "net8.0"),
+        (["net48", "net8.0", "net10.0"], "net48", "net48", "net8.0", "net8.0"),
+        (["net48", "net8.0", "net10.0"], "net10.0", "net10.0", "net10.0", "net10.0"),
+        (["net10.0", "net48"], "NET48", "net48", "net10.0", "net10.0"),
+        (["net8.0", "net10.0"], "net9.0", "net8.0", "net8.0", "net8.0"),
+        (["net472", "net48"], "net48", "net48", "net472", "net472"),
+        (["net48"], null, "net48", "net48", "net48"),
+        ([], null, null, null, null),
     ], row =>
     {
-        ProjectModel project = Of(row.Targets);
-        Assert.Equal(row.Runs, project.RunFor(row.Read) ?? project.RunFramework);
+        ProjectModel project = Of(row.Targets) with { ChosenFramework = row.Chosen };
+        Assert.Equal(OperatingSystem.IsWindows() ? row.OnWindows : row.Elsewhere, project.RunFramework);
+        Assert.Equal(row.Dotnets, project.DotnetFor(project.RunFramework));
     });
 
     [Fact]

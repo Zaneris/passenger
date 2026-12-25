@@ -25,7 +25,7 @@ public static class CompilationSymbols
     public static CSharpParseOptions Of(ProjectModel project, string? framework = null)
     {
         IReadOnlyList<FrameworkSymbols> evaluated = project.Evaluated?.Symbols ?? [];
-        FrameworkSymbols? chosen = OfFramework(framework) ?? OfFramework(project.RunFramework) ?? evaluated.FirstOrDefault();
+        FrameworkSymbols? chosen = OfFramework(framework) ?? OfFramework(project.DefaultFramework) ?? evaluated.FirstOrDefault();
         return chosen is null ? CSharpParsing.Default : CSharpParsing.Defining(chosen.Symbols, chosen.LanguageVersion);
 
         FrameworkSymbols? OfFramework(string? name) => evaluated.FirstOrDefault(f => string.Equals(f.Framework, name, StringComparison.OrdinalIgnoreCase));

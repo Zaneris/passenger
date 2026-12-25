@@ -497,7 +497,7 @@ public sealed class PublishDialog : IdeWindow
         {
             return;
         }
-        string? framework = multi ? said.GetValueOrDefault(MSBuildNames.TargetFramework) is { Length: > 0 } named ? named : project.TargetFrameworks[0] : null;
+        string? framework = multi ? said.GetValueOrDefault(MSBuildNames.TargetFramework) is { Length: > 0 } named ? named : project.RunFramework : null;
         IReadOnlyList<string> declared = PublishProfiles.DeclaredConfigurations(project);
         string? configuration = profile is null || !said.ContainsKey(MSBuildNames.Configuration)
             ? said.GetValueOrDefault(MSBuildNames.LastUsedBuildConfiguration) ?? PublishProfiles.ReleaseOf(declared) : null;

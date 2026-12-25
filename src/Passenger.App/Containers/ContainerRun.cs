@@ -170,7 +170,7 @@ public static class ContainerPlans
         {
             single = projects.FirstOrDefault(p => PathNames.Same(p.Path, configuration.Project))
                 ?? throw new LaunchException(LaunchWords.ProjectNotLoaded(configuration.Name, Path.GetFileName(configuration.Project)));
-            properties = await LaunchPlan.EvaluateAsync(single, LaunchPlan.FrameworkOf(configuration.Framework, single),
+            properties = await LaunchPlan.EvaluateAsync(single, FrameworkOf(configuration, single),
                 [
                     CarriedProperties.TargetPath, MSBuildNames.TargetDir, MSBuildNames.AssemblyName, CarriedProperties.DockerfileContext, CarriedProperties.DockerfileFile,
                     CarriedProperties.DockerfileFastModeStage, CarriedProperties.ContainerDevelopmentMode, MSBuildNames.DockerfileBuildArguments, MSBuildNames.DockerfileRunArguments,
@@ -195,7 +195,7 @@ public static class ContainerPlans
             string service = DockerFiles.ServiceName(single.Name.Split(' ')[0]);
             fixedProjects[service] = single.Path;
             string composed = Path.Combine(state, $"{file}.compose.yaml");
-            (JsonObject written, uncarried) = SingleService(configuration, single, properties, service, workspace, mode, LaunchPlan.FrameworkOf(configuration.Framework, single));
+            (JsonObject written, uncarried) = SingleService(configuration, single, properties, service, workspace, mode, FrameworkOf(configuration, single));
             WriteJson(composed, written);
             files = [composed];
             runsIn = single.Folder;
@@ -226,7 +226,7 @@ public static class ContainerPlans
                 continue;
             }
             IReadOnlyDictionary<string, string> its = single is not null && PathNames.Same(project.Path, single.Path) ? properties
-                : await LaunchPlan.EvaluateAsync(project, LaunchPlan.FrameworkOf(string.Empty, project),
+                : await LaunchPlan.EvaluateAsync(project, project.TargetFrameworks.Count > 1 ? project.DefaultFramework : null,
                     [
                         CarriedProperties.TargetPath, MSBuildNames.TargetDir, MSBuildNames.AssemblyName, CarriedProperties.DockerfileFastModeStage,
                         MSBuildNames.RuntimeIdentifier, MSBuildNames.SelfContained, MSBuildNames.Configuration,
@@ -417,6 +417,13 @@ public static class ContainerPlans
         Dictionary<string, string> chosen = new(configuration.ServiceProjects, StringComparer.Ordinal);
         return [.. model.Services.Select(s => (s, DotnetProject(s, projects, null, configuration, chosen)?.Path, s.DockerfilePath is { } file && File.Exists(file)))];
     }
+
+    /// <summary>The framework a single project's container runs: the one its configuration names, else for the SDK's image, made
+    /// for whichever is built, the one the project runs where that is .NET's; a Dockerfile's image is one framework's whatever
+    /// is chosen. Null for a project of one.</summary>
+    private static string? FrameworkOf(RunConfiguration configuration, ProjectModel project) => configuration.Framework.Length > 0 ? configuration.Framework
+        : project.TargetFrameworks.Count < 2 ? null
+        : configuration.Kind == RunKind.SdkContainer ? project.DotnetFor(project.RunFramework) : project.DefaultFramework;
 
     /// <summary>The project a service runs: the person's choice kept in the configuration, else the one its compose files
     /// label it with (<see cref="ComposeLabels.VisualStudioProject"/>), else its Dockerfile's (by ENTRYPOINT's assembly, else

@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Passenger.App.CSharp;
 using Passenger.App.Explorer;
+using Passenger.App.Run;
 using Passenger.Core;
 using Passenger.App.Workspace;
 using Passenger.Lsp;
@@ -13,8 +15,8 @@ namespace Passenger.App;
 /// multi-targeted project, Target Framework in its row's menu in the Explorer, which lists them.
 /// A C# file's are the server's contexts (Roslyn's <c>_vs_projectContext</c>), a XAML file's its project's frameworks. A
 /// framework chosen in either is its project's (<see cref="TargetFrameworkChoices"/>): its XAML is read against that
-/// framework's restore, the server answers for its C# files in it, and its XAML preview draws that framework's build where
-/// Passenger runs it, a .NET Framework target's item saying it is for the editor alone.</summary>
+/// framework's restore, the server answers for its C# files in it, its XAML preview draws that framework's build where it
+/// is .NET's, and a run naming no framework starts it, the item of one that runs only on Windows saying so elsewhere.</summary>
 public partial class MainWindow
 {
     private void AddTargetFramework()
@@ -39,13 +41,14 @@ public partial class MainWindow
         string? chosen = session.Frameworks.Of(project);
         return [.. offered.Select(f => new ListedItem(Words.Verbatim(f), () => session.Frameworks.Choose(project, f), string.Equals(f, chosen, StringComparison.OrdinalIgnoreCase))
         {
-            Detail = EditorAlone(f),
+            Detail = EditorAlone(project, f),
         })];
     }
 
-    /// <summary>What the Target Framework lists say after a .NET Framework target, which only the editor follows; null for
-    /// .NET's.</summary>
-    private static Words? EditorAlone(string? framework) => framework is not null && FrameworkNames.IsNetFramework(framework) ? WindowWords.FrameworkForEditorAlone : null;
+    /// <summary>What the Target Framework lists say after a target only the editor follows, as it runs on Windows alone; null
+    /// for one that runs here.</summary>
+    private static Words? EditorAlone(ProjectModel? project, string? framework) =>
+        project is not null && framework is not null && project.RunsOnlyOnWindows(framework) is not null ? WindowWords.FrameworkForEditorAlone : null;
 
     /// <summary>Why a listed submenu lists nothing where it says more than that it is empty: a project's Target Framework,
     /// on a project of one framework; one not evaluated yet says only that its folder is not trusted, where that is why.</summary>
@@ -68,7 +71,7 @@ public partial class MainWindow
 
     /// <summary>The folder's project a project's row in the Explorer stands for, or null for any other row.</summary>
     private ProjectModel? ProjectOfRow(ExplorerNode? row) =>
-        row is { Kind: NodeKind.Project, IsShared: false, Path: { } path } ? session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, path)) : null;
+        row is { Kind: NodeKind.Project, IsShared: false, Path: { } path } ? ProjectAt(path) : null;
 
     /// <summary>The status bar's context widget was clicked: Target Framework offers the file's others.</summary>
     private void OnTargetFrameworkClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Request(A.TargetFramework);
@@ -83,11 +86,28 @@ public partial class MainWindow
         {
             FollowXamlFrameworks();
             RestartPreviews(project);
+            ShowChosenConfiguration(next.Configurations);
+            FollowActionButtons();
+            SayWhatElseRuns(project);
         });
         next.WorkspaceChanged += (_, _) => WhileBound(next, () => FollowXamlFrameworks());
         next.ProjectsEvaluated += (_, _) => WhileBound(next, () => FollowXamlFrameworks());
         FollowXamlFrameworks();
     }
+
+    /// <summary>Once a project's framework is chosen, says where the run configuration chosen names another for it, which Run
+    /// goes on starting; nothing where it starts the one chosen.</summary>
+    private void SayWhatElseRuns(string? project)
+    {
+        if (project is not null && Configuration is { Framework.Length: > 0 } runs && PathNames.Same(runs.Project, project)
+            && ProjectAt(project) is { RunFramework: { } chosen } && runs.StartsOn(session.Projects) is { } named && !named.Equals(chosen, StringComparison.OrdinalIgnoreCase))
+        {
+            Say(LaunchWords.NamesItsFramework(runs.Name, named), new StatusPlace(ActionTitles.EditConfigurations.TrimmedEnd('…').Uncapitalized(), () => Request(A.EditConfigurations)));
+        }
+    }
+
+    /// <summary>The folder's project whose file is <paramref name="path"/>, as last evaluated; null for none.</summary>
+    private ProjectModel? ProjectAt(string path) => session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, path));
 
     /// <summary>Every open XAML file's context widget showing its project's frameworks and the one chosen.</summary>
     private void FollowXamlFrameworks()
@@ -151,9 +171,14 @@ public partial class MainWindow
         }
         session.Frameworks.Choose(project, chosen);
         string read = $"{project.Name}'s framework is {chosen}: its XAML is read against it, and the language server answers for its C# in it";
-        return session.Frameworks.RunOf(project) is not { } runs || FrameworkNames.IsNetFramework(runs) ? $"{read}; Passenger previews no .NET Framework target"
-            : runs == chosen ? $"{read}; its XAML preview draws that framework's build"
-            : $"{read}; its XAML preview goes on drawing {runs}'s build, and Run and Debug take the run configuration's framework, as a .NET Framework target is chosen for the editor alone";
+        string previewed = session.Frameworks.DotnetOf(project) is not { } drawn || FrameworkNames.IsNetFramework(drawn) ? "Passenger previews no .NET Framework target"
+            : drawn == chosen ? "its XAML preview draws that framework's build" : $"its XAML preview goes on drawing {drawn}'s build";
+        ProjectModel now = ProjectAt(project.Path) ?? project;
+        string runs = now.RunsOnlyOnWindows(chosen) is { } elsewhere ? $"Run and Debug go on with {now.RunFramework}, as {elsewhere.English}"
+            : Configuration is { Framework.Length: > 0 } naming && PathNames.Same(naming.Project, project.Path) && !naming.Framework.Equals(chosen, StringComparison.OrdinalIgnoreCase)
+                ? $"Run and Debug start it where the run configuration names none, and {naming.Name} names {naming.Framework}"
+            : "Run, Debug and Profile start it";
+        return $"{read}; {previewed}; {runs}";
     }
 
     /// <summary>The file's contexts over the status bar's context widget, the one the server answers in checked; a XAML
@@ -187,7 +212,8 @@ public partial class MainWindow
         MenuItem Item(string label, Action choose)
         {
             MenuItem item = MenuChoice.Of(label, label == document.ProjectContext, choose);
-            return EditorAlone(ProjectContext.FrameworkOf(label)) is { } detail ? MenuChoice.Detailed(item, Words.Verbatim(label), detail) : item;
+            ProjectModel? project = CompilationSymbols.Named(session.Projects, document.Path, label) ?? ProjectModel.Owning(session.Projects, document.Path);
+            return EditorAlone(project, ProjectContext.FrameworkOf(label)) is { } detail ? MenuChoice.Detailed(item, Words.Verbatim(label), detail) : item;
         }
     }
 }

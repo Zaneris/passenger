@@ -283,7 +283,7 @@ public static partial class PublishProfiles
     }
 
     /// <summary>A publish worked out as MSBuild sees it: the configuration and framework the profile names (Release when it
-    /// names none, as dotnet publish takes; a multi-targeted project's first framework when it names none), the folder it
+    /// names none, as dotnet publish takes; the framework a multi-targeted project runs when it names none), the folder it
     /// lands in, and a container profile's image and registry (the SDK's DefaultContainer one with no file of its own); or
     /// why it cannot be (no such profile, a project or profile that does not read).</summary>
     public static async Task<(PublishRequest? Resolved, Words? Problem)> ResolveAsync(string open, WorkspaceModel? workspace, ProjectModel project,
@@ -298,7 +298,7 @@ public static partial class PublishProfiles
                 // The outer build of a multi-targeted project never imports the profile: its framework is read from the file.
                 framework = PubXml.Read(File.ReadAllText(Path(project.Path, null, named))).GetValueOrDefault(MSBuildNames.TargetFramework);
             }
-            framework = multi ? framework is { Length: > 0 } ? framework : project.TargetFrameworks[0] : null;
+            framework = multi ? framework is { Length: > 0 } ? framework : project.RunFramework : null;
             PublishProperties read = await EvaluateAsync(open, project.Path, Globals(workspace, project, request.Profile, request.Configuration, framework), cancel);
             if (read.Problem is { } problem)
             {

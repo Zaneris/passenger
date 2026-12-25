@@ -2922,6 +2922,16 @@
         <target state="translated" state-qualifier="leveraged-mt">В этом решении нет других AppHost</target>
         <note>Edit Configurations: what Linked Aspire apps says with no AppHost to link.</note>
       </trans-unit>
+      <trans-unit id="StartsFramework">
+        <source>Starts {configuration} ({framework})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запускает {configuration} ({framework})</target>
+        <note>A second line of the tip of the toolbar's Run, Debug and Profile, where the project targets several frameworks: the run configuration a press starts, and the target framework it runs on (net9.0).</note>
+      </trans-unit>
+      <trans-unit id="NamesItsFramework">
+        <source>{configuration} still runs {framework}, which its run configuration names</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} по-прежнему запускается на {framework}, указанном в конфигурации запуска</target>
+        <note>The status bar, once another target framework is chosen for the project: the run configuration chosen ({configuration}) names a framework of its own ({framework}, as net10.0), which Run and Debug go on starting. A click opens Edit Configurations.</note>
+      </trans-unit>
       <trans-unit id="DefaultFramework">
         <source>Default ({framework})</source>
         <target state="translated" state-qualifier="leveraged-mt">По умолчанию ({framework})</target>

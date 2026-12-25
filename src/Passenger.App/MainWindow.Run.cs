@@ -700,6 +700,12 @@ public partial class MainWindow
         RunConfigButton[ShownWords.NameProperty] = chosen is null ? LaunchWords.NoConfigurations : LaunchWords.RunConfigurationNamed(standing);
         ShownWords.Set(RunConfigButton, ToolTip.TipProperty, why is not null ? LaunchWords.CannotRunHere(chosen!.Name, why)
             : standing.English != named.English ? standing : LaunchWords.RunConfigurationTip);
+        // Of a project's several frameworks, which one a press starts.
+        Words? starts = chosen?.StartsOn(session.Projects) is { } framework ? LaunchWords.StartsFramework(chosen.Name, framework) : null;
+        foreach (Button start in (Button[])[RunButton, DebugButton, ProfileButton])
+        {
+            ActionTips.About(start, starts);
+        }
     }
 
 

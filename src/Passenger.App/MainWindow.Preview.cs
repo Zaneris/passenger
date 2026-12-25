@@ -226,7 +226,7 @@ public partial class MainWindow
         }
         // A library's views are drawn in a program that runs them, whose build builds the library too.
         ProjectModel project = owning.IsRunnable ? owning : ProgramsOf(owning).FirstOrDefault() ?? owning;
-        string? framework = session.Frameworks.RunOf(project);
+        string? framework = session.Frameworks.DotnetOf(project);
         if (work.Begin(A.BuildForPreview, framework is null ? WindowWords.BuildingForPreview(project.Name) : WindowWords.BuildingForFramework(project.Name, framework))
             is not { } working)
         {

@@ -2348,6 +2348,14 @@
     <value>No other AppHosts in this solution</value>
     <comment>Edit Configurations: what Linked Aspire apps says with no AppHost to link.</comment>
   </data>
+  <data name="StartsFramework" xml:space="preserve">
+    <value>Starts {configuration} ({framework})</value>
+    <comment>A second line of the tip of the toolbar's Run, Debug and Profile, where the project targets several frameworks: the run configuration a press starts, and the target framework it runs on (net9.0).</comment>
+  </data>
+  <data name="NamesItsFramework" xml:space="preserve">
+    <value>{configuration} still runs {framework}, which its run configuration names</value>
+    <comment>The status bar, once another target framework is chosen for the project: the run configuration chosen ({configuration}) names a framework of its own ({framework}, as net10.0), which Run and Debug go on starting. A click opens Edit Configurations.</comment>
+  </data>
   <data name="DefaultFramework" xml:space="preserve">
     <value>Default ({framework})</value>
     <comment>Edit Configurations: the Target framework drop-down's first choice: the framework the project runs on where none is chosen.</comment>

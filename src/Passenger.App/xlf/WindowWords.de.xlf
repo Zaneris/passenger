@@ -629,9 +629,9 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <note>The answer that opens a solution, project or folder in a new window.</note>
       </trans-unit>
       <trans-unit id="FrameworkForEditorAlone">
-        <source>for the editor only</source>
-        <target state="translated" state-qualifier="leveraged-mt">nur für den Editor</target>
-        <note>Muted after a .NET Framework target (net48) in the lists of target frameworks to choose, the status bar's and the Explorer's: the code is read and checked as that target compiles it, while Run, Debug and the XAML preview take .NET's targets.</note>
+        <source>for the editor only, runs on Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">nur für den Editor, läuft unter Windows</target>
+        <note>Muted after a target (net48, or a WPF app's net10.0-windows) in the lists of target frameworks to choose on macOS and Linux, the status bar's and the Explorer's: the code is read and checked as that target compiles it, while Run and Debug take another, as this one runs only on Windows.</note>
       </trans-unit>
       <trans-unit id="AnalysedAs">
         <source>{file} is analyzed as {context}: click to choose another target framework</source>

@@ -331,9 +331,18 @@ public sealed record RunConfiguration
     public Words? OnlyDebugged(IEnumerable<ProjectModel> projects) => NetFramework(projects) is { } framework ? Refusals.NetFrameworkUntooled(Name, framework) : null;
 
     /// <summary>The .NET Framework its project's own program runs on; null for one on .NET, and for what runs none.</summary>
-    private string? NetFramework(IEnumerable<ProjectModel> projects) =>
-        Kind == RunKind.Project && !IsMultiple && !IsScript && !IsContainer && Program.Length == 0
-            && projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, Project)) is { } project ? project.NetFrameworkOf(Framework) : null;
+    private string? NetFramework(IEnumerable<ProjectModel> projects) => OwnProgramOf(projects)?.NetFrameworkOf(Framework);
+
+    /// <summary>The framework it starts its project's own program on, where the project targets several: the one it names, else
+    /// the one the project runs (<see cref="ProjectModel.RunFramework"/>); null for a project of one, one whose run target
+    /// chooses its framework, and what runs no project's own program.</summary>
+    public string? StartsOn(IEnumerable<ProjectModel> projects) =>
+        OwnProgramOf(projects) is { TargetFrameworks.Count: > 1 } project && Devices.DeviceTargets.PlatformsOf(project.TargetFrameworks).Count == 0
+            ? Framework.Length > 0 ? Framework : project.RunFramework : null;
+
+    /// <summary>The project among these whose own program it runs; null for what runs none.</summary>
+    private ProjectModel? OwnProgramOf(IEnumerable<ProjectModel> projects) => Kind == RunKind.Project && !IsMultiple && !IsScript && !IsContainer && Program.Length == 0
+        ? projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, Project)) : null;
 
     /// <summary>Why a run of several parts cannot start here among these projects: it starts none, or a part it starts cannot
     /// be read, or is a .NET project that is not loaded, runs only on Windows, is an AppHost, or takes an action Passenger
