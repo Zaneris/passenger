@@ -42,6 +42,10 @@ internal static partial class Xlib
     [LibraryImport(Library, EntryPoint = "XFree")]
     public static partial int Free(nint data);
 
+    /// <summary>Hints of no value yet, freed by the caller: a window whose program gave it none has none to get.</summary>
+    [LibraryImport(Library, EntryPoint = "XAllocWMHints")]
+    public static partial nint AllocWMHints();
+
     [LibraryImport(Library, EntryPoint = "XGetWMHints")]
     public static partial nint GetWMHints(nint display, nint window);
 
