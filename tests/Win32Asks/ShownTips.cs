@@ -241,6 +241,19 @@ internal static unsafe class ShownTips
         Off(form);
         At("a row with none, wider than its column", form, () => Over(list, 2, 0), Long);
         Off(form);
+        list.Items[1].ToolTipText = "Another row,\nin two lines";
+        At("a row's of two lines", form, () => Over(list, 1, 0), Long);
+        Off(form);
+        list.Items[1].ToolTipText = string.Join(' ', Enumerable.Repeat("Another row of many words", 12));
+        At("a row's of many words", form, () => Over(list, 1, 0), Long);
+        Off(form);
+        for (int more = 0; more < 30; more++)
+        {
+            list.Items.Add(new ListViewItem([$"row {more}", "more"]) { ToolTipText = $"What row {more} is, by its number" });
+        }
+        At("a row's while the wheel takes it away", form, () => { Over(list, 0, 0); Wait(Long); Typing.Turn(-120); }, Before, Long);
+        list.EnsureVisible(0);
+        Off(form);
         At("a tab", form, () => Come(tabs.Handle, 12, 10), Long);
         At("the next tab", form, () => Come(tabs.Handle, tabs.GetTabRect(1).X + 8, 10), Long);
         Off(form);

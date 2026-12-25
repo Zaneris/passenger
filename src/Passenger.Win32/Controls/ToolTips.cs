@@ -78,6 +78,9 @@ internal sealed unsafe class ToolTips : SystemControl
     /// <summary>The room round a balloon's words, and what a program that sizes one itself is told it takes besides.</summary>
     private const int BalloonAcross = 45, BalloonDown = 30, BalloonBeside = 16, BalloonGrows = 17;
 
+    /// <summary>How wide the words of a control's own parts may be before they are broken.</summary>
+    private const int MostOfParts = 400;
+
     /// <summary>How far under the mouse's point it stands, as far as an arrow reaches.</summary>
     private const int UnderMouse = 19;
 
@@ -121,14 +124,18 @@ internal sealed unsafe class ToolTips : SystemControl
 
     private bool IsBalloon => Window.Has(Balloon);
 
-    /// <summary>The tips of a control's own parts, its holder asked for the words as each comes up.</summary>
+    /// <summary>The tips of a control's own parts, its holder asked for the words as each comes up; long words are broken into lines.</summary>
     public static ToolTips? For(Window control)
     {
         fixed (char* name = ClassName)
         {
             Creating asked = new() { Class = name, Style = Style.Popup | NoPrefix | ShowsAlways, Parent = control.Top.Handle };
             ToolTips? made = Builtin.Of<ToolTips>(WindowKeeper.Create(Builtin.Classes[ClassName], string.Empty, asked));
-            made?.tools.Add(new Tool { Holder = control.Handle, Id = control.Handle, Flags = IsWindow | HearsItself });
+            if (made is not null)
+            {
+                made.mostAcross = MostOfParts;
+                made.tools.Add(new Tool { Holder = control.Handle, Id = control.Handle, Flags = IsWindow | HearsItself });
+            }
             return made;
         }
     }

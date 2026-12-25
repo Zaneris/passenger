@@ -59,6 +59,16 @@ internal abstract unsafe class SystemControl(Window window)
         return 0;
     }
 
+    /// <summary>What is in it went on under a mouse at rest, as by its wheel: a tip that shows is another part's then, and goes.</summary>
+    protected void Slid()
+    {
+        if (tipped is not null && HasTips)
+        {
+            Point at = Desk.Mine.Input.At, corner = Window.ClientCorner;
+            Tips(new Point(at.X - corner.X, at.Y - corner.Y));
+        }
+    }
+
     /// <summary>The mouse goes over it: another part of it has a tip of its own.</summary>
     private void Tips(Point at)
     {

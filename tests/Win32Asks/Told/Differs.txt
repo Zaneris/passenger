@@ -62,6 +62,8 @@ combos | several: what no row begins with typed in it, and Escape | no row is to
 trees | rows: a press before them | a press before the words of a whole row opens its node and is told once, where Windows tells it twice
 shown-tips | a balloon | it is a box without its tail, so it stands whole over the mouse, where Windows' tail reaches down to it
 shown-tips | hidden by the program | a tip goes at once, where Windows' fades
+shown-tips | a row's of many words | its box is three pixels wider, its lines broken at the same words
+shown-tips | a row's while the wheel takes it away | Windows scrolls smoothly and shows the tip of a row that goes by on the way; here the tip is at once that of the row under the mouse
 views | written: one chosen in LargeIcon | a label without pictures is held to 38 pixels, where Windows gives it 43 once the list was shown another way
 views | turned: turned to LargeIcon | the same, which moves its item by a pixel or two
 views | turned: its chosen one's ground in LargeIcon | the same

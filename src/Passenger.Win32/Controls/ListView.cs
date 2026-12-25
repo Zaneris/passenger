@@ -209,6 +209,7 @@ internal sealed unsafe partial class ListView : SystemControl
     {
         asked.Clear();
         Scroll();
+        Slid();
         Repaint();
     }
 

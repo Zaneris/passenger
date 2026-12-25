@@ -256,6 +256,7 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
                 Down();
             }
         }
+        Slid();
         Repaint();
 
         void Down()
