@@ -30,13 +30,14 @@ public sealed record TableSearch(IReadOnlyList<(int Row, int Column)> Matches, b
             return new TableSearch([], false, RefusedException.Of(error));
         }
         List<(int Row, int Column)> matches = [];
+        Func<int, int, string> cells = table.Cells();
         try
         {
             for (int row = 0; row < table.RowCount && !cancel.IsCancellationRequested; row++)
             {
                 for (int column = 0; column < table.ColumnCount; column++)
                 {
-                    if (!pattern.IsMatch(table.Cell(row, column)))
+                    if (!pattern.IsMatch(cells(row, column)))
                     {
                         continue;
                     }

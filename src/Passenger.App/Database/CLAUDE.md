@@ -23,3 +23,4 @@
   `NetezzaTransfers.Connection`, which refuses its server this machine's files, its driver moved only once
   NetezzaTransfersTests pass on every system.
 - A console's statements in manual commit run only through its `SqlSession`, each held in a transaction open then, asked of the server where one may have ended it (`SettleAsync`). The database a console runs in is `DatabaseController.Within`'s, said of a run through `DatabaseSource.Named` alone; what its drop-downs say must be what is in force (`SaysManual`, `SaysDatabase`), or nothing runs.
+- A pass over many cells reads them through `Table.Cells`, which reads the secrets to mask once, never `Table.Cell` in a loop (#3732).

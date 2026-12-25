@@ -18,6 +18,10 @@ public abstract class Table
     /// <summary>A cell's text as shown, empty for none.</summary>
     public abstract string Cell(int row, int column);
 
+    /// <summary>Its cells' texts as <see cref="Cell"/> gives them, a column's header at row -1, for one pass over many: what each
+    /// needs beside itself (a database's rows, the secrets known now) is read once, as the pass begins, so none is kept past it.</summary>
+    public virtual Func<int, int, string> Cells() => (row, column) => row < 0 ? Header(column) : Cell(row, column);
+
     /// <summary>Whether a cell holds a number, which is drawn against its column's right edge.</summary>
     public abstract bool IsNumber(int row, int column);
 

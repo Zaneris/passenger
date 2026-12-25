@@ -477,6 +477,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         }
         (int top, int left, int bottom, int right) = Chosen;
         StringBuilder text = new();
+        Func<int, int, string> cells = table.Cells();
         for (int row = top; row <= bottom; row++)
         {
             for (int column = left; column <= right; column++)
@@ -485,7 +486,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
                 {
                     text.Append('\t');
                 }
-                string cell = table.Cell(row, column);
+                string cell = cells(row, column);
                 if (cell.AsSpan().IndexOfAny("\t\r\n\"") >= 0)
                 {
                     text.Append('"').Append(cell.Replace("\"", "\"\"", StringComparison.Ordinal)).Append('"');
@@ -622,9 +623,10 @@ public sealed partial class CellGrid : Control, IOwnKeys
         int columns = table?.ColumnCount ?? 0;
         widths = new double[columns];
         sized.Clear();
+        Func<int, int, string>? cells = table?.Cells();
         for (int column = 0; column < columns; column++)
         {
-            widths[column] = FittedWidth(column);
+            widths[column] = FittedWidth(column, cells);
         }
         Place();
         long last = table is { RowCount: > 0 } ? table.Unsorted.RowNumber(table.RowCount - 1) : 1;
@@ -634,11 +636,12 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// <summary>The columns fitted again to their cells as they now read, those a person sized left as wide.</summary>
     private void FitAgain()
     {
+        Func<int, int, string>? cells = table?.Cells();
         for (int column = 0; column < widths.Length; column++)
         {
             if (!sized.Contains(column))
             {
-                widths[column] = FittedWidth(column);
+                widths[column] = FittedWidth(column, cells);
             }
         }
         Place();
@@ -646,19 +649,19 @@ public sealed partial class CellGrid : Control, IOwnKeys
         InvalidateArrange();
     }
 
-    private double FittedWidth(int column)
+    private double FittedWidth(int column, Func<int, int, string>? cells)
     {
-        if (table is null)
+        if (table is null || cells is null)
         {
             return 0;
         }
         // The title leaves its sort's arrow room.
-        double title = CharactersWide(Shown(table.Header(column))) * charWidth + ArrowRoom;
+        double title = CharactersWide(Shown(cells(-1, column))) * charWidth + ArrowRoom;
         int longest = 0;
         int rows = Math.Min(table.RowCount, Math.Max(50, SampledCells / Math.Max(1, table.ColumnCount)));
         for (int row = 0; row < rows && longest < MostCharacters; row++)
         {
-            longest = Math.Max(longest, CharactersWide(Shown(table.Cell(row, column))));
+            longest = Math.Max(longest, CharactersWide(Shown(cells(row, column))));
         }
         return Math.Max(Math.Clamp(longest, FewestCharacters, MostCharacters) * charWidth, title) + 2 * Pad;
     }
@@ -755,7 +758,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         {
             if (e.ClickCount == 2)
             {
-                Resize(edge, FittedWidth(edge));
+                Resize(edge, FittedWidth(edge, table?.Cells()));
                 sized.Remove(edge);
                 return;
             }
@@ -1138,6 +1141,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
 
     public override void Render(DrawingContext context)
     {
+        drawn = null;
         Palette colours = palette ??= Palette.From(this);
         if (Lists)
         {
@@ -1325,6 +1329,9 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// <summary>The column a row's number is kept under among the laid-out texts, past any sheet's last.</summary>
     private const int Gutter = 0xFFFF;
 
+    /// <summary>The cells of the frame being drawn, read as its first new one is laid out.</summary>
+    private Func<int, int, string>? drawn;
+
     /// <summary>A cell's text (the header's at row -1, a row's number in <see cref="Gutter"/>) laid out to its column's width, cut short with an ellipsis; kept
     /// while it is drawn, so a frame lays out only the cells newly scrolled in.</summary>
     private FormattedText? Text(int row, int column, double width, Typeface typeface, IBrush brush)
@@ -1339,7 +1346,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
             texts.Clear();
         }
         string shown = column == Gutter ? table!.RowLabel(row)
-            : Shown(row < 0 ? table!.Header(column) : table!.Cell(row, column));
+            : Shown((drawn ??= table!.Cells())(row, column));
         if (shown.Length == 0)
         {
             // An empty cell lays nothing out, and is kept as nothing.

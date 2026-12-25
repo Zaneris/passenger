@@ -178,28 +178,23 @@ public sealed class PendingTable(DatabaseRows page, PendingEdits edits, bool edi
 
     public override string RowLabel(int row) => IsNewRow(row) ? "+" : base.RowLabel(row);
 
-    public override string Cell(int row, int column)
+    public override string Cell(int row, int column) => WrittenAt(row, column) is { } text ? ContainerSecrets.InSaid(text)
+        : IsRead(row) ? Page.Cell(row, column) : string.Empty;
+
+    public override Func<int, int, string> Cells()
     {
-        if (IsRead(row))
-        {
-            return KeyOf(row) is { } key && Edits.Changed.TryGetValue(key, out ChangedRow? changed) && changed.Written.TryGetValue(column, out string? text)
-                ? Shown(text) : Page.Cell(row, column);
-        }
-        return AddedAt(row) is { } added && added.Written.TryGetValue(column, out string? written) ? Shown(written) : string.Empty;
+        Func<int, int, string> page = Page.Cells();
+        Func<string, string> masking = ContainerSecrets.Masking();
+        return (row, column) => row < 0 ? page(row, column) : WrittenAt(row, column) is { } text ? masking(text) : IsRead(row) ? page(row, column) : string.Empty;
     }
 
-    private static string Shown(string? text) => ContainerSecrets.InSaid(text ?? "NULL");
+    /// <summary>A cell's text as written and not yet submitted, null where nothing is.</summary>
+    private string? WrittenAt(int row, int column) =>
+        (IsRead(row) ? KeyOf(row) is { } key && Edits.Changed.TryGetValue(key, out ChangedRow? changed) ? changed.Written : null : AddedAt(row)?.Written) is { } written
+            && written.TryGetValue(column, out string? text) ? text ?? "NULL" : null;
 
     /// <summary>A cell's text whole, as <see cref="Cell"/> shows it masked: as written and not yet submitted, else as read.</summary>
-    public string Whole(int row, int column)
-    {
-        if (IsRead(row))
-        {
-            return KeyOf(row) is { } key && Edits.Changed.TryGetValue(key, out ChangedRow? changed) && changed.Written.TryGetValue(column, out string? text)
-                ? text ?? "NULL" : Page.Text(row, column);
-        }
-        return AddedAt(row) is { } added && added.Written.TryGetValue(column, out string? written) ? written ?? "NULL" : string.Empty;
-    }
+    public string Whole(int row, int column) => WrittenAt(row, column) ?? (IsRead(row) ? Page.Text(row, column) : string.Empty);
 
     /// <summary>A cell's value as written and not yet submitted (its text, or none for NULL), else as read.</summary>
     public override object? ValueAt(int row, int column)
