@@ -358,6 +358,12 @@ public sealed unsafe class WindowInputTests
             Press(drop.Window.Handle, 5, 5, down: true);
             Press(drop.Window.Handle, 5, 5, down: false);
             Assert.True(Told().Contains("within down", StringComparison.Ordinal) && closed == 0, "a press in it closes it or goes elsewhere");
+            // Pressed at once, before the system has it shown: it tells of the window under it.
+            Point corner = Desk.Of(top)!.ClientCorner;
+            (int onIt, int down) = (drop.Window.Bounds.Left + 20 - corner.X, drop.Window.Bounds.Top + 20 - corner.Y);
+            Press(top, onIt, down, down: true);
+            Press(top, onIt, down, down: false);
+            Assert.True(Told().Contains("within down", StringComparison.Ordinal) && closed == 0, "a press on what is open closes it where the system has yet to show it");
             Press(top, beside, 15, down: true);
             Press(top, beside, 15, down: false);
             Assert.True(!Told().Contains("two ", StringComparison.Ordinal) && !drop.Window.IsVisible && closed == 1, "a press beside it goes on to what is there");
