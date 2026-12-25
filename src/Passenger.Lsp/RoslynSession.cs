@@ -1494,9 +1494,13 @@ public sealed class LspDocument : IDisposable
         }
         IReadOnlyList<DocumentSymbol> outline = [.. found.EnumerateArray().Select(symbol => JsonMembers.Value(symbol, "location") is not null
             ? symbol.Deserialize<SymbolInformation>(Json.Options) is { } flat ? new DocumentSymbol(flat.Name, null, flat.Kind, flat.Location.Range, flat.Location.Range) : null
-            : symbol.Deserialize<DocumentSymbol>(Json.Options)).OfType<DocumentSymbol>()];
+            : symbol.Deserialize<DocumentSymbol>(Json.Options)).OfType<DocumentSymbol>().Where(symbol => !IsRazor || !IsMarkups(symbol))];
         return IsVisualBasic ? VisualBasicOutline.Whole(outline, ServerLines.Of(asked)) : outline;
     }
+
+    /// <summary>Whether a symbol is the method Razor writes for a file's markup, which its server gives for a file with no member
+    /// of its own: bare of the type a person's own method has after its name.</summary>
+    private static bool IsMarkups(DocumentSymbol symbol) => symbol.Name is "BuildRenderTree()" or "ExecuteAsync()";
 
     /// <summary>The whole document formatted in its indentation, its end and its trailing whitespace as the text and its
     /// .editorconfig ask (<see cref="FormattingOptions.Of"/>).</summary>
