@@ -6,12 +6,13 @@ namespace Passenger.UnitTests.Forms;
 /// <summary>The words on a message box's buttons and in the system's own dialogs, in the language of the person's system (src/Passenger.Win32's BoxWords).</summary>
 public sealed class BoxWordsTests
 {
-    /// <summary>The buttons that stand in a box together, each kind of box Windows has, and what has a letter in the dialog for a color.</summary>
+    /// <summary>The buttons that stand in a box together, each kind of box Windows has, and what has a letter in the dialogs for a color and a font.</summary>
     private static readonly string[][] Together =
     [
         [BoxWords.Ok, BoxWords.Cancel], [BoxWords.Abort, BoxWords.Retry, BoxWords.Ignore], [BoxWords.Yes, BoxWords.No, BoxWords.Cancel], [BoxWords.Retry, BoxWords.Cancel],
         [BoxWords.Cancel, BoxWords.TryAgain, BoxWords.Continue],
         [BoxWords.BasicColors, BoxWords.CustomColors, BoxWords.DefineColors, BoxWords.AddColor, BoxWords.Hue, BoxWords.Saturation, BoxWords.Light, BoxWords.Red, BoxWords.Green, BoxWords.Blue, BoxWords.Ok, BoxWords.Cancel, BoxWords.Help],
+        [BoxWords.FontName, BoxWords.FontStyle, BoxWords.FontSize, BoxWords.StrikeOut, BoxWords.Underline, BoxWords.FontColor, BoxWords.Script, BoxWords.Apply, BoxWords.Ok, BoxWords.Cancel, BoxWords.Help],
     ];
 
     [Fact]

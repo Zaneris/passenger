@@ -289,6 +289,79 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>The system's dialogs for a color and a font, which are the program's own windows here: chosen in by the keys, applied, refused and left.</summary>
+    [Fact]
+    public async Task A_person_chooses_a_color_and_a_font()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows its own windows");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        IHands hands = app.Hands;
+        await app.SaysAsync("there");
+        await Flow.StepAsync("a color gone to by the arrows is the program's once Enter is pressed", async () =>
+        {
+            await AskedAsync("color small");
+            await KeysAsync("Right");
+            // The second of those always there.
+            Assert.Equal("color said OK 255,255,128 and keeps 112233", await EndsAsync("Enter", "color said "));
+        });
+        await Flow.StepAsync("a color is typed, a letter goes to its box, and one left is the one there was", async () =>
+        {
+            await AskedAsync("color full");
+            await hands.KeyAsync("R", "r");
+            await hands.KeyAsync("D1", "1");
+            await hands.KeyAsync("D0", "0");
+            Assert.Equal("color said OK 10,100,50 and keeps 112233", await EndsAsync("Enter", "color said "));
+            await AskedAsync("color full");
+            await hands.KeyAsync("R", "r");
+            await hands.KeyAsync("D1", "1");
+            Assert.Equal("color said Cancel 200,100,50 and keeps 112233", await EndsAsync("Escape", "color said "));
+        });
+        await Flow.StepAsync("a style chosen by the arrows is applied while the dialog is up, and the font's once it is agreed to", async () =>
+        {
+            await AskedAsync("font 0 0");
+            // The boxes to tick take no letters, so there one goes to the button it marks.
+            await KeysAsync("Tab", "Down", "Tab", "Tab");
+            await hands.KeyAsync("A", "a");
+            Assert.StartsWith("font applied Arial 12 Italic", await app.SaysAsync("font applied "), StringComparison.Ordinal);
+            await ((UnseenHands)hands).HeldAsync("Tab", "-", "Shift");
+            await KeysAsync("Down");
+            Assert.StartsWith("font said OK Arial 14 Italic", await EndsAsync("Enter", "font said "), StringComparison.Ordinal);
+        });
+        await Flow.StepAsync("a size past the program's most is refused in a box, the dialog staying up", async () =>
+        {
+            await AskedAsync("font 8 20");
+            await KeysAsync("Tab", "Tab");
+            await hands.KeyAsync("D9", "9");
+            await hands.KeyAsync("D9", "9");
+            await KeysAsync("Enter");
+            await UntilAsync(async () => (await hands.WindowsAsync()).Count == 3, "nothing is said of a size no font may have here");
+            await KeysAsync("Enter");
+            await UntilAsync(async () => (await hands.WindowsAsync()).Count == 2, "the dialog is gone with the box that refused its size");
+            await hands.KeyAsync("D9", "9");
+            Assert.StartsWith("font said OK Arial 9 Regular", await EndsAsync("Enter", "font said "), StringComparison.Ordinal);
+        });
+
+        async Task AskedAsync(string line)
+        {
+            await app.AskAsync(line);
+            await UntilAsync(async () => (await hands.WindowsAsync()).Count == 2, $"\"{line}\" has no window");
+        }
+
+        async Task KeysAsync(params string[] keys)
+        {
+            foreach (string key in keys)
+            {
+                await hands.KeyAsync(key, "-");
+            }
+        }
+
+        async Task<string> EndsAsync(string key, string says)
+        {
+            await KeysAsync(key);
+            return await app.SaysAsync(says);
+        }
+    }
+
     /// <summary>A date box's calendar comes up in a window of its own, over the program's and without taking the front from it; a day is chosen in it by the mouse
     /// and by the keys, none past the program's last. Tabs, a slider and a number box beside it take the same hands.</summary>
     [Fact]

@@ -116,6 +116,23 @@ internal sealed class MainForm : Form
                 Program.Say($"dialogs said {new Asking().ShowDialog(this)}");
                 Program.Say($"dialogs said {new Asking { Name = "next" }.ShowDialog(this)}");
                 break;
+            case "color":
+                // color full|small: 200, 100, 50 to begin with.
+                using (ColorDialog color = new() { Color = Color.FromArgb(200, 100, 50), FullOpen = asked[1] == "full", CustomColors = [0x112233] })
+                {
+                    DialogResult said = color.ShowDialog(this);
+                    Program.Say($"color said {said} {color.Color.R},{color.Color.G},{color.Color.B} and keeps {color.CustomColors[0]:X6}");
+                }
+                break;
+            case "font":
+                // font LEAST MOST: Arial 12, and what is applied while the dialog is up.
+                using (FontDialog font = new() { Font = new Font("Arial", 12), ShowApply = true, ShowColor = true, MinSize = int.Parse(asked[1]), MaxSize = int.Parse(asked[2]) })
+                {
+                    font.Apply += (_, _) => Program.Say($"font applied {font.Font.Name} {font.Font.SizeInPoints} {font.Font.Style} {font.Color.ToArgb():X8}");
+                    DialogResult said = font.ShowDialog(this);
+                    Program.Say($"font said {said} {font.Font.Name} {Math.Round(font.Font.SizeInPoints)} {font.Font.Style} {font.Color.ToArgb():X8}");
+                }
+                break;
             case "open":
                 using (OpenFileDialog open = new() { Title = "Pick", InitialDirectory = asked[1], Filter = "Text|*.txt;*.md|All|*.*", FilterIndex = 2, Multiselect = true })
                 {

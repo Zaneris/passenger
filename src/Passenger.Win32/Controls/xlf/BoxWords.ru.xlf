@@ -177,6 +177,251 @@
         <target state="translated" state-qualifier="leveraged-mt">&amp;Синий:</target>
         <note>In the dialog for a color: a number, how much blue is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
       </trans-unit>
+      <trans-unit id="Font">
+        <source>Font</source>
+        <target state="translated" state-qualifier="leveraged-mt">Шрифт</target>
+        <note>A dialog's title, in which a person picks a font.</note>
+      </trans-unit>
+      <trans-unit id="FontName">
+        <source>&amp;Font:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Шрифт:</target>
+        <note>In the dialog for a font: over the families. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="FontStyle">
+        <source>Font st&amp;yle:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Начертание:</target>
+        <note>In the dialog for a font: over the styles a family has, as regular and bold. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="FontSize">
+        <source>&amp;Size:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Размер:</target>
+        <note>In the dialog for a font: over the sizes in points. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Effects">
+        <source>Effects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Видоизменение</target>
+        <note>In the dialog for a font: the title of a group, what is done to letters besides: struck out, underlined, colored.</note>
+      </trans-unit>
+      <trans-unit id="StrikeOut">
+        <source>Stri&amp;keout</source>
+        <target state="translated" state-qualifier="leveraged-mt">За&amp;чёркнутый</target>
+        <note>In the dialog for a font: a check box, a line through the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Underline">
+        <source>&amp;Underline</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Подчёркнутый</target>
+        <note>In the dialog for a font: a check box, a line under the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="FontColor">
+        <source>&amp;Color:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Цвет:</target>
+        <note>In the dialog for a font: the color letters are written in. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Sample">
+        <source>Sample</source>
+        <target state="translated" state-qualifier="leveraged-mt">Образец</target>
+        <note>In the dialog for a font: the title of a group, a few letters as the font writes them.</note>
+      </trans-unit>
+      <trans-unit id="Script">
+        <source>Sc&amp;ript:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Набор &amp;символов:</target>
+        <note>In the dialog for a font: the kind of writing it is for, as Western or Greek. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Apply">
+        <source>&amp;Apply</source>
+        <target state="translated" state-qualifier="leveraged-mt">При&amp;менить</target>
+        <note>A dialog's button: does what is chosen and leaves the dialog open. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Regular">
+        <source>Regular</source>
+        <target state="translated" state-qualifier="leveraged-mt">Обычный</target>
+        <note>A font's style: neither bold nor italic.</note>
+      </trans-unit>
+      <trans-unit id="Bold">
+        <source>Bold</source>
+        <target state="translated" state-qualifier="leveraged-mt">Полужирный</target>
+        <note>A font's style.</note>
+      </trans-unit>
+      <trans-unit id="Italic">
+        <source>Italic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Курсив</target>
+        <note>A font's style.</note>
+      </trans-unit>
+      <trans-unit id="BoldItalic">
+        <source>Bold Italic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Полужирный курсив</target>
+        <note>A font's style: both.</note>
+      </trans-unit>
+      <trans-unit id="ColorBlack">
+        <source>Black</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чёрный</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorMaroon">
+        <source>Maroon</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тёмно-красный</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark red.</note>
+      </trans-unit>
+      <trans-unit id="ColorGreen">
+        <source>Green</source>
+        <target state="translated" state-qualifier="leveraged-mt">Зелёный</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorOlive">
+        <source>Olive</source>
+        <target state="translated" state-qualifier="leveraged-mt">Оливковый</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark yellow.</note>
+      </trans-unit>
+      <trans-unit id="ColorNavy">
+        <source>Navy</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тёмно-синий</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark blue.</note>
+      </trans-unit>
+      <trans-unit id="ColorPurple">
+        <source>Purple</source>
+        <target state="translated" state-qualifier="leveraged-mt">Фиолетовый</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorTeal">
+        <source>Teal</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сине-зелёный</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark blue-green.</note>
+      </trans-unit>
+      <trans-unit id="ColorGray">
+        <source>Gray</source>
+        <target state="translated" state-qualifier="leveraged-mt">Серый</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorSilver">
+        <source>Silver</source>
+        <target state="translated" state-qualifier="leveraged-mt">Серебристый</target>
+        <note>A color letters can be written in, in a list of sixteen: a light gray.</note>
+      </trans-unit>
+      <trans-unit id="ColorRed">
+        <source>Red</source>
+        <target state="translated" state-qualifier="leveraged-mt">Красный</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorLime">
+        <source>Lime</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ярко-зелёный</target>
+        <note>A color letters can be written in, in a list of sixteen: a bright green.</note>
+      </trans-unit>
+      <trans-unit id="ColorYellow">
+        <source>Yellow</source>
+        <target state="translated" state-qualifier="leveraged-mt">Жёлтый</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorBlue">
+        <source>Blue</source>
+        <target state="translated" state-qualifier="leveraged-mt">Синий</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorFuchsia">
+        <source>Fuchsia</source>
+        <target state="translated" state-qualifier="leveraged-mt">Лиловый</target>
+        <note>A color letters can be written in, in a list of sixteen: a bright pink.</note>
+      </trans-unit>
+      <trans-unit id="ColorAqua">
+        <source>Aqua</source>
+        <target state="translated" state-qualifier="leveraged-mt">Голубой</target>
+        <note>A color letters can be written in, in a list of sixteen: a bright blue-green.</note>
+      </trans-unit>
+      <trans-unit id="ColorWhite">
+        <source>White</source>
+        <target state="translated" state-qualifier="leveraged-mt">Белый</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ScriptWestern">
+        <source>Western</source>
+        <target state="translated" state-qualifier="leveraged-mt">Западный</target>
+        <note>A kind of writing a font is for: the Latin letters of Western Europe.</note>
+      </trans-unit>
+      <trans-unit id="ScriptCentral">
+        <source>Central European</source>
+        <target state="translated" state-qualifier="leveraged-mt">Центральноевропейский</target>
+        <note>A kind of writing a font is for: the Latin letters of Central Europe.</note>
+      </trans-unit>
+      <trans-unit id="ScriptBaltic">
+        <source>Baltic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Балтийский</target>
+        <note>A kind of writing a font is for: the Latin letters of the Baltic languages.</note>
+      </trans-unit>
+      <trans-unit id="ScriptTurkish">
+        <source>Turkish</source>
+        <target state="translated" state-qualifier="leveraged-mt">Турецкий</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptVietnamese">
+        <source>Vietnamese</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вьетнамский</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptCyrillic">
+        <source>Cyrillic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кириллица</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptGreek">
+        <source>Greek</source>
+        <target state="translated" state-qualifier="leveraged-mt">Греческий</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptHebrew">
+        <source>Hebrew</source>
+        <target state="translated" state-qualifier="leveraged-mt">Иврит</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptArabic">
+        <source>Arabic</source>
+        <target state="translated" state-qualifier="leveraged-mt">Арабский</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptThai">
+        <source>Thai</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тайский</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptJapanese">
+        <source>Japanese</source>
+        <target state="translated" state-qualifier="leveraged-mt">Японский</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptSimplified">
+        <source>Chinese (Simplified)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Китайский (упрощённый)</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptTraditional">
+        <source>Chinese (Traditional)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Китайский (традиционный)</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptKorean">
+        <source>Korean</source>
+        <target state="translated" state-qualifier="leveraged-mt">Корейский</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptSymbols">
+        <source>Symbols</source>
+        <target state="translated" state-qualifier="leveraged-mt">Символы</target>
+        <note>A kind of writing a font is for: one of signs in place of letters.</note>
+      </trans-unit>
+      <trans-unit id="SizeIsNoNumber">
+        <source>The size has to be a whole number.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Размер должен быть целым числом.</target>
+        <note>Said in a box over the dialog for a font as it is agreed to.</note>
+      </trans-unit>
+      <trans-unit id="SizeBetween">
+        <source>The size has to be between {least} and {most} points.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Размер должен быть от {least} до {most} пунктов.</target>
+        <note>Said in a box over the dialog for a font as it is agreed to; both are whole numbers the program set.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchFont">
+        <source>There is no font of that name. Choose one from the list.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Шрифта с таким именем нет. Выберите шрифт из списка.</target>
+        <note>Said in a box over the dialog for a font as it is agreed to.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

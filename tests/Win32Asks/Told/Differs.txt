@@ -107,3 +107,12 @@ dialogs | down from 50 | a list that asked to hear of no choice (no LBS_NOTIFY) 
 dialogs | Tab from 51 | a combo box left closed doesn't say that nothing was chosen in it
 dialogs | Shift+Tab from 51 | a combo box left closed doesn't say that nothing was chosen in it
 dialogs | Alt with N from 51 | a combo box left closed doesn't say that nothing was chosen in it
+fonts | the looks of Arial | Arial Black is a family of its own here
+fonts | Arial Bold 8.25 | a dialog that was left leaves the font as the program gave it, weight and all
+fonts | left | a dialog that was left leaves the font as the program gave it, weight and all
+fonts | a face that isn't there and must be | a dialog that was left leaves the font as the program gave it
+fonts | faces | which faces there are is the machine's: here Segoe UI Semibold is a family of its own, and there is no Courier of pixels nor a face lying on its side
+fonts | after it is given one | a font given while the dialog is up (WM_CHOOSEFONT_SETLOGFONT) is taken whole, its face and size too
+fonts | applied | a font given while the dialog is up (WM_CHOOSEFONT_SETLOGFONT) is taken whole, its face and size too
+fonts | begun with "Segoe UI" height -12 width 0 turned 0 0 weight 600 | Segoe UI Semibold is a family of its own here
+fonts | begun with "Symbol" | the face that stands in for Symbol says it is a sans serif one

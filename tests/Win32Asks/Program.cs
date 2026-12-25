@@ -41,6 +41,7 @@ internal static class Program
         ["loads"] = Loads.Ask,
         ["loads-groups"] = Loads.AskGroups,
         ["colors"] = Choosers.AskColors,
+        ["fonts"] = Choosers.AskFonts,
         ["dialogs"] = DialogKeys.Ask,
     };
 
@@ -93,6 +94,11 @@ internal static class Program
             {
                 Application.SetColorMode(only == "common" ? SystemColorMode.Classic : SystemColorMode.Dark);
                 Common.Picture(args[1], dark: only == "dark-common");
+            }
+            if (only is "choosers" or "dark-choosers")
+            {
+                Application.SetColorMode(only == "choosers" ? SystemColorMode.Classic : SystemColorMode.Dark);
+                Choosers.Pictures(args[1], dark: only == "dark-choosers");
             }
             if (only is "" or "look")
             {

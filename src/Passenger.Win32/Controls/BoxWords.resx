@@ -152,4 +152,200 @@
     <value>Bl&amp;ue:</value>
     <comment>In the dialog for a color: a number, how much blue is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
   </data>
+  <data name="Font" xml:space="preserve">
+    <value>Font</value>
+    <comment>A dialog's title, in which a person picks a font.</comment>
+  </data>
+  <data name="FontName" xml:space="preserve">
+    <value>&amp;Font:</value>
+    <comment>In the dialog for a font: over the families. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="FontStyle" xml:space="preserve">
+    <value>Font st&amp;yle:</value>
+    <comment>In the dialog for a font: over the styles a family has, as regular and bold. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="FontSize" xml:space="preserve">
+    <value>&amp;Size:</value>
+    <comment>In the dialog for a font: over the sizes in points. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Effects" xml:space="preserve">
+    <value>Effects</value>
+    <comment>In the dialog for a font: the title of a group, what is done to letters besides: struck out, underlined, colored.</comment>
+  </data>
+  <data name="StrikeOut" xml:space="preserve">
+    <value>Stri&amp;keout</value>
+    <comment>In the dialog for a font: a check box, a line through the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Underline" xml:space="preserve">
+    <value>&amp;Underline</value>
+    <comment>In the dialog for a font: a check box, a line under the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="FontColor" xml:space="preserve">
+    <value>&amp;Color:</value>
+    <comment>In the dialog for a font: the color letters are written in. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Sample" xml:space="preserve">
+    <value>Sample</value>
+    <comment>In the dialog for a font: the title of a group, a few letters as the font writes them.</comment>
+  </data>
+  <data name="Script" xml:space="preserve">
+    <value>Sc&amp;ript:</value>
+    <comment>In the dialog for a font: the kind of writing it is for, as Western or Greek. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>&amp;Apply</value>
+    <comment>A dialog's button: does what is chosen and leaves the dialog open. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Regular" xml:space="preserve">
+    <value>Regular</value>
+    <comment>A font's style: neither bold nor italic.</comment>
+  </data>
+  <data name="Bold" xml:space="preserve">
+    <value>Bold</value>
+    <comment>A font's style.</comment>
+  </data>
+  <data name="Italic" xml:space="preserve">
+    <value>Italic</value>
+    <comment>A font's style.</comment>
+  </data>
+  <data name="BoldItalic" xml:space="preserve">
+    <value>Bold Italic</value>
+    <comment>A font's style: both.</comment>
+  </data>
+  <data name="ColorBlack" xml:space="preserve">
+    <value>Black</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorMaroon" xml:space="preserve">
+    <value>Maroon</value>
+    <comment>A color letters can be written in, in a list of sixteen: a dark red.</comment>
+  </data>
+  <data name="ColorGreen" xml:space="preserve">
+    <value>Green</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorOlive" xml:space="preserve">
+    <value>Olive</value>
+    <comment>A color letters can be written in, in a list of sixteen: a dark yellow.</comment>
+  </data>
+  <data name="ColorNavy" xml:space="preserve">
+    <value>Navy</value>
+    <comment>A color letters can be written in, in a list of sixteen: a dark blue.</comment>
+  </data>
+  <data name="ColorPurple" xml:space="preserve">
+    <value>Purple</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorTeal" xml:space="preserve">
+    <value>Teal</value>
+    <comment>A color letters can be written in, in a list of sixteen: a dark blue-green.</comment>
+  </data>
+  <data name="ColorGray" xml:space="preserve">
+    <value>Gray</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorSilver" xml:space="preserve">
+    <value>Silver</value>
+    <comment>A color letters can be written in, in a list of sixteen: a light gray.</comment>
+  </data>
+  <data name="ColorRed" xml:space="preserve">
+    <value>Red</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorLime" xml:space="preserve">
+    <value>Lime</value>
+    <comment>A color letters can be written in, in a list of sixteen: a bright green.</comment>
+  </data>
+  <data name="ColorYellow" xml:space="preserve">
+    <value>Yellow</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorBlue" xml:space="preserve">
+    <value>Blue</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ColorFuchsia" xml:space="preserve">
+    <value>Fuchsia</value>
+    <comment>A color letters can be written in, in a list of sixteen: a bright pink.</comment>
+  </data>
+  <data name="ColorAqua" xml:space="preserve">
+    <value>Aqua</value>
+    <comment>A color letters can be written in, in a list of sixteen: a bright blue-green.</comment>
+  </data>
+  <data name="ColorWhite" xml:space="preserve">
+    <value>White</value>
+    <comment>A color letters can be written in, in a list of sixteen.</comment>
+  </data>
+  <data name="ScriptWestern" xml:space="preserve">
+    <value>Western</value>
+    <comment>A kind of writing a font is for: the Latin letters of Western Europe.</comment>
+  </data>
+  <data name="ScriptCentral" xml:space="preserve">
+    <value>Central European</value>
+    <comment>A kind of writing a font is for: the Latin letters of Central Europe.</comment>
+  </data>
+  <data name="ScriptBaltic" xml:space="preserve">
+    <value>Baltic</value>
+    <comment>A kind of writing a font is for: the Latin letters of the Baltic languages.</comment>
+  </data>
+  <data name="ScriptTurkish" xml:space="preserve">
+    <value>Turkish</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptVietnamese" xml:space="preserve">
+    <value>Vietnamese</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptCyrillic" xml:space="preserve">
+    <value>Cyrillic</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptGreek" xml:space="preserve">
+    <value>Greek</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptHebrew" xml:space="preserve">
+    <value>Hebrew</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptArabic" xml:space="preserve">
+    <value>Arabic</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptThai" xml:space="preserve">
+    <value>Thai</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptJapanese" xml:space="preserve">
+    <value>Japanese</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptSimplified" xml:space="preserve">
+    <value>Chinese (Simplified)</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptTraditional" xml:space="preserve">
+    <value>Chinese (Traditional)</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptKorean" xml:space="preserve">
+    <value>Korean</value>
+    <comment>A kind of writing a font is for.</comment>
+  </data>
+  <data name="ScriptSymbols" xml:space="preserve">
+    <value>Symbols</value>
+    <comment>A kind of writing a font is for: one of signs in place of letters.</comment>
+  </data>
+  <data name="SizeIsNoNumber" xml:space="preserve">
+    <value>The size has to be a whole number.</value>
+    <comment>Said in a box over the dialog for a font as it is agreed to.</comment>
+  </data>
+  <data name="SizeBetween" xml:space="preserve">
+    <value>The size has to be between {least} and {most} points.</value>
+    <comment>Said in a box over the dialog for a font as it is agreed to; both are whole numbers the program set.</comment>
+  </data>
+  <data name="NoSuchFont" xml:space="preserve">
+    <value>There is no font of that name. Choose one from the list.</value>
+    <comment>Said in a box over the dialog for a font as it is agreed to.</comment>
+  </data>
 </root>

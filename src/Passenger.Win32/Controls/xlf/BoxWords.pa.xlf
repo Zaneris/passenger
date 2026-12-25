@@ -177,6 +177,251 @@
         <target state="translated" state-qualifier="leveraged-mt">ਨੀਲਾ (&amp;U):</target>
         <note>In the dialog for a color: a number, how much blue is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
       </trans-unit>
+      <trans-unit id="Font">
+        <source>Font</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੌਂਟ</target>
+        <note>A dialog's title, in which a person picks a font.</note>
+      </trans-unit>
+      <trans-unit id="FontName">
+        <source>&amp;Font:</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੌਂਟ (&amp;F):</target>
+        <note>In the dialog for a font: over the families. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="FontStyle">
+        <source>Font st&amp;yle:</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੌਂਟ ਸ਼ੈਲੀ (&amp;Y):</target>
+        <note>In the dialog for a font: over the styles a family has, as regular and bold. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="FontSize">
+        <source>&amp;Size:</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਕਾਰ (&amp;S):</target>
+        <note>In the dialog for a font: over the sizes in points. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Effects">
+        <source>Effects</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰਭਾਵ</target>
+        <note>In the dialog for a font: the title of a group, what is done to letters besides: struck out, underlined, colored.</note>
+      </trans-unit>
+      <trans-unit id="StrikeOut">
+        <source>Stri&amp;keout</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਿਚਕਾਰੋਂ ਕੱਟਿਆ (&amp;K)</target>
+        <note>In the dialog for a font: a check box, a line through the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Underline">
+        <source>&amp;Underline</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹੇਠਾਂ ਲਕੀਰ (&amp;U)</target>
+        <note>In the dialog for a font: a check box, a line under the letters. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="FontColor">
+        <source>&amp;Color:</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੰਗ (&amp;C):</target>
+        <note>In the dialog for a font: the color letters are written in. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Sample">
+        <source>Sample</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਮੂਨਾ</target>
+        <note>In the dialog for a font: the title of a group, a few letters as the font writes them.</note>
+      </trans-unit>
+      <trans-unit id="Script">
+        <source>Sc&amp;ript:</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਿਪੀ (&amp;R):</target>
+        <note>In the dialog for a font: the kind of writing it is for, as Western or Greek. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Apply">
+        <source>&amp;Apply</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਗੂ ਕਰੋ (&amp;A)</target>
+        <note>A dialog's button: does what is chosen and leaves the dialog open. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Regular">
+        <source>Regular</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਮ</target>
+        <note>A font's style: neither bold nor italic.</note>
+      </trans-unit>
+      <trans-unit id="Bold">
+        <source>Bold</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬੋਲਡ</target>
+        <note>A font's style.</note>
+      </trans-unit>
+      <trans-unit id="Italic">
+        <source>Italic</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਟੈਲਿਕ</target>
+        <note>A font's style.</note>
+      </trans-unit>
+      <trans-unit id="BoldItalic">
+        <source>Bold Italic</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬੋਲਡ ਇਟੈਲਿਕ</target>
+        <note>A font's style: both.</note>
+      </trans-unit>
+      <trans-unit id="ColorBlack">
+        <source>Black</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਾਲਾ</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorMaroon">
+        <source>Maroon</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਗੂੜ੍ਹਾ ਲਾਲ</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark red.</note>
+      </trans-unit>
+      <trans-unit id="ColorGreen">
+        <source>Green</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰਾ</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorOlive">
+        <source>Olive</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜੈਤੂਨੀ</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark yellow.</note>
+      </trans-unit>
+      <trans-unit id="ColorNavy">
+        <source>Navy</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਗੂੜ੍ਹਾ ਨੀਲਾ</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark blue.</note>
+      </trans-unit>
+      <trans-unit id="ColorPurple">
+        <source>Purple</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਾਮਨੀ</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorTeal">
+        <source>Teal</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰਾ-ਨੀਲਾ</target>
+        <note>A color letters can be written in, in a list of sixteen: a dark blue-green.</note>
+      </trans-unit>
+      <trans-unit id="ColorGray">
+        <source>Gray</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਲੇਟੀ</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorSilver">
+        <source>Silver</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਾਂਦੀ</target>
+        <note>A color letters can be written in, in a list of sixteen: a light gray.</note>
+      </trans-unit>
+      <trans-unit id="ColorRed">
+        <source>Red</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਲ</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorLime">
+        <source>Lime</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਮਕੀਲਾ ਹਰਾ</target>
+        <note>A color letters can be written in, in a list of sixteen: a bright green.</note>
+      </trans-unit>
+      <trans-unit id="ColorYellow">
+        <source>Yellow</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੀਲਾ</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorBlue">
+        <source>Blue</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨੀਲਾ</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ColorFuchsia">
+        <source>Fuchsia</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਗੂੜ੍ਹਾ ਗੁਲਾਬੀ</target>
+        <note>A color letters can be written in, in a list of sixteen: a bright pink.</note>
+      </trans-unit>
+      <trans-unit id="ColorAqua">
+        <source>Aqua</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਿਰੋਜ਼ੀ</target>
+        <note>A color letters can be written in, in a list of sixteen: a bright blue-green.</note>
+      </trans-unit>
+      <trans-unit id="ColorWhite">
+        <source>White</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਿੱਟਾ</target>
+        <note>A color letters can be written in, in a list of sixteen.</note>
+      </trans-unit>
+      <trans-unit id="ScriptWestern">
+        <source>Western</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੱਛਮੀ</target>
+        <note>A kind of writing a font is for: the Latin letters of Western Europe.</note>
+      </trans-unit>
+      <trans-unit id="ScriptCentral">
+        <source>Central European</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੱਧ ਯੂਰਪੀ</target>
+        <note>A kind of writing a font is for: the Latin letters of Central Europe.</note>
+      </trans-unit>
+      <trans-unit id="ScriptBaltic">
+        <source>Baltic</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਾਲਟਿਕ</target>
+        <note>A kind of writing a font is for: the Latin letters of the Baltic languages.</note>
+      </trans-unit>
+      <trans-unit id="ScriptTurkish">
+        <source>Turkish</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਰਕੀ</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptVietnamese">
+        <source>Vietnamese</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵੀਅਤਨਾਮੀ</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptCyrillic">
+        <source>Cyrillic</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਿਲਿਕ</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptGreek">
+        <source>Greek</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਯੂਨਾਨੀ</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptHebrew">
+        <source>Hebrew</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਬਰਾਨੀ</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptArabic">
+        <source>Arabic</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਰਬੀ</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptThai">
+        <source>Thai</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਥਾਈ</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptJapanese">
+        <source>Japanese</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਪਾਨੀ</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptSimplified">
+        <source>Chinese (Simplified)</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚੀਨੀ (ਸਰਲ)</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptTraditional">
+        <source>Chinese (Traditional)</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚੀਨੀ (ਰਵਾਇਤੀ)</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptKorean">
+        <source>Korean</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਰੀਆਈ</target>
+        <note>A kind of writing a font is for.</note>
+      </trans-unit>
+      <trans-unit id="ScriptSymbols">
+        <source>Symbols</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਿੰਨ੍ਹ</target>
+        <note>A kind of writing a font is for: one of signs in place of letters.</note>
+      </trans-unit>
+      <trans-unit id="SizeIsNoNumber">
+        <source>The size has to be a whole number.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਕਾਰ ਇੱਕ ਪੂਰਨ ਅੰਕ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।</target>
+        <note>Said in a box over the dialog for a font as it is agreed to.</note>
+      </trans-unit>
+      <trans-unit id="SizeBetween">
+        <source>The size has to be between {least} and {most} points.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਕਾਰ {least} ਅਤੇ {most} ਪੁਆਇੰਟ ਦੇ ਵਿਚਕਾਰ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।</target>
+        <note>Said in a box over the dialog for a font as it is agreed to; both are whole numbers the program set.</note>
+      </trans-unit>
+      <trans-unit id="NoSuchFont">
+        <source>There is no font of that name. Choose one from the list.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨਾਮ ਦਾ ਕੋਈ ਫੌਂਟ ਨਹੀਂ ਹੈ। ਸੂਚੀ ਵਿੱਚੋਂ ਇੱਕ ਚੁਣੋ।</target>
+        <note>Said in a box over the dialog for a font as it is agreed to.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
