@@ -233,13 +233,13 @@
         <note>Under the root namespace of a project's Properties, once it is changed.</note>
       </trans-unit>
       <trans-unit id="AssemblyNote">
-        <source>Code that names {name} still names it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Code, der {name} nennt, nennt es weiterhin</target>
+        <source>Code that mentions {name} isn't changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Code, der {name} erwähnt, wird nicht geändert</target>
         <note>Under the assembly name of a project's Properties, once it is changed; {name} is the old name.</note>
       </trans-unit>
       <trans-unit id="AssemblyFriends">
-        <source>Code that names {name} still names it, and {count, plural, one {{projects} opens its internals to it} other {{projects} open their internals to it}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Code, der {name} nennt, nennt es weiterhin, und {count, plural, one {{projects} legt} other {{projects} legen}} dafür Internes offen</target>
+        <source>Code that mentions {name} isn't changed, and {count, plural, one {{projects} still opens its internals to {name}} other {{projects} still open their internals to {name}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Code, der {name} erwähnt, wird nicht geändert, und {count, plural, one {{projects} legt} other {{projects} legen}} Internes weiterhin für {name} offen</target>
         <note>Under the assembly name of a project's Properties, once it is changed; {name} is the old name, {projects} one project or several, listed. Internals are what C#'s internal keyword marks.</note>
       </trans-unit>
       <trans-unit id="NoFramework">
