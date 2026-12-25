@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Passenger.App;
 using Passenger.Win32;
@@ -8,14 +9,14 @@ namespace Passenger.FormsWindows;
 internal static class FilePanels
 {
     /// <summary>Asks on the windows' own thread. The program waits for an answer: a panel that can't be shown is one that was left.</summary>
-    public static void Ask(IStorageProvider panels, FilesAsked asked, Action<FilesChosen> answered) => Unawaited.Observe(AskAsync(panels, asked, answered));
+    public static void Ask(TopLevel over, FilesAsked asked, Action<FilesChosen> answered) => Unawaited.Observe(AskAsync(over, asked, answered));
 
-    private static async Task AskAsync(IStorageProvider panels, FilesAsked asked, Action<FilesChosen> answered)
+    private static async Task AskAsync(TopLevel over, FilesAsked asked, Action<FilesChosen> answered)
     {
         FilesChosen chosen = new([], null);
         try
         {
-            chosen = await ChosenAsync(panels, asked);
+            chosen = await ChosenAsync(over.StorageProvider, PanelKeys.Over(over), asked);
         }
         catch (Exception e)
         {
@@ -27,7 +28,7 @@ internal static class FilePanels
         }
     }
 
-    private static async Task<FilesChosen> ChosenAsync(IStorageProvider panels, FilesAsked asked)
+    private static async Task<FilesChosen> ChosenAsync(IStorageProvider panels, nint over, FilesAsked asked)
     {
         IStorageFolder? start = asked.Folder is { } folder ? await panels.TryGetFolderFromPathAsync(folder) : null;
         List<FilePickerFileType> kinds = [.. asked.Kinds.Select(kind => new FilePickerFileType(kind.Name) { Patterns = [.. kind.Patterns.Select(Pattern)] })];
@@ -35,18 +36,18 @@ internal static class FilePanels
         switch (asked.For)
         {
             case FilesAskedFor.Folder:
-                return new FilesChosen(PathsOf(await panels.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = asked.Title, SuggestedStartLocation = start, SuggestedFileName = asked.Name, AllowMultiple = asked.TakesMany })), null);
+                return new FilesChosen(PathsOf(await PanelKeys.AskAsync(over, () => panels.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = asked.Title, SuggestedStartLocation = start, SuggestedFileName = asked.Name, AllowMultiple = asked.TakesMany }))), null);
             case FilesAskedFor.Save:
                 (string? named, FilePickerFileType? of) = await SavePanel.AskAsync(panels, new FilePickerSaveOptions
                 {
                     Title = asked.Title, SuggestedStartLocation = start, SuggestedFileName = asked.Name, FileTypeChoices = kinds, SuggestedFileType = first, DefaultExtension = asked.Extension, ShowOverwritePrompt = asked.AsksToReplace,
-                }, OperatingSystem.IsLinux());
+                }, OperatingSystem.IsLinux(), over);
                 return new FilesChosen(named is null ? [] : [named], PlaceOf(of));
             default:
-                OpenFilePickerResult opened = await panels.OpenFilePickerWithResultAsync(new FilePickerOpenOptions
+                OpenFilePickerResult opened = await PanelKeys.AskAsync(over, () => panels.OpenFilePickerWithResultAsync(new FilePickerOpenOptions
                 {
                     Title = asked.Title, SuggestedStartLocation = start, SuggestedFileName = asked.Name, FileTypeFilter = kinds, SuggestedFileType = first, AllowMultiple = asked.TakesMany,
-                });
+                }));
                 return new FilesChosen(PathsOf(opened.Files), PlaceOf(opened.SelectedFileType));
         }
 

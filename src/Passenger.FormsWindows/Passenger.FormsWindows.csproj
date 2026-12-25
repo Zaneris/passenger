@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <Compile Include="../Passenger.App/SavePanel.cs" Link="SavePanel.cs" />
+    <Compile Include="../Passenger.App/PanelKeys.cs" Link="PanelKeys.cs" />
+    <Compile Include="../Passenger.App/Xlib.cs" Link="Xlib.cs" />
   </ItemGroup>
 
   <ItemGroup>

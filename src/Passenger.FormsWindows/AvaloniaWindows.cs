@@ -133,7 +133,7 @@ internal sealed class AvaloniaWindows : WindowSystem
             instead(asked, answered);
             return;
         }
-        FilePanels.Ask(((forms.GetValueOrDefault(asked.Owner) as WindowForm)?.Window ?? this.asked!).StorageProvider, asked, answered);
+        FilePanels.Ask((forms.GetValueOrDefault(asked.Owner) as WindowForm)?.Window ?? this.asked!, asked, answered);
     });
 
     public override void Icon(nint window, SKBitmap? icon)
