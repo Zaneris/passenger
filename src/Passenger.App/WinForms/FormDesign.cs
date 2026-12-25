@@ -1588,10 +1588,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                     }
                 }
                 Scale = FormScale.Of(answer.Scale);
-                Properties = read?.Sizes is { } sizes
-                    ? sizes.Listed(answer.Properties ?? [], Components.FirstOrDefault(c => c.Field == sizes.Component), Scale, CultureInfo.CurrentCulture) : answer.Properties ?? [];
-                Events = answer.Events ?? [];
-                eventOrder = answer.EventOrder;
+                // Asked before another component was chosen, it lists the one before, whose values must not pass for this one's.
+                if (read?.Sizes?.Component == inspected)
+                {
+                    Properties = read?.Sizes is { } sizes
+                        ? sizes.Listed(answer.Properties ?? [], Components.FirstOrDefault(c => c.Field == sizes.Component), Scale, CultureInfo.CurrentCulture) : answer.Properties ?? [];
+                    Events = answer.Events ?? [];
+                    eventOrder = answer.EventOrder;
+                }
                 Notes = [.. (answer.Notes ?? []).Select(n => Placed(n, read))];
                 told = read is { } said ? (said.Text.ToString(), Undrawn(answer), answer.Names ?? []) : told;
                 // Statements not drawn are counted; a note of the form as a whole (its base drawn as a Form) is none.

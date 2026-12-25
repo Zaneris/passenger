@@ -64,6 +64,9 @@ public sealed class FormProperties : DockPanel
     private const string PropertiesKey = "properties";
     private const string EventsKey = "events";
 
+    /// <summary>How long a component's properties may take to come before the list says that it reads them.</summary>
+    private static readonly TimeSpan ReadingLong = TimeSpan.FromMilliseconds(300);
+
     private readonly Segments<string> kinds = new();
     private readonly TreeList list = new();
     private readonly PropertyList<FormPropertyRow> properties;
@@ -75,6 +78,14 @@ public sealed class FormProperties : DockPanel
     private readonly HashSet<string> open = new(StringComparer.Ordinal);
     private string? typing;
     private bool showing;
+
+    /// <summary>The row last chosen among the properties and among the events, how far below the list's top it stood and how far
+    /// the list was scrolled: the next component's rows take the place of these, and the person works on down the same property.</summary>
+    private readonly Dictionary<string, (string? Name, double? Below, double At)> last = [];
+
+    /// <summary>Says that the properties are being read, once they have taken long to come.</summary>
+    private readonly Debounce slow;
+    private bool saysReading;
     private event Action? Refreshed;
 
     /// <param name="showPopup">Shows a popup beside the control that opened it (the colour picker).</param>
@@ -99,8 +110,14 @@ public sealed class FormProperties : DockPanel
         {
             Open(row);
             return true;
-        }, properties.Keys with { Open = () => Doubled(Chosen), Enter = () => Entered(Chosen), Source = null });
+        }, properties.Keys with { Open = () => Doubled(Chosen), Enter = () => Entered(Chosen), Source = null, Keys = _ => Waits });
         Children.Add(properties);
+        slow = new Debounce(ReadingLong, () =>
+        {
+            saysReading = true;
+            Fill();
+            return Task.CompletedTask;
+        });
         Show(null);
     }
 
@@ -111,7 +128,7 @@ public sealed class FormProperties : DockPanel
         {
             Value = property.Text,
             Edit = () => Open(chosen),
-            Reset = () => ResetRequested?.Invoke(this, property.Name),
+            Reset = () => Ask(ResetRequested, property.Name),
             WhyNotReset = property.Set && !property.ReadOnly ? null : Refusals.PropertyAtDefault,
         }
         : new PropertyActs
@@ -120,8 +137,8 @@ public sealed class FormProperties : DockPanel
             Edit = () => Open(chosen),
             More =
             [
-                ListMenus.Item(FormWords.GoToHandler, () => HookRequested?.Invoke(this, (chosen.Event!.Name, null))),
-                ListMenus.Item(FormWords.RemoveHandler, () => UnhookRequested?.Invoke(this, chosen.Event!.Name), chosen.Event!.Handler is null ? Refusals.NoHandler : null),
+                ListMenus.Item(FormWords.GoToHandler, () => Ask(HookRequested, (chosen.Event!.Name, null))),
+                ListMenus.Item(FormWords.RemoveHandler, () => Ask(UnhookRequested, chosen.Event!.Name), chosen.Event!.Handler is null ? Refusals.NoHandler : null),
             ],
         };
 
@@ -154,8 +171,27 @@ public sealed class FormProperties : DockPanel
     /// <summary>The popup a list of words' items are edited in, while it is open.</summary>
     public ItemsPopup? EditingItems { get; private set; }
 
-    /// <summary>The rows shown, as the filter and the Defaults toggle leave them.</summary>
-    public ObservableCollection<FormPropertyRow> Rows => properties.Rows;
+    /// <summary>The inspected component's rows, as the filter and the Defaults toggle leave them; none while those before stay
+    /// in sight (<see cref="Waits"/>).</summary>
+    public IReadOnlyList<FormPropertyRow> Rows => Waits ? [] : properties.Rows;
+
+    /// <summary>Whether the rows in sight are still those of the component chosen before, this one's being read: they stay so
+    /// the list doesn't flicker, take no key or press, and ask for no change, which would land on the component chosen now.</summary>
+    public bool Waits { get; private set; }
+
+    /// <summary>Holds back the list's saying that it reads, for a test of what stays in sight meanwhile on a slow machine.</summary>
+    public IDisposable HoldReading() => slow.HoldOpen();
+
+    /// <summary>Asks for a change of the inspected component, unless the rows it comes from are the one's before.</summary>
+    private void Ask<T>(EventHandler<T>? asked, T what)
+    {
+        if (Waits)
+        {
+            ShowAgain();
+            return;
+        }
+        asked?.Invoke(this, what);
+    }
 
     /// <summary>The design shown, and its component inspected; none for none.</summary>
     public FormDesign? Shown { get; private set; }
@@ -209,6 +245,29 @@ public sealed class FormProperties : DockPanel
         }
     }
 
+    /// <summary>The row last chosen chosen again, where it stood, once another component's rows are listed; the list scrolled as
+    /// it was where they hold none of its name, or it was out of sight. Laid out before a place is read and once it is set, or the
+    /// next component, chosen at once, would take over a place the rows hadn't come to yet.</summary>
+    private void ChooseAgain()
+    {
+        if (!last.TryGetValue(ShowsEvents ? EventsKey : PropertiesKey, out (string? Name, double? Below, double At) before) || list.Scroll is not { } view)
+        {
+            return;
+        }
+        list.UpdateLayout();
+        if (before.Name is { } name)
+        {
+            Choose(name);
+            list.UpdateLayout();
+        }
+        double moved = before.Below is { } was && Chosen is { } row && row.Name == before.Name && Below(row) is { } now ? view.Offset.Y + now - was : before.At;
+        view.Offset = view.Offset.WithY(moved);
+        list.UpdateLayout();
+    }
+
+    /// <summary>How far below the list's top a row stands; null where it is scrolled out of sight.</summary>
+    private double? Below(FormPropertyRow row) => list.ContainerFromItem(row)?.TranslatePoint(default, list)?.Y;
+
     /// <summary>Shows the inspected component of a design, or none.</summary>
     public void Show(FormDesign? design)
     {
@@ -244,6 +303,10 @@ public sealed class FormProperties : DockPanel
     /// handler and goes to it); a value of parts opened.</summary>
     private void Open(FormPropertyRow row)
     {
+        if (Waits)
+        {
+            return;
+        }
         if (row.Event is not null || row.Property is { ReadOnly: false })
         {
             typing = row.Name;
@@ -268,7 +331,7 @@ public sealed class FormProperties : DockPanel
     {
         if (row?.Event is { } raised)
         {
-            HookRequested?.Invoke(this, (raised.Name, null));
+            Ask(HookRequested, (raised.Name, null));
         }
         else
         {
@@ -282,15 +345,15 @@ public sealed class FormProperties : DockPanel
         Refreshed?.Invoke();
         if (row.Naming)
         {
-            RenameRequested?.Invoke(this, text.Trim());
+            Ask(RenameRequested, text.Trim());
         }
         else if (row.Event is { } raised)
         {
-            HookRequested?.Invoke(this, (raised.Name, text.Trim().Length == 0 ? null : text.Trim()));
+            Ask(HookRequested, (raised.Name, text.Trim().Length == 0 ? null : text.Trim()));
         }
         else
         {
-            SetRequested?.Invoke(this, (row.Name, text));
+            Ask(SetRequested, (row.Name, text));
         }
     }
 
@@ -299,6 +362,23 @@ public sealed class FormProperties : DockPanel
         FormDesign? design = Shown;
         DesignedBox? box = design?.Inspected is { } field ? design.Components.FirstOrDefault(c => c.Field == field) : null;
         Words? whose = box is null ? null : Words.Verbatim($"{(box.Field.Length == 0 ? design!.Files.Class[(design.Files.Class.LastIndexOfAny(['.', '+']) + 1)..] : box.Field)}: {box.Type}");
+        if (properties.Rows is [var listed, ..])
+        {
+            string kind = listed.Event is null ? PropertiesKey : EventsKey;
+            (string? Name, double? Below, double At) before = last.GetValueOrDefault(kind);
+            double at = list.Scroll?.Offset.Y ?? 0;
+            last[kind] = Chosen is { } leaving ? (leaving.Name, Below(leaving), at) : before with { At = at };
+        }
+        bool reading = design is { Running: true, Inspected: not null, Properties.Count: 0, Events.Count: 0 };
+        if (reading && !saysReading && properties.Rows is [var shownStill, ..] && shownStill.Event is not null == ShowsEvents)
+        {
+            Wait();
+            return;
+        }
+        saysReading &= reading;
+        slow.Stop();
+        Waits = false;
+        list.IsHitTestVisible = true;
         properties.Title(whose is null || Among < 2 ? whose : FormWords.OnlyOneOf(count: Numbers.Words(Among), component: whose));
         List<FormPropertyRow> now = [];
         if (design is not null && ShowsEvents)
@@ -321,6 +401,7 @@ public sealed class FormProperties : DockPanel
         else
         {
             typing = null;
+            ChooseAgain();
         }
 
         void Add(IEnumerable<DesignProperty> given, int depth)
@@ -335,6 +416,23 @@ public sealed class FormProperties : DockPanel
                     Add(property.Parts!.OrderBy(p => p.Name.EndsWith(".Height", StringComparison.Ordinal) && property.Parts!.Any(o => o.Name == $"{property.Name}.Width") ? 1 : 0), depth + 1);
                 }
             }
+        }
+    }
+
+    /// <summary>The rows in sight left there, title and all, until the inspected component's come or have taken long.</summary>
+    private void Wait()
+    {
+        if (Waits)
+        {
+            return;
+        }
+        Waits = true;
+        list.IsHitTestVisible = false;
+        slow.Restart();
+        if (typing is not null)
+        {
+            typing = null;
+            Refreshed?.Invoke();
         }
     }
 
@@ -362,7 +460,7 @@ public sealed class FormProperties : DockPanel
             }
             if (ChosenByPerson(choices))
             {
-                SetRequested?.Invoke(this, (property.Name, picked));
+                Ask(SetRequested, (property.Name, picked));
             }
             else
             {
@@ -419,7 +517,7 @@ public sealed class FormProperties : DockPanel
             showing = true;
             adds.SelectedItem = null;
             showing = false;
-            AddItemRequested?.Invoke(this, (property.Name, type));
+            Ask(AddItemRequested, (property.Name, type));
         };
         grid.InValue(adds);
         Button picture = new() { [ShownWords.ContentProperty] = FormWords.ChoosePicture, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
@@ -428,7 +526,7 @@ public sealed class FormProperties : DockPanel
         {
             if (grid.DataContext is FormPropertyRow { Property: { Picture: true } property })
             {
-                PictureRequested?.Invoke(this, property.Name);
+                Ask(PictureRequested, property.Name);
             }
         };
         grid.InValue(picture);
@@ -616,7 +714,7 @@ public sealed class FormProperties : DockPanel
                     {
                         turned.Remove(flag);
                     }
-                    SetRequested?.Invoke(this, (now.Name, turned.Count == 0 ? "None" : string.Join(", ", now.Flags!.Where(turned.Contains))));
+                    Ask(SetRequested, (now.Name, turned.Count == 0 ? "None" : string.Join(", ", now.Flags!.Where(turned.Contains))));
                 }
             };
             flags.Children.Add(made);
@@ -637,13 +735,14 @@ public sealed class FormProperties : DockPanel
     private void EditItems(Control from, DesignProperty property, IReadOnlyList<string> lines)
     {
         ItemsPopup popup = new(property.Name, lines);
+        string? whose = Shown?.Inspected;
         popup.Chosen += (_, given) =>
         {
             EditingItems = null;
             closePopup();
-            if (given is not null)
+            if (given is not null && Shown?.Inspected == whose)
             {
-                ItemsRequested?.Invoke(this, (property.Name, given));
+                Ask(ItemsRequested, (property.Name, given));
             }
         };
         EditingItems = popup;
@@ -663,15 +762,16 @@ public sealed class FormProperties : DockPanel
     {
         Argb start = new((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
         ColourPicker picker = new(start);
+        string? whose = Shown?.Inspected;
         picker.Chosen += (_, chosen) =>
         {
             closePopup();
-            if (chosen is { } taken)
+            if (chosen is { } taken && Shown?.Inspected == whose)
             {
                 string text = taken.A == 255
                     ? string.Create(CultureInfo.InvariantCulture, $"{taken.R}{Separator} {taken.G}{Separator} {taken.B}")
                     : string.Create(CultureInfo.InvariantCulture, $"{taken.A}{Separator} {taken.R}{Separator} {taken.G}{Separator} {taken.B}");
-                SetRequested?.Invoke(this, (property.Name, text));
+                Ask(SetRequested, (property.Name, text));
             }
         };
         showPopup(picker, from);

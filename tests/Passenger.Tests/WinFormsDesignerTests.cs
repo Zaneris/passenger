@@ -2056,6 +2056,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.Contains("(Name)", properties.Rows.TakeWhile(r => r.Property!.Parenthesized).Select(r => r.Shown));
         Assert.True(properties.Rows.First(r => r.Name == "Text").Property is { Text: "Count", Set: true }, "Count's Text is not shown as the code sets it");
         Assert.True(properties.Rows.First(r => r.Name == "Dock").Property is { Set: false, Exclusive: true, Choices.Count: > 1 }, "Count's Dock offers no choices at its default");
+        A_property_chosen_stays_chosen_from_control_to_control_where_it_stood(window, pane, properties);
         properties.Choose("Text");
         ListBox rows = properties.GetVisualDescendants().OfType<ListBox>().First();
         Keyed(rows, properties.Chosen!);
@@ -2071,6 +2072,82 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => !File.ReadAllText(file).Contains("Count.Text", StringComparison.Ordinal), () => $"Reset to take Count's Text line out, where the status bar says {window.Status}");
         Assert.Equal(before.Replace("        Count.Text = \"Count\";\n", string.Empty, StringComparison.Ordinal).ReplaceLineEndings("\n"), File.ReadAllText(file).ReplaceLineEndings("\n"));
         window.Close();
+    }
+
+    /// <summary>A property given to one control after another: its row stays chosen, where it stood, the rows before staying in
+    /// sight, asking for nothing, until the next control's are there; and never one control's values under another's name (#3723).</summary>
+    private static void A_property_chosen_stays_chosen_from_control_to_control_where_it_stood(MainWindow window, FormDesignPane pane, FormProperties properties)
+    {
+        ListBox rows = properties.GetVisualDescendants().OfType<ListBox>().First();
+        List<string> wrong = [];
+        List<string> asked = [];
+        void Seen(object? sender, EventArgs e)
+        {
+            string? named = pane.Design.Properties.FirstOrDefault(p => p is { Name: "Name", Parenthesized: true })?.Text;
+            if (named is not null && named != pane.Design.Inspected)
+            {
+                wrong.Add($"{named}'s as {pane.Design.Inspected}'s");
+            }
+            if (properties.Said is { } said)
+            {
+                wrong.Add($"no rows but \"{said}\"");
+            }
+        }
+        ComboBox stops = Assert.IsAssignableFrom<ComboBox>(properties.EditorOf("TabStop"));
+        properties.Choose("TabIndex");
+        Ui.Settle();
+        double stood = Stands() ?? throw new Xunit.Sdk.XunitException("Count's TabIndex, chosen, is out of sight");
+        using (properties.HoldReading())
+        {
+            pane.Design.Changed += Seen;
+            properties.SetRequested += Asked;
+            Choose("Inside");
+            Assert.True(properties.Waits && rows.IsVisible && rows.ItemCount > 0, "Count's rows went before Inside's were there");
+            stops.IsDropDownOpen = true;
+            stops.SelectedItem = "False";
+            stops.IsDropDownOpen = false;
+            Listed("Inside");
+            Assert.Equal("TabIndex", properties.Chosen?.Name);
+            Assert.Equal(stood, Stands() ?? double.NaN, 1.0);
+            // One with no TabIndex leaves the place to the next that has one.
+            Choose("HelpItem");
+            Listed("HelpItem");
+            Assert.DoesNotContain(properties.Rows, r => r.Name == "TabIndex");
+            // Another chosen while one is read: the later one's are listed, however the answers fall.
+            for (int passes = 0; passes < 24; passes++)
+            {
+                Choose("Count");
+                int passed = 0;
+                Ui.PumpUntil(() => passed++ >= passes, "the design to be asked for Count's properties");
+                Choose("NameBox");
+                Listed("NameBox");
+            }
+            properties.SetRequested -= Asked;
+            pane.Design.Changed -= Seen;
+        }
+        Assert.Equal("TabIndex", properties.Chosen?.Name);
+        Assert.Equal(stood, Stands() ?? double.NaN, 1.0);
+        Assert.True(wrong.Count == 0, $"The list showed {string.Join(", ", wrong.Distinct())}");
+        Assert.True(asked.Count == 0, $"The rows of the control before asked for {string.Join(", ", asked)}");
+        // With the row chosen out of sight, the list stays scrolled as it was.
+        rows.Scroll!.Offset = rows.Scroll.Offset.WithY(200);
+        Ui.Settle();
+        Choose("HelpItem");
+        Listed("HelpItem");
+        Assert.Equal(200, rows.Scroll.Offset.Y, 1.0);
+        Choose("Count");
+        Listed("Count");
+
+        // As the outline's row does, with nothing let run in between.
+        void Choose(string component)
+        {
+            pane.Choose(component);
+            pane.Design.Inspect(component);
+        }
+        void Asked(object? sender, (string Property, string Text) set) => asked.Add(set.Property);
+        void Listed(string component) => Ui.WaitFor(() => pane.Design.Inspected == component && properties.Rows.Any(r => r.Naming && r.Property!.Text == component),
+            () => $"{component}'s properties to be listed, not \"{properties.Said}\"");
+        double? Stands() => properties.Chosen is { } row ? rows.ContainerFromItem(row)?.TranslatePoint(default, rows)?.Y : null;
     }
 
     private void A_double_click_goes_to_the_default_events_handler_and_an_event_chosen_is_hooked_and_declared_in_the_code()
