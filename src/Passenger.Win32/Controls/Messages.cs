@@ -36,8 +36,8 @@ internal static class Lb
 internal static class ListStyle
 {
     public const uint Sort = 0x2, MultipleSelection = 0x8, OwnerDrawn = 0x10, OwnerDrawnVariable = 0x20, HasStrings = 0x40, UsesTabs = 0x80, NotWholeRows = 0x100, MultiColumn = 0x200, ExtendedSelection = 0x800, KeepsBar = 0x1000,
-        NoSelection = 0x4000;
-    public const int SelectionChanged = 1;
+        NoSelection = 0x4000, AsksForKeys = 0x400;
+    public const int SelectionChanged = 1, PressedTwice = 2, GotKeys = 4, LostKeys = 5;
 }
 
 /// <summary>A combo box's messages (CB_).</summary>
@@ -45,14 +45,14 @@ internal static class Cb
 {
     public const uint GetEditSel = 0x140, LimitText = 0x141, SetEditSel = 0x142, AddString = 0x143, DeleteString = 0x144, GetCount = 0x146, GetCurSel = 0x147, GetText = 0x148, GetTextLen = 0x149, InsertString = 0x14A,
         ResetContent = 0x14B, SetCurSel = 0x14E, ShowDropDown = 0x14F, GetItemData = 0x150, SetItemData = 0x151, GetDroppedRect = 0x152, SetItemHeight = 0x153, GetItemHeight = 0x154, GetDroppedState = 0x157,
-        SetTopIndex = 0x15C, GetDroppedWidth = 0x15F, SetDroppedWidth = 0x160, SetMinVisible = 0x1701, SetCueBanner = 0x1703;
+        GetTopIndex = 0x15B, SetTopIndex = 0x15C, GetDroppedWidth = 0x15F, SetDroppedWidth = 0x160, SetMinVisible = 0x1701, SetCueBanner = 0x1703;
 }
 
 /// <summary>A combo box's styles (CBS_) and what it tells of itself (CBN_).</summary>
 internal static class ComboStyle
 {
     public const uint KindMask = 0x3, Simple = 0x1, DropDown = 0x2, DropDownList = 0x3, OwnerDrawn = 0x10, OwnerDrawnVariable = 0x20, Sort = 0x100, HasStrings = 0x200, NotWholeRows = 0x400;
-    public const int SelectionChanged = 1, EditChanged = 5, EditUpdated = 6;
+    public const int SelectionChanged = 1, GotKeys = 3, LostKeys = 4, EditChanged = 5, EditUpdated = 6, Opens = 7, Closes = 8, Agreed = 9, Cancelled = 10;
 }
 
 /// <summary>A button's messages (BM_).</summary>

@@ -359,17 +359,28 @@ internal static unsafe class Controls
             form.Controls.Add(control);
             control.Location = new Point(20, 20);
             for (int i = 0; i < 6; i++) { Application.DoEvents(); Thread.Sleep(15); }
-            using Bitmap picture = new(control.Width, control.Height, PixelFormat.Format32bppArgb);
+            nint taken = name.StartsWith("combo-open", StringComparison.Ordinal) ? Dropped((ComboBox)control) : control.Handle;
+            RECT place;
+            GetWindowRect(taken, &place);
+            using Bitmap picture = new(place.Right - place.Left, place.Bottom - place.Top, PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(picture))
             {
                 nint hdc = g.GetHdc();
-                PrintWindow(control.Handle, hdc, 2);
+                PrintWindow(taken, hdc, 2);
                 g.ReleaseHdc(hdc);
             }
             picture.Save(Path.Combine(into, name + ".png"), ImageFormat.Png);
             form.Controls.Clear();
             control.Dispose();
         }
+    }
+
+    /// <summary>A combo box's list opened by its program: the window it is in.</summary>
+    private static nint Dropped(ComboBox combo)
+    {
+        combo.DroppedDown = true;
+        for (int i = 0; i < 20; i++) { Application.DoEvents(); Thread.Sleep(15); }
+        return Win32Asks.Combos.ListOf(combo);
     }
 }
 
@@ -417,6 +428,8 @@ internal static class Shown
         ("combo-list", () => Filled(new ComboBox { Width = 120, DropDownStyle = ComboBoxStyle.DropDownList }, combo => { combo.Items.Add("One"); combo.SelectedIndex = 0; })),
         ("combo-simple", () => Filled(new ComboBox { Size = new Size(120, 110), DropDownStyle = ComboBoxStyle.Simple }, combo => { combo.Items.AddRange(["One", "Two", "Three", "Four", "Five", "Six", "Seven"]); combo.SelectedIndex = 1; })),
         ("combo-off", () => Filled(new ComboBox { Width = 120, Enabled = false }, combo => { combo.Items.Add("One"); combo.SelectedIndex = 0; })),
+        ("combo-open", () => Filled(new ComboBox { Width = 120, DropDownStyle = ComboBoxStyle.DropDownList }, combo => { combo.Items.AddRange(["One", "Two", "Three", "Four"]); combo.SelectedIndex = 1; })),
+        ("combo-open-long", () => Filled(new ComboBox { Width = 120, IntegralHeight = false, DropDownHeight = 90 }, combo => { combo.Items.AddRange([.. Enumerable.Range(1, 40).Select(row => $"Row {row}")]); combo.SelectedIndex = 6; })),
         ("number", () => new NumericUpDown { Width = 100, Value = 42 }),
         ("domain", () => Filled(new DomainUpDown { Width = 100 }, d => { d.Items.Add("One"); d.SelectedIndex = 0; })),
         ("date", () => new DateTimePicker { Value = new DateTime(2024, 2, 14), Width = 200 }),

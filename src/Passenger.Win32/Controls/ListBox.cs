@@ -4,7 +4,7 @@ namespace Passenger.Win32;
 
 /// <summary>A list box: its rows' text and data, the chosen ones, in one column or as many as its height gives, each row drawn by
 /// its holder where it asks.</summary>
-internal sealed unsafe class ListBox(Window window) : SystemControl(window)
+internal sealed unsafe partial class ListBox(Window window) : SystemControl(window)
 {
     private sealed class Row(string text, nint data, int height)
     {
@@ -18,8 +18,20 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
     private const uint Line = 0xFF828790, White = 0xFFFFFFFF;
 
     private readonly List<Row> rows = [];
+
+    /// <summary>The one row chosen where only one can be, or gone to where none can.</summary>
     private int current = -1;
+
+    /// <summary>The row the keys are at, chosen or not, and the one that choosing several goes from.</summary>
+    private int caret;
+    private int anchor;
+
     private int first;
+
+    /// <summary>How wide its holder says its rows are, and how far to the side it is scrolled.</summary>
+    private int extent;
+    private int across;
+
     private int height = DefaultHeight;
     private int columnWidth;
 
@@ -35,6 +47,8 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
     private bool HasStrings => !IsOwnerDrawn || Window.Has(ListStyle.HasStrings);
 
     private bool IsMultiColumn => Window.Has(ListStyle.MultiColumn);
+
+    private bool ChoosesNone => Window.Has(ListStyle.NoSelection);
 
     private bool ChoosesMany => (Window.Style & (ListStyle.MultipleSelection | ListStyle.ExtendedSelection)) != 0;
 
@@ -78,9 +92,17 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
                 Scrolls(upright: false, columns, Math.Max(1, Client.Width / ColumnWidth), first / PerColumn, kept);
             }
         }
-        else if (scrolls)
+        else
         {
-            Scrolls(upright: true, rows.Count, Fitting, first, kept);
+            if (scrollsAcross)
+            {
+                across = Math.Clamp(across, 0, Math.Max(0, extent - Client.Width));
+                Scrolls(upright: false, extent, Client.Width, across);
+            }
+            if (scrolls)
+            {
+                Scrolls(upright: true, rows.Count, Fitting, first, kept);
+            }
         }
         Repaint();
     }
@@ -107,7 +129,7 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
     {
         if (IsMultiColumn)
         {
-            int x = ((index - first) / PerColumn) * ColumnWidth;
+            int x = ((index / PerColumn) - (first / PerColumn)) * ColumnWidth;
             int y = (index % PerColumn) * height;
             return new Rect(x, y, x + ColumnWidth, y + height);
         }
@@ -122,6 +144,7 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
         Row row = HasStrings ? new Row(given == 0 ? string.Empty : new string((char*)given), 0, height) : new Row(string.Empty, given, height);
         at = at < 0 || at > rows.Count ? rows.Count : at;
         rows.Insert(at, row);
+        current = current >= at ? current + 1 : current;
         if (Window.Has(ListStyle.OwnerDrawnVariable))
         {
             row.Height = Measure(at, row);
@@ -144,6 +167,11 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
         {
             row.Chosen = chosen;
         }
+        if (chosen && index >= 0)
+        {
+            (caret, anchor) = (index, index);
+            Reveal(caret);
+        }
         Repaint();
     }
 
@@ -154,17 +182,58 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
         if (current >= 0)
         {
             rows[current].Chosen = true;
-            if (RowAt(current) is var row && (row.Top < 0 || row.Bottom > Client.Height))
-            {
-                ScrollTo(row.Top < 0 ? current : current - Fitting + 1);
-            }
+            (caret, anchor) = (current, current);
+            Reveal(caret);
         }
         Repaint();
     }
 
+    private void Remove(int index)
+    {
+        rows.RemoveAt(index);
+        current = current == index ? -1 : current > index ? current - 1 : current;
+        ScrollTo(first);
+        if (caret >= index && caret > 0)
+        {
+            caret--;
+            Reveal(caret);
+        }
+        anchor = Math.Min(anchor, caret);
+    }
+
+    /// <summary>Scrolls no more than it must for a row to show whole.</summary>
+    private void Reveal(int index)
+    {
+        if (!Holds(index))
+        {
+            return;
+        }
+        if (index < first)
+        {
+            ScrollTo(index);
+        }
+        else if (IsMultiColumn)
+        {
+            int column = index / PerColumn, last = Math.Max(1, Client.Width / ColumnWidth) - 1;
+            if (column > (first / PerColumn) + last)
+            {
+                ScrollTo((column - last) * PerColumn);
+            }
+        }
+        else if (RowAt(index).Bottom > Client.Height)
+        {
+            int top = index;
+            for (int room = Client.Height - rows[index].Height; top > 0 && room >= rows[top - 1].Height; top--)
+            {
+                room -= rows[top - 1].Height;
+            }
+            ScrollTo(top);
+        }
+    }
+
     private void ScrollTo(int index)
     {
-        first = IsMultiColumn ? index / PerColumn * PerColumn : Math.Clamp(index, 0, Math.Max(0, rows.Count - Fitting));
+        first = IsMultiColumn ? Math.Clamp(index / PerColumn, 0, Math.Max(0, ((rows.Count + PerColumn - 1) / PerColumn) - Math.Max(1, Client.Width / ColumnWidth))) * PerColumn : Math.Clamp(index, 0, Math.Max(0, rows.Count - Fitting));
         Changed();
     }
 
@@ -172,6 +241,10 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
 
     protected override nint? Answer(uint message, nint w, nint l)
     {
+        if (Used(message, w, l) is { } done)
+        {
+            return done;
+        }
         switch (message)
         {
             case Wm.Create:
@@ -203,13 +276,11 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
                 {
                     return Lb.Error;
                 }
-                rows.RemoveAt((int)w);
-                current = current == (int)w ? -1 : current > (int)w ? current - 1 : current;
-                ScrollTo(first);
+                Remove((int)w);
                 return rows.Count;
             case Lb.ResetContent:
                 rows.Clear();
-                (current, first) = (-1, 0);
+                (current, caret, anchor, first, across) = (-1, 0, 0, 0, 0);
                 Changed();
                 return 0;
             case Lb.SetSel:
@@ -222,11 +293,17 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
             case Lb.SetCurSel:
                 ChooseAlone((int)w);
                 return current;
-            case Lb.GetCurSel or Lb.GetCaretIndex:
-                return current;
-            case Lb.SetCaretIndex:
-                current = (int)w;
+            case Lb.GetCurSel:
+                return ChoosesMany ? caret : current;
+            case Lb.GetCaretIndex:
+                return caret;
+            case Lb.SetCaretIndex when Holds(w):
+                caret = (int)w;
+                Reveal(caret);
+                Repaint();
                 return 0;
+            case Lb.SetCaretIndex:
+                return Lb.Error;
             case Lb.GetSel:
                 return !Holds(w) ? Lb.Error : rows[(int)w].Chosen ? 1 : 0;
             case Lb.GetSelCount:
@@ -257,7 +334,7 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
                 // One out of sight has none.
                 Rect asked = RowAt((int)w);
                 bool seen = Holds(w) && asked.Bottom > 0 && asked.Top < Client.Height && asked.Right > 0 && asked.Left < Client.Width;
-                *(Rect*)l = seen ? asked : default;
+                *(Rect*)l = seen ? asked with { Right = asked.Right + across } : default;
                 return seen ? 1 : Lb.Error;
             case Lb.SetItemHeight:
                 if (Window.Has(ListStyle.OwnerDrawnVariable) && Holds(w))
@@ -280,20 +357,15 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
                 return 0;
             case Lb.ItemFromPoint:
                 Point point = new((short)l, (short)(l >> 16));
-                int under = Enumerable.Range(first, Math.Max(0, rows.Count - first)).FirstOrDefault(index => RowAt(index).Holds(point), -1);
-                return under >= 0 ? under : WindowKeeper.Pair(Math.Max(0, rows.Count - 1), 1);
+                return Under(point) is { } under ? under : WindowKeeper.Pair(Nearest(point), 1);
             case Lb.FindStringExact:
                 string wanted = new((char*)l);
                 return rows.FindIndex(row => string.Equals(row.Text, wanted, StringComparison.CurrentCultureIgnoreCase));
-            case Lb.SetHorizontalExtent or Lb.SetTabStops or Lb.SetLocale:
+            case Lb.SetHorizontalExtent:
+                extent = (int)w;
+                Changed();
                 return 0;
-            case Wm.LeftButtonDown when !Window.Has(ListStyle.NoSelection):
-                int pressed = (int)(Answer(Lb.ItemFromPoint, 0, l) ?? 0);
-                if (Holds(pressed))
-                {
-                    ChooseAlone(pressed);
-                    Tell(ListStyle.SelectionChanged);
-                }
+            case Lb.SetTabStops or Lb.SetLocale:
                 return 0;
             default:
                 return null;
@@ -306,13 +378,15 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
         for (int i = first; i < rows.Count; i++)
         {
             Rect at = RowAt(i);
+            at.Left -= across;
+            bool isCaret = i == caret && (Desk.Focus == Window.Handle || (Picked is not null && rows[i].Chosen));
             if (IsMultiColumn ? at.Left >= Client.Width : at.Top >= Client.Height)
             {
                 break;
             }
             if (IsOwnerDrawn)
             {
-                Ask(context, OwnerDrawn.ListBox, i, rows[i].Chosen ? OwnerDrawn.Selected : 0, at, rows[i].Data);
+                Ask(context, OwnerDrawn.ListBox, i, (rows[i].Chosen ? OwnerDrawn.Selected : 0) | (isCaret ? OwnerDrawn.Focus : 0), at, rows[i].Data);
                 continue;
             }
             if (rows[i].Chosen)
@@ -321,7 +395,19 @@ internal sealed unsafe class ListBox(Window window) : SystemControl(window)
             }
             SKColor color = rows[i].Chosen ? SystemColors.Of(SystemColor.HighlightText) : Window.IsEnabled ? context.State.TextColor : SystemColors.Of(SystemColor.GrayText);
             uint tabs = Window.Has(ListStyle.UsesTabs) ? TextFormat.ExpandTabs : 0;
-            Write(context, rows[i].Text, new Rect(at.Left + (IsMultiColumn ? 0 : TextLeft), at.Top, at.Right, at.Bottom), TextFormat.SingleLine | TextFormat.NoPrefix | tabs, color);
+            Write(context, rows[i].Text, new Rect(at.Left + (IsMultiColumn ? 0 : TextLeft), at.Top, at.Right, at.Bottom), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | tabs, color);
+            if (isCaret)
+            {
+                context.Draw(canvas =>
+                {
+                    Shapes.Dotted(canvas, at);
+                    if (Picked is not null)
+                    {
+                        // In a list that opens the line is two pixels wide, one row of dots beside the other.
+                        Shapes.Dotted(canvas, new Rect(at.Left + 1, at.Top + 1, at.Right - 1, at.Bottom - 1));
+                    }
+                });
+            }
         }
     }
 }

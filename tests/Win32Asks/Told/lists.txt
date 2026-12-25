@@ -1,0 +1,196 @@
+one: the keys come = chosen  at 0 top 0: 
+one: Down with none chosen = chosen 0 at 0 top 0: down:Down index:0 up:Down
+one: Down = chosen 1 at 1 top 0: down:Down index:1 up:Down
+one: Up = chosen 0 at 0 top 0: down:Up index:0 up:Up
+one: Up at the first = chosen 0 at 0 top 0: down:Up up:Up
+one: Right = chosen 1 at 1 top 0: down:Right index:1 up:Right
+one: Left = chosen 0 at 0 top 0: down:Left index:0 up:Left
+one: PageDown = chosen 5 at 5 top 0: down:Next index:5 up:Next
+one: PageDown again = chosen 10 at 10 top 5: down:Next index:10 up:Next
+one: PageUp = chosen 5 at 5 top 5: down:PageUp index:5 up:PageUp
+one: End = chosen 19 at 19 top 14: down:End index:19 up:End
+one: Down at the last = chosen 19 at 19 top 14: down:Down up:Down
+one: PageUp from the last = chosen 14 at 14 top 14: down:PageUp index:14 up:PageUp
+one: Home = chosen 0 at 0 top 0: down:Home index:0 up:Home
+one: Down with Shift = chosen 1 at 1 top 0: down:ShiftKey, Shift down:Down, Shift index:1 up:Down up:ShiftKey
+one: Down with Control = chosen 2 at 2 top 0: down:ControlKey, Control down:Down, Control index:2 up:Down up:ControlKey
+one: Space = chosen 2 at 2 top 0: down:Space press:20 up:Space
+one: Enter = chosen 2 at 2 top 0: down:Enter press:D up:Enter
+one: Escape = chosen 2 at 2 top 0: down:Escape press:1B up:Escape
+one: Home before letters = chosen 0 at 0 top 0: down:Home index:0 up:Home
+one: b = chosen 2 at 2 top 0: down:B press:62 index:2 up:B
+one: b again at once = chosen 3 at 3 top 0: down:B press:62 index:3 up:B
+one: b l u typed = chosen 12 at 12 top 7: down:B press:62 index:4 up:B down:L press:6C index:12 up:L down:U press:75 up:U
+one: c = chosen 5 at 5 top 5: down:C press:63 index:5 up:C
+one: r right behind it = chosen 5 at 5 top 5: down:R press:72 up:R
+one: a letter after half as long = chosen 0 at 0 top 0: down:A press:61 index:0 up:A
+one: a letter none begins with = chosen 0 at 0 top 0: down:Z press:7A up:Z
+one: a large letter = chosen 14 at 14 top 9: down:ShiftKey, Shift down:M, Shift press:4D index:14 up:M up:ShiftKey
+one: Backspace after letters = chosen 14 at 14 top 9: down:Back press:8 up:Back
+sorted: Home before letters = chosen 0 at 0 top 0: down:Home index:0 up:Home
+sorted: b = chosen 2 at 2 top 0: down:B press:62 index:2 up:B
+sorted: b again at once = chosen 3 at 3 top 0: down:B press:62 index:3 up:B
+sorted: b l u typed = chosen 12 at 12 top 7: down:B press:62 index:4 up:B down:L press:6C index:12 up:L down:U press:75 up:U
+sorted: c = chosen 5 at 5 top 5: down:C press:63 index:5 up:C
+sorted: r right behind it = chosen 5 at 5 top 5: down:R press:72 up:R
+sorted: a letter after half as long = chosen 0 at 0 top 0: down:A press:61 index:0 up:A
+sorted: a letter none begins with = chosen 0 at 0 top 0: down:Z press:7A up:Z
+sorted: a large letter = chosen 14 at 14 top 9: down:ShiftKey, Shift down:M, Shift press:4D index:14 up:M up:ShiftKey
+sorted: Backspace after letters = chosen 14 at 14 top 9: down:Back press:8 up:Back
+one: Home before the mouse = chosen 0 at 0 top 0: down:Home index:0 up:Home
+one: a press held on the fourth = chosen 3 at 3 top 0: mousedown
+one: let go = chosen 3 at 3 top 0: click index:3 mouseup
+one: a press on it again = chosen 3 at 3 top 0: mousedown click index:3 mouseup
+one: two presses on the second = chosen 1 at 1 top 0: mousedown click index:1 mouseup mousedown doubleclick mouseup
+one: the right button on the third = chosen 1 at 1 top 0: mousedown mouseup
+one: pressed on the first and held = chosen 0 at 0 top 0: mousedown
+one: dragged to the third = chosen 0 at 2 top 0: 
+one: dragged beside it = chosen 0 at 4 top 0: 
+one: let go there = chosen 2 at 4 top 0: index:2 mouseup
+one: dragged below its foot for long = chosen 4 at 7 top 2: mousedown
+one: back in it, and let go = chosen 3 at 3 top 2: click index:3 mouseup
+one: the wheel = chosen 3 at 3 top 3: 
+one: the wheel back = chosen 3 at 3 top 0: 
+one: the wheel three times = chosen 3 at 3 top 9: 
+one: a key after it = chosen 4 at 4 top 4: down:Down index:4 up:Down
+one: its bar's lower arrow = chosen 4 at 4 top 1: 
+one: a press below its bar's thumb = chosen 4 at 4 top 6: 
+one: chosen by the program = chosen 19 at 19 top 14: index:19
+one: chosen by the program above = chosen 3 at 3 top 3: index:3
+one: none chosen by the program = chosen  at 3 top 3: index:-1
+one: Down after that = chosen 3 at 3 top 3: down:Down index:3 up:Down
+one: the row chosen removed = chosen  at 2 top 2: index:-1
+one: Down after its row went = chosen 2 at 2 top 2: down:Down index:2 up:Down
+one: a row put before it = chosen 3 at 2 top 2: 
+one: held below its foot for long, while its thread only waits = chosen 1 at 7 top 2: mousedown index:1 mouseup
+few: a press below its last row = chosen  at 2 top 0: mousedown click index:-1 mouseup
+few: a press on its second = chosen 1 at 1 top 0: mousedown click index:1 mouseup
+few: a press below its last row again = chosen 1 at 2 top 0: mousedown click index:1 mouseup
+few: PageDown = chosen 2 at 2 top 0: down:Next index:2 up:Next
+few: PageUp = chosen 0 at 0 top 0: down:PageUp index:0 up:PageUp
+few: the wheel = chosen 0 at 0 top 0: 
+few: emptied = chosen  at 0 top 0: 
+few: Down with no rows = chosen  at 0 top 0: down:Down up:Down
+few: a press with no rows = chosen  at 0 top 0: mousedown click mouseup
+many: Down with none chosen = chosen 1 at 1 top 0: down:Down index:1 up:Down
+many: Down = chosen 2 at 2 top 0: down:Down index:2 up:Down
+many: Down twice with Shift = chosen 2,3,4 at 4 top 0: down:ShiftKey, Shift down:Down, Shift index:2 up:Down up:ShiftKey down:ShiftKey, Shift down:Down, Shift index:2 up:Down up:ShiftKey
+many: Up with Shift = chosen 2,3 at 3 top 0: down:ShiftKey, Shift down:Up, Shift index:2 up:Up up:ShiftKey
+many: Down with Control = chosen 4 at 4 top 0: down:ControlKey, Control down:Down, Control index:4 up:Down up:ControlKey
+many: Down with Control again = chosen 5 at 5 top 0: down:ControlKey, Control down:Down, Control index:5 up:Down up:ControlKey
+many: Space with Control = chosen 5 at 5 top 0: down:ControlKey, Control down:Space, Control index:5 press:20 up:Space up:ControlKey
+many: Space with Control again = chosen 5 at 5 top 0: down:ControlKey, Control down:Space, Control index:5 press:20 up:Space up:ControlKey
+many: Space = chosen 5 at 5 top 0: down:Space index:5 press:20 up:Space
+many: Up twice with Shift = chosen 3,4,5 at 3 top 0: down:ShiftKey, Shift down:Up, Shift index:4 up:Up up:ShiftKey down:ShiftKey, Shift down:Up, Shift index:3 up:Up up:ShiftKey
+many: End with Shift = chosen 5,6,7,8,9,10,11,12,13,14,15,16,17,18,19 at 19 top 14: down:ShiftKey, Shift down:End, Shift index:5 up:End up:ShiftKey
+many: Home = chosen 0 at 0 top 0: down:Home index:0 up:Home
+many: PageDown with Shift = chosen 0,1,2,3,4,5 at 5 top 0: down:ShiftKey, Shift down:Next, Shift index:0 up:Next up:ShiftKey
+many: Control+A = chosen 0 at 0 top 0: down:ControlKey, Control down:A, Control press:1 index:0 up:A up:ControlKey
+many: Down after all = chosen 1 at 1 top 0: down:Down index:1 up:Down
+many: a letter = chosen 0 at 0 top 0: down:A press:61 index:0 up:A
+many: Home before the mouse = chosen 0 at 0 top 0: down:Home index:0 up:Home
+many: a press on the second = chosen 1 at 1 top 0: mousedown click index:1 mouseup
+many: a press on the fourth with Control = chosen 1,3 at 3 top 0: down:ControlKey, Control mousedown click index:1 mouseup up:ControlKey
+many: a press on the second with Control = chosen 3 at 1 top 0: down:ControlKey, Control mousedown click index:3 mouseup up:ControlKey
+many: a press on the sixth with Shift = chosen 2,3,4,5 at 5 top 0: down:ShiftKey, Shift mousedown click index:2 mouseup up:ShiftKey
+many: a press on the first with Shift = chosen 0 at 0 top 0: down:ShiftKey, Shift mousedown click index:0 mouseup up:ShiftKey
+many: a press on the third = chosen 2 at 2 top 0: mousedown click index:2 mouseup
+many: a press on the fifth with Control and Shift = chosen 2,3,4 at 4 top 0: down:ControlKey, Control down:ShiftKey, Shift, Control mousedown click index:2 mouseup up:ShiftKey up:ControlKey
+many: a press on one of the chosen, held = chosen 3 at 3 top 0: mousedown
+many: let go = chosen 3 at 3 top 0: click index:3 mouseup
+many: dragged from the second to the fifth, held = chosen 1 at 4 top 0: mousedown
+many: back to the third = chosen 1 at 2 top 0: 
+many: let go there = chosen 1,2 at 2 top 0: click index:1 mouseup
+many: dragged with Control from the fifth to the sixth = chosen 1,2,4,5 at 5 top 0: down:ControlKey, Control mousedown click index:1 mouseup up:ControlKey
+many: a press below nothing with Control on one chosen = chosen 1,4,5 at 2 top 0: down:ControlKey, Control mousedown click index:1 mouseup up:ControlKey
+many: the right button on the first = chosen 1,4,5 at 2 top 0: mousedown mouseup
+many: chosen by the program = chosen 6,8 at 8 top 3: index:-1 index:6 index:6
+many: Down with Shift after that = chosen 8,9 at 9 top 4: down:ShiftKey, Shift down:Down, Shift index:8 up:Down up:ShiftKey
+many: dragged below its foot for long = chosen 4,5,6,7 at 7 top 2: mousedown index:4 mouseup
+many: End, and Down at the last = chosen 19 at 19 top 14: down:End index:19 up:End down:Down index:19 up:Down
+many: Down at the last with others chosen = chosen 19 at 19 top 14: down:Down index:19 up:Down
+many: one let go of by the program = chosen 17,19 at 17 top 12: index:3 index:17
+many: Down with Shift after it = chosen 17,18 at 18 top 13: down:ShiftKey, Shift down:Down, Shift index:17 up:Down up:ShiftKey
+each: Down = chosen  at 1 top 0: down:Down index:-1 up:Down
+each: Space = chosen 1 at 1 top 0: down:Space index:1 press:20 up:Space
+each: Down twice and Space = chosen 1,3 at 3 top 0: down:Down index:1 up:Down down:Down index:1 up:Down down:Space index:1 press:20 up:Space
+each: Space again = chosen 1 at 3 top 0: down:Space index:1 press:20 up:Space
+each: Down with Shift = chosen 1 at 4 top 0: down:ShiftKey, Shift down:Down, Shift index:1 up:Down up:ShiftKey
+each: Enter = chosen 1 at 4 top 0: down:Enter press:D up:Enter
+each: a press on the second = chosen  at 1 top 0: mousedown click index:-1 mouseup
+each: a press on it again = chosen 1 at 1 top 0: mousedown click index:1 mouseup
+each: two presses on the fifth = chosen 1,4 at 4 top 0: mousedown click index:1 mouseup mousedown doubleclick mouseup
+each: a press on the fourth with Shift = chosen 1,3,4 at 3 top 0: down:ShiftKey, Shift mousedown click index:1 mouseup up:ShiftKey
+each: a press on the first with Control = chosen 0,1,3,4 at 0 top 0: down:ControlKey, Control mousedown click index:0 mouseup up:ControlKey
+each: dragged from the second to the fourth = chosen 0,3,4 at 3 top 0: mousedown click index:0 mouseup
+each: a letter = chosen 0,3,4 at 5 top 0: down:C press:63 index:0 up:C
+each: End = chosen 0,3,4 at 19 top 14: down:End index:0 up:End
+none: Down = chosen  at 0 top 0: down:Down index:-1 up:Down
+none: Space = chosen  at 0 top 0: down:Space press:20 up:Space
+none: a press on the second = chosen  at 1 top 0: mousedown click index:-1 mouseup
+none: the wheel = chosen  at 1 top 3: 
+none: a letter = chosen  at 5 top 3: down:C press:63 index:-1 up:C
+none: End = chosen  at 19 top 14: down:End index:-1 up:End
+none: PageUp = chosen  at 14 top 14: down:PageUp index:-1 up:PageUp
+none: Up = chosen  at 13 top 13: down:Up index:-1 up:Up
+columns: Down with none chosen = chosen 0 at 0 top 0 fourth {X=60,Y=15,Width=60,Height=15}: down:Down index:0 up:Down
+columns: Down five times = chosen 5 at 5 top 0 fourth {X=60,Y=15,Width=60,Height=15}: down:Down index:1 up:Down down:Down index:2 up:Down down:Down index:3 up:Down down:Down index:4 up:Down down:Down index:5 up:Down
+columns: Right = chosen 7 at 7 top 2 fourth {X=0,Y=15,Width=60,Height=15}: down:Right index:7 up:Right
+columns: Left = chosen 5 at 5 top 2 fourth {X=0,Y=15,Width=60,Height=15}: down:Left index:5 up:Left
+columns: Up = chosen 4 at 4 top 2 fourth {X=0,Y=15,Width=60,Height=15}: down:Up index:4 up:Up
+columns: PageDown = chosen 9 at 9 top 4 fourth {X=0,Y=0,Width=0,Height=0}: down:Next index:9 up:Next
+columns: PageUp = chosen 4 at 4 top 4 fourth {X=0,Y=0,Width=0,Height=0}: down:PageUp index:4 up:PageUp
+columns: End = chosen 19 at 19 top 14 fourth {X=0,Y=0,Width=0,Height=0}: down:End index:19 up:End
+columns: Left from the last = chosen 17 at 17 top 14 fourth {X=0,Y=0,Width=0,Height=0}: down:Left index:17 up:Left
+columns: Right to where there is no row = chosen 19 at 19 top 14 fourth {X=0,Y=0,Width=0,Height=0}: down:Right index:19 up:Right
+columns: Home = chosen 0 at 0 top 0 fourth {X=60,Y=15,Width=60,Height=15}: down:Home index:0 up:Home
+columns: Left from the first column = chosen 0 at 0 top 0 fourth {X=60,Y=15,Width=60,Height=15}: down:Left up:Left
+columns: a press in the second column = chosen 3 at 3 top 0 fourth {X=60,Y=15,Width=60,Height=15}: mousedown click index:3 mouseup
+columns: the wheel = chosen 3 at 3 top 6 fourth {X=0,Y=0,Width=0,Height=0}: 
+columns: the wheel back = chosen 3 at 3 top 0 fourth {X=60,Y=15,Width=60,Height=15}: 
+columns: its bar's arrow on = chosen 3 at 3 top 2 fourth {X=0,Y=15,Width=60,Height=15}: 
+columns: Right beside the last row = chosen 18 at 18 top 14 fourth {X=0,Y=0,Width=0,Height=0}: down:Right index:18 up:Right
+columns: PageDown at the last = chosen 18 at 18 top 14 fourth {X=0,Y=0,Width=0,Height=0}: down:Next up:Next
+wide: Down = chosen 0 at 0 top 0 across 0 of 0-233, 99 shown, first {X=0,Y=0,Width=99,Height=15}: down:Down index:0 up:Down
+wide: Right = chosen 0 at 0 top 0 across 7 of 0-233, 99 shown, first {X=0,Y=0,Width=106,Height=15}: down:Right up:Right
+wide: its bar's arrow on = chosen 0 at 0 top 0 across 14 of 0-233, 99 shown, first {X=0,Y=0,Width=113,Height=15}: 
+wide: a press beside its bar's thumb = chosen 0 at 0 top 0 across 80 of 0-233, 99 shown, first {X=0,Y=0,Width=179,Height=15}: 
+wide: Down once it is scrolled = chosen 1 at 1 top 0 across 80 of 0-233, 99 shown, first {X=0,Y=0,Width=179,Height=15}: down:Down index:1 up:Down
+wide: Left = chosen 1 at 1 top 0 across 73 of 0-233, 99 shown, first {X=0,Y=0,Width=172,Height=15}: down:Left up:Left
+wide: a press on the third = chosen 2 at 2 top 0 across 73 of 0-233, 99 shown, first {X=0,Y=0,Width=172,Height=15}: mousedown click index:2 mouseup
+wide: the wheel with Shift = chosen 2 at 2 top 0 across 73 of 0-233, 99 shown, first {X=0,Y=0,Width=172,Height=15}: down:ShiftKey, Shift up:ShiftKey
+drawn: Down = chosen 0 at 0 top 0 drawn 0:Selected+Focus: down:Down index:0 up:Down
+drawn: Down again = chosen 1 at 1 top 0 drawn 1:Selected+Focus: down:Down index:1 up:Down
+drawn: PageDown = chosen 4 at 4 top 1 drawn 4:Selected+Focus: down:Next index:4 up:Next
+drawn: PageDown again = chosen 7 at 7 top 4 drawn 7:Selected+Focus: down:Next index:7 up:Next
+drawn: PageUp = chosen 4 at 4 top 4 drawn 4:Selected+Focus: down:PageUp index:4 up:PageUp
+drawn: End = chosen 19 at 19 top 16 drawn 19:Selected+Focus: down:End index:19 up:End
+drawn: Home = chosen 0 at 0 top 0 drawn 0:Selected+Focus: down:Home index:0 up:Home
+drawn: a press on the third = chosen 2 at 2 top 0 drawn 2:Selected+Focus: mousedown click index:2 mouseup
+drawn: the wheel = chosen 2 at 2 top 3 drawn : 
+drawn: the keys go = chosen 2 at 2 top 0 no keys drawn 2:Selected: leave:drawn
+drawn: and come = chosen 2 at 2 top 0 drawn 2:Selected+Focus: enter:drawn
+drawn: off = chosen 2 at 2 top 0 no keys drawn 0:Disabled 1:Disabled 2:Selected+Disabled 3:Disabled: leave:drawn enter:checks
+checks: Down with none chosen = chosen 0 at 0 top 0 checked : down:Down index:0 up:Down
+checks: Space = chosen 0 at 0 top 0 checked 0: down:Space check:0:Checked up:Space
+checks: Space again = chosen 0 at 0 top 0 checked : down:Space check:0:Unchecked up:Space
+checks: Down and Space = chosen 1 at 1 top 0 checked 1: down:Down index:1 up:Down down:Space check:1:Checked up:Space
+checks: a letter = chosen 5 at 5 top 1 checked 1: down:C index:5 up:C
+checks: PageDown = chosen 9 at 9 top 5 checked 1: down:Next index:9 up:Next
+checks: Enter = chosen 9 at 9 top 5 checked 1: down:Enter up:Enter
+checks: Home = chosen 0 at 0 top 0 checked 1: down:Home index:0 up:Home
+checks: a press on the third's words = chosen 2 at 2 top 0 checked 1: mousedown click index:2 mouseup
+checks: a press on them again = chosen 2 at 2 top 0 checked 1,2: mousedown click check:2:Checked index:2 mouseup
+checks: a press on the fourth's box = chosen 3 at 3 top 0 checked 1,2: mousedown click index:3 mouseup
+checks: a press on its box again = chosen 3 at 3 top 0 checked 1,2,3: mousedown click check:3:Checked index:3 mouseup
+checks: two presses on the first = chosen 0 at 0 top 0 checked 0,1,2,3: mousedown click index:0 mouseup check:0:Checked mousedown doubleclick mouseup
+checks: two presses on it once it is chosen = chosen 0 at 0 top 0 checked 0,1,2,3: mousedown click check:0:Unchecked index:0 mouseup check:0:Checked mousedown doubleclick mouseup
+checks: pressed on the second and dragged to the fourth = chosen 3 at 3 top 0 checked 0,1,2,3: mousedown click index:3 mouseup
+checks: a press below its rows = chosen  at 2 top 0 checked 0,1,2: mousedown click index:-1 mouseup
+once: a press on the second = chosen 1 at 1 top 0 checked 1: mousedown click check:1:Checked index:1 mouseup
+once: a press on it again = chosen 1 at 1 top 0 checked : mousedown click check:1:Unchecked index:1 mouseup
+once: a press on the third's box = chosen 2 at 2 top 0 checked 2: mousedown click check:2:Checked index:2 mouseup
+once: two presses on the first = chosen 0 at 0 top 0 checked 2: mousedown click check:0:Checked index:0 mouseup check:0:Unchecked mousedown doubleclick mouseup
+once: Down and Space = chosen 1 at 1 top 0 checked 1,2: down:Down index:1 up:Down down:Space check:1:Checked up:Space
+once: the wheel = chosen 1 at 1 top 3 checked 1,2: 
+one: the keys go = chosen 1 at 7 top 2 no keys: leave:one

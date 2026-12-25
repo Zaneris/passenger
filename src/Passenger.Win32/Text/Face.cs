@@ -67,6 +67,17 @@ internal sealed class Face
     public int ExternalLeading { get; }
     public int AverageWidth { get; }
 
+    /// <summary>A letter's middle width as Windows reckons a dialog's units: over the alphabet, large and small.</summary>
+    public int MiddleWidth
+    {
+        get
+        {
+            const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+            const int Half = 26;
+            return Math.Max(1, ((Width(Letters, kerned: false) / Half) + 1) / 2);
+        }
+    }
+
     public int MostWidth => (int)MathF.Ceiling(Font.Metrics.MaxCharacterWidth);
 
     /// <summary>The height of a combo box of it: one only chosen from, or one typed in.</summary>

@@ -18,7 +18,7 @@ internal sealed class DropWindow : SystemControl
     /// <summary>The window in it that has the keys while it is open; none where the box keeps them.</summary>
     public Window? KeysTo { get; private set; }
 
-    /// <summary>What is told in it goes to the box, as if it stood in that (WM_NOTIFY, WM_COMMAND).</summary>
+    /// <summary>What is told in it goes to the box, as if it stood in that (WM_NOTIFY, WM_COMMAND), and so does what a list asks of its holder.</summary>
     public Func<uint, nint, nint, nint>? Told { get; set; }
 
     /// <summary>Whether its box shows it again and again, as a combo box does its list, which is there while nobody sees it; else it goes as it closes.</summary>
@@ -79,7 +79,7 @@ internal sealed class DropWindow : SystemControl
             // Its box is gone, and it with it: there is nothing to press beside.
             Desk.Mine.Input.Dropped = null;
         }
-        return message switch { Wm.Notify or Wm.Command => Told?.Invoke(message, w, l) ?? 0, Wm.MouseActivate => WithoutFront, _ => null };
+        return message switch { Wm.Notify or Wm.Command or Wm.DrawItem or Wm.MeasureItem or Wm.ColorListBox => Told?.Invoke(message, w, l) ?? 0, Wm.MouseActivate => WithoutFront, _ => null };
     }
 
     protected override void Draw(DeviceContext context)

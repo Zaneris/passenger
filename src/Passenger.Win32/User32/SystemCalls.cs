@@ -266,9 +266,7 @@ internal static unsafe class SystemCalls
             return 0;
         }
         SKRect line = *area;
-        line.Inflate(-0.5f, -0.5f);
-        using SKPaint dots = new() { Color = SKColors.White, BlendMode = SKBlendMode.Difference, Style = SKPaintStyle.Stroke, PathEffect = SKPathEffect.CreateDash([1, 1], 0) };
-        held.Draw(canvas => canvas.DrawRect(line, dots));
+        held.Draw(canvas => Shapes.Dotted(canvas, line));
         return 1;
     }
 

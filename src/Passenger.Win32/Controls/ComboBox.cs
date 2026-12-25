@@ -5,7 +5,7 @@ namespace Passenger.Win32;
 
 /// <summary>A combo box: its rows, the one chosen, its text in an edit box of its own or drawn, its arrow, and the list under it
 /// where it always shows one.</summary>
-internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
+internal sealed unsafe partial class ComboBox(Window window) : SystemControl(window)
 {
     /// <summary>COMBOBOXINFO.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -64,10 +64,9 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
     /// <summary>Its edit box in its field, and its list under it.</summary>
     private void LayOut()
     {
-        bool simple = Kind == ComboStyle.Simple;
         if (Desk.Of(edit) is { } text)
         {
-            WindowKeeper.Put(text, 0, new Rect(Inset, Inset, Math.Max(Inset, Client.Width - Inset - (simple ? 0 : Arrow)), Math.Max(Inset, FieldHeight - Inset)), Place.NoZOrder | Place.NoActivate);
+            WindowKeeper.Put(text, 0, new Rect(Inset, Inset, Math.Max(Inset, Client.Width - Inset - (IsSimple ? 0 : Arrow)), Math.Max(Inset, FieldHeight - Inset)), Place.NoZOrder | Place.NoActivate);
         }
         if (Desk.Of(list) is { } under)
         {
@@ -75,7 +74,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
         }
     }
 
-    private nint Make(string className, nint id, uint style, uint extended) => Builtin.Part(Window, className, id, style, extended)?.Handle ?? 0;
+    private static nint Make(Window holder, string className, nint id, uint style, uint extended) => Builtin.Part(holder, className, id, style, extended)?.Handle ?? 0;
 
     private void Begin()
     {
@@ -88,17 +87,21 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
             rowHeight = Math.Max(1, (int)field.Height);
             asked = rowHeight;
         }
-        if (Kind == ComboStyle.Simple)
+        if (IsSimple)
         {
             const uint InCombo = 0x8000, Tells = 1;
             uint style = InCombo | Tells | ListStyle.HasStrings | (IsOwnerDrawn ? ListStyle.OwnerDrawn : 0) | (Window.Has(ComboStyle.NotWholeRows) ? ListStyle.NotWholeRows : 0);
-            list = Make("ComboLBox", ListId, Style.ClipSiblings | Style.VerticalScroll | style, ExtendedStyle.ClientEdge);
+            list = Make(Window, "ComboLBox", ListId, Style.ClipSiblings | Style.VerticalScroll | style, ExtendedStyle.ClientEdge);
         }
         if (Kind != ComboStyle.DropDownList)
         {
             // Selected text kept hidden or shown, and letters as typed (ES_NOHIDESEL, ES_OEMCONVERT's neighbor).
             const uint KeepsSelection = 0x100, Combo = 0x200;
-            edit = Make("Edit", EditId, EditStyle.AutoScrollAcross | KeepsSelection | Combo, 0);
+            edit = Make(Window, "Edit", EditId, EditStyle.AutoScrollAcross | KeepsSelection | Combo, 0);
+            if (Builtin.Of<EditBox>(Desk.Of(edit)) is { } field)
+            {
+                field.KeysFirst = TakeKey;
+            }
         }
         if (!Window.IsEnabled)
         {
@@ -119,15 +122,13 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
         }
     }
 
+    /// <summary>The row its program chooses: its words come in its field, none of them chosen.</summary>
     private void Choose(int index)
     {
         current = Holds(index) ? index : -1;
-        fixed (char* text = current >= 0 ? rows[current].Text : string.Empty)
-        {
-            SendTo(edit, Wm.SetText, 0, (nint)text);
-        }
+        Show(current);
+        SendTo(edit, Em.SetSel, 0, 0);
         SendTo(list, Lb.SetCurSel, current, 0);
-        Repaint();
     }
 
     private static nint SendTo(nint handle, uint message, nint w, nint l) => Desk.Of(handle) is { } window ? Desk.Send(window, message, w, l) : 0;
@@ -137,6 +138,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
         (string, nint) row = HasStrings ? (given == 0 ? string.Empty : new string((char*)given), 0) : (string.Empty, given);
         at = at < 0 || at > rows.Count ? rows.Count : at;
         rows.Insert(at, row);
+        current = current >= at ? current + 1 : current;
         SendTo(list, Lb.InsertString, at, given);
         return at;
     }
@@ -145,6 +147,10 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
 
     protected override nint? Answer(uint message, nint w, nint l)
     {
+        if (Used(message, w, l) is { } done)
+        {
+            return done;
+        }
         switch (message)
         {
             case Wm.Create:
@@ -152,7 +158,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
                 return 0;
             case Wm.NcCalcSize:
                 return 0;
-            case Wm.WindowPosChanging when (((Placing*)l)->Flags & Place.NoSize) == 0 && Kind != ComboStyle.Simple:
+            case Wm.WindowPosChanging when (((Placing*)l)->Flags & Place.NoSize) == 0 && !IsSimple:
                 // What its holder asks is the height of its list dropped: its own is its field's.
                 ((Placing*)l)->Height = FieldHeight;
                 return 0;
@@ -178,7 +184,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
             case Cb.GetCount:
                 return rows.Count;
             case Cb.GetCurSel:
-                return current;
+                return Lit;
             case Cb.SetCurSel:
                 Choose((int)w);
                 return current;
@@ -227,23 +233,40 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
                 return edit == 0 ? Lb.Error : 1;
             case Cb.SetCueBanner:
                 return SendTo(edit, Em.SetCueBanner, w, l);
-            case Cb.GetDroppedState or Cb.ShowDropDown or Cb.SetTopIndex or Cb.SetMinVisible:
-                // Its list is never dropped, as nobody opens it.
-                return message == Cb.SetMinVisible ? 1 : 0;
-            case Wm.SetText or Wm.GetText or Wm.GetTextLength when edit != 0:
+            case Cb.GetDroppedState:
+                return IsOpen || IsSimple ? 1 : 0;
+            case Cb.ShowDropDown:
+                if (w != 0)
+                {
+                    Open();
+                }
+                else
+                {
+                    Close(agreed: false);
+                }
+                return 1;
+            case Cb.SetTopIndex or Cb.GetTopIndex:
+                return SendTo(list, message == Cb.SetTopIndex ? Lb.SetTopIndex : Lb.GetTopIndex, w, 0);
+            case Cb.SetMinVisible:
+                mostShown = Math.Max(1, (int)w);
+                return 1;
+            case Wm.SetText when edit != 0:
+                return Write(l);
+            case Wm.GetText or Wm.GetTextLength when edit != 0:
                 return SendTo(edit, message, w, l);
             case Wm.GetText or Wm.GetTextLength:
-                string text = Holds(current) ? rows[current].Text : string.Empty;
+                string text = Holds(Lit) ? rows[Lit].Text : string.Empty;
                 return message == Wm.GetTextLength ? text.Length : Strings.Put(text, (char*)l, (int)w);
             case Wm.Command when l == edit && edit != 0:
-                if ((w >> 16) is EditStyle.Changed or EditStyle.Updated)
-                {
-                    Tell((w >> 16) == EditStyle.Changed ? ComboStyle.EditChanged : ComboStyle.EditUpdated);
-                }
+                Hear((int)(w >> 16) & 0xFFFF);
+                return 0;
+            case Wm.Command when l == list && list != 0 && IsSimple && (w >> 16) == ListStyle.SelectionChanged:
+                current = (int)SendTo(list, Lb.GetCurSel, 0, 0);
+                InputCalls.SetFocus(edit);
+                Tell(ComboStyle.Agreed);
+                Changed();
                 return 0;
             case Wm.Command when l == list && list != 0:
-                Choose((int)SendTo(list, Lb.GetCurSel, 0, 0));
-                Tell(ComboStyle.SelectionChanged);
                 return 0;
             case Wm.ColorStatic:
                 // A greyed one's field keeps its ground.
@@ -251,6 +274,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
             case Wm.ColorEdit or Wm.ColorListBox:
                 return Desk.Tell(Window, message, w, l);
             case Wm.Enable:
+                Close(agreed: false);
                 EnableInner(w != 0);
                 Repaint();
                 return 0;
@@ -277,6 +301,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
     /// <summary>Where its field, its arrow, its edit box and its list are (GetComboBoxInfo).</summary>
     public void Describe(Described* into)
     {
+        MakeList();
         Rect field = new(0, 0, Client.Width, Math.Min(Client.Height, FieldHeight));
         *into = new Described { Size = into->Size, Combo = Window.Handle, Edit = edit, List = list, Item = new Rect(Inset, Inset, field.Right - Inset - Arrow, field.Bottom - Inset), Button = new Rect(field.Right - Arrow - 1, 1, field.Right - 1, field.Bottom - 1) };
     }
@@ -287,7 +312,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
         const int Normal = 1, Down = 3, Disabled = 4, BorderPart = 4, ReadOnlyPart = 5;
         bool chosenOnly = Kind == ComboStyle.DropDownList;
         // One whose list always shows is drawn as one opened.
-        int state = !Window.IsEnabled ? Disabled : Kind == ComboStyle.Simple ? Down : Normal;
+        int state = !Window.IsEnabled ? Disabled : IsSimple || IsOpen ? Down : Normal;
         Rect field = new(0, 0, Client.Width, Math.Min(Client.Height, FieldHeight));
         GdiBrush behind = Ground(context, Wm.ColorStatic, SystemColor.ButtonFace);
         context.Fill(Client, behind);
@@ -302,7 +327,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
                 inner.Inflate(-1.5f, -1.5f);
                 canvas.DrawRect(inner, paint);
             }
-            if (Kind != ComboStyle.Simple)
+            if (!IsSimple)
             {
                 if (Window.HasDarkTheme && !chosenOnly)
                 {

@@ -5,6 +5,34 @@ namespace Passenger.Win32;
 /// <summary>The shapes the theme's parts and the system's own controls are drawn in, sharp at any scale.</summary>
 internal static class Shapes
 {
+    /// <summary>The dotted line round what the keys are at: each other pixel's color turned into its opposite, from the corner on.</summary>
+    public static void Dotted(SKCanvas canvas, SKRect area)
+    {
+        const float Middle = 0.5f;
+        (int left, int top, int across, int down) = ((int)area.Left, (int)area.Top, (int)area.Width - 1, (int)area.Height - 1);
+        List<SKPoint> dots = [];
+        for (int x = 0; x <= across; x++)
+        {
+            Add(x, 0);
+            Add(x, down);
+        }
+        for (int y = 1; y < down; y++)
+        {
+            Add(0, y);
+            Add(across, y);
+        }
+        using SKPaint paint = new() { Color = SKColors.White, BlendMode = SKBlendMode.Difference, StrokeWidth = 1 };
+        canvas.DrawPoints(SKPointMode.Points, [.. dots], paint);
+
+        void Add(int x, int y)
+        {
+            if ((x + y) % 2 == 0)
+            {
+                dots.Add(new SKPoint(left + x + Middle, top + y + Middle));
+            }
+        }
+    }
+
     /// <summary>A rectangle filled, then lined along its inside; either left out where its color is 0.</summary>
     public static void Box(SKCanvas canvas, SKRect at, uint fill, uint edge = 0, float width = 1)
     {

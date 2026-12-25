@@ -88,7 +88,7 @@ internal static class Frames
         }
         else if (window.Has(Style.Border))
         {
-            Shapes.Box(canvas, whole, 0, (uint)SystemColors.Of(SystemColor.WindowFrame));
+            Shapes.Box(canvas, whole, 0, (uint)SystemColors.Of(window.Class.Name == ListBox.OfCombo ? SystemColor.Highlight : SystemColor.WindowFrame));
         }
         DrawBars(canvas, window);
     });

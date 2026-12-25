@@ -40,3 +40,7 @@ pictures | box-ok | the same buttons
 pictures | box-stop | the same buttons and icons
 dark | the ground of a box's text there | Windows leaves its box white over an app that is dark by its own word; here it is dark as the app is, which we chose
 dark | the ground of its buttons there | the same
+lists | many: dragged from the second to the fifth, held | the rows dragged over are chosen as the mouse goes, where Windows says so of them only once the button is up
+lists | many: back to the third | the same rows
+combos | typed: a press on its text while it is open | the press that closes the list is wholly nobody's, where Windows still gives the box its going up
+combos | several: what no row begins with typed in it, and Escape | no row is told as chosen, where Windows tells of the first, though the box says something else

@@ -77,6 +77,7 @@ internal static unsafe partial class Native
     [LibraryImport("user32")] public static partial nint SetCapture(nint hwnd);
     [LibraryImport("user32")] public static partial nint GetCapture();
     [LibraryImport("user32")] public static partial int ReleaseCapture();
+    [LibraryImport("user32")] public static partial int GetComboBoxInfo(nint hwnd, void* into);
     [LibraryImport("user32", SetLastError = true)] public static partial int GetScrollBarInfo(nint hwnd, int which, int* info);
     [LibraryImport("user32")] public static partial int GetWindowRect(nint hwnd, RECT* into);
     [LibraryImport("user32")] public static partial int GetClientRect(nint hwnd, RECT* into);

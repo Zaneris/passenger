@@ -22,7 +22,7 @@ internal static class Wm
 {
     public const uint Null = 0x0, Create = 0x1, Destroy = 0x2, Move = 0x3, Size = 0x5, Activate = 0x6, SetFocus = 0x7, KillFocus = 0x8, Enable = 0xA, SetRedraw = 0xB, SetText = 0xC, GetText = 0xD,
         GetTextLength = 0xE, Paint = 0xF, Close = 0x10, Quit = 0x12, EraseBackground = 0x14, ShowWindow = 0x18, CancelMode = 0x1F, SetCursor = 0x20, MouseActivate = 0x21, GetMinMaxInfo = 0x24,
-        IconEraseBackground = 0x27, DrawItem = 0x2B, MeasureItem = 0x2C, SetFont = 0x30, GetFont = 0x31, WindowPosChanging = 0x46, WindowPosChanged = 0x47, Notify = 0x4E, StyleChanging = 0x7C,
+        IconEraseBackground = 0x27, DrawItem = 0x2B, MeasureItem = 0x2C, KeyToItem = 0x2E, CharToItem = 0x2F, SetFont = 0x30, GetFont = 0x31, WindowPosChanging = 0x46, WindowPosChanged = 0x47, Notify = 0x4E, StyleChanging = 0x7C,
         StyleChanged = 0x7D, GetIcon = 0x7F, SetIcon = 0x80, NcCreate = 0x81, NcDestroy = 0x82, NcCalcSize = 0x83, NcHitTest = 0x84, NcPaint = 0x85, NcActivate = 0x86, GetDialogCode = 0x87, NcMouseMove = 0xA0,
         NcLeftButtonDown = 0xA1, NcLeftButtonDoubleClick = 0xA3, NcRightButtonUp = 0xA5, KeyDown = 0x100, KeyUp = 0x101, Char = 0x102, SystemKeyDown = 0x104, SystemKeyUp = 0x105, SystemChar = 0x106, LastKey = 0x109, StartComposition = 0x10D, EndComposition = 0x10E, Composition = 0x10F, ContextMenu = 0x7B, Command = 0x111, SystemCommand = 0x112, Timer = 0x113, HorizontalScroll = 0x114, VerticalScroll = 0x115, ColorEdit = 0x133, ColorListBox = 0x134, ColorButton = 0x135, ColorDialog = 0x136,
         ColorScrollBar = 0x137, ColorStatic = 0x138, MouseMove = 0x200, LeftButtonDown = 0x201, LeftButtonUp = 0x202, LeftButtonDoubleClick = 0x203,

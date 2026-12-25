@@ -21,6 +21,8 @@ internal static class Program
         ["typing"] = Typing.Ask,
         ["steps"] = Stepping.Ask,
         ["clips"] = Typing.AskClips,
+        ["lists"] = Lists.Ask,
+        ["combos"] = Combos.Ask,
     };
 
     /// <summary>What is being done now, for one that never ends to say.</summary>
@@ -41,7 +43,7 @@ internal static class Program
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         ApplicationConfiguration.Initialize();
         // A window that waits for a hand that never comes would hold the desktop for good.
-        using System.Threading.Timer most = new(_ => Ended(), null, TimeSpan.FromMinutes(4), Timeout.InfiniteTimeSpan);
+        using System.Threading.Timer most = new(_ => Ended(), null, TimeSpan.FromMinutes(8), Timeout.InfiniteTimeSpan);
         Application.ThreadException += (_, thrown) => Console.Error.WriteLine(thrown.Exception);
         if (args[0] == "pictures")
         {

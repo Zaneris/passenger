@@ -12,6 +12,7 @@ internal static unsafe class ComCalls
     private static readonly StrategyBasedComWrappers Wrappers = new();
     private static readonly Guid InterfaceTable = new("00000323-0000-0000-C000-000000000046");
     private static readonly Guid OpenDialog = new("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"), SaveDialog = new("C0B4E2F3-BA21-4773-8DBA-335EC946EB8B");
+    private static readonly Guid Completer = new("00BB2763-6A77-11D0-A535-00C04FD7D062");
     private static readonly KeptInterfaces Kept = new();
 
     /// <summary>One of an object's interfaces, as a COM caller holds it.</summary>
@@ -66,7 +67,7 @@ internal static unsafe class ComCalls
 
     public static void ReleaseStgMedium(ClipMedium* medium) => Clip.Release(medium);
 
-    /// <summary>The classes made here are the table interfaces are kept in and the dialogs for files; any other is not registered.</summary>
+    /// <summary>The classes made here are the table interfaces are kept in, the dialogs for files and what completes a box's text; any other is not registered.</summary>
     public static int CoCreateInstance(Guid* which, nint outer, uint context, Guid* face, nint* made)
     {
         if (*which == InterfaceTable)
@@ -76,6 +77,10 @@ internal static unsafe class ComCalls
         if (*which == OpenDialog || *which == SaveDialog)
         {
             return Face(*which == OpenDialog ? new FileOpenDialog() : new FileSaveDialog(), face, made);
+        }
+        if (*which == Completer)
+        {
+            return Face(new Completing(), face, made);
         }
         Failures.Once($"no class {*which} is registered");
         *made = 0;

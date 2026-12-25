@@ -44,6 +44,9 @@ internal unsafe partial class EditBox
         }
     }
 
+    /// <summary>What it is a part of takes a key, or what one types, before it does: a combo box those that go through its list.</summary>
+    public Func<uint, int, bool>? KeysFirst { get; set; }
+
     private nint? Typed(uint message, nint w, nint l)
     {
         switch (message)
@@ -61,6 +64,8 @@ internal unsafe partial class EditBox
                 InputCalls.DestroyCaret();
                 Repaint();
                 Tell(EditStyle.LostKeys);
+                return 0;
+            case Wm.KeyDown or Wm.SystemKeyDown or Wm.Char when Desk.Mine.Input.Composed.Text.Length == 0 && KeysFirst?.Invoke(message, (int)w) == true:
                 return 0;
             case Wm.KeyDown:
                 Key((int)w);

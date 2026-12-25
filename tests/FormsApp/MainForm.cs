@@ -176,6 +176,10 @@ internal sealed class MainForm : Form
                 Texts texts = new();
                 texts.Show(this);
                 break;
+            case "choices":
+                Choices choices = new();
+                choices.Show(this);
+                break;
             case "busy":
                 Program.Say("busy");
                 free.WaitOne();

@@ -282,6 +282,72 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>A combo box's list comes up in a window of its own, over the program's and without taking the front from it; a row is chosen in it by the mouse and
+    /// by the keys, and a press beside it is nobody's.</summary>
+    [Fact]
+    public async Task A_person_chooses_in_combo_boxes_and_lists()
+    {
+        const int Row = 15;
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows opens its own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("choices");
+        Dictionary<string, SKRectI> at = [];
+        foreach (string each in new[] { "kind", "fruit", "list", "other" })
+        {
+            at[each] = FormsAppRun.Place(await app.SaysAsync($"{each} at "));
+        }
+        await app.SaysAsync("choices there");
+        await Flow.StepAsync("a press opens the list, and a row pressed in it is chosen as it closes", async () =>
+        {
+            await PressAsync(hands, at["kind"].MidX, at["kind"].MidY);
+            await app.SaysAsync("kind opens");
+            await PressAsync(hands, at["kind"].MidX, at["kind"].Bottom + (2 * Row) + 8);
+            await app.SaysAsync("kind is taken as 2");
+            await app.SaysAsync("kind closes");
+            await app.SaysAsync("kind is [Frozen]");
+        });
+        await Flow.StepAsync("a press beside the open list closes it and presses nothing else, and the next one does", async () =>
+        {
+            await PressAsync(hands, at["kind"].MidX, at["kind"].MidY);
+            await app.SaysAsync("kind opens");
+            await PressAsync(hands, at["other"].MidX, at["other"].MidY);
+            List<string> before = [];
+            await app.SaysAsync("kind closes", before);
+            await PressAsync(hands, at["other"].MidX, at["other"].MidY);
+            await app.SaysAsync("other pressed", before);
+            Assert.DoesNotContain("choices behind", before);
+        });
+        await Flow.StepAsync("the keys open the list, go through it and take a row, and what is typed finds one", async () =>
+        {
+            await PressAsync(hands, at["fruit"].Left + 20, at["fruit"].MidY);
+            await hands.HeldAsync("F4", "-", "None");
+            await app.SaysAsync("fruit opens");
+            await hands.HeldAsync("Down", "-", "None");
+            await app.SaysAsync("fruit is [Fresh]");
+            await hands.HeldAsync("Down", "-", "None");
+            await app.SaysAsync("fruit is [Dried]");
+            await hands.HeldAsync("Enter", "-", "None");
+            await app.SaysAsync("fruit closes");
+            await hands.HeldAsync("C", "c", "None");
+            await app.SaysAsync("fruit says [c]");
+            await hands.HeldAsync("Down", "-", "None");
+            await app.SaysAsync("fruit is [Cooked]");
+        });
+        await Flow.StepAsync("several rows of a list are chosen by the keys and the mouse with Shift", async () =>
+        {
+            await PressAsync(hands, at["list"].Left + 30, at["list"].Top + Row + 8);
+            await app.SaysAsync("list has 1");
+            await hands.HeldAsync("Down", "-", "Shift");
+            await app.SaysAsync("list has 1,2");
+            await hands.HeldAsync("End", "-", "None");
+            await app.SaysAsync("list has 11");
+        });
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>What a person types in a program's boxes, copies to and from other programs, and composes with an input method, by the keys of the system
     /// it runs on.</summary>
     [Fact]
