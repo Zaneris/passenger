@@ -6,7 +6,7 @@ asking for a color or a font: ChooseColorW ChooseFontW
 asking for a printer or a page's settings: PageSetupDlgW PrintDlgExW PrintDlgW
 asking with a dialog of tasks (TaskDialog): TaskDialogIndirect
 printing: AbortDoc EndDoc EndPage ExtEscape ResetDCW StartDocW StartPage ClosePrinter DeviceCapabilitiesW DocumentPropertiesW EnumPrintersW
-dragging, dropping and the clipboard: DoDragDrop DragQueryFileW GlobalReAlloc GlobalSize OleDuplicateData ReleaseStgMedium
+dragging, dropping and the clipboard: DoDragDrop DragQueryFileW OleDuplicateData
 pictures made of drawing steps (WMF and EMF): CloseEnhMetaFile CreateEnhMetaFileW DeleteEnhMetaFile DeleteMetaFile EnumEnhMetaFile GetEnhMetaFileBits GdipComment GdipCreateMetafileFromEmf GdipCreateMetafileFromFile GdipCreateMetafileFromStream GdipCreateMetafileFromWmf GdipEnumerateMetafileDestPoint GdipEnumerateMetafileDestPoints GdipEnumerateMetafileDestPointsI GdipEnumerateMetafileDestRect GdipEnumerateMetafileSrcRectDestPoint GdipEnumerateMetafileSrcRectDestPoints GdipEnumerateMetafileSrcRectDestPointsI GdipEnumerateMetafileSrcRectDestRect GdipGetHemfFromMetafile GdipGetMetafileHeaderFromEmf GdipGetMetafileHeaderFromFile GdipGetMetafileHeaderFromMetafile GdipGetMetafileHeaderFromStream GdipGetMetafileHeaderFromWmf GdipPlayMetafileRecord GdipRecordMetafile GdipRecordMetafileFileName GdipRecordMetafileStream
 what a picture's file says beside the picture, and its colors: GdipGetAllPropertyItems GdipGetPropertyItem GdipRemovePropertyItem GdipSetPropertyItem GdipGetImagePalette GdipGetImagePaletteSize GdipSetImagePalette GdipInitializePalette GdipCreateHalftonePalette GetPaletteEntries GetSystemPaletteEntries
 saving a picture of several pages, or by a format's own settings: GdipGetEncoderParameterList GdipGetEncoderParameterListSize GdipSaveAdd GdipSaveAddImage
@@ -19,8 +19,8 @@ drawing in units of a program's own: GetViewportExtEx SetViewportExtEx SetWindow
 a font from a file: AddFontResourceExW OleCreateFontIndirect
 what the theme says beside its parts: DrawThemeEdge GetThemeBackgroundRegion GetThemeDocumentationProperty GetThemeFilename GetThemePosition GetThemeString GetThemeSysBool GetThemeSysInt GetThemeTextMetrics HitTestThemeBackground
 keys and keyboards: ActivateKeyboardLayout CreateAcceleratorTableW DestroyAcceleratorTable IsAccelerator MapVirtualKeyW OemKeyScan SetKeyboardState TranslateMDISysAccel UnloadKeyboardLayout VkKeyScanW
-typing letters a keyboard has not (an input method): ImmDestroyContext ImmGetConversionStatus ImmNotifyIME ImmSetConversionStatus ImmSetOpenStatus
-the caret, scroll bars, menus and dialogs of a window: EnableScrollBar GetDlgItemInt GetMenuItemInfoW GetScrollBarInfo IsDialogMessageW SendDlgItemMessageW SetClassLongW DestroyPropertySheetPage
+typing letters a keyboard has not (an input method): ImmGetConversionStatus ImmNotifyIME ImmSetConversionStatus ImmSetOpenStatus
+the caret, scroll bars, menus and dialogs of a window: EnableScrollBar GetDlgItemInt GetMenuItemInfoW IsDialogMessageW SendDlgItemMessageW SetClassLongW DestroyPropertySheetPage
 keeping a window out of pictures of the screen: GetWindowDisplayAffinity SetWindowDisplayAffinity
 a screen's modes and a person's desktop: EnumDisplaySettingsW CloseDesktop CloseWindowStation OpenInputDesktop
 another program's or thread's input: AttachThreadInput BlockInput WaitForInputIdle

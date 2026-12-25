@@ -97,20 +97,48 @@ internal static unsafe class KernelCalls
         *into = Size;
     }
 
-    /// <summary>Memory by its handle (GMEM_): an address that does not move, so its handle is where it lies.</summary>
+    /// <summary>Where each piece of memory a program asked for lies, by its handle (GMEM_): one that may move keeps its handle as it grows
+    /// elsewhere, which Windows Forms relies on, and one that may not is its own.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<nint, (nint At, nuint Size)> Pieces = new();
+
     public static nint GlobalAlloc(uint flags, nuint size)
     {
+        const uint Moves = 0x2, Zeroed = 0x40;
+        nint at = (nint)((flags & Zeroed) != 0 ? NativeMemory.AllocZeroed(size) : NativeMemory.Alloc(size));
+        nint handle = (flags & Moves) != 0 ? (nint)NativeMemory.Alloc(1) : at;
+        Pieces[handle] = (at, size);
+        return handle;
+    }
+
+    public static nuint GlobalSize(nint memory) => Pieces.GetValueOrDefault(memory).Size;
+
+    public static nint GlobalReAlloc(nint memory, nuint size, uint flags)
+    {
         const uint Zeroed = 0x40;
-        return (nint)((flags & Zeroed) != 0 ? NativeMemory.AllocZeroed(size) : NativeMemory.Alloc(size));
+        if (!Pieces.TryRemove(memory, out (nint At, nuint Size) before))
+        {
+            return 0;
+        }
+        nint at = (nint)NativeMemory.Realloc((void*)before.At, size), handle = memory == before.At ? at : memory;
+        Pieces[handle] = (at, size);
+        if ((flags & Zeroed) != 0 && size > before.Size)
+        {
+            NativeMemory.Clear((byte*)at + before.Size, size - before.Size);
+        }
+        return handle;
     }
 
     public static nint GlobalFree(nint memory)
     {
+        if (Pieces.TryRemove(memory, out (nint At, nuint Size) piece) && piece.At != memory)
+        {
+            NativeMemory.Free((void*)piece.At);
+        }
         NativeMemory.Free((void*)memory);
         return 0;
     }
 
-    public static nint GlobalLock(nint memory) => memory;
+    public static nint GlobalLock(nint memory) => Pieces.TryGetValue(memory, out (nint At, nuint Size) piece) ? piece.At : memory;
 
     public static int GlobalUnlock(nint memory) => 0;
 }

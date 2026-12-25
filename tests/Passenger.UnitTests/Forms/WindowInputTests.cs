@@ -41,6 +41,7 @@ public sealed unsafe class WindowInputTests
         ("A window a modal one stands over takes nothing and a press on it brings that forward", () => Alone(A_window_a_modal_one_stands_over_takes_nothing_and_a_press_on_it_brings_that_forward)),
         ("Each thread has its own window with the keys and the last of them all is in front", () => Alone(Each_thread_has_its_own_window_with_the_keys_and_the_last_of_them_all_is_in_front)),
         ("What an input method composes comes as messages of its own before what it came to is typed", () => Alone(What_an_input_method_composes_comes_as_messages_of_its_own_before_what_it_came_to_is_typed)),
+        ("Nothing is composed in a password or where a program took that away until it gives it back", () => Alone(Nothing_is_composed_in_a_password_or_where_a_program_took_that_away_until_it_gives_it_back)),
         ("The caret lies over what the system shows and never in what the program drew", () => Alone(The_caret_lies_over_what_the_system_shows_and_never_in_what_the_program_drew)),
         ("The caret goes on and off by its clock and wakes no thread where nobody sees it", () => Alone(The_caret_goes_on_and_off_by_its_clock_and_wakes_no_thread_where_nobody_sees_it)),
         ("A scroll bar holds the mouse and tells its window what is asked of it", () => Alone(A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it)),
@@ -97,8 +98,11 @@ public sealed unsafe class WindowInputTests
 
         public Rect? TypesAt { get; private set; }
 
-        public override void Draw(nint window, SKBitmap pixels, SKRectI part, float scale)
+        public SKRectI Changed { get; private set; }
+
+        public override void Draw(nint window, SKBitmap pixels, SKRectI part, SKRectI changed, float scale)
         {
+            Changed = changed;
             Asked.Add($"draw {part.Width}x{part.Height} at {scale}");
             Picture?.Dispose();
             Picture = new SKBitmap(part.Width, part.Height);
@@ -131,9 +135,9 @@ public sealed unsafe class WindowInputTests
         return message == Wm.MouseActivate && eats ? ActivateAndEat : MessageCalls.DefWindowProcW(window, message, w, l);
     }
 
-    private nint Make(string name, uint style, int x, int y, int width, int height, nint parent = 0)
+    private nint Make(string name, uint style, int x, int y, int width, int height, nint parent = 0, string? of = null)
     {
-        fixed (char* type = made, text = name)
+        fixed (char* type = of ?? made, text = name)
         {
             nint window = WindowCalls.CreateWindowExW(0, type, text, style, x, y, width, height, parent, 0, 0, 0);
             Known[window] = name;
@@ -209,6 +213,32 @@ public sealed unsafe class WindowInputTests
         Assert.Equal("two composes | two composed (o, 1)", Told());
     }
 
+    /// <summary>Whatever the program asks for a password, which Windows Forms asks nothing for where the keyboard's language is English.</summary>
+    private void Nothing_is_composed_in_a_password_or_where_a_program_took_that_away_until_it_gives_it_back()
+    {
+        (nint top, _, _) = Shown();
+        nint plain = Make("plain", Child | Visible, 10, 80, 100, 20, top, of: "Edit"), secret = Make("secret", Child | Visible | EditStyle.Password, 10, 110, 100, 20, top, of: "Edit");
+        Assert.True(Composes(plain), "nothing can be composed in a text box");
+        nint context = ShellCalls.ImmAssociateContext(plain, 0);
+        Assert.False(Composes(plain), "what a program took away is still composed in");
+        ShellCalls.ImmAssociateContext(plain, context);
+        Assert.True(Composes(plain), "what a program gave back is composed in no more");
+        Assert.False(Composes(secret), "a password is composed where it can be read");
+        ShellCalls.ImmAssociateContext(secret, ShellCalls.ImmCreateContext());
+        Assert.False(Composes(secret), "a password is composed as the program gave it a context");
+        MessageCalls.SendMessageW(secret, Em.SetPasswordChar, 0, 0);
+        Assert.True(Composes(secret), "a password shown in plain letters is still none to compose in");
+        MessageCalls.SendMessageW(secret, Em.SetPasswordChar, '*', 0);
+        Assert.False(Composes(secret), "a text made a password as it had the keys is composed where it can be read");
+
+        bool Composes(nint box)
+        {
+            InputCalls.SetFocus(box);
+            Told();
+            return system.TypesAt is not null;
+        }
+    }
+
     private void The_caret_lies_over_what_the_system_shows_and_never_in_what_the_program_drew()
     {
         const int Wide = 2, High = 12, At = 20, InOne = 10;
@@ -264,6 +294,7 @@ public sealed unsafe class WindowInputTests
                 Told();
                 Assert.True(Pixel() != ground == isOn, $"at {clock.Now} the caret is {(isOn ? "off" : "on")}");
             }
+            Assert.True((system.Changed.Width, system.Changed.Height) == (4, 24), $"for the caret alone {system.Changed} is drawn again");
             InputCalls.SetCaretPos(InWindow - 10, InWindow - 10);
             Told();
             Assert.True(Pixel() != ground, "a caret put somewhere does not show at once");

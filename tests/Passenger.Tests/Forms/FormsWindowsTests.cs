@@ -282,6 +282,95 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>What a person types in a program's boxes, copies to and from other programs, and composes with an input method, by the keys of the system
+    /// it runs on.</summary>
+    [Fact]
+    public async Task A_person_types_in_text_boxes_with_the_systems_own_keys()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows types in its own");
+        bool isMac = OperatingSystem.IsMacOS();
+        string command = isMac ? "Meta" : "Control";
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("texts");
+        Dictionary<string, SKRectI> at = [];
+        foreach (string box in new[] { "line", "lines", "secret" })
+        {
+            at[box] = FormsAppRun.Place(await app.SaysAsync($"{box} at "));
+        }
+        await app.SaysAsync("texts there");
+        await Flow.StepAsync("what is typed and deleted is in the box, and is taken back", async () =>
+        {
+            await OnAsync("line");
+            await TypeAsync("one two");
+            await app.SaysAsync("line holds [one two] 7+0");
+            await hands.HeldAsync("Left", "-", isMac ? "Alt" : "Control");
+            await app.SaysAsync("line stands [one two] 4+0");
+            await hands.HeldAsync("Left", "-", isMac ? "Meta" : "None");
+            await app.SaysAsync($"line stands [one two] {(isMac ? 0 : 3)}+0");
+            await hands.HeldAsync("End", "-", "None");
+            await hands.HeldAsync("Back", "-", "None");
+            await app.SaysAsync("line holds [one tw]");
+            await hands.HeldAsync("Z", "-", command);
+            await app.SaysAsync("line holds [one two]");
+        });
+        await Flow.StepAsync("what is copied is the system's, and what another program copied is pasted", async () =>
+        {
+            await hands.HeldAsync("A", "-", command);
+            await app.SaysAsync("line stands [one two] 0+7");
+            await hands.HeldAsync("C", "-", command);
+            await UntilAsync(async () => await hands.OfDeskAsync("clip") == "one two", "what was copied is not on the system's clipboard");
+            await hands.OfDeskAsync("clip-put from elsewhere");
+            await hands.HeldAsync("V", "-", command);
+            await app.SaysAsync("line holds [from elsewhere] 14+0");
+        });
+        await Flow.StepAsync("a password is typed and composed by nobody, and never copied", async () =>
+        {
+            await OnAsync("secret");
+            await TypeAsync("key");
+            await app.SaysAsync("secret holds [key]");
+            Assert.Equal("nothing is composed here", await hands.OfDeskAsync("compose 1 k"));
+            await hands.HeldAsync("A", "-", command);
+            await app.SaysAsync("secret stands [key] 0+3");
+            await hands.HeldAsync("C", "-", command);
+            await hands.HeldAsync("X", "-", command);
+            await hands.HeldAsync("End", "-", "None");
+            await app.SaysAsync("secret stands [key] 3+0");
+            Assert.Equal("from elsewhere", await hands.OfDeskAsync("clip"));
+        });
+        await Flow.StepAsync("what is composed is the program's text only once it is done, and is shown where one types", async () =>
+        {
+            await OnAsync("lines");
+            await TypeAsync("a");
+            await app.SaysAsync("lines holds [a]");
+            SKRectI typesAt = FormsAppRun.Place(await hands.OfDeskAsync("compose 1 k"));
+            Assert.True(typesAt.Top >= 40 && typesAt.Bottom <= 120 && typesAt.Height > 5, $"an input method is told that one types at {typesAt}");
+            await hands.OfDeskAsync("compose 1 か");
+            Assert.DoesNotContain(app.Said(), line => line.StartsWith("lines holds", StringComparison.Ordinal));
+            await hands.HeldAsync("None", "か", "None");
+            await app.SaysAsync("lines holds [aか] 2+0");
+            await hands.HeldAsync("Enter", "-", "None");
+            await app.SaysAsync("lines holds [aか|]");
+        });
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+
+        async Task OnAsync(string box)
+        {
+            await PressAsync(hands, at[box].MidX, at[box].MidY);
+            await app.SaysAsync($"{box} pressed, with the keys");
+        }
+
+        async Task TypeAsync(string text)
+        {
+            foreach (char each in text)
+            {
+                await app.Hands.KeyAsync(each == ' ' ? "Space" : char.ToUpperInvariant(each).ToString(), each == ' ' ? "␣" : each.ToString());
+            }
+        }
+    }
+
     /// <summary>A program that lives by its icon in the notification area: it hears each press, its own menu comes up there and closes by a press
     /// elsewhere, and where a desktop shows no icons the window it hides stays in reach.</summary>
     [Fact]

@@ -93,6 +93,9 @@ internal sealed class Window
     /// <summary>Whether what is typed in it may be composed by an input method (ImmAssociateContext), which a password's is not.</summary>
     public bool IsComposedIn { get; set; } = true;
 
+    /// <summary>Whether its control takes nothing composed whatever the program says: a password, or text that is only read.</summary>
+    public bool RefusesComposing { get; set; }
+
     /// <summary>What a class of the system's own keeps of it.</summary>
     public object? State { get; set; }
 

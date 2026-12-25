@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Passenger.Win32;
 using Point = Avalonia.Point;
 using Rect = Avalonia.Rect;
+using Size = Avalonia.Size;
 
 namespace Passenger.FormsWindows;
 
@@ -22,12 +23,16 @@ internal sealed class Face : Control
     private double turnedDown;
     private double turnedAcross;
     private readonly Composing composing;
+    private readonly Patch patch;
 
     public Face(nint window, Pixels pixels)
     {
         (this.window, this.pixels) = (window, pixels);
         Focusable = true;
         composing = new Composing(window, this);
+        patch = new Patch(pixels) { IsHitTestVisible = false, UseLayoutRounding = false };
+        RenderOptions.SetBitmapInterpolationMode(patch, BitmapInterpolationMode.None);
+        VisualChildren.Add(patch);
         TextInputMethodClientRequested += (_, asked) => asked.Client = composing;
         TypesAt(null);
         RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.None);
@@ -45,6 +50,35 @@ internal sealed class Face : Control
         composing.At = new Rect(at.Left, at.Top, at.Width, at.Height);
         InputMethod.SetIsInputMethodEnabled(this, true);
         composing.Follow();
+    }
+
+    /// <summary>What alone changed of the picture, drawn over it, so that no more of the window is drawn again than that.</summary>
+    private sealed class Patch(Pixels pixels) : Control
+    {
+        public override void Render(DrawingContext context) => pixels.DrawPatch(context);
+    }
+
+    /// <summary>There is a new picture.</summary>
+    public void Shows()
+    {
+        InvalidateVisual();
+        patch.InvalidateVisual();
+    }
+
+    /// <summary>A small part of the picture is another.</summary>
+    public void Patched()
+    {
+        if (pixels.PatchedAt is { } place && place != patch.Bounds)
+        {
+            InvalidateArrange();
+        }
+        patch.InvalidateVisual();
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        patch.Arrange(pixels.PatchedAt ?? default);
+        return finalSize;
     }
 
     public override void Render(DrawingContext context)

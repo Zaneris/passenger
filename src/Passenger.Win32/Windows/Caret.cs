@@ -70,6 +70,15 @@ internal sealed class Caret
         }
     }
 
+    /// <summary>Whether what is typed in a window may be composed has changed: the system is told anew where a person types.</summary>
+    public void Tell(Window window)
+    {
+        if (Window == window)
+        {
+            Shown.CaretWent(window, Place);
+        }
+    }
+
     private static void Changed(Window window)
     {
         if (!window.Destroyed && window.Top.Pixels is { } pixels)
@@ -89,21 +98,27 @@ internal sealed class Caret
     {
         if (Due == 0 && Seen is { } pixels)
         {
-            (since, isOff, pixels.IsDrawnOn) = (Clock.GetTimestamp(), !isOff, true);
+            (since, isOff, pixels.HasBlinked) = (Clock.GetTimestamp(), !isOff, true);
         }
+    }
+
+    /// <summary>Its part of a top window's picture, whether it is on or off; empty where it isn't on that.</summary>
+    public SKRectI PartOf(Window top, SKBitmap picture, float scale)
+    {
+        if (Window?.Top != top || Place is not { } place || Window is not { } window)
+        {
+            return SKRectI.Empty;
+        }
+        Rect within = window.Client.Offset(window.PixelCorner.X, window.PixelCorner.Y);
+        SKRectI pixels = SKRectI.Round(new SKRect(place.Left * scale, place.Top * scale, place.Right * scale, place.Bottom * scale));
+        SKRectI seen = SKRectI.Round(new SKRect(within.Left * scale, within.Top * scale, within.Right * scale, within.Bottom * scale));
+        return SKRectI.Intersect(SKRectI.Intersect(pixels, seen), picture.Info.Rect);
     }
 
     /// <summary>Turns the colors where it stands on a top window's picture into their opposites, and done again back into themselves.</summary>
     public void Lay(Window top, SKBitmap picture, float scale)
     {
-        if (isOff || Window?.Top != top || Place is not { } place || Window is not { } window)
-        {
-            return;
-        }
-        Rect within = window.Client.Offset(window.PixelCorner.X, window.PixelCorner.Y);
-        SKRectI pixels = SKRectI.Round(new SKRect(place.Left * scale, place.Top * scale, place.Right * scale, place.Bottom * scale));
-        SKRectI seen = SKRectI.Round(new SKRect(within.Left * scale, within.Top * scale, within.Right * scale, within.Bottom * scale));
-        pixels = SKRectI.Intersect(SKRectI.Intersect(pixels, seen), picture.Info.Rect);
+        SKRectI pixels = isOff ? SKRectI.Empty : PartOf(top, picture, scale);
         for (int y = pixels.Top; y < pixels.Bottom; y++)
         {
             for (int x = pixels.Left; x < pixels.Right; x++)

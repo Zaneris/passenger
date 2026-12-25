@@ -1,0 +1,33 @@
+namespace FormsApp;
+
+/// <summary>A form a person types in, which says what each of its boxes holds as it changes, and where they stand.</summary>
+internal sealed class Texts : Form
+{
+    public Texts()
+    {
+        (Text, StartPosition, Location, ClientSize) = ("Texts", FormStartPosition.Manual, new Point(600, 200), new Size(300, 200));
+        TextBox line = new() { Name = "line", Bounds = new Rectangle(10, 10, 200, 23) };
+        TextBox lines = new() { Name = "lines", Bounds = new Rectangle(10, 40, 200, 80), Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical };
+        TextBox secret = new() { Name = "secret", Bounds = new Rectangle(10, 130, 200, 23), UseSystemPasswordChar = true };
+        Controls.AddRange([line, lines, secret]);
+        foreach (TextBox box in Controls)
+        {
+            box.TextChanged += (_, _) => Say(box, "holds");
+            box.KeyUp += (_, _) => Say(box, "stands");
+            box.MouseUp += (_, _) => Program.Say($"{box.Name} pressed, {(box.Focused ? "with" : "without")} the keys");
+        }
+    }
+
+    private static void Say(TextBox box, string what) => Program.Say($"{box.Name} {what} [{box.Text.ReplaceLineEndings("|")}] {box.SelectionStart}+{box.SelectionLength}");
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        foreach (Control box in Controls)
+        {
+            Rectangle at = RectangleToScreen(box.Bounds);
+            Program.Say($"{box.Name} at {at.X},{at.Y},{at.Width},{at.Height}");
+        }
+        Program.Say("texts there");
+    }
+}

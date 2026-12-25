@@ -18,7 +18,18 @@ internal static class Program
         ["metrics"] = Metrics.Ask,
         ["dark"] = Boxes.AskDark,
         ["bars"] = Bars.Ask,
+        ["typing"] = Typing.Ask,
+        ["clips"] = Typing.AskClips,
     };
+
+    /// <summary>What is being done now, for one that never ends to say.</summary>
+    public static string At { get; set; } = string.Empty;
+
+    private static void Ended()
+    {
+        Tell("# never came back from", At);
+        Environment.Exit(3);
+    }
 
     /// <summary>The file the area asked now is told into, line by line, so one that never ends says how far it came.</summary>
     private static string into = string.Empty;
@@ -29,7 +40,7 @@ internal static class Program
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         ApplicationConfiguration.Initialize();
         // A window that waits for a hand that never comes would hold the desktop for good.
-        using System.Threading.Timer most = new(_ => Environment.Exit(3), null, TimeSpan.FromMinutes(4), Timeout.InfiniteTimeSpan);
+        using System.Threading.Timer most = new(_ => Ended(), null, TimeSpan.FromMinutes(4), Timeout.InfiniteTimeSpan);
         Application.ThreadException += (_, thrown) => Console.Error.WriteLine(thrown.Exception);
         if (args[0] == "pictures")
         {

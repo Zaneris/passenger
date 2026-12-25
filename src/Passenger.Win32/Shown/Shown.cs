@@ -109,7 +109,7 @@ internal static class Shown
         if (WindowSystem.It is { } system && Told.ContainsKey(window.Top.Handle))
         {
             Rect face = FaceOf(window.Top);
-            system.Caret(window.Top.Handle, window.IsComposedIn && place is { } at ? at.Offset(-face.Left, -face.Top) : null);
+            system.Caret(window.Top.Handle, window is { IsComposedIn: true, RefusesComposing: false } && place is { } at ? at.Offset(-face.Left, -face.Top) : null);
         }
     }
 
@@ -182,16 +182,17 @@ internal static class Shown
         shownAt = Stopwatch.GetTimestamp();
         foreach (Window window in Desk.Tops)
         {
-            if (window.Thread == Environment.CurrentManagedThreadId && window is { IsVisible: true, Pixels: { IsDrawnOn: true } pixels } && !window.Has(Style.Minimize) && Told.ContainsKey(window.Handle))
+            if (window.Thread == Environment.CurrentManagedThreadId && window is { IsVisible: true, Pixels: { } pixels } && (pixels.IsDrawnOn || pixels.HasBlinked) && !window.Has(Style.Minimize) && Told.ContainsKey(window.Handle))
             {
-                pixels.IsDrawnOn = false;
+                bool isWhole = pixels.IsDrawnOn;
+                (pixels.IsDrawnOn, pixels.HasBlinked) = (false, false);
                 Rect face = FaceOf(window);
                 SKRectI part = SKRectI.Round(new SKRect(face.Left * pixels.Scale, face.Top * pixels.Scale, face.Right * pixels.Scale, face.Bottom * pixels.Scale));
                 if (SKRectI.Intersect(part, pixels.Bitmap.Info.Rect) is { IsEmpty: false } shown)
                 {
                     Caret caret = Desk.Mine.Caret;
                     caret.Lay(window, pixels.Bitmap, pixels.Scale);
-                    system.Draw(window.Handle, pixels.Bitmap, shown, pixels.Scale);
+                    system.Draw(window.Handle, pixels.Bitmap, shown, isWhole ? shown : SKRectI.Intersect(shown, caret.PartOf(window, pixels.Bitmap, pixels.Scale)), pixels.Scale);
                     caret.Lay(window, pixels.Bitmap, pixels.Scale);
                 }
             }

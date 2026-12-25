@@ -27,7 +27,7 @@ internal static class Wm
         NcLeftButtonDown = 0xA1, NcLeftButtonDoubleClick = 0xA3, NcRightButtonUp = 0xA5, KeyDown = 0x100, KeyUp = 0x101, Char = 0x102, SystemKeyDown = 0x104, SystemKeyUp = 0x105, SystemChar = 0x106, LastKey = 0x109, StartComposition = 0x10D, EndComposition = 0x10E, Composition = 0x10F, ContextMenu = 0x7B, Command = 0x111, SystemCommand = 0x112, Timer = 0x113, HorizontalScroll = 0x114, VerticalScroll = 0x115, ColorEdit = 0x133, ColorListBox = 0x134, ColorButton = 0x135, ColorDialog = 0x136,
         ColorScrollBar = 0x137, ColorStatic = 0x138, MouseMove = 0x200, LeftButtonDown = 0x201, LeftButtonUp = 0x202, LeftButtonDoubleClick = 0x203,
         RightButtonDown = 0x204, RightButtonUp = 0x205, MiddleButtonDown = 0x207, MouseWheel = 0x20A, SideButtonDown = 0x20B, MouseWheelAcross = 0x20E, ParentNotify = 0x210, CaptureChanged = 0x215, MouseHover = 0x2A1,
-        MouseLeave = 0x2A3, Print = 0x317, PrintClient = 0x318, ThemeChanged = 0x31A, User = 0x400;
+        MouseLeave = 0x2A3, Cut = 0x300, Copy = 0x301, Paste = 0x302, Clear = 0x303, Undo = 0x304, Print = 0x317, PrintClient = 0x318, ThemeChanged = 0x31A, User = 0x400;
 }
 
 /// <summary>Where on a window a point is (HT).</summary>

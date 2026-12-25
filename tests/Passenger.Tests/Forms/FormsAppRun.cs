@@ -262,6 +262,12 @@ internal sealed class UnseenHands : IHands
 
     public Task KeyAsync(string key, string types, bool control, bool shift) => DoneAsync($"key {key} {types} {(control ? "Control" : shift ? "Shift" : "None")}");
 
+    /// <summary>A key with whichever others held, as Avalonia names them.</summary>
+    public Task HeldAsync(string key, string types, string held) => DoneAsync($"key {key} {types} {held}");
+
+    /// <summary>Has the unseen desktop do or say something else of its own: its clipboard, its input method.</summary>
+    public Task<string> OfDeskAsync(string asked) => DoAsync(asked);
+
     public Task SizeAsync(string title, int width, int height) => DoneAsync($"size {Named(title)} {width} {height}");
 
     public Task StateAsync(string title, string state) => DoneAsync($"state {Named(title)} {state}");

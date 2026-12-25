@@ -15,20 +15,33 @@ internal static unsafe class ShellCalls
     [Same]
     public static int SHAutoComplete(nint window, uint flags) => Results.Ok;
 
-    /// <summary>With none given, nothing typed in the window is composed: Windows Forms does so for a password's.</summary>
+    /// <summary>What a program holds for an input method. There is one for every window: how it composes is the system's own affair.</summary>
+    private const nint Composes = 1;
+
+    /// <summary>With none given, nothing typed in the window is composed until it is given one again. Windows Forms does so only where the keyboard's
+    /// language is Chinese, Japanese or Korean: a password's box refuses by itself.</summary>
     public static nint ImmAssociateContext(nint handle, nint context)
     {
-        if (Desk.Of(handle) is { } window)
+        if (Desk.Of(handle) is not { } window)
+        {
+            return 0;
+        }
+        nint before = window.IsComposedIn ? Composes : 0;
+        if (before != 0 != (context != 0))
         {
             window.IsComposedIn = context != 0;
+            Desk.Mine.Caret.Tell(window);
         }
-        return 0;
+        return before;
     }
 
-    public static nint ImmGetContext(nint window) => 0;
+    public static nint ImmGetContext(nint window) => Desk.Of(window) is { IsComposedIn: true } ? Composes : 0;
 
     [Same]
-    public static nint ImmCreateContext() => 0;
+    public static nint ImmCreateContext() => Composes;
+
+    [Same]
+    public static int ImmDestroyContext(nint context) => 1;
 
     public static int ImmReleaseContext(nint window, nint context) => 1;
 

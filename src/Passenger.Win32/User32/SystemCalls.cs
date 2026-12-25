@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using SkiaSharp;
 
 namespace Passenger.Win32;
@@ -377,6 +378,44 @@ internal static unsafe class SystemCalls
         into->Page = (into->Asked & AsksPage) != 0 ? (uint)held.Page : into->Page;
         into->Position = (into->Asked & AsksPosition) != 0 ? held.Position : into->Position;
         into->Dragged = (into->Asked & AsksDragged) != 0 ? held.Dragged ?? held.Position : into->Dragged;
+        return 1;
+    }
+
+    /// <summary>SCROLLBARINFO: its place on the screen, how long an arrow is, where its thumb begins and ends, and the states of the bar and its
+    /// parts, of which there is one here: none can be used where it has nowhere to go.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct ScrollDescribed
+    {
+        public uint Size;
+        public Rect Place;
+        public int Arrow, ThumbAt, ThumbEnds, Unused;
+        public fixed uint States[6];
+    }
+
+    public static int GetScrollBarInfo(nint handle, int which, ScrollDescribed* into)
+    {
+        const int Itself = -4, OwnDown = -5, OwnAcross = -6, States = 6, OfItself = 2;
+        const uint Unavailable = 1, Offscreen = 0x8000;
+        if (Desk.Of(handle) is not { } window || into->Size != sizeof(ScrollDescribed) || which is not (Itself or OwnDown or OwnAcross) || BarOf(window, which == Itself ? OfItself : which == OwnDown ? Down : Across) is not { } held)
+        {
+            return 0;
+        }
+        bool upright = which == Itself ? ScrollBarControl.IsUpright(window) : which == OwnDown;
+        Rect place = which == Itself ? new Rect(0, 0, window.Client.Width, window.Client.Height).Offset(window.ClientCorner.X, window.ClientCorner.Y) : Frames.BarOf(window, upright);
+        uint state = which != Itself && !window.Has(upright ? Style.VerticalScroll : Style.HorizontalScroll) ? Offscreen : 0;
+        (into->Place, into->Arrow, into->ThumbAt, into->ThumbEnds) = (place, 0, 0, 0);
+        if (BarParts.Of(held, upright ? place.Height : place.Width, told: true) is { } parts)
+        {
+            (into->Arrow, into->ThumbAt, into->ThumbEnds) = (parts.Arrow, parts.At, parts.At + parts.Thumb);
+        }
+        else
+        {
+            state |= Unavailable;
+        }
+        for (int i = 0; i < States; i++)
+        {
+            into->States[i] = state;
+        }
         return 1;
     }
 

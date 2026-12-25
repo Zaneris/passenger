@@ -187,11 +187,11 @@ internal static class Frames
             Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Bottom - ScrollBar, bar.Right, bar.Bottom) : new SKRect(bar.Right - ScrollBar, bar.Top, bar.Right, bar.Bottom), upright ? Pointing.Down : Pointing.Right, arrows, ArrowHalf);
             return;
         }
-        if (BarParts.Of(held, (int)length) is not var (_, thumb, at))
+        if (BarParts.Of(held, (int)length) is not { HasThumb: true } parts)
         {
             return;
         }
         using SKPaint paint = new() { IsAntialias = true, Color = new SKColor(Thumb) };
-        canvas.DrawRoundRect(upright ? SKRect.Create(bar.Left + Beside, bar.Top + at, Thin, thumb) : SKRect.Create(bar.Left + at, bar.Top + Beside, thumb, Thin), Thin / 2, Thin / 2, paint);
+        canvas.DrawRoundRect(upright ? SKRect.Create(bar.Left + Beside, bar.Top + parts.At, Thin, parts.Thumb) : SKRect.Create(bar.Left + parts.At, bar.Top + Beside, parts.Thumb, Thin), Thin / 2, Thin / 2, paint);
     }
 }

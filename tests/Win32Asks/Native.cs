@@ -77,9 +77,17 @@ internal static unsafe partial class Native
     [LibraryImport("user32")] public static partial nint SetCapture(nint hwnd);
     [LibraryImport("user32")] public static partial nint GetCapture();
     [LibraryImport("user32")] public static partial int ReleaseCapture();
+    [LibraryImport("user32", SetLastError = true)] public static partial int GetScrollBarInfo(nint hwnd, int which, int* info);
     [LibraryImport("user32")] public static partial int GetWindowRect(nint hwnd, RECT* into);
     [LibraryImport("user32")] public static partial int GetClientRect(nint hwnd, RECT* into);
     [LibraryImport("user32")] public static partial int MapWindowPoints(nint from, nint to, POINT* points, uint count);
+    [LibraryImport("user32", SetLastError = true)] public static partial nint CreateWindowStationW(nint name, uint flags, uint access, nint security);
+    [LibraryImport("user32", SetLastError = true)] public static partial int SetProcessWindowStation(nint station);
+    [LibraryImport("user32", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)] public static partial nint CreateDesktopW(string name, nint device, nint mode, uint flags, uint access, nint security);
+    [LibraryImport("user32", SetLastError = true)] public static partial int SetThreadDesktop(nint desktop);
+    [LibraryImport("user32")] public static partial int GetKeyboardState(byte* keys);
+    [LibraryImport("user32")] public static partial int SetKeyboardState(byte* keys);
+    [LibraryImport("user32")] public static partial int GetCaretPos(POINT* into);
     [LibraryImport("user32")] public static partial int ClientToScreen(nint hwnd, POINT* point);
     [LibraryImport("user32")] public static partial int ScreenToClient(nint hwnd, POINT* point);
     [LibraryImport("user32")] public static partial int AdjustWindowRectEx(RECT* area, uint style, int menu, uint ex);

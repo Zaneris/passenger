@@ -172,6 +172,10 @@ internal sealed class MainForm : Form
                 }
                 Program.Say("note ends");
                 break;
+            case "texts":
+                Texts texts = new();
+                texts.Show(this);
+                break;
             case "busy":
                 Program.Say("busy");
                 free.WaitOne();

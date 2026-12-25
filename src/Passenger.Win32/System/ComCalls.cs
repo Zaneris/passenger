@@ -13,8 +13,6 @@ internal static unsafe class ComCalls
     private static readonly Guid InterfaceTable = new("00000323-0000-0000-C000-000000000046");
     private static readonly Guid OpenDialog = new("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"), SaveDialog = new("C0B4E2F3-BA21-4773-8DBA-335EC946EB8B");
     private static readonly KeptInterfaces Kept = new();
-    private static readonly Lock Clipping = new();
-    private static nint clipped;
 
     /// <summary>One of an object's interfaces, as a COM caller holds it.</summary>
     private static int Face(object held, Guid* asked, nint* made)
@@ -53,42 +51,20 @@ internal static unsafe class ComCalls
         return Results.Ok;
     }
 
-    /// <summary>The data object last put on the clipboard, or one that holds nothing.</summary>
-    public static int OleGetClipboard(nint* data)
-    {
-        lock (Clipping)
-        {
-            if (clipped != 0)
-            {
-                Marshal.AddRef(clipped);
-                *data = clipped;
-                return Results.Ok;
-            }
-        }
-        Guid asked = typeof(IDataHeld).GUID;
-        return Face(new NothingClipped(), &asked, data);
-    }
+    public static int OleGetClipboard(nint* data) => Clip.Get(data);
 
     public static int OleSetClipboard(nint data)
     {
-        lock (Clipping)
-        {
-            if (data != 0)
-            {
-                Marshal.AddRef(data);
-            }
-            if (clipped != 0)
-            {
-                Marshal.Release(clipped);
-            }
-            clipped = data;
-        }
+        Clip.Hold(data, data == 0 ? null : Clip.TextOf(data));
         return Results.Ok;
     }
 
+    /// <summary>What the program put there stays once it ends: its text is the system's already.</summary>
     public static int OleFlushClipboard() => Results.Ok;
 
-    public static int OleIsCurrentClipboard(nint data) => data != 0 && data == clipped ? Results.Ok : Results.False;
+    public static int OleIsCurrentClipboard(nint data) => Clip.IsHeld(data) ? Results.Ok : Results.False;
+
+    public static void ReleaseStgMedium(ClipMedium* medium) => Clip.Release(medium);
 
     /// <summary>The classes made here are the table interfaces are kept in and the dialogs for files; any other is not registered.</summary>
     public static int CoCreateInstance(Guid* which, nint outer, uint context, Guid* face, nint* made)

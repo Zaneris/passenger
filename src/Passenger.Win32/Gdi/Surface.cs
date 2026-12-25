@@ -42,6 +42,9 @@ internal sealed class Surface : IDisposable
     /// <summary>Whether it was drawn on since someone last said it was not.</summary>
     public bool IsDrawnOn { get; set; }
 
+    /// <summary>Whether the caret on it has gone on or off since it was shown.</summary>
+    public bool HasBlinked { get; set; }
+
     public float Scale { get; private set; }
 
     public int Width => (int)(Bitmap.Width / Scale);

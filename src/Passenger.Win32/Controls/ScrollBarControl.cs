@@ -10,6 +10,8 @@ internal sealed class ScrollBarControl(Window window) : SystemControl(window)
 
     protected override bool TakesKeys => false;
 
+    public static bool IsUpright(Window window) => window.Has(Upright);
+
     protected override nint? Answer(uint message, nint w, nint l)
     {
         if (message is not (Wm.LeftButtonDown or Wm.LeftButtonDoubleClick))

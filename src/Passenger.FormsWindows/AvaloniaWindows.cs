@@ -5,6 +5,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -142,11 +143,65 @@ internal sealed class AvaloniaWindows : WindowSystem
         With(window, form => form.Icon(png));
     }
 
-    public override void Draw(nint window, SKBitmap pixels, SKRectI part, float scale)
+    public override void Draw(nint window, SKBitmap pixels, SKRectI part, SKRectI changed, float scale)
     {
-        if (pictures.TryGetValue(window, out Pixels? picture) && picture.Take(pixels, part, scale))
+        if (!pictures.TryGetValue(window, out Pixels? picture))
         {
-            With(window, form => form.Face.InvalidateVisual());
+            return;
+        }
+        if (changed != part && picture.Patch(pixels, part, changed))
+        {
+            With(window, form => form.Face.Patched());
+        }
+        else if (picture.Take(pixels, part, scale))
+        {
+            With(window, form => form.Face.Shows());
+        }
+    }
+
+    /// <summary>What was asked for last, done one after the other.</summary>
+    private Task clips = Task.CompletedTask;
+
+    private IClipboard? Clipboard => forms.Values.OfType<WindowForm>().FirstOrDefault()?.Window.Clipboard ?? asked?.Clipboard;
+
+    public override void PutClip(string? text) => Do(() => Unawaited.Observe(clips = PutAsync(clips, text)));
+
+    private async Task PutAsync(Task before, string? text)
+    {
+        await before.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        if (Clipboard is { } clipboard)
+        {
+            await (text is null ? clipboard.ClearAsync() : clipboard.SetTextAsync(text));
+        }
+    }
+
+    /// <summary>Another program that has the clipboard and doesn't answer is waited for a moment.</summary>
+    public override string? ClipText()
+    {
+        TimeSpan aMoment = TimeSpan.FromSeconds(2);
+        ClipRead read = new();
+        Do(() => Unawaited.Observe(ReadAsync(read)));
+        return read.Done.Wait(aMoment) ? read.Text : null;
+    }
+
+    /// <summary>What was read, once it is; one who gave up waiting leaves it.</summary>
+    private sealed class ClipRead
+    {
+        public ManualResetEventSlim Done { get; } = new();
+
+        public string? Text { get; set; }
+    }
+
+    private async Task ReadAsync(ClipRead into)
+    {
+        try
+        {
+            await clips.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+            into.Text = Clipboard is { } clipboard ? await clipboard.TryGetTextAsync() : null;
+        }
+        finally
+        {
+            into.Done.Set();
         }
     }
 

@@ -18,8 +18,8 @@ internal static class Em
 /// <summary>An edit box's styles (ES_) and what it tells of itself (EN_).</summary>
 internal static class EditStyle
 {
-    public const uint AlignMask = 0x3, Center = 0x1, Right = 0x2, Multiline = 0x4, Password = 0x20, AutoScrollAcross = 0x80, ReadOnly = 0x800;
-    public const int Changed = 0x300, Updated = 0x400;
+    public const uint AlignMask = 0x3, Center = 0x1, Right = 0x2, Multiline = 0x4, Password = 0x20, AutoScrollAcross = 0x80, KeepsChosen = 0x100, ReadOnly = 0x800;
+    public const int GotKeys = 0x100, LostKeys = 0x200, Changed = 0x300, Updated = 0x400, Full = 0x501, ScrolledAcross = 0x601, ScrolledDown = 0x602;
 }
 
 /// <summary>A list box's messages (LB_).</summary>

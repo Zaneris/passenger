@@ -23,8 +23,9 @@ internal abstract class WindowSystem
     /// <summary>A window's picture for its title bar and wherever the system lists windows; none for the system's own.</summary>
     public abstract void Icon(nint window, SKBitmap? icon);
 
-    /// <summary>What a window shows from now on: that part of its pixels, so many of them to a unit.</summary>
-    public abstract void Draw(nint window, SKBitmap pixels, SKRectI part, float scale);
+    /// <summary>What a window shows from now on: that part of its pixels, so many of them to a unit, of which no more than <paramref name="changed"/>
+    /// is other than it was.</summary>
+    public abstract void Draw(nint window, SKBitmap pixels, SKRectI part, SKRectI changed, float scale);
 
     /// <summary>The mouse's look over the program's windows: one of the system's cursors by its number (IDC_), or none.</summary>
     public abstract void Cursor(int? cursor);
@@ -34,6 +35,14 @@ internal abstract class WindowSystem
     public virtual void Caret(nint window, Rect? place)
     {
     }
+
+    /// <summary>Puts text on the system's clipboard, or nothing, which takes away what the program had there.</summary>
+    public virtual void PutClip(string? text)
+    {
+    }
+
+    /// <summary>The text on the system's clipboard now, whoever put it there; the one call that waits for the system, for a moment at most.</summary>
+    public virtual string? ClipText() => null;
 
     public abstract void End(nint window);
 

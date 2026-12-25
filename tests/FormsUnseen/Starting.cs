@@ -4,6 +4,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Input.TextInput;
 using Avalonia.Threading;
 using Passenger.FormsWindows;
 using Passenger.Win32;
@@ -46,6 +48,8 @@ internal static class Hands
                 await answers.WriteLineAsync(words[0] switch
                 {
                     "stands" => await StandsAsync(),
+                    "clip" => await ClipAsync(null),
+                    "clip-put" => await ClipAsync(string.Join(' ', words[1..])),
                     "icon-rows" => await Icons.Held.RowsAsync(),
                     "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),
                     _ => await Dispatcher.UIThread.InvokeAsync(() => Do(words)),
@@ -58,6 +62,19 @@ internal static class Hands
             Environment.FailFast("the pipe's end: " + e);
         }
     }
+
+    private static string Whole(double number) => ((int)Math.Round(number)).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The clipboard this platform has in memory: what is on it, or put there as by another program.</summary>
+    private static Task<string> ClipAsync(string? put) => Dispatcher.UIThread.InvokeAsync(async () =>
+    {
+        IClipboard clipboard = Windows.First().Clipboard!;
+        if (put is not null)
+        {
+            await clipboard.SetTextAsync(put);
+        }
+        return await clipboard.TryGetTextAsync() ?? "nothing";
+    });
 
     /// <summary>How each window and its thread stand, for a test that has waited in vain: a press lost and a program that hangs look alike.</summary>
     private static async Task<string> StandsAsync()
@@ -143,7 +160,8 @@ internal static class Hands
                 Window keys = Windows.First(window => window.IsActive);
                 Key key = Enum.Parse<Key>(asked[1]);
                 RawInputModifiers held = asked.Length > 3 ? Enum.Parse<RawInputModifiers>(asked[3]) : RawInputModifiers.None;
-                string? types = asked.Length > 2 && asked[2] != "-" ? asked[2] : null;
+                // A space is written so as not to end a word of the line.
+                string? types = asked.Length > 2 && asked[2] != "-" ? asked[2].Replace('␣', ' ') : null;
                 keys.KeyPress(key, held, PhysicalKey.None, types);
                 if (types is not null && held is RawInputModifiers.None or RawInputModifiers.Shift)
                 {
@@ -166,6 +184,19 @@ internal static class Hands
             case "picture":
                 Named(asked[1]).CaptureRenderedFrame()?.Save(asked[2], Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
                 return "done";
+            case "compose":
+                // compose AT TEXT: what an input method composes where the program types, as a system tells it.
+                Window composes = Windows.First(window => window.IsActive);
+                TextInputMethodClientRequestedEventArgs client = new() { RoutedEvent = InputElement.TextInputMethodClientRequestedEvent };
+                InputElement typesIn = (InputElement)composes.FocusManager!.GetFocusedElement()!;
+                if (!InputMethod.GetIsInputMethodEnabled(typesIn))
+                {
+                    return "nothing is composed here";
+                }
+                typesIn.RaiseEvent(client);
+                client.Client!.SetPreeditText(asked.Length > 2 ? asked[2] : null, asked.Length > 2 ? Number(asked[1]) : null);
+                Rect at = client.Client.CursorRectangle;
+                return $"at {Whole(at.X)},{Whole(at.Y)},{Whole(at.Width)},{Whole(at.Height)}";
             case "icons":
                 return Icons.Held.Said();
             case "icon":

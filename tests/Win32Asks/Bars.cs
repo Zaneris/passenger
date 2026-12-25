@@ -138,6 +138,38 @@ internal static unsafe class Bars
         SCROLLINFO short1 = new() { Size = (uint)sizeof(SCROLLINFO), Mask = 0xF, Min = 0, Max = 5, Page = 10 };
         SetScrollInfo(window, 1, &short1, 1);
         Each("press the arrow of one that has nowhere to go", () => { Clicks.At(window, right, tall - 5); Clicks.Press(); });
+        // SCROLLBARINFO: its size, its place, how long an arrow is, where the thumb begins and ends.
+        const int Numbers = 15, Line = 5, ThumbAt = 6, ThumbEnds = 7, OfItself = -4, OfWindow = -5;
+        int* told = stackalloc int[Numbers];
+        foreach (int high in new[] { 20, 34, 38, 40, 41, 42, 43, 44, 45, 47, 50, 52, 60, 80, 200 })
+        {
+            nint measured = CreateWindowExW(0, "SCROLLBAR", null, Child | Visible | 1, 340, 10, Bar, high, top, 8, 0, 0);
+            foreach (int page in new[] { 1, 10, 60 })
+            {
+                SCROLLINFO given = new() { Size = (uint)sizeof(SCROLLINFO), Mask = 7, Min = 0, Max = 99, Page = (uint)page, Pos = 30 };
+                SetScrollInfo(measured, 2, &given, 1);
+                told[0] = Numbers * sizeof(int);
+                Program.Tell($"parts of one {high} high, {page} shown of a hundred", GetScrollBarInfo(measured, OfItself, told) == 0 ? "none" : $"arrow {told[Line]} thumb {told[ThumbAt]}-{told[ThumbEnds]}");
+            }
+            DestroyWindow(measured);
+            nint sided = CreateWindowExW(0, "Scrolled", "sided", Child | Visible | Down, 340, 10, Bar + 20, high, top, 0, 0, 0);
+            foreach (int page in new[] { 1, 10, 60 })
+            {
+                SCROLLINFO given = new() { Size = (uint)sizeof(SCROLLINFO), Mask = 7, Min = 0, Max = 99, Page = (uint)page, Pos = 30 };
+                SetScrollInfo(sided, 1, &given, 1);
+                Program.Tell($"parts of a window's {high} high, {page} shown of a hundred", GetScrollBarInfo(sided, OfWindow, told) == 0 ? "none" : $"arrow {told[Line]} thumb {told[ThumbAt]}-{told[ThumbEnds]}");
+            }
+            DestroyWindow(sided);
+        }
+        foreach (int high in new[] { 52, 45, 40, 34, 28, 20 })
+        {
+            nint brief = CreateWindowExW(0, "SCROLLBAR", null, Child | Visible | 1, 340, 10, Bar, high, top, 8, 0, 0);
+            Set(brief, 2, 50);
+            Each($"press the foot of one {high} high", () => { Clicks.At(brief, Bar / 2, high - 3); Clicks.Press(); });
+            Each($"press the head of one {high} high", () => { Clicks.At(brief, Bar / 2, 3); Clicks.Press(); });
+            Each($"press the middle of one {high} high", () => { Clicks.At(brief, Bar / 2, high / 2); Clicks.Press(); });
+            DestroyWindow(brief);
+        }
         DestroyWindow(top);
     }
 }
