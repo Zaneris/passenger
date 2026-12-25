@@ -3974,6 +3974,16 @@ Clique para mostrar ou ocultar os incrementos no fim das linhas</target>
         <target state="translated" state-qualifier="leveraged-mt">um formulário que uma página estática não pode receber</target>
         <note>What the fixes of FormNameless and FormNameShared are for, beside them in Show Fixes, in lower case.</note>
       </trans-unit>
+      <trans-unit id="ComponentRequired">
+        <source>with its required parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">com os parâmetros obrigatórios</target>
+        <note>At the end of a component's row in a Razor tag's completion list: choosing it writes the parameters it requires too. In lower case.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRequiredIn">
+        <source>{space}, with its required parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">{space}, com os parâmetros obrigatórios</target>
+        <note>As ComponentRequired, for a component of a namespace the file does not use, {space}, which is written with it.</note>
+      </trans-unit>
       <trans-unit id="ParameterUnknown">
         <source>{component} has no parameter {name}, so this fails as the page runs</source>
         <target state="translated" state-qualifier="leveraged-mt">{component} não tem o parâmetro {name}, então isto falha assim que a página é executada</target>

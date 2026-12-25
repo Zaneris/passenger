@@ -264,10 +264,20 @@ public sealed class CompletionItem
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<bool>? OverloadFits { get; init; }
 
-    /// <summary>How well the item fits where its list was asked for, as the server's matching says: higher fits better,
-    /// 0 where it says nothing (<see cref="CompletionList.WithPriorities"/>). Never sent back.</summary>
+    /// <summary>How well the item fits where its list was asked for, as the server's matching says, or Passenger's own for a list
+    /// whose server says nothing: higher fits better, 0 where neither does (<see cref="CompletionList.WithPriorities"/>). Never
+    /// sent back.</summary>
     [JsonIgnore]
-    public int MatchPriority { get; internal set; }
+    public int MatchPriority { get; set; }
+
+    /// <summary>Whether only what begins one of its name's words finds it, not a stretch within one. Never sent back.</summary>
+    [JsonIgnore]
+    public bool ByWords { get; init; }
+
+    /// <summary>The item as its server gave it, where the list shows it by another name: what the server is asked about. Null for
+    /// one shown as given.</summary>
+    [JsonIgnore]
+    public CompletionItem? Given { get; init; }
 
     /// <summary>Whether it is a type or member of a namespace not imported, which goes in with its using: one of a C# list's
     /// later part (<see cref="CompletionList.Later"/>). Never sent back.</summary>

@@ -26,6 +26,12 @@ public class CompletionRankingTests
             Assert.Equal(["ToString", "Total"], ranking.Shown("To", "To", 1, MostShown).Select(i => labels[i]).Order(StringComparer.Ordinal));
             Assert.Equal("GetHashCode", labels[ranking.Shown("GetH", "GetH", 1, MostShown)[0]]);
         }),
+        ("an item found by its words alone is passed over where the name typed is within one", () =>
+        {
+            string[] labels = ["button", "ActionButton", "Attributes", "distribute"];
+            CompletionRanking ranking = new([.. labels.Select((l, i) => new CompletionRanking.Entry(l, false, false, l) { ByWords = i < 3 })]);
+            Assert.Equal(["button", "ActionButton", "distribute"], ranking.Shown("bu", "bu", 1, MostShown).Select(i => labels[i]));
+        }),
         ("a type that needs a using goes after those that don't found the same way, and before those found a worse way", () =>
         {
             string[] labels = ["ZstandardCompressedContent", "ZipFile", "Enlist", "List", "static", "Stack"];

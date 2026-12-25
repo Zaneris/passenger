@@ -210,6 +210,27 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Assert.Equal("<Greeting Times=\"2\" @key=\"\"", editor.Document.Snapshot.GetLineText(3));
         Assert.Equal(new TextPosition(3, "<Greeting Times=\"2\" @key=\"".Length), editor.CaretPosition);
 
+        // Each name in a tag's list is a component's or an element's own, found by its words, its namespace beside it.
+        Ui.PlaceAfter(editor, "@key=\"");
+        window.KeyTextInput("1\" />\n<");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("button"), "HTML's elements among what a '<' offers");
+        Assert.True(window.Assist.CompletionLabels.All(l => !l.Contains('.', StringComparison.Ordinal) && !l.Contains(' ', StringComparison.Ordinal)),
+            $"A tag's list shows more than names: {string.Join(", ", window.Assist.CompletionLabels.Where(l => l.Contains('.', StringComparison.Ordinal) || l.Contains(' ', StringComparison.Ordinal)))}");
+        window.KeyTextInput("bu");
+        Ui.Settle();
+        Assert.True(window.Assist.CompletionLabels.FirstOrDefault() == "button" && !window.Assist.CompletionLabels.Contains("Router"), $"'bu' finds {string.Join(", ", window.Assist.CompletionLabels)}");
+        Ui.Press(window, "ENTER");
+
+        // The events people handle come before the rest, which follow by name.
+        window.KeyTextInput(" @");
+        Ui.Settle();
+        window.KeyTextInput("onc");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("@oncut"), "the events that start so");
+        List<string> events = [.. window.Assist.CompletionLabels.Where(l => l.StartsWith("@onc", StringComparison.Ordinal))];
+        Assert.Equal(["@onclick", "@onchange"], events.Take(2));
+        Assert.Equal(events.Skip(2).Order(StringComparer.Ordinal), events.Skip(2));
+        Ui.Press(window, "ESCAPE");
+
         window.OpenFile(app.PathOf("Components/Pages/Counter.razor"));
         Ui.Settle();
         editor = window.EditorArea.CodeEditor;

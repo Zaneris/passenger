@@ -24,6 +24,9 @@ public sealed class CompletionRanking
         /// <summary>Whether it goes in with a using of its namespace, which the file does not import: its case then puts it
         /// ahead of no name that starts as typed (static for St, Stack after it).</summary>
         public bool NeedsUsing { get; init; }
+
+        /// <summary>Whether what is typed finds it only where it begins one of the name's words.</summary>
+        public bool ByWords { get; init; }
     }
 
     private readonly Entry[] entries;
@@ -83,7 +86,7 @@ public sealed class CompletionRanking
                 }
                 Scored++;
                 string query = entry.ByTyped ? typed : bare;
-                if (FuzzyMatch.Label(query, entry.Matched) is not { } score)
+                if (FuzzyMatch.Label(query, entry.Matched) is not { } score || entry.ByWords && FuzzyMatch.IsWithinWord(FuzzyMatch.LabelWay(query, entry.Matched, score)))
                 {
                     continue;
                 }

@@ -679,6 +679,7 @@ internal sealed partial class CodeCompletion
             (CompletionList? list, _) = await listing;
             IReadOnlyList<CompletionItem> served = await ServedAsync(list?.Items ?? [], named, lsp, cancel.Token);
             served = taking is null ? served : RazorCompletion.Taken(served, await taking);
+            served = lsp.IsRazor ? RazorCompletion.Fitted(served, asked, caret) : served;
             if (cancel.IsCancellationRequested)
             {
                 return;
@@ -1037,6 +1038,7 @@ internal sealed partial class CodeCompletion
             {
                 Behind = everyones ? 1 : item is { Kind: CompletionItemKind.Snippet, SortText: ['~', ..] } ? 2 : 0,
                 NeedsUsing = item.NeedsUsing,
+                ByWords = item.ByWords,
             };
         }
 

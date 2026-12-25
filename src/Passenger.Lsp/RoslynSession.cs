@@ -1068,7 +1068,7 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>An item's details (<see cref="ResolveMethod"/>).</summary>
     public Task<CompletionItem?> ResolveAsync(CompletionItem item, CancellationToken cancel = default) =>
-        Server.RequestAsync<CompletionItem>(ResolveMethod, item, cancel);
+        Server.RequestAsync<CompletionItem>(ResolveMethod, item.Given ?? item, cancel);
 
     /// <summary>What the server says of a place (<see cref="HoverMethod"/>); of a C# symbol, with its whole documentation where
     /// <paramref name="whole"/> asks it of Passenger's extension (<see cref="Hover.Documentation"/>).</summary>
