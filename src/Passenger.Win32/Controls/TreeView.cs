@@ -350,7 +350,11 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
                 return 1;
             case Tvm.GetEditControl:
                 return writing?.Handle ?? 0;
-            case Tvm.EnsureVisible or Tvm.EditLabel or Tvm.SetTooltips or Tvm.GetTooltips or Tvm.SetItem or Tvm.GetItem or Tvm.Expand:
+            case Tvm.GetTooltips:
+                return GivenTips;
+            case Tvm.SetTooltips:
+                return TakeTips(w);
+            case Tvm.EnsureVisible or Tvm.EditLabel or Tvm.SetItem or Tvm.GetItem or Tvm.Expand:
                 return 0;
             default:
                 return null;

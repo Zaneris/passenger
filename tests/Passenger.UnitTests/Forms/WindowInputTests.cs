@@ -46,6 +46,7 @@ public sealed unsafe class WindowInputTests
         ("The caret lies over what the system shows and never in what the program drew", () => Alone(The_caret_lies_over_what_the_system_shows_and_never_in_what_the_program_drew)),
         ("The caret goes on and off by its clock and wakes no thread where nobody sees it", () => Alone(The_caret_goes_on_and_off_by_its_clock_and_wakes_no_thread_where_nobody_sees_it)),
         ("What is open under a box takes the keys it asks for and a press beside it closes it and is nobodys", () => Alone(What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_closes_it_and_is_nobodys)),
+        ("A tip comes up quietly under the mouse that rests and lets it through", () => Alone(A_tip_comes_up_quietly_under_the_mouse_that_rests_and_lets_it_through)),
         ("A scroll bar holds the mouse and tells its window what is asked of it", () => Alone(A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it)),
         ("The system shows what the program made and a place it gives is not asked back of it", () => Alone(The_system_shows_what_the_program_made_and_a_place_it_gives_is_not_asked_back_of_it)),
         ("A text whose changes are laid out by themselves stands as one laid out whole", () => Alone(A_text_whose_changes_are_laid_out_by_themselves_stands_as_one_laid_out_whole)),
@@ -222,6 +223,44 @@ public sealed unsafe class WindowInputTests
         Assert.True(Desk.Mine.Input.Composed.Text.Length == 0, "what was composed in one window goes on in the next");
         Heard.Composed(top, "o", 1);
         Assert.Equal("two composes | two composed (o, 1)", Told());
+    }
+
+    private void A_tip_comes_up_quietly_under_the_mouse_that_rests_and_lets_it_through()
+    {
+        const int Size = 72, HolderAt = 8, IdAt = 16, WordsAt = 48;
+        const uint OfWindow = 0x1, HearsItself = 0x10;
+        const nint Comes = 1;
+        (nint top, nint one, _) = Shown();
+        InputCalls.SetFocus(one);
+        Window tip = Desk.Of(Make("tip", 0, 0, 0, 0, 0, top, of: "tooltips_class32"))!;
+        byte* tool = stackalloc byte[Size];
+        new Span<byte>(tool, Size).Clear();
+        fixed (char* words = "What the first is")
+        {
+            (*(uint*)(tool + sizeof(int)), *(nint*)(tool + HolderAt), *(nint*)(tool + IdAt), *(nint*)(tool + WordsAt)) = (OfWindow | HearsItself, one, one, (nint)words);
+            Desk.Send(tip, Ttm.AddTool, 0, (nint)tool);
+        }
+        Heard.Moved(top, new Point(15, 20), HeldKeys.None);
+        Told();
+        Assert.False(tip.IsVisible, "a tip comes up before the mouse has rested");
+        Desk.Send(tip, Wm.Timer, Comes);
+        Told();
+        ShownWindow shown = system.Windows[tip.Handle];
+        Assert.True(tip.IsVisible && shown is { IsShown: true, IsQuiet: true, IsTopmost: true } && Desk.Foreground == top && Desk.Focus == one, "a tip is not shown over the others, or takes the front or the keys");
+        // The mouse goes down on to the tip itself, which hides what is under it from nobody.
+        Heard.Pressed(tip.Handle, new Point(1, 1), HeldKeys.None, PointerButton.Left, true);
+        Assert.Contains("one down", Told(), StringComparison.Ordinal);
+        Assert.False(tip.IsVisible, "a tip stays as what it is of is pressed");
+        Heard.Pressed(top, new Point(15, 20), HeldKeys.None, PointerButton.Left, false);
+        Heard.Moved(top, new Point(125, 20), HeldKeys.None);
+        Told();
+        Heard.Moved(top, new Point(15, 20), HeldKeys.None);
+        Told();
+        Desk.Send(tip, Wm.Timer, Comes);
+        Assert.True(tip.IsVisible, "a tip comes once and never again");
+        Heard.Left(top);
+        Told();
+        Assert.False(tip.IsVisible, "a tip stays once the mouse is on none of the program's windows");
     }
 
     /// <summary>Whatever the program asks for a password, which Windows Forms asks nothing for where the keyboard's language is English.</summary>

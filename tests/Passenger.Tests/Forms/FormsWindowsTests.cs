@@ -933,7 +933,8 @@ public sealed class FormsWindowsTests
 
         async Task AnswerAsync(string letter)
         {
-            await UntilAsync(async () => (await app.Hands.WindowsAsync()).Count == 2, "no question came up");
+            IReadOnlyList<SystemWindow> windows = [];
+            await UntilAsync(async () => (windows = await app.Hands.WindowsAsync()).Count == 2, () => $"no question came up, but {string.Join(", ", windows)}; the app has said {string.Join(" | ", app.Said())}");
             await app.Hands.KeyAsync(letter, letter.ToLowerInvariant());
         }
     }

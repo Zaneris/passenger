@@ -24,6 +24,10 @@ internal sealed unsafe partial class TabStrip
     /// <summary>How far the tabs are scrolled away.</summary>
     private int Gone => first > 0 && first < tabs.Count ? tabs[first].At - Beside : 0;
 
+    protected override bool HasTips => Window.Has(TabStyle.TellsOfTabs);
+
+    protected override nint? PartAt(Point at) => TabAt(at) is >= 0 and int tab ? tab : null;
+
     private nint? Used(uint message, nint w, nint l)
     {
         const int WantsArrows = 0x1;

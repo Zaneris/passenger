@@ -71,8 +71,8 @@ internal static unsafe class Desk
         bool Holds(Thread thread) => thread != but && (thread.ThreadState & (ThreadState.Stopped | ThreadState.Aborted | ThreadState.Background)) == 0;
     }
 
-    /// <summary>The top window a point of the screen is on, the frontmost there.</summary>
-    public static Window? TopAt(Point at) => Tops.FirstOrDefault(top => top.IsVisible && !top.Has(Style.Minimize) && top.IsAt(at));
+    /// <summary>The top window a point of the screen is on, the frontmost there that takes the mouse.</summary>
+    public static Window? TopAt(Point at) => Tops.FirstOrDefault(top => top.IsVisible && !top.Has(Style.Minimize) && !top.HasExtended(ExtendedStyle.Transparent) && top.IsAt(at));
 
     /// <summary>The windows a window stands among, the front one first.</summary>
     public static IReadOnlyList<Window> SiblingsOf(Window window) => window.Parent is { } parent ? parent.Children : Tops;

@@ -82,6 +82,10 @@ internal sealed unsafe partial class TreeView
         Given Said(Node? node) => node is null ? default : new Given { Mask = HasHandle | HasState | HasData, Node = node.Handle, State = node.State | (node.Handle == chosen ? Selected : 0), StateMask = uint.MaxValue, Data = node.Data };
     }
 
+    protected override bool HasTips => Window.Has(TreeStyle.TellsOfNodes);
+
+    protected override nint? PartAt(Point at) => Hits(at) is ({ } node, var part) && (part & OnNode) != 0 ? node.Handle : null;
+
     private nint? Used(uint message, nint w, nint l)
     {
         Point point = new((short)l, (short)(l >> 16));

@@ -258,6 +258,7 @@ internal sealed unsafe partial class ListView : SystemControl
     protected override nint? Answer(uint message, nint w, nint l) => Used(message, w, l) ?? message switch
     {
         Wm.Notify when ((Notice*)l)->What == EdgeTwice => Fit(l),
+        Wm.Notify when ((Notice*)l)->What == ToolTips.AsksWords => TellOf(),
         Wm.Notify => 0,
         Wm.Size => Done(0),
         >= Lvm.InsertGroup and <= Lvm.HasGroup or Lvm.IsGroupViewEnabled => AnswerGroups(message, w, l),
@@ -285,7 +286,9 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.SetSelectionMark => anchor = Math.Max(0, (int)l),
         Lvm.GetView => Kind,
         Lvm.GetExtendedStyle => (nint)extended,
-        Lvm.GetTooltips or Lvm.SetTooltips or Lvm.GetCallbackMask or Lvm.SetCallbackMask => 0,
+        Lvm.GetTooltips => GivenTips,
+        Lvm.SetTooltips => TakeTips(w),
+        Lvm.GetCallbackMask or Lvm.SetCallbackMask => 0,
         Lvm.SetItemCount or Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.SetItemPosition or Lvm.SetBackImage or Lvm.SetTileViewInfo or Lvm.GetTileViewInfo
             or Lvm.SetInsertMark or Lvm.SetInsertMarkColor or Lvm.GetInsertMarkColor => Done(1),
         _ => AnswerItems(message, w, l),

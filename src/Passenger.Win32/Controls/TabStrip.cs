@@ -212,8 +212,10 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
                 Rect* area = (Rect*)l;
                 *area = Adjusted(*area, w != 0 ? -1 : 1);
                 return 0;
-            case Tcm.GetTooltips or Tcm.SetTooltips:
-                return 0;
+            case Tcm.GetTooltips:
+                return GivenTips;
+            case Tcm.SetTooltips:
+                return TakeTips(w);
             default:
                 return Used(message, w, l);
         }

@@ -28,6 +28,7 @@ internal static class Program
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
         ["tips"] = Tips.Ask,
+        ["shown-tips"] = ShownTips.Ask,
         ["completes"] = Completes.Ask,
         ["views"] = Views.Ask,
         ["trees"] = Trees.Ask,

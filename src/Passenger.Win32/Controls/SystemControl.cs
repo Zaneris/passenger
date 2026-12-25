@@ -37,6 +37,40 @@ internal abstract unsafe class SystemControl(Window window)
     {
     }
 
+    /// <summary>Whether what is in it has tips of its own, each asked for as it comes up.</summary>
+    protected virtual bool HasTips => false;
+
+    /// <summary>Which of what is in it, by its number, a point is on; null for none.</summary>
+    protected virtual nint? PartAt(Point at) => null;
+
+    /// <summary>The tips a program gives it in place of its own.</summary>
+    protected nint GivenTips { get; private set; }
+
+    private ToolTips? tips;
+    private nint? tipped;
+
+    protected nint TakeTips(nint given)
+    {
+        if (tips is { Window.Destroyed: false } own)
+        {
+            WindowKeeper.Destroy(own.Window);
+        }
+        (GivenTips, tips) = (given, null);
+        return 0;
+    }
+
+    /// <summary>The mouse goes over it: another part of it has a tip of its own.</summary>
+    private void Tips(Point at)
+    {
+        if (PartAt(at) is var part && part == tipped)
+        {
+            return;
+        }
+        tips ??= GivenTips == 0 ? ToolTips.For(Window) : null;
+        tipped = part;
+        ToolTips.Anew(Window, part);
+    }
+
     public nint Take(uint message, nint w, nint l)
     {
         switch (message)
@@ -84,6 +118,15 @@ internal abstract unsafe class SystemControl(Window window)
                 return 0;
             case Common.SetVersion or Common.GetVersion:
                 return Version;
+            case Wm.MouseMove when HasTips:
+                Tips(new Point((short)l, (short)(l >> 16)));
+                break;
+            case Wm.MouseLeave:
+                tipped = null;
+                break;
+            case Wm.Destroy when tips is { Window.Destroyed: false } own:
+                WindowKeeper.Destroy(own.Window);
+                break;
         }
         if (message is Wm.LeftButtonDown or Wm.LeftButtonDoubleClick && TakesKeys)
         {

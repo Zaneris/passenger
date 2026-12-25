@@ -7,7 +7,7 @@ namespace Passenger.Win32;
 internal sealed unsafe partial class ListView
 {
     /// <summary>What it tells its holder of (LVN_, NM_).</summary>
-    private const int Changing = -100, HasChanged = -101, HeadPressed = -108, Dragging = -109, DraggingRight = -111, Opened = -114, RangeChanged = -115, KeyPressed = -155, Writes = -175, Wrote = -176, AsksItem = -177, AsksFind = -179,
+    private const int Changing = -100, HasChanged = -101, HeadPressed = -108, Dragging = -109, DraggingRight = -111, Opened = -114, RangeChanged = -115, KeyPressed = -155, Writes = -175, Wrote = -176, AsksItem = -177, AsksFind = -179, AsksTip = -158,
         Pressed = -2, PressedTwice = -3, Entered = -4, PressedRight = -5, GotKeys = -7, LostKeys = -8;
 
     /// <summary>The timer after which a label pressed again is written in, by the number Windows Forms knows it by.</summary>
@@ -53,6 +53,17 @@ internal sealed unsafe partial class ListView
         public nint Data;
         public Point At;
         public uint Way;
+    }
+
+    /// <summary>NMLVGETINFOTIP.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Tipping
+    {
+        public Notice Header;
+        public uint Flags;
+        public char* Words;
+        public int Room, Index, Cell;
+        public nint Data;
     }
 
     /// <summary>NMLVODSTATECHANGE.</summary>
@@ -299,6 +310,36 @@ internal sealed unsafe partial class ListView
             shownDown += whole.Top < at.Header ? whole.Top - at.Header : Math.Max(0, whole.Bottom - Client.Height);
         }
         Changed();
+    }
+
+    protected override bool HasTips => (extended & ListViewStyle.TellsOfItems) != 0;
+
+    protected override nint? PartAt(Point at) => Hits(at).Item is >= 0 and int item ? item : null;
+
+    /// <summary>Whether an item's name is longer than its column shows; its tip says the whole of it where the program says nothing else.</summary>
+    private bool IsCut(int index)
+    {
+        return Kind == ListViewStyle.Details && Columns.Count > 0 && Layout.Of(index).Label.Left + (2 * FirstText) + Shown.Width(At(index).Cells[0], kerned: true) > LeftOf(0) + Columns[0].Width;
+    }
+
+    /// <summary>The words of the tip of the item under the mouse, its holder asked for them (LVN_GETINFOTIP).</summary>
+    private nint TellOf()
+    {
+        const int Room = 1024;
+        Point corner = Window.ClientCorner, mouse = Desk.Mine.Input.At;
+        if (PartAt(new Point(mouse.X - corner.X, mouse.Y - corner.Y)) is not { } item)
+        {
+            return 0;
+        }
+        char* words = stackalloc char[Room];
+        string name = IsCut((int)item) ? At((int)item).Cells[0] : string.Empty;
+        int length = Math.Min(name.Length, Room - 1);
+        name.AsSpan(0, length).CopyTo(new Span<char>(words, Room));
+        words[length] = '\0';
+        Tipping told = new() { Words = words, Room = Room, Index = (int)item };
+        Send(AsksTip, ref told.Header);
+        ToolTips.Say(TextAt(words));
+        return 1;
     }
 
     private nint? Used(uint message, nint w, nint l)

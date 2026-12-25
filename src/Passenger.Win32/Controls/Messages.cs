@@ -78,7 +78,7 @@ internal static class Tcm
 /// <summary>A tab control's styles (TCS_).</summary>
 internal static class TabStyle
 {
-    public const uint AtBottom = 0x2, FlatButtons = 0x8, FollowsMouse = 0x40, Upright = 0x80, Buttons = 0x100, Multiline = 0x200, FixedWidth = 0x400, RaggedRight = 0x800, OwnerDrawn = 0x2000;
+    public const uint AtBottom = 0x2, FlatButtons = 0x8, FollowsMouse = 0x40, Upright = 0x80, Buttons = 0x100, Multiline = 0x200, FixedWidth = 0x400, RaggedRight = 0x800, OwnerDrawn = 0x2000, TellsOfTabs = 0x4000;
 }
 
 /// <summary>A list view's messages (LVM_).</summary>
@@ -98,7 +98,7 @@ internal static class Lvm
 internal static class ListViewStyle
 {
     public const uint KindMask = 0x3, AlignLeft = 0x800, NoHeader = 0x4000, GridLines = 0x1, CheckBoxes = 0x4, FullRow = 0x20, OneOnly = 0x4, KeepsChosen = 0x8, SortedUp = 0x10, SortedDown = 0x20, EditsLabels = 0x200, AsksForItems = 0x1000, HeadsAreNoButtons = 0x8000,
-        DragsHeads = 0x10, OpensByOne = 0x40;
+        DragsHeads = 0x10, OpensByOne = 0x40, TellsOfItems = 0x400;
     public const int LargeIcons = 0, Details = 1, SmallIcons = 2, List = 3, Tiles = 4;
 }
 
@@ -106,6 +106,14 @@ internal static class ListViewStyle
 internal static class Hdm
 {
     public const uint GetItemCount = 0x1200, HitTest = 0x1206, GetItemRect = 0x1207, GetItem = 0x120B, SetItem = 0x120C;
+}
+
+/// <summary>A tool tip's messages (TTM_).</summary>
+internal static class Ttm
+{
+    public const uint First = 0x401, Activate = 0x401, SetDelay = 0x403, Relay = 0x407, GetToolCount = 0x40D, Track = 0x411, TrackAt = 0x412, SetGround = 0x413, SetInk = 0x414, GetDelay = 0x415, GetGround = 0x416, GetInk = 0x417,
+        SetMostAcross = 0x418, GetMostAcross = 0x419, Pop = 0x41C, Update = 0x41D, GetSize = 0x41E, Adjust = 0x41F, SetTitle = 0x421, AddTool = 0x432, DeleteTool = 0x433, SetToolArea = 0x434, GetTool = 0x435, SetTool = 0x436,
+        SetWords = 0x439, GetCurrent = 0x43B, Last = 0x464;
 }
 
 /// <summary>A tree view's messages (TVM_).</summary>
@@ -119,7 +127,7 @@ internal static class Tvm
 /// <summary>A tree view's styles (TVS_).</summary>
 internal static class TreeStyle
 {
-    public const uint Buttons = 0x1, Lines = 0x2, LinesAtRoot = 0x4, EditsLabels = 0x8, KeepsChosen = 0x20, CheckBoxes = 0x100, FullRow = 0x1000, NoScroll = 0x2000, AnyHeight = 0x4000, NoScrollAcross = 0x8000;
+    public const uint Buttons = 0x1, Lines = 0x2, LinesAtRoot = 0x4, EditsLabels = 0x8, KeepsChosen = 0x20, CheckBoxes = 0x100, FullRow = 0x1000, NoScroll = 0x2000, AnyHeight = 0x4000, NoScrollAcross = 0x8000, TellsOfNodes = 0x800;
 }
 
 /// <summary>The messages of a progress bar (PBM_), a track bar (TBM_), a month (MCM_), a date (DTM_) and every common control (CCM_).</summary>

@@ -153,6 +153,10 @@ internal sealed class ThreadInput
             {
                 At = input is PointerInput pointer ? pointer.At : At;
                 (message.At, message.Time) = (At, input.Time);
+                if (input is PointerInput)
+                {
+                    ToolTips.Hear(message);
+                }
                 return true;
             }
         }
@@ -188,7 +192,11 @@ internal sealed class ThreadInput
         {
             waiting.Remove(input);
         }
-        over = input is PointerLeft ? 0 : over;
+        if (input is PointerLeft)
+        {
+            over = 0;
+            ToolTips.Left();
+        }
         Set(VirtualKey.Shift, HeldKeys.Shift);
         Set(VirtualKey.Control, HeldKeys.Control);
         Set(VirtualKey.Alt, HeldKeys.Alt);
@@ -279,7 +287,7 @@ internal sealed class ThreadInput
             return null;
         }
         // What is open is over all else, shown yet or not; and a button held keeps the system's own mouse with the window it went down in, where Windows' goes on.
-        Window top = Dropped is { Window: { IsVisible: true } open } && open.IsAt(input.At) ? open : given.IsAt(input.At) ? given : Desk.TopAt(input.At) ?? given;
+        Window top = Dropped is { Window: { IsVisible: true } open } && open.IsAt(input.At) ? open : given.IsAt(input.At) && !given.HasExtended(ExtendedStyle.Transparent) ? given : Desk.TopAt(input.At) ?? given;
         if (top.Thread != Environment.CurrentManagedThreadId)
         {
             Desk.Queue(top.Thread).Add(input with { Window = top.Handle });
