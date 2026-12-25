@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">В окне «Контейнеры» не выбран ни контейнер, ни проект, ни образ, ни том, ни сеть</target>
         <note>A container action refused: nothing is chosen.</note>
       </trans-unit>
+      <trans-unit id="RunsAlready">
+        <source>{name} is running already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} уже запущено</target>
+        <note>Why Start is greyed over a container, a service or a Compose project all of which runs; {name} is its name.</note>
+      </trans-unit>
       <trans-unit id="ComposeFilesElsewhere">
         <source>{project}'s compose files are not on this computer</source>
         <target state="translated" state-qualifier="leveraged-mt">Файлы compose проекта {project} отсутствуют на этом компьютере</target>

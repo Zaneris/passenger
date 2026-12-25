@@ -26,7 +26,7 @@ public partial class MainWindow
     {
         // The actions first: the window's toolbar and menu take their titles, and they act on its row chosen.
         ContainerRow? Chosen() => containersView?.Chosen;
-        Words? OneContainer(ActionContext _) => Chosen()?.Container is null ? ContainerWords.NoContainerChosen : null;
+        Words? NoShell(ActionContext _) => Chosen()?.Container is not { } container ? ContainerWords.NoContainerChosen : container.IsRunning ? null : Refusals.NotRunning(container.Name);
         foreach ((string id, Words title, string action) in (ReadOnlySpan<(string, Words, string)>)[
             (AppActions.ContainerStart, ActionTitles.ContainerStart, "start"),
             (AppActions.ContainerStop, ActionTitles.ContainerStop, "stop"),
@@ -38,7 +38,7 @@ public partial class MainWindow
             actions!.Add(new IdeAction(id, title, ActionGroups.Containers, context => IdeErrors.Observe(id == AppActions.ContainerRemove ? RemoveAsync(Chosen()!) : ContainerActAsync(id, action, Chosen()!)))
             {
                 WhyNot = _ => ContainerCommands.For(action, Chosen(), (containersView?.EngineOf(Chosen()) ?? Engine).Known) is { Words: null } refused
-                    ? refused.WhyNot ?? ContainerWords.Cannot(action, Chosen()?.Name ?? string.Empty) : null,
+                    ? refused.WhyNot ?? ContainerWords.Cannot(action, Chosen()?.Name ?? string.Empty) : ContainerCommands.NothingToDo(action, Chosen()),
                 Works = id,
             });
         }
@@ -74,7 +74,7 @@ public partial class MainWindow
             WhyNot = _ => Chosen() is { Kind: not ContainerRowKind.Group and not ContainerRowKind.Project and not ContainerRowKind.AppHost } ? null
                 : ContainerWords.NothingChosen,
         });
-        actions.Add(new IdeAction(AppActions.ContainerShell, ActionTitles.ContainerShell, ActionGroups.Containers, context => IdeErrors.Observe(OpenShellAsync(Chosen()!.Container!))) { WhyNot = OneContainer, Words = ["docker exec", "Attach"] });
+        actions.Add(new IdeAction(AppActions.ContainerShell, ActionTitles.ContainerShell, ActionGroups.Containers, context => IdeErrors.Observe(OpenShellAsync(Chosen()!.Container!))) { WhyNot = NoShell, Words = ["docker exec", "Attach"] });
         foreach (string tab in ContainersView.Pages)
         {
             // Log and Stats are every row's; the rest are a chosen row's, which a window not yet built has none of.
@@ -122,6 +122,8 @@ public partial class MainWindow
             Chosen = () => containersView?.Chosen,
             ExpandAll = () => ContainersWindow.ExpandAll(),
             CollapseAll = () => ContainersWindow.CollapseAll(),
+            // Prune concerns every container, so it is the window's rather than a row's.
+            Options = () => [RowMenuItem(AppActions.ContainerPrune)],
         });
     }
 
@@ -152,6 +154,11 @@ public partial class MainWindow
         view.AttachedToVisualTree += (_, _) => IdeErrors.Observe(ForgetUnmaskedCopiesAsync());
         // Added after the window marks its tool windows' buttons (ShowActionWork): its own marked as it is built.
         ActionButtons.ShowMarked(view, actions!);
+        foreach ((Avalonia.Controls.Button button, string action) in view.Tools)
+        {
+            ActionButtons.Greys(button, action, actions!);
+        }
+        view.ActionsChanged += (_, _) => FollowActionButtons();
         return view;
     }
 

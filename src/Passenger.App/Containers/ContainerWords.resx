@@ -264,6 +264,10 @@
     <value>No container, project, image, volume or network is chosen in the Containers window</value>
     <comment>A container action refused: nothing is chosen.</comment>
   </data>
+  <data name="RunsAlready" xml:space="preserve">
+    <value>{name} is running already</value>
+    <comment>Why Start is greyed over a container, a service or a Compose project all of which runs; {name} is its name.</comment>
+  </data>
   <data name="ComposeFilesElsewhere" xml:space="preserve">
     <value>{project}'s compose files are not on this computer</value>
     <comment>Pull refused for a Compose project whose files are not here.</comment>

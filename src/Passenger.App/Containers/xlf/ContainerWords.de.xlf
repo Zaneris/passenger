@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Im Fenster „Container“ ist kein Container, Projekt, Image, Volume oder Netzwerk ausgewählt</target>
         <note>A container action refused: nothing is chosen.</note>
       </trans-unit>
+      <trans-unit id="RunsAlready">
+        <source>{name} is running already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} läuft bereits</target>
+        <note>Why Start is greyed over a container, a service or a Compose project all of which runs; {name} is its name.</note>
+      </trans-unit>
       <trans-unit id="ComposeFilesElsewhere">
         <source>{project}'s compose files are not on this computer</source>
         <target state="translated" state-qualifier="leveraged-mt">Die Compose-Dateien von {project} sind nicht auf diesem Computer</target>

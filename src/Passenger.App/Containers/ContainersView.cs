@@ -87,23 +87,30 @@ public sealed class ContainersView : DockPanel
         Telemetry.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
         Telemetry.ShownChanged += (_, _) => ShowChosen();
 
-        ToolFlow tools = RunWindowFrame.Tools();
-        // Its Refresh, then the service actions, then a container's own.
-        foreach ((string action, string icon) in (ReadOnlySpan<(string, string)>)[
-            (AppActions.ContainersRefresh, IconKeys.Rerun),
-            .. RunWindows.ServiceActions,
-            (AppActions.ContainerStart, IconKeys.Run),
-            (AppActions.ContainerStop, IconKeys.Stop),
-            (AppActions.ContainerRestart, IconKeys.Update),
-            (AppActions.ContainerPause, IconKeys.Pause),
-            (AppActions.ContainerRemove, IconKeys.Close),
-            (AppActions.ContainerShell, IconKeys.Terminal),
-            (AppActions.ContainerInspect, IconKeys.DocumentText),
-            (AppActions.ContainerPull, IconKeys.ArrowDown),
-            (AppActions.ContainerScale, IconKeys.Add),
-            (AppActions.ContainerPrune, IconKeys.Clear)])
+        ToolFlow bar = RunWindowFrame.Tools();
+        // Its Refresh, then a .NET service's actions, then a container's own; the rarer ones are in its row's menu and the Options.
+        foreach ((string Action, string Icon)[] group in ((string, string)[][])[
+            [(AppActions.ContainersRefresh, IconKeys.Rerun)],
+            [.. RunWindows.ServiceActions],
+            [
+                (AppActions.ContainerStart, IconKeys.Run),
+                (AppActions.ContainerStop, IconKeys.Stop),
+                (AppActions.ContainerRestart, IconKeys.Rerun),
+                (AppActions.ContainerPause, IconKeys.Pause),
+                (AppActions.ContainerShell, IconKeys.Terminal),
+                (AppActions.ContainerRemove, IconKeys.Close),
+            ]])
         {
-            tools.Children.Add(ToolButtons.Of(action, icon, parts.Title(action), Request));
+            if (bar.Children.Count > 0)
+            {
+                bar.Children.Add(ToolBars.Rule());
+            }
+            foreach ((string action, string icon) in group)
+            {
+                Button button = ToolButtons.Of(action, icon, parts.Title(action), Request);
+                tools.Add((button, action));
+                bar.Children.Add(button);
+            }
         }
 
         list = new TreeList
@@ -118,6 +125,7 @@ public sealed class ContainersView : DockPanel
             {
                 ShowChosen();
                 RowChosen?.Invoke(this, EventArgs.Empty);
+                ActionsChanged?.Invoke(this, EventArgs.Empty);
             }
         };
         RunRows.Toggles<ContainerRow>(list, Toggle);
@@ -141,7 +149,7 @@ public sealed class ContainersView : DockPanel
         empty = new EmptyState(ContainerWords.ReadingEngine);
         nothingChosen = new EmptyState(ContainerWords.ChooseToSeeLog);
 
-        tabs = RunWindowFrame.Build(this, tools, new Panel { Children = { list, empty } }, new Panel { Children = { detail, nothingChosen } }, Pages, PageAction,
+        tabs = RunWindowFrame.Build(this, bar, new Panel { Children = { list, empty } }, new Panel { Children = { detail, nothingChosen } }, Pages, PageAction,
             "containers", Request);
         ShowChosen();
     }
@@ -164,6 +172,14 @@ public sealed class ContainersView : DockPanel
         TelemetryTab => AppActions.ContainersTelemetry,
         _ => throw new ArgumentException("Unknown Containers tab.", nameof(name)),
     };
+
+    private readonly List<(Button Button, string Action)> tools = [];
+
+    /// <summary>The toolbar's buttons, each with the action it asks for, which it greys as.</summary>
+    public IReadOnlyList<(Button Button, string Action)> Tools => tools;
+
+    /// <summary>What the window's actions act on changed: another row chosen, or the rows read again.</summary>
+    public event EventHandler? ActionsChanged;
 
     /// <summary>A person chose a row (a click, the keys), never the list read again.</summary>
     public event EventHandler? RowChosen;
@@ -604,6 +620,7 @@ public sealed class ContainersView : DockPanel
         }
         empty.IsVisible = rows.Count == 0;
         ShowChosen();
+        ActionsChanged?.Invoke(this, EventArgs.Empty);
 
         void Group(string name, Words count, Action fill)
         {

@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未在“容器”窗口中选择容器、项目、镜像、卷或网络</target>
         <note>A container action refused: nothing is chosen.</note>
       </trans-unit>
+      <trans-unit id="RunsAlready">
+        <source>{name} is running already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 已在运行</target>
+        <note>Why Start is greyed over a container, a service or a Compose project all of which runs; {name} is its name.</note>
+      </trans-unit>
       <trans-unit id="ComposeFilesElsewhere">
         <source>{project}'s compose files are not on this computer</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} 的 compose 文件不在此计算机上</target>

@@ -49,7 +49,7 @@ public static class ContainerCommands
                 "start" => (["start", container.Id], null),
                 "stop" => (["stop", container.Id], null),
                 "restart" => (["restart", container.Id], null),
-                "pause" => (container.IsPaused ? ["unpause", container.Id] : ["pause", container.Id], container.IsRunning || container.IsPaused ? null : Refusals.NotRunning(container.Name)),
+                "pause" => container.IsPaused ? (["unpause", container.Id], null) : container.IsRunning ? (["pause", container.Id], null) : (null, Refusals.NotRunning(container.Name)),
                 "remove" => (["rm", "-f", container.Id], null),
                 "pull" => (["pull", container.Image], null),
                 _ => (null, null),
@@ -69,6 +69,15 @@ public static class ContainerCommands
         }
         return (null, null);
     }
+
+    /// <summary>Why an action would change nothing on a row as it was last read, for the window's to grey: a Start with all of it
+    /// running, a Stop or a Pause with none; null where it would.</summary>
+    public static Words? NothingToDo(string action, ContainerRow? row) => row is { Containers.Count: > 0 } ? action switch
+    {
+        "start" when row.Containers.All(c => c.IsRunning || c.IsPaused) => ContainerWords.RunsAlready(row.Name),
+        "stop" or "pause" when !row.Containers.Any(c => c.IsRunning || c.IsPaused) => Refusals.NotRunning(row.Name),
+        _ => null,
+    } : null;
 
     /// <summary>How a service row its run left unstarted says what starts it.</summary>
     public static Words NotStarted(ContainerRow row) => Refusals.NotStarted(row.Name, ContainerRun.StartsService);

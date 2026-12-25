@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Kapsayıcılar penceresinde hiçbir kapsayıcı, proje, görüntü, birim veya ağ seçili değil</target>
         <note>A container action refused: nothing is chosen.</note>
       </trans-unit>
+      <trans-unit id="RunsAlready">
+        <source>{name} is running already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} zaten çalışıyor</target>
+        <note>Why Start is greyed over a container, a service or a Compose project all of which runs; {name} is its name.</note>
+      </trans-unit>
       <trans-unit id="ComposeFilesElsewhere">
         <source>{project}'s compose files are not on this computer</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} compose dosyaları bu bilgisayarda değil</target>
