@@ -294,8 +294,8 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// <summary>The app said it could not tell more than it had said (<see cref="Untold"/>).</summary>
     public event EventHandler? UntoldChanged;
 
-    /// <summary>An app whose build keeps the inspector out: refused from the start, saying why, its plan as it was.</summary>
-    private LiveApp(LaunchPlan plan, LiveAppKind kind)
+    /// <summary>An app no inspector goes into: refused from the start, saying why, its plan as it was.</summary>
+    private LiveApp(LaunchPlan plan, LiveAppKind kind, Words why)
     {
         Named = plan.Name;
         SocketPath = string.Empty;
@@ -303,7 +303,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         Kind = kind;
         Plan = plan;
         State = LiveAppState.Refused;
-        Problem = LaunchWords.BuiltWithoutHooks(without: "other", program: plan.Name);
+        Problem = why;
     }
 
     /// <summary>Whether it is an Avalonia app that makes no code as it runs, as its build says of one published with AOT: no
@@ -312,8 +312,9 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
 
     /// <summary>The live app for a plan whose program on this machine takes an inspector (<see cref="Inspected"/>), or that runs
     /// an Avalonia or MAUI app on a device (<see cref="OnDevice"/>), showing these renderer debug overlays from its first window; null
-    /// for any other plan. One whose build calls no startup hook is refused, saying so; one whose socket could not be made
-    /// too, its plan carrying the inspector all the same, which lets the app run on without it.</summary>
+    /// for any other plan. One whose build calls no startup hook, or a WPF or Windows Forms app on .NET Framework, is refused,
+    /// saying so; one whose socket could not be made too, its plan carrying the inspector all the same, which lets the app
+    /// run on without it.</summary>
     public static LiveApp? For(LaunchPlan plan, IReadOnlyList<string>? overlays = null, bool wpf = true)
     {
         if (plan.Device is not null)
@@ -324,13 +325,17 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         {
             return OnMacCatalyst(plan, catalyst, overlays ?? []);
         }
+        if (plan.OnNetFramework is { } framework)
+        {
+            return plan.Built is { } assembly && DesktopKindOf(assembly) is { } desktop ? new LiveApp(plan, desktop, Refusals.NetFrameworkUntooled(plan.Name, framework)) : null;
+        }
         if (Served(plan, wpf) is not { App: var started, Kind: var kind } || started is { PastHooks: not null, BuiltWithout: false })
         {
             return null;
         }
         if (started.BuiltWithout)
         {
-            return new LiveApp(plan, kind);
+            return new LiveApp(plan, kind, LaunchWords.BuiltWithoutHooks(without: "other", program: plan.Name));
         }
         (string socket, Socket? listener, Words? problem) = Listen(plan.Name);
         return new LiveApp(plan.Name, socket, listener, plan, overlays ?? [], kind, problem)
@@ -493,11 +498,22 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
 
     /// <summary>Whether an assembly is a WPF app's: it runs on the WindowsDesktop framework (its runtimeconfig.json names it)
     /// and references WPF's assemblies, as a Windows Forms app does not.</summary>
-    private static bool IsWpf(string built) => OnWindowsDesktopReferencing(built, "PresentationFramework", "PresentationCore");
+    private static bool IsWpf(string built) => OnWindowsDesktopReferencing(built, WpfAssemblies);
 
     /// <summary>Whether an assembly is a Windows Forms app's: on the WindowsDesktop framework, referencing Windows Forms (an app
     /// of WPF too takes WPF's inspector, asked first).</summary>
-    private static bool IsWinForms(string built) => OnWindowsDesktopReferencing(built, "System.Windows.Forms");
+    private static bool IsWinForms(string built) => OnWindowsDesktopReferencing(built, FormsAssembly);
+
+    /// <summary>What a .NET Framework app draws with, by the assemblies its own references: WPF, asked first, or Windows Forms;
+    /// null for one drawing with neither, or not built.</summary>
+    private static LiveAppKind? DesktopKindOf(string built) => References(built, WpfAssemblies) ? LiveAppKind.Wpf : References(built, FormsAssembly) ? LiveAppKind.WinForms : null;
+
+    private static readonly string[] WpfAssemblies = ["PresentationFramework", "PresentationCore"];
+
+    private const string FormsAssembly = "System.Windows.Forms";
+
+    private static bool References(string built, params string[] names) =>
+        AssemblyFacts.Read(built)?.References.Any(r => names.Contains(r.Name, StringComparer.Ordinal)) == true;
 
     /// <summary>Whether an assembly runs on the WindowsDesktop framework (its runtimeconfig.json names it) and references one of
     /// the assemblies named.</summary>
@@ -505,11 +521,7 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     {
         try
         {
-            if (!File.Exists(built) || RuntimeConfig.Read(built)?.OnWindowsDesktop != true)
-            {
-                return false;
-            }
-            return AssemblyFacts.Read(built)?.References.Any(r => names.Contains(r.Name, StringComparer.Ordinal)) == true;
+            return File.Exists(built) && RuntimeConfig.Read(built)?.OnWindowsDesktop == true && References(built, names);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

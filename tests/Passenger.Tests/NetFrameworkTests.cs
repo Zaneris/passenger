@@ -10,6 +10,7 @@ using Passenger.App.Run;
 using Passenger.App.Testing;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Editor;
 using Passenger.Languages;
 using Passenger.Workspace;
@@ -299,6 +300,11 @@ public sealed class NetFrameworkTests
             Flow.Step("a console program stops at a breakpoint from its first line on, its locals read, its Trace line in its tab", () =>
             {
                 Stopped(window, "Ask48", "Ask48/Program.cs", "string asked = ");
+                foreach (string recorded in (string[])[AppActions.StepBack, AppActions.RestartToRecord])
+                {
+                    Assert.Equal(DebuggerWords.RecorderNetFramework.Shown, window.Actions.WhyNot(recorded, window.Actions.Context())?.Shown);
+                }
+                Assert.Equal(Refusals.NetFrameworkDebuggedAlone("Ask48", "net48").Shown, window.Actions.WhyNot(AppActions.ApplyHotReloadChanges, window.Actions.Context())?.Shown);
                 Ui.Run(window, AppActions.StepOver);
                 Ui.WaitFor(() => Row(window, "asked") is { Value: "\"name\"" }, () => $"the local the step made, where Variables shows {Row(window, "asked")?.Value ?? "none"}");
                 Ui.Run(window, AppActions.Resume);
@@ -325,6 +331,9 @@ public sealed class NetFrameworkTests
                 {
                     Stopped(window, app, app == "Forms48" ? "Forms48/Program.cs" : "Wpf48/MainWindow.xaml.cs", "int loaded = ");
                     Ui.WaitFor(() => Row(window, "this") is not null, () => $"the window as this: {window.Debugger.Output()}");
+                    Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
+                    Ui.WaitFor(() => window.LiveTree.PlaceholderText == Refusals.NetFrameworkDebuggedAlone(app, "net48").Shown,
+                        () => $"the Live Visual Tree to say why it shows nothing of {app}, where it says {window.LiveTree.PlaceholderText}");
                     Ui.Run(window, AppActions.StepOver);
                     Ui.WaitFor(() => Row(window, "loaded") is { Value: "48" }, () => $"the local the step made, where Variables shows {Row(window, "loaded")?.Value ?? "none"}");
                     Ui.Run(window, AppActions.Stop);
