@@ -25,6 +25,10 @@ public sealed class SqlConsole(string path)
     /// <summary>The connection it runs against, by id.</summary>
     public Guid? Connection { get; internal set; }
 
+    /// <summary>The database of its connection's server it runs in, where it chose one (<see cref="DatabaseEngine.PicksDatabase"/>);
+    /// null for the one its connection opens.</summary>
+    public string? Database { get; internal set; }
+
     /// <summary>What the last run's statements came to, in turn.</summary>
     public IReadOnlyList<SqlResult> Results { get; internal set; } = [];
 
@@ -145,6 +149,12 @@ public sealed class SqlConsoleView : DockPanel
         [ShownWords.NameProperty] = DatabaseWords.ConsoleConnectionName,
         [ShownWords.TipProperty] = DatabaseWords.ConsoleConnectionTip,
     };
+    private readonly ToolDropDown databases = new(DatabaseWords.NoConsoleDatabase)
+    {
+        Name = "ConsoleDatabase",
+        [ShownWords.NameProperty] = DatabaseWords.ConsoleDatabaseName,
+        [ShownWords.TipProperty] = DatabaseWords.ConsoleDatabaseTip,
+    };
     private readonly ToolDropDown commits = new()
     {
         Name = "ConsoleCommit",
@@ -218,6 +228,25 @@ public sealed class SqlConsoleView : DockPanel
                 ConnectionChosen?.Invoke(this, (shown, chosen));
             }
         };
+        ReusedRows.Use(databases, () =>
+        {
+            TextBlock text = new();
+            return text.Showing<DatabaseChoice>(row => ShownWords.Set(text, TextBlock.TextProperty, row.Label));
+        });
+        databases.SelectionChanged += (_, _) =>
+        {
+            if (!showing && shown is not null && databases.SelectedItem is DatabaseChoice chosen)
+            {
+                DatabaseChosen?.Invoke(this, (shown, chosen.Name));
+            }
+        };
+        databases.DropDownOpened += (_, _) =>
+        {
+            if (shown is not null && connections.SelectedItem is DatabaseSource source)
+            {
+                DatabasesWanted?.Invoke(this, source);
+            }
+        };
         commits.SelectionChanged += (_, _) =>
         {
             if (!showing && shown is not null && commits.SelectedIndex >= 0)
@@ -239,6 +268,7 @@ public sealed class SqlConsoleView : DockPanel
                 ToolButtons.Of(AppActions.DatabaseExplain, IconKeys.DatabasePlan, ActionTitles.DatabaseExplain, request),
                 ToolButtons.Of(AppActions.DatabaseHistory, IconKeys.History, ActionTitles.DatabaseHistory, request),
                 connections,
+                databases,
                 commits,
                 commit,
                 rollback,
@@ -380,6 +410,42 @@ public sealed class SqlConsoleView : DockPanel
     /// <summary>Whether its commit drop-down says manual commit, which must be what the console shown is in.</summary>
     public bool SaysManual => commits.SelectedIndex == 1;
 
+    /// <summary>A database of the connection's server chosen for the console shown, null for the one the connection opens.</summary>
+    public event EventHandler<(SqlConsole Console, string? Database)>? DatabaseChosen;
+
+    /// <summary>The person opened the database drop-down of the connection shown: its server's databases are wanted.</summary>
+    public event EventHandler<DatabaseSource>? DatabasesWanted;
+
+    /// <summary>A row of the database drop-down: a database by its name, or the one the connection opens (null).</summary>
+    private sealed record DatabaseChoice(string? Name, Words Label)
+    {
+        public bool Equals(DatabaseChoice? other) => other is not null && Name == other.Name && Label.Shown == other.Label.Shown;
+
+        public override int GetHashCode() => HashCode.Combine(Name, Label.Shown);
+    }
+
+    /// <summary>The rows of the database drop-down: first the one the connection opens, named where its string names one, then
+    /// the server's databases as last read, the one the console chose among them even where the server no longer lists it.</summary>
+    private List<DatabaseChoice> DatabaseChoices(DatabaseSource source, string? chosen)
+    {
+        string? own = source.Database is { Length: > 0 } opened ? opened : null;
+        List<string> names = [.. DatabasesOf(source)];
+        if (chosen is { Length: > 0 } && !names.Contains(chosen))
+        {
+            names.Insert(0, chosen);
+        }
+        return [new DatabaseChoice(null, own is null ? DatabaseWords.NoConsoleDatabase : DatabaseWords.ConsoleDatabaseDefault(Words.Verbatim(own))),
+            .. names.Where(name => name != own).Select(name => new DatabaseChoice(name, Words.Verbatim(name)))];
+    }
+
+    /// <summary>The database drop-down's rows as shown, for a test to read: each database's name (null for the one the
+    /// connection opens) and its words.</summary>
+    public IReadOnlyList<(string? Name, string Label)> DatabaseRows =>
+        [.. (databases.ItemsSource as List<DatabaseChoice> ?? []).Select(c => (c.Name, c.Label.Shown))];
+
+    /// <summary>The databases of a connection's server a console may choose from, as the controller has read them.</summary>
+    public Func<DatabaseSource, IReadOnlyList<string>> DatabasesOf { get; init; } = _ => [];
+
     /// <summary>Shows the console again as its connections changed (one renamed or marked).</summary>
     public void Refresh() => Follow(keepTab: true);
 
@@ -435,6 +501,19 @@ public sealed class SqlConsoleView : DockPanel
             connections.ItemsSource = listed;
             DatabaseSource? source = listed.FirstOrDefault(s => s.Id == shown?.Connection);
             connections.SelectedItem = source;
+            bool picks = source is not null && source.Engine.PicksDatabase;
+            databases.IsVisible = picks;
+            if (picks)
+            {
+                List<DatabaseChoice> choices = DatabaseChoices(source!, shown?.Database);
+                // Given again only as it changed, so a list open while the window follows something else stays open.
+                if (databases.ItemsSource is not List<DatabaseChoice> held || !held.SequenceEqual(choices))
+                {
+                    databases.ItemsSource = held = choices;
+                }
+                string? wanted = shown?.Database is { Length: > 0 } chosen ? chosen : null;
+                databases.SelectedItem = held.FirstOrDefault(c => c.Name == wanted) ?? held[0];
+            }
             bool manual = shown?.Manual == true;
             commits.SelectedIndex = manual ? 1 : 0;
             commit.IsVisible = manual;

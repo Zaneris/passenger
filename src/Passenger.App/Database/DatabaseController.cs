@@ -74,7 +74,14 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         ? Path.Combine(session.State?.Place ?? ProjectState.FolderOf(root, folder), DatabaseState.ConsolesFolder) : null;
 
     private readonly Dictionary<string, SqlConsole> consoles = new(PathNames.Comparer);
-    private readonly Dictionary<Guid, Task<SqlCatalog?>> catalogs = [];
+    /// <summary>What each connection's database held for completion, by the connection and the string it was read through: a
+    /// console that chose another database of the server reads its own (<see cref="Within"/>), none replacing another's.</summary>
+    private readonly Dictionary<(Guid Id, string Through), Task<SqlCatalog?>> catalogs = [];
+
+    /// <summary>The databases each connection's server holds, as the console's drop-down last read them (<see cref="LoadDatabasesAsync"/>),
+    /// and the connections whose drop-down is reading them now.</summary>
+    private readonly Dictionary<Guid, IReadOnlyList<string>> databaseLists = [];
+    private readonly HashSet<Guid> databasesLoading = [];
 
     public event EventHandler? Changed;
 
@@ -418,6 +425,13 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 kept.Manual = true;
             }
         }
+        foreach ((string path, string chosen) in State.ConsoleDatabases)
+        {
+            if (consoles.TryGetValue(path, out SqlConsole? console))
+            {
+                console.Database ??= chosen;
+            }
+        }
         found = [.. found.Select(Marked)];
         RestoreConsoles();
         foreach ((string account, LoginServer server) in servers.Value.Servers)
@@ -444,8 +458,14 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     internal SqlCatalog? KnownCatalog(DatabaseSource source, string database)
     {
         UiThread.Check();
-        return catalogs.GetValueOrDefault(source.Id) is { IsCompletedSuccessfully: true } read && read.Result is { } catalog
-            && catalog.Database == database ? catalog : null;
+        foreach (((Guid Id, string Through) of, Task<SqlCatalog?> read) in catalogs)
+        {
+            if (of.Id == source.Id && read is { IsCompletedSuccessfully: true } ended && ended.Result is { } catalog && catalog.Database == database)
+            {
+                return catalog;
+            }
+        }
+        return null;
     }
 
     /// <summary>What a connection's database holds, for a console's completion: read once the connection was opened this
@@ -457,12 +477,12 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         {
             return Task.FromResult<SqlCatalog?>(null);
         }
-        if (!catalogs.TryGetValue(source.Id, out Task<SqlCatalog?>? catalog))
+        if (!catalogs.TryGetValue((source.Id, source.ConnectionString), out Task<SqlCatalog?>? read))
         {
             using IDisposable signingIn = AzureSignIn.AllowInteraction(null);
             Hold(source);
             CancellationToken cancel = lifetime.Token;
-            catalog = catalogs[source.Id] = BackgroundWork.Run(async () =>
+            read = catalogs[(source.Id, source.ConnectionString)] = BackgroundWork.Run(async () =>
             {
                 try
                 {
@@ -476,7 +496,101 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 }
             });
         }
-        return catalog;
+        return read;
+    }
+
+    /// <summary>Lets go of what a connection's databases held for completion, for each database it was read in.</summary>
+    private void ForgetCatalogs(Guid id)
+    {
+        foreach ((Guid Id, string Through) key in catalogs.Keys.Where(k => k.Id == id).ToList())
+        {
+            catalogs.Remove(key);
+        }
+    }
+
+    /// <summary>Forgets that a connection was opened and all it was read of for a console: its catalogs and its databases.</summary>
+    private void ForgetOf(Guid id)
+    {
+        connected.Remove(id);
+        databaseLists.Remove(id);
+        ForgetCatalogs(id);
+    }
+
+    /// <summary>What the database a console runs in holds, for its completion (<see cref="CatalogOf(DatabaseSource)"/>).</summary>
+    public Task<SqlCatalog?> CatalogOf(SqlConsole console, DatabaseSource source) => CatalogOf(Within(console, source));
+
+    /// <summary>The connection as a console runs on it: opening the database it chose, where it chose one, else as it is.</summary>
+    public static DatabaseSource Within(SqlConsole console, DatabaseSource source) =>
+        console.Database is { Length: > 0 } chosen && source.Engine.PicksDatabase ? source.In(chosen) : source;
+
+    /// <summary>The databases of a connection's server a console may choose from, as the drop-down last read them; empty
+    /// before it was opened (<see cref="LoadDatabasesAsync"/>).</summary>
+    public IReadOnlyList<string> DatabasesOf(DatabaseSource source) => databaseLists.GetValueOrDefault(source.Id) ?? [];
+
+    /// <summary>Reads the databases of a connection's server again, as a console's drop-down is opened: where the connection
+    /// was opened this session quietly, else as the person's own opening of it, through the explorer's reading. One read at a
+    /// time for a connection; <see cref="Changed"/> says when the list is read. Nothing for a server that holds none to choose.</summary>
+    public async Task LoadDatabasesAsync(DatabaseSource source)
+    {
+        UiThread.Check();
+        if (!source.Engine.PicksDatabase || !databasesLoading.Add(source.Id))
+        {
+            return;
+        }
+        try
+        {
+            IReadOnlyList<string>? read = connected.Contains(source.Id) ? await ReadDatabasesQuietlyAsync(source)
+                : await ReadAsync(source, DatabaseWords.Opening(source.Named), cancel => DatabaseClient.DatabasesAsync(source, cancel));
+            if (read is not null)
+            {
+                databaseLists[source.Id] = read;
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        finally
+        {
+            databasesLoading.Remove(source.Id);
+        }
+    }
+
+    /// <summary>The databases of a connection already opened, read without a stage of their own; null where the read failed,
+    /// said in the IDE's errors.</summary>
+    private async Task<IReadOnlyList<string>?> ReadDatabasesQuietlyAsync(DatabaseSource source)
+    {
+        Hold(source);
+        CancellationToken cancel = lifetime.Token;
+        try
+        {
+            return await BackgroundWork.Run(() => DatabaseClient.DatabasesAsync(source, cancel));
+        }
+        catch (Exception failed) when (failed is DbException or IOException or InvalidOperationException or OperationCanceledException or TimeoutException
+            or System.Net.Sockets.SocketException)
+        {
+            IdeErrors.Write($"Database: {source.Name}'s databases were not read for a console: {ContainerSecrets.InSaid(RefusedException.Of(failed).English, known: [source.ConnectionString])}");
+            return null;
+        }
+    }
+
+    /// <summary>Has a console run in another database of its connection's server, or in the one the connection opens where
+    /// <paramref name="database"/> is null; refused while it runs or holds a transaction open, which stay in the one they began in.</summary>
+    public Words? SetDatabase(SqlConsole console, string? database)
+    {
+        UiThread.Check();
+        string? next = string.IsNullOrEmpty(database) ? null : database;
+        if (console.Database == next)
+        {
+            return null;
+        }
+        if (console.InTransaction || console.Running)
+        {
+            console.Raise();
+            return console.Running ? Refusals.SqlRunning : Refusals.TransactionOpen;
+        }
+        console.Database = next;
+        Keep();
+        console.Raise();
+        Changed?.Invoke(this, EventArgs.Empty);
+        return null;
     }
 
     /// <summary>The console a .sql file is, where a connection was chosen for it.</summary>
@@ -596,6 +710,10 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         }
         // What the person agreed to was said of the database it ran against.
         console.ReachesEveryRow &= console.Connection == source.Id;
+        if (console.Connection != source.Id)
+        {
+            console.Database = null;
+        }
         console.Connection = source.Id;
         UsedConsole(path);
         console.Raise();
@@ -646,6 +764,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     public async Task<bool> RunAsync(SqlConsole console, DatabaseSource source, IReadOnlyList<string> runs, IReadOnlyDictionary<string, string>? values = null)
     {
         UiThread.Check();
+        source = Within(console, source);
         if (console.Manual && runs is [string alone] && SqlText.TransactionOf(alone, source.Kind) is { } transaction)
         {
             // Manual commit's transaction is the console's own: its COMMIT and ROLLBACK end it, and its BEGIN has nothing to open.
@@ -665,7 +784,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 or InvalidOperationException or FormatException or TimeoutException or System.Net.Sockets.SocketException,
             async stop =>
             {
-                catalogs.Remove(source.Id);
+                ForgetCatalogs(source.Id);
                 long began = System.Diagnostics.Stopwatch.GetTimestamp();
                 Action<SqlResult> told = result =>
                 {
@@ -709,6 +828,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     public async Task<bool> ExplainAsync(SqlConsole console, DatabaseSource source, string statement, IReadOnlyDictionary<string, string>? values)
     {
         UiThread.Check();
+        source = Within(console, source);
         PlanStep? plan = null;
         return await InConsoleAsync(console, source, AppActions.DatabaseExplain, DatabaseWords.ExplainingOn(source.Named), "Database explain failed",
             static error => error is DbException or IOException or InvalidOperationException or FormatException or TimeoutException or JsonException
@@ -905,7 +1025,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         }
         ended = true;
         connected.Add(source.Id);
-        catalogs.Remove(source.Id);
+        ForgetCatalogs(source.Id);
         working.Tell(done, said);
         say(said);
         Changed?.Invoke(this, EventArgs.Empty);
@@ -924,6 +1044,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 : new KeptConnection(source.Id, source.Name, source.Kind, source.ConnectionString, source.Mark, source.Tunnel, source.SignIn)).OfType<KeptConnection>()],
             Consoles = consoles.Values.Where(c => c.Connection is { } id && made.Any(m => m.Id == id)).ToDictionary(c => c.Path, c => c.Connection!.Value),
             ManualCommit = [.. consoles.Values.Where(c => c.Manual).Select(c => c.Path)],
+            ConsoleDatabases = consoles.Values.Where(c => c.Database is { Length: > 0 }).ToDictionary(c => c.Path, c => c.Database!),
             FoundMarks = new Dictionary<string, DatabaseMark>(State.FoundMarks.Where(m => !settled.Any(f => f.FoundKey == m.Key))
                 .Concat(settled.Where(f => f.Mark != DatabaseMark.None).Select(f => KeyValuePair.Create(f.FoundKey, f.Mark)))),
             FoundSettings = new Dictionary<string, FoundSetting>(State.FoundSettings.Where(m => !settled.Any(f => f.FoundKey == m.Key))
@@ -1049,7 +1170,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             working.Tell(false, said);
             LetGo(console, "its transaction could not end as asked");
         }
-        catalogs.Remove(session.Source.Id);
+        ForgetCatalogs(session.Source.Id);
         console.Ran(console.Results, said);
         say(said);
         Changed?.Invoke(this, EventArgs.Empty);
@@ -1116,7 +1237,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
                 Mark = replacement.Mark, Over = replacement.Over, Tunnel = replacement.Tunnel, TunnelSecret = replacement.TunnelSecret, SignIn = replacement.SignIn,
             });
             found = [.. found.Select(s => s.Id == original.Id ? given : s)];
-            connected.Remove(original.Id);
+            ForgetOf(original.Id);
             LetGoOf([original.Id]);
             Keep();
             ChooseServer(original, given, typed: false, replacement.AgreedAnew);
@@ -1138,7 +1259,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         found = GiveWay(found);
         if (original.ConnectionString != changed.ConnectionString || original.Kind != changed.Kind || original.Tunnel != changed.Tunnel || original.SignIn != changed.SignIn)
         {
-            connected.Remove(original.Id);
+            ForgetOf(original.Id);
             LetGoOf([original.Id]);
         }
         Keep();
@@ -1155,7 +1276,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         made.RemoveAll(s => s.Id == source.Id);
         found = [.. found.Where(s => s.Id != source.Id)];
         asked.RemoveAll(s => s.Id == source.Id);
-        connected.Remove(source.Id);
+        ForgetOf(source.Id);
         if (source.Found is null)
         {
             SystemCredentials.Forget(CredentialService, source.Account);
@@ -1254,7 +1375,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
     public void Disconnect(DatabaseSource source)
     {
         UiThread.Check();
-        connected.Remove(source.Id);
+        ForgetOf(source.Id);
         LetGoOf([source.Id]);
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -1410,14 +1531,19 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         LetGoOf([.. moved, .. listed.Select(old => old.Id).Where(id => Find(id) is null)]);
         if (quiet)
         {
-            foreach (Guid gone in catalogs.Keys.Where(id => moved.Contains(id) || Find(id) is null).ToList())
+            foreach ((Guid Id, string Through) gone in catalogs.Keys.Where(k => moved.Contains(k.Id) || Find(k.Id) is null).ToList())
             {
                 catalogs.Remove(gone);
+            }
+            foreach (Guid gone in databaseLists.Keys.Where(id => moved.Contains(id) || Find(id) is null).ToList())
+            {
+                databaseLists.Remove(gone);
             }
         }
         else
         {
             catalogs.Clear();
+            databaseLists.Clear();
         }
         Discovered = true;
         Words now = Sources.Count == 0 ? DatabaseWords.NoConnectionsFound : DatabaseWords.ConnectionsFound(Sources.Count);

@@ -173,6 +173,11 @@ public abstract partial class DatabaseEngine
     /// null where its connection reads in no other.</summary>
     public virtual string? UsingDatabase(string database) => null;
 
+    /// <summary>Whether one connection to the server opens any of its databases (<see cref="DatabaseSource.In"/>), so a console
+    /// may choose which: its runs and its completion follow the choice. PostgreSQL's kin, Redshift and Netezza, do not say so:
+    /// no console has been seen to choose there.</summary>
+    public virtual bool PicksDatabase => false;
+
     /// <summary>The schema a row of <paramref name="database"/> stands in whatever it says, where the database fixes it; null
     /// where the row's own, else <see cref="UsualSchema"/>.</summary>
     public virtual string? SchemaOf(string database) => null;

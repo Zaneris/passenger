@@ -130,7 +130,8 @@ public sealed partial class DatabaseController
         foreach (Guid id in moved)
         {
             connected.Remove(id);
-            catalogs.Remove(id);
+            databaseLists.Remove(id);
+            ForgetCatalogs(id);
         }
         LetGoOf(moved);
         SeeMarks();

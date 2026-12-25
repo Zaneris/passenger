@@ -6,6 +6,8 @@ namespace Passenger.App.Database;
 /// <summary>What it is through its driver: its connection strings, how it opens and reads, and its SSL.</summary>
 public sealed partial class PostgresEngine
 {
+    public override bool PicksDatabase => true;
+
     internal override string TablesQuery =>
         "SELECT table_schema, table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1,2";
 

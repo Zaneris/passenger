@@ -253,6 +253,8 @@ public sealed partial class SqlServerEngine
 
     public override string? UsingDatabase(string database) => $"USE {QuotedName(database)}\nGO\n";
 
+    public override bool PicksDatabase => true;
+
     public override string UsualSchema => "dbo";
 
     /// <summary>Its data source and its failover partner.</summary>

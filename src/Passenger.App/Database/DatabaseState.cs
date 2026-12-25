@@ -51,6 +51,9 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// <summary>The consoles that run in manual commit, by their files.</summary>
     public List<string> ManualCommit { get; init; } = [];
 
+    /// <summary>The database each console that chose one runs in, by its file.</summary>
+    public Dictionary<string, string> ConsoleDatabases { get; init; } = [];
+
     /// <summary>The marks of connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
     public Dictionary<string, DatabaseMark> FoundMarks { get; init; } = [];
 
@@ -162,6 +165,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
         RecentConsoles = [.. (RecentConsoles ?? []).Where(c => c is { File.Length: > 0, Connection.Length: > 0 } && FileNames.Safe(c.File) == c.File)
             .DistinctBy(c => c.File, PathNames.Comparer).Take(MostConsoles)],
         ManualCommit = [.. (ManualCommit ?? []).Where(p => p is { Length: > 0 }).Distinct().Take(MostConsoles)],
+        ConsoleDatabases = (ConsoleDatabases ?? []).Where(c => c.Key.Length > 0 && c.Value is { Length: > 0 }).Take(MostConsoles).ToDictionary(),
         FoundMarks = (FoundMarks ?? []).Where(m => m.Key.Length > 0 && m.Value != DatabaseMark.None && Enum.IsDefined(m.Value)).Take(500).ToDictionary(),
         FoundSettings = (FoundSettings ?? []).Where(f => f.Key.Length > 0 && f.Value is not null)
             .Select(f => KeyValuePair.Create(f.Key, f.Value with

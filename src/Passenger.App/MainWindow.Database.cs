@@ -75,7 +75,25 @@ public partial class MainWindow
         Editors.MakeConsoleView = () =>
         {
             SqlConsoleView view = new(() => controller.Sources, console => console.Connection is { } id && controller.Find(id) is { } source ? controller.HistoryOf(source) : [],
-                action => Request(action), new MarkNotice(controller, "ConsoleMarkGone"));
+                action => Request(action), new MarkNotice(controller, "ConsoleMarkGone"))
+            {
+                DatabasesOf = controller.DatabasesOf,
+            };
+            view.DatabasesWanted += (_, source) =>
+            {
+                if (WhyNotOpened(source) is null)
+                {
+                    IdeErrors.Observe(controller.LoadDatabasesAsync(source));
+                }
+            };
+            view.DatabaseChosen += (_, chosen) =>
+            {
+                if (controller.SetDatabase(chosen.Console, chosen.Database) is { } why)
+                {
+                    Refuse(why);
+                    view.Refresh();
+                }
+            };
             view.HistoryChosen += (_, chosen) => WriteIntoConsole(chosen.Console, SqlConsole.Ended(chosen.Ran.Statement));
             view.ConnectionChosen += (_, chosen) =>
             {
@@ -408,7 +426,7 @@ public partial class MainWindow
         database?.ConsoleOf(document.Path)?.Connection is { } id ? database.Find(id) : null;
 
     private (DatabaseKind Kind, Task<SqlCatalog?> Catalog)? ConsoleCatalog(OpenDocument document) =>
-        ConsoleSource(document) is { } source ? (source.Kind, Database.CatalogOf(source)) : null;
+        ConsoleSource(document) is { } source && Database.ConsoleOf(document.Path) is { } console ? (source.Kind, Database.CatalogOf(console, source)) : null;
 
     private DatabaseSource? SqlSource(OpenDocument document) =>
         definitions.TryGetValue(document, out DdlTab? tab) ? tab.Current(Database) : ConsoleSource(document);

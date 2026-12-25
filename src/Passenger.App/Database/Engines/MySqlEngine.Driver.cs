@@ -241,6 +241,8 @@ public sealed partial class MySqlEngine
 
     public override string? UsingDatabase(string database) => $"USE {QuotedName(database)};\n";
 
+    public override bool PicksDatabase => true;
+
     public override string? SchemaOf(string database) => database;
 
     internal override int? Claims(FoundConnection found) => found.Has("Server") && (found.Has("Port") || found.Reads("MySql")) ? 40 : null;
