@@ -97,6 +97,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Les modifications XAML de {files} ne peuvent pas atteindre {app} pendant son exécution : une application .NET MAUI prend en compte les modifications de son XAML sous Android, dans un simulateur iOS ou sous Mac Catalyst, pas sous Windows, où elle s’exécute comme application WinUI</target>
         <note>What XAML Hot Reload came to for a .NET MAUI app ({app}) running on Windows, whose XAML files edited ({files}) reach it on its other platforms alone.</note>
       </trans-unit>
+      <trans-unit id="NoVisualBasicDesign">
+        <source>Visual Basic forms can't be designed yet: their .Designer.vb is edited as code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les formulaires Visual Basic ne peuvent pas encore être conçus : leur .Designer.vb se modifie comme du code</target>
+        <note>The Toolbox, and a form's layout asked for, while a Visual Basic file is shown: Passenger's Windows Forms designer draws C#'s forms alone so far.</note>
+      </trans-unit>
       <trans-unit id="NoFormDesign">
         <source>No form's design is shown: open a form's code or its .Designer.cs and show its design</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucune conception de formulaire n’est affichée : ouvrez le code d’un formulaire ou son .Designer.cs, et affichez sa conception</target>

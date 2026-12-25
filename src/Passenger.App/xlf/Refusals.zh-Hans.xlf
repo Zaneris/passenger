@@ -97,6 +97,11 @@
         <target state="translated" state-qualifier="leveraged-mt">对 {files} 的 XAML 更改无法在 {app} 运行时到达它：.NET MAUI 应用在 Android、iOS 模拟器或 Mac Catalyst 上接收其 XAML 的编辑，而在 Windows 上不会，它在 Windows 上作为 WinUI 应用运行</target>
         <note>What XAML Hot Reload came to for a .NET MAUI app ({app}) running on Windows, whose XAML files edited ({files}) reach it on its other platforms alone.</note>
       </trans-unit>
+      <trans-unit id="NoVisualBasicDesign">
+        <source>Visual Basic forms can't be designed yet: their .Designer.vb is edited as code</source>
+        <target state="translated" state-qualifier="leveraged-mt">尚不能设计 Visual Basic 窗体：其 .Designer.vb 以代码形式编辑</target>
+        <note>The Toolbox, and a form's layout asked for, while a Visual Basic file is shown: Passenger's Windows Forms designer draws C#'s forms alone so far.</note>
+      </trans-unit>
       <trans-unit id="NoFormDesign">
         <source>No form's design is shown: open a form's code or its .Designer.cs and show its design</source>
         <target state="translated" state-qualifier="leveraged-mt">未显示窗体的设计：请打开窗体的代码或其 .Designer.cs，并显示其设计</target>

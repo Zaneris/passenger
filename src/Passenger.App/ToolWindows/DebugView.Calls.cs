@@ -593,7 +593,7 @@ public sealed partial class DebugView
             ShownWords.Set(cells[0], TextBlock.TextProperty, Words.Verbatim(caller));
             for (int i = 1; i < result; i++)
             {
-                ShownWords.Set(cells[i], TextBlock.TextProperty, Words.Verbatim(i - 1 < call.Values.Count ? call.Values[i - 1] ?? string.Empty : string.Empty));
+                ShownWords.Set(cells[i], TextBlock.TextProperty, Words.Verbatim(i - 1 < call.Values.Count ? ValueIn(call, call.Values[i - 1]) : string.Empty));
             }
             ShownWords.Set(cells[result], TextBlock.TextProperty, ended);
             ShownWords.Set(took, TextBlock.TextProperty, tookFor);
@@ -605,7 +605,7 @@ public sealed partial class DebugView
             }
             cells[result].Resource(TextBlock.ForegroundProperty, ref resultColour, call.Ended == DapCallEnds.Threw ? TokenKeys.Error : null);
             ShownWords.Set(row, AutomationProperties.NameProperty, ToolWindowWords.CallSaid(call.Moment.Index, Words.Verbatim(caller),
-                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => Debugging.InlineValues.Whole(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty, value ?? string.Empty)))), ended,
+                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => Debugging.InlineValues.Whole(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty, ValueIn(call, value))))), ended,
                 heldFor is { } heldWords ? ToolWindowWords.TookHeld(tookFor, heldWords) : tookFor));
         });
     }
@@ -613,10 +613,14 @@ public sealed partial class DebugView
     /// <summary>Where a call was made from, as the frames name a place: its file and its line in the editor now.</summary>
     private string CallerPlace(DapStackFrame caller) => model.PlaceOrName(caller).Shown;
 
+    /// <summary>A call's value as its method's language writes it; empty for one not read.</summary>
+    private static string ValueIn(DapCall call, string? value) =>
+        value is null ? string.Empty : VisualBasicNames.IsFile(call.Moment.Place.Source?.Path) ? VisualBasicNames.Value(value, null) : value;
+
     /// <summary>What a call came to, as its row's result says it.</summary>
     private static Words Result(DapCall call) => call.Ended switch
     {
-        DapCallEnds.Returned => Words.Verbatim(call.Result ?? string.Empty),
+        DapCallEnds.Returned => Words.Verbatim(ValueIn(call, call.Result)),
         DapCallEnds.Threw => call.Threw is { } threw ? threw.Said : ToolWindowWords.CallThrew,
         DapCallEnds.Running => ToolWindowWords.CallRunning,
         _ => Words.Verbatim(string.Empty),

@@ -3630,14 +3630,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A recorded call as an agent reads it: its moment, where it was called from, its arguments, how it ended,
     /// what it returned or threw, and how long it ran.</summary>
     private RecordedCall Called(DapCall call, IReadOnlyList<DapCallColumn> columns, DebugSession session) => new(call.Moment.Index,
-        call.Caller is { } caller ? Placed(caller, session) ?? caller.Name : null,
+        call.Caller is { } caller ? Placed(caller, session) ?? ToolWindows.FrameRow.ModuleNameOf(caller) : null,
         [.. call.Values.Select((value, i) => InlineValues.Whole(i < columns.Count ? columns[i].Name : "?", value ?? string.Empty))], call.Ended,
         call.Ended == DapCallEnds.Threw ? call.Threw?.Format : call.Result, call.Milliseconds is double ms ? Math.Round(ms, 3) : null, call.Held > 0 ? Math.Round(call.Held, 3) : null);
 
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
     private MomentInfo MomentOf(TakenSnapshot shown, DapMoment moment, DebugSession session) => new(moment.Index, moment.Kind, shown.Said.English,
-        shown.Top is { } step ? Placed(step, session) is { } place ? $"{step.Name} at {place}" : step.Name : null,
-        [.. shown.Frames.Select(f => Placed(f, session) is { } at ? $"{f.Name} at {at}" : f.Name)],
+        shown.Top is { } step ? NameAndPlace(step, session) : null,
+        [.. shown.Frames.Select(f => NameAndPlace(f, session))],
         [.. shown.Top is { } stood ? shown.ShownValues(stood).Select(v => Valued(shown, v, 1)) : []], shown.Taken.Cut?.Format);
 
     private static SnapshotValue Valued(TakenSnapshot snapshot, DapVariable value, int levels) => new(value.Name, value.Value, TypeShown(value.Type),
@@ -4387,10 +4387,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return lines;
     }
 
+    /// <summary>A frame of a past stop as an agent reads it: its name, then its place where it has one.</summary>
+    private string NameAndPlace(DapStackFrame frame, DebugSession? session) =>
+        Placed(frame, session) is { } at ? $"{ToolWindows.FrameRow.ModuleNameOf(frame)} at {at}" : ToolWindows.FrameRow.ModuleNameOf(frame);
+
     /// <summary>One frame as <see cref="Frames"/> lists it: its index, name and place, the folder's own code relative to it,
     /// at the editor's line of its file now (the debugger's is its build's compiler's).</summary>
     private string FrameLine(int index, DapStackFrame frame, DebugSession session) =>
-        string.Create(CultureInfo.InvariantCulture, $"{index}: {frame.Name}{(Placed(frame, session) is { } at ? $" at {at}" : "")}");
+        string.Create(CultureInfo.InvariantCulture, $"{index}: {NameAndPlace(frame, session)}");
 
     /// <summary>A frame's place as every answer of an agent's names it, path:line at the editor's line of its file now (the
     /// debugger's is its build's compiler's), the folder's own relative to it: through its session's edits, or the chosen
@@ -4522,7 +4526,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         IReadOnlyList<TakenSnapshot> taken = Session.Debug.Snapshots;
         return Task.FromResult(Held([.. taken.Select(s => new SnapshotInfo(s.Number, s.Point.English, s.Program, s.Time.English, s.ThreadName.English, Math.Round(s.Paused.TotalMilliseconds, 3),
-            [.. s.Frames.Select(f => Placed(f, null) is { } at ? $"{f.Name} at {at}" : f.Name)],
+            [.. s.Frames.Select(f => NameAndPlace(f, null))],
             [.. s.Taken.Frames.FirstOrDefault(f => f.Locals > 0) is { } top ? s.Values(top.Locals).Select(v => Valued(s, v, 1)) : []],
             s.Taken.Asked.Count == 0 ? null : [.. s.Taken.Asked.Select(v => Valued(s, v, 1))], s.Taken.Cut?.Format))], "snapshot", "the newest are listed first"));
     });

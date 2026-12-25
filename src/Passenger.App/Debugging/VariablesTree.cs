@@ -125,8 +125,12 @@ public sealed class VariableNode(string name, string value, string? type, int re
     /// <summary>The debugger's words in the name's place (what a call returned): the row says them in the person's language.</summary>
     public Words? NameWords { get; init; }
 
-    /// <summary>The name as its row shows it.</summary>
-    public string NameShown => NameWords?.Shown ?? Name;
+    /// <summary>The name as its row shows it, in its file's language (Visual Basic's Me).</summary>
+    public string NameShown => NameWords?.Shown ?? (InVisualBasic ? VisualBasicNames.Local(Name) : Name);
+
+    /// <summary>Whether its frame's file is Visual Basic's, whose types and values its row writes as that does. What an expression
+    /// takes, what is copied and what an agent reads stay the debugger's C#.</summary>
+    public bool InVisualBasic { get; internal set; }
 
     /// <summary>The value as the debugger read it, or why it could not, in English, as an agent reads it.</summary>
     public string Value { get; } = value;
@@ -138,7 +142,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
     /// <summary>The value as its row shows it, on its one line (a query's SQL with each line break as a space), cut past
     /// <see cref="Longest"/>, the type an exception's text begins with as C# writes it; its tooltip shows its lines as they
     /// are (<see cref="Lines"/>).</summary>
-    public string Shown => LineBreaks.Replace(Cut(Failure?.Shown ?? Led(Value)), " ");
+    public string Shown => LineBreaks.Replace(Cut(Failure?.Shown ?? (InVisualBasic ? VisualBasicNames.Value(Led(Value), Type) : Led(Value))), " ");
 
     /// <summary>A value whose text begins with its type's full name and a colon (an exception's, as .NET writes it) begun
     /// with its short name (<see cref="TypeNames.Short"/>); any other as it is.</summary>
@@ -172,7 +176,7 @@ public sealed class VariableNode(string name, string value, string? type, int re
     public string TypeLabel => Type is { Length: > 0 } full && TypeNames.Short(full) is var type
         && !Value.StartsWith(full, StringComparison.Ordinal) && Value != TypeNames.Braced(full)
         && !Value.StartsWith($"{type} {{", StringComparison.Ordinal) && !Value.StartsWith($"{type}:", StringComparison.Ordinal)
-        && !(type.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(type[..^1], StringComparison.Ordinal)) ? $"{{{type}}} " : string.Empty;
+        && !(type.EndsWith("[]", StringComparison.Ordinal) && Value.StartsWith(type[..^1], StringComparison.Ordinal)) ? $"{{{(InVisualBasic ? VisualBasicNames.Type(type) : type)}}} " : string.Empty;
 
     public Thickness Indent => ListRow.Indent(Depth);
     public List<VariableNode>? Children { get; set; }
@@ -266,6 +270,9 @@ public sealed class VariablesTree
     /// asked of each row as it comes, which keeps its value for the next stop.</summary>
     public Func<VariableNode, bool>? Compared { get; set; }
 
+    /// <summary>Whether the rows are of a frame in a Visual Basic file, given to each row as it comes.</summary>
+    public bool InVisualBasic { get; set; }
+
     public void Show(IEnumerable<VariableNode> top)
     {
         Rows.Clear();
@@ -275,10 +282,11 @@ public sealed class VariablesTree
         }
     }
 
-    /// <summary>A row marked as a step changed it or not, before it is shown.</summary>
+    /// <summary>A row marked as a step changed it or not and by its file's language, before it is shown.</summary>
     private VariableNode Marked(VariableNode node)
     {
         node.Changed = Compared?.Invoke(node) == true;
+        node.InVisualBasic = InVisualBasic;
         return node;
     }
 
@@ -369,6 +377,7 @@ public sealed class VariablesTree
     /// <summary>Puts a row read again in the place of the one it was, in its parent's children too.</summary>
     public void Replace(VariableNode row, VariableNode now)
     {
+        now.InVisualBasic = InVisualBasic;
         if (row.Parent?.Children is { } siblings && siblings.IndexOf(row) is >= 0 and int among)
         {
             siblings[among] = now;

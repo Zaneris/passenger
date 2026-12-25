@@ -88,6 +88,10 @@
     <value>XAML changes to {files} cannot reach {app} as it runs: a .NET MAUI app takes its XAML's edits on Android, an iOS simulator or Mac Catalyst, not on Windows, where it runs as a WinUI app</value>
     <comment>What XAML Hot Reload came to for a .NET MAUI app ({app}) running on Windows, whose XAML files edited ({files}) reach it on its other platforms alone.</comment>
   </data>
+  <data name="NoVisualBasicDesign" xml:space="preserve">
+    <value>Visual Basic forms can't be designed yet: their .Designer.vb is edited as code</value>
+    <comment>The Toolbox, and a form's layout asked for, while a Visual Basic file is shown: Passenger's Windows Forms designer draws C#'s forms alone so far.</comment>
+  </data>
   <data name="NoFormDesign" xml:space="preserve">
     <value>No form's design is shown: open a form's code or its .Designer.cs and show its design</value>
     <comment>A design's action asked for while no form's design has the keys, or the Toolbox while none is shown.</comment>

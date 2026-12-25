@@ -135,7 +135,7 @@ public partial class MainWindow
     private void AddFormLayout(string id, Words title, PaneView view, IReadOnlyList<string> words) =>
         actions!.Add(new IdeAction(id, title, ActionGroups.Editor, _ => ChooseLayout(PaneKind.Form, view))
         {
-            WhyNot = context => context.File is null ? Refusals.NoFile : FormOf(context.File) is null ? Refusals.NoForm : null,
+            WhyNot = context => context.File is null ? Refusals.NoFile : FormOf(context.File) is null ? VisualBasicNames.IsFile(context.File.Path) ? Refusals.NoVisualBasicDesign : Refusals.NoForm : null,
             IsChecked = context => context.File is { } file && FormOf(file) is not null && Editors.ViewOf(PaneKind.Form) == view,
             Menus = view == PaneView.Preview ? [new MenuPlace("View", 4, 4)] : [],
             Words = words,
@@ -757,7 +757,7 @@ public partial class MainWindow
         FormDesign? design = Editors.ActiveGroup.Side is FormDesignPane pane ? pane.Design : null;
         // A design that takes nothing now (designed in another language) offers nothing to add, saying why.
         toolbox.Show(design is { WhyNotAdded: null } ? design.Toolbox : [],
-            design is null ? Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy));
+            design is null ? VisualBasicNames.IsFile(Editors.ActiveFile?.Path) ? Refusals.NoVisualBasicDesign : Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy));
     }
 
     /// <summary>The keys a design with the keys takes from the editor's actions: Undo and Redo take back or make again its

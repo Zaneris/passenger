@@ -72,12 +72,19 @@ public sealed class FrameRow : Observable, ITreeRow
     public static bool IsOwn(DapStackFrame frame) => frame.PresentationHint != FrameHints.Subtle && frame.Source?.Path is not null;
 
     /// <summary>A frame's method as every list of frames and every sentence names it: its type and name
-    /// ("OrderBook.TotalOn"), what tells it apart from the frames beside it.</summary>
-    public static Words NameOf(DapStackFrame frame) => frame.ShortName?.Said ?? WholeNameOf(frame);
+    /// ("OrderBook.TotalOn"), what tells it apart from the frames beside it, in its file's language.</summary>
+    public static Words NameOf(DapStackFrame frame) => frame.ShortName?.Said is { } named ? Written(frame, named) : WholeNameOf(frame);
 
-    /// <summary>A frame's method whole, its namespace and its parameters with it, its module left out.</summary>
+    /// <summary>A frame's method whole, its namespace and its parameters with it, its module left out, in its file's language.</summary>
     public static Words WholeNameOf(DapStackFrame frame) =>
-        frame.NameWords?.Said ?? Words.Verbatim(ModuleOf(frame) is { } module ? frame.Name[(module.Length + 1)..] : frame.Name);
+        frame.NameWords?.Said ?? Written(frame, Words.Verbatim(ModuleOf(frame) is { } module ? frame.Name[(module.Length + 1)..] : frame.Name));
+
+    /// <summary>A frame as an agent and a copied stack name it: its module, then its method whole (<see cref="WholeNameOf"/>).</summary>
+    public static string ModuleNameOf(DapStackFrame frame) => ModuleOf(frame) is { } module ? $"{module}!{WholeNameOf(frame).English}" : WholeNameOf(frame).English;
+
+    /// <summary>A method's name, which the debugger writes in C#, as the language of the frame's file writes it.</summary>
+    private static Words Written(DapStackFrame frame, Words named) =>
+        named.IsVerbatim && VisualBasicNames.IsFile(frame.Source?.Path) ? Words.Verbatim(VisualBasicNames.Method(named.English)) : named;
 
     /// <summary>A frame's row as every list of frames shows it (the Debug window's Frames, a Godot error's stack): its
     /// method (<see cref="NameOf"/>), then its file and line (<paramref name="place"/>; its module where it has none) muted,
@@ -101,7 +108,7 @@ public sealed class FrameRow : Observable, ITreeRow
             if (shown.Frame is not { } frame)
             {
                 ShownWords.Set(method, TextBlock.TextProperty, folded(shown));
-                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(string.Join('\n', shown.Folded.Select(f => f.Name))));
+                ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(string.Join('\n', shown.Folded.Select(ModuleNameOf))));
                 ShownWords.Set(row, AutomationProperties.NameProperty, null);
                 where.Tag = null;
                 where.Text = string.Empty;

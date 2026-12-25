@@ -3201,6 +3201,7 @@ public sealed partial class DebugController : IDisposable
                 ? await session.VariablesAsync(reference)
                 : throw new DapException(DapCommands.Variables, DebuggingWords.GoneOnFromStop),
             Compared = row => stop == shown && session.State == DebugState.Paused && ChangedSince(session, at, row),
+            InVisualBasic = VisualBasicNames.IsFile(at.Source?.Path),
         };
         tree.Show([value is not null ? Hovered(value) : new VariableNode(expression, error?.English ?? string.Empty, null, 0, 0, VariableRole.Error) { Failure = error }]);
         VariablesList list = new(tree) { DataWatch = DataWatchAsync };
@@ -3889,6 +3890,7 @@ public sealed partial class DebugController : IDisposable
             Words unread = snapshot.Unread(chosen);
             rows.Add(new VariableNode(DebuggingWords.NotRead.Shown, unread.English, null, 0, 0, VariableRole.Error) { Captured = true, Failure = unread });
         }
+        view.Tree.InVisualBasic = VisualBasicNames.IsFile(frame?.Source?.Path);
         view.Tree.Show(rows);
         view.SayMoved(null);
         if (Session is { State: DebugState.Paused })
@@ -4605,6 +4607,7 @@ public sealed partial class DebugController : IDisposable
     /// <summary>The live stop's values listed in the window, as of the stop shown now; none, as of no stop.</summary>
     private void ListValues(IReadOnlyList<VariableNode> rows)
     {
+        view.Tree.InVisualBasic = VisualBasicNames.IsFile(frame?.Source?.Path);
         view.Tree.Show(rows);
         valuesListed = rows.Count == 0 ? -1 : shown;
     }

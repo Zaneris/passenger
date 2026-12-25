@@ -1486,14 +1486,16 @@ public sealed class LspDocument : IDisposable
     /// (the Dockerfile server's instructions, as <see cref="SymbolInformation"/>) gives each as a symbol with no children.</summary>
     public async Task<IReadOnlyList<DocumentSymbol>> OutlineAsync(CancellationToken cancel = default)
     {
+        TextSnapshot asked = Text.Snapshot;
         JsonElement found = await Read(Server.RequestAsync<JsonElement>(LspMethods.DocumentSymbol, new DocumentSymbolParams(Identifier), cancel));
         if (found.ValueKind != JsonValueKind.Array)
         {
             return [];
         }
-        return [.. found.EnumerateArray().Select(symbol => JsonMembers.Value(symbol, "location") is not null
+        IReadOnlyList<DocumentSymbol> outline = [.. found.EnumerateArray().Select(symbol => JsonMembers.Value(symbol, "location") is not null
             ? symbol.Deserialize<SymbolInformation>(Json.Options) is { } flat ? new DocumentSymbol(flat.Name, null, flat.Kind, flat.Location.Range, flat.Location.Range) : null
             : symbol.Deserialize<DocumentSymbol>(Json.Options)).OfType<DocumentSymbol>()];
+        return IsVisualBasic ? VisualBasicOutline.Whole(outline, ServerLines.Of(asked)) : outline;
     }
 
     /// <summary>The whole document formatted in its indentation, its end and its trailing whitespace as the text and its

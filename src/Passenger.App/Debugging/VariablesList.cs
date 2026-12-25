@@ -407,7 +407,7 @@ public sealed class VariablesList : TreeList
             // Its space after it a margin, as a line cut short drops the space it ends in.
             type.Text = node.TypeLabel.TrimEnd();
             type.Margin = node.TypeLabel.Length > 0 ? new Thickness(0, 0, Gaps.Tight, 0) : default;
-            ShownWords.Set(type, ToolTip.TipProperty, node.TypeLabel.Length > 0 && node.Type is { } full ? Words.Code(full) : null);
+            ShownWords.Set(type, ToolTip.TipProperty, node.TypeLabel.Length > 0 && node.Type is { } full ? Words.Code(node.InVisualBasic ? VisualBasicNames.Type(full) : full) : null);
             value.Text = node.Shown;
             value.Resource(TextBlock.ForegroundProperty, ref valueColour, node.Role == VariableRole.Error ? TokenKeys.Error : node.Changed ? TokenKeys.Debug_Changed : null);
             // A reader hears a value a step changed said so; any other row by its name, as the row's first words.

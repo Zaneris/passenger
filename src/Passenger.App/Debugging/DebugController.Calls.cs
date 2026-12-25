@@ -1,6 +1,9 @@
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.App.Workspace;
 using Passenger.Dap;
+using Passenger.Lsp;
+using Passenger.Text;
 
 namespace Passenger.App.Debugging;
 
@@ -9,8 +12,84 @@ namespace Passenger.App.Debugging;
 /// shown as the pane asks, a read landing after the stop moved on let go.</summary>
 public sealed partial class DebugController
 {
-    /// <summary>The member the caret is in, as the window finds it: its file and the member; null where the caret is in none.</summary>
-    public Func<(string Path, CalledMember Member)?>? MemberAtCaret { get; set; }
+    /// <summary>The file shown and where its caret is, as the window has them; null with no file shown.</summary>
+    public Func<(OpenDocument File, int Caret)?>? CaretAt { get; set; }
+
+    /// <summary>A file as the C# language server has it, as the window finds it; null for one it has not.</summary>
+    public Func<OpenDocument, LspDocument?> ServedBy { get; set; } = _ => null;
+
+    /// <summary>The members of a file of no C# syntax of its own (a Razor component's, Visual Basic's) as its language server
+    /// outlined a text of it, none while they are asked for.</summary>
+    private (OpenDocument File, TextSnapshot Text, IReadOnlyList<DocumentSymbol> Outline)? served;
+
+    /// <summary>The member the caret is in, with its file; null where it is in none, or while the language server is asked
+    /// for the file's, which has the calls follow the caret once it answers.</summary>
+    private (string Path, CalledMember Member)? MemberAtCaret()
+    {
+        if (CaretAt?.Invoke() is not ({ } file, int caret))
+        {
+            return null;
+        }
+        if (file.Syntax is { } syntax)
+        {
+            return CalledMembers.At(syntax.Current, caret) is { } written ? (file.Path, written) : null;
+        }
+        TextSnapshot text = file.Text.Snapshot;
+        if (served is not { } known || known.File != file || known.Text != text)
+        {
+            if (!file.Language.HoldsBreakpoints || ServedBy(file) is not { } lsp)
+            {
+                return null;
+            }
+            served = (file, text, []);
+            IdeErrors.Observe(ServeMembersAsync(file, text, lsp));
+            return null;
+        }
+        return CalledMembers.Served(known.Outline, text, caret, file.Language == Languages.Language.Razor) is { } member ? (file.Path, member) : null;
+    }
+
+    /// <summary>A file's members as its language server outlines them, the calls then following the caret where the file still
+    /// has the text asked of.</summary>
+    private async Task ServeMembersAsync(OpenDocument file, TextSnapshot text, LspDocument lsp)
+    {
+        // Held until it is known, so a picture or a test taken at a stop shows the calls.
+        using IDisposable held = BackgroundWork.Scope();
+        try
+        {
+            IReadOnlyList<DocumentSymbol> outline = await lsp.OutlineAsync();
+            if (!disposed && served is { } asked && asked.File == file && asked.Text == text)
+            {
+                served = (file, text, outline);
+                FollowCaret();
+            }
+        }
+        catch (LanguageServerFailed)
+        {
+            // The calls stay as they are; the next edit or stop asks again.
+            served = null;
+        }
+    }
+
+    /// <summary>The member at a line (from zero) of a file: read from its C#, or as its language server outlines a file open.</summary>
+    private async Task<CalledMember?> MemberAtAsync(string path, int line)
+    {
+        if (await LambdaBreakpoints.ParsedAsync(editors, path) is { } parsed)
+        {
+            return line < 0 || line >= parsed.Text.LineCount ? null : CalledMembers.At(parsed, parsed.Text.GetLineStart(line));
+        }
+        if (editors.Documents.FirstOrDefault(open => PathNames.Same(open.Path, path)) is not { } file || ServedBy(file) is not { } lsp)
+        {
+            return null;
+        }
+        TextSnapshot text = file.Text.Snapshot;
+        if (line < 0 || line >= text.LineCount)
+        {
+            return null;
+        }
+        LineSpan span = text.GetLine(line);
+        int code = span.Start + span.Length - text.GetLineText(line).TrimStart().Length;
+        return CalledMembers.Served(await lsp.OutlineAsync(), text, code, file.Language == Languages.Language.Razor);
+    }
 
     /// <summary>The newest page of the recorded calls of the member at a line (from zero) of a file, as This Method reads the
     /// caret's, with the member's name; null where no member is there.</summary>
@@ -21,8 +100,7 @@ public sealed partial class DebugController
         {
             throw new RefusedException(Refusals.RecordsDotnet);
         }
-        if (await LambdaBreakpoints.ParsedAsync(editors, path) is not { } parsed || line < 0 || line >= parsed.Text.LineCount
-            || CalledMembers.At(parsed, parsed.Text.GetLineStart(line)) is not { } member)
+        if (await MemberAtAsync(path, line) is not { } member)
         {
             return null;
         }
@@ -43,7 +121,7 @@ public sealed partial class DebugController
     public void FollowCaret()
     {
         UiThread.Check();
-        if (Session is not { } session || !ReadsCalls(session) || MemberAtCaret?.Invoke() is not ({ } path, { } member))
+        if (Session is not { } session || !ReadsCalls(session) || MemberAtCaret() is not ({ } path, { } member))
         {
             return;
         }
@@ -63,7 +141,7 @@ public sealed partial class DebugController
         {
             return;
         }
-        if (view.Subject is null && MemberAtCaret?.Invoke() is ({ } path, { } member))
+        if (view.Subject is null && MemberAtCaret() is ({ } path, { } member))
         {
             view.ShowSubject(new CallsSubject(MemberCalls(path, member), member.Name));
         }

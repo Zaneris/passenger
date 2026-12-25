@@ -983,7 +983,7 @@ public sealed class DebugModel
     /// <summary>A stack as Copy Stack copies it, a frame a line: its method, then its file's path and the line its code is on
     /// now, in the person's words; a frame without a file by its method alone.</summary>
     internal string StackCopied(IEnumerable<DapStackFrame> frames) => string.Join('\n', frames.Select(f => f.Source?.Path is { } path
-        ? ToolWindowWords.FrameCopied(Words.Verbatim(f.Name), Words.Verbatim(path), Words.Verbatim(LineOf(f).ToString(CultureInfo.InvariantCulture))).Shown : f.Name));
+        ? ToolWindowWords.FrameCopied(Words.Verbatim(FrameRow.ModuleNameOf(f)), Words.Verbatim(path), Words.Verbatim(LineOf(f).ToString(CultureInfo.InvariantCulture))).Shown : FrameRow.ModuleNameOf(f)));
 
     internal void Request(string action) => ActionRequested?.Invoke(this, action);
 

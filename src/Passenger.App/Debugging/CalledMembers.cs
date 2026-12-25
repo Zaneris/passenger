@@ -3,6 +3,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Passenger.Dap;
 using Passenger.Languages.CSharp;
+using Passenger.Lsp;
+using Passenger.Text;
+using SymbolKind = Passenger.Lsp.SymbolKind;
 
 namespace Passenger.App.Debugging;
 
@@ -17,6 +20,7 @@ public sealed record CalledMember(int Line, int EndLine, string Name, IReadOnlyL
 /// which are its Main.</summary>
 public static class CalledMembers
 {
+    /// <summary>The member a place of C# code is in; null where it is in none.</summary>
     public static CalledMember? At(ParsedText syntax, int offset)
     {
         SyntaxNode root = syntax.Root;
@@ -49,6 +53,37 @@ public static class CalledMembers
         GlobalStatementSyntax[] statements = [.. root.ChildNodes().OfType<GlobalStatementSyntax>()];
         TextSpan span = TextSpan.FromBounds(statements[0].SpanStart, statements[^1].Span.End);
         return Spanning(syntax, root, span, "Main");
+    }
+
+    /// <summary>The innermost method, constructor, property or the like a place of a file is in, by its language server's
+    /// <paramref name="outline"/> of the text; the lambdas and local functions of one written in C# (<paramref name="csharp"/>, a
+    /// Razor component's) apart.</summary>
+    public static CalledMember? Served(IReadOnlyList<DocumentSymbol> outline, TextSnapshot text, int offset, bool csharp)
+    {
+        ServerLines lines = ServerLines.Of(text);
+        if (DocumentSymbol.PathTo(outline, lines.PositionOf(offset)).LastOrDefault(symbol => symbol.Kind
+                is SymbolKind.Method or SymbolKind.Constructor or SymbolKind.Property or SymbolKind.Event or SymbolKind.Operator or SymbolKind.Function) is not { } symbol)
+        {
+            return null;
+        }
+        (int start, int end) = (lines.OffsetOf(symbol.Range.Start), lines.OffsetOf(symbol.Range.End));
+        (int line, int endLine) = (text.GetLineFromOffset(start), text.GetLineFromOffset(end));
+        // The server writes a method's parameters after its name.
+        string name = symbol.Name.Split('(')[0];
+        if (!csharp)
+        {
+            return new CalledMember(line, endLine, name, []);
+        }
+        const string before = "class C{";
+        ParsedText member = new(CSharpParsing.Parse($"{before}{text.GetText(new TextRange(start, end - start))}}}"), text);
+        List<(int, int, int, int)> apart = [];
+        foreach (SyntaxNode inside in member.Root.DescendantNodes(node => !IsWrittenApart(node)).Where(IsWrittenApart))
+        {
+            (int from, int fromColumn) = Place(member, inside.SpanStart - before.Length + start);
+            (int to, int toColumn) = Place(member, inside.Span.End - before.Length + start);
+            apart.Add((from, fromColumn, to, toColumn));
+        }
+        return new CalledMember(line, endLine, name, apart);
     }
 
     private static bool IsMember(SyntaxNode node) =>
@@ -91,7 +126,7 @@ public static class CalledMembers
         EventDeclarationSyntax declared => declared.Identifier.ValueText,
         BasePropertyDeclarationSyntax => "this",
         OperatorDeclarationSyntax op => op.OperatorToken.ValueText,
-        ConversionOperatorDeclarationSyntax conversion => conversion.Type.ToString(),
+        ConversionOperatorDeclarationSyntax conversion => $"({conversion.Type})",
         _ => string.Empty,
     };
 }
