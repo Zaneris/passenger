@@ -644,6 +644,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Fix_all_in_the_solution_reaching_a_file_not_open_is_undone_in_every_file_it_changed_at_once(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("letters typed on the list of fixes narrow it to what holds them, Backspace and Escape taking them back before Escape closes it", () =>
+            {
+                Letters_typed_on_the_list_of_fixes_narrow_it_and_are_taken_back_before_it_closes(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Implement Interface selects the first body it leaves to write, Undo putting the caret back, each Fix All listed after the fixes", () =>
+            {
+                Implement_interface_selects_the_first_body_it_leaves_to_write_and_undo_puts_the_caret_back(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("a fix the language server will not make, once chosen, says why in the status bar", () =>
             {
                 A_fix_the_language_server_will_not_make_once_chosen_says_why_in_the_status_bar(window);
@@ -5581,6 +5591,72 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().StartsWith("using System.Linq;\nusing Queries;\n", StringComparison.Ordinal),
             () => $"Queries' using to be written under System.Linq's:\n{editor.Document.Snapshot}");
         Ui.WaitFor(() => !Uninferred(), "the call to bind to Queries' FirstOrDefaultAsync once its using is written");
+    }
+
+    private const string ShelfFix = "Implement interface";
+
+    /// <summary>Show Fixes and Refactorings open after the name of an interface a class typed at Program.cs's end has yet to
+    /// implement, once it offers that and its Fix All.</summary>
+    private CodeEditor FixesOfAnUnimplementedInterface(MainWindow window)
+    {
+        Open(window, "Program.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
+        editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.Length, 0, "\ninterface IPricing\n{\n    int Price(int of);\n    string Name { get; }\n}\n\nclass Shelf : IPricing\n{\n}\n")]);
+        Ui.PlaceAfter(editor, "class Shelf : IPricing");
+        Ui.ShowFixes(window);
+        Ui.WaitFor(() => window.Assist.Offered.Contains(ShelfFix) && window.Assist.Offered.Contains($"Fix All: {ShelfFix}"),
+            () => $"the offers to implement IPricing, where it offers {string.Join("; ", window.Assist.Offered)}");
+        Ui.Settle();
+        return editor;
+    }
+
+    /// <summary>#3587: letters typed on the list of fixes leave the rows that hold them, the first chosen; Backspace takes one
+    /// back, Escape all of them, the list still open, and the next Escape closes it; one no row holds leaves none, and typing
+    /// goes on.</summary>
+    private void Letters_typed_on_the_list_of_fixes_narrow_it_and_are_taken_back_before_it_closes(MainWindow window)
+    {
+        CodeEditor editor = FixesOfAnUnimplementedInterface(window);
+        string[] all = [.. window.Assist.Offered];
+        string text = editor.Document.Snapshot.ToString();
+        string[] Holding(string typed) => [.. all.Where(title => title.Contains(typed, StringComparison.OrdinalIgnoreCase))];
+        window.KeyTextInput("expl");
+        Ui.Settle();
+        Assert.True(Holding("expl").Length is > 0 and var few && few < all.Length && window.Assist.Offered.SequenceEqual(Holding("expl")),
+            $"'expl' typed on [{string.Join("; ", all)}] leaves [{string.Join("; ", window.Assist.Offered)}]");
+        window.KeyTextInput("q");
+        Ui.Settle();
+        Assert.Empty(window.Assist.Offered);
+        Ui.Press(window, "BACK_SPACE");
+        Assert.Equal(Holding("expl"), window.Assist.Offered);
+        Ui.Press(window, "ESCAPE");
+        Assert.Equal(all, window.Assist.Offered);
+        Ui.Press(window, "ESCAPE");
+        Assert.True(window.Assist.Offered.Count == 0 && editor.IsFocused && editor.Document.Snapshot.ToString() == text,
+            $"Escape with no letters typed left the list {(window.Assist.Offered.Count == 0 ? "closed" : "open")}, the file:\n{editor.Document.Snapshot}");
+    }
+
+    /// <summary>#3571: once Implement Interface is made the first body it wrote is selected, so what is typed takes the
+    /// throw's place, and Undo puts the caret back after the interface's name; the list's Fix Alls stand after its fixes.</summary>
+    private void Implement_interface_selects_the_first_body_it_leaves_to_write_and_undo_puts_the_caret_back(MainWindow window)
+    {
+        CodeEditor editor = FixesOfAnUnimplementedInterface(window);
+        int caret = editor.Selections.Primary.Caret;
+        string before = editor.Document.Snapshot.ToString();
+        int wide = window.Assist.Offered.ToList().FindIndex(title => title.StartsWith("Fix All", StringComparison.Ordinal));
+        Assert.True(wide > window.Assist.Offered.ToList().FindLastIndex(title => title.StartsWith("Implement", StringComparison.Ordinal)),
+            $"A Fix All stands among the fixes: {string.Join("; ", window.Assist.Offered)}");
+        Choose(window, ShelfFix);
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("NotImplementedException", StringComparison.Ordinal), "IPricing to be implemented");
+        Ui.Settle();
+        Selection chosen = editor.Selections.Primary;
+        string written = editor.Document.Snapshot.ToString();
+        string body = editor.Document.Snapshot.GetText(chosen.Start, chosen.Length);
+        Assert.True(body.StartsWith("throw new", StringComparison.Ordinal) && body.TrimEnd(';').EndsWith("NotImplementedException()", StringComparison.Ordinal)
+            && written.IndexOf("throw", StringComparison.Ordinal) == chosen.Start, $"Implement Interface left '{body}' selected in:\n{written}");
+        Ui.Run(window, EditorActions.Undo);
+        Assert.True(editor.Document.Snapshot.ToString() == before && editor.Selections.Primary == Selection.At(caret),
+            $"Undo of Implement Interface left {editor.Selections.Primary}, not the caret at {caret}, in:\n{editor.Document.Snapshot}");
     }
 
     private void A_fix_the_language_server_will_not_make_once_chosen_says_why_in_the_status_bar(MainWindow window)

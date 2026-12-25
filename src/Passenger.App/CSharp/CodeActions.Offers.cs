@@ -635,7 +635,8 @@ internal sealed partial class CodeActions
     }
 
     /// <summary>A server's answers over a range (the first) and for each of the line's other problems as one list: the
-    /// range's own, then before those of them that fix nothing, the others' fixes not listed already.</summary>
+    /// range's own, then before those of them that fix nothing, the others' fixes not listed already; each fix-all, which only
+    /// asks how far to go, after what is made where it stands.</summary>
     private static List<ServerOffer> Listed(IReadOnlyList<CodeAction>[] answers, IGrouping<TextRange, Diagnostic>[] others, Diagnostic[] touched)
     {
         List<ServerOffer> offers = [.. answers[0].Where(a => a.Disabled is null).Select(a => new ServerOffer(a, CodeActionKinds.Fixes(a, touched)))];
@@ -650,6 +651,10 @@ internal sealed partial class CodeActions
             }
             offers.Insert(next++, new ServerOffer(action, true));
         }
+        ServerOffer[] wide = [.. offers.Where(o => ClientCommands.IsFixAll(o.Action))];
+        offers.RemoveAll(o => ClientCommands.IsFixAll(o.Action));
+        offers.InsertRange(offers.FindLastIndex(o => o.Fixes) + 1, wide.Where(o => o.Fixes));
+        offers.AddRange(wide.Where(o => !o.Fixes));
         return offers;
     }
 

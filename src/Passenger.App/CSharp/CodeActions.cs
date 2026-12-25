@@ -240,9 +240,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// <summary>A code action's change made (<see cref="ApplyAsync"/>), what it came to said in the status bar, and a name the
     /// server asks be renamed then offered to rename. <paramref name="listed"/> follows the files from when the actions were
     /// asked for. One whose edit the server works out as it is made waits, as the work of the action <paramref name="id"/>,
-    /// for a file not open written a moment before (<see cref="AssistContext.PatientlyAsync{T}"/>). Whether every file took it.</summary>
+    /// for a file not open written a moment before (<see cref="AssistContext.PatientlyAsync{T}"/>). The first body it leaves
+    /// to be written is selected, for typing to replace. Whether every file took it.</summary>
     private async Task<bool> Apply(OpenDocument document, CodeAction action, string? scope, Words what, Asked? listed, string? id)
     {
+        using BodyLeftToWrite? body = document.Syntax is null ? null : new BodyLeftToWrite(document.Text);
         (RefactorOutcome made, bool applied) = id is not null && (action.Edit is null || scope is not null)
             ? await context.PatientlyAsync(id, patience => ApplyAsync(document, action, scope, what, listed, patience), done => done.Outcome.Problem is not null)
             : await ApplyAsync(document, action, scope, what, listed);
@@ -258,6 +260,15 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             Editor.Selections = SelectionSet.Single(ServerLines.Of(document.Text.Snapshot).OffsetOf(place.Range.Start));
             Rename();
+        }
+        else if (context.Editors.Active == document && document.Syntax is { } syntax && body?.In(syntax.Current.Root) is { } throws)
+        {
+            Editor.GoTo(throws);
+            // In Vim's normal mode the caret alone goes there: a selection would be its visual mode.
+            if (Editor.VimModeShown is null or VimMode.Insert)
+            {
+                Editor.Select(throws);
+            }
         }
         return applied;
     }
