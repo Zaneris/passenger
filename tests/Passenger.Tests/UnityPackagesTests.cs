@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
@@ -34,7 +35,7 @@ public sealed class UnityPackagesTests
             {
               "dependencies": {
                 "{{Kit}}": "1.0.0",
-                "com.example.net": "https://github.com/example/net.git#v2.0.0",
+                "com.example.net": "{{registry.Root}}/net.git#v2.0.0",
                 "com.unity.modules.ui": "1.0.0"
               },
               "scopedRegistries": [
@@ -47,7 +48,7 @@ public sealed class UnityPackagesTests
               "dependencies": {
                 "{{Kit}}": { "version": "1.0.0", "depth": 0, "source": "registry", "dependencies": { "com.example.core": "1.0.0" }, "url": "{{registry.Root}}" },
                 "com.example.core": { "version": "1.0.0", "depth": 1, "source": "registry", "dependencies": {}, "url": "{{registry.Root}}" },
-                "com.example.net": { "version": "https://github.com/example/net.git#v2.0.0", "depth": 0, "source": "git", "dependencies": {} },
+                "com.example.net": { "version": "{{registry.Root}}/net.git#v2.0.0", "depth": 0, "source": "git", "dependencies": {} },
                 "com.unity.modules.ui": { "version": "1.0.0", "depth": 0, "source": "builtin", "dependencies": {} }
               }
             }
@@ -66,7 +67,7 @@ public sealed class UnityPackagesTests
             Assert.True(window.Perform(AppActions.ShowUnityPackages));
             UnityPackagesView view = window.UnityPackages;
             Ui.WaitFor(() => view.Rows.Count == 4, () => $"the project's four packages to be listed: {Listed(view)}; {view.ListSays}; {view.Status}");
-            Assert.Equal(["com.example.core 1.0.0 Registry brought", "com.example.kit 1.0.0 Registry", "com.example.net https://github.com/example/net.git#v2.0.0 Git",
+            Assert.Equal(["com.example.core 1.0.0 Registry brought", "com.example.kit 1.0.0 Registry", $"com.example.net {registry.Root}/net.git#v2.0.0 Git",
                 "com.unity.modules.ui 1.0.0 Builtin"], Listed(view));
             Assert.Equal(ToolWindowWords.InstalledCount(4).Shown + ", " + ToolWindowWords.TransitiveCount(1).Shown, view.Status);
             // A Git repository's address is no version: its row keeps the package's name and says where it comes from by its tag.
@@ -153,6 +154,157 @@ public sealed class UnityPackagesTests
         }
     }
 
+    /// <summary>A registry that wants a login, added in the Registries tab, its scope with a wildcard refused first: its packages
+    /// are read with the login Unity keeps for it, which no other registry nor the server it redirects to is given and the
+    /// tab never shows; the registry chosen scopes the Updates tab, where a Git package moves to its repository's newer tag;
+    /// a package is pinned and unpinned with its removal; the registry is taken out once agreed, each one command of Undo;
+    /// and a login refused is said so.</summary>
+    [AvaloniaFact]
+    public void A_registry_that_wants_a_login_is_added_and_read_with_Unitys_own_and_a_Git_package_moves_to_its_newer_tag()
+    {
+        const string Token = "s3cr3t-registry-token";
+        const string Net = "com.example.net";
+        ConcurrentQueue<(string Path, string? Login)> elsewhere = new();
+        using StandInHttp open = new(exchange =>
+        {
+            elsewhere.Enqueue((exchange.Path, LoginOf(exchange)));
+            return exchange.Path.StartsWith("/net.git/info/refs", StringComparison.Ordinal)
+                ? exchange.ReplyAsync(200, "text/plain", string.Concat(((string[])["v2.0.0", "v2.1.0", "v3.0.0-beta.1"]).Select(tag => $"{new string('1', 40)}\trefs/tags/{tag}\n")))
+                : exchange.ReplyAsync(404, "text/plain", "not found");
+        });
+        string wanted = Token;
+        ConcurrentQueue<string> asked = new();
+        using StandInHttp locked = new(exchange =>
+        {
+            asked.Enqueue(exchange.Path);
+            return LoginOf(exchange) != $"Bearer {Volatile.Read(ref wanted)}" ? exchange.ReplyAsync(401, "text/plain", "login")
+                : exchange.Path == "/company/com.private.moved" ? exchange.ReplyAsync(302, null, string.Empty, $"Location: {open.Root}/moved\r\n")
+                : exchange.Path == "/company/com.private.kit" ? exchange.ReplyAsync(200, "application/json", StandInRegistry.Document("com.private.kit", "Kit", ("1.0.0", "2022.3"), ("1.1.0", "7000.0")).ToJsonString())
+                : exchange.ReplyAsync(404, "text/plain", "not found");
+        });
+        string project = PathNames.Canonical(TestFolders.Create("unity-registries-"));
+        Directory.CreateDirectory(Path.Combine(project, UnityProject.Assets));
+        TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
+        string manifest = Path.Combine(project, "Packages", UnityManifest.File);
+        TestFolders.Write(project, "Packages/manifest.json", $$"""
+            {
+              "dependencies": {
+                "com.private.kit": "1.0.0",
+                "com.private.moved": "1.0.0",
+                "{{Net}}": "{{open.Root}}/net.git?path=/Package#v2.0.0"
+              },
+              "scopedRegistries": [
+                { "name": "Open", "url": "{{open.Root}}", "scopes": [ "com.open" ] }
+              ]
+            }
+            """);
+        string logins = UnityUserFolders.PackageManagerSettings;
+        Directory.CreateDirectory(Path.GetDirectoryName(logins)!);
+        File.WriteAllText(logins, $"[npmAuth.\"{locked.Root}/company\"]\ntoken = \"{Token}\"\nalwaysAuth = true\n");
+        MainWindow window = Ui.OpenFolder(project, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Session.Workspace?.Unity is not null, () => $"the folder to be read as a Unity project: {Ui.Said(window)}");
+            Assert.True(window.Perform(AppActions.ShowUnityPackages));
+            UnityPackagesView view = window.UnityPackages;
+            Ui.WaitFor(() => view.Rows.Count == 3, () => $"the project's packages to be listed: {Listed(view)}; {view.ListSays}");
+            view.ShowRegistries();
+            Ui.WaitFor(() => view.RegistriesView.Registries.Count == 1 && Shown(view, "AddRegistry") is { IsEffectivelyEnabled: true }, "the Registries tab to list the manifest's registry");
+
+            // Added: a scope Unity takes none of refused, then the registry written after the last.
+            Ui.Click(Shown(view, "AddRegistry")!);
+            Ui.WaitFor(() => window.OwnedWindows.OfType<UnityRegistryDialog>().Any(d => d.IsVisible), "the registry's dialog");
+            UnityRegistryDialog dialog = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<UnityRegistryDialog>()));
+            Fill(dialog, "RegistryName", "Company");
+            Fill(dialog, "RegistryAddress", $"{locked.Root}/company");
+            Fill(dialog, "RegistryScopes", "com.private*");
+            Ui.Press(dialog, "ENTER");
+            Assert.Equal(UnityPackagesWords.NoScope(Words.Verbatim("com.private*")).Shown, dialog.Problem);
+            Fill(dialog, "RegistryScopes", "com.private");
+            Ui.Press(dialog, "ENTER");
+            Ui.WaitFor(() => view.RegistriesView.Registries.Count == 2, () => $"the registry to be written: {view.RegistriesView.Problem}\n{File.ReadAllText(manifest)}");
+            Assert.Equal($"{locked.Root}/company", UnityManifest.Read(File.ReadAllText(manifest)).Manifest.RegistryOf("com.private.kit"));
+            Assert.Equal(UnityPackagesWords.AddRegistryNamed(Words.Verbatim("Company")).English, window.EditorArea.Commands.ToUndo(null)?.Name.English);
+            string added = File.ReadAllText(manifest);
+            // One lock, on the registry Unity keeps a login for, whose value nothing of the window shows.
+            Assert.Single(view.GetVisualDescendants().OfType<Control>(), c => c.Name == "Held" && c.IsEffectivelyVisible);
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<Control>(), c => $"{(c as TextBlock)?.Text} {ToolTip.GetTip(c)}".Contains(Token, StringComparison.Ordinal));
+
+            // Its packages read with the login, which the server it redirects to is not given.
+            view.ShowTab(updates: false);
+            Choose(view, "com.private.kit");
+            Ui.WaitFor(() => view.Versions.SequenceEqual(["1.1.0", "1.0.0"]), () => $"the private registry's versions: [{string.Join(", ", view.Versions)}]; {view.Status}");
+            Choose(view, "com.private.moved");
+            Ui.WaitFor(() => elsewhere.Any(e => e.Path == "/moved"), () => $"the redirect to be followed: {string.Join(", ", elsewhere)}");
+
+            // The Updates tab: the Git package at its newer tag beside the registry's, the registry chosen leaving its own alone.
+            view.ShowTab(updates: true);
+            Ui.WaitFor(() => view.Rows.Count(r => r.MovesTo is not null) == 2, () => $"both packages' updates: {Listed(view)}; {view.ListSays}; {view.Status}");
+            Assert.True(view.Rows.Single(r => r.Name == Net) is { MovesTo: "v2.1.0", VersionShown: "v2.0.0" }, $"The Git package is not moved from v2.0.0 to v2.1.0: {view.Rows.Single(r => r.Name == Net)}");
+            view.ChosenRegistry = $"{locked.Root}/company";
+            Ui.WaitFor(() => view.Rows is [{ Name: "com.private.kit" }], () => $"the registry chosen to scope the updates: {Listed(view)}");
+            view.ChosenRegistry = string.Empty;
+            Ui.WaitFor(() => view.UpdateAllWhyNot is null && view.Rows.Count == 2, () => $"both updates again: {Listed(view)}");
+            Assert.True(window.Perform(AppActions.UnityPackagesUpdateAll));
+            Ui.WaitFor(() => File.ReadAllText(manifest) == added.Replace("#v2.0.0", "#v2.1.0", StringComparison.Ordinal).Replace("\"com.private.kit\": \"1.0.0\"", "\"com.private.kit\": \"1.1.0\"", StringComparison.Ordinal),
+                () => $"Update All to move the two lines, the Git one's folder kept:\n{File.ReadAllText(manifest)}");
+
+            // Pinned, then taken out: its pin goes with it, which Unity would refuse the manifest for.
+            view.ShowTab(updates: false);
+            Ui.WaitFor(() => view.Rows.Count == 3 && view.Rows.Any(r => r.Name == "com.private.kit" && r.Version == "1.1.0"), () => $"the packages listed again: {Listed(view)}");
+            Choose(view, "com.private.kit");
+            Ui.WaitFor(() => Shown(view, "Pin") is { IsEffectivelyEnabled: true }, () => $"the pin to be offered: {view.Status}");
+            Ui.Click(Shown(view, "Pin")!);
+            Ui.WaitFor(() => UnityManifest.Read(File.ReadAllText(manifest)).Manifest.Pinned.SequenceEqual(["com.private.kit"]) && view.Rows.Any(r => r.Pinned),
+                () => $"the package to be pinned: {view.Status}\n{File.ReadAllText(manifest)}");
+            Ui.WaitFor(() => Button(view, "Remove") is { IsEnabled: true }, "Remove to be offered");
+            Ui.Click(Button(view, "Remove")!);
+            Ui.WaitFor(() => UnityManifest.Read(File.ReadAllText(manifest)).Manifest is { Pinned.Count: 0 } left && !left.Dependencies.Any(d => d.Name == "com.private.kit"),
+                () => $"the package to go with its pin:\n{File.ReadAllText(manifest)}");
+
+            // A login the registry refuses is said to be, by the file that holds it.
+            Volatile.Write(ref wanted, "another");
+            view.ChosenRegistry = $"{locked.Root}/company";
+            view.Query = "kit";
+            string refused = UnityPackagesWords.LoginRefused(Words.Verbatim("Company"), Words.Verbatim(App.Welcome.RecentRow.Home(logins))).Shown;
+            Ui.WaitFor(() => view.ListSays?.Contains(refused, StringComparison.Ordinal) == true, () => $"the refused login to be said: {view.ListSays}; {view.Status}");
+
+            // Taken out once agreed, and put back by Undo.
+            string before = File.ReadAllText(manifest);
+            view.ShowRegistries();
+            Ui.WaitFor(() => view.RegistriesView.Registries.Count == 2, "the registries listed again");
+            Ui.Click(view.GetVisualDescendants().OfType<Button>().Last(b => ToolTip.GetTip(b) as string == UnityPackagesWords.RemoveRegistry.Shown && b.IsEffectivelyVisible));
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the question before the registry goes");
+            Ui.Press(window.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible), "ENTER");
+            Ui.WaitFor(() => view.RegistriesView.Registries is [{ Name: "Open" }], () => $"the registry to be taken out: {view.RegistriesView.Problem}\n{File.ReadAllText(manifest)}");
+            MigrationsTests.UndoFromExplorer(window, manifest);
+            Ui.WaitFor(() => File.ReadAllText(manifest) == before, () => $"Undo to put the registry back:\n{File.ReadAllText(manifest)}");
+
+            Assert.True(elsewhere.All(e => e.Login is null), $"The login kept for one registry was sent elsewhere: {string.Join(", ", elsewhere.Where(e => e.Login is not null).Select(e => e.Path))}");
+        }
+        finally
+        {
+            File.Delete(logins);
+            window.Close();
+        }
+
+        static string? LoginOf(StandInHttp.Exchange exchange) =>
+            exchange.Headers.FirstOrDefault(h => h.Key.Equals("Authorization", StringComparison.OrdinalIgnoreCase)).Value;
+
+        static void Fill(UnityRegistryDialog dialog, string field, string text)
+        {
+            TextBox box = dialog.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == field);
+            box.Focus();
+            box.SelectAll();
+            dialog.KeyTextInput(text);
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>The window's control of a name, where it is seen; null where it is not.</summary>
+    private static Control? Shown(UnityPackagesView view, string name) =>
+        view.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c.Name == name && c.IsEffectivelyVisible);
+
     /// <summary>A folder not trusted lists nothing of its Unity project's packages, asks no registry and changes nothing.</summary>
     [AvaloniaFact]
     public void A_Unity_project_not_trusted_lists_no_packages_asks_no_registry_and_changes_nothing()
@@ -211,7 +363,8 @@ public sealed class UnityPackagesTests
     }
 
     /// <summary>A registry of Unity packages over npm's protocol: com.example.kit at 1.0.0, 2.0.0 and a 7001.0.0 needing
-    /// Unity 7001, com.example.extra at 0.3.0 its search finds, each path asked recorded.</summary>
+    /// Unity 7001, com.example.extra at 0.3.0 its search finds, and a Git repository tagged v2.0.0 alone, each path
+    /// asked recorded.</summary>
     private sealed class StandInRegistry : IDisposable
     {
         private readonly StandInHttp http;
@@ -234,6 +387,10 @@ public sealed class UnityPackagesTests
                 JsonObject found = new() { ["objects"] = new JsonArray(new JsonObject { ["package"] = Summary(Extra, "0.3.0", "Extra things") }), ["total"] = 1 };
                 return exchange.ReplyAsync(200, "application/json", found.ToJsonString());
             }
+            if (exchange.Path.StartsWith("/net.git/info/refs", StringComparison.Ordinal))
+            {
+                return exchange.ReplyAsync(200, "text/plain", $"{new string('1', 40)}\trefs/tags/v2.0.0\n");
+            }
             JsonObject? document = exchange.Path switch
             {
                 "/" + Kit => Document(Kit, "Kit", ("1.0.0", "2022.3"), ("2.0.0", "7000.0"), ("7001.0.0", "7001.0")),
@@ -246,7 +403,7 @@ public sealed class UnityPackagesTests
         private static JsonObject Summary(string name, string version, string description) =>
             new() { ["name"] = name, ["version"] = version, ["displayName"] = name, ["description"] = description };
 
-        private static JsonObject Document(string name, string shown, params (string Version, string Unity)[] versions)
+        public static JsonObject Document(string name, string shown, params (string Version, string Unity)[] versions)
         {
             JsonObject each = [];
             foreach ((string version, string unity) in versions)

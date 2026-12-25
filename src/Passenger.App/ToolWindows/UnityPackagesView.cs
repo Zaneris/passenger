@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Passenger.App.Containers;
 using Passenger.App.Packages;
 using Passenger.Core;
 using Passenger.Editor;
@@ -18,14 +19,26 @@ public sealed record UnityPackageRow(string Name, string DisplayName, string Ver
 {
     public string? MovesTo { get; init; }
 
+    /// <summary>Whether the manifest pins it at its version.</summary>
+    public bool Pinned { get; init; }
+
     /// <summary>Why the Updates tab moves it to no newer version still: one that needs a newer editor than the project's.</summary>
     public Words? HeldBack { get; init; }
 
     public UnityPackageSource Source => Installed?.Source ?? UnityPackageSource.Registry;
 
     /// <summary>The version its row shows: none for one from a Git repository, a folder or a tarball, whose address or path
-    /// is no version and is said in its details.</summary>
-    public string? VersionShown => Installed is { Versioned: false } ? null : Version;
+    /// is no version and is said in its details, but where the Updates tab moves it, the revision it is moved from.</summary>
+    public string? VersionShown => Installed is { Versioned: false } ? MovesTo is null ? null : Revision : Version;
+
+    /// <summary>Its Git address, for one the manifest names by one; null for any other.</summary>
+    public UnityGitAddress? Git => Installed is { Source: UnityPackageSource.Git, Given: { } given } ? UnityGitAddress.Of(given) : null;
+
+    /// <summary>The revision its Git address asks for; null for any other package, or an address naming none.</summary>
+    public string? Revision => Git?.Revision;
+
+    /// <summary>What the manifest gives for it at a version: the version, or its Git address at that revision.</summary>
+    public string GivenAt(string version) => Git?.At(version) ?? version;
 
     /// <summary>What the manifest asks of it that Unity has yet to resolve, in words; null where Unity has resolved it.</summary>
     public Words? UnresolvedSaid => Installed is { Unresolved: true, Given: { } asked } entry
@@ -36,7 +49,10 @@ public sealed record UnityPackageRow(string Name, string DisplayName, string Ver
     public static UnityPackageRow Of(UnityPackageEntry entry, UnityListing listing)
     {
         string registry = listing.Manifest.RegistryOf(entry.Name);
-        return new(entry.Name, entry.Name, entry.Version, string.Empty, entry, registry, FromOf(entry.Source, entry.Given ?? entry.Version, registry, listing));
+        return new(entry.Name, entry.Name, entry.Version, string.Empty, entry, registry, FromOf(entry.Source, entry.Given ?? entry.Version, registry, listing))
+        {
+            Pinned = listing.Manifest.Pinned.Contains(entry.Name),
+        };
     }
 
     /// <summary>A package a registry found as a row: the project's own version of it where it has it.</summary>
@@ -53,28 +69,29 @@ public sealed record UnityPackageRow(string Name, string DisplayName, string Ver
         UnityPackageSource.Embedded => UnityPackagesWords.Embedded(Words.Verbatim(PathNames.Shown(Path.Combine(listing.Project, Passenger.Workspace.UnityProject.Packages), listing.Project))),
         UnityPackageSource.Local => UnityPackagesWords.FromFolder(Words.Verbatim(given)),
         UnityPackageSource.LocalTarball => UnityPackagesWords.FromTarball(Words.Verbatim(given)),
-        UnityPackageSource.Git => UnityPackagesWords.FromGit(Words.Verbatim(given)),
+        UnityPackageSource.Git => UnityPackagesWords.FromGit(Words.Verbatim(ContainerSecrets.InValue(given))),
         _ => UnityPackagesWords.FromRegistry(listing.NameOf(registry)),
     };
 }
 
-/// <summary>The Unity Packages window, the NuGet window's shape over a Unity project's packages: its Packages and Updates
-/// tabs in its header; Packages lists the project's packages with nothing typed (each with its version and where it comes
+/// <summary>The Unity Packages window, the NuGet window's shape over a Unity project's packages: its Packages, Updates and
+/// Registries tabs in its header (<see cref="UnityRegistriesView"/>); Packages lists the project's packages with nothing typed (each with its version and where it comes
 /// from, those only others bring in tagged), else what the registries chosen beside the query find; the chosen package's
 /// versions from its registry and Add, Update, Downgrade or Remove, each a change of the manifest's line alone, one command
-/// of Undo, which Unity resolves and fetches (<see cref="FolderPackages.UnitySetAsync"/>). Updates lists those a registry
-/// has a newer version of that the project's editor takes. Nothing is read while the folder is not trusted, and the
-/// registries are asked only while the window is shown. A view over the session's <see cref="FolderPackages"/>.</summary>
+/// of Undo, which Unity resolves and fetches. Updates lists those a registry chosen, or a Git package's repository, has a newer
+/// version of that the project's editor takes. Nothing is read while the folder is not trusted, and the registries are asked
+/// only while the window is shown. A view over the session's <see cref="FolderPackages"/>.</summary>
 public sealed class UnityPackagesView : DockPanel, IPackageWindow
 {
     private const string PackagesTab = "Packages";
     private const string UpdatesTab = "Updates";
+    private const string RegistriesTab = "Registries";
 
     /// <summary>The choice of every registry the manifest names.</summary>
     private const string AllRegistries = "";
 
-    /// <summary>Its tabs' names, Packages and Updates, in their order.</summary>
-    public static IReadOnlyList<Words> TabNames { get; } = [ToolWindowWords.PackagesTab, ToolWindowWords.UpdatesTab];
+    /// <summary>Its tabs' names, Packages, Updates and Registries, in their order.</summary>
+    public static IReadOnlyList<Words> TabNames { get; } = [ToolWindowWords.PackagesTab, ToolWindowWords.UpdatesTab, UnityPackagesWords.RegistriesTab];
 
     private readonly ToolTabs.Strip<string> tabs = new();
     private readonly TextBox search;
@@ -88,6 +105,8 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     private readonly EmptyState listEmpty = new() { IsVisible = false };
     private readonly StackPanel details;
     private readonly Debounce typing;
+    private readonly ContentControl body = new();
+    private readonly DockPanel packages = new();
     private FolderPackages model;
     private UnityListing? listing;
     private IReadOnlyList<UnityPackageRow> rows = [];
@@ -118,7 +137,19 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         model = folder;
         tabs.Add(PackagesTab, TabNames[0]);
         tabs.Add(UpdatesTab, TabNames[1]);
-        tabs.Chosen += (_, tab) => ShowTab(tab == UpdatesTab);
+        tabs.Add(RegistriesTab, TabNames[2]);
+        tabs.Chosen += (_, tab) =>
+        {
+            if (tab == RegistriesTab)
+            {
+                ShowRegistries();
+            }
+            else
+            {
+                ShowTab(tab == UpdatesTab);
+            }
+        };
+        RegistriesView = new UnityRegistriesView(this);
         search = SearchBox.Searching(UnityPackagesWords.SearchPackages);
         bar = new PackageBar(this, UnityPackagesWords.RegistriesSearched, UnityPackagesWords.RegistriesSearchedTip,
             (AppActions.UnityPackagesRefresh, ActionTitles.UnityPackagesRefresh), AppActions.UnityPackagesUpdateAll);
@@ -140,24 +171,33 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             }
         };
         details = new StackPanel { Spacing = Gaps.Normal, Margin = new Thickness(ListRow.TextStart, Gaps.Wide) };
-        DockPanel packages = new();
         packages.Children.Add(ToolBars.Top(ToolBars.Flow(search, chooser, prerelease, bar.Refresh, updateAll, status)));
         packages.Children.Add(new PaneSplit(new Panel { Children = { list, listEmpty } }, new ScrollViewer { Content = details }, "2*,1,3*"));
-        Children.Add(packages);
+        body.Content = packages;
+        Children.Add(body);
         tabs.Choice = PackagesTab;
         Follow(model);
         AttachedToVisualTree += (_, _) =>
         {
             IdeErrors.Observe(RefreshAsync());
-            Dispatcher.UIThread.Post(() => search.Focus(), DispatcherPriority.Loaded);
+            if (!ShowsRegistries)
+            {
+                Dispatcher.UIThread.Post(() => search.Focus(), DispatcherPriority.Loaded);
+            }
         };
     }
 
     /// <summary>One of the window's actions asked for by its button.</summary>
     public event EventHandler<string>? ActionRequested;
 
-    /// <summary>The Packages and Updates tabs, for the tool window's header.</summary>
+    /// <summary>The Packages, Updates and Registries tabs, for the tool window's header.</summary>
     public Control Tabs => tabs;
+
+    /// <summary>The Registries tab: the registries the manifest names for the packages of their scopes.</summary>
+    public UnityRegistriesView RegistriesView { get; }
+
+    /// <summary>Whether the Registries tab is the one shown.</summary>
+    public bool ShowsRegistries => body.Content == RegistriesView;
 
     /// <summary>The folder's packages the window shows, its session's.</summary>
     public FolderPackages Packages => model;
@@ -267,8 +307,18 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
     public void ShowTab(bool updates)
     {
         showsUpdates = updates;
+        body.Content = packages;
         tabs.Choice = updates ? UpdatesTab : PackagesTab;
         bar.ShowUpdateAll(updates && rows.Count(r => r.MovesTo is not null) > 1);
+        Hold(null);
+        IdeErrors.Observe(RefreshAsync());
+    }
+
+    /// <summary>The Registries tab, the project read again; the package list stays as it was until something of it changes.</summary>
+    public void ShowRegistries()
+    {
+        body.Content = RegistriesView;
+        tabs.Choice = RegistriesTab;
         Hold(null);
         IdeErrors.Observe(RefreshAsync());
     }
@@ -300,6 +350,7 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         }
         listing = read;
         Registries(read);
+        RegistriesView.Show(read);
         if (!keep)
         {
             Hold(null);
@@ -308,6 +359,11 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         {
             Tell(null);
             List([], null, read?.Problem ?? Refusals.NoUnityProject);
+            return;
+        }
+        if (ShowsRegistries)
+        {
+            // The packages are listed, and their registries asked, as their tab next shows.
             return;
         }
         IReadOnlyList<UnityPackageRow> installed = [.. read.Packages.Select(p => UnityPackageRow.Of(p, read))];
@@ -363,22 +419,32 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         return read.Unresolved > 0 ? Clauses.Beside(text, UnityPackagesWords.UnresolvedCount(read.Unresolved)) : text;
     }
 
-    /// <summary>The Updates tab: each package the manifest names at a registry's version that its registry has a newer
-    /// version of the project's editor takes, read while the window is shown.</summary>
+    /// <summary>The Updates tab: each package the manifest names at a registry's version that its registry, where chosen, has a
+    /// newer version of the project's editor takes, and each it names at a Git repository's version tag that the repository
+    /// has a newer one of, read while the window is shown.</summary>
     private async Task UpdatesAsync(UnityListing read, IReadOnlyList<UnityPackageRow> installed, string? chosen, CancellationTokenSource cancel)
     {
         checking = true;
+        string from = ChosenRegistry;
         // Rows of updates checked before stay while they are checked again, so their details and an open choice stay too.
         if (rows.Count == 0 || rows.Any(r => r.MovesTo is null && r.HeldBack is null))
         {
             List([], null, ToolWindowWords.CheckingForUpdates);
         }
-        UnityPackageRow[] asked = [.. installed.Where(r => r.Installed is { Direct: true, Source: UnityPackageSource.Registry })];
-        (UnityPackageRow Row, UnityPackageDocument? Document, Words? Why)[] answers = IsShown
+        bool pre = prerelease.IsChecked == true;
+        // The registry chosen scopes the updates as it does a search; a Git package is of none.
+        UnityPackageRow[] asked = [.. installed.Where(r => r.Installed is { Direct: true } && (r.Source == UnityPackageSource.Registry
+            ? from.Length == 0 || UnityRegistries.Same(r.Registry, from) : r.Revision is not null && from.Length == 0))];
+        (UnityPackageRow? Update, Words? Why)[] answers = IsShown
             ? await Task.WhenAll(asked.Select(async r =>
             {
+                if (r.Git is { } address)
+                {
+                    (IReadOnlyList<string>? tags, Words? unread) = await model.UnityTagsAsync(read, address, cancel.Token);
+                    return (tags is not null && address.Newer(tags, pre) is { } newer ? r with { MovesTo = newer } : null, unread);
+                }
                 (UnityPackageDocument? document, Words? why) = await model.UnityDocumentAsync(read, r.Name, cancel.Token);
-                return (r, document, why);
+                return (document is null ? null : Update(r, document, read.Editor, pre), why);
             }))
             : [];
         checking = false;
@@ -386,21 +452,13 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         {
             return;
         }
-        bool pre = prerelease.IsChecked == true;
-        List<UnityPackageRow> newer = [];
-        foreach ((UnityPackageRow row, UnityPackageDocument? document, Words? _) in answers)
-        {
-            if (document is not null && Update(row, document, read.Editor, pre) is { } update)
-            {
-                newer.Add(update);
-            }
-        }
+        UnityPackageRow[] newer = [.. answers.Select(a => a.Update).OfType<UnityPackageRow>()];
         Words? unanswered = answers.Select(a => a.Why).OfType<Words>().FirstOrDefault();
         int moves = newer.Count(r => r.MovesTo is not null);
         int held = newer.Count(r => r.HeldBack is not null);
         Words found = moves > 0 ? ToolWindowWords.UpdatesFound(moves) : ToolWindowWords.NoUpdatesAvailable;
         // An empty list says itself; the status counts what is listed, those held back among them.
-        Tell(newer.Count == 0 ? null : unanswered ?? (held > 0 ? Clauses.Beside(found, UnityPackagesWords.HeldBackCount(held)) : found),
+        Tell(newer.Length == 0 ? null : unanswered ?? (held > 0 ? Clauses.Beside(found, UnityPackagesWords.HeldBackCount(held)) : found),
             answers.Select(a => a.Why).OfType<Words>().Distinct().ToList());
         List(newer, chosen, asked.Length == 0 || unanswered is null ? ToolWindowWords.EveryPackageUpToDate : unanswered);
         ToolButtons.Grey(updateAll, UpdateAllWhyNot, UnityPackagesWords.UpdateAllTip(moves));
@@ -465,13 +523,15 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         }
     }
 
-    /// <summary>Shows rows, the package chosen before chosen again, else the first; <paramref name="none"/> while there are none.</summary>
+    /// <summary>Shows rows, the package chosen now, or before, chosen again, else the first; <paramref name="none"/> while there are none.</summary>
     private void List(IReadOnlyList<UnityPackageRow> listed, string? chosen, Words? none = null)
     {
         rows = listed;
         listEmpty.Say(checking ? ToolWindowWords.CheckingForUpdates : none);
         listEmpty.IsVisible = rows.Count == 0;
-        int again = chosen is null ? -1 : rows.ToList().FindIndex(r => r.Name == chosen);
+        // What the person chose as the list was read again is their choice, over the one it was asked with.
+        string? wanted = Selected?.Name ?? chosen;
+        int again = wanted is null ? -1 : rows.ToList().FindIndex(r => r.Name == wanted);
         // The choice is taken once the rows are in, not as they are swapped, so details that still stand are kept.
         relisting = true;
         try
@@ -529,7 +589,7 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             Hold(UpdateAllWhyNot ?? Refusals.NoUnityProject);
             return false;
         }
-        PackageOutcome ended = await model.UnitySetAsync(read.Project, [.. moving.Select(r => (r.Name, (string?)r.MovesTo))],
+        PackageOutcome ended = await model.UnitySetAsync(read.Project, [.. moving.Select(r => (r.Name, (string?)r.GivenAt(r.MovesTo!)))],
             UnityPackagesWords.UpdatingAll(moving.Length), UnityPackagesWords.UpdateAllNamed(moving.Length));
         ActionWork.Tell(ended.Done, ended.Ending);
         return Said(ended);
@@ -537,11 +597,22 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
 
     /// <summary>Adds the chosen package at the chosen version, or moves it there.</summary>
     public async Task<bool> SetChosenAsync() =>
-        Selected is { } row && ChosenVersion is { Length: > 0 } version && listing is { } read && Said(await model.UnitySetAsync(read, row.Name, version));
+        Selected is { } row && ChosenVersion is { Length: > 0 } version && listing is { } read && Said(await model.UnitySetAsync(read, row.Name, row.GivenAt(version), version));
 
     /// <summary>Takes the chosen package's line out of the manifest.</summary>
     public async Task<bool> RemoveChosenAsync() =>
         Selected is { Installed.Direct: true } row && listing is { } read && Said(await model.UnitySetAsync(read, row.Name, null));
+
+    /// <summary>Pins the chosen package at its version or has its tests loaded (<paramref name="member"/>, the manifest's list), or no more.</summary>
+    public async Task<bool> ListChosenAsync(string member, bool listed) =>
+        Selected is { } row && listing is { } read && Said(await model.UnityListAsync(read, member, row.Name, listed));
+
+    /// <summary>A scoped registry added, changed or taken out (<see cref="FolderPackages.UnityRegistryAsync"/>), as the Registries tab asks.</summary>
+    internal async Task<PackageOutcome?> SetRegistryAsync(UnityScopedRegistry? had, UnityScopedRegistry? now) =>
+        listing is { } read ? await model.UnityRegistryAsync(read, had, now) : null;
+
+    /// <summary>Why the Registries tab changes nothing now; null where it can.</summary>
+    internal Words? RegistriesWhyNot => listing is null ? Refusals.NoUnityProject : listing.Problem ?? WhyNot;
 
     private bool Said(PackageOutcome ended)
     {
@@ -576,11 +647,20 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         }
         using IDisposable held = BackgroundWork.Scope();
         UnityPackageDocument? document = null;
-        if (row.Source == UnityPackageSource.Registry && IsShown)
+        IReadOnlyList<string>? tags = null;
+        Words? untold = null;
+        if (row.Source is UnityPackageSource.Registry or UnityPackageSource.Git && IsShown)
         {
             try
             {
-                document = (await model.UnityDocumentAsync(read, row.Name, cancel.Token)).Document;
+                if (row.Git is { } address)
+                {
+                    (tags, untold) = await model.UnityTagsAsync(read, address, cancel.Token);
+                }
+                else if (row.Source == UnityPackageSource.Registry)
+                {
+                    document = (await model.UnityDocumentAsync(read, row.Name, cancel.Token)).Document;
+                }
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
@@ -591,17 +671,18 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         {
             return;
         }
-        if (row.Source == UnityPackageSource.Registry && IsShown && document is null)
+        if (IsShown && (row.Source == UnityPackageSource.Registry && document is null || untold is not null))
         {
-            // Details its registry didn't answer for are made again as the list is read again.
+            // Details its registry or its repository didn't answer for are made again as the list is read again.
             detailsKey = null;
         }
         bool pre = prerelease.IsChecked == true;
-        string? installed = row.Installed is { Versioned: true } entry ? entry.Version : null;
-        IReadOnlyList<string> offered = document?.Offered(pre) ?? [];
-        Versions = installed is null || offered.Count == 0 || offered.Contains(installed) ? offered : [.. offered.Append(installed).OrderByDescending(v => v, VersionOrder.Instance)];
+        string? installed = row.Installed is { Versioned: true } entry ? entry.Version : row.Revision;
+        IReadOnlyList<string> offered = document?.Offered(pre) ?? (tags is null ? [] : row.Git!.Offered(tags, pre));
+        Versions = installed is null || offered.Count == 0 || offered.Contains(installed) ? offered
+            : row.Git is not null ? [.. offered, installed] : [.. offered.Append(installed).OrderByDescending(v => v, VersionOrder.Instance)];
         string? newest = document?.NewestFor(read.Editor, pre);
-        ChosenVersion = row.MovesTo ?? (installed is null ? newest ?? document?.Latest ?? row.Version
+        ChosenVersion = row.MovesTo ?? (row.Git is { } git ? git.Newer(tags ?? [], pre) ?? installed : installed is null ? newest ?? document?.Latest ?? row.Version
             : newest is not null && VersionOrder.Instance.Compare(newest, installed) > 0 ? newest : installed);
         string shown = document?.DisplayName ?? row.DisplayName;
         StackPanel warned = new() { Spacing = Gaps.Normal };
@@ -628,6 +709,10 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             details.Children.Add(new WrappingWords { Text = description });
         }
         details.Children.Add(MutedText.Wrapped(row.From));
+        if (untold is not null)
+        {
+            details.Children.Add(MutedText.Wrapped(untold));
+        }
         if ((row.UnresolvedSaid ?? InstalledSaid(row.Installed)) is { } version)
         {
             details.Children.Add(MutedText.Wrapped(version));
@@ -642,13 +727,34 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         }
         details.Children.Add(warned);
         Acts(row, read, document, title, warned);
+        if (row.Installed is { Direct: true, Source: UnityPackageSource.Registry or UnityPackageSource.Builtin })
+        {
+            details.Children.Add(Listing("Pin", UnityPackagesWords.PinPackage, UnityPackagesWords.PinPackageTip, UnityManifest.PinnedMember, read.Manifest.Pinned.Contains(row.Name)));
+        }
+        if (row.Installed is { Source: not (UnityPackageSource.Embedded or UnityPackageSource.Builtin) })
+        {
+            details.Children.Add(Listing("Tests", UnityPackagesWords.LoadTests, UnityPackagesWords.LoadTestsTip, UnityManifest.TestablesMember, read.Manifest.Testables.Contains(row.Name)));
+        }
+    }
+
+    /// <summary>A box over whether a list of the manifest's names the chosen package, written as it is ticked.</summary>
+    private CheckBox Listing(string name, Words label, Words tip, string member, bool listed)
+    {
+        CheckBox box = new() { Name = name, [ShownWords.ContentProperty] = label, IsChecked = listed };
+        ToolButtons.Grey(ToolButtons.Tip(box, tip), WhyNot);
+        box.IsCheckedChanged += (_, _) =>
+        {
+            keys.Pressed();
+            IdeErrors.Observe(ListChosenAsync(member, box.IsChecked == true));
+        };
+        return box;
     }
 
     /// <summary>What a package's details are made from: its row as it now stands, Prerelease, whether the window shows and why
     /// its buttons grey. The same key keeps the details shown.</summary>
     private string DetailsKeyOf(UnityPackageRow row) => string.Join('\u001f', row.Name, row.Version, row.Source, row.MovesTo, row.HeldBack?.English,
         row.Installed?.Given, row.Installed?.Resolved, row.Installed?.Unresolved, row.Installed?.Transitive, prerelease.IsChecked == true, showsUpdates,
-        listing?.Project, IsShown, WhyNot?.English);
+        listing?.Project, IsShown, WhyNot?.English, listing?.Manifest.Pinned.Contains(row.Name), listing?.Manifest.Testables.Contains(row.Name));
 
     /// <summary>The version the project has of a package, in words, and what Unity resolved above what the manifest asks
     /// for where it did; null for one it lacks, or one of no version (an address, a path).</summary>
@@ -678,9 +784,11 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             warned.Children.Add(MutedText.Wrapped(tooOld));
         }
         bool direct = row.Installed is { Direct: true };
-        if (row.Source == UnityPackageSource.Registry && ChosenVersion is { Length: > 0 } version && (!direct || version != row.Installed!.Version))
+        string? now = row.Git is null ? row.Installed?.Version : row.Revision;
+        if (row.Source is UnityPackageSource.Registry or UnityPackageSource.Git && ChosenVersion is { Length: > 0 } version && (!direct || version != now))
         {
-            int move = direct ? VersionOrder.Instance.Compare(version, row.Installed!.Version) : 1;
+            // From a branch or a commit to a tag is an update: neither stands before or after the other.
+            int move = !direct ? 1 : row.Git is { } git ? git.Moves(version) is 0 ? 1 : git.Moves(version) : VersionOrder.Instance.Compare(version, now);
             Words label = !direct ? UnityPackagesWords.AddPackage : move > 0 ? ToolWindowWords.UpdatePackage : ToolWindowWords.DowngradePackage;
             title.Children.Add(Act("Set", label, tooOld ?? WhyNot, SetChosenAsync));
         }
@@ -704,8 +812,8 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
 
     /// <summary>A package's row: its icon, its name (strong where the manifest names it), its version muted (with the one the
     /// Updates tab moves it to; none for an address or a path), a tag saying where it comes from other than a registry, one
-    /// where only others bring it in, one where Unity has yet to resolve what the manifest asks and one where a newer version
-    /// is held back, each saying why on hover, its description or where it comes from on hover too, and what brings it in.
+    /// where only others bring it in, one where it is pinned, one where Unity has yet to resolve what the manifest asks and one
+    /// where a newer version is held back, each saying why on hover, its description or where it comes from on hover too, and what brings it in.
     /// In a narrow list the name is cut first, its version and tags kept whole after it.</summary>
     private static Control Row()
     {
@@ -716,14 +824,16 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
         version.Classes.Add(StyleClasses.Muted);
         Border source = Tags.Said(UnityPackagesWords.EmbeddedTag);
         Border transitive = Tags.Said(ToolWindowWords.TransitiveTag);
+        Border pinned = Tags.Said(UnityPackagesWords.PinnedTag);
+        ShownWords.Set(pinned, ToolTip.TipProperty, UnityPackagesWords.PinPackageTip);
         Border unresolved = Tags.Said(UnityPackagesWords.UnresolvedTag);
         Border held = Tags.Said(ToolWindowWords.HeldBackTag);
-        foreach (Border tag in (Border[])[source, transitive, unresolved, held])
+        foreach (Border tag in (Border[])[source, transitive, pinned, unresolved, held])
         {
             tag.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         }
-        ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, name, version, source, transitive, unresolved, held } };
-        foreach (Control kept in (Control[])[version, source, transitive, unresolved, held])
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, name, version, source, transitive, pinned, unresolved, held } };
+        foreach (Control kept in (Control[])[version, source, transitive, pinned, unresolved, held])
         {
             ShrinkingRow.SetKeepsWidth(kept, true);
         }
@@ -741,6 +851,7 @@ public sealed class UnityPackagesView : DockPanel, IPackageWindow
             Words? brought = row.Installed is { Transitive: true, BroughtBy.Count: > 0 } entry ? UnityPackagesWords.BroughtInBy(Plural.Listed(Words.Names(entry.BroughtBy))) : null;
             transitive.IsVisible = row.Installed?.Transitive == true;
             ShownWords.Set(transitive, ToolTip.TipProperty, brought);
+            pinned.IsVisible = row.Pinned;
             unresolved.IsVisible = row.UnresolvedSaid is not null;
             ShownWords.Set(unresolved, ToolTip.TipProperty, row.UnresolvedSaid);
             held.IsVisible = row.HeldBack is not null;

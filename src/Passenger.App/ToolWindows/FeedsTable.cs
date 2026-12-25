@@ -50,21 +50,8 @@ public sealed class FeedsTable : EditableTable
         };
         TextBlock name = new() { Classes = { StyleClasses.Strong }, Text = feed.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(Gaps.Normal, 0) };
         TextBlock source = new() { Classes = { StyleClasses.Muted }, Text = feed.Value, VerticalAlignment = VerticalAlignment.Center, TextTrimming = PathTrimming.LastNames, Margin = new Thickness(Gaps.Normal, 0) };
-        Control locked = new Panel();
-        if (feed.Username is not null || feed.HasPassword)
-        {
-            PathIcon held = new() { Classes = { StyleClasses.Small }, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-            held.Bind(PathIcon.DataProperty, held.GetResourceObservable(IconKeys.Lock));
-            ShownWords.Set(held, ToolTip.TipProperty, feed.Username is { } user ? ToolWindowWords.CredentialsFor(Words.Verbatim(user)) : ToolWindowWords.CredentialsHere);
-            locked = held;
-        }
-        Button change = ToolButtons.Of(IconKeys.Edit, ToolWindowWords.EditFeed, () => edit(feed));
-        Button remove = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.DeleteFeed, () => delete(feed));
-        ToolButtons.Grey(change, refused);
-        ToolButtons.Grey(remove, refused);
-        Border row = Ruled(toggle, name, source, locked, change, remove);
-        // As tall as every row a person checks, its buttons centred in it.
-        ((Grid)row.Child!).Height = ListRow.Height;
+        Words? held = feed.Username is { } user ? ToolWindowWords.CredentialsFor(Words.Verbatim(user)) : feed.HasPassword ? ToolWindowWords.CredentialsHere : null;
+        Border row = Kept(held, refused, (ToolWindowWords.EditFeed, () => edit(feed)), (ToolWindowWords.DeleteFeed, () => delete(feed)), toggle, name, source);
         ((Grid)row.Child!).Tag = feed.Name;
         if (!used)
         {

@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using Passenger.App.Welcome;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -39,17 +41,33 @@ public static class UnityRegistries
     /// <summary>Whether two registry addresses are one, a trailing slash or letter case aside.</summary>
     public static bool Same(string one, string other) => one.TrimEnd('/').Equals(other.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>What a registry answers at a path below its address, asked with the login Unity keeps for it where there is one
+    /// (<see cref="UnityLogins"/>), which a redirect elsewhere never takes along, as .NET sends none past the first server;
+    /// or why not, that it wants a login or refused the one held among it.</summary>
+    private static async Task<(byte[]? Bytes, Words? Why)> AskAsync(Words shown, Uri registry, string path, long most, Words named, Words missing, UnityLogins logins, CancellationToken cancel)
+    {
+        using HttpRequestMessage request = OutboundHttp.Request(HttpMethod.Get, new Uri(registry, path));
+        bool given = logins.Give(request, registry);
+        OutboundAnswer answer = await OutboundHttp.AskAsync(Http, request, most, named, missing, cancel).ConfigureAwait(false);
+        if (answer.Status is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden))
+        {
+            return (answer.Bytes, answer.Why);
+        }
+        Words file = Words.Verbatim(RecentRow.Home(logins.File));
+        return (null, given ? UnityPackagesWords.LoginRefused(shown, file) : UnityPackagesWords.LoginWanted(shown, file));
+    }
+
     /// <summary>A package's document from its registry (<paramref name="shown"/>, as the window names it), or why not:
     /// missing where the registry has no such package.</summary>
-    public static async Task<(UnityPackageDocument? Document, Words? Why)> DocumentAsync(Words shown, string registry, string name, CancellationToken cancel)
+    public static async Task<(UnityPackageDocument? Document, Words? Why)> DocumentAsync(Words shown, string registry, string name, UnityLogins logins, CancellationToken cancel)
     {
         if (AddressOf(registry) is not { } address)
         {
             return (null, UnityPackagesWords.NotWebAddress(shown));
         }
         Words missing = UnityPackagesWords.NotInRegistry(Words.Verbatim(name), shown);
-        (byte[]? bytes, Words? why) = await OutboundHttp.ReadAsync(Http, new Uri(address, Uri.EscapeDataString(name)), MostDocumentBytes,
-            UnityPackagesWords.PackageDocument(Words.Verbatim(name)), missing, cancel).ConfigureAwait(false);
+        (byte[]? bytes, Words? why) = await AskAsync(shown, address, Uri.EscapeDataString(name), MostDocumentBytes,
+            UnityPackagesWords.PackageDocument(Words.Verbatim(name)), missing, logins, cancel).ConfigureAwait(false);
         return bytes is null ? (null, Unanswered(shown, why, missing))
             : UnityRegistryAnswers.Document(bytes) is { } document ? (document, null) : (null, UnityPackagesWords.UnreadAnswer(shown));
     }
@@ -58,15 +76,15 @@ public static class UnityRegistries
     /// (<c>/-/v1/search</c>), else, where it has none, the packages of its listing of every one (<c>/-/all</c>) the words
     /// find; or why not, and whether that is that it offers neither search.</summary>
     public static async Task<(IReadOnlyList<UnityRegistryPackage> Found, Words? Why, bool Searchless)> SearchAsync(Words shown, string registry, string words,
-        CancellationToken cancel)
+        UnityLogins logins, CancellationToken cancel)
     {
         if (AddressOf(registry) is not { } address)
         {
             return ([], UnityPackagesWords.NotWebAddress(shown), false);
         }
         Words none = UnityPackagesWords.NoSearch(shown);
-        Uri search = new(address, string.Create(CultureInfo.InvariantCulture, $"-/v1/search?text={Uri.EscapeDataString(words.Trim())}&size={SearchSize}"));
-        (byte[]? bytes, Words? why) = await OutboundHttp.ReadAsync(Http, search, MostDocumentBytes, UnityPackagesWords.SearchAnswer(shown), none, cancel).ConfigureAwait(false);
+        string search = string.Create(CultureInfo.InvariantCulture, $"-/v1/search?text={Uri.EscapeDataString(words.Trim())}&size={SearchSize}");
+        (byte[]? bytes, Words? why) = await AskAsync(shown, address, search, MostDocumentBytes, UnityPackagesWords.SearchAnswer(shown), none, logins, cancel).ConfigureAwait(false);
         if (bytes is not null)
         {
             return (UnityRegistryAnswers.Search(bytes), null, false);
@@ -75,7 +93,7 @@ public static class UnityRegistries
         {
             return ([], Unanswered(shown, why, none), false);
         }
-        (bytes, why) = await OutboundHttp.ReadAsync(Http, new Uri(address, "-/all"), MostListingBytes, UnityPackagesWords.SearchAnswer(shown), none, cancel).ConfigureAwait(false);
+        (bytes, why) = await AskAsync(shown, address, "-/all", MostListingBytes, UnityPackagesWords.SearchAnswer(shown), none, logins, cancel).ConfigureAwait(false);
         return bytes is null ? ([], Unanswered(shown, why, none), why == none) : (UnityRegistryAnswers.All(bytes, words), null, false);
     }
 

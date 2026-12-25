@@ -96,6 +96,28 @@ public abstract class EditableTable : Border
         return row;
     }
 
+    /// <summary>A row of something a file names (a feed, a registry), as tall as every row a person checks: its cells, a lock
+    /// where credentials are held for it (<paramref name="held"/> its tip), and the buttons that edit it and take it out, greyed
+    /// saying why where <paramref name="refused"/>.</summary>
+    protected Border Kept(Words? held, Words? refused, (Words Tip, Action Run) edit, (Words Tip, Action Run) takeOut, params Control[] cells)
+    {
+        Control locked = new Panel();
+        if (held is not null)
+        {
+            PathIcon icon = new() { Name = "Held", Classes = { StyleClasses.Small }, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+            icon.Bind(PathIcon.DataProperty, icon.GetResourceObservable(IconKeys.Lock));
+            ShownWords.Set(icon, ToolTip.TipProperty, held);
+            locked = icon;
+        }
+        Button change = ToolButtons.Of(IconKeys.Edit, edit.Tip, edit.Run);
+        Button remove = ToolButtons.Of(IconKeys.Clear, takeOut.Tip, takeOut.Run);
+        ToolButtons.Grey(change, refused);
+        ToolButtons.Grey(remove, refused);
+        Border row = Ruled([.. cells, locked, change, remove]);
+        ((Grid)row.Child!).Height = ListRow.Height;
+        return row;
+    }
+
     /// <summary>Takes a row's view out, the keys its × had going to the row now in its place, or the last.</summary>
     protected void TakeOut(Control view)
     {

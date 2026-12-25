@@ -25,7 +25,7 @@
     <comment>The accessible name of the Unity Packages window's choice of the registries a search asks.</comment>
   </data>
   <data name="RegistriesSearchedTip" xml:space="preserve">
-    <value>The registries the search asks: every one the project's manifest names, or one of them</value>
+    <value>The registries searched and checked for updates: every one the project's manifest names, or one of them</value>
     <comment>The tip of the Unity Packages window's choice of registries.</comment>
   </data>
   <data name="SearchPackages" xml:space="preserve">
@@ -211,5 +211,161 @@
   <data name="HeldBackCount" xml:space="preserve">
     <value>{count, number, integer} held back</value>
     <comment>The Unity Packages window's Updates status beside how many updates are available: how many of the packages listed have a newer version that needs a newer editor.</comment>
+  </data>
+  <data name="RegistriesTab" xml:space="preserve">
+    <value>Registries</value>
+    <comment>The Unity Packages window's tab of the registries the project's manifest names.</comment>
+  </data>
+  <data name="ScopedRegistriesTitle" xml:space="preserve">
+    <value>Scoped registries</value>
+    <comment>The title over the Registries tab's table: registries Unity asks for the packages of given names alone (Unity's own term: scoped registries).</comment>
+  </data>
+  <data name="NoScopedRegistries" xml:space="preserve">
+    <value>This project names no registry of its own</value>
+    <comment>In place of the Registries tab's rows where the manifest names no scoped registry.</comment>
+  </data>
+  <data name="RegistryNameColumn" xml:space="preserve">
+    <value>Name</value>
+    <comment>A scoped registry's name: its column's title and its field's label.</comment>
+  </data>
+  <data name="RegistryAddressColumn" xml:space="preserve">
+    <value>URL</value>
+    <comment>A scoped registry's web address: its column's title and its field's label.</comment>
+  </data>
+  <data name="RegistryScopesColumn" xml:space="preserve">
+    <value>Scopes</value>
+    <comment>The names or namespaces of the packages a scoped registry is asked for: their column's title and their field's label (Unity's own term).</comment>
+  </data>
+  <data name="AddRegistry" xml:space="preserve">
+    <value>Add Registry</value>
+    <comment>The Registries tab's button that adds a scoped registry to the project's manifest.</comment>
+  </data>
+  <data name="EditRegistry" xml:space="preserve">
+    <value>Edit Registry</value>
+    <comment>The Registries tab's button that changes a row's scoped registry.</comment>
+  </data>
+  <data name="RemoveRegistry" xml:space="preserve">
+    <value>Remove Registry</value>
+    <comment>The Registries tab's button that takes a row's scoped registry out of the manifest, and its question's button.</comment>
+  </data>
+  <data name="RemovingRegistry" xml:space="preserve">
+    <value>Removing Registry</value>
+    <comment>The title of the question before a scoped registry is taken out of the manifest.</comment>
+  </data>
+  <data name="RemoveRegistryQuestion" xml:space="preserve">
+    <value>Remove the registry {registry} from this project?</value>
+    <comment>The question before a scoped registry is taken out of the manifest.</comment>
+  </data>
+  <data name="OthersFrom" xml:space="preserve">
+    <value>Every other package comes from {registry}</value>
+    <comment>Under the Registries tab's table: the registry of each package no scope matches; {registry} its name, Unity Registry where the manifest names no other.</comment>
+  </data>
+  <data name="LoginsFrom" xml:space="preserve">
+    <value>Logins are the ones Unity keeps in {file}, each sent only to the registry it is kept for</value>
+    <comment>Under the Registries tab's table: where a registry's login is read from; {file} the path of Unity's settings file, .upmconfig.toml.</comment>
+  </data>
+  <data name="LoginHeld" xml:space="preserve">
+    <value>{file} holds a login for this registry</value>
+    <comment>The tip of the lock on a scoped registry's row; {file} the path of Unity's settings file.</comment>
+  </data>
+  <data name="LoginWanted" xml:space="preserve">
+    <value>{registry} asks for a login, and Passenger found none for it in {file}</value>
+    <comment>Why a Unity registry gave no answer: it wants a login; {file} the path of Unity's settings file, where the person keeps one.</comment>
+  </data>
+  <data name="LoginRefused" xml:space="preserve">
+    <value>{registry} refused the login {file} holds for it</value>
+    <comment>Why a Unity registry gave no answer: it refused the login sent; {file} the path of Unity's settings file.</comment>
+  </data>
+  <data name="NewRegistry" xml:space="preserve">
+    <value>New registry</value>
+    <comment>The title of the dialog that adds a scoped registry.</comment>
+  </data>
+  <data name="EditingRegistry" xml:space="preserve">
+    <value>Editing: {registry}</value>
+    <comment>The title of the dialog that changes a scoped registry.</comment>
+  </data>
+  <data name="ScopesNote" xml:space="preserve">
+    <value>A scope is a package's name or a namespace: com.example is for every package whose name begins with com.example. The closest scope decides.</value>
+    <comment>Under a scoped registry's fields: what a scope is; com.example is an example, kept as written.</comment>
+  </data>
+  <data name="RegistryNeedsName" xml:space="preserve">
+    <value>A registry needs a name</value>
+    <comment>Why the scoped registry dialog's OK does nothing: no name.</comment>
+  </data>
+  <data name="RegistryNamedAlready" xml:space="preserve">
+    <value>This project has a registry named {registry} already</value>
+    <comment>Why the scoped registry dialog's OK does nothing: the name is taken.</comment>
+  </data>
+  <data name="RegistryNeedsAddress" xml:space="preserve">
+    <value>A registry needs a web address: http or https</value>
+    <comment>Why the scoped registry dialog's OK does nothing: its URL is missing or no web address.</comment>
+  </data>
+  <data name="RegistryAddressLogin" xml:space="preserve">
+    <value>A login doesn't belong in the URL, which everyone with the project reads: Unity keeps it in .upmconfig.toml</value>
+    <comment>Why the scoped registry dialog's OK does nothing: its URL holds a user name or password; .upmconfig.toml is a file's name.</comment>
+  </data>
+  <data name="RegistryNeedsScopes" xml:space="preserve">
+    <value>A registry needs a scope: the packages it is for</value>
+    <comment>Why the scoped registry dialog's OK does nothing: no scope.</comment>
+  </data>
+  <data name="NoScope" xml:space="preserve">
+    <value>{scope} is no scope: a package's name or a namespace, with no wildcard</value>
+    <comment>Why the scoped registry dialog's OK does nothing: a scope holds a character no package's name has.</comment>
+  </data>
+  <data name="PassengerWritesRegistry" xml:space="preserve">
+    <value>Passenger writes the registry {registry} in {file}</value>
+    <comment>The Unity Packages window's log: the scoped registry Passenger writes or takes out; {file} the manifest.</comment>
+  </data>
+  <data name="AddRegistryNamed" xml:space="preserve">
+    <value>Add Unity registry {registry}</value>
+    <comment>A scoped registry added, as Undo and Local History name the change.</comment>
+  </data>
+  <data name="ChangeRegistryNamed" xml:space="preserve">
+    <value>Change Unity registry {registry}</value>
+    <comment>A scoped registry changed, as Undo and Local History name the change.</comment>
+  </data>
+  <data name="RemoveRegistryNamed" xml:space="preserve">
+    <value>Remove Unity registry {registry}</value>
+    <comment>A scoped registry taken out, as Undo and Local History name the change.</comment>
+  </data>
+  <data name="PinPackage" xml:space="preserve">
+    <value>Pin at this version</value>
+    <comment>A box in the chosen Unity package's details: whether the manifest pins it (Unity's pinnedPackages).</comment>
+  </data>
+  <data name="PinPackageTip" xml:space="preserve">
+    <value>Unity takes this very version, even where another suits the editor or another package better</value>
+    <comment>The tip of the box that pins a Unity package, and of its row's tag.</comment>
+  </data>
+  <data name="PinnedTag" xml:space="preserve">
+    <value>pinned</value>
+    <comment>The tag on a Unity package's row whose version the manifest pins.</comment>
+  </data>
+  <data name="LoadTests" xml:space="preserve">
+    <value>Load its tests</value>
+    <comment>A box in the chosen Unity package's details: whether the Test Framework loads the package's own tests (Unity's testables).</comment>
+  </data>
+  <data name="LoadTestsTip" xml:space="preserve">
+    <value>Unity's Test Framework lists and runs the tests the package comes with</value>
+    <comment>The tip of the box that has a Unity package's tests loaded; Test Framework is a Unity package's name.</comment>
+  </data>
+  <data name="PinNamed" xml:space="preserve">
+    <value>Pin Unity package {package}</value>
+    <comment>A Unity package pinned, as Undo and Local History name the change, and as its work is shown.</comment>
+  </data>
+  <data name="UnpinNamed" xml:space="preserve">
+    <value>Unpin Unity package {package}</value>
+    <comment>A Unity package pinned no more, as Undo and Local History name the change, and as its work is shown.</comment>
+  </data>
+  <data name="TestNamed" xml:space="preserve">
+    <value>Load the tests of Unity package {package}</value>
+    <comment>A Unity package's tests loaded, as Undo and Local History name the change, and as its work is shown.</comment>
+  </data>
+  <data name="UntestNamed" xml:space="preserve">
+    <value>No longer load the tests of Unity package {package}</value>
+    <comment>A Unity package's tests loaded no more, as Undo and Local History name the change, and as its work is shown.</comment>
+  </data>
+  <data name="TagsUnread" xml:space="preserve">
+    <value>The versions of {repository} could not be read: {why}</value>
+    <comment>Why a Unity package from a Git repository offers no versions: its tags could not be read; {repository} its address, {why} git's words.</comment>
   </data>
 </root>

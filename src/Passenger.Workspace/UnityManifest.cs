@@ -18,7 +18,11 @@ public enum UnityPackageSource
 }
 
 /// <summary>A registry the manifest names for the packages its scopes match (<c>scopedRegistries</c>).</summary>
-public sealed record UnityScopedRegistry(string Name, string Url, IReadOnlyList<string> Scopes);
+public sealed record UnityScopedRegistry(string Name, string Url, IReadOnlyList<string> Scopes)
+{
+    /// <summary>Its place among the manifest's registries as read; -1 for one not of a manifest's yet.</summary>
+    public int At { get; init; } = -1;
+}
 
 /// <summary>A package the manifest's <c>dependencies</c> name, with what it gives for it: a version, a <c>file:</c> path
 /// or a Git address.</summary>
@@ -43,7 +47,21 @@ public sealed record UnityManifest(IReadOnlyList<UnityDependency> Dependencies, 
 
     public static UnityManifest None { get; } = new([], [], null);
 
-    private static readonly JsonDocumentOptions Lenient = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+    /// <summary>The member naming the scoped registries.</summary>
+    private const string RegistriesMember = "scopedRegistries";
+
+    /// <summary>The member naming the packages Unity keeps at the very version <c>dependencies</c> asks for, each of which is
+    /// to be one of those or Unity resolves none of the manifest.</summary>
+    public const string PinnedMember = "pinnedPackages";
+
+    /// <summary>The member naming the packages whose tests the Test Framework loads.</summary>
+    public const string TestablesMember = "testables";
+
+    /// <summary>The packages kept at the very version asked for.</summary>
+    public IReadOnlyList<string> Pinned { get; init; } = [];
+
+    /// <summary>The packages whose tests are loaded, an embedded one's always.</summary>
+    public IReadOnlyList<string> Testables { get; init; } = [];
 
     /// <summary>A project's manifest file.</summary>
     public static string PathIn(string project) => Path.Combine(project, UnityProject.Packages, File);
@@ -66,10 +84,15 @@ public sealed record UnityManifest(IReadOnlyList<UnityDependency> Dependencies, 
         List<UnityDependency> dependencies = [.. JsonMembers.Properties(root, "dependencies")
             .Where(p => p.Value.ValueKind == JsonValueKind.String && p.Name.Length > 0)
             .Select(p => new UnityDependency(p.Name, p.Value.GetString() ?? string.Empty))];
-        List<UnityScopedRegistry> scoped = [.. JsonMembers.Items(root, "scopedRegistries")
-            .Where(r => JsonMembers.Text(r, "url") is { Length: > 0 })
-            .Select(r => new UnityScopedRegistry(JsonMembers.Text(r, "name") ?? JsonMembers.Text(r, "url")!, JsonMembers.Text(r, "url")!, JsonMembers.Texts(r, "scopes")))];
-        return (new UnityManifest(dependencies, scoped, JsonMembers.Text(root, "registry")), null);
+        List<UnityScopedRegistry> scoped = [.. JsonMembers.Items(root, RegistriesMember)
+            .Select((registry, at) => (Registry: registry, At: at))
+            .Where(r => JsonMembers.Text(r.Registry, "url") is { Length: > 0 })
+            .Select(r => new UnityScopedRegistry(JsonMembers.Text(r.Registry, "name") ?? JsonMembers.Text(r.Registry, "url")!, JsonMembers.Text(r.Registry, "url")!, JsonMembers.Texts(r.Registry, "scopes")) { At = r.At })];
+        return (new UnityManifest(dependencies, scoped, JsonMembers.Text(root, "registry"))
+        {
+            Pinned = JsonMembers.Texts(root, PinnedMember),
+            Testables = JsonMembers.Texts(root, TestablesMember),
+        }, null);
     }
 
     /// <summary>A text's JSON document whose root is an object, read as Unity reads its manifest; null where it is not one.</summary>
@@ -80,7 +103,7 @@ public sealed record UnityManifest(IReadOnlyList<UnityDependency> Dependencies, 
     {
         try
         {
-            JsonDocument document = JsonDocument.Parse(utf8, Lenient);
+            JsonDocument document = JsonDocument.Parse(utf8, LenientJson.Document);
             if (document.RootElement.ValueKind == JsonValueKind.Object)
             {
                 return document;
@@ -137,10 +160,77 @@ public sealed record UnityManifest(IReadOnlyList<UnityDependency> Dependencies, 
     public string RegistryOf(string name) => ScopedOf(name)?.Url ?? Default;
 
     /// <summary>The manifest's text with a package's dependency set to <paramref name="given"/> (a version, a path, an
-    /// address), added after its last where it has none, or taken out with its line for null; every other character as it
-    /// was. Null with why where the text does not read as JSON or its root or its dependencies are no object.</summary>
-    public static (string? Text, Words? Problem) With(string text, string name, string? given) =>
-        JsonText.SetMember(text, ["dependencies", name], given is null ? null : JsonValue.Create(given));
+    /// address), added after its last where it has none, or taken out with its line for null, its name in the pinned and the
+    /// testable packages with it; every other character as it was. Null with why where the text does not read as JSON or its
+    /// root or its dependencies are no object.</summary>
+    public static (string? Text, Words? Problem) With(string text, string name, string? given)
+    {
+        (string? set, Words? problem) = JsonText.SetMember(text, ["dependencies", name], given is null ? null : JsonValue.Create(given));
+        if (set is null || given is not null)
+        {
+            return (set, problem);
+        }
+        foreach (string member in (string[])[PinnedMember, TestablesMember])
+        {
+            set = WithListed(set, member, name, false).Text ?? set;
+        }
+        return (set, null);
+    }
+
+    /// <summary>The manifest's text with a package named by <see cref="PinnedMember"/> or <see cref="TestablesMember"/>, or no
+    /// more; every other character as it was. Null with why where the text does not read as JSON or the member is no list.</summary>
+    public static (string? Text, Words? Problem) WithListed(string text, string member, string name, bool listed)
+    {
+        if (!listed)
+        {
+            return JsonText.ChangeItems(text, [member], item => item is JsonValue value && value.TryGetValue(out string? named) && named == name ? null : item);
+        }
+        using JsonDocument? read = Parsed(text);
+        return JsonMembers.Texts(read?.RootElement, member).Contains(name, StringComparer.Ordinal) ? (text, null) : JsonText.AddToArray(text, [member], JsonValue.Create(name)!);
+    }
+
+    /// <summary>The manifest's text with the scoped registry at <paramref name="at"/> as <paramref name="now"/> has it, taken
+    /// out for null, or for no place one added after the last; what else a registry of the file's holds, and every other
+    /// registry, as it was. Null with why where the text does not read as JSON or its registries are no list.</summary>
+    public static (string? Text, Words? Problem) WithRegistry(string text, int? at, UnityScopedRegistry? now)
+    {
+        if (Parsed(text) is not { } read)
+        {
+            return (null, Read(text).Problem);
+        }
+        using JsonDocument document = read;
+        List<(int Read, JsonObject Value)> registries = [];
+        try
+        {
+            foreach ((int place, JsonElement had) in JsonMembers.Items(document.RootElement, RegistriesMember).Index())
+            {
+                if (had.ValueKind == JsonValueKind.Object && Object(had.GetRawText()) is { } registry && (place != at || now is not null))
+                {
+                    registries.Add((place, place == at ? Written(registry, now!) : registry));
+                }
+            }
+            if (at is null && now is not null)
+            {
+                registries.Add((-1, Written([], now)));
+            }
+            return JsonText.ItemsInPlace(text, [RegistriesMember], registries, item => item.StartsWith('{'), (item, value) => JsonNode.DeepEquals(Object(item), value));
+        }
+        catch (ArgumentException)
+        {
+            // A registry naming a member twice, which no one reading of keeps.
+            return (null, JsonText.MemberNotList(Words.Verbatim(RegistriesMember)));
+        }
+
+        static JsonObject? Object(string item) => JsonNode.Parse(item, documentOptions: LenientJson.Document) as JsonObject;
+
+        static JsonObject Written(JsonObject registry, UnityScopedRegistry now)
+        {
+            registry["name"] = now.Name;
+            registry["url"] = now.Url;
+            registry["scopes"] = new JsonArray([.. now.Scopes.Select(scope => (JsonNode)JsonValue.Create(scope)!)]);
+            return registry;
+        }
+    }
 }
 
 /// <summary>A package as a Unity project's lock file says Unity resolved it: its version (a path or address for one of

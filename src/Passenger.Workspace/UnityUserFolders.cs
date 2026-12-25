@@ -38,6 +38,20 @@ public static class UnityUserFolders
             };
     }
 
+    /// <summary>The variable naming the person's settings of Unity's Package Manager in place of the file in their home.</summary>
+    [IdentifierHome]
+    private const string PackageManagerVariable = "UPM_USER_CONFIG_FILE";
+
+    /// <summary>The person's settings of Unity's Package Manager, their logins to registries among them, whether or not the
+    /// file is there: .upmconfig.toml in their home, else the one <see cref="PackageManagerVariable"/> names; under
+    /// <see cref="HomeVariable"/>'s folder where it names one.</summary>
+    public static string PackageManagerSettings =>
+        Environment.GetEnvironmentVariable(HomeVariable) is { Length: > 0 } own ? Path.Combine(Path.GetFullPath(own), PackageManagerFile)
+        : Environment.GetEnvironmentVariable(PackageManagerVariable) is { Length: > 0 } named && Path.IsPathFullyQualified(named) ? named
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), PackageManagerFile);
+
+    private const string PackageManagerFile = ".upmconfig.toml";
+
     /// <summary>Where Unity Hub keeps its settings and its list of editors, whether or not anything is there: UnityHub among
     /// the person's application support on macOS, roaming application data on Windows and settings on Linux, where it has
     /// been unityhub too.</summary>

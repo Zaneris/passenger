@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Passenger.App.Agents;
 
 /// <summary>One table of a TOML file read as text where it stands (Codex's and Grok Build's
-/// <c>[mcp_servers.passenger]</c>): the table's lines with those of the tables under it, and a string or a list of strings
+/// <c>[mcp_servers.passenger]</c>, a registry's login of Unity's): the table's lines with those of the tables under it, and a string or a list of strings
 /// one of its keys holds. Only a table written under a header of its own is read; one written inline or by dotted keys is
 /// said as <see cref="WrittenOtherwise"/>, so nothing is changed around an entry this does not read.</summary>
 public static class TomlTables
@@ -27,6 +27,12 @@ public static class TomlTables
         }
         return start is { } found ? (found, text.Length) : null;
     }
+
+    /// <summary>The tables whose headers stand one key under <paramref name="parent"/>, each that key with its lines, those of
+    /// the tables under it too, in the text's order.</summary>
+    public static IEnumerable<(string Key, string Table)> Under(string text, string parent) =>
+        Headers(text).Where(header => header.Keys is [{ } first, _] && first == parent)
+            .Select(header => (header.Keys[1], Find(text, parent, header.Keys[1]) is { } at ? text[at.Start..at.End] : string.Empty));
 
     /// <summary>Whether the text names the path's last key under its parent in a form <see cref="Find"/> does not read: a
     /// key of the parent's own table (an inline table), or dotted keys at the text's top.</summary>

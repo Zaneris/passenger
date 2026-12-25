@@ -73,6 +73,7 @@ public sealed class GitAnswersRulesTests
         ["Git.cs: OnHeadAsync"] = Shown,
         ["Git.cs: AsStoredAsync"] = Shown,
         ["GitIgnores.cs: IgnoringAsync"] = Shown,
+        ["GitTags.cs: RemoteTagsAsync"] = Shown,
         ["GitHistories.cs: FetchHistoryAsync"] = Themes,
         ["GitHistories.cs: CheckoutOfAsync"] = Themes,
         ["GitHistories.cs: CommitOfAsync"] = Themes,

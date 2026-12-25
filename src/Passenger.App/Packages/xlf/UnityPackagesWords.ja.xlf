@@ -18,8 +18,8 @@
         <note>The accessible name of the Unity Packages window's choice of the registries a search asks.</note>
       </trans-unit>
       <trans-unit id="RegistriesSearchedTip">
-        <source>The registries the search asks: every one the project's manifest names, or one of them</source>
-        <target state="translated" state-qualifier="leveraged-mt">検索で照会するレジストリ: プロジェクトのマニフェストが指定するすべて、またはそのうちの 1 つ</target>
+        <source>The registries searched and checked for updates: every one the project's manifest names, or one of them</source>
+        <target state="translated" state-qualifier="leveraged-mt">検索と更新の確認の対象となるレジストリ: プロジェクトのマニフェストが指定するすべて、またはそのうちの 1 つ</target>
         <note>The tip of the Unity Packages window's choice of registries.</note>
       </trans-unit>
       <trans-unit id="SearchPackages">
@@ -251,6 +251,201 @@
         <source>{count, number, integer} held back</source>
         <target state="translated" state-qualifier="leveraged-mt">保留 {count, number, integer} 個</target>
         <note>The Unity Packages window's Updates status beside how many updates are available: how many of the packages listed have a newer version that needs a newer editor.</note>
+      </trans-unit>
+      <trans-unit id="RegistriesTab">
+        <source>Registries</source>
+        <target state="translated" state-qualifier="leveraged-mt">レジストリ</target>
+        <note>The Unity Packages window's tab of the registries the project's manifest names.</note>
+      </trans-unit>
+      <trans-unit id="ScopedRegistriesTitle">
+        <source>Scoped registries</source>
+        <target state="translated" state-qualifier="leveraged-mt">スコープ付きレジストリ</target>
+        <note>The title over the Registries tab's table: registries Unity asks for the packages of given names alone (Unity's own term: scoped registries).</note>
+      </trans-unit>
+      <trans-unit id="NoScopedRegistries">
+        <source>This project names no registry of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">このプロジェクトは独自のレジストリを指定していません</target>
+        <note>In place of the Registries tab's rows where the manifest names no scoped registry.</note>
+      </trans-unit>
+      <trans-unit id="RegistryNameColumn">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">名前</target>
+        <note>A scoped registry's name: its column's title and its field's label.</note>
+      </trans-unit>
+      <trans-unit id="RegistryAddressColumn">
+        <source>URL</source>
+        <target state="translated" state-qualifier="leveraged-mt">URL</target>
+        <note>A scoped registry's web address: its column's title and its field's label.</note>
+      </trans-unit>
+      <trans-unit id="RegistryScopesColumn">
+        <source>Scopes</source>
+        <target state="translated" state-qualifier="leveraged-mt">スコープ</target>
+        <note>The names or namespaces of the packages a scoped registry is asked for: their column's title and their field's label (Unity's own term).</note>
+      </trans-unit>
+      <trans-unit id="AddRegistry">
+        <source>Add Registry</source>
+        <target state="translated" state-qualifier="leveraged-mt">レジストリの追加</target>
+        <note>The Registries tab's button that adds a scoped registry to the project's manifest.</note>
+      </trans-unit>
+      <trans-unit id="EditRegistry">
+        <source>Edit Registry</source>
+        <target state="translated" state-qualifier="leveraged-mt">レジストリの編集</target>
+        <note>The Registries tab's button that changes a row's scoped registry.</note>
+      </trans-unit>
+      <trans-unit id="RemoveRegistry">
+        <source>Remove Registry</source>
+        <target state="translated" state-qualifier="leveraged-mt">レジストリの削除</target>
+        <note>The Registries tab's button that takes a row's scoped registry out of the manifest, and its question's button.</note>
+      </trans-unit>
+      <trans-unit id="RemovingRegistry">
+        <source>Removing Registry</source>
+        <target state="translated" state-qualifier="leveraged-mt">レジストリの削除</target>
+        <note>The title of the question before a scoped registry is taken out of the manifest.</note>
+      </trans-unit>
+      <trans-unit id="RemoveRegistryQuestion">
+        <source>Remove the registry {registry} from this project?</source>
+        <target state="translated" state-qualifier="leveraged-mt">このプロジェクトからレジストリ {registry} を削除しますか?</target>
+        <note>The question before a scoped registry is taken out of the manifest.</note>
+      </trans-unit>
+      <trans-unit id="OthersFrom">
+        <source>Every other package comes from {registry}</source>
+        <target state="translated" state-qualifier="leveraged-mt">その他のパッケージはすべて {registry} から取得されます</target>
+        <note>Under the Registries tab's table: the registry of each package no scope matches; {registry} its name, Unity Registry where the manifest names no other.</note>
+      </trans-unit>
+      <trans-unit id="LoginsFrom">
+        <source>Logins are the ones Unity keeps in {file}, each sent only to the registry it is kept for</source>
+        <target state="translated" state-qualifier="leveraged-mt">ログイン情報は Unity が {file} に保存しているもので、それぞれ保存先のレジストリにのみ送信されます</target>
+        <note>Under the Registries tab's table: where a registry's login is read from; {file} the path of Unity's settings file, .upmconfig.toml.</note>
+      </trans-unit>
+      <trans-unit id="LoginHeld">
+        <source>{file} holds a login for this registry</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} にこのレジストリのログイン情報があります</target>
+        <note>The tip of the lock on a scoped registry's row; {file} the path of Unity's settings file.</note>
+      </trans-unit>
+      <trans-unit id="LoginWanted">
+        <source>{registry} asks for a login, and Passenger found none for it in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} はログイン情報を求めていますが、{file} には見つかりませんでした</target>
+        <note>Why a Unity registry gave no answer: it wants a login; {file} the path of Unity's settings file, where the person keeps one.</note>
+      </trans-unit>
+      <trans-unit id="LoginRefused">
+        <source>{registry} refused the login {file} holds for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{registry} は {file} にあるログイン情報を拒否しました</target>
+        <note>Why a Unity registry gave no answer: it refused the login sent; {file} the path of Unity's settings file.</note>
+      </trans-unit>
+      <trans-unit id="NewRegistry">
+        <source>New registry</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しいレジストリ</target>
+        <note>The title of the dialog that adds a scoped registry.</note>
+      </trans-unit>
+      <trans-unit id="EditingRegistry">
+        <source>Editing: {registry}</source>
+        <target state="translated" state-qualifier="leveraged-mt">編集中: {registry}</target>
+        <note>The title of the dialog that changes a scoped registry.</note>
+      </trans-unit>
+      <trans-unit id="ScopesNote">
+        <source>A scope is a package's name or a namespace: com.example is for every package whose name begins with com.example. The closest scope decides.</source>
+        <target state="translated" state-qualifier="leveraged-mt">スコープはパッケージの名前または名前空間です。com.example は、名前が com.example で始まるすべてのパッケージに適用されます。最も近いスコープが優先されます。</target>
+        <note>Under a scoped registry's fields: what a scope is; com.example is an example, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="RegistryNeedsName">
+        <source>A registry needs a name</source>
+        <target state="translated" state-qualifier="leveraged-mt">レジストリには名前が必要です</target>
+        <note>Why the scoped registry dialog's OK does nothing: no name.</note>
+      </trans-unit>
+      <trans-unit id="RegistryNamedAlready">
+        <source>This project has a registry named {registry} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">このプロジェクトには既に {registry} という名前のレジストリがあります</target>
+        <note>Why the scoped registry dialog's OK does nothing: the name is taken.</note>
+      </trans-unit>
+      <trans-unit id="RegistryNeedsAddress">
+        <source>A registry needs a web address: http or https</source>
+        <target state="translated" state-qualifier="leveraged-mt">レジストリには Web アドレス (http または https) が必要です</target>
+        <note>Why the scoped registry dialog's OK does nothing: its URL is missing or no web address.</note>
+      </trans-unit>
+      <trans-unit id="RegistryAddressLogin">
+        <source>A login doesn't belong in the URL, which everyone with the project reads: Unity keeps it in .upmconfig.toml</source>
+        <target state="translated" state-qualifier="leveraged-mt">ログイン情報は URL に含めないでください。プロジェクトを持つ全員が読めるためです。Unity は .upmconfig.toml に保存します</target>
+        <note>Why the scoped registry dialog's OK does nothing: its URL holds a user name or password; .upmconfig.toml is a file's name.</note>
+      </trans-unit>
+      <trans-unit id="RegistryNeedsScopes">
+        <source>A registry needs a scope: the packages it is for</source>
+        <target state="translated" state-qualifier="leveraged-mt">レジストリにはスコープ (対象のパッケージ) が必要です</target>
+        <note>Why the scoped registry dialog's OK does nothing: no scope.</note>
+      </trans-unit>
+      <trans-unit id="NoScope">
+        <source>{scope} is no scope: a package's name or a namespace, with no wildcard</source>
+        <target state="translated" state-qualifier="leveraged-mt">{scope} はスコープではありません: ワイルドカードを含まないパッケージ名または名前空間を指定してください</target>
+        <note>Why the scoped registry dialog's OK does nothing: a scope holds a character no package's name has.</note>
+      </trans-unit>
+      <trans-unit id="PassengerWritesRegistry">
+        <source>Passenger writes the registry {registry} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger がレジストリ {registry} を {file} に書き込みます</target>
+        <note>The Unity Packages window's log: the scoped registry Passenger writes or takes out; {file} the manifest.</note>
+      </trans-unit>
+      <trans-unit id="AddRegistryNamed">
+        <source>Add Unity registry {registry}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity レジストリ {registry} の追加</target>
+        <note>A scoped registry added, as Undo and Local History name the change.</note>
+      </trans-unit>
+      <trans-unit id="ChangeRegistryNamed">
+        <source>Change Unity registry {registry}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity レジストリ {registry} の変更</target>
+        <note>A scoped registry changed, as Undo and Local History name the change.</note>
+      </trans-unit>
+      <trans-unit id="RemoveRegistryNamed">
+        <source>Remove Unity registry {registry}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity レジストリ {registry} の削除</target>
+        <note>A scoped registry taken out, as Undo and Local History name the change.</note>
+      </trans-unit>
+      <trans-unit id="PinPackage">
+        <source>Pin at this version</source>
+        <target state="translated" state-qualifier="leveraged-mt">このバージョンに固定</target>
+        <note>A box in the chosen Unity package's details: whether the manifest pins it (Unity's pinnedPackages).</note>
+      </trans-unit>
+      <trans-unit id="PinPackageTip">
+        <source>Unity takes this very version, even where another suits the editor or another package better</source>
+        <target state="translated" state-qualifier="leveraged-mt">エディターや他のパッケージに別のバージョンの方が適していても、Unity はこのバージョンを使います</target>
+        <note>The tip of the box that pins a Unity package, and of its row's tag.</note>
+      </trans-unit>
+      <trans-unit id="PinnedTag">
+        <source>pinned</source>
+        <target state="translated" state-qualifier="leveraged-mt">固定</target>
+        <note>The tag on a Unity package's row whose version the manifest pins.</note>
+      </trans-unit>
+      <trans-unit id="LoadTests">
+        <source>Load its tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">テストを読み込む</target>
+        <note>A box in the chosen Unity package's details: whether the Test Framework loads the package's own tests (Unity's testables).</note>
+      </trans-unit>
+      <trans-unit id="LoadTestsTip">
+        <source>Unity's Test Framework lists and runs the tests the package comes with</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity の Test Framework が、パッケージに付属するテストを一覧表示して実行します</target>
+        <note>The tip of the box that has a Unity package's tests loaded; Test Framework is a Unity package's name.</note>
+      </trans-unit>
+      <trans-unit id="PinNamed">
+        <source>Pin Unity package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity パッケージ {package} の固定</target>
+        <note>A Unity package pinned, as Undo and Local History name the change, and as its work is shown.</note>
+      </trans-unit>
+      <trans-unit id="UnpinNamed">
+        <source>Unpin Unity package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity パッケージ {package} の固定解除</target>
+        <note>A Unity package pinned no more, as Undo and Local History name the change, and as its work is shown.</note>
+      </trans-unit>
+      <trans-unit id="TestNamed">
+        <source>Load the tests of Unity package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity パッケージ {package} のテストの読み込み</target>
+        <note>A Unity package's tests loaded, as Undo and Local History name the change, and as its work is shown.</note>
+      </trans-unit>
+      <trans-unit id="UntestNamed">
+        <source>No longer load the tests of Unity package {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity パッケージ {package} のテストの読み込みの停止</target>
+        <note>A Unity package's tests loaded no more, as Undo and Local History name the change, and as its work is shown.</note>
+      </trans-unit>
+      <trans-unit id="TagsUnread">
+        <source>The versions of {repository} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{repository} のバージョンを読み取れませんでした: {why}</target>
+        <note>Why a Unity package from a Git repository offers no versions: its tags could not be read; {repository} its address, {why} git's words.</note>
       </trans-unit>
     </body>
   </file>

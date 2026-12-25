@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Passenger.App.Packages;
 using Passenger.App.Unity;
 using Passenger.Core;
 using Passenger.Host;
@@ -49,6 +50,9 @@ public sealed class UnityTests : IDisposable
             test => test.A_platforms_player_is_exported_only_where_the_editors_build_support_builds_it_on_CoreCLR_and_asked_of_the_package_as_the_export_reads_it()),
         ("A projects packages are listed from its manifest and lock file and a change writes its line alone",
             test => test.A_projects_packages_are_listed_from_its_manifest_and_lock_file_and_a_change_writes_its_line_alone()),
+        ("A registry a pin and a tested package are written into the manifest where they stand", test => test.A_registry_a_pin_and_a_tested_package_are_written_into_the_manifest_where_they_stand()),
+        ("A login of Unitys goes only to the registry at the address it is kept for", test => test.A_login_of_Unitys_goes_only_to_the_registry_at_the_address_it_is_kept_for()),
+        ("A Git packages newer versions are its repositorys tags written as its own", test => test.A_Git_packages_newer_versions_are_its_repositorys_tags_written_as_its_own()),
         ("A registrys answers are read as the npm protocol gives them and a version is offered only to an editor it takes",
             test => test.A_registrys_answers_are_read_as_the_npm_protocol_gives_them_and_a_version_is_offered_only_to_an_editor_it_takes()));
 
@@ -140,6 +144,122 @@ public sealed class UnityTests : IDisposable
                 && UnityManifest.Read(text).Manifest.Dependencies.FirstOrDefault(d => d.Name == row.Name)?.Given == row.Given,
                 $"Setting {row.Name} to {row.Given ?? "nothing"} wrote:\n{text}");
         });
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A manifest's scoped registries changed one at a time, what a registry holds that Passenger doesn't know, a
+    /// comment and every other registry kept; and a package pinned and its tests loaded, both gone with the package, as Unity
+    /// resolves nothing of a manifest that pins a package it lacks.</summary>
+    private Task A_registry_a_pin_and_a_tested_package_are_written_into_the_manifest_where_they_stand()
+    {
+        const string Manifest = """
+            {
+              "dependencies": {
+                "com.example.kit": "1.2.0",
+                "com.example.art": "1.0.0"
+              },
+              "scopedRegistries": [
+                // The company's.
+                { "name": "General", "url": "https://example.com/registry", "scopes": [ "com.example" ], "overrideBuiltIns": true },
+                { "name": "Physics", "url": "https://physics.example.com", "scopes": [ "com.physics" ] }
+              ]
+            }
+            """;
+        IReadOnlyList<UnityScopedRegistry> had = UnityManifest.Read(Manifest).Manifest.Scoped;
+        string Named(string? text) => string.Join("; ", UnityManifest.Read(text ?? "[]").Manifest.Scoped.Select(r => $"{r.Name} {r.Url} {string.Join(",", r.Scopes)}"));
+        string changed = UnityManifest.WithRegistry(Manifest, had[0].At, had[0] with { Name = "Company", Scopes = ["com.example", "com.company"] }).Text!;
+        Assert.True(Named(changed) == "Company https://example.com/registry com.example,com.company; Physics https://physics.example.com com.physics"
+            && changed.Contains("overrideBuiltIns", StringComparison.Ordinal) && changed.Contains("// The company's.", StringComparison.Ordinal)
+            && changed.Contains("""{ "name": "Physics", "url": "https://physics.example.com", "scopes": [ "com.physics" ] }""", StringComparison.Ordinal),
+            $"A registry changed lost what the manifest held beside it:\n{changed}");
+        string added = UnityManifest.WithRegistry(Manifest, null, new UnityScopedRegistry("Tools", "https://tools.example.com", ["com.tools"])).Text!;
+        Assert.True(Named(added).EndsWith("; Tools https://tools.example.com com.tools", StringComparison.Ordinal) && added.StartsWith(Manifest[..Manifest.IndexOf("com.physics", StringComparison.Ordinal)], StringComparison.Ordinal),
+            $"A registry added changed those before it:\n{added}");
+        string gone = UnityManifest.WithRegistry(Manifest, had[1].At, null).Text!;
+        Assert.True(Named(gone) == "General https://example.com/registry com.example" && gone.Contains("overrideBuiltIns", StringComparison.Ordinal), $"A registry taken out took more with it:\n{gone}");
+        Assert.True(Named(UnityManifest.WithRegistry("{ }", null, had[0]).Text) == "General https://example.com/registry com.example", "A manifest naming no registry took none");
+        Assert.True(UnityManifest.WithRegistry("""{ "scopedRegistries": {} }""", null, had[0]) is { Text: null, Problem: not null }, "Registries that are no list were written over");
+
+        string pinned = UnityManifest.WithListed(Manifest, UnityManifest.PinnedMember, "com.example.kit", true).Text!;
+        pinned = UnityManifest.WithListed(pinned, UnityManifest.TestablesMember, "com.example.kit", true).Text!;
+        pinned = UnityManifest.WithListed(pinned, UnityManifest.TestablesMember, "com.example.art", true).Text!;
+        Assert.True(UnityManifest.WithListed(pinned, UnityManifest.PinnedMember, "com.example.kit", true).Text == pinned, "A package pinned already was pinned again");
+        UnityManifest read = UnityManifest.Read(pinned).Manifest;
+        Assert.True(read.Pinned.SequenceEqual(["com.example.kit"]) && read.Testables.SequenceEqual(["com.example.kit", "com.example.art"]), $"What was pinned and tested reads otherwise:\n{pinned}");
+        read = UnityManifest.Read(UnityManifest.With(pinned, "com.example.kit", null).Text!).Manifest;
+        Assert.True(read.Pinned.Count == 0 && read.Testables.SequenceEqual(["com.example.art"]), "A package taken out is still pinned, which Unity refuses the whole manifest for");
+        Assert.True(UnityManifest.Read(UnityManifest.With(pinned, "com.example.kit", "2.0.0").Text!).Manifest.Pinned.Count == 1, "A pinned package moved to another version is pinned no more");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The logins of an .upmconfig.toml as Unity documents one: each given as its kind says to requests of the registry
+    /// at its very address, and to no other host, port, scheme or registry of the host, nor to another server the registry
+    /// sends a request to.</summary>
+    private Task A_login_of_Unitys_goes_only_to_the_registry_at_the_address_it_is_kept_for()
+    {
+        UnityLogins logins = UnityLogins.Of("/home/person/.upmconfig.toml", """
+            [npmAuth."https://registry.example.com/company/"]
+            token = "a-token"
+            email = "person@example.com"
+            alwaysAuth = true
+
+            [npmAuth."http://localhost:4873"]
+            _auth = "cGVyc29uOnBhc3M="
+
+            [npmAuth."https://broken.example.com"]
+            token = "two words"
+
+            [other]
+            token = "no-login"
+            """);
+        Cases.Each<(string Registry, string? Asked, string? Given)>(
+        [
+            ("https://registry.example.com/company/", null, "Bearer a-token"),
+            ("https://REGISTRY.example.com/company/", null, "Bearer a-token"),
+            ("http://localhost:4873/", null, "Basic cGVyc29uOnBhc3M="),
+            ("https://registry.example.com/another/", null, null),
+            ("https://registry.example.com/companyx/", null, null),
+            ("https://registry.example.com/", null, null),
+            ("https://registry.example.com:8443/company/", null, null),
+            ("http://registry.example.com/company/", null, null),
+            ("https://registry.example.com.evil.example/company/", null, null),
+            ("https://registry.example.com@evil.example/company/", null, null),
+            ("https://registry.example.com/company/", "https://evil.example/company/kit", null),
+            ("https://broken.example.com/", null, null),
+        ], row =>
+        {
+            Uri registry = new(row.Registry);
+            using HttpRequestMessage request = new(HttpMethod.Get, row.Asked is { } asked ? new Uri(asked) : new Uri(registry, "com.example.kit"));
+            bool given = logins.Give(request, registry);
+            Assert.True(request.Headers.Authorization?.ToString() == row.Given && given == row.Given is not null,
+                $"A request of {request.RequestUri} for the registry {row.Registry} was given {(request.Headers.Authorization is null ? "no login" : "a login")}");
+        }, row => $"{row.Registry} {row.Asked}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>A Git package's address apart (its repository, the folder in it kept, its revision), and what its repository's
+    /// tags offer it: those written as the tag it asks for, newest first, a prerelease only where asked; nothing newer for a
+    /// branch, a commit or a tag its maker moves.</summary>
+    private Task A_Git_packages_newer_versions_are_its_repositorys_tags_written_as_its_own()
+    {
+        string[] tags = ["v1.9.0", "v1.10.0", "v2.0.0-rc.1", "1.99.0", "kit/3.0.0", "nightly", "v1"];
+        Cases.Each<(string Given, bool Prerelease, string Repository, string Offered, string? Newer)>(
+        [
+            ("https://example.com/net.git?path=/Package#v1.9.0", false, "https://example.com/net.git", "v1.10.0 v1.9.0", "https://example.com/net.git?path=/Package#v1.10.0"),
+            ("https://example.com/net.git#v1.9.0", true, "https://example.com/net.git", "v2.0.0-rc.1 v1.10.0 v1.9.0", "https://example.com/net.git#v2.0.0-rc.1"),
+            ("git+ssh://git@example.com/net.git#kit/2.0.0", false, "ssh://git@example.com/net.git", "kit/3.0.0", "git+ssh://git@example.com/net.git#kit/3.0.0"),
+            ("git@example.com:net.git#v1.10.0", false, "git@example.com:net.git", "v1.10.0 v1.9.0", null),
+            ("https://example.com/net.git", false, "https://example.com/net.git", "1.99.0 v1.10.0 v1.9.0", null),
+            ("https://example.com/net.git#main", false, "https://example.com/net.git", "1.99.0 v1.10.0 v1.9.0", null),
+            ("https://example.com/net.git#v1", false, "https://example.com/net.git", "1.99.0 v1.10.0 v1.9.0", null),
+            ("https://example.com/net.git#0123456789abcdef0123456789abcdef01234567", false, "https://example.com/net.git", "1.99.0 v1.10.0 v1.9.0", null),
+        ], row =>
+        {
+            UnityGitAddress address = UnityGitAddress.Of(row.Given);
+            string? newer = address.Newer(tags, row.Prerelease) is { } tag ? address.At(tag) : null;
+            Assert.True(address.Repository == row.Repository && string.Join(' ', address.Offered(tags, row.Prerelease)) == row.Offered && newer == row.Newer,
+                $"{row.Given} asks {address.Repository}, is offered {string.Join(' ', address.Offered(tags, row.Prerelease))} and moved to {newer ?? "nothing"}");
+        }, row => $"{row.Given} {row.Prerelease}");
         return Task.CompletedTask;
     }
 
