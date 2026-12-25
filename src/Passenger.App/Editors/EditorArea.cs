@@ -477,13 +477,14 @@ public sealed partial class EditorArea : UserControl
     public Words? Open(string path) => Open(path, focus: true);
 
     /// <summary>Opens a file as <see cref="Open(string)"/> does, its editor given the keys only with <paramref name="focus"/>:
-    /// without, shown for what another program said (Godot's editor's selection), the keys staying where they are.</summary>
-    public Words? Open(string path, bool focus)
+    /// without, shown for what another program said (Godot's editor's selection), the keys staying where they are. One
+    /// <paramref name="behind"/> has its tab alone, for what comes late to a person gone on elsewhere.</summary>
+    public Words? Open(string path, bool focus, bool behind = false)
     {
         string full = PathNames.Canonical(path);
         if (Find(full) is { } open)
         {
-            Activate(open, focus);
+            Activate(open, focus, behind);
             return null;
         }
         OpenDocument document;
@@ -499,7 +500,7 @@ public sealed partial class EditorArea : UserControl
         Opened?.Invoke(this, document);
         documents.Add(document);
         activeGroup.Add(document);
-        Activate(document, focus);
+        Activate(document, focus, behind);
         return null;
     }
 
@@ -508,11 +509,12 @@ public sealed partial class EditorArea : UserControl
     /// comes behind the file the person has shown there, which keeps the keys.</summary>
     public void Activate(OpenDocument document) => Activate(document, focus: true);
 
-    /// <summary>Shows a file as <see cref="Activate(OpenDocument)"/> does, its editor taking the keys only with <paramref name="focus"/>.</summary>
-    public void Activate(OpenDocument document, bool focus)
+    /// <summary>Shows a file as <see cref="Activate(OpenDocument)"/> does, its editor taking the keys only with <paramref name="focus"/>;
+    /// <paramref name="behind"/>, its tab comes as an agent's does.</summary>
+    public void Activate(OpenDocument document, bool focus, bool behind = false)
     {
         EditorGroup group = activeGroup.Has(document) ? activeGroup : ActiveFrame.Groups.FirstOrDefault(g => g.Has(document)) ?? activeGroup;
-        if (AgentAsks.Beside && group.Active is not null)
+        if ((behind || AgentAsks.Beside) && group.Active is not null)
         {
             group.Add(document);
             return;

@@ -42,13 +42,12 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   build. The stopped start is a test of its own (df8185516), not run on CI yet. The class's other failure there, at
   "Applying Hot Reload changes…", is not explained by this (#3014).
 - `DatabaseTests`' `The_database_window_finds_explores_and_opens_a_folders_databases`, step 29, on the Mac before a landing,
-  beside the servers' containers: "Failed after 0 statements: SQLite Error 19: 'FOREIGN KEY constraint failed'". **Its cause
-  is not found**, and it is here as it matters: a deferred key is told at the statement only outside a transaction, so the
-  INSERT ran in none, in a console put in manual commit. Known: manual commit was on, with a transaction open, as the step's
-  first Commit ran, so it or its session went after that; only the commit drop-down's own event turns it off. Not met in 177
-  rounds of the step nor in 10 of the whole test, under load on the Ubuntu VM, nor in the test's two runs on the Mac since.
-  The step now says what the console and its drop-down were, a run is refused where the two differ, and `ide.log` says what
-  turned a console's manual commit on or off, or let go of its connection (2c2801b19).
+  beside the servers' containers: "Failed after 0 statements: SQLite Error 19: 'FOREIGN KEY constraint failed'". **The test
+  waited wrong**: it opened a second console on a connection and waited for one of that connection in front, which the first
+  was already. Under load the second, its file still being made, came in front only later, and took the choice of manual
+  commit meant for the first, whose INSERT then ran in automatic commit. Told apart on 2026-12-24, as the step had come to
+  check the choice (2c2801b19) and failed there. **Proven** by the order forced: the old wait fails so, the new one passes.
+  A person could meet it too, gone to another tab as a console's file is made: the console comes behind now.
 
 ## 2026-12-23
 

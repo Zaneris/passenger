@@ -917,8 +917,8 @@ public partial class MainWindow
     /// it before running it: into another database than the connection's after its USE, or a comment saying so.</summary>
     private async Task IntoConsoleAsync(DatabaseSource source, string within, string text, bool fresh = false)
     {
-        if (await OpenSqlConsoleAsync(source, fresh) is not { } shown || Editors.ActiveFile is not { } file
-            || database?.ConsoleOf(file.Path) != shown || shown.Connection != source.Id)
+        if (await OpenSqlConsoleAsync(source, fresh) is not { } shown || database is null || shown.Connection != source.Id
+            || AgentActs && database.ConsoleOf(Editors.ActiveFile?.Path ?? string.Empty) != shown)
         {
             return;
         }
@@ -990,14 +990,17 @@ public partial class MainWindow
         await IntoConsoleAsync(answer.Target, answer.Database, SchemaCompare.Script(source.Kind, differences, from, to));
     }
 
-    /// <summary>Opens the chosen connection's last console, or a fresh one, kept with the folder's state.</summary>
+    /// <summary>Opens the chosen connection's last console, or a fresh one, kept with the folder's state: in front, or in a tab
+    /// behind where the person went to another as its file was made, so what they choose or type stays where they went.</summary>
     private async Task<SqlConsole?> OpenSqlConsoleAsync(DatabaseSource? of = null, bool fresh = false)
     {
+        OpenDocument? stood = Editors.Active;
         if ((of ?? ChosenConnection()) is not { } source || database is not { } controller || await controller.OpenConsoleAsync(source, fresh) is not { } console)
         {
             return null;
         }
-        if (Editors.Open(console.Path) is { } failed)
+        bool wentOn = Editors.Active != stood;
+        if (Editors.Open(console.Path, focus: !wentOn, behind: wentOn) is { } failed)
         {
             Refuse(failed);
             return null;
@@ -1394,19 +1397,26 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Writes a statement at the end of a console's file shown, on a line of its own, chosen there and not run.</summary>
+    /// <summary>Writes a statement at the end of a console's file, in front or behind, on a line of its own, chosen there and not run.</summary>
     private void WriteIntoConsole(SqlConsole console, string statement)
     {
-        if (Editors.Active is not { } file || !PathNames.Same(file.Path, console.Path))
+        if (Editors.Find(console.Path) is not { } file)
         {
             return;
         }
-        Passenger.Editor.CodeEditor editor = Editors.CodeEditor;
-        string now = editor.Document.Snapshot.ToString();
+        string now = file.Text.Snapshot.ToString();
         string lead = now.Length == 0 ? string.Empty : now.EndsWith('\n') ? "\n" : "\n\n";
         int start = now.Length + lead.Length;
+        TextEdit[] written = [new TextEdit(now.Length, 0, lead + statement)];
+        SelectionSet chosen = SelectionSet.Single(new Selection(start, start + statement.TrimEnd().Length));
+        if (file != Editors.Active)
+        {
+            file.Text.Edit(written, file.Selections, chosen);
+            return;
+        }
+        Passenger.Editor.CodeEditor editor = Editors.CodeEditor;
         editor.Focus();
-        editor.ApplyEdits([new TextEdit(now.Length, 0, lead + statement)], SelectionSet.Single(new Selection(start, start + statement.TrimEnd().Length)));
+        editor.ApplyEdits(written, chosen);
     }
 
     /// <summary>Asks before a change on a connection marked production, Cancel taking Enter so no stray key runs it; never

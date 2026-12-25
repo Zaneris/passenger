@@ -1706,7 +1706,8 @@ public sealed partial class DatabaseTests
                 // Each of them opens a console of its own.
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == made.Id));
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
-                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console?.Connection == made.Id, "the console of the Shop made by hand");
+                // pick.sql's console is on that connection too, and in front until the new one's file is made.
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } opened && opened != picked && opened.Connection == made.Id, "the console of the Shop made by hand");
                 SqlConsole own = window.EditorArea.ActiveGroup.Console!.Console!;
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == found.Id));
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
@@ -1718,7 +1719,7 @@ public sealed partial class DatabaseTests
                 window.EditorArea.Activate(window.EditorArea.Documents.Single(d => PathNames.Same(d.Path, own.Path)));
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console == own, "the console of the Shop made by hand again");
                 Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
-                Assert.True(own.Manual, $"Manual commit was not taken: {window.Status}");
+                Assert.True(own.Manual, $"Manual commit was not taken: {window.Status}, {Path.GetFileName(own.Path)} chosen for, {Path.GetFileName(window.EditorArea.Active?.Path)} in front");
                 Run(window, "SELECT v FROM t");
                 Assert.True(own.InTransaction, own.Said.English);
                 Assert.Equal("a", own.Results[0].Sets[0].Cell(0, 0));
@@ -2332,6 +2333,25 @@ public sealed partial class DatabaseTests
                         File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead | (writable ? UnixFileMode.UserWrite : UnixFileMode.None));
                     }
                 }
+            });
+            Flow.Step("a console asked for opens in a tab behind where the person went to another as its file was made, which keeps what they choose, and in front where they stayed", () =>
+            {
+                SqlConsole front = ConsoleOn(window, "Stocking");
+                OpenDocument stays = window.EditorArea.Active!;
+                Assert.NotSame(front, ConsoleOn(window, "Stock"));
+                Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Stocking"));
+                OpenDocument[] before = [.. window.EditorArea.Documents];
+                Assert.True(window.Perform(AppActions.DatabaseNewConsole), "New Query Console did not run");
+                // Its file is made off the window's thread, so this comes first, as a person's own click may.
+                window.EditorArea.Activate(stays);
+                Ui.WaitFor(() => window.EditorArea.Documents.Any(d => !before.Contains(d)), "the new console's tab");
+                SqlConsole late = window.Database.ConsoleOf(window.EditorArea.Documents.Single(d => !before.Contains(d)).Path)!;
+                Assert.Same(stays, window.EditorArea.Active);
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 1;
+                Assert.True(front.Manual && !late.Manual, "Manual commit chosen for the console in front went to the one that came late");
+                Tab<ComboBox>(window, "ConsoleCommit").SelectedIndex = 0;
+                Assert.True(window.Perform(AppActions.DatabaseNewConsole), "New Query Console did not run");
+                Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } asked && asked != front && asked != late, "a new console in front of the tab it was asked for from");
             });
             Flow.Step("a folder not trusted lists its database file greyed, its tip saying why, opened from the Explorer chosen and refused so, until the folder is trusted", () =>
             {
