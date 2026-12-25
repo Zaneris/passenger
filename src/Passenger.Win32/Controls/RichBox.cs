@@ -414,10 +414,20 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
     /// <summary>The keys a rich edit box does its work at before what they type comes, which then does nothing more.</summary>
     private bool IsTaken(int key)
     {
-        const int Y = 'Y', Z = 'Z', C = 'C', V = 'V', X = 'X';
-        bool control = InputCalls.GetKeyState(VirtualKey.Control) < 0;
+        const int A = 'A', Y = 'Y', Z = 'Z', C = 'C', V = 'V', X = 'X', E = 'E', J = 'J', L = 'L', R = 'R';
+        bool control = InputCalls.GetKeyState(VirtualKey.Control) < 0, shift = InputCalls.GetKeyState(VirtualKey.Shift) < 0;
         switch (key)
         {
+            case A when control && !shift:
+                Select(0, -1);
+                return true;
+            case L when control && shift && !ReadOnly:
+                Stand(stance => stance with { HasBullet = !stance.HasBullet });
+                return true;
+            case E or J or L or R when control && !shift && !ReadOnly:
+                int side = key switch { E => Stance.Center, J => Stance.Both, R => Stance.Right, _ => Stance.Left };
+                Stand(stance => stance with { Side = side });
+                return true;
             case Z when control:
                 Undo();
                 return true;

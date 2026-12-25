@@ -49,6 +49,13 @@ rich | as rich text | written in other words, each font once and with no name of
 rich | chosen, as rich text | the same
 rich | those as rich text | the same: letters of other languages by their numbers and not by a font's code page
 rich | words of other languages | Windows takes the Chinese letters from a font of higher lines
+rich | Control+J | Windows tells of the room it needs though that is as it was
+rich | Control+Shift+A | a rich text has no letters shown as capitals yet
+rich | Control+1 | a rich text has no line spacing yet
+rich | Control+2 | the same
+rich | Control+5 | the same
+rich | Control+= | a rich text's keys raise and lower no letters yet
+rich | Control+Shift+= | the same
 lists | many: dragged from the second to the fifth, held | the rows dragged over are chosen as the mouse goes, where Windows says so of them only once the button is up
 lists | many: back to the third | the same rows
 combos | typed: a press on its text while it is open | the press that closes the list is wholly nobody's, where Windows still gives the box its going up

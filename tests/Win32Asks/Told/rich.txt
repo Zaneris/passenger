@@ -62,6 +62,31 @@ typed beside it = 'see https://example.com/a?b=1 now www.example.org ' chosen 50
 how they look with one typed = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
 none looked for = 'see https://example.com/ now' chosen 0+0 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo False  redo False  modified False: selection needs:16 changed
 how that looks without = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+A = 'one two\nthree four\nfive' chosen 0+23 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo False  redo False  modified False: selection selection press:1
+how it looks after Control+A = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+E = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection needs:46 changed press:5
+how it looks after Control+E = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Center/plain/0 8:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+J = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection needs:46 changed press:A
+how it looks after Control+J = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+R = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection needs:46 changed press:12
+how it looks after Control+R = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Right/plain/0 8:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+L = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection changed press:C
+how it looks after Control+L = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+Shift+L = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection needs:46 changed press:C
+how it looks after Control+Shift+L = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/bullet/0 8:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+Shift+A = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection changed press:1
+how it looks after Control+Shift+A = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+1 = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection changed
+how it looks after Control+1 = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+2 = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection needs:61 changed
+how it looks after Control+2 = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+5 = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection needs:54 changed
+how it looks after Control+5 = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+= = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection changed
+how it looks after Control+= = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+Control+Shift+= = 'one two\nthree four\nfive' chosen 4+3 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Unknown redo False  modified True: selection changed
+how it looks after Control+Shift+= = 0:FF000000/FFFFFFFF/Segoe UI 9 Regular/Left/plain/0
+all of it chosen and Delete = '' chosen 0+0 color FF000000 back FFFFFFFF font Segoe UI 9 Regular undo True Delete redo False  modified True: selection press:1 needs:16 selection changed
 rich text of a program's own = 'Plain bold red\nfixed line\nmiddle' chosen 0+0 color FF000000 back FFFFFFFF font Arial 12 Regular undo False  redo False  modified True: needs:52 changed changed
 how it looks as read = 0:FF000000/FFFFFFFF/Arial 12 Regular/Left/plain/0 6:FF000000/FFFFFFFF/Arial 12 Bold/Left/plain/0 10:FF000000/FFFFFFFF/Arial 12 Regular/Left/plain/0 11:FFFF0000/FFFFFFFF/Arial 12 Regular/Left/plain/0 14:FF000000/FFFFFFFF/Arial 12 Regular/Left/plain/0 15:FF000000/FFFFFFFF/Courier New 10 Regular/Left/plain/0 21:FF000000/FFFFFFFF/Courier New 10 Underline/Left/plain/0 25:FF000000/FFFFFFFF/Courier New 10 Regular/Left/plain/0 26:FF0000FF/FFFFFFFF/Courier New 10 Regular/Center/plain/0
 a part of it copied into it = 'Plain bold red\nfixed line\nmiddlebold' chosen 36+0 color FF000000 back FFFFFFFF font Arial 12 Bold undo True Unknown redo False  modified True: selection selection needs:55 selection changed

@@ -29,7 +29,8 @@ internal sealed record Look(string Font, int Size)
 /// and its tabs, all in twips.</summary>
 internal sealed record Stance
 {
-    public const int Left = 1, Right = 2, Center = 3;
+    /// <summary>Both sides at once is drawn as the left, as Windows' box does.</summary>
+    public const int Left = 1, Right = 2, Center = 3, Both = 4;
 
     public int Side { get; init; } = Left;
 

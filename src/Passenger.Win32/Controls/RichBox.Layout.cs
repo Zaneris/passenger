@@ -130,7 +130,7 @@ internal sealed unsafe partial class RichBox
             (ascent, descent) = (Math.Max(ascent, face.Ascent), Math.Max(descent, face.Height - face.Ascent));
         }
         int text = Along(line, Text.AsSpan(start, length).TrimEnd(' ').Length);
-        return (ascent + descent, ascent, StanceAt(start).Side == Stance.Left ? text : LeftOf(line) + across + text);
+        return (ascent + descent, ascent, StanceAt(start).Side is Stance.Left or Stance.Both ? IndentOf(line) + text : LeftOf(line) + across + text);
     }
 
     protected override int HeightOf(int line) => SizeOf(line).High;

@@ -31,6 +31,7 @@ internal static unsafe class Rich
         Looks();
         Typed();
         Links();
+        Keys();
         Files();
         Long(form);
     }
@@ -115,6 +116,25 @@ internal static unsafe class Rich
         Program.Tell("found", $"{box.Find("five")} {box.Find("FIVE", RichTextBoxFinds.MatchCase)} {box.Find("o", 3, RichTextBoxFinds.None)} {box.Find("o", RichTextBoxFinds.Reverse)} {box.Find("fiv", RichTextBoxFinds.WholeWord)}");
         box.ResetText();
         (box.Font, box.ForeColor) = (new Font("Segoe UI", 9), SystemColors.WindowText);
+    }
+
+    /// <summary>The keys Microsoft names for a rich edit box, over lines of a few words, and what each comes to.</summary>
+    private static void Keys()
+    {
+        (string Name, char Key, bool Shifted)[] keys = [("A", 'A', false), ("E", 'E', false), ("J", 'J', false), ("R", 'R', false), ("L", 'L', false), ("Shift+L", 'L', true), ("Shift+A", 'A', true), ("1", '1', false), ("2", '2', false), ("5", '5', false), ("=", (char)0xBB, false), ("Shift+=", (char)0xBB, true)];
+        foreach ((string name, char key, bool isShifted) in keys)
+        {
+            box.Clear();
+            box.Text = "one two\nthree four\nfive";
+            box.Focus();
+            Step($"Control+{name}", () =>
+            {
+                box.Select(4, 3);
+                Typing.Key(key, isShifted ? [Control, Shift] : [Control]);
+            });
+            Runs($"how it looks after Control+{name}");
+        }
+        Step("all of it chosen and Delete", () => { Typing.Key('A', Control); Typing.Key(Delete); });
     }
 
     private static void Typed()

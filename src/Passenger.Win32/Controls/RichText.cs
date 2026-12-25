@@ -314,7 +314,7 @@ internal static class RichText
                 },
                 Stance = mark switch
                 {
-                    "ql" => stance with { Side = Stance.Left }, "qr" => stance with { Side = Stance.Right }, "qc" => stance with { Side = Stance.Center }, "ri" => stance with { End = number ?? 0 }, "tx" => stance with { Tabs = [.. stance.Tabs, number ?? 0] },
+                    "ql" => stance with { Side = Stance.Left }, "qr" => stance with { Side = Stance.Right }, "qc" => stance with { Side = Stance.Center }, "qj" => stance with { Side = Stance.Both }, "ri" => stance with { End = number ?? 0 }, "tx" => stance with { Tabs = [.. stance.Tabs, number ?? 0] },
                     // The first line's place is told from the others', a box's the other way round.
                     "li" => stance with { Start = (number ?? 0) - stance.Hanging }, "fi" => stance with { Start = stance.Start + stance.Hanging + (number ?? 0), Hanging = -(number ?? 0) }, _ => stance,
                 },
@@ -439,7 +439,7 @@ internal static class RichText
         {
             rich.Append(number == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"\\{mark}{number}"));
         }
-        rich.Append(stance.Side switch { Stance.Center => "\\qc", Stance.Right => "\\qr", _ => string.Empty });
+        rich.Append(stance.Side switch { Stance.Center => "\\qc", Stance.Right => "\\qr", Stance.Both => "\\qj", _ => string.Empty });
         foreach (int tab in stance.Tabs)
         {
             rich.Append(CultureInfo.InvariantCulture, $"\\tx{tab}");
