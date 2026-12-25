@@ -17,6 +17,47 @@ internal static unsafe class KernelCalls
     /// <summary>The most a name's number is (MAKEINTRESOURCE); any more is where its text is.</summary>
     private const nint MostNumber = 0xFFFF;
 
+    public static int GetComputerNameW(char* into, int* room)
+    {
+        string name = Environment.MachineName;
+        if (into == null || *room <= name.Length)
+        {
+            *room = name.Length + 1;
+            return 0;
+        }
+        *room = Strings.Put(name, into, *room);
+        return 1;
+    }
+
+    /// <summary>MEMORYSTATUSEX: how much of the memory is in use in a hundred, what there is, with the room on disk too, and what a program may name.</summary>
+    internal struct MemoryStatus
+    {
+        public uint Length;
+        public uint Load;
+        public long Total;
+        public long Available;
+        public long TotalWithDisk;
+        public long AvailableWithDisk;
+        public long TotalNamed;
+        public long AvailableNamed;
+        public long Extended;
+    }
+
+    public static int GlobalMemoryStatusEx(MemoryStatus* into)
+    {
+        const long Named = 0x7FFFFFFE0000;
+        if (Machine.MemoryNow() is not { } now)
+        {
+            return 0;
+        }
+        *into = new MemoryStatus
+        {
+            Length = into->Length, Load = (uint)(100 * (now.Total - now.Available) / now.Total), Total = now.Total, Available = now.Available, TotalWithDisk = now.Total + now.Swap,
+            AvailableWithDisk = now.Available + now.Swap - now.SwapUsed, TotalNamed = Named, AvailableNamed = Named - Environment.WorkingSet,
+        };
+        return 1;
+    }
+
     /// <summary>The system's words for an error's number: none, so .NET names the number.</summary>
     [Same]
     public static uint FormatMessageW(uint flags, nint source, uint number, uint language, char* into, uint room, nint given) => 0;

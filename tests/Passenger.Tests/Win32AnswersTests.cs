@@ -73,6 +73,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("dates")]
     [InlineData("rich")]
     [InlineData("registry")]
+    [InlineData("counters")]
     [InlineData("drags")]
     [InlineData("clips")]
     [InlineData("lists")]

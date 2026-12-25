@@ -19,6 +19,20 @@ drawing | string's ranges | a range measures as wide as its text with its spaces
 drawing | image Format32bpp | a half seen pixel keeps its color to within one, and a pixel of no alpha reads as solid
 drawing | encoders | TIFF is neither read nor written, nor EMF and WMF drawn
 drawing | decoders | TIFF is neither read nor written, nor EMF and WMF drawn
+counters | Memory: Pages/sec | this system counts no pages for a program to read
+counters | Memory: Page Faults/sec | the same
+counters | Processor: Interrupts/sec | this system tells no program of its interrupts
+counters | Processor Information: % Processor Utility | how fast a processor runs now isn't told
+counters | Processor Information: Processor Frequency | the same
+counters | System: Processor Queue Length | how many programs wait isn't told
+counters | System: Context Switches/sec | the same of how often they change
+counters | Process: Handle Count | a program has no handles as Windows counts them
+counters | LogicalDisk: % Disk Time | how busy a disk is isn't told
+counters | LogicalDisk: Disk Read Bytes/sec | the same
+counters | LogicalDisk: Disk Write Bytes/sec | the same
+counters | PhysicalDisk: | the same
+counters | Network Interface: Current Bandwidth | the first connection may be one that isn't plugged in, whose speed is 0
+counters | one of Windows' written | .NET itself asks who the person is on Windows first, which it can't here
 pictures | progress-marquee | Windows' bar is caught as it moves
 pictures | progress | Windows' bar is caught as it fills
 pictures | status | Windows' bar is caught as it fills

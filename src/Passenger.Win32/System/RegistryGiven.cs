@@ -6,10 +6,10 @@ namespace Passenger.Win32;
 /// that isn't known; what else a program asks of the machine's keys isn't there, and the log says so once.</summary>
 internal static class RegistryGiven
 {
-    public const string Machine = "HKEY_LOCAL_MACHINE";
+    public const string OfMachine = "HKEY_LOCAL_MACHINE";
 
-    private const string Processor = $@"{Machine}\HARDWARE\DESCRIPTION\System\CentralProcessor", System = $@"{Machine}\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
-        Zone = $@"{Machine}\SYSTEM\CurrentControlSet\Control\TimeZoneInformation", Runtimes = $@"{Machine}\SOFTWARE\dotnet\Setup\InstalledVersions";
+    private const string Processor = $@"{OfMachine}\HARDWARE\DESCRIPTION\System\CentralProcessor", System = $@"{OfMachine}\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+        Zone = $@"{OfMachine}\SYSTEM\CurrentControlSet\Control\TimeZoneInformation", Runtimes = $@"{OfMachine}\SOFTWARE\dotnet\Setup\InstalledVersions";
 
     private static readonly Lazy<RegistryNode> Known = new(Made);
 
@@ -25,7 +25,8 @@ internal static class RegistryGiven
         Put(Links, RegistryValue.Of("Anchor Color Visited", "128,0,128"));
         KeyAt($@"{RegistryFiles.Top}\{string.Join('\\', RegistryCalls.Run)}");
         Put(System, RegistryValue.Of("ProductName", RuntimeInformation.OSDescription));
-        if (ProcessorName() is { } processor)
+        KeyAt($@"{System}\Perflib\009");
+        if (Machine.ProcessorName() is { } processor)
         {
             for (int i = 0; i < Environment.ProcessorCount; i++)
             {
@@ -57,20 +58,4 @@ internal static class RegistryGiven
             return at;
         }
     }
-
-    /// <summary>What the processor's maker calls it, as the system knows it; null where it doesn't.</summary>
-    private static unsafe string? ProcessorName()
-    {
-        if (OperatingSystem.IsMacOS())
-        {
-            byte* into = stackalloc byte[256];
-            nint length = 256;
-            return SystemAsks("machdep.cpu.brand_string", into, &length, 0, 0) == 0 ? Marshal.PtrToStringUTF8((nint)into) : null;
-        }
-        const string Told = "/proc/cpuinfo", Mark = "model name";
-        return File.Exists(Told) && File.ReadLines(Told).FirstOrDefault(line => line.StartsWith(Mark, StringComparison.Ordinal))?.Split(':', 2) is [_, var name] ? name.Trim() : null;
-    }
-
-    [DllImport("libSystem.dylib", EntryPoint = "sysctlbyname")]
-    private static extern unsafe int SystemAsks([MarshalAs(UnmanagedType.LPUTF8Str)] string name, void* into, nint* length, nint given, nint givenLength);
 }

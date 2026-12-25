@@ -9,8 +9,8 @@ internal static unsafe class RegistryCalls
 {
     private const int Ok = 0, NotFound = 2, Denied = 5, Invalid = 87, BadPath = 161, MoreData = 234, NoMore = 259, Gone = 1018, MustPass = 1021;
 
-    /// <summary>The first of the keys every registry has (HKEY_CLASSES_ROOT), which the others follow: the person's, and the machine's.</summary>
-    private const uint Classes = 0x80000000, Person = 0x80000001, Machine = 0x80000002, Roots = 10;
+    /// <summary>The first of the keys every registry has (HKEY_CLASSES_ROOT), which the others follow: the person's, the machine's, and its performance counters.</summary>
+    private const uint Classes = 0x80000000, Person = 0x80000001, OfMachine = 0x80000002, Counts = 0x80000004, Roots = 10;
 
     /// <summary>Where the person's apps keep it: of no one app, and named after what a published one runs over.</summary>
     private static readonly Lazy<RegistryFiles> Persons = new(() =>
@@ -71,7 +71,7 @@ internal static unsafe class RegistryCalls
     {
         Person => new Opened(true, RegistryFiles.Top, [], true),
         Classes => new Opened(true, RegistryFiles.Top, ClassesPath, false),
-        Machine => new Opened(false, RegistryGiven.Machine, [], false),
+        OfMachine => new Opened(false, RegistryGiven.OfMachine, [], false),
         >= Classes and < Classes + Roots => new Opened(false, string.Empty, [], false),
         _ => Handles.Of<Opened>(key),
     };
@@ -291,6 +291,15 @@ internal static unsafe class RegistryCalls
     public static int RegQueryValueExW(nint key, char* name, int* reserved, int* kind, byte* data, uint* length)
     {
         string named = name == null ? string.Empty : new string(name);
+        if ((uint)key == Counts)
+        {
+            RegistryValue? counted = PerformanceData.Of(named);
+            if (counted is not null && kind != null)
+            {
+                *kind = counted.Kind;
+            }
+            return counted is null ? NotFound : Give(counted.Bytes, data, length);
+        }
         RegistryValue? found = null;
         int told = Reads(key, (own, given) => (found = (own?.Values ?? []).Concat(given?.Values ?? []).FirstOrDefault(each => each.IsNamed(named))) is null ? NotFound : Ok);
         if (found is null)

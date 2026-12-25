@@ -24,6 +24,7 @@ internal static class Program
         ["rich"] = Rich.Ask,
         ["drags"] = Drags.Ask,
         ["registry"] = Keys.Ask,
+        ["counters"] = Counted.Ask,
         ["clips"] = Typing.AskClips,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
