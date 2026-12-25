@@ -1664,7 +1664,7 @@ public sealed class DebugSession
             return;
         }
         // Muted, none is sent and each is as no debugger has said, though Run to Cursor's place still is.
-        IEnumerable<LineBreakpoint> sending = breakpoints.Muted ? [] : breakpoints.In(path).Where(b => b.Enabled);
+        IEnumerable<LineBreakpoint> sending = LinesSending(path);
         // A WebAssembly app's own code never runs where its development server is debugged: none of it is sent.
         string? browser = Engine == DebugEngine.Managed ? BrowserProjectOf(path) : null;
         Words? neverHit = browser is not null && InBrowser is { } inBrowser && PathNames.Same(browser, inBrowser.Program) ? Run.LaunchPlan.NeverHitInBrowser(browser) : null;
@@ -1738,7 +1738,7 @@ public sealed class DebugSession
     /// lines, bound where any of its places bound.</summary>
     private async Task SendGeneratedAsync(string path, MauiXamlCode code, TextSnapshot? text)
     {
-        IEnumerable<LineBreakpoint> sending = breakpoints.Muted ? [] : breakpoints.In(path).Where(b => b.Enabled);
+        IEnumerable<LineBreakpoint> sending = LinesSending(path);
         (MauiXamlPage? page, string? why) = code.Of(path);
         List<(LineBreakpoint Breakpoint, IReadOnlyList<(string Document, int Line)> At)> bound = [];
         List<(LineBreakpoint Breakpoint, Words Why)> unbound = [];
@@ -1905,9 +1905,13 @@ public sealed class DebugSession
         breakpointsSending.Add(request);
     }
 
+    /// <summary>A file's breakpoints that are on and this session's to take; none while muted.</summary>
+    private IEnumerable<LineBreakpoint> LinesSending(string path) =>
+        breakpoints.Muted ? [] : breakpoints.In(path).Where(b => b.Enabled && (b.Session is null || b.Session == this));
+
     /// <summary>What a file's breakpoints ask of the debugger, at their built lines, to tell a change worth sending.</summary>
     private string Signature(string path) => breakpoints.Muted ? "muted" :
-        Signatures.Of([.. breakpoints.In(path).Where(b => b.Enabled).Select(b => Signatures.Of(
+        Signatures.Of([.. LinesSending(path).Select(b => Signatures.Of(
             lines.IsBuilt(path, b.Line) ? string.Create(CultureInfo.InvariantCulture, $"{lines.ToBuilt(path, b.Line)}") : string.Create(CultureInfo.InvariantCulture, $"new {b.Line}"), b.Attribute, b.Column ?? b.AttributeColumn, b.Condition, b.HitCondition, b.LogMessage, b.Suspend,
             b.Key, b.WaitsFor?.Key, b.Temporary, b.Snapshot is null, b.Snapshot?.Captures, b.Snapshot?.Limit))]);
 

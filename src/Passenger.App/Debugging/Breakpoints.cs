@@ -175,6 +175,10 @@ public sealed class LineBreakpoint(string path, int line, string? attribute = nu
 
     internal AnchoredLine At { get; } = new(line, column);
 
+    /// <summary>The session it was set for alone, whose end takes it away where no hit has: no other is sent it, and no folder
+    /// or file of breakpoints keeps it. Null for one of the folder's.</summary>
+    public object? Session { get; internal set; }
+
     /// <summary>The XAML attribute it is on, by its name as written, or null for its whole line.</summary>
     public string? Attribute { get; } = attribute;
 
@@ -533,7 +537,7 @@ public sealed class BreakpointStore
     /// <summary>Every breakpoint as the folder keeps it.</summary>
     public BreakpointsState Capture() => new()
     {
-        Breakpoints = [.. All.Select(b => new KeptBreakpoint(b.Path, b.Line)
+        Breakpoints = [.. All.Where(b => b.Session is null).Select(b => new KeptBreakpoint(b.Path, b.Line)
         {
             Attribute = b.Attribute,
             Column = b.At.Column,
@@ -842,11 +846,15 @@ public sealed class BreakpointStore
     /// <summary>A session starts: it is sent the breakpoints, and tells what its debugger made of each.</summary>
     public void Join(object session) => sessions.Add(session);
 
-    /// <summary>A session ends: what its debugger said is forgotten, and its data and property breakpoints go with its
-    /// objects and its app's elements.</summary>
+    /// <summary>A session ends: what its debugger said is forgotten, the breakpoints set for it alone go, and its data and
+    /// property breakpoints with its objects and its app's elements.</summary>
     public void Leave(object session)
     {
         sessions.Remove(session);
+        foreach (LineBreakpoint only in All.Where(b => b.Session == session).ToList())
+        {
+            Remove(only);
+        }
         foreach ((string path, List<LineBreakpoint> list) in byPath)
         {
             if (list.Aggregate(false, (any, b) => b.Forget(session) | any))

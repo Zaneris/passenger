@@ -3,7 +3,8 @@
 The engine is src/Passenger.Debugger.
 
 - **Debugging.** Every breakpoint goes through one pipeline (`BreakpointHits`): what waits for a stop asks
-  `CodeBreakpoint.Stops`, never `Suspend`; a toggle `DebugController.ToggleAt`; a Debug window tab is shown only
+  `CodeBreakpoint.Stops`, never `Suspend`; one Passenger sets for a while is its session's (`LineBreakpoint.Session`),
+  so it is kept nowhere and goes with it; a toggle `DebugController.ToggleAt`; a Debug window tab is shown only
   through `MainWindow.ShowDebugTab`; a hover evaluates only inside the stopped frame's method (`MethodBounds`),
   nothing that needs code to run. A row's expression is the debugger's `evaluateName`; a type is written through
   `TypeNames.Short`, a frame `FrameNames` (`FrameRow.IsOwn`, `NameOf`), both in a Visual Basic file by
