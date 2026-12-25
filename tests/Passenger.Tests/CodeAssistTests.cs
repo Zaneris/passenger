@@ -180,6 +180,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("a Tab pressed before the list has come writes its first item once it does, and is a tab where the name matches nothing or another key follows, in the order typed", () =>
+            {
+                A_tab_pressed_before_the_list_has_come_waits_for_it_and_keeps_its_place_among_the_keys(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("a commit character types the chosen item before it, and the item's documentation shows beside the list", () =>
                 A_commit_character_types_the_chosen_item_before_it_and_the_items_documentation_shows_beside_the_list(window));
         }
@@ -2629,6 +2634,57 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.False(window.Assist.IsCompletionOpen,
                 $"System's members asked for and let go by {away} opened once their answer came: {string.Join(", ", window.Assist.CompletionLabels.Take(5))}");
             Ui.Press(window, away == "LEFT" ? "DELETE" : "BACK_SPACE");
+        }
+    }
+
+    /// <summary>#3580: Tab after a name whose list is still asked for writes the list's first item once it comes, where it
+    /// put a tab inside the word; it is a tab once the list matches nothing, and at the next key, which goes in after it.</summary>
+    private void A_tab_pressed_before_the_list_has_come_waits_for_it_and_keeps_its_place_among_the_keys(MainWindow window)
+    {
+        Open(window, "Program.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        string method = server.ExtensionProblem is null ? Passenger.Roslyn.Extension.ExtensionMethods.Completion : Passenger.Lsp.LspMethods.Completion;
+        foreach ((string typed, string? next, string written) in ((string, string?, string)[])[("Helpe", null, "Helper;"), ("Qqzz", null, "Qqzz    ;"), ("Helpe", "x", "Helpe    x;")])
+        {
+            Ui.PlaceAfter(editor, "static void Main()\n    {");
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput(";");
+            Ui.Press(window, "LEFT");
+            TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = server.HoldNextAnswer(method, _ => true, answered.Task);
+            try
+            {
+                // Asked for at the first letter, and by none after it.
+                window.KeyTextInput(typed[..1]);
+                Ui.AwaitPumped(held, "the list for the name's first letter, answered and held");
+                foreach (char letter in typed[1..])
+                {
+                    window.KeyTextInput(letter.ToString());
+                }
+                Ui.Press(window, "TAB", settle: false);
+                Assert.True(window.Assist.HoldsTab && Line() == $"{typed};", $"Tab before the list had come left '{Line()}'");
+                if (next is not null)
+                {
+                    window.KeyTextInput(next);
+                    Assert.False(window.Assist.HoldsTab, $"'{next}' typed after a Tab held for the list left it held");
+                }
+            }
+            finally
+            {
+                answered.SetResult();
+            }
+            Ui.Settle();
+            string tabbed = System.Text.RegularExpressions.Regex.Replace(Line(), " +", "    ");
+            Assert.True(tabbed == written, $"{typed}, Tab{(next is null ? string.Empty : $", {next}")} before the list had come wrote '{Line()}', not '{written}'");
+            Ui.Press(window, "ESCAPE");
+        }
+
+        string Line()
+        {
+            LineSpan line = editor.Document.Snapshot.GetLine(editor.CaretPosition.Line);
+            return editor.Document.Snapshot.GetText(line.Start, line.Length).Trim();
         }
     }
 

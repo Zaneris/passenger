@@ -13,7 +13,7 @@ Roslyn's server itself is src/Passenger.Lsp.
   Rename box opens only through `CodeActions.AskRename`; a list or card a person asks for at a place is a `LatestAsk`
   (a later ask of its kind lets the waiting one go; it opens only while its place stands), Show Fixes opening at once
   in a project `CSharpService.HasCompiled` hasn't seen compile, its server's parts joining; a completion list worked
-  out over a wait ends in `LanguageAssist.OvertakenAsync`; a refactoring's check of what it is asked
+  out over a wait ends in `LanguageAssist.OvertakenAsync`, and answers a Tab held for it (`CodeCompletion.HoldTab`); a refactoring's check of what it is asked
   `RefactoringChecks`; every Go to list ranks through `GoToRank`, completion through `CompletionRanking`
   (CompletionRankingTests), what an item of Passenger's own is said by `CompletionItem.Said` (`Detail` is a server's
   alone); what Show Fixes, the bulb and `code_actions` offer `CodeActions.OffersAsync` (a fix by the problem it

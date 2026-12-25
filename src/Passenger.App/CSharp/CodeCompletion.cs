@@ -46,6 +46,11 @@ internal sealed partial class CodeCompletion
         itemCard = new InfoCard(AssistWords.Documentation, context.Browse);
         popups.Add(completion);
         popups.Add(itemCard, Close);
+        tabWaited = new Debounce(Waits.Of(TabWaits), () =>
+        {
+            Close();
+            return Task.CompletedTask;
+        });
         ListKeys.Act(completion.List, new ListActs { Open = () => IdeErrors.Observe(Commit()) });
         completion.SelectedChanged += (_, _) =>
         {
@@ -184,7 +189,7 @@ internal sealed partial class CodeCompletion
             .Select(row => row.Presenter?.Child).OfType<Control>()];
 
     /// <summary>The keys the open list takes before the editor does (Up, Down, Enter, Tab, Escape, its filters' keys while
-    /// it shows them), and Tab's template after its abbreviation.</summary>
+    /// it shows them), Tab's template after its abbreviation, and a Tab held for the list on its way.</summary>
     public bool TakeKey(string action)
     {
         if (completion.IsVisible && completion.Filters.Toggle(MemberKindsOf.OfAction(action)))
@@ -230,7 +235,7 @@ internal sealed partial class CodeCompletion
                     return true;
             }
         }
-        return action == EditorActions.Indent && !Editor.IsInSnippet && TryExpandTemplate();
+        return action == EditorActions.Indent && !Editor.IsInSnippet && (TryExpandTemplate() || HoldTab());
     }
 
     private void Move(int step)
@@ -423,10 +428,7 @@ internal sealed partial class CodeCompletion
             }
             finally
             {
-                if (ReferenceEquals(asking, ask))
-                {
-                    LetGoOfAsking();
-                }
+                AskEnded(ask);
             }
         }
     }
@@ -493,6 +495,20 @@ internal sealed partial class CodeCompletion
     }
 
     private void LetGoOfAsking() => asking = null;
+
+    /// <summary>An ask over, its list open or none to come, unless another was made since.</summary>
+    private void AskEnded(Ask ask)
+    {
+        if (!ReferenceEquals(asking, ask))
+        {
+            return;
+        }
+        LetGoOfAsking();
+        if (open is null)
+        {
+            LetGoOfTab(types: true);
+        }
+    }
 
     /// <summary>Whether a list is the caret's: one caret, or carets filling a template's variable in each of its places
     /// (<see cref="CodeEditor.FillsLinkedPlaces"/>), the list asked at the primary and its item going in at each alike.</summary>
@@ -569,10 +585,7 @@ internal sealed partial class CodeCompletion
             }
             finally
             {
-                if (ReferenceEquals(asking, ask))
-                {
-                    LetGoOfAsking();
-                }
+                AskEnded(ask);
             }
         }
 
@@ -974,6 +987,10 @@ internal sealed partial class CodeCompletion
         {
             Opened?.Invoke(this, EventArgs.Empty);
         }
+        if (TakesHeldTab())
+        {
+            return;
+        }
         PlaceAt(narrowing.List.Start);
         if (opening)
         {
@@ -1337,6 +1354,7 @@ internal sealed partial class CodeCompletion
             popups.Tell(AssistWords.CompletionClosed, Urgency.Polite, completion);
         }
         Closed?.Invoke(this, EventArgs.Empty);
+        LetGoOfTab(types: true);
     }
 
     /// <summary>The documentation beside the completion list: the chosen item's signature and summary, resolved once

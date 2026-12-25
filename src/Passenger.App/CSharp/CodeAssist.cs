@@ -452,6 +452,9 @@ public sealed class CodeAssist
 
     public bool IsCompletionOpen => completion.IsOpen;
 
+    /// <summary>Whether a Tab is held for the completion list on its way.</summary>
+    public bool HoldsTab => completion.HoldsTab;
+
     /// <summary>The completion list laid out once ahead of its first use (<see cref="CodeCompletion.LayOutAhead"/>).</summary>
     public void LayOutAhead() => completion.LayOutAhead();
 

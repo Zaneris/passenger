@@ -32,6 +32,9 @@ public sealed partial class CodeEditor
     /// composing none.</summary>
     private string Composition => inputMethod?.Composition ?? string.Empty;
 
+    /// <summary>Whether the input method is composing text.</summary>
+    public bool IsComposing => Composition.Length > 0;
+
     /// <summary>The text the input method is composing at the primary caret, drawn there; empty when it is composing none
     /// or composes on Vim's command line.</summary>
     private string Preedit => vim?.CommandLine is null ? Composition : string.Empty;
