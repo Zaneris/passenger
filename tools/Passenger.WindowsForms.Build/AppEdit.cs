@@ -80,17 +80,27 @@ public sealed class AppEdit
         return file.HasMetadata && file.GetMetadataReader() is var metadata && Helpers.AreIn(metadata);
     }
 
+    /// <summary>The functions of Windows' an assembly imports by a name that only .NET on Windows completes, as they are answered elsewhere.</summary>
+    /// <param name="answers">Passenger.Win32's assembly, which has an entry for each function answered.</param>
+    internal static IReadOnlyList<Imports.Import> ImportsOf(string path, string? answers)
+    {
+        using PEReader file = new(File.OpenRead(path));
+        return answers is null || !file.HasMetadata ? [] : [.. Imports.In(file.GetMetadataReader(), Imports.AnsweredBy(answers))];
+    }
+
     /// <summary>Changes an assembly, written whole to where it goes; what was done, null where it needs nothing and is not written.
     /// With <paramref name="names"/> it is given the name of every helper, used or not, as code edited while it runs may use any.</summary>
-    public static string? Make(string path, string into, string helpers, bool starts, bool names = false)
+    public static string? Make(string path, string into, string helpers, bool starts, bool names = false, string? answers = null)
     {
         byte[] bytes = File.ReadAllBytes(path);
         using PEReader file = new(new MemoryStream(bytes.ToArray()));
         using Helpers known = Helpers.Of(helpers);
         AppEdit edit = new(bytes, file, known);
         edit.SwapCalls();
+        IReadOnlyList<Imports.Import> imports = ImportsOf(path, answers);
+        edit.NameWhole(imports);
         int? entry = starts ? edit.AddStart() : null;
-        if (edit.made.Count == 0 && entry is null && !names)
+        if (edit.made.Count == 0 && imports.Count == 0 && entry is null && !names)
         {
             return null;
         }
@@ -105,7 +115,8 @@ public sealed class AppEdit
         string written = $"{into}.{Guid.NewGuid():N}.tmp";
         File.WriteAllBytes(written, changed);
         File.Move(written, into, overwrite: true);
-        return string.Join("; ", new[] { entry is null ? null : "its Main runs beside its windows", edit.made.Count == 0 ? null : $"through {Helpers.Assembly}.dll go {Told(edit.made)}", names ? "calls typed while it runs can go there too" : null }.Where(each => each is not null));
+        return string.Join("; ", new[] { entry is null ? null : "its Main runs beside its windows", edit.made.Count == 0 ? null : $"through {Helpers.Assembly}.dll go {Told(edit.made)}", names ? "calls typed while it runs can go there too" : null,
+            imports.All(each => each.Name == each.Was) ? null : $"by their whole names it calls {string.Join(", ", imports.Where(each => each.Name != each.Was).Select(each => each.Name).Distinct(StringComparer.Ordinal))}" }.Where(each => each is not null));
     }
 
     /// <summary>Calls and how often each is made, as a person reads them.</summary>
@@ -149,7 +160,32 @@ public sealed class AppEdit
         made[Shown(member)] = made.GetValueOrDefault(Shown(member)) + 1;
     });
 
-    /// <summary>The number of a helper, its name added the first time.</summary>
+    /// <summary>Gives each import the name of the function that is answered, and has .NET hand over letters of two bytes where that takes them: the import's own, its
+    /// structures' and those of what says so itself.</summary>
+    private void NameWhole(IReadOnlyList<Imports.Import> imports)
+    {
+        const int Exact = 0x1, Letters = 0x6, Wide = 0x4;
+        const byte TwoBytes = 0x15;
+        foreach (Imports.Import each in imports)
+        {
+            MethodImport was = metadata.GetMethodDefinition(each.Method).GetImport();
+            int says = (int)was.Attributes | Exact, now = each.IsWide ? (says & ~Letters) | Wide : says;
+            grown.Rewrite(TableIndex.ImplMap, each.Row, row => row.Short(now).To(Tables.MemberForwarded, TableIndex.MethodDef, MetadataTokens.GetRowNumber(each.Method)).String(grown.String(each.Name)).To(TableIndex.ModuleRef, MetadataTokens.GetRowNumber(was.Module)));
+        }
+        foreach (TypeDefinitionHandle type in imports.Where(each => each.IsWide).SelectMany(each => each.Structures).Concat(imports.Count > 0 ? Imports.OfTheSystem(metadata) : []).Distinct())
+        {
+            // The first of a type's numbers are what it is, its texts' letters among them.
+            int isNow = (int)((metadata.GetTypeDefinition(type).Attributes & ~TypeAttributes.StringFormatMask) | TypeAttributes.UnicodeClass);
+            grown.Rewrite(TableIndex.TypeDef, MetadataTokens.GetRowNumber(type), row => row.Long(isNow));
+        }
+        foreach (EntityHandle text in imports.Where(each => each.IsWide).SelectMany(each => each.Texts).Distinct())
+        {
+            int row = grown.RowOfMarshalling(text);
+            grown.Rewrite(TableIndex.FieldMarshal, row, made => made.To(Tables.HasFieldMarshal, text.Kind == HandleKind.Parameter ? TableIndex.Param : TableIndex.Field, MetadataTokens.GetRowNumber(text)).Blob(grown.Blob([TwoBytes])));
+        }
+    }
+
+    /// <summary>The number of a helper, its name added the first time.
     private int NameOf(Helpers.Helper helper)
     {
         if (!named.TryGetValue(helper.Written, out int number))
@@ -254,7 +290,7 @@ public sealed class AppEdit
             && metadata.MemberReferences.All(each => metadata.GetString(metadata.GetMemberReference(each).Name) == read.GetString(read.GetMemberReference(each).Name))
             && metadata.MethodDefinitions.All(each => metadata.GetMethodDefinition(each).GetCustomAttributes().Count == read.GetMethodDefinition(each).GetCustomAttributes().Count)
             && (entry is null || read.GetString(read.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(entry.Value)).Name) == "Start");
-        if (!isSame || !Helpers.AreIn(read) || Helpers.NamedBy(read).Count < named.Count)
+        if (!isSame || (named.Count > 0 && !Helpers.AreIn(read)) || Helpers.NamedBy(read).Count < named.Count)
         {
             throw new EditException("what was made of it does not read as it should");
         }

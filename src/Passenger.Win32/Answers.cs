@@ -26,14 +26,6 @@ public static unsafe class Answers
     /// <summary>The native library's file name on this system.</summary>
     public static string FileName => OperatingSystem.IsMacOS() ? "libpassenger_win32.dylib" : "libpassenger_win32.so";
 
-    /// <summary>The system libraries answered, as a P/Invoke names them.</summary>
-    private static readonly HashSet<string> Libraries = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "user32", "gdi32", "gdiplus", "uxtheme", "comctl32", "comdlg32", "kernel32", "ntdll", "advapi32", "ole32", "oleaut32", "shell32", "shlwapi", "shcore", "imm32",
-        "dwmapi", "msimg32", "msftedit", "riched20", "oleacc", "uiautomationcore", "wtsapi32", "winspool.drv", "powrprof", "hhctrl.ocx", "api-ms-win-shcore-scaling-l1-1-1",
-        "api-ms-win-core-winrt-l1-1-0", "api-ms-win-core-winrt-string-l1-1-0", "crypt32", "cryptui", "wevtapi", "winmm",
-    };
-
     /// <summary>Loads the native library at a path and fills its table, once: every later call leaves it as it is.</summary>
     public static void Start(string path)
     {
@@ -51,7 +43,7 @@ public static unsafe class Answers
     }
 
     /// <summary>The library a P/Invoke names where it is one of the system's answered, else zero.</summary>
-    public static nint Library(string name) => Libraries.Contains(name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name) ? library : 0;
+    public static nint Library(string name) => WindowsLibraries.Has(name) ? library : 0;
 
     /// <summary>Where each answer's failure, each unknown message and each answer that never varies is written, once each.</summary>
     public static Action<string>? Log { get => Failures.Log; set => Failures.Log = value; }

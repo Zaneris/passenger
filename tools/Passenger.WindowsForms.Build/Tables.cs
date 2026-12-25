@@ -12,13 +12,15 @@ internal static class Tables
             TableIndex.Property, TableIndex.Event, TableIndex.StandAloneSig, TableIndex.ModuleRef, TableIndex.TypeSpec, TableIndex.Assembly, TableIndex.AssemblyRef, TableIndex.File, TableIndex.ExportedType,
             TableIndex.ManifestResource, TableIndex.GenericParam, TableIndex.GenericParamConstraint, TableIndex.MethodSpec]),
         HasDeclSecurity = (2, [TableIndex.TypeDef, TableIndex.MethodDef, TableIndex.Assembly]), MemberRefParent = (3, [TableIndex.TypeDef, TableIndex.TypeRef, TableIndex.ModuleRef, TableIndex.MethodDef, TableIndex.TypeSpec]),
-        MethodDefOrRef = (1, [TableIndex.MethodDef, TableIndex.MemberRef]), MemberForwarded = (1, [TableIndex.Field, TableIndex.MethodDef]),
+        HasFieldMarshal = (1, [TableIndex.Field, TableIndex.Param]), MethodDefOrRef = (1, [TableIndex.MethodDef, TableIndex.MemberRef]), MemberForwarded = (1, [TableIndex.Field, TableIndex.MethodDef]),
         Implementation = (2, [TableIndex.File, TableIndex.AssemblyRef, TableIndex.ExportedType]), CustomAttributeType = (3, [TableIndex.MethodDef, TableIndex.MemberRef]),
         ResolutionScope = (2, [TableIndex.Module, TableIndex.ModuleRef, TableIndex.AssemblyRef, TableIndex.TypeRef]), TypeOrMethodDef = (1, [TableIndex.TypeDef, TableIndex.MethodDef]);
 
     /// <summary>Every tagged index that points into a table something is added to.</summary>
     private static readonly (int Bits, TableIndex[] Into)[] Tagged =
-        [TypeDefOrRef, HasCustomAttribute, HasDeclSecurity, MemberRefParent, MethodDefOrRef, MemberForwarded, Implementation, CustomAttributeType, ResolutionScope, TypeOrMethodDef];
+        [TypeDefOrRef, HasCustomAttribute, HasFieldMarshal, HasDeclSecurity, MemberRefParent, MethodDefOrRef, MemberForwarded, Implementation, CustomAttributeType, ResolutionScope, TypeOrMethodDef];
+
+    public static int Tag((int Bits, TableIndex[] Into) index, TableIndex table, int row) => (row << index.Bits) | Array.IndexOf(index.Into, table);
 
     public static bool IsWide((int Bits, TableIndex[] Into) index, Func<TableIndex, int> rows) => index.Into.Max(rows) >= 1 << (16 - index.Bits);
 

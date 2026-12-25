@@ -941,7 +941,7 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
             Directory.CreateDirectory(PathOf("Library"));
             File.WriteAllText(PathOf(Path.Combine("App", "App.csproj")), TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<NoWarn>CA1416</NoWarn>", "<PassengerFormsOffWindows>true</PassengerFormsOffWindows>",
                     $"<PassengerWindowsFormsNames>{(namesAll ? "true" : "false")}</PassengerWindowsFormsNames>",
-                    $"<PassengerFormsHelpers>{Built("Passenger.WindowsForms")}</PassengerFormsHelpers>", $"<PassengerFormsBuild>{Built("Passenger.WindowsForms.Build")}</PassengerFormsBuild>")
+                    $"<PassengerFormsHelpers>{Built("Passenger.WindowsForms")}</PassengerFormsHelpers>", $"<PassengerFormsBuild>{Built("Passenger.WindowsForms.Build")}</PassengerFormsBuild>", $"<PassengerFormsAnswers>{Built("Passenger.Win32")}</PassengerFormsAnswers>")
                 .With("  <ItemGroup>\n    <ProjectReference Include=\"../Library/Library.csproj\" />\n  </ItemGroup>\n"
                     + $"  <Import Project=\"{Path.Combine(Debuggees.Root, "src", "Passenger.WindowsForms", "build", "Passenger.WindowsForms.targets")}\" />\n"));
             File.WriteAllText(PathOf(Path.Combine("App", "Program.cs")), "for (int i = 1; ; i++)\n{\n    Speaker.Speak(i);\n    Console.WriteLine(Greeter.Greet(i));\n    Thread.Sleep(100);\n}\n");

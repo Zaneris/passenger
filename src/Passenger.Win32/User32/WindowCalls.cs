@@ -317,7 +317,7 @@ internal static unsafe class WindowCalls
 
     public static nint ChildWindowFromPoint(nint handle, Point point) => ChildWindowFromPointEx(handle, point, 0);
 
-    private static nint Long(nint handle, int index) => Desk.Of(handle) is not { } window ? 0 : index switch
+    private static nint Long(nint handle, int index) => Desk.Of(handle) is not { } window ? LastError.Is(LastError.InvalidWindow) : index switch
     {
         ProcedureAt => window.Procedure, InstanceAt => window.Instance, ParentAt => window.Parent?.Handle ?? window.Owner, IdAt => window.Id, StyleAt => (nint)window.Style, ExtendedStyleAt => (nint)window.ExtendedStyle,
         UserDataAt => window.UserData, _ => 0,
@@ -327,7 +327,7 @@ internal static unsafe class WindowCalls
     {
         if (Desk.Of(handle) is not { } window)
         {
-            return 0;
+            return LastError.Is(LastError.InvalidWindow);
         }
         nint before = Long(handle, index);
         switch (index)

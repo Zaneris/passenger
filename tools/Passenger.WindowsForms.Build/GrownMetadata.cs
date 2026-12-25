@@ -104,6 +104,36 @@ internal sealed class GrownMetadata
         return RowsNow(table);
     }
 
+    /// <summary>Writes a row there is anew, as wide as it was.</summary>
+    /// <param name="row">Its number, from 1.</param>
+    public void Rewrite(TableIndex table, int row, Action<Row> write)
+    {
+        Row made = new(this);
+        write(made);
+        byte[] now = made.ToArray();
+        int size = reader.GetTableRowSize(table);
+        if (now.Length > size || row < 1 || row > Rows(table))
+        {
+            throw new EditException($"a row of its {table} table is {size} bytes, not {now.Length}");
+        }
+        now.CopyTo(bytes, reader.GetTableMetadataOffset(table) + ((row - 1) * size));
+    }
+
+    /// <summary>The row that says how a field or an argument is handed over; 0 where none does.</summary>
+    public int RowOfMarshalling(EntityHandle of)
+    {
+        int size = reader.GetTableRowSize(TableIndex.FieldMarshal), start = reader.GetTableMetadataOffset(TableIndex.FieldMarshal);
+        int parent = Tables.Tag(Tables.HasFieldMarshal, of.Kind == HandleKind.Parameter ? TableIndex.Param : TableIndex.Field, MetadataTokens.GetRowNumber(of));
+        for (int row = 1; row <= Rows(TableIndex.FieldMarshal); row++)
+        {
+            if (Read(start + ((row - 1) * size), Tables.IsWide(Tables.HasFieldMarshal, Rows)) == parent)
+            {
+                return row;
+            }
+        }
+        return 0;
+    }
+
     /// <summary>A row as it is written: its numbers, and its indexes as wide as this metadata's are.</summary>
     internal sealed class Row(GrownMetadata metadata)
     {
@@ -127,7 +157,7 @@ internal sealed class GrownMetadata
 
         public Row To(TableIndex table, int row) => Index(row, Tables.IsWide(table, metadata.Rows));
 
-        public Row To((int Bits, TableIndex[] Into) index, TableIndex table, int row) => Tagged(index, (row << index.Bits) | Array.IndexOf(index.Into, table));
+        public Row To((int Bits, TableIndex[] Into) index, TableIndex table, int row) => Tagged(index, Tables.Tag(index, table, row));
 
         /// <summary>A tagged index as it is written in a row there is.</summary>
         public Row Tagged((int Bits, TableIndex[] Into) index, int value) => Index(value, Tables.IsWide(index, metadata.Rows));

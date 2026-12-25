@@ -9,7 +9,7 @@ namespace Passenger.Analyzers;
 /// method of a class marked [Answers], an [UnmanagedCallersOnly] method of the function's name in the class Entries, in
 /// ordinal order of the names, and Entries.Fill, which writes their addresses to the native library's table in that order.
 /// An entry lets no exception leave it: one is given to Failures.Of with the function's name, and the function answers the
-/// class's Failed. One marked [Same], whose answer never varies, says so to Failures.Same at its first call.</summary>
+/// class's Failed. What failed, where the answer says so (LastError), is left where .NET reads it for the program. One marked [Same], whose answer never varies, says so to Failures.Same at its first call.</summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class Win32Entries : IIncrementalGenerator
 {
@@ -68,7 +68,7 @@ public sealed class Win32Entries : IIncrementalGenerator
             bool answers = entry.Returned != "void";
             text.AppendLine().AppendLine("        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]");
             text.Append("        public static ").Append(entry.Returned).Append(' ').Append(entry.Name).Append('(').Append(entry.Parameters).AppendLine(")");
-            text.AppendLine("        {").AppendLine("            try").AppendLine("            {");
+            text.AppendLine("        {").AppendLine("            global::Passenger.Win32.LastError.Begin();").AppendLine("            try").AppendLine("            {");
             if (entry.Same)
             {
                 text.Append("                global::Passenger.Win32.Failures.Same(\"").Append(entry.Name).AppendLine("\");");
@@ -80,7 +80,7 @@ public sealed class Win32Entries : IIncrementalGenerator
             {
                 text.Append("                return unchecked((").Append(entry.Returned).Append(")(").Append(entry.Failed).AppendLine("));");
             }
-            text.AppendLine("            }").AppendLine("        }");
+            text.AppendLine("            }").AppendLine("            finally").AppendLine("            {").AppendLine("                global::Passenger.Win32.LastError.Leave();").AppendLine("            }").AppendLine("        }");
         }
         return text.AppendLine("    }").AppendLine("}").ToString();
     }

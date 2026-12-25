@@ -12,6 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../src/Passenger.Win32/WindowsLibraries.cs" Link="WindowsLibraries.cs" />
     <InternalsVisibleTo Include="Passenger.UnitTests" />
   </ItemGroup>
 </Project>

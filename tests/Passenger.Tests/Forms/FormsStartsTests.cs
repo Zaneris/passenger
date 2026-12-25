@@ -32,9 +32,19 @@ public sealed class FormsStartsTests
         Assert.Equal(@"asked for explorer.exe /select,""C:\Letters\a list.txt""", said[^1]);
     }
 
-    private static async Task<string[]> RunAsync(string word, string? openers = null)
+    /// <summary>As an app's build has them, by the step of Passenger.WindowsForms.Build: .NET finds them by such names on Windows alone.</summary>
+    [Fact]
+    public async Task Functions_of_Windows_an_app_calls_by_hand_are_found_and_take_its_letters()
     {
-        ProcessStartInfo start = FormsAppRun.Command("starts", word);
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has its functions itself");
+        Assert.Equal(["8 letters: Grüße 你好", "named Größe, found True", "named Ärger, style True", "no window 0 as 1400, a message True as 0", "of a class True, themed 0", "screen True True True"], await AskAsync(null, "hand"));
+    }
+
+    private static Task<string[]> RunAsync(string word, string? openers = null) => AskAsync(openers, "starts", word);
+
+    private static async Task<string[]> AskAsync(string? openers, params string[] words)
+    {
+        ProcessStartInfo start = FormsAppRun.Command(words);
         FormsAppRun.AtHome(start, PathNames.Canonical(TestFolders.Create("forms-starts-")));
         if (openers is not null)
         {

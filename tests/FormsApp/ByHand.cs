@@ -1,0 +1,69 @@
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace FormsApp;
+
+/// <summary>Functions of Windows' called by hand, declared as programs declare them: without the W, in whichever letters came to mind, with a structure of texts.</summary>
+internal static class ByHand
+{
+    [DllImport("user32.dll")]
+    private static extern int GetWindowText(nint window, StringBuilder into, int most);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern bool SetWindowText(nint window, string text);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowTextA")]
+    private static extern bool SetByName(nint window, [MarshalAs(UnmanagedType.LPStr)] string text);
+
+    [DllImport("user32.dll")]
+    private static extern nint FindWindow(string? className, string title);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern int GetWindowLong(nint window, int which);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint RegisterWindowMessage(string name);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern int GetClassName(nint window, char[] into, int most);
+
+    [DllImport("uxtheme.dll", CharSet = CharSet.Auto)]
+    private static extern int SetWindowTheme(nint window, string name, string? part);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetMonitorInfo(nint monitor, ref Screen into);
+
+    [DllImport("user32.dll")]
+    private static extern nint MonitorFromWindow(nint window, uint otherwise);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Screen
+    {
+        public int Size;
+        public int Left, Top, Right, Bottom, WorkLeft, WorkTop, WorkRight, WorkBottom;
+        public uint Flags;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string Device;
+    }
+
+    public static void Run()
+    {
+        using Form form = new() { Text = "Grüße 你好" };
+        nint window = form.Handle;
+        StringBuilder text = new(50);
+        Program.Say($"{GetWindowText(window, text, text.Capacity)} letters: {text}");
+        SetWindowText(window, "Größe");
+        Program.Say($"named {form.Text}, found {FindWindow(null, "Größe") == window}");
+        SetByName(window, "Ärger");
+        Program.Say($"named {form.Text}, style {GetWindowLong(window, -16) != 0}");
+        int none = GetWindowLong(0x1234, -16), why = Marshal.GetLastWin32Error();
+        bool isMessage = RegisterWindowMessage("FormsApp") >= 0xC000;
+        Program.Say($"no window {none} as {why}, a message {isMessage} as {Marshal.GetLastWin32Error()}");
+        char[] kind = new char[100];
+        int length = GetClassName(window, kind, kind.Length);
+        Program.Say($"of a class {new string(kind, 0, length).StartsWith("WindowsForms", StringComparison.Ordinal)}, themed {SetWindowTheme(window, "Explorer", null)}");
+        Screen screen = new() { Size = Marshal.SizeOf<Screen>() };
+        Program.Say($"screen {GetMonitorInfo(MonitorFromWindow(window, 2), ref screen)} {screen.Device.StartsWith(@"\\.\", StringComparison.Ordinal)} {screen.Right > screen.Left}");
+    }
+}

@@ -50,7 +50,9 @@ internal static unsafe class KernelCalls
 
     /// <summary>A failure is told by what a function answers alone: none leaves a number to ask for.</summary>
     [Same]
-    public static uint GetLastError() => 0;
+    public static uint GetLastError() => (uint)LastError.Last;
+
+    public static void SetLastError(uint number) => LastError.Is((int)number);
 
     private static nint ModuleOf(char* name) => Answers.Library(Path.GetFileName(new string(name).Replace('\\', '/'))) != 0 ? System : 0;
 

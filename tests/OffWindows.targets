@@ -3,10 +3,12 @@
        from their projects in place of the package. -->
   <PropertyGroup>
     <PassengerFormsHelpers>$(ArtifactsPath)/bin/Passenger.WindowsForms/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.dll</PassengerFormsHelpers>
+    <PassengerFormsAnswers>$(ArtifactsPath)/bin/Passenger.Win32/$(Configuration.ToLowerInvariant())/Passenger.Win32.dll</PassengerFormsAnswers>
     <PassengerFormsBuild>$(ArtifactsPath)/bin/Passenger.WindowsForms.Build/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Passenger.WindowsForms/Passenger.WindowsForms.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Passenger.Win32/Passenger.Win32.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
   <Import Project="../src/Passenger.WindowsForms/build/Passenger.WindowsForms.targets" />

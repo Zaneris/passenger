@@ -156,6 +156,7 @@ public sealed class AppEditTests : IDisposable
         ("a program whose build changed nothing is not read at each edit to find that out", A_program_with_nothing_changed_is_not_read),
         ("bytes that only look like a call are left", Bytes_that_look_like_a_call_are_left),
         ("one changed already or needing nothing is not written again", One_needing_nothing_is_not_written),
+        ("an import of Windows' names the function that is answered, with the letters that takes", Imports_name_the_functions_answered),
         ("one signed with a strong name is left, and says why", One_signed_is_left),
         ("one whose names all but fill what they are numbered by is changed whole or not at all", One_nearly_full_is_whole));
 
@@ -171,6 +172,65 @@ public sealed class AppEditTests : IDisposable
         MetadataReader metadata = file.GetMetadataReader();
         MethodDefinition start = metadata.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(file.PEHeaders.CorHeader!.EntryPointTokenOrRelativeVirtualAddress));
         Assert.True(start.GetCustomAttributes().Count == 1, "the app's start is not of one apartment, as its Main is, so on Windows its forms fail");
+    }
+
+    /// <summary>Imports as programs write them, each as .NET reads it once changed: the function's whole name, the letters it is handed, and those of its structures.</summary>
+    private void Imports_name_the_functions_answered()
+    {
+        const string Calls = """
+            using System; using System.Text; using System.Runtime.InteropServices;
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)] public struct Inner { [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 8)] public string Text; }
+            [StructLayout(LayoutKind.Sequential)] public struct Told { public Inner In; [MarshalAs(UnmanagedType.LPStr)] public string Name; }
+            [StructLayout(LayoutKind.Sequential)] public struct Other { public int X; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 8)] public string Text; }
+            [StructLayout(LayoutKind.Sequential)] public struct Font { public int High; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Face; }
+            public delegate int Each(ref Font font, Ping about, uint kind, IntPtr given);
+            public delegate int Ping(Pong next);
+            public delegate int Pong(Ping next);
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)] public struct Read { [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 8)] public string Text; }
+            public static class Program
+            {
+                [DllImport("user32.dll")] static extern int GetWindowText(IntPtr window, StringBuilder into, int most);
+                [DllImport("user32", CharSet = CharSet.Auto, SetLastError = true)] static extern uint RegisterWindowMessage(string name);
+                [DllImport("USER32.DLL", EntryPoint = "SetWindowTextA")] static extern bool Name(IntPtr window, [MarshalAs(UnmanagedType.LPStr)] string text);
+                [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, char[] into, int most);
+                [DllImport("user32.dll", EntryPoint = "GetClassName")] static extern int Raw(IntPtr window, byte[] into, int most);
+                [DllImport("user32.dll")] static extern bool ReleaseCapture();
+                [DllImport("kernel32.dll")] static extern IntPtr GetProcAddress(IntPtr module, string name);
+                [DllImport("user32.dll")] static extern int SendMessage(IntPtr window, int message, int one, ref Told other);
+                [DllImport("user32.dll", EntryPoint = "SendMessageW")] static extern int Whole(IntPtr window, int message, int one, ref Other other);
+                [DllImport("mine.dll")] static extern int GetWindowTextLength(IntPtr window);
+                [DllImport("uxtheme.dll", CharSet = CharSet.Auto)] static extern int SetWindowTheme(IntPtr window, string name, string part);
+                [DllImport("user32.dll", ExactSpelling = true)] static extern int GetWindowTextLengthA(IntPtr window);
+                [DllImport("user32.dll", EntryPoint = "GetWindowTextLength", ExactSpelling = true)] static extern int None(IntPtr window);
+                [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int kind, Each each, IntPtr module, uint thread);
+                [DllImport("user32.dll")] static extern int NothingAnswersThis(string text);
+                public static int Main(string[] arguments) => 7;
+            }
+            """;
+        const string Untouched = "Ansi";
+        string answers = typeof(global::Passenger.Win32.Answers).Assembly.Location, path = Compiled("Imports", Calls), helpers = HelpersBuilt();
+        Assert.Contains("GetWindowTextW", AppEdit.Make(path, path, helpers, starts: false, answers: answers), StringComparison.Ordinal);
+        AssemblyLoadContext context = new("imports", isCollectible: true);
+        try
+        {
+            using MemoryStream app = new(File.ReadAllBytes(path));
+            Assembly read = context.LoadFromStream(app);
+            Type program = read.GetType("Program")!;
+            Assert.Equal(["GetWindowTextW Unicode", "RegisterWindowMessageW Unicode, says what failed", "SetWindowTextW Unicode", "GetClassNameW Unicode", $"GetClassName {Untouched}", $"ReleaseCapture {Untouched}", $"GetProcAddress {Untouched}", "SendMessageW Unicode",
+                $"SendMessageW {Untouched}", $"GetWindowTextLength {Untouched}", "SetWindowTheme Unicode", "GetWindowTextLengthW Unicode", $"GetWindowTextLength {Untouched}", "SetWindowsHookExW Unicode", $"NothingAnswersThis {Untouched}"], program.GetMethods(BindingFlags.NonPublic | BindingFlags.Static).Select(method => method.GetCustomAttribute<System.Runtime.InteropServices.DllImportAttribute>())
+                .OfType<System.Runtime.InteropServices.DllImportAttribute>().Select(import => $"{import.EntryPoint} {(import.CharSet is 0 or System.Runtime.InteropServices.CharSet.None ? Untouched : import.CharSet)}{(import.SetLastError ? ", says what failed" : string.Empty)}"));
+            Assert.Equal([true, true, false, true, true], new[] { "Inner", "Told", "Other", "Font", "Read" }.Select(name => read.GetType(name)!.IsUnicodeClass));
+            Assert.Equal([System.Runtime.InteropServices.UnmanagedType.LPWStr, System.Runtime.InteropServices.UnmanagedType.LPWStr], new[]
+            {
+                program.GetMethod("Name", BindingFlags.NonPublic | BindingFlags.Static)!.GetParameters()[1].GetCustomAttribute<System.Runtime.InteropServices.MarshalAsAttribute>()!.Value,
+                read.GetType("Told")!.GetField("Name")!.GetCustomAttribute<System.Runtime.InteropServices.MarshalAsAttribute>()!.Value,
+            });
+        }
+        finally
+        {
+            context.Unload();
+        }
+        Assert.True(AppEdit.Make(path, path, helpers, starts: false, answers: answers) is null, "an assembly changed already is changed again");
     }
 
     private void Everything_else_stays()
