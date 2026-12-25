@@ -307,6 +307,14 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("line holds [one two] 7+0");
             await hands.HeldAsync("Left", "-", isMac ? "Alt" : "Control");
             await app.SaysAsync("line stands [one two] 4+0");
+            await hands.OfDeskAsync("made é");
+            await app.SaysAsync("line holds [one étwo] 5+0");
+            await hands.HeldAsync("Z", "-", command);
+            await app.SaysAsync("line holds [one two]");
+            await hands.HeldAsync("Left", "-", "None");
+            await app.SaysAsync("line stands [one two] 3+0");
+            await hands.HeldAsync("Right", "-", "None");
+            await app.SaysAsync("line stands [one two] 4+0");
             await hands.HeldAsync("Left", "-", isMac ? "Meta" : "None");
             await app.SaysAsync($"line stands [one two] {(isMac ? 0 : 3)}+0");
             await hands.HeldAsync("End", "-", "None");

@@ -169,6 +169,16 @@ internal static class Hands
                 }
                 keys.KeyRelease(key, held, PhysicalKey.None, types);
                 return "done";
+            case "made":
+                // made TEXT: a letter a dead key made, as X11 tells it: a key of no name, and the text only where that isn't taken.
+                Window makes = Windows.First(window => window.IsActive);
+                KeyEventArgs nameless = new() { RoutedEvent = InputElement.KeyDownEvent, Key = Key.None };
+                ((InputElement)makes.FocusManager!.GetFocusedElement()!).RaiseEvent(nameless);
+                if (!nameless.Handled)
+                {
+                    makes.KeyTextInput(asked[1]);
+                }
+                return "done";
             case "size":
                 (Named(asked[1]).Width, Named(asked[1]).Height) = (Number(asked[2]), Number(asked[3]));
                 return "done";

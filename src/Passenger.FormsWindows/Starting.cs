@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Threading;
+using Passenger.Editor;
 using Passenger.Win32;
 using Passenger.WindowsForms;
 
@@ -13,7 +14,7 @@ public static class Starting
     public static void Start()
     {
         AvaloniaWindows.Icons = OperatingSystem.IsMacOS() ? new MacIcons(() => WindowSystem.It?.Screens.FirstOrDefault().Whole.Height ?? 0) : new LinuxIcons();
-        Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()));
+        Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()).AfterPlatformServicesSetup(_ => ComposedKeys.Keep()));
     }
 
     /// <summary>X11's options: where a window is drawn without a GPU, its framebuffer is kept from frame to frame, so a frame draws

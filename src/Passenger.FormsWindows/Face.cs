@@ -155,8 +155,8 @@ internal sealed class Face : Control
             pressed = (key, Held(e.KeyModifiers) | KeyNumbers.HeldBy(key), string.Empty);
             Dispatcher.UIThread.Post(Tell, DispatcherPriority.Send);
         }
-        // One that types nothing here is the program's alone: Tab would go on to another control of this window.
-        e.Handled = string.IsNullOrEmpty(e.KeySymbol) || char.IsControl(e.KeySymbol[0]);
+        // One that types nothing here is the program's alone: Tab would go on to another control of this window. A letter made by a dead key has no key.
+        e.Handled = key != 0 && (string.IsNullOrEmpty(e.KeySymbol) || char.IsControl(e.KeySymbol[0]));
     }
 
     private void Tell()

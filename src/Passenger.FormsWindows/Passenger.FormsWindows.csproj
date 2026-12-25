@@ -23,6 +23,7 @@
     <Compile Include="../Passenger.App/PanelKeys.cs" Link="PanelKeys.cs" />
     <Compile Include="../Passenger.App/Xlib.cs" Link="Xlib.cs" />
     <Compile Include="../Passenger.Editor/ViewInputMethod.cs" Link="ViewInputMethod.cs" />
+    <Compile Include="../Passenger.Editor/ComposedKeys.cs" Link="ComposedKeys.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -20,7 +21,13 @@ public static class DesktopPlatform
         {
             IdeErrors.Write($"Drawing by software: {unshown}, so no GPU surface can be made for a window there");
         }
-        return builder.UsePlatformDetect().With(X11()).With(Win32(unshown));
+        return builder.UsePlatformDetect().With(X11()).With(Win32(unshown)).AfterPlatformServicesSetup(_ =>
+        {
+            if (ComposedKeys.Keep() is { } why)
+            {
+                IdeErrors.Write(why);
+            }
+        });
     }
 
     /// <summary>X11's options: a window extended into its frame, for the merged title bar (TitleBars), and on the software
