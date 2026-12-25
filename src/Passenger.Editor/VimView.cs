@@ -46,6 +46,19 @@ public interface IVimView
     /// <summary>CTRL-D and CTRL-U: how many rows the view shows whole, half of which they scroll unless a count says.</summary>
     int RowsShown(TextSnapshot text);
 
+    /// <summary>'scrolloff': how many rows are in sight whole, those the view pins at its top left out.</summary>
+    int RowsInSight(TextSnapshot text);
+
+    /// <summary>zt, zz and zb: the view scrolled so an offset's line stands at its top (right under what is then pinned
+    /// there), in the middle of what is in sight or at its foot, 'scrolloff's rows kept beyond it.</summary>
+    void Place(TextSnapshot text, int offset, VimScreenLine at);
+
+    /// <summary>zh, zl, zs and ze: the first column shown whole; set, as far as the view scrolls sideways.</summary>
+    int LeftColumn { get; set; }
+
+    /// <summary>How many columns the view shows whole; 0 where its lines wrap, so it scrolls nowhere sideways.</summary>
+    int ColumnsShown { get; }
+
     /// <summary>CTRL-F and CTRL-B: how many rows a page <paramref name="down"/> or up turns, two rows of the page left in
     /// sight in the next.</summary>
     int PageRows(TextSnapshot text, bool down);
@@ -158,6 +171,16 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
 
     /// <summary>Every line, as no screen cuts the text short.</summary>
     public int RowsShown(TextSnapshot text) => VimMotions.LastLine(text, KeepsFinalLineBreak) + 1;
+
+    public int RowsInSight(TextSnapshot text) => RowsShown(text);
+
+    public void Place(TextSnapshot text, int offset, VimScreenLine at)
+    {
+    }
+
+    public int LeftColumn { get; set; }
+
+    public int ColumnsShown => 0;
 
     public int PageRows(TextSnapshot text, bool down) => Math.Max(1, RowsShown(text) - 2);
 

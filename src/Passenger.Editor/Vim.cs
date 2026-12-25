@@ -63,6 +63,10 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
     /// step of undo, the session's a step after them.</summary>
     public bool ResumesInsert { get; init; }
 
+    /// <summary>Whether the caret is to be brought into sight anew where it stands, as many rows and columns round it as the
+    /// options now keep.</summary>
+    public bool Reveals { get; init; }
+
     /// <summary>The last of <see cref="Edits"/>, or null with none.</summary>
     public EditPlan? Edit => Edits is { Count: > 0 } edits ? edits[^1] : null;
 

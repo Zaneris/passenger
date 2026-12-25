@@ -381,6 +381,10 @@ public sealed partial class CodeEditor
         {
             VimAsked?.Invoke(this, asked);
         }
+        if (result.Reveals)
+        {
+            Reveal(selections.Primary.Caret);
+        }
         FollowVimComposing();
     }
 
@@ -835,6 +839,18 @@ public sealed partial class CodeEditor
 
         public int RowsShown(TextSnapshot text) => Math.Max(1, (int)Math.Floor(editor.Bounds.Height / editor.metrics.LineHeight));
 
+        public int RowsInSight(TextSnapshot text) => editor.RowsInSight;
+
+        public void Place(TextSnapshot text, int offset, VimScreenLine at) => editor.PlaceLine(text, offset, at);
+
+        public int LeftColumn
+        {
+            get => (int)Math.Ceiling((editor.scroll.X - 0.5) / editor.metrics.CharWidth);
+            set => editor.ScrollAcrossTo(value * editor.metrics.CharWidth);
+        }
+
+        public int ColumnsShown => editor.softWrap ? 0 : editor.ColumnsInSight;
+
         public int PageRows(TextSnapshot text, bool down) => editor.PageRows(down, kept: 2);
 
         public void Scroll(int rows) => editor.ScrollTo(editor.scroll + new Vector(0, rows * editor.metrics.LineHeight));
@@ -844,7 +860,7 @@ public sealed partial class CodeEditor
             double height = editor.metrics.LineHeight;
             Span<int> pinned = stackalloc int[MostStickyLines];
             int first = (int)Math.Ceiling(editor.scroll.Y / height) + editor.StickyAt(editor.scroll.Y, pinned);
-            int last = Math.Min((int)Math.Floor((editor.scroll.Y + editor.Bounds.Height) / height) - 1, editor.RowCount - 1);
+            int last = Math.Min((int)Math.Floor((editor.scroll.Y + editor.RowsHeight + 0.5) / height) - 1, editor.RowCount - 1);
             last = Math.Max(first, last);
             int row = at switch
             {

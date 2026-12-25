@@ -959,7 +959,8 @@ public sealed partial class Vim
     private VimResult Set(string args)
     {
         LineNumbering numbers = Options.Numbers;
-        VimResult result = SetEach(args);
+        (int, int) kept = (Options.ScrollOff, Options.SideScrollOff);
+        VimResult result = SetEach(args) with { Reveals = kept != (Options.ScrollOff, Options.SideScrollOff) };
         return Options.Numbers == numbers ? result : result with { Request = new VimRequest(VimRequestKind.LineNumbers) };
     }
 
@@ -1081,6 +1082,8 @@ public sealed partial class Vim
         ("textwidth", "tw", 0, o => o.TextWidth, (o, v) => o.TextWidth = v),
         ("timeoutlen", "tm", 0, o => o.TimeoutLength, (o, v) => o.TimeoutLength = v),
         ("ttimeoutlen", "ttm", -1, o => o.KeyCodeTimeoutLength, (o, v) => o.KeyCodeTimeoutLength = v),
+        ("scrolloff", "so", 0, o => o.ScrollOff, (o, v) => o.ScrollOff = v),
+        ("sidescrolloff", "siso", 0, o => o.SideScrollOff, (o, v) => o.SideScrollOff = v),
     ];
 
     private static (string Name, Func<VimOptions, bool> Get, Action<VimOptions, bool> Set)? Option(string name)

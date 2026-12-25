@@ -31,7 +31,7 @@ public sealed partial class VimTests
     [IdentifierHome]
     public const string SeedVariable = "PASSENGER_VIM_SEED";
 
-    private static readonly TimeSpan VimLimit = TimeSpan.FromMinutes(2);
+    internal static readonly TimeSpan VimLimit = TimeSpan.FromMinutes(2);
 
     /// <summary>The registers compared: the unnamed, the yank, the deletes, the small delete, two named, and z, which a
     /// visual stretch the keys leave is yanked into (<see cref="Yanked"/>).</summary>
@@ -236,7 +236,7 @@ public sealed partial class VimTests
 
     /// <summary>The Vim <see cref="VimVariable"/> names, else tools/vim.sh's build, where it is <see cref="Version"/>; the
     /// test skips otherwise, saying how to build it.</summary>
-    private static async Task<string> PinnedVimAsync()
+    internal static async Task<string> PinnedVimAsync()
     {
         string? named = Environment.GetEnvironmentVariable(VimVariable);
         string vim = string.IsNullOrEmpty(named) ? Path.Combine(Debugging.Helpers.Debuggees.Root, "artifacts", "vim", Version, "bin", "vim") : named;

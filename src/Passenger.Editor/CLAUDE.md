@@ -23,7 +23,8 @@ Passenger.Text is here too.
   setting is the setting itself (`number`/`relativenumber` are `VimOptions.Numbers` over `LineNumbering`, kept in step
   by `MainWindow.FollowEditorSettings`), never a copy of Vim's own. Where Vim and Neovim differ in a default, Vim mode
   takes Neovim's (the owner's call): Ctrl-A and Ctrl-X read numbers only through `VimNumbers` ('nrformats' bin,hex,
-  which VimTests' Vim is set to).
+  which VimTests' Vim is set to). What moves the view round the caret in Vim mode (z's keys, 'scrolloff') is
+  `CodeEditor.VimScroll.cs`, its rows counted from below the sticky lines, held to the pinned Vim by VimViewTests.
 - **A key costs what it changed, not the file's size**: keep it so. Wraps, rows, folds, hints and built lines move
   only where an edit reaches, carried through it (`FoldLines.Through`, `RowMap.Through`, `RangeSums`), never read
   again for a key; a highlighter keeps colours an edit didn't reach (`KeptColours`); a row is a retained visual

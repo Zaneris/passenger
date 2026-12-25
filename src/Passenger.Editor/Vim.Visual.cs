@@ -519,6 +519,8 @@ public sealed partial class Vim
                 return VisualChange(command with { Argument = with }, "r", text, view);
             case "g" when second == "v":
                 return SwapLastVisual(text, view);
+            case "z" when ViewCommands.Contains(second):
+                return ViewedVisual(command, second, text, view);
             case "g" when second is "J" or "~" or "u" or "U" or "q" or "w" or VimKeys.CtrlA or VimKeys.CtrlX:
                 return VisualChange(command with { Name = "g" + second }, "g" + second, text, view);
             case VimKeys.CtrlA or VimKeys.CtrlX:

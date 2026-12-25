@@ -1080,8 +1080,8 @@ public sealed partial class CodeEditor : Control
     /// <summary>A set of places a caret leans at, empty: the one given while it is, as most moves leave it.</summary>
     private static HashSet<int> Emptied(HashSet<int> set) => set.Count == 0 ? set : [];
 
-    /// <summary>Scrolls just enough to show <paramref name="offset"/>, keeping a few columns of room
-    /// beside it.</summary>
+    /// <summary>Scrolls just enough to show <paramref name="offset"/>, keeping room beside it (<see cref="RoomBeside"/>) and
+    /// in Vim mode the rows 'scrolloff' asks for round it (<see cref="RowsKept"/>).</summary>
     private void Reveal(int offset)
     {
         if (Bounds.Height <= 0)
@@ -1093,8 +1093,22 @@ public sealed partial class CodeEditor : Control
         double top = row * metrics.LineHeight;
         double y = scroll.Y;
         Size viewport = Viewport;
-        double usable = viewport.Height - horizontal.DesiredSize.Height;
-        if (top < y || (top < y + (StickyRoom * metrics.LineHeight) && top < y + StickyHeight))
+        double usable = RowsHeight;
+        (int above, int below) = RowsKept;
+        if (above + below > 0)
+        {
+            int least = Math.Max(0, row - above);
+            int most = Math.Max(row, Math.Min(row + below, LastVimRow(text)));
+            if (least * metrics.LineHeight < y + StickyHeight - 0.5)
+            {
+                y = TopOver(least);
+            }
+            else if ((most + 1) * metrics.LineHeight > y + usable + 0.5)
+            {
+                y = ((most + 1) * metrics.LineHeight) - usable;
+            }
+        }
+        else if (top < y || (top < y + (StickyRoom * metrics.LineHeight) && top < y + StickyHeight))
         {
             y = TopShowing(row, text.GetLineFromOffset(offset));
         }
@@ -1103,14 +1117,14 @@ public sealed partial class CodeEditor : Control
             y = top + metrics.LineHeight - usable;
         }
         double x = scroll.X;
-        double room = metrics.CharWidth * 4;
-        if (caretX - room < x)
+        (double left, double right) = RoomBeside;
+        if (caretX - left < x - (vim is null ? 0 : 0.5))
         {
-            x = Math.Max(0, caretX - room);
+            x = Math.Max(0, caretX - left);
         }
-        else if (caretX + room > x + viewport.Width - TextPadLeft - RightRoom)
+        else if (caretX + right > x + viewport.Width - TextPadLeft - RightRoom)
         {
-            x = caretX + room - (viewport.Width - TextPadLeft - RightRoom);
+            x = caretX + right - (viewport.Width - TextPadLeft - RightRoom);
         }
         widestLine = Math.Max(widestLine, caretX);
         ScrollTo(new Vector(x, y));

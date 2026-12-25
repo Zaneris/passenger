@@ -145,6 +145,10 @@ public sealed partial class Vim
             {
                 (name, used) = ("z" + keys[i + 1], 2);
             }
+            if (name is null && !incomplete && first == "z" && i + 1 < keys.Count && ViewCommands.Contains(keys[i + 1]))
+            {
+                (name, used) = ("z" + keys[i + 1], 2);
+            }
             if (name is null && !incomplete && first == "r")
             {
                 if (i + 1 >= keys.Count)
@@ -300,6 +304,8 @@ public sealed partial class Vim
                 return Reselect(text, view);
             case "zo" or "zO" or "zc" or "zC" or "za" or "zA" or "zv" or "zR" or "zM" or "zm" or "zr" or "zx" or "zX":
                 return Folding(command, text, selections, view, aims);
+            case var moving when MovesView(moving):
+                return Viewed(command, text, selections, view, aims);
             case "gJ":
                 // Vim's undo of a join, a put or an opened line goes back to the caret it began from.
                 undoCursor = commandCaret;
@@ -649,7 +655,7 @@ public sealed partial class Vim
                 return MarkTarget(text, argument!, exact: command.Name == "`", view);
             case "H" or "M" or "L":
                 VimScreenLine at = command.Name switch { "H" => VimScreenLine.Top, "L" => VimScreenLine.Bottom, _ => VimScreenLine.Middle };
-                return KeptLine(text, Math.Clamp(view.LineShown(text, at, n), 0, VimMotions.LastLine(text, breakEnds)), caret, operating, view);
+                return KeptLine(text, Math.Clamp(LineKept(text, at, n, view), 0, VimMotions.LastLine(text, breakEnds)), caret, operating, view);
         }
         return null;
     }
@@ -791,8 +797,8 @@ public sealed partial class Vim
     {
         view.Scroll(down ? lines : -lines);
         int line = text.GetLineFromOffset(selections.Primary.Caret);
-        int top = view.LineShown(text, VimScreenLine.Top, 1);
-        int foot = view.LineShown(text, VimScreenLine.Bottom, 1);
+        int top = LineKept(text, VimScreenLine.Top, 1, view);
+        int foot = LineKept(text, VimScreenLine.Bottom, 1, view);
         return line < top ? Vertically(text, selections, ShownLinesBetween(line, top), rows: false, view)
             : line > foot ? Vertically(text, selections, -ShownLinesBetween(line, foot), rows: false, view) : VimResult.Held;
     }
@@ -812,7 +818,7 @@ public sealed partial class Vim
         int page = view.PageRows(text, down);
         long rows = view.LineShown(text, VimScreenLine.Bottom, 1) >= last && down ? text.LineCount : (long)page * pages;
         view.Scroll((int)Math.Min(rows, text.LineCount) * (down ? 1 : -1));
-        int edge = view.LineShown(text, down ? VimScreenLine.Top : VimScreenLine.Bottom, 1);
+        int edge = LineKept(text, down ? VimScreenLine.Top : VimScreenLine.Bottom, 1, view);
         int aim = AimOf(text, selections.Primary.Caret, view.Indent.TabWidth);
         return Aimed(SelectionSet.Single(KeptColumn(text, Math.Min(edge, last), aim, view.Indent.TabWidth)), [aim]);
     }

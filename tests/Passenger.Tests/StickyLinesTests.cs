@@ -30,7 +30,7 @@ public sealed class StickyLinesTests
     }
 
     /// <summary>Methods of three nested blocks each, with a signature over two lines, their braces on lines of their own.</summary>
-    private static string Nested(int methods)
+    internal static string Nested(int methods)
     {
         StringBuilder text = new("public class Shop\n{\n");
         for (int i = 0; i < methods; i++)
@@ -45,7 +45,7 @@ public sealed class StickyLinesTests
     /// line 2.</summary>
     private const int InSecondLoop = 28;
 
-    private static EditorRig Pinning(string text, double height = 700)
+    internal static EditorRig Pinning(string text, double height = 700)
     {
         EditorRig rig = new(text, height: height);
         rig.Editor.SetGuideSource(BlockReading.Brackets, null);
@@ -57,10 +57,10 @@ public sealed class StickyLinesTests
     private static double Covered(CodeEditor editor) => editor.StickyLines.Count * editor.LineHeight;
 
     /// <summary>The line the first row whole in sight below the pinned lines shows.</summary>
-    private static int FirstInSight(CodeEditor editor) =>
+    internal static int FirstInSight(CodeEditor editor) =>
         editor.Document.Snapshot.GetLineFromOffset(editor.AccessibleText.OffsetAt(new Point(editor.Bounds.Width / 2, Covered(editor) + editor.LineHeight - 1)));
 
-    private static void InSight(EditorRig rig, string how)
+    internal static void InSight(EditorRig rig, string how)
     {
         CodeEditor editor = rig.Editor;
         double top = editor.PointOf(rig.Caret).Y;
