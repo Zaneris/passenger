@@ -20,8 +20,8 @@
   },
   "unity": {
     "$comment": "Unity 7, on CoreCLR: the editor the tests' Unity projects and their stand-in editor name, and the least New Project makes a Unity project with, the first that compiles through MSBuild by default (UnityNewProjects).",
-    "channel": "alpha",
-    "tested": "7000.0.0a23",
+    "channel": "beta",
+    "tested": "7000.0.0b2",
     "least": "7000.0.0a23"
   },
   "maui": {

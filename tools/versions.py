@@ -188,7 +188,7 @@ SUPPORTED = "tools/supported-versions.json"
 # How each program's channel is followed: the source asked, given the program's file entry.
 CHANNELS = {
     ("godot", "stable"): lambda entry: ("godot",),
-    ("unity", "alpha"): lambda entry: ("unity-editor", entry["tested"].split(".")[0]),
+    ("unity", "beta"): lambda entry: ("unity-editor", entry["tested"].split(".")[0]),
     ("vim", "tag"): lambda entry: ("github-tag", "vim/vim", r"v(\d+\.\d+\.\d+)"),
     ("node", "lts"): lambda entry: ("node",),
 }

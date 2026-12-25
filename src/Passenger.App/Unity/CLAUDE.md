@@ -12,6 +12,7 @@
   `BuiltSources`). From 7000.0.0a23 it compiles through MSBuild, writing its own project files
   (`ProjectFiles.ByUnity`): the folder is read in the configuration Unity last compiled in
   (`UnityProject.CompiledAs`); a start that shows nothing takes `UnityPrograms.Windowless`. An imported asset's ids
-  are in nothing of the project's text; a lifecycle method of Passenger's package stands in a partial type (UAC0031,
-  caught only by a real editor); an object in Play mode is found outside it only by the id its scene gave it as Play
-  began; `-nographics` records no profiler frames.
+  are in nothing of the project's text; a lifecycle method of Passenger's package stands in a partial type (UAC0031)
+  and a type of it with statics takes `[NoAutoStaticsCleanup]`, cleaning up by hand (UAL0010), both caught only by a
+  real editor; an object in Play mode is found outside it only by the id its scene gave it as Play began;
+  `-nographics` records no profiler frames.

@@ -662,12 +662,6 @@
       "why": "the platform .NET for Android 37 builds against (platforms;android-37.0)",
       "reasoned": "2026-12-12",
       "below": "38"
-    },
-    {
-      "pin": "unity:tests' editor",
-      "why": "the Unity 7 installed on the Mac the tests run on, whose own runtimes UnityRuntimeTests debugs programs on; 7000.0.0b2 is taken once it is installed there through Unity Hub and UnityRuntimeTests pass on it",
-      "reasoned": "2026-12-20",
-      "below": "7000.0.0b3"
     }
   ],
   "upstream": [
