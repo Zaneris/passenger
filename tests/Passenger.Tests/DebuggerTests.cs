@@ -4963,6 +4963,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         string engineLog = Path.Combine(temp, "engine.log");
         string? kept = Environment.GetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable);
         Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, engineLog);
+        // An evaluation here spins until the program is let go, however long the machine takes to press Continue.
+        string? limit = Environment.GetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EvaluationTimeoutVariable);
+        Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EvaluationTimeoutVariable, "120000");
         bool held = false;
         try
         {
@@ -4984,6 +4987,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         finally
         {
             Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, kept);
+            Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EvaluationTimeoutVariable, limit);
             // A program still debugged holds the log on Windows: a delete refused there would stand in the failure's place.
             if (held)
             {
@@ -5015,6 +5019,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             Ui.Press(window, "Enter");
             Ui.WaitFor(() => view.Tree.Rows.Any(r => r.Role == VariableRole.Result && r.Value == "1501"), "the slow result");
 
+            File.WriteAllText(spins + ".hold", string.Empty);
             Ui.Run(window, AppActions.Resume);
             WaitDebugging(window, () => window.Debugger.Stop is not null, "the second stop's frames");
             // Continue pressed while an evaluation spins, its thread alone running.
@@ -7169,9 +7174,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
                     static int Spin(int ms)
                     {
                         long from = Interlocked.Read(ref Ticks);
+                        // Asked to, one spin goes on until the other thread ticks, which it does only once the program runs.
+                        bool held = File.Exists(SpinsPath + ".hold");
+                        File.Delete(SpinsPath + ".hold");
                         File.AppendAllText(SpinsPath, "began\n");
                         System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-                        while (clock.ElapsedMilliseconds < ms)
+                        while (clock.ElapsedMilliseconds < ms || held && Interlocked.Read(ref Ticks) == from && clock.ElapsedMilliseconds < 60_000)
                         {
                         }
                         File.AppendAllText(SpinsPath, $"ended {from} {Interlocked.Read(ref Ticks)}\n");
