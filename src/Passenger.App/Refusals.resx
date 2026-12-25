@@ -2433,6 +2433,10 @@ The databases its files name</value>
     <value>Passenger's Unity package in {project} is version {version}, which takes no agent's edits: {install} updates it, and the Unity Editor takes it as it next loads the project's code</value>
     <comment>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</comment>
   </data>
+  <data name="UnityPackageRecordsNoFramesAt" xml:space="preserve">
+    <value>Passenger's Unity package in {project} is version {version}, which records none of Unity's frames, so the run holds Passenger's samples alone: {install} updates it, and the Unity Editor takes it as it next loads the project's code</value>
+    <comment>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</comment>
+  </data>
   <data name="UnityEditorPlaysFor" xml:space="preserve">
     <value>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</value>
     <comment>An agent's act in the Unity Editor ({tool}) while it is in Play mode, whose scenes the agent's app_ tools reach then: {project} the Unity project's name.</comment>

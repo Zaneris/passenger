@@ -761,6 +761,54 @@
     <value>{operation} (runs left out)</value>
     <comment>A row of the Profiler's Async page: what an async operation awaited, {operation} an async method as its code names it ("Shop.Orders.GetAsync"), whose runs the read left out where a long recording needed more memory than it had, timed by the awaits alone.</comment>
   </data>
+  <data name="MarkerColumn" xml:space="preserve">
+    <value>Marker</value>
+    <comment>The Unity Frames page's column naming Unity's categories of work, its profiler's markers under each, and the C# sampled. A marker is a named piece of work Unity's own profiler times.</comment>
+  </data>
+  <data name="RenderingLegend" xml:space="preserve">
+    <value>Rendering</value>
+    <comment>The Unity Frames page's legend: the part of a frame's bar spent on rendering.</comment>
+  </data>
+  <data name="WaitsAndEditorLegend" xml:space="preserve">
+    <value>Waits and the editor</value>
+    <comment>The Unity Frames page's legend: the rest of a frame's bar, its waits for the next frame and what the Unity Editor itself took, which the built game has none of.</comment>
+  </data>
+  <data name="RenderThread" xml:space="preserve">
+    <value>Render thread</value>
+    <comment>A row of the Unity Frames page's table: what Unity's render thread did in the frames, its markers under it.</comment>
+  </data>
+  <data name="JobThreads" xml:space="preserve">
+    <value>Job threads</value>
+    <comment>A row of the Unity Frames page's table: what the threads running Unity's jobs did in the frames, together, their markers under it.</comment>
+  </data>
+  <data name="FrameWaits" xml:space="preserve">
+    <value>Waiting</value>
+    <comment>A row of the Unity Frames page's table: the main thread's waits, for the next frame's time or for another thread, their markers under it.</comment>
+  </data>
+  <data name="EditorsOwn" xml:space="preserve">
+    <value>The Unity Editor's own, none of the game's</value>
+    <comment>A row of the Unity Frames page's table: the time in the frames the Unity Editor took for itself, which the built game does not have.</comment>
+  </data>
+  <data name="UnityFramesJoining" xml:space="preserve">
+    <value>Unity times each C# method it calls, with all that method calls. The C# rows marked sampled are Passenger's own samples in the same frames: they show what those methods called in turn, but a method that ends quickly is seldom caught, so they add up to less than Unity's times.</value>
+    <comment>The Unity Frames page's note under its summary on how Unity's own times and Passenger's samples differ. Said to AI agents too, in English.</comment>
+  </data>
+  <data name="NoUnityFrames" xml:space="preserve">
+    <value>No Unity frames in this run: Passenger's package in the project has Unity record them while its editor plays, and an editor started with -nographics records none</value>
+    <comment>The Unity Frames page of a run that recorded no frames. -nographics is a switch of the Unity Editor's command line.</comment>
+  </data>
+  <data name="UnityFrameSummary" xml:space="preserve">
+    <value>Frame {number} at {at} ms: {duration} ms; physics {physics} ms, C# {scripts} ms, rendering {rendering} ms, the rest of Unity {engine} ms.{timed, select, timed { The GPU took {gpu} ms.} other {}}</value>
+    <comment>The Unity Frames page's line over its table for the frame chosen: its times on Unity's main thread in milliseconds, written; {timed} is timed where Unity measured the GPU's time, {gpu}.</comment>
+  </data>
+  <data name="UnityFramesSummary" xml:space="preserve">
+    <value>{engine}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms at the median, {longest} ms at the longest (frame {number}); physics {physics} ms, C# {scripts} ms, rendering {rendering} ms, the rest of Unity {rest} ms in all.{timed, select, timed { The GPU took {gpu} ms.} other {}} Choose a frame for its own.</value>
+    <comment>The Unity Frames page's line over its table: {engine} names the engine and its version (Unity 7000.0.0b2), then the frames' times on Unity's main thread in milliseconds, written; {timed} is timed where Unity measured the GPU's time, {gpu}.</comment>
+  </data>
+  <data name="TimelineFrame" xml:space="preserve">
+    <value>Frame {number}, {duration}, at {time}</value>
+    <comment>The Profiler timeline's tip over a game's frame: its number, how long it took (a while, 17 ms) and the moment under the pointer, a while from the run's start (1.2 s).</comment>
+  </data>
   <data name="AwaitedNoTask" xml:space="preserve">
     <value>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</value>
     <comment>A row of the Profiler's Async page: what an async operation awaited where the runtime told of no task, as a ValueTask a socket gives.</comment>

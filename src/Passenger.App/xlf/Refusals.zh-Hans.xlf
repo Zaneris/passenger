@@ -3037,6 +3037,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger Unity 包版本为 {version}，不接受智能体的编辑：{install} 会更新它，Unity 编辑器会在下次加载项目代码时加载它</target>
         <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
+      <trans-unit id="UnityPackageRecordsNoFramesAt">
+        <source>Passenger's Unity package in {project} is version {version}, which records none of Unity's frames, so the run holds Passenger's samples alone: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger Unity 包版本为 {version}，不会记录 Unity 的帧，因此此次运行只包含 Passenger 的样本：{install} 会更新它，Unity 编辑器会在下次加载项目代码时加载它</target>
+        <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
       <trans-unit id="UnityEditorPlaysFor">
         <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} 在播放模式之外操作 Unity 编辑器的场景，而 {project} 上的编辑器正在播放：在它停止之前，app_ 工具可访问其场景</target>

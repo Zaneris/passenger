@@ -72,6 +72,7 @@ public sealed class ProfilerView : DockPanel
     private readonly MemoryView memory;
     private readonly FramesView frames;
     private readonly GameFramesView game;
+    private readonly GameFramesView unity;
     private readonly Panel framesPage;
     private readonly AsyncView tasks;
     private readonly Button heap;
@@ -146,9 +147,11 @@ public sealed class ProfilerView : DockPanel
         memory.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         memory.PathsShownChanged += (_, _) => TreeShownChanged?.Invoke(this, EventArgs.Empty);
         frames = new FramesView();
-        game = new GameFramesView { IsVisible = false };
+        game = new GameFramesView(new GodotFramesLook()) { IsVisible = false };
         game.FrameOpened += (_, frame) => IdeErrors.Observe(OpenFrameAsync(frame));
-        framesPage = new Panel { Children = { frames, game } };
+        unity = new GameFramesView(new UnityFramesLook()) { IsVisible = false };
+        unity.MarkerOpened += (_, marker) => Open(marker.Shown, null);
+        framesPage = new Panel { Children = { frames, game, unity } };
         tasks = new AsyncView();
         tasks.MethodOpened += (_, method) => Open(method.Traced!, method.Code);
         tasks.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
@@ -231,6 +234,9 @@ public sealed class ProfilerView : DockPanel
 
     /// <summary>The Frames page of a Godot game's run: its frames as Godot measured them, joined with the C# samples.</summary>
     public GameFramesView GamePage => game;
+
+    /// <summary>The Frames page of a Unity Editor's run: its Play mode's frames as Unity measured them.</summary>
+    public GameFramesView UnityPage => unity;
 
     /// <summary>The action the empty window offers (Profile), asked for by its link.</summary>
     public event EventHandler<string>? ActionRequested;
@@ -524,12 +530,14 @@ public sealed class ProfilerView : DockPanel
         flame.SampleMs = snapshot.SampleMs;
         flame.Root = snapshot.All;
         frames.Show(snapshot.UiFrames, whole.StartMs, FramesView.WhyNone(snapshot));
-        // A Godot game's run shows Godot's own frames on the page, an Avalonia app's (or none) every other's.
-        game.IsVisible = whole.Game is not null;
+        // A game's run shows its engine's own frames on the page, an Avalonia app's (or none) every other's.
+        GameFramesView? of = whole.Game is null ? null : whole.Game.Kind == FrameEngine.Unity ? unity : game;
+        game.IsVisible = of == game;
+        unity.IsVisible = of == unity;
         frames.IsVisible = whole.Game is null;
         if (whole.Game is { } played)
         {
-            game.Show(played, snapshot.GameFrames, snapshot.Joined, whole.StartMs);
+            of!.Show(played, snapshot.GameFrames, snapshot.Joined, whole.StartMs);
         }
         // A run of a game's frames alone has no samples for the pages of calls to show.
         ShowPageLater(snapshot.FramesAlone && current is ProfilerPage.CallTree or ProfilerPage.HotSpots or ProfilerPage.FlameGraph ? ProfilerPage.Frames : current);
@@ -728,6 +736,7 @@ public sealed class ProfilerView : DockPanel
         ProfilerPage.CallTree when calls.Table.IsVisible => (() => calls.ExpandAll(), () => calls.CollapseAll()),
         ProfilerPage.Allocations when allocations.IsVisible && traced is not null => (() => backTraces.ExpandAll(), () => backTraces.CollapseAll()),
         ProfilerPage.Frames when framesPage.IsVisible && game.IsVisible => (() => game.ExpandAll(), () => game.CollapseAll()),
+        ProfilerPage.Frames when framesPage.IsVisible && unity.IsVisible => (() => unity.ExpandAll(), () => unity.CollapseAll()),
         ProfilerPage.Frames when framesPage.IsVisible => (() => frames.ExpandAll(), () => frames.CollapseAll()),
         ProfilerPage.Async when tasks.IsVisible => (() => tasks.ExpandAll(), () => tasks.CollapseAll()),
         ProfilerPage.Memory when memory.IsVisible && memory.PathsShown => (() => memory.ExpandAll(), () => memory.CollapseAll()),

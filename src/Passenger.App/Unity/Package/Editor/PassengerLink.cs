@@ -34,8 +34,9 @@ namespace Passenger.Unity
     public static partial class PassengerLink
     {
         /// <summary>The link's version, which Passenger reads from its hello: 2 takes an agent's edits (PassengerEditing), 3
-        /// keeps Play mode's values (PassengerKeeping), lists what a reference may name and reads Unity's counters.</summary>
-        public const int Version = 3;
+        /// keeps Play mode's values (PassengerKeeping), lists what a reference may name and reads Unity's counters, 4
+        /// records Play mode's frames for the profiler (PassengerFrames).</summary>
+        public const int Version = 4;
 
         private const string ListingFolder = "unity-editors";
         private const int Kept = 1000;

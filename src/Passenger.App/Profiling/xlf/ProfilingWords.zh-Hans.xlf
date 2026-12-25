@@ -939,6 +939,66 @@
         <target state="translated" state-qualifier="leveraged-mt">{operation}（运行已省略）</target>
         <note>A row of the Profiler's Async page: what an async operation awaited, {operation} an async method as its code names it ("Shop.Orders.GetAsync"), whose runs the read left out where a long recording needed more memory than it had, timed by the awaits alone.</note>
       </trans-unit>
+      <trans-unit id="MarkerColumn">
+        <source>Marker</source>
+        <target state="translated" state-qualifier="leveraged-mt">标记</target>
+        <note>The Unity Frames page's column naming Unity's categories of work, its profiler's markers under each, and the C# sampled. A marker is a named piece of work Unity's own profiler times.</note>
+      </trans-unit>
+      <trans-unit id="RenderingLegend">
+        <source>Rendering</source>
+        <target state="translated" state-qualifier="leveraged-mt">渲染</target>
+        <note>The Unity Frames page's legend: the part of a frame's bar spent on rendering.</note>
+      </trans-unit>
+      <trans-unit id="WaitsAndEditorLegend">
+        <source>Waits and the editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">等待和编辑器</target>
+        <note>The Unity Frames page's legend: the rest of a frame's bar, its waits for the next frame and what the Unity Editor itself took, which the built game has none of.</note>
+      </trans-unit>
+      <trans-unit id="RenderThread">
+        <source>Render thread</source>
+        <target state="translated" state-qualifier="leveraged-mt">渲染线程</target>
+        <note>A row of the Unity Frames page's table: what Unity's render thread did in the frames, its markers under it.</note>
+      </trans-unit>
+      <trans-unit id="JobThreads">
+        <source>Job threads</source>
+        <target state="translated" state-qualifier="leveraged-mt">作业线程</target>
+        <note>A row of the Unity Frames page's table: what the threads running Unity's jobs did in the frames, together, their markers under it.</note>
+      </trans-unit>
+      <trans-unit id="FrameWaits">
+        <source>Waiting</source>
+        <target state="translated" state-qualifier="leveraged-mt">等待</target>
+        <note>A row of the Unity Frames page's table: the main thread's waits, for the next frame's time or for another thread, their markers under it.</note>
+      </trans-unit>
+      <trans-unit id="EditorsOwn">
+        <source>The Unity Editor's own, none of the game's</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity 编辑器自身的时间，不属于游戏</target>
+        <note>A row of the Unity Frames page's table: the time in the frames the Unity Editor took for itself, which the built game does not have.</note>
+      </trans-unit>
+      <trans-unit id="UnityFramesJoining">
+        <source>Unity times each C# method it calls, with all that method calls. The C# rows marked sampled are Passenger's own samples in the same frames: they show what those methods called in turn, but a method that ends quickly is seldom caught, so they add up to less than Unity's times.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity 会测量它调用的每个 C# 方法的时间，包括该方法调用的所有内容。标为“采样”的 C# 行是 Passenger 在相同帧中自行采集的样本：它们显示这些方法又调用了什么，但很快结束的方法很少被采到，因此其总和小于 Unity 测得的时间。</target>
+        <note>The Unity Frames page's note under its summary on how Unity's own times and Passenger's samples differ. Said to AI agents too, in English.</note>
+      </trans-unit>
+      <trans-unit id="NoUnityFrames">
+        <source>No Unity frames in this run: Passenger's package in the project has Unity record them while its editor plays, and an editor started with -nographics records none</source>
+        <target state="translated" state-qualifier="leveraged-mt">此次运行中没有 Unity 帧：编辑器播放游戏时，项目中的 Passenger 包会让 Unity 记录这些帧；使用 -nographics 启动的编辑器不会记录</target>
+        <note>The Unity Frames page of a run that recorded no frames. -nographics is a switch of the Unity Editor's command line.</note>
+      </trans-unit>
+      <trans-unit id="UnityFrameSummary">
+        <source>Frame {number} at {at} ms: {duration} ms; physics {physics} ms, C# {scripts} ms, rendering {rendering} ms, the rest of Unity {engine} ms.{timed, select, timed { The GPU took {gpu} ms.} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {number} 帧（{at} ms 处）：{duration} ms；物理 {physics} ms，C# {scripts} ms，渲染 {rendering} ms，Unity 其余部分 {engine} ms。{timed, select, timed { GPU 用时 {gpu} ms。} other {}}</target>
+        <note>The Unity Frames page's line over its table for the frame chosen: its times on Unity's main thread in milliseconds, written; {timed} is timed where Unity measured the GPU's time, {gpu}.</note>
+      </trans-unit>
+      <trans-unit id="UnityFramesSummary">
+        <source>{engine}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms at the median, {longest} ms at the longest (frame {number}); physics {physics} ms, C# {scripts} ms, rendering {rendering} ms, the rest of Unity {rest} ms in all.{timed, select, timed { The GPU took {gpu} ms.} other {}} Choose a frame for its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{engine}，{frames, plural, other {{frames, number} 帧}}：中位数 {median} ms，最长 {longest} ms（第 {number} 帧）；合计物理 {physics} ms，C# {scripts} ms，渲染 {rendering} ms，Unity 其余部分 {rest} ms。{timed, select, timed { GPU 用时 {gpu} ms。} other {}}选择一帧可查看其自身的时间。</target>
+        <note>The Unity Frames page's line over its table: {engine} names the engine and its version (Unity 7000.0.0b2), then the frames' times on Unity's main thread in milliseconds, written; {timed} is timed where Unity measured the GPU's time, {gpu}.</note>
+      </trans-unit>
+      <trans-unit id="TimelineFrame">
+        <source>Frame {number}, {duration}, at {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">第 {number} 帧，{duration}，{time} 处</target>
+        <note>The Profiler timeline's tip over a game's frame: its number, how long it took (a while, 17 ms) and the moment under the pointer, a while from the run's start (1.2 s).</note>
+      </trans-unit>
       <trans-unit id="AwaitedNoTask">
         <source>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</source>
         <target state="translated" state-qualifier="leveraged-mt">无任务：ValueTask 自身的源（套接字、管道或通道的源）或其他可等待对象</target>

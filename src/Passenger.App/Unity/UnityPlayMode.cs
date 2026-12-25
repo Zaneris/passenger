@@ -30,6 +30,8 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, IMonitoredGame, ILiveTre
         Tuning = new Godot.GodotTuning(editor.Project);
         monitorReads = new Passenger.Editor.Debounce(MonitorsEvery, ReadMonitorsAsync,
             unheld: "Play mode's counters are read each second while someone looks at them, which nothing waits on");
+        frameReads = new Passenger.Editor.Debounce(FramesEvery, ReadFramesAsync,
+            unheld: "Play mode's frames are read as Unity records them while the profiler records the editor, which nothing waits on");
     }
 
     /// <summary>The editor linked to the window on the project now, which keeps values once Play mode has stopped.</summary>
@@ -40,6 +42,9 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, IMonitoredGame, ILiveTre
 
     /// <summary>The first link version of Passenger's package that keeps Play mode's values.</summary>
     internal const int PackageKeeps = 3;
+
+    /// <summary>The first link version of Passenger's package that records Play mode's frames.</summary>
+    internal const int PackageRecordsFrames = 4;
 
     /// <summary>The Unity Editor configuration's name.</summary>
     public string Name { get; }
@@ -581,6 +586,86 @@ internal sealed class UnityPlayMode : Godot.ITunedGame, IMonitoredGame, ILiveTre
         if (monitorsLooking > 0 && State == LiveAppState.Connected)
         {
             monitorReads.Restart();
+        }
+    }
+
+    /// <summary>How often the frames Unity recorded are read, which has Unity go on recording: the package ends it two seconds
+    /// after the last read.</summary>
+    private static readonly TimeSpan FramesEvery = TimeSpan.FromMilliseconds(250);
+
+    private readonly Passenger.Editor.Debounce frameReads;
+
+    /// <summary>The profiler's recording Unity's frames go in, while one is under way.</summary>
+    private Passenger.Profiler.GameRecording? recordingFrames;
+
+    /// <summary>Has Unity record Play mode's frames into <paramref name="recording"/>, beside the profiler's samples of the
+    /// editor, until it stops or Play mode ends; why it can't, where the project's copy of the package is older.</summary>
+    internal Words? RecordFrames(Passenger.Profiler.GameRecording recording)
+    {
+        UiThread.Check();
+        if (Editor.Package < PackageRecordsFrames)
+        {
+            return Refusals.UnityPackageRecordsNoFrames(Path.GetFileName(Editor.Project), Editor.Package);
+        }
+        recordingFrames = recording;
+        recording.Stopped += (_, _) => UiThread.Post(() =>
+        {
+            if (recordingFrames == recording)
+            {
+                IdeErrors.Observe(EndFramesAsync());
+            }
+        });
+        IdeErrors.Observe(ReadFramesAsync());
+        return null;
+    }
+
+    /// <summary>The frames recorded since the last read, and the next read put off: one that fails (the editor held at a
+    /// breakpoint, a moment unlinked) is tried again at the next.</summary>
+    private async Task ReadFramesAsync()
+    {
+        if (recordingFrames is not { IsStopped: false } recording || State != LiveAppState.Connected)
+        {
+            return;
+        }
+        await FramesAsync(recording, on: true);
+        if (recordingFrames == recording && State == LiveAppState.Connected)
+        {
+            frameReads.Restart();
+        }
+    }
+
+    /// <summary>Ends Unity's recording, its last frames taken, before the profiler reads the run.</summary>
+    internal async Task EndFramesAsync()
+    {
+        UiThread.Check();
+        if (recordingFrames is not { } recording)
+        {
+            return;
+        }
+        recordingFrames = null;
+        frameReads.Stop();
+        if (State == LiveAppState.Connected)
+        {
+            await FramesAsync(recording, on: false).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>How long the last frames are waited for: an editor too busy to answer ends its recording by itself.</summary>
+    private static readonly TimeSpan FramesAnswer = TimeSpan.FromSeconds(3);
+
+    private async Task FramesAsync(Passenger.Profiler.GameRecording recording, bool on)
+    {
+        try
+        {
+            UnityFrames.Take(await Editor.RequestAsync("frames", new() { ["on"] = on }, on ? UnityEditorLink.Answering : FramesAnswer, CancellationToken.None).ConfigureAwait(on), recording);
+        }
+        catch (Exception refused) when (refused is EditorRefused or EditorUnanswered or EditorBroke)
+        {
+            // The next read, a moment on, asks again; Play mode ended is told apart.
+        }
+        catch (Exception misread) when (misread is FormatException or IOException or ArgumentException)
+        {
+            IdeErrors.Write($"The frames {Name} recorded could not be read: {misread.Message}");
         }
     }
 

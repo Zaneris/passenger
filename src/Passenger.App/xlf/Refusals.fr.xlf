@@ -3037,6 +3037,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Le package Unity de Passenger dans {project} est en version {version}, qui n’accepte aucune modification d’agent : {install} le met à jour, et l’éditeur Unity le prend en compte la prochaine fois qu’il charge le code du projet</target>
         <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
+      <trans-unit id="UnityPackageRecordsNoFramesAt">
+        <source>Passenger's Unity package in {project} is version {version}, which records none of Unity's frames, so the run holds Passenger's samples alone: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le package Unity de Passenger dans {project} est en version {version}, qui n’enregistre aucune image d’Unity, l’exécution ne contient donc que les échantillons de Passenger : {install} le met à jour, et l’éditeur Unity le prend en compte la prochaine fois qu’il charge le code du projet</target>
+        <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
       <trans-unit id="UnityEditorPlaysFor">
         <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} agit sur les scènes de l’éditeur Unity hors du mode Play, et l’éditeur sur {project} est en mode Play : les outils app_ atteignent ses scènes jusqu’à ce qu’il s’arrête</target>

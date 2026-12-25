@@ -71,6 +71,8 @@
     <Compile Include="../../src/Passenger.App/Unity/UnityEditorMessages.cs" Link="App/UnityEditorMessages.cs" />
     <!-- How a value typed for a GameObject's property in Play mode is read, as the Live Visual Tree's are, from its text alone. -->
     <Compile Include="../../src/Passenger.App/Unity/UnityValues.cs" Link="App/UnityValues.cs" />
+    <!-- Play mode's frames as Passenger's package packs them. -->
+    <Compile Include="../../src/Passenger.App/Unity/UnityFrames.cs" Link="App/UnityFrames.cs" />
     <!-- The logins Unity keeps for registries, as they are read and which request each is given to. -->
     <Compile Include="../../src/Passenger.App/Packages/UnityLogins.cs" Link="App/UnityLogins.cs" />
     <!-- Open Worktree's rows, their order and each worktree's last opening, compiled in since their project is the app's. -->

@@ -609,6 +609,15 @@ public sealed class UnityLiveTests
             public GameObject Target;
             public Palette Look;
             public int[] Steps = { 1, 2, 3 };
+            private float turned;
+
+            private void Update()
+            {
+                for (int i = 0; i < 20000; i++)
+                {
+                    turned += Mathf.Sin(i);
+                }
+            }
         }
         """;
 
@@ -617,6 +626,36 @@ public sealed class UnityLiveTests
 
         public class Palette : ScriptableObject
         {
+        }
+        """;
+
+    /// <summary>Writes whether Unity's own profiler records to a file beside the stop file, each time that changes.</summary>
+    private const string Recorded = """
+        using System;
+        using System.IO;
+        using Unity.Scripting.LifecycleManagement;
+        using UnityEditor;
+        using UnityEditorInternal;
+
+        public static partial class LiveRecorded
+        {
+            [OnCodeInitializing]
+            private static void Follow()
+            {
+                string stop = Environment.GetEnvironmentVariable("LIVE_KEEP_STOP") ?? "";
+                if (stop.Length > 0)
+                {
+                    bool? written = null;
+                    EditorApplication.update += () =>
+                    {
+                        if (written != ProfilerDriver.enabled)
+                        {
+                            written = ProfilerDriver.enabled;
+                            File.AppendAllText(Path.Combine(Path.GetDirectoryName(stop), "recorded"), written == true ? "on " : "off ");
+                        }
+                    };
+                }
+            }
         }
         """;
 
@@ -652,7 +691,8 @@ public sealed class UnityLiveTests
     /// <summary>The Live Visual Tree's typed editors over Play mode, each value written through Unity's serialization: a
     /// transform's rotation as Euler angles, a reference to a GameObject and one to an asset chosen from what their types
     /// take, and a list's items added, set, moved and removed; Keep All then keeps them in the saved scene. Unity's counters
-    /// show on the line under the tree and chart once asked, and an agent's telemetry reads them.</summary>
+    /// show on the line under the tree and chart once asked, an agent's telemetry reads them, and the profiler attached shows
+    /// the frames Unity records for it alone.</summary>
     [AvaloniaFact]
     public void Play_modes_rotations_references_and_lists_are_set_with_typed_editors_and_its_counters_charted()
     {
@@ -662,6 +702,7 @@ public sealed class UnityLiveTests
         TestFolders.Write(project, "Assets/Scripts/Rig.cs", Rig + "\n");
         TestFolders.Write(project, "Assets/Scripts/Palette.cs", Palette + "\n");
         TestFolders.Write(project, "Assets/Editor/LiveScene.cs", RigScene + "\n");
+        TestFolders.Write(project, "Assets/Editor/LiveRecorded.cs", Recorded + "\n");
         string scene = Path.Combine(project, "Assets", "Scenes", "Main.unity");
         (MainWindow window, Process started, string stop) = Linked(unity, project);
         using Process editor = started;
@@ -681,6 +722,8 @@ public sealed class UnityLiveTests
             Passenger.App.Mcp.TelemetryInfo read = Ui.Await(new PassengerTools(window).GetTelemetry("metrics"), "an agent's telemetry of the counters", TimeSpan.FromMinutes(1));
             Assert.True(read.Metrics?.Any(m => m.Meter == "Unity" && m.Instrument == "Main thread time") == true,
                 $"An agent's telemetry did not read the editor's counters: {string.Join(", ", read.Metrics?.Select(m => $"{m.Meter}/{m.Instrument}") ?? [])}");
+
+            FramesProfiled(window, project, Path.Combine(Path.GetDirectoryName(stop)!, "recorded"));
 
             window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == "Wheel");
             // A rotation's Euler angles, its Y typed.
@@ -743,6 +786,41 @@ public sealed class UnityLiveTests
             Quit(window, editor, stop);
         }
         PackageSaidNothing(project);
+    }
+
+    /// <summary>Attach Profiler as the editor plays: Unity's frames with the time of the scripts it calls, in order within the
+    /// run, on the timeline and the Frames page, a script's row opening its source; Unity recording only until the snapshot.</summary>
+    private static void FramesProfiled(MainWindow window, string project, string recorded)
+    {
+        Assert.Equal("off", File.ReadAllText(recorded).Trim());
+        Assert.Null(Ui.Await(window.AttachProfilerAsync(), "the profiler to attach to the editor", TimeSpan.FromMinutes(1))?.Shown);
+        Ui.WaitFor(() => window.Session.Profiling?.Game is { Count: > 100 }, () => $"Unity's frames to come: {window.Session.Profiling?.Game?.Count}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+        App.Profiling.SnapshotRead read = Ui.Await(window.SnapshotAsync(), "the editor's snapshot", TimeSpan.FromMinutes(2));
+        Ui.WaitFor(() => File.ReadAllText(recorded).Trim() == "off on off", () => $"Unity's profiler to record for the run alone: {File.ReadAllText(recorded)}", TimeSpan.FromSeconds(30));
+
+        Passenger.Profiler.Snapshot run = read.Snapshot ?? throw new Xunit.Sdk.XunitException($"The editor's run has no snapshot: {read.Message}");
+        Assert.True(run is { Game.Kind: Passenger.Profiler.FrameEngine.Unity, GameFrames.Count: > 100 }, $"The run holds {run.GameFrames.Count} of Unity's frames: {run.Game?.Why?.English}");
+        Assert.All(run.GameFrames.Zip(run.GameFrames.Skip(1)), pair => Assert.True(pair.First.EndMs <= pair.Second.StartMs + 0.01,
+            $"Frame {pair.First.Number} ends at {pair.First.EndMs}, after frame {pair.Second.Number} began at {pair.Second.StartMs}"));
+        Passenger.Profiler.MarkerSpot? update = run.Game!.MarkerSpots(run.GameFrames).FirstOrDefault(s => s.Marker is { IsMethod: true, Shown: "Rig.Update()" });
+        Assert.True(update is { Thread: Passenger.Profiler.EngineThread.Main, SelfMs: > 0 } && Math.Abs(update.Calls - run.GameFrames.Count) <= 2,
+            $"Unity timed Rig.Update {update?.Calls} times in {run.GameFrames.Count} frames");
+        Assert.DoesNotContain(run.HotSpots, h => h.Name.StartsWith("Passenger.Unity.", StringComparison.Ordinal));
+
+        App.Profiling.ProfilerView view = window.ProfilerView;
+        Assert.Contains(Enumerable.Range(0, view.Timeline.Lanes.Count), lane => view.Timeline.Lanes.NameOf(lane).Shown == App.Profiling.ProfilingWords.FramesTab.Shown);
+        view.ShowPage(App.Profiling.ProfilerPage.Frames);
+        Ui.WaitFor(() => view.UnityPage.IsEffectivelyVisible, "the Frames page to show Unity's frames");
+        // The window's bottom pane leaves the table too short to click a row in, so the row is chosen and given the keys.
+        App.ToolWindows.MeasuredRow<App.Profiling.GameWork> timed = view.UnityPage.Rows.First(r => r.Node.Name.Shown == "Rig.Update()");
+        view.UnityPage.Table.SelectedItem = timed;
+        view.UnityPage.Table.ScrollIntoView(timed);
+        view.UnityPage.Table.UpdateLayout();
+        view.UnityPage.Table.ContainerFromItem(timed)?.Focus(Avalonia.Input.NavigationMethod.Pointer);
+        Ui.Settle();
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.EditorArea.ActiveFile is { } shown && PathNames.Same(shown.Path, Path.Combine(project, "Assets", "Scripts", "Rig.cs")),
+            () => $"Rig.Update's row to open its source: {window.EditorArea.ActiveFile?.Path}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
     }
 
     /// <summary>A reference's button clicked, what its type takes filtered by a name, the one listed chosen, which the

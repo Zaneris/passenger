@@ -3037,6 +3037,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Das Unity-Paket von Passenger in {project} hat die Version {version}, die keine Änderungen von Agenten annimmt: {install} aktualisiert es, und der Unity-Editor übernimmt es, wenn er den Code des Projekts das nächste Mal lädt</target>
         <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
+      <trans-unit id="UnityPackageRecordsNoFramesAt">
+        <source>Passenger's Unity package in {project} is version {version}, which records none of Unity's frames, so the run holds Passenger's samples alone: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Unity-Paket von Passenger in {project} hat die Version {version}, die keine Frames von Unity aufzeichnet, daher enthält die Ausführung nur die Stichproben von Passenger: {install} aktualisiert es, und der Unity-Editor übernimmt es, wenn er den Code des Projekts das nächste Mal lädt</target>
+        <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
       <trans-unit id="UnityEditorPlaysFor">
         <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} handelt in den Szenen des Unity-Editors außerhalb des Play-Modus, und der Editor für {project} spielt: Die app_-Tools erreichen seine Szenen, bis er stoppt</target>

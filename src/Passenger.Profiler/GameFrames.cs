@@ -43,6 +43,18 @@ public sealed record GameFrame(int Number, double EndMs, double FrameMs, double 
     public double StartMs => EndMs - FrameMs;
 
     public IReadOnlyList<RenderArea> Rendered { get; init; } = [];
+
+    /// <summary>What each marker of Unity's profiler took in it; none for a Godot game's frame.</summary>
+    public IReadOnlyList<MarkerWork> Markers { get; init; } = [];
+
+    /// <summary>The part at its end that is the Unity Editor's own rather than the game's.</summary>
+    public double EditorMs { get; init; }
+
+    /// <summary>The GPU's time for it, zero where the engine measured none.</summary>
+    public double GpuMs { get; init; }
+
+    /// <summary>Where the game's own part of it ends.</summary>
+    public double PlayedToMs => EndMs - EditorMs;
 }
 
 /// <summary>A script function's work over some frames: its calls, its own time, its time with what it called, and its calls
@@ -54,19 +66,26 @@ public sealed record ScriptSpot(ScriptFunction Function, int Calls, double SelfM
 /// samples in all, and the time one stands for.</summary>
 public sealed record GameJoin(IReadOnlyList<HotSpot> CSharp, IReadOnlyList<double> FrameMs, int Samples, double SampleMs);
 
-/// <summary>A Godot game's own frame profile, recorded beside the samples while it was profiled: the engine and the project's
+/// <summary>A game's own frame profile, a Godot game's or a Unity Editor's Play mode's, recorded beside the samples while it was
+/// profiled: the engine and the project's
 /// folder (where <c>res://</c> paths are), whether it drew (a headless game draws nothing, so has no render stages), the GPU it
 /// drew with, the script functions its frames name, and the frames in order. Kept beside the run's trace
 /// (<see cref="PathOf"/>), so a snapshot opened again has it too.</summary>
 public sealed class GameProfile
 {
-    /// <summary>Whether a method is where Godot enters C#: its bridge, through which it calls a script's methods (its own
-    /// notifications and other scripts' calls alike), or its delegates' calls (signals, Callables).</summary>
+    /// <summary>Whether a method is where the engine enters C#: Godot's bridge, through which it calls a script's methods (its
+    /// own notifications and other scripts' calls alike), its delegates' calls (signals, Callables), or Unity's interop.</summary>
     public static bool EntersFromEngine(string method) =>
-        method.StartsWith("Godot.Bridge.", StringComparison.Ordinal) || method.StartsWith("Godot.DelegateUtils.", StringComparison.Ordinal);
+        method.StartsWith("Godot.Bridge.", StringComparison.Ordinal) || method.StartsWith("Godot.DelegateUtils.", StringComparison.Ordinal)
+            || method.StartsWith("Unity.Private.Scripting.Interop.", StringComparison.Ordinal);
+
+    /// <summary>What the methods of Passenger's own package in the Unity Editor begin with.</summary>
+    internal const string UnityPackage = "Passenger.Unity.";
 
     private const string Magic = "passenger-game-frames";
-    private const int Version = 1;
+
+    /// <summary>The file's version: 2 says the engine and holds Unity's markers, which 1, still read, has none of.</summary>
+    private const int Version = 2;
 
     internal GameProfile(string engine, string folder, bool draws, string? gpu, IReadOnlyList<ScriptFunction> functions, IReadOnlyList<GameFrame> frames)
     {
@@ -78,8 +97,14 @@ public sealed class GameProfile
         Frames = frames;
     }
 
-    /// <summary>"Godot 4.7.2".</summary>
+    /// <summary>"Godot 4.7.2", "Unity 7000.0.0b2".</summary>
     public string Engine { get; }
+
+    /// <summary>The engine whose profiler measured the frames.</summary>
+    public FrameEngine Kind { get; internal init; }
+
+    /// <summary>The markers of Unity's profiler the frames name, by their numbers.</summary>
+    public IReadOnlyDictionary<int, EngineMarker> Markers { get; internal init; } = new Dictionary<int, EngineMarker>();
 
     /// <summary>The game's project folder, which its <c>res://</c> paths are under.</summary>
     public string Folder { get; }
@@ -112,6 +137,37 @@ public sealed class GameProfile
             .Select(s => new ScriptSpot(FunctionAt(s.Key), s.Value.Calls, s.Value.Self, s.Value.Total, s.Value.Engine))
             .OrderByDescending(s => s.SelfMs)
             .ThenBy(s => s.Function.Name, StringComparer.Ordinal)];
+    }
+
+    /// <summary>Unity's markers' work over some frames, each kind of thread's apart, the heaviest by its own time first; one the
+    /// run never named is left out.</summary>
+    public IReadOnlyList<MarkerSpot> MarkerSpots(IEnumerable<GameFrame> frames)
+    {
+        Dictionary<(int Marker, EngineThread Thread), (int Calls, double Self, double Total)> summed = [];
+        foreach (MarkerWork work in frames.SelectMany(f => f.Markers))
+        {
+            (int Calls, double Self, double Total) so = summed.GetValueOrDefault((work.Marker, work.Thread));
+            summed[(work.Marker, work.Thread)] = (so.Calls + work.Calls, so.Self + work.SelfMs, so.Total + work.TotalMs);
+        }
+        return [.. summed
+            .Where(s => Markers.ContainsKey(s.Key.Marker))
+            .Select(s => new MarkerSpot(Markers[s.Key.Marker], s.Key.Thread, s.Value.Calls, s.Value.Self, s.Value.Total))
+            .OrderByDescending(s => s.SelfMs)
+            .ThenBy(s => s.Marker.Name, StringComparer.Ordinal)];
+    }
+
+    /// <summary>What a kind of Unity's work took of a frame on its main thread, in milliseconds.</summary>
+    public double WorkMs(GameFrame frame, EngineWork work)
+    {
+        double ms = 0;
+        foreach (MarkerWork marker in frame.Markers)
+        {
+            if (marker.Thread == EngineThread.Main && Markers.TryGetValue(marker.Marker, out EngineMarker? named) && named.Work == work)
+            {
+                ms += marker.SelfMs;
+            }
+        }
+        return ms;
     }
 
     /// <summary>The roots a call tree shows beside a run's threads for some frames, each time as the run's samples count it
@@ -232,7 +288,8 @@ public sealed class GameProfile
     private static GameProfile Read(string path, Func<DateTime, double>? traceMs)
     {
         using BinaryReader reader = new(File.OpenRead(path));
-        if (reader.ReadString() != Magic || reader.ReadInt32() != Version)
+        int version = reader.ReadString() == Magic ? reader.ReadInt32() : 0;
+        if (version is not (1 or Version))
         {
             throw new ProfilerFileMisread(ProfilerWords.NotGameFrames(Path.GetFileName(path)));
         }
@@ -245,6 +302,9 @@ public sealed class GameProfile
         {
             functions[i] = ScriptFunction.Of(reader.ReadString());
         }
+        FrameEngine kind = version > 1 ? (FrameEngine)reader.ReadByte() : FrameEngine.Godot;
+        Dictionary<int, EngineMarker> markers = version > 1 ? Items(reader, static r => (Number: r.ReadInt32(), Marker: new EngineMarker(r.ReadString(), r.ReadString())))
+            .ToDictionary(m => m.Number, m => m.Marker) : [];
         int count = reader.ReadInt32();
         List<(GameFrame Frame, DateTime Received)> frames = new(count);
         for (int i = 0; i < count; i++)
@@ -259,12 +319,18 @@ public sealed class GameProfile
             ServerWork[] servers = Items(reader, static r => new ServerWork(r.ReadString(), r.ReadString(), r.ReadDouble()));
             ScriptWork[] scripts = Items(reader, static r => new ScriptWork(r.ReadInt32(), r.ReadInt32(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble()));
             RenderArea[] rendered = Items(reader, static r => new RenderArea(r.ReadString(), r.ReadDouble(), r.ReadDouble()));
-            frames.Add((new GameFrame(number, 0, frameMs, processMs, physicsMs, stepMs, scriptMs, servers, scripts) { Rendered = rendered }, received));
+            GameFrame frame = new(number, 0, frameMs, processMs, physicsMs, stepMs, scriptMs, servers, scripts) { Rendered = rendered };
+            frames.Add((version > 1 ? frame with
+            {
+                EditorMs = reader.ReadDouble(),
+                GpuMs = reader.ReadDouble(),
+                Markers = Items(reader, static r => new MarkerWork(r.ReadInt32(), (EngineThread)r.ReadByte(), r.ReadInt32(), r.ReadSingle(), r.ReadSingle())),
+            } : frame, received));
         }
         // A run of frames alone begins as its first frame to arrive did.
         (GameFrame Frame, DateTime Received)? earliest = frames.Count > 0 ? frames.MinBy(f => f.Received) : null;
         DateTime first = earliest is { } came ? came.Received.AddMilliseconds(-came.Frame.FrameMs) : default;
-        return new GameProfile(engine, folder, draws, gpu, functions, Placed(frames, traceMs ?? (at => (at - first).TotalMilliseconds)));
+        return new GameProfile(engine, folder, draws, gpu, functions, Placed(frames, traceMs ?? (at => (at - first).TotalMilliseconds))) { Kind = kind, Markers = markers };
     }
 
     /// <summary>Frames in order, each ended where its arrival allows: no later than it came, nor than the next frame began. A
@@ -287,7 +353,7 @@ public sealed class GameProfile
 
     /// <summary>Writes a recording's frames, as <see cref="Read"/> reads them.</summary>
     internal static void Write(string path, string engine, string folder, bool draws, string? gpu, IReadOnlyList<string> signatures,
-        IReadOnlyList<(GameFrame Frame, DateTime Received)> frames)
+        IReadOnlyList<(GameFrame Frame, DateTime Received)> frames, FrameEngine kind = FrameEngine.Godot, IReadOnlyDictionary<int, EngineMarker>? markers = null)
     {
         AtomicFile.Write(path, stream =>
         {
@@ -306,6 +372,14 @@ public sealed class GameProfile
             foreach (string signature in signatures)
             {
                 writer.Write(signature);
+            }
+            writer.Write((byte)kind);
+            writer.Write(markers?.Count ?? 0);
+            foreach ((int number, EngineMarker marker) in markers ?? new Dictionary<int, EngineMarker>())
+            {
+                writer.Write(number);
+                writer.Write(marker.Name);
+                writer.Write(marker.Category);
             }
             writer.Write(frames.Count);
             foreach ((GameFrame frame, DateTime received) in frames)
@@ -340,14 +414,25 @@ public sealed class GameProfile
                     writer.Write(area.CpuMs);
                     writer.Write(area.GpuMs);
                 }
+                writer.Write(frame.EditorMs);
+                writer.Write(frame.GpuMs);
+                writer.Write(frame.Markers.Count);
+                foreach (MarkerWork marker in frame.Markers)
+                {
+                    writer.Write(marker.Marker);
+                    writer.Write((byte)marker.Thread);
+                    writer.Write(marker.Calls);
+                    writer.Write(marker.SelfMs);
+                    writer.Write(marker.TotalMs);
+                }
             }
         }, null, AtomicFile.Temporary, AtomicFile.Move);
     }
 }
 
-/// <summary>A Godot game's frame profile as it comes over its debugger's connection while the game is profiled: the script
-/// functions' signatures by Godot's numbers, each frame with when it came, the renderer's stages where the game draws, and
-/// the GPU. Taken on any thread; <see cref="Stop"/> ends it, after which nothing more is taken, and the profiler writes it beside
+/// <summary>A game's frame profile as it comes while the game is profiled, over a Godot game's debugger's connection or from
+/// Passenger's package in the Unity Editor: the script functions' signatures by Godot's numbers or the markers by Unity's,
+/// each frame with when it came, the renderer's stages where the game draws, and the GPU. Taken on any thread; <see cref="Stop"/> ends it, after which nothing more is taken, and the profiler writes it beside
 /// the run's trace, without the work of scripts Passenger put in the game (<see cref="Passengers"/>).</summary>
 public sealed class GameRecording(string engine, string folder, bool draws)
 {
@@ -355,12 +440,20 @@ public sealed class GameRecording(string engine, string folder, bool draws)
     /// Godot's API and their time are left out of the frames written (<see cref="Without"/>), as they are none of the game's.</summary>
     public Func<string, bool>? Passengers { get; init; }
 
+    /// <summary>The engine whose profiler measures the frames.</summary>
+    public FrameEngine Kind { get; init; }
+
+    /// <summary>The most of Unity's markers' times kept, some 80 MB, twenty minutes at 60 frames a second: past it, the oldest frames go.</summary>
+    private const int MostMarkers = 4_000_000;
+
     /// <summary>The most frames kept, a quarter of an hour at 240 frames a second: past it, the oldest go.</summary>
     private const int MostFrames = 216_000;
 
     private readonly Lock gate = new();
     private readonly List<string> signatures = [];
+    private readonly Dictionary<int, EngineMarker> markers = [];
     private readonly List<(GameFrame Frame, DateTime Received)> frames = [];
+    private int markersKept;
     private IReadOnlyList<RenderArea>? pending;
     private string? gpu;
     private bool stopped;
@@ -411,6 +504,18 @@ public sealed class GameRecording(string engine, string folder, bool draws)
         }
     }
 
+    /// <summary>The marker Unity numbers so from now in this recording.</summary>
+    public void Marker(int number, EngineMarker marker)
+    {
+        lock (gate)
+        {
+            if (!stopped)
+            {
+                markers[number] = marker;
+            }
+        }
+    }
+
     /// <summary>A frame, as it came.</summary>
     public void Took(GameFrame frame, DateTime received)
     {
@@ -426,9 +531,12 @@ public sealed class GameRecording(string engine, string folder, bool draws)
                 pending = null;
             }
             frames.Add((frame, received));
-            if (frames.Count > MostFrames)
+            markersKept += frame.Markers.Count;
+            if (frames.Count > MostFrames || markersKept > MostMarkers)
             {
-                frames.RemoveRange(0, MostFrames / 10);
+                int oldest = Math.Max(1, frames.Count / 10);
+                markersKept -= frames.Take(oldest).Sum(f => f.Frame.Markers.Count);
+                frames.RemoveRange(0, oldest);
             }
         }
     }
@@ -482,8 +590,10 @@ public sealed class GameRecording(string engine, string folder, bool draws)
         string[] named;
         (GameFrame Frame, DateTime Received)[] taken;
         string? drewWith;
+        Dictionary<int, EngineMarker> numbered;
         lock (gate)
         {
+            numbered = new(markers);
             named = [.. signatures];
             taken = [.. frames];
             drewWith = gpu;
@@ -496,7 +606,7 @@ public sealed class GameRecording(string engine, string folder, bool draws)
                 taken = [.. taken.Select(f => (Without(f.Frame, left), f.Received))];
             }
         }
-        GameProfile.Write(GameProfile.PathOf(trace), engine, folder, draws, drewWith, named, taken);
+        GameProfile.Write(GameProfile.PathOf(trace), engine, folder, draws, drewWith, named, taken, Kind, numbered);
     }
 
     /// <summary>A frame without the work of some script functions (by number): their own time, which Godot counts in the

@@ -3037,6 +3037,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਵਰਜ਼ਨ {version} ਹੈ, ਜੋ ਏਜੰਟ ਦੀਆਂ ਤਬਦੀਲੀਆਂ ਨਹੀਂ ਲੈਂਦਾ: {install} ਇਸ ਨੂੰ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਅਤੇ Unity ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪ੍ਰੋਜੈਕਟ ਦਾ ਕੋਡ ਲੋਡ ਕਰਨ 'ਤੇ ਇਸ ਨੂੰ ਲੈਂਦਾ ਹੈ</target>
         <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
+      <trans-unit id="UnityPackageRecordsNoFramesAt">
+        <source>Passenger's Unity package in {project} is version {version}, which records none of Unity's frames, so the run holds Passenger's samples alone: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਵਰਜ਼ਨ {version} ਹੈ, ਜੋ Unity ਦੇ ਫਰੇਮ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ, ਇਸ ਲਈ ਇਸ ਰਨ ਵਿੱਚ ਸਿਰਫ਼ Passenger ਦੇ ਸੈਂਪਲ ਹਨ: {install} ਇਸ ਨੂੰ ਅੱਪਡੇਟ ਕਰਦਾ ਹੈ, ਅਤੇ Unity ਐਡੀਟਰ ਅਗਲੀ ਵਾਰ ਪ੍ਰੋਜੈਕਟ ਦਾ ਕੋਡ ਲੋਡ ਕਰਨ 'ਤੇ ਇਸ ਨੂੰ ਲੈਂਦਾ ਹੈ</target>
+        <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
       <trans-unit id="UnityEditorPlaysFor">
         <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} Play ਮੋਡ ਤੋਂ ਬਾਹਰ Unity ਐਡੀਟਰ ਦੇ ਸੀਨਾਂ 'ਤੇ ਕੰਮ ਕਰਦਾ ਹੈ, ਅਤੇ {project} 'ਤੇ ਐਡੀਟਰ ਪਲੇ ਕਰ ਰਿਹਾ ਹੈ: ਰੁਕਣ ਤੱਕ app_ ਟੂਲ ਉਸ ਦੇ ਸੀਨਾਂ ਤੱਕ ਪਹੁੰਚਦੇ ਹਨ</target>

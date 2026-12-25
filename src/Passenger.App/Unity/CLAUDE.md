@@ -21,4 +21,5 @@
   are in nothing of the project's text; a lifecycle method of Passenger's package stands in a partial type (UAC0031)
   and a type of it with statics takes `[NoAutoStaticsCleanup]`, cleaning up by hand (UAL0010), both caught only by a
   real editor; an object in Play mode is found outside it only by the id its scene gave it as Play began;
-  `-nographics` records no profiler frames.
+  `-nographics` records no profiler frames. Unity's profiler is turned on only by the package's `PassengerFrames` and
+  `PassengerCounters`, each letting go by itself once nobody reads, the person's own recording left as it was.

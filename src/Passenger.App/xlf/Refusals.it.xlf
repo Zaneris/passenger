@@ -3037,6 +3037,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Il pacchetto Unity di Passenger in {project} è la versione {version}, che non accetta modifiche degli agenti: {install} lo aggiorna, e l’editor di Unity lo acquisisce al prossimo caricamento del codice del progetto</target>
         <note>An agent's act in the Unity Editor whose package is older than one that takes it: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
       </trans-unit>
+      <trans-unit id="UnityPackageRecordsNoFramesAt">
+        <source>Passenger's Unity package in {project} is version {version}, which records none of Unity's frames, so the run holds Passenger's samples alone: {install} updates it, and the Unity Editor takes it as it next loads the project's code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il pacchetto Unity di Passenger in {project} è la versione {version}, che non registra i fotogrammi di Unity, quindi l’esecuzione contiene solo i campioni di Passenger: {install} lo aggiorna, e l’editor di Unity lo acquisisce al prossimo caricamento del codice del progetto</target>
+        <note>Said as the profiler records a Unity Editor's Play mode whose project's copy of Passenger's package is too old to record Unity's own frames: {project} the Unity project's name, {version} the package's link version, {install} the menu place of Install Passenger's Unity Package….</note>
+      </trans-unit>
       <trans-unit id="UnityEditorPlaysFor">
         <source>{tool} acts on the Unity Editor's scenes outside Play mode, and the editor on {project} plays: the app_ tools reach its scenes until it stops</source>
         <target state="translated" state-qualifier="leveraged-mt">{tool} agisce sulle scene dell’editor di Unity fuori dalla modalità Play, e l’editor su {project} è in modalità Play: gli strumenti app_ raggiungono le sue scene finché non si ferma</target>

@@ -29,6 +29,18 @@ public sealed class Timeline : Control, IOwnKeys
     private const double Axis = 16;
     private const int MostThreads = 8;
 
+    /// <summary>The longest frame drawn as one in time: half a 60 Hz screen's refresh over its own, past which it missed one.</summary>
+    private const double InTime = 1.5 * 1000 / 60;
+
+    /// <summary>The narrowest a frame is drawn apart from the next.</summary>
+    private const double Apart = 4;
+
+    /// <summary>The lane of a game's frames, under the collections' and above the threads'.</summary>
+    private const int FramesLane = 1;
+
+    /// <summary>The first thread's lane.</summary>
+    private int ThreadsFrom => whole is { GameFrames.Count: > 0 } ? FramesLane + 1 : FramesLane;
+
     /// <summary>The narrowest stretch the zoom shows: ten of the sampler's milliseconds.</summary>
     private const double LeastShown = 10;
 
@@ -112,6 +124,10 @@ public sealed class Timeline : Control, IOwnKeys
             if (whole is not null)
             {
                 lanes.Add(ProfilingWords.CollectionsRow, CollectionsRow);
+                if (whole.GameFrames.Count > 0)
+                {
+                    lanes.Add(ProfilingWords.FramesTab, Row);
+                }
                 for (int row = 0; row < Math.Min(MostThreads, whole.Timeline.Count); row++)
                 {
                     lanes.Add(whole.Timeline[row].NameWords, Row);
@@ -213,10 +229,20 @@ public sealed class Timeline : Control, IOwnKeys
             }
         }
 
+        if (shown.Frames is { } framed)
+        {
+            double top = lanes.TopOf(FramesLane);
+            framed.Name.Draw(context, new Point(6, top + 1));
+            foreach ((double x, double wide, bool late) in framed.Marks)
+            {
+                context.FillRectangle(late ? colours.LateFrame : colours.Frame, new Rect(Label + x, top + 2, wide, Row - 4));
+            }
+        }
+
         double msPerPixel = (axis.To - axis.From) / width;
         for (int row = 0; row < shown.Rows.Length; row++)
         {
-            double y = lanes.TopOf(row + 1);
+            double y = lanes.TopOf(row + ThreadsFrom);
             shown.Names[row].Draw(context, new Point(6, y + 1));
             double[] counts = shown.Rows[row];
             IBrush?[] shades = shown.Shades[row];
@@ -393,11 +419,42 @@ public sealed class Timeline : Control, IOwnKeys
         }
         tipped = (lane, column, collection);
         Words time = axis.Unit(MsAt(at.X) - whole.StartMs);
+        GameFrame? frame = lane == FramesLane && ThreadsFrom > FramesLane && column >= 0 ? FrameAt(MsAt(at.X)) : null;
         ShownWords.Set(this, ToolTip.TipProperty, collection is not null
             ? ProfilingWords.TimelineCollection(collection.Number, collection.Generation, Durations.Words(TimeSpan.FromMilliseconds(collection.PauseMs)))
+            : frame is not null ? ProfilingWords.TimelineFrame(FramesView.FrameNumber(frame.Number), Durations.Words(TimeSpan.FromMilliseconds(frame.FrameMs)), time)
             : lane < 0 ? column < 0 ? null : time
             : column < 0 ? lanes.NameOf(lane)
             : ProfilingWords.TimelineAt(lanes.NameOf(lane), time));
+    }
+
+    /// <summary>The game's frame that ran at a moment of the run, or null between frames.</summary>
+    private GameFrame? FrameAt(double ms)
+    {
+        IReadOnlyList<GameFrame> frames = whole!.GameFrames;
+        int at = Sorted.FirstAtOrAfter(frames, static f => f.EndMs, ms);
+        return at < frames.Count && frames[at].StartMs <= ms ? frames[at] : null;
+    }
+
+    /// <summary>The frames' marks across the lane: a frame wide enough stands apart from the next, those narrower stand
+    /// together a pixel's column at least, late where one of them is.</summary>
+    private List<(double X, double Width, bool Late)> FrameMarks(double width)
+    {
+        List<(double X, double Width, bool Late)> marks = [];
+        IReadOnlyList<GameFrame> frames = whole!.GameFrames;
+        for (int at = Sorted.FirstAtOrAfter(frames, static f => f.EndMs, axis.From); at < frames.Count && frames[at].StartMs <= axis.To; at++)
+        {
+            double from = Math.Max(0, axis.X(frames[at].StartMs, width));
+            double to = Math.Min(width, axis.X(frames[at].EndMs, width));
+            bool late = frames[at].FrameMs > InTime;
+            if (marks.Count > 0 && marks[^1] is var before && to - before.X < 1)
+            {
+                marks[^1] = (before.X, Math.Max(before.Width, to - before.X), before.Late || late);
+                continue;
+            }
+            marks.Add((from, Math.Max(1, to - from - (to - from >= Apart ? 1 : 0)), late));
+        }
+        return marks;
     }
 
     /// <summary>The collection drawn at a pixel's column across the lanes, within a couple of pixels, or null for none.</summary>
@@ -469,7 +526,10 @@ public sealed class Timeline : Control, IOwnKeys
             rows[row] = counts;
             shades[row] = shaded;
         }
-        Drawn made = new(run, width, axis.From, axis.To, colours, Text(ProfilingWords.CollectionsRow.Shown, colours, Label - 10), names, rows, shades);
+        Drawn made = new(run, width, axis.From, axis.To, colours, Text(ProfilingWords.CollectionsRow.Shown, colours, Label - 10), names, rows, shades)
+        {
+            Frames = run.GameFrames.Count > 0 ? (Text(ProfilingWords.FramesTab.Shown, colours, Label - 10), FrameMarks(width)) : null,
+        };
         drawn?.Dispose();
         drawn = made;
         return made;
@@ -499,9 +559,13 @@ public sealed class Timeline : Control, IOwnKeys
     private sealed record Drawn(Snapshot Of, double Width, double From, double To, Palette Colours, TextLayout Collections, TextLayout[] Names, double[][] Rows,
         IBrush?[][] Shades) : IDisposable
     {
+        /// <summary>A game's frames across their lane, with the lane's name; null for a run of none.</summary>
+        public (TextLayout Name, IReadOnlyList<(double X, double Width, bool Late)> Marks)? Frames { get; init; }
+
         public void Dispose()
         {
             Collections.Dispose();
+            Frames?.Name.Dispose();
             foreach (TextLayout name in Names)
             {
                 name.Dispose();
@@ -512,12 +576,17 @@ public sealed class Timeline : Control, IOwnKeys
     /// <summary>The theme's brushes and pens, and the window's typeface.</summary>
     private sealed record Palette(IBrush Background, IBrush Text, IBrush Collections, IBrush Busy, IBrush Accent, IBrush Chosen, IPen Tick, IPen Edge, Typeface Face)
     {
+        /// <summary>A game's frame in time, and one that missed a 60 Hz screen's refresh (<see cref="InTime"/>).</summary>
+        public required IBrush Frame { get; init; }
+
+        public required IBrush LateFrame { get; init; }
+
         public static Palette From(Control control)
         {
             IBrush text = Brush(TokenKeys.TextMuted);
             IBrush accent = Brush(TokenKeys.Accent);
             return new Palette(Brush(TokenKeys.Editor_Background), text, Brush(TokenKeys.Graph_2), Brush(TokenKeys.Graph_0), accent, Brush(TokenKeys.ChosenMark), new Pen(text, 0.5),
-                new Pen(accent, 1), new Typeface(TextElement.GetFontFamily(control)));
+                new Pen(accent, 1), new Typeface(TextElement.GetFontFamily(control))) { Frame = Brush(TokenKeys.Graph_1), LateFrame = Brush(TokenKeys.Graph_4) };
 
             IBrush Brush(string key) => Tokens.Brush(control, key);
         }

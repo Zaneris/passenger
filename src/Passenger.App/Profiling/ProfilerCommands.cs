@@ -111,7 +111,7 @@ public sealed class ProfilerCommands
             WhyNot = _ => parts.Builds().Hurries(AppActions.Profile) ? null : WhyNotProfile(Session) ?? Session.ComposeDotnet.WhyNothing(Session.Configurations.Chosen, "profile") ?? (Session.Configurations.Chosen is null ? Session.NothingTo("profile")
                 : Session.Configurations.Chosen is { IsMultiple: true } several ? LaunchPlan.SeveralProjects(several.Name)
                 : Session.Configurations.Chosen is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name)
-                : Session.Configurations.Chosen is { UnityEditor: true } unity ? Refusals.UnityEditorProfiled(unity.Name)
+                : Session.Configurations.Chosen is { UnityEditor: true } unity ? PlayedInUnity(Session) is null ? Refusals.UnityEditorProfiled(unity.Name) : null
                 : Session.Configurations.Chosen?.OnlyDebugged(Session.Projects) ?? Session.Configurations.ChosenWhyNotHere),
             Menus = [new MenuPlace("Run", 0, 2)],
         });
@@ -164,6 +164,7 @@ public sealed class ProfilerCommands
         made.FramesPage.ControlOpened += (_, control) => OpenControl(control);
         made.GamePage.FunctionOpened += (_, opened) => OpenScript(opened.Function, opened.Folder);
         made.ScriptOpened += (_, opened) => OpenScript(opened.Function, opened.Folder);
+        made.UnityPage.MethodOpened += (_, method) => IdeErrors.Observe(OpenMethodAsync(new ProfiledMethod(method.Name, method.Code)));
         made.GamePage.MethodOpened += (_, method) => IdeErrors.Observe(OpenMethodAsync(new ProfiledMethod(method.Name, method.Code)));
         made.OpenSnapshotRequested += (_, _) => IdeErrors.Observe(PickSnapshotAsync());
         made.OpenKeptRequested += (_, path) => IdeErrors.Observe(OpenSnapshotAsync(path));
@@ -252,6 +253,11 @@ public sealed class ProfilerCommands
         if (WhyNotProfile(profiled, configuration) is { } busy)
         {
             return busy;
+        }
+        // A Unity project's configuration plays in the person's editor, profiled there once it plays.
+        if ((configuration ?? profiled.Configurations.Chosen) is { UnityEditor: true } && PlayedInUnity(profiled) is { } played)
+        {
+            return Paused(played) ?? await AttachTargetAsync(played);
         }
         if ((configuration ?? profiled.Configurations.Chosen) is { } chosen && profiled.Aspire.IsAspire(chosen) && parts.ProfileAspire is { } aspire)
         {
@@ -677,6 +683,14 @@ public sealed class ProfilerCommands
         game.Profile(recording);
     }
 
+    /// <summary>A Unity Editor's Play mode's frames recorded beside the run's samples of the editor; why not, where they can't be.</summary>
+    private static Words? Record(ProfilingSession running, Unity.UnityPlayMode play)
+    {
+        Passenger.Profiler.GameRecording recording = new(play.Framework, play.Editor.Project, draws: true) { Kind = Passenger.Profiler.FrameEngine.Unity };
+        running.Game = recording;
+        return play.RecordFrames(recording);
+    }
+
     /// <summary>A program Profile started has ended (by itself, killed, or with its folder) and the Run console has the last
     /// of what it wrote: a run still recording shows its snapshot, and the run is put away.</summary>
     private void Ended(ProjectSession profiled, ProfiledProgram program, LiveApp? inspected, ConsoleInput? input, TaskCompletionSource landed)
@@ -947,8 +961,15 @@ public sealed class ProfilerCommands
             {
                 Record(running, game);
             }
+            Words? unrecorded = target.Elsewhere is null && profiled.UnityPlay is { State: LiveAppState.Connected } play && play.ProcessId == target.ProcessId
+                ? Record(running, play) : null;
             // Profile's own program, profiled again, is still Kill's to end.
             Follow(profiled, running, target.Name, killable: target.Elsewhere is null && profiled.Profiled?.Run.ProcessId == target.ProcessId);
+            if (unrecorded is not null)
+            {
+                // Its samples are recorded all the same.
+                parts.Refuse(unrecorded);
+            }
             return null;
         }
     }
@@ -1072,8 +1093,13 @@ public sealed class ProfilerCommands
         {
             return new(played, game.Name, FileName(game.Name));
         }
-        return null;
+        return PlayedInUnity(current);
     }
+
+    /// <summary>The Unity Editor linked to the window as it plays: its process, whose Play mode's frames Unity records for the
+    /// run (<see cref="Unity.UnityPlayMode.RecordFrames"/>); null while none plays.</summary>
+    private static AttachTarget? PlayedInUnity(ProjectSession session) =>
+        session.UnityPlay is { State: LiveAppState.Connected, ProcessId: int editor } play ? new(editor, play.Name, FileName(play.Name)) : null;
 
     /// <summary>A program Attach Profiler can profile: its process, its name as the window says it and as its snapshot's
     /// file is named, and, when the process is dotnet watch's, the app's program to find among the ones it started.</summary>
@@ -1171,6 +1197,10 @@ public sealed class ProfilerCommands
         using IDisposable held = BackgroundWork.Scope();
         try
         {
+            if (run.Game is { Kind: Passenger.Profiler.FrameEngine.Unity } && profiled.UnityPlay is { } play)
+            {
+                await play.EndFramesAsync().ConfigureAwait(false);
+            }
             // Held by the scope, and back on no thread of the window's, which may be gone by then.
             Snapshot snapshot = await BackgroundWork.Unheld(() => run.StopAsync()).ConfigureAwait(false);
             Words read = SnapshotSaid(name, snapshot, Ended(run));

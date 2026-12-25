@@ -216,6 +216,9 @@ public sealed class Snapshot
     private readonly AsyncRecord? tasks;
     private readonly Lazy<IReadOnlyList<ThreadLine>> timeline;
 
+    /// <summary>The thread Unity runs a game's C# on, which leads the threads: the editor's own, waiting, are sampled far oftener.</summary>
+    private readonly int? engineMain;
+
     private Snapshot(IReadOnlyList<(int Thread, SampleRun[] Runs)> runs, IReadOnlyList<int[]> stacks, IReadOnlyList<(string Method, string Module)> frames,
         IReadOnlyList<MethodCode?> codes, IReadOnlyDictionary<int, string> threadNames, IReadOnlyList<AllocationTick> ticks, IReadOnlyList<Collection> collections,
         IReadOnlyList<UiFrame> uiFrames, GameProfile? game, AsyncRecord? tasks, double sampleMs, double startMs, double endMs, string trace, Snapshot? whole)
@@ -251,8 +254,9 @@ public sealed class Snapshot
         }
         Samples = samples;
         SampleMs = sampleMs;
+        engineMain = whole is not null ? whole.engineMain : game is { Kind: FrameEngine.Unity } ? EngineMain() : null;
         (All, HotSpots, IReadOnlyDictionary<int, CallNode> byId) = Build(counted);
-        Threads = All.Ordered;
+        Threads = engineMain is null ? All.Ordered : [.. All.Ordered.OrderByDescending(t => t.RunsMain)];
         Collections = [.. collections.Where(c => c.AtMs >= startMs && c.AtMs <= endMs)];
         UiFrames = whole is null ? uiFrames : [.. uiFrames.Where(f => f.StartMs >= startMs && f.StartMs <= endMs)];
         GameFrames = game is null ? [] : whole is null ? game.Frames : [.. game.Frames.Where(f => f.EndMs > startMs && f.StartMs < endMs)];
@@ -278,7 +282,7 @@ public sealed class Snapshot
     /// any other program.</summary>
     public IReadOnlyList<UiFrame> UiFrames { get; }
 
-    /// <summary>A Godot game's own frame profile, the whole run's, recorded beside the samples (<see cref="GameRecording"/>);
+    /// <summary>A game's own frame profile, the whole run's, recorded beside the samples (<see cref="GameRecording"/>);
     /// null for any other program.</summary>
     public GameProfile? Game => game;
 
@@ -337,13 +341,14 @@ public sealed class Snapshot
     /// <summary>What the read of the async operations left out past its room, the whole run's; null where it kept them all.</summary>
     public AsyncCut? AsyncLeftOut => Whole.tasks?.Cut;
 
-    /// <summary>A Godot game's frames in the stretch, in order, as Godot's own profiler measured them, one that only ends as it
+    /// <summary>A game's frames in the stretch, in order, as its engine's own profiler measured them, one that only ends as it
     /// begins or begins as it ends left out; none for any other program.</summary>
     public IReadOnlyList<GameFrame> GameFrames { get; }
 
     /// <summary>The call tree of the stretch: a root per thread, then, for a Godot game, its GDScript and Godot's own work in
-    /// the stretch's frames (<see cref="GameProfile.CallRoots"/>).</summary>
-    public CallTree Calls() => new(game is null || GameFrames.Count == 0 ? Threads
+    /// the stretch's frames (<see cref="GameProfile.CallRoots"/>). Unity's frames stay apart, as Unity times the same C# the
+    /// threads' samples hold.</summary>
+    public CallTree Calls() => new(game is not { Kind: FrameEngine.Godot } || GameFrames.Count == 0 ? Threads
         : [.. Threads, .. game.CallRoots(GameFrames, Samples > 0 ? Joined(GameFrames).FrameMs : [], SampleMs)]);
 
     /// <summary>Every thread under one root, whose total is every sample: what the flame graph spans.</summary>
@@ -463,10 +468,10 @@ public sealed class Snapshot
             {
                 continue;
             }
-            for (int at = Sorted.FirstAtOrAfter(played, static f => f.EndMs, run.FromMs); at < played.Count && played[at].StartMs <= run.ToMs; at++)
+            for (int at = Sorted.FirstAtOrAfter(played, static f => f.PlayedToMs, run.FromMs); at < played.Count && played[at].StartMs <= run.ToMs; at++)
             {
-                // A frame's end is the next one's start at the soonest: a sample there is the next one's.
-                int inside = run.Within(played[at].StartMs, played[at].EndMs - Apart);
+                // A frame's end is the next one's start at the soonest: a sample there is the next one's. The editor's part is no game's.
+                int inside = run.Within(played[at].StartMs, played[at].PlayedToMs - Apart);
                 perFrame[at] += inside * SampleMs;
                 counted[run.Stack] = counted.GetValueOrDefault(run.Stack) + inside;
                 samples += inside;
@@ -558,10 +563,11 @@ public sealed class Snapshot
                 spots[frame] = (spot.Self + (i == 0 ? count : 0), spot.Total + (first ? count : 0));
             }
         }
-        // The thread the program's entry point runs on is named its main thread.
+        // The thread the program's entry point runs on is named its main thread, as is the one Unity runs a game's C# on.
+        CallNode? played = engineMain is int main ? threads.GetValueOrDefault(main) : null;
         foreach (CallNode thread in all.Children)
         {
-            if (RunsEntryPoint(thread, 4) && thread.NameWords is { } named)
+            if ((played is null ? RunsEntryPoint(thread, 4) : thread == played) && thread.NameWords is { } named)
             {
                 thread.NameWords = ThreadWords.Told(ThreadWords.Main, named);
                 thread.Name = thread.NameWords.English;
@@ -575,6 +581,14 @@ public sealed class Snapshot
         return (all, hot, threads);
     }
 
+    /// <summary>The thread the engine entered C# on the most, by its samples; null where it was caught on none.</summary>
+    private int? EngineMain()
+    {
+        bool[] entered = [.. stacks.Select(s => s.Any(f => GameProfile.EntersFromEngine(frames[f].Method)))];
+        (int Thread, int Samples) most = runs.Select(t => (t.Thread, Samples: t.Runs.Where(r => entered[r.Stack]).Sum(r => r.Count))).OrderByDescending(t => t.Samples).FirstOrDefault();
+        return most.Samples > 0 ? most.Thread : null;
+    }
+
     /// <summary>A thread's name in words: by its id, and by what the runtime calls it where it named it.</summary>
     private Words NamedThread(int thread)
     {
@@ -582,7 +596,8 @@ public sealed class Snapshot
         return threadNames.TryGetValue(thread, out string? info) ? ThreadWords.Told(numbered, Words.Verbatim(info)) : numbered;
     }
 
-    /// <summary>The timeline's rows: each thread sampled in the stretch, with its runs there, the busiest first.</summary>
+    /// <summary>The timeline's rows: each thread sampled in the stretch, with its runs there, the busiest first, after Unity's
+    /// main thread.</summary>
     private IReadOnlyList<ThreadLine> Lines(IReadOnlyDictionary<int, CallNode> byId)
     {
         List<ThreadLine> lines = [];
@@ -597,7 +612,7 @@ public sealed class Snapshot
                 lines.Add(new ThreadLine(thread, name.English, samples, held) { NameWords = name, Label = named is { RunsMain: true } ? ThreadWords.Main : name });
             }
         }
-        return [.. lines.OrderByDescending(t => t.Samples)];
+        return [.. lines.OrderByDescending(t => t.Id == engineMain).ThenByDescending(t => t.Samples)];
     }
 
     /// <summary>The types some allocation ticks name, with their back traces.</summary>
@@ -808,10 +823,20 @@ public sealed class Snapshot
                     taken.Add(new SampleRun(at, at, stack, 1));
                 }
             }
-            (int Thread, SampleRun[] Runs)[] kept = [.. runs.Select(t => (t.Key, t.Value.ToArray()))];
             IReadOnlyList<UiFrame> drawn = uiFrames.Frames();
             DateTime began = log.SessionStartTime.ToUniversalTime();
             GameProfile? game = GameProfile.ReadBeside(nettrace, at => (at - began).TotalMilliseconds);
+            if (game is { Kind: FrameEngine.Unity })
+            {
+                // Passenger's own package in the editor, reading Unity's frames among it, is none of the game's work.
+                bool[] ours = [.. stacks.Select(s => s.Any(f => names.Named[f].Method.StartsWith(GameProfile.UnityPackage, StringComparison.Ordinal)))];
+                foreach (List<SampleRun> taken in runs.Values)
+                {
+                    taken.RemoveAll(r => ours[r.Stack]);
+                }
+                ticks.RemoveAll(t => ours[t.Stack]);
+            }
+            (int Thread, SampleRun[] Runs)[] kept = [.. runs.Where(t => t.Value.Count > 0).Select(t => (t.Key, t.Value.ToArray()))];
             // The run spans every kind of event it holds, so one of few samples or none still holds its frames, allocations and GCs.
             IEnumerable<double> marks = ticks.Select(t => t.AtMs).Concat(collections.Select(c => c.AtMs)).Concat(tasks.Marks);
             IEnumerable<GameFrame> played = game?.Frames ?? [];

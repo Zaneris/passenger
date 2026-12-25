@@ -427,6 +427,10 @@ public static partial class Refusals
     public static Words UnityPackageOlder(string project, int version) =>
         UnityPackageOlderAt(project, version.ToString(CultureInfo.InvariantCulture), MainMenu.PlaceOf("Tools", ActionTitles.UnityPackage));
 
+    /// <summary>Why a profiled Play mode has none of Unity's frames: the project's copy of the package records none.</summary>
+    public static Words UnityPackageRecordsNoFrames(string project, int version) =>
+        UnityPackageRecordsNoFramesAt(project, version.ToString(CultureInfo.InvariantCulture), MainMenu.PlaceOf("Tools", ActionTitles.UnityPackage));
+
     /// <summary>Why Unity <paramref name="version"/> exports no player of a platform for Passenger, as its build support says
     /// (<see cref="UnityPlatforms.Judge"/>); null where it builds a CoreCLR one.</summary>
     public static Words? UnityPlayerRefused(UnityPlatformSupport support, string version) => support.Support switch

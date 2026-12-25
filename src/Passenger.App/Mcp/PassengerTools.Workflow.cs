@@ -1033,6 +1033,7 @@ public sealed partial class PassengerTools
                 ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = unrecorded.English }
                 : UiFramesOf(snapshot.UiFrames, Math.Clamp(top, 1, 200), inspected),
             Godot = GameFramesOf(snapshot, Math.Clamp(top, 1, 200)),
+            Unity = UnityFramesOf(snapshot, Math.Clamp(top, 1, 200)),
             Async = AsyncOf(),
             // A program Profile started that said it needs a terminal, as the Profiler window offers one.
             NeedsTerminal = Builds.RunNeed is { Profiled: true } need && !attach
@@ -1131,7 +1132,7 @@ public sealed partial class PassengerTools
     /// by their own time, and the C# the engine called sampled in the same frames; null for any other program.</summary>
     private static GameFramesInfo? GameFramesOf(Passenger.Profiler.Snapshot snapshot, int top)
     {
-        if (snapshot.Game is not { } game)
+        if (snapshot.Game is not { Kind: Passenger.Profiler.FrameEngine.Godot } game)
         {
             return null;
         }
@@ -1151,6 +1152,29 @@ public sealed partial class PassengerTools
             Drawn = game.Draws ? null : "The game ran headless, so Godot drew nothing: no render stages",
             Slowest = SlowestOf(snapshot, frames.MaxBy(f => f.FrameMs)!),
         };
+    }
+
+    /// <summary>A Unity Editor's Play mode's frames as the profile tool says them, as the Frames page does: their times, each
+    /// category of Unity's work and its costliest markers by their own time; null for any other program.</summary>
+    private static UnityFramesInfo? UnityFramesOf(Passenger.Profiler.Snapshot snapshot, int top)
+    {
+        if (snapshot.Game is not { Kind: Passenger.Profiler.FrameEngine.Unity } game)
+        {
+            return null;
+        }
+        IReadOnlyList<Passenger.Profiler.GameFrame> frames = snapshot.GameFrames;
+        if (frames.Count == 0)
+        {
+            return new UnityFramesInfo(0, 0, 0, 0, 0, 0, 0, 0, []) { Why = (game.Why ?? Profiling.ProfilingWords.NoUnityFrames).English };
+        }
+        double[] times = [.. frames.Select(f => f.FrameMs).Order()];
+        return new UnityFramesInfo(frames.Count, Math.Round(Passenger.Profiler.UiFrames.Percentile(times, 0.5), 2), Math.Round(times[^1], 2),
+            Of(Passenger.Profiler.EngineWork.Physics), Of(Passenger.Profiler.EngineWork.Scripts), Of(Passenger.Profiler.EngineWork.Rendering), Of(Passenger.Profiler.EngineWork.Engine),
+            Math.Round(frames.Sum(f => f.EditorMs), 1),
+            [.. game.MarkerSpots(frames).Where(s => s.Marker.Work is not (Passenger.Profiler.EngineWork.Waiting or Passenger.Profiler.EngineWork.Editor)).Take(top)
+                .Select(s => new UnityMarkerInfo(s.Marker.Shown, s.Marker.Category, s.Thread.ToString(), s.Calls, Math.Round(s.SelfMs, 2), Math.Round(s.TotalMs, 2)))]);
+
+        double Of(Passenger.Profiler.EngineWork work) => Math.Round(frames.Sum(f => game.WorkMs(f, work)), 1);
     }
 
     /// <summary>A game's slowest frame as the Frames page's link opens it: its number and time, and the function that spent
@@ -1470,6 +1494,9 @@ public sealed record ProfileInfo(double DurationMs, int Samples, int Threads, IR
     /// <summary>A Godot game's frames as Godot's own profiler measured them, joined with the samples; null for any other program.</summary>
     public GameFramesInfo? Godot { get; init; }
 
+    /// <summary>A Unity Editor's Play mode's frames, as Unity's own profiler measured them.</summary>
+    public UnityFramesInfo? Unity { get; init; }
+
     /// <summary>The async operations, as the Async page lists them.</summary>
     public AsyncOperationsInfo? Async { get; init; }
 }
@@ -1511,7 +1538,7 @@ public sealed record GameFramesInfo(int Count, double MedianMs, double LongestMs
     IReadOnlyList<ScriptFunctionInfo> GDScript, IReadOnlyList<ProfileFrame> CSharp)
 {
     /// <summary>How the two languages are joined: by frame, not by call.</summary>
-    public string Joined => Profiling.GameFramesView.Joining.English;
+    public string Joined => Profiling.GodotFramesLook.Joined.English;
 
     /// <summary>Why there are none, when there are none.</summary>
     public string? Why { get; init; }
@@ -1522,6 +1549,22 @@ public sealed record GameFramesInfo(int Count, double MedianMs, double LongestMs
     /// <summary>The slowest frame, on what it spent.</summary>
     public SlowFrameInfo? Slowest { get; init; }
 }
+
+/// <summary>A Unity Editor's Play mode's frames in a profile: how many, their time at the median and the longest, the main
+/// thread's time in physics, C#, rendering and the rest of Unity in all, the editor's own, and the markers by their own time.</summary>
+public sealed record UnityFramesInfo(int Count, double MedianMs, double LongestMs, double PhysicsMs, double CSharpMs, double RenderingMs, double EngineMs, double EditorMs,
+    IReadOnlyList<UnityMarkerInfo> Markers)
+{
+    /// <summary>How Unity's times and the samples differ.</summary>
+    public string Joined => Profiling.UnityFramesLook.Joined.English;
+
+    /// <summary>Why there are none, when there are none.</summary>
+    public string? Why { get; init; }
+}
+
+/// <summary>A marker of Unity's profiler in some frames: its name, category and kind of thread, its calls, and its own time and
+/// time in all.</summary>
+public sealed record UnityMarkerInfo(string Name, string Category, string Thread, int Calls, double SelfMs, double TotalMs);
 
 /// <summary>A game's slowest frame: its number and time, and the function, GDScript's or C#'s (its language), that spent the
 /// most time in itself in it, with that time and a GDScript function's res:// place; none where the frame held none.</summary>
