@@ -341,6 +341,22 @@ public sealed class EditorTabsTests : IDisposable
         Assert.Equal("Component03.cs", window.EditorArea.Active?.Name);
         Assert.DoesNotContain("Component03.cs", group.HiddenTabs.Select(t => t.Document.Name));
 
+        // A name typed finds a tab in sight too, those hidden before it, and the list goes by what it lists (#3576).
+        string sighted = group.Tabs.Select(t => t.Document.Name).Except(group.HiddenTabs.Select(t => t.Document.Name)).First(n => n.StartsWith("Component", StringComparison.Ordinal) && n != "Component03.cs");
+        Ui.Click(group.HiddenTabsButton);
+        popup = Assert.IsType<HiddenTabsPopup>(window.Popup);
+        int hides = group.HiddenTabs.Count;
+        Assert.Equal(EditorWords.HiddenTabsCounted(hides).Shown, popup.Title.Shown);
+        window.KeyTextInput("Component");
+        Ui.Settle();
+        string[] listed = [.. popup.Rows.Select(r => r.Name)];
+        Assert.True(listed.Order().SequenceEqual(many) && group.HiddenTabs.Select(t => t.Document.Name).Where(many.Contains).ToArray() is { Length: > 0 } first && listed.Take(first.Length).SequenceEqual(first) && popup.Title.Shown == EditorWords.OpenTabs.Shown,
+            $"Typing 'Component' over {hides} hidden tabs listed [{string.Join(", ", listed)}] under '{popup.Title.Shown}', where every open tab of the name is found, those hidden first");
+        popup.Query = sighted;
+        Ui.Settle();
+        Ui.Press(window, "ENTER");
+        Assert.Equal(sighted, window.EditorArea.Active?.Name);
+
         Ui.Click(group.HiddenTabsButton);
         string second = Assert.IsType<HiddenTabsPopup>(window.Popup).Rows[1].Name;
         Ui.Press(window, "DOWN");

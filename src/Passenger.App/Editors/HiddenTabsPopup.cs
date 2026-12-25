@@ -3,28 +3,35 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Workspace;
+using Passenger.Text;
 
 namespace Passenger.App.Editors;
 
 /// <summary>The tabs a group's strip has no room to show, in its order, each by its tab's icon and title (told apart from
-/// another tab's of its name) and its file's folder: a name typed narrows them, Up and Down move, Enter or a click goes to the
-/// one chosen, Escape leaves.</summary>
+/// another tab's of its name) and its file's folder: a name typed looks through every open tab, those hidden first, as which
+/// ones are hidden is what a person doesn't know; Up and Down move, Enter or a click goes to the one chosen, Escape leaves.</summary>
 public sealed class HiddenTabsPopup : SearchPopup<HiddenTab>
 {
     private readonly IReadOnlyList<HiddenTab> hidden;
+    private readonly IReadOnlyList<HiddenTab> all;
 
+    /// <param name="inSight">The other open tabs, listed only once a name is typed.</param>
     /// <param name="titleOf">A tab's title as the list names it (<see cref="EditorArea.ListedTitle"/>).</param>
-    public HiddenTabsPopup(IReadOnlyList<OpenDocument> documents, string? root, Func<OpenDocument, string> titleOf)
+    public HiddenTabsPopup(IReadOnlyList<OpenDocument> documents, IReadOnlyList<OpenDocument> inSight, string? root, Func<OpenDocument, string> titleOf)
         : base(EditorWords.HiddenTabsCounted(documents.Count), EditorWords.AFilesName, PopupFrame.Medium)
     {
-        hidden = [.. documents.Select(d => new HiddenTab(d, titleOf(d), root is null ? string.Empty : Path.GetDirectoryName(Core.PathNames.Shown(d.Path, root)) ?? string.Empty))];
+        hidden = [.. documents.Select(Tab)];
+        all = [.. hidden, .. inSight.Select(Tab)];
         QueryChanged();
+
+        HiddenTab Tab(OpenDocument d) => new(d, titleOf(d), root is null ? string.Empty : Path.GetDirectoryName(Core.PathNames.Shown(d.Path, root)) ?? string.Empty);
     }
 
     protected override void QueryChanged()
     {
         string typed = Query.Trim();
-        Show([.. hidden.Where(h => h.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))], EditorWords.NoHiddenTabHolds);
+        Title = typed.Length == 0 ? EditorWords.HiddenTabsCounted(hidden.Count) : EditorWords.OpenTabs;
+        Show(typed.Length == 0 ? hidden : [.. all.Where(tab => FuzzyMatch.Score(typed, tab.Name) is not null)], Navigation.NavigationWords.NothingOpenNamed);
     }
 
     /// <summary>A tab's row: its icon, its title and its file's folder, muted.</summary>
@@ -49,7 +56,7 @@ public sealed class HiddenTabsPopup : SearchPopup<HiddenTab>
     }
 }
 
-/// <summary>A hidden tab's row: its document, named as a list of the tabs names it, and its file's folder in the open one.</summary>
+/// <summary>An open tab's row: its document, named as a list of the tabs names it, and its file's folder in the open one.</summary>
 public sealed record HiddenTab(OpenDocument Document, string Name, string Folder)
 {
     public string IconKey => Document.IconKey;

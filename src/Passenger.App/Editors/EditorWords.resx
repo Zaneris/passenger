@@ -192,11 +192,11 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
   </data>
   <data name="AFilesName" xml:space="preserve">
     <value>A file's name</value>
-    <comment>The field of the list of hidden tabs while empty: what to type to narrow it.</comment>
+    <comment>The field of the list of hidden tabs while empty: what to type to find an open tab.</comment>
   </data>
-  <data name="NoHiddenTabHolds" xml:space="preserve">
-    <value>No hidden tab's name holds it</value>
-    <comment>The list of hidden tabs when no tab's name holds what is typed.</comment>
+  <data name="OpenTabs" xml:space="preserve">
+    <value>Open Tabs</value>
+    <comment>The title of the list of hidden tabs once a name is typed, which looks through every open tab.</comment>
   </data>
   <data name="LoadingFont" xml:space="preserve">
     <value>Loading the font…</value>

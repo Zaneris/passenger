@@ -19,7 +19,8 @@ namespace Passenger.App;
 /// windows, or brings them back.</summary>
 public partial class MainWindow
 {
-    /// <summary>The tabs a group's strip hides, listed under its button, the one chosen gone to.</summary>
+    /// <summary>The tabs a group's strip hides, listed under its button, every other open tab found once a name is typed; the
+    /// one chosen gone to, in this group where it has it.</summary>
     private void ShowHiddenTabs(EditorGroup group)
     {
         List<OpenDocument> hidden = [.. group.HiddenTabs.Select(tab => tab.Document)];
@@ -27,14 +28,19 @@ public partial class MainWindow
         {
             return;
         }
+        List<OpenDocument> inSight = [.. group.Tabs.Concat(Editors.Groups.SelectMany(g => g.Tabs)).Select(tab => tab.Document).Distinct().Except(hidden)];
         Button button = group.HiddenTabsButton;
         // Its right edge under the button's, at the strip's end.
         Avalonia.Point? under = popups.PointIn(button, new Avalonia.Point(button.Bounds.Width - PopupFrame.Medium, button.Bounds.Height));
-        popups.Show(new HiddenTabsPopup(hidden, Folder, Editors.ListedTitle), chosen =>
+        popups.Show(new HiddenTabsPopup(hidden, inSight, Folder, Editors.ListedTitle), chosen =>
         {
             if (chosen is not null && group.Has(chosen.Document))
             {
                 group.GoTo(chosen.Document);
+            }
+            else if (chosen is not null && Editors.HasTab(chosen.Document))
+            {
+                Editors.Activate(chosen.Document);
             }
         }, under);
     }

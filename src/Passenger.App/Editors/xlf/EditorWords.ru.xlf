@@ -229,12 +229,12 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
       <trans-unit id="AFilesName">
         <source>A file's name</source>
         <target state="translated" state-qualifier="leveraged-mt">Имя файла</target>
-        <note>The field of the list of hidden tabs while empty: what to type to narrow it.</note>
+        <note>The field of the list of hidden tabs while empty: what to type to find an open tab.</note>
       </trans-unit>
-      <trans-unit id="NoHiddenTabHolds">
-        <source>No hidden tab's name holds it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ни одна скрытая вкладка не подходит по имени</target>
-        <note>The list of hidden tabs when no tab's name holds what is typed.</note>
+      <trans-unit id="OpenTabs">
+        <source>Open Tabs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открытые вкладки</target>
+        <note>The title of the list of hidden tabs once a name is typed, which looks through every open tab.</note>
       </trans-unit>
       <trans-unit id="LoadingFont">
         <source>Loading the font…</source>

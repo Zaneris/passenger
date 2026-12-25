@@ -229,12 +229,12 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
       <trans-unit id="AFilesName">
         <source>A file's name</source>
         <target state="translated" state-qualifier="leveraged-mt">文件名</target>
-        <note>The field of the list of hidden tabs while empty: what to type to narrow it.</note>
+        <note>The field of the list of hidden tabs while empty: what to type to find an open tab.</note>
       </trans-unit>
-      <trans-unit id="NoHiddenTabHolds">
-        <source>No hidden tab's name holds it</source>
-        <target state="translated" state-qualifier="leveraged-mt">没有隐藏选项卡的名称包含此内容</target>
-        <note>The list of hidden tabs when no tab's name holds what is typed.</note>
+      <trans-unit id="OpenTabs">
+        <source>Open Tabs</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的选项卡</target>
+        <note>The title of the list of hidden tabs once a name is typed, which looks through every open tab.</note>
       </trans-unit>
       <trans-unit id="LoadingFont">
         <source>Loading the font…</source>
