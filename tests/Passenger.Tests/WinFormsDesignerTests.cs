@@ -69,6 +69,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a menu is typed on the form item by item", () => new WinFormsDesignerTests(app), t => t.A_menu_is_typed_on_the_form_item_by_item());
         Flow.StepApart("what is typed on the form and not entered is in the code a save a build and a close leave", () => new WinFormsDesignerTests(app),
             t => t.What_is_typed_on_the_form_and_not_entered_is_in_the_code_a_save_a_build_and_a_close_leave());
+        Flow.StepApart("a value typed in the properties and left is written to the control it was typed for", () => new WinFormsDesignerTests(app),
+            t => t.A_value_typed_in_the_properties_and_left_is_written_to_the_control_it_was_typed_for());
         Flow.StepApart("a tab page chosen in the outline is shown and takes a button", () => new WinFormsDesignerTests(app), t => t.A_tab_page_chosen_in_the_outline_is_shown_and_takes_a_button());
         Flow.StepApart("a picture chosen for a picture box goes into a resx made for the form and a timers place in the tray goes there too", () => new WinFormsDesignerTests(app),
             t => t.A_picture_chosen_for_a_picture_box_goes_into_a_resx_made_for_the_form_and_a_timers_place_in_the_tray_goes_there_too());
@@ -1866,6 +1868,89 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         window.Closed += (_, _) => there = Holds(File.ReadAllText(file), "Gone");
         Ui.WaitFor(() => !window.IsVisible, () => $"the window to close, where the status bar says {window.Status}");
         Assert.True(there, "What was typed was not in the file as the window went, its designer file open in no tab");
+    }
+
+    /// <summary>A value typed in the Properties and left with no Enter is written to the control and the property it was typed for:
+    /// by a press on another control, by Save, by the tab's and the window's close. Escape lets go of it, and one that is no
+    /// value says why (#3725).</summary>
+    private void A_value_typed_in_the_properties_and_left_is_written_to_the_control_it_was_typed_for()
+    {
+        string file = app.PathOf("MainForm.Designer.cs");
+        string form = app.PathOf("MainForm.cs");
+        MainWindow window = app.Open(form, languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        window.ShowToolWindow(ToolWindowIds.Structure);
+        bool Written(string line) => (window.EditorArea.TextOf(file)?.ToString() ?? File.ReadAllText(file)).Contains(line, StringComparison.Ordinal);
+        void Press(string component)
+        {
+            DesignedBox box = Component(pane, component);
+            Ui.Click(pane.Frame, new Point(box.X + 5, box.Y + 5));
+        }
+        void Typed(string component, string property, string text)
+        {
+            Ui.WaitFor(() => !pane.Design.Editing, "the design to be done with the edit before");
+            Press(component);
+            Ui.WaitFor(() => pane.Design.Inspected == component && window.FormProperties?.Rows.Any(r => r.Name == property) == true,
+                () => $"{component}'s {property} to be listed, {pane.Design.Inspected} listed");
+            FormProperties properties = window.FormProperties!;
+            properties.Choose(property);
+            Keyed(properties.GetVisualDescendants().OfType<ListBox>().First(), properties.Chosen!);
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => properties.Typing is { IsFocused: true }, $"Enter to open {property} to type");
+            window.KeyTextInput(text);
+            Assert.Equal(text, properties.Typing?.Text);
+        }
+
+        Typed("Count", "Text", "Left");
+        Press("NameBox");
+        Ui.WaitFor(() => Written("Count.Text = \"Left\";"), () => $"a press on another control to write the Text typed for Count, where the status bar says {window.Status}");
+        Assert.False(Written("NameBox.Text = "), "The Text typed for Count was written on the control pressed");
+        Ui.WaitFor(() => !pane.Design.Editing && pane.Design.Inspected == "NameBox", () => $"the control pressed to stay chosen, not {pane.Design.Inspected}");
+        Assert.Equal("NameBox", pane.Chosen?.Field);
+
+        Typed("Count", "Text", "Dropped");
+        Ui.Press(window, "ESCAPE");
+        Press("NameBox");
+        Typed("Count", "TabIndex", "many");
+        Press("NameBox");
+        Ui.WaitFor(() => window.Status == Refusals.NoValueFor(Words.Verbatim("many"), Words.Verbatim("TabIndex")).Shown, () => $"why the TabIndex typed isn't written to be said, not {window.Status}");
+        Assert.True(Written("Count.TabIndex = 1;"), "A value that is none was written");
+        Assert.False(Written("Dropped"), "What Escape let go of was written");
+
+        // A handler named and left is hooked, the design staying in sight: only Enter goes to its code.
+        Press("Count");
+        FormProperties events = window.FormProperties!;
+        events.ShowsEvents = true;
+        Ui.WaitFor(() => pane.Design.Inspected == "Count" && events.Rows.Any(r => r.Name == "MouseEnter"), () => $"Count's events to be listed, not \"{events.Said}\"");
+        events.Choose("MouseEnter");
+        Keyed(events.GetVisualDescendants().OfType<ListBox>().First(), events.Chosen!);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => events.Typing is { IsFocused: true }, "Enter to open MouseEnter's handler to type");
+        window.KeyTextInput("Entered");
+        // The first press may only close the list of handlers.
+        Press("NameBox");
+        Press("NameBox");
+        Ui.WaitFor(() => Written("Count.MouseEnter += Entered;"), () => $"the handler named for Count to be hooked, where the status bar says {window.Status}");
+        Ui.WaitFor(() => !pane.Design.Editing, "the design to be done with the hook");
+        Assert.Equal(PaneView.Preview, window.EditorArea.LayoutOf(PaneKind.Form).View);
+        events.ShowsEvents = false;
+
+        Typed("Count", "Text", "Saved");
+        Ui.Press(window, Ui.Shortcut(AppActions.Save));
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("Count.Text = \"Saved\";", StringComparison.Ordinal), () => $"Save to write the Text typed, where the status bar says {window.Status}");
+
+        Typed("Count", "Text", "Shut");
+        Ui.Press(window, Ui.Shortcut(AppActions.CloseTab));
+        Ui.WaitFor(() => window.EditorArea.Active is null, () => $"the form's tab to close, where the status bar says {window.Status}");
+        Assert.True(Written("Count.Text = \"Shut\";"), "The Text typed was gone with its tab");
+        window.OpenFile(form);
+        pane = Drawn(window);
+        Typed("Count", "Text", "Gone");
+        window.Close();
+        bool there = false;
+        window.Closed += (_, _) => there = File.ReadAllText(file).Contains("Count.Text = \"Gone\";", StringComparison.Ordinal);
+        Ui.WaitFor(() => !window.IsVisible, () => $"the window to close, where the status bar says {window.Status}");
+        Assert.True(there, "The Text typed was not in the file as the window went");
     }
 
     private void A_tab_page_chosen_in_the_outline_is_shown_and_takes_a_button()

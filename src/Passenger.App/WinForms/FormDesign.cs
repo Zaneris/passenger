@@ -272,6 +272,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>Whether an edit is being made, which the next waits for.</summary>
     public bool Editing => editing;
 
+    /// <summary>Done once the last edit begun has ended, for what waits its turn (<see cref="EditAsync"/> refuses one meanwhile).</summary>
+    public Task Edited { get; private set; } = Task.CompletedTask;
+
     /// <summary>The designer's start under way, else its last.</summary>
     private Task starting = Task.CompletedTask;
 
@@ -475,6 +478,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         // Held from before the code is read, so no redraw or other edit is sent meanwhile.
         editing = true;
+        TaskCompletionSource ending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Edited = ending.Task;
         hindered = null;
         DesignEdited? modelled;
         try
@@ -495,6 +500,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         finally
         {
             editing = false;
+            ending.SetResult();
         }
         // Whatever it came to: what was chosen while it was made waits for a drawing too.
         IdeErrors.Observe(UpdateAsync());
@@ -690,6 +696,21 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
     }
 
+    /// <summary>A component's properties and events listed by a trial of the designer code, as the design lists the inspected
+    /// one's; null where none was laid out.</summary>
+    private async Task<Inspection?> DescribedAsync(string was, string field)
+    {
+        string cls = Files.Class;
+        if (await TrialAsync(was, describing: field) is not { Properties: { } offered } described)
+        {
+            return null;
+        }
+        WrittenSizes? sizes = await BackgroundWork.Run(() => DesignerCode.Read(was, cls) is { } source
+            ? new WrittenSizes(new FormModel(source.Statements, source.Fields, source.Layout.Qualified), field) : null);
+        return new Inspection(field, sizes?.Listed(offered, described.Components?.FirstOrDefault(c => c.Field == field), FormScale.Of(described.Scale), CultureInfo.CurrentCulture) ?? offered,
+            described.Events ?? []) { EventOrder = described.EventOrder };
+    }
+
     /// <summary>An edit the model makes of a plain form's designer code (<paramref name="was"/>), off the window's thread, what
     /// Windows Forms lays out laid out by a trial of the drawing and the edit made again at the bounds measured; null where the
     /// model makes none of it.</summary>
@@ -714,7 +735,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             {
                 return answered;
             }
-            listed = await TrialAsync(was, describing: hooked) is { Events: { } events } described ? new Inspection(hooked, described.Properties ?? [], events) { EventOrder = described.EventOrder } : listed;
+            listed = await DescribedAsync(was, hooked) ?? listed;
+        }
+        // A value typed for one component and left for another is that one's still, which is no longer the one listed.
+        if (edit is { Kind: DesignEditKinds.Set or DesignEditKinds.Reset, Components: [var given] } && (listed is not { Properties.Count: > 0 } standing || standing.Field != given))
+        {
+            listed = await DescribedAsync(was, given) ?? listed;
         }
         // A kind or an item the model knows only as Windows Forms makes one is asked of the drawing as it is first added.
         if (edit is { Kind: DesignEditKinds.Add, Type: { } typed } && FormKinds.Named(typed) is null && !templates.ContainsKey(typed) && await TrialAsync(was, typed) is { } asked)

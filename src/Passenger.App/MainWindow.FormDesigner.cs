@@ -341,15 +341,15 @@ public partial class MainWindow
         if (formProperties is null)
         {
             formProperties = new FormProperties(popups.ShowUnder, () => popups.Close());
-            formProperties.SetRequested += (_, set) => DesignShown(shown => Spoken(shown, set.Property)
+            formProperties.SetRequested += (_, set) => DesignShown(shown => Spoken(shown.Design.Inspected, set.Property)
                 ? Speak(shown, set.Text)
                 : EditDesignAsync(shown, Edit(shown, DesignEditKinds.Set, set.Property, set.Text)));
-            formProperties.ResetRequested += (_, property) => DesignShown(shown => Spoken(shown, property)
+            formProperties.ResetRequested += (_, property) => DesignShown(shown => Spoken(shown.Design.Inspected, property)
                 ? Speak(shown, null)
                 : EditDesignAsync(shown, Edit(shown, DesignEditKinds.Reset, property, null)));
             formProperties.UnhookRequested += (_, raised) => DesignShown(shown => EditDesignAsync(shown, Edit(shown, DesignEditKinds.Unhook, raised, null)));
             formProperties.HookRequested += (_, hook) => DesignShown(shown => HookAsync(shown, shown.Design.Inspected ?? string.Empty, hook.Event, hook.Handler));
-            formProperties.RenameRequested += (_, name) => DesignShown(shown => RenameComponentAsync(shown, shown.Design.Inspected ?? string.Empty, name));
+            formProperties.Typed = async typed => designs.Values.FirstOrDefault(d => d.Design == typed.Design) is { } of && await WriteTypedAsync(of, typed);
             formProperties.ItemsRequested += (_, items) => DesignShown(shown => EditDesignAsync(shown, Edit(shown, DesignEditKinds.Items, items.Property, items.Lines)));
             formProperties.AddItemRequested += (_, item) => DesignShown(shown => EditDesignAsync(shown, Edit(shown, DesignEditKinds.AddItem, item.Property, null) with { Type = item.Type }));
             formProperties.PictureRequested += (_, property) => DesignShown(shown => PictureAsync(shown, Edit(shown, DesignEditKinds.Picture, property, null)));
@@ -360,9 +360,6 @@ public partial class MainWindow
 
         static DesignEdit Edit(ShownDesign shown, string kind, string member, string? text) =>
             new(kind) { Components = [shown.Design.Inspected ?? string.Empty], Member = member, Text = text };
-
-        // A localizable form's Language is the language it is designed in, which no code writes: the design is drawn in it.
-        static bool Spoken(ShownDesign shown, string property) => shown.Design.Inspected == string.Empty && property == "Language";
 
         static Task Speak(ShownDesign shown, string? language)
         {
@@ -379,6 +376,35 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>What was typed in a row of Properties or Events written to the component it was typed for, once the edit under
+    /// way has ended, which would have it refused; whether it was, why not said.</summary>
+    private async Task<bool> WriteTypedAsync(ShownDesign shown, FormTyped typed)
+    {
+        while (shown.Design.Editing)
+        {
+            await shown.Design.Edited;
+        }
+        string named = typed.Text.Trim();
+        if (typed.Row.Naming)
+        {
+            return await RenameComponentAsync(shown, typed.Component, named);
+        }
+        if (typed.Row.Event is { } raised)
+        {
+            return (await HookAsync(shown, typed.Component, raised.Name, named.Length == 0 ? null : named, goes: typed.Entered)).Refused is null;
+        }
+        if (Spoken(typed.Component, typed.Row.Name))
+        {
+            shown.Design.Speak(typed.Text);
+            return true;
+        }
+        DesignEdit edit = new(DesignEditKinds.Set) { Components = [typed.Component], Member = typed.Row.Name, Text = typed.Text };
+        return (await EditDesignAsync(shown, edit, follows: false)).Refused is null;
+    }
+
+    /// <summary>A localizable form's Language is the language it is designed in, which no code writes: the design is drawn in it.</summary>
+    private static bool Spoken(string? component, string property) => component?.Length == 0 && property == "Language";
+
     /// <summary>A picture's property given the picture in a file the person picks, which the designer keeps in the form's .resx.</summary>
     private async Task PictureAsync(ShownDesign shown, DesignEdit edit)
     {
@@ -392,14 +418,16 @@ public partial class MainWindow
 
     /// <summary>A handler hooked to a component's event (the one named, else the one hooked or the designer's name for it),
     /// declared in the form's code where it declares none, all one command of Undo; then gone to in the code, which the
-    /// form's file shows.</summary>
-    private async Task HookAsync(ShownDesign shown, string field, string raised, string? handler)
+    /// form's file shows, unless it was named by a row being left (<paramref name="goes"/>).</summary>
+    private async Task<DesignEdited> HookAsync(ShownDesign shown, string field, string raised, string? handler, bool goes = true)
     {
-        DesignEdited done = await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Hook) { Components = [field], Member = raised, Text = handler });
-        if (done.Refused is null && done.Handler is { } method)
+        DesignEdited done = await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Hook) { Components = [field], Member = raised, Text = handler },
+            follows: goes);
+        if (goes && done.Refused is null && done.Handler is { } method)
         {
             GoToHandler(shown.Design.Files, method);
         }
+        return done;
     }
 
     /// <summary>The form's code shown at a handler's body, the design giving way to it as to any place in the code.</summary>
@@ -416,13 +444,13 @@ public partial class MainWindow
     }
 
     /// <summary>A component renamed as (Name) asks: its field through a rename of the code, which takes its Name and its
-    /// section's comment along, one command of Undo; the form itself keeps its class's name.</summary>
-    private async Task RenameComponentAsync(ShownDesign shown, string field, string name)
+    /// section's comment along, one command of Undo; the form itself keeps its class's name. Whether it was, why not said.</summary>
+    private async Task<bool> RenameComponentAsync(ShownDesign shown, string field, string name)
     {
         if (field.Length == 0)
         {
             Refuse(Refusals.FormNameIsItsClass);
-            return;
+            return false;
         }
         FormFiles files = shown.Design.Files;
         (OpenDocument document, IDisposable hold) = Editors.Lend(files.Designer, goes: true);
@@ -432,17 +460,22 @@ public partial class MainWindow
                 || source.Fields.ToList().FindIndex(f => f.Name == field) is not (>= 0 and var at))
             {
                 Refuse(FormWords.DeclaresNoField(Words.Verbatim(Path.GetFileName(files.Designer)), Words.Verbatim(field)));
-                return;
+                return false;
             }
             RefactorOutcome renamed = await Assist.Actions.RenameSymbolAsync(document, source.Layout.Fields[at].Named, name, renameFiles: false, patience: null);
             if (renamed.Problem is { } why)
             {
                 Refuse(why);
-                return;
+                return false;
             }
-            shown.Design.Inspect(name);
-            shown.Pane.Choose(name);
+            // Another chosen meanwhile stays so.
+            if (shown.Design.Inspected == field)
+            {
+                shown.Design.Inspect(name);
+                shown.Pane.Choose(name);
+            }
             announcer.Tell(renamed.Said, Urgency.Polite, shown.Pane);
+            return true;
         }
         finally
         {
@@ -451,12 +484,16 @@ public partial class MainWindow
     }
 
     /// <summary>What the person typed in place and hasn't entered, made now, so what is asked next has it: a table's cell at once,
-    /// a form's item (of <paramref name="of"/>'s design alone where named) in time, whether all of it was, null where there is none.
+    /// a form's item and a value in its Properties (of <paramref name="of"/>'s design alone where named) in time, whether all of it was, null where there is none.
     /// Asked for the person alone: an agent's build never ends a word they are typing.</summary>
     private Task<bool>? TakeTyped(OpenDocument? of = null)
     {
         TakeTypedCell();
         List<Task<bool>> making = [.. designs.Where(d => of is null || d.Key == of).Select(d => d.Value.Pane.TakeTyped()).OfType<Task<bool>>()];
+        if (formProperties is { } listed && (of is null || designs.TryGetValue(of, out ShownDesign? closing) && closing.Design == listed.Shown) && listed.TakeTyped() is { } writing)
+        {
+            making.Add(writing);
+        }
         return making.Count == 0 ? null : AllAsync(making);
 
         static async Task<bool> AllAsync(List<Task<bool>> making) => (await Task.WhenAll(making)).All(made => made);
@@ -636,9 +673,9 @@ public partial class MainWindow
             ? [.. FormKinds.UsualFirst(items.Usual, adds).Select(kind => ToolWindows.ListMenus.Item(Words.Verbatim(kind.Split(',')[0].Split('.', '+')[^1]), () => shown.Pane.AddItem(kind)))] : [];
 
     /// <summary>An edit of a design made and written as one command of global Undo, named as the Edit menu names it; said to
-    /// a screen reader once made, the component it made or moved chosen (or the one it <paramref name="keeps"/> chosen); why not
-    /// in the status bar.</summary>
-    private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit, Words? titled = null, string? keeps = null)
+    /// a screen reader once made, the component it made or moved chosen (or the one it <paramref name="keeps"/> chosen, or, where it
+    /// doesn't <paramref name="follows"/>, whichever is by then); why not in the status bar.</summary>
+    private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit, Words? titled = null, string? keeps = null, bool follows = true)
     {
         Words named = edit.Components switch
         {
@@ -676,7 +713,7 @@ public partial class MainWindow
         }
         // The designer code as it landed reaches the apps running the form, as any written file of theirs does.
         IdeErrors.Observe(XamlWrittenAsync([shown.Design.Files.Designer]));
-        if ((keeps ?? done.Chosen) is { } chosen)
+        if (follows && (keeps ?? done.Chosen) is { } chosen)
         {
             if (keeps is null && done.Together.Count > 1)
             {

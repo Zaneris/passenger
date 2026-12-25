@@ -52,10 +52,14 @@ public sealed class FormPropertyRow(DesignProperty? property, DesignEvent? raise
             && (one.Parts ?? []).Select(p => (p.Name, p.Text, p.Set)).SequenceEqual((other.Parts ?? []).Select(p => (p.Name, p.Text, p.Set)));
 }
 
+/// <summary>What was typed in a row of a component's Properties or Events: whose it is, whichever is chosen by now, and
+/// whether it was entered, where a row left by a press elsewhere goes to no handler's code.</summary>
+public sealed record FormTyped(FormDesign Design, string Component, FormPropertyRow Row, string Text, bool Entered);
+
 /// <summary>The properties or the events of the component chosen in a form's design, in the Properties window, as Windows
 /// Forms' property grid lists them: its name and type over a row for each by name, what the code
 /// sets in bold, its category under it, a value of parts (a Point, a Font, FlatAppearance) opening to them. A value is typed
-/// in its row (Enter, Enter again writing it), chosen from its list, turned on and off flag by flag (Anchor), picked as a
+/// in its row (Enter, Enter again or leaving it writing it, Escape not), chosen from its list, turned on and off flag by flag (Anchor), picked as a
 /// colour, a list of words edited a line an item, a collection given an item of a type it takes; Reset in a row's menu puts
 /// it back to its default. An event's row double-clicked hooks a handler, written into the form's code where it declares none, and
 /// goes to it; Enter types one over a list of those that fit; Remove Handler unhooks it. Each change asked of the window as an edit of the design.</summary>
@@ -77,6 +81,13 @@ public sealed class FormProperties : DockPanel
     /// <summary>The values whose parts are shown, by their dotted names, kept as the rows are read again.</summary>
     private readonly HashSet<string> open = new(StringComparer.Ordinal);
     private string? typing;
+
+    /// <summary>What <see cref="typing"/> is typed for and in, what the field held as it opened and what it holds now; none while nothing is typed.</summary>
+    private (FormDesign Design, string Component, FormPropertyRow Row, Control Field, string? Was, Func<string?> Now)? held;
+
+    /// <summary>What was typed and is yet to be written, in turn, and the writing of it, whether all of it was.</summary>
+    private readonly Queue<FormTyped> typedAhead = [];
+    private Task<bool> making = Task.FromResult(true);
     private bool showing;
 
     /// <summary>The row last chosen among the properties and among the events, how far below the list's top it stood and how far
@@ -156,8 +167,8 @@ public sealed class FormProperties : DockPanel
 
     public event EventHandler<string>? UnhookRequested;
 
-    /// <summary>The component renamed: its field, through a rename of the code.</summary>
-    public event EventHandler<string>? RenameRequested;
+    /// <summary>Writes what was typed in a row: a property's value, an event's handler, or its (Name), a rename of the code; whether it was written.</summary>
+    public Func<FormTyped, Task<bool>>? Typed { get; set; }
 
     /// <summary>A list of words given whole, a line an item.</summary>
     public event EventHandler<(string Property, string Lines)>? ItemsRequested;
@@ -271,6 +282,10 @@ public sealed class FormProperties : DockPanel
     /// <summary>Shows the inspected component of a design, or none.</summary>
     public void Show(FormDesign? design)
     {
+        if (design != Shown)
+        {
+            Leave();
+        }
         if (Shown is { } before)
         {
             before.Changed -= DesignChanged;
@@ -309,6 +324,10 @@ public sealed class FormProperties : DockPanel
         }
         if (row.Event is not null || row.Property is { ReadOnly: false })
         {
+            if (typing != row.Name)
+            {
+                Leave();
+            }
             typing = row.Name;
             Refreshed?.Invoke();
         }
@@ -339,26 +358,97 @@ public sealed class FormProperties : DockPanel
         }
     }
 
-    private void Typed(FormPropertyRow row, string text)
+    /// <summary>A field opened for what a row is given.</summary>
+    private void Hold(FormPropertyRow row, Control field, Func<string?> now) =>
+        held = Shown is { Inspected: { } component } design ? (design, component, row, field, now(), now) : null;
+
+    /// <summary>What is typed in a row written, as Enter asks.</summary>
+    private void Enter()
     {
-        typing = null;
+        if (held is not var (design, component, row, _, _, now))
+        {
+            return;
+        }
+        string text = now() ?? string.Empty;
+        StopTyping();
+        Write(new FormTyped(design, component, row, text, Entered: true));
+    }
+
+    /// <summary>What is typed and not entered written as its row is left, to the component and the property it was typed for
+    /// whichever are chosen by now: typed words are never lost by a press elsewhere, and one step of Undo takes them back. A
+    /// handler's or a component's name taken out and nothing typed for it names none, so nothing is written.</summary>
+    private void Leave()
+    {
+        if (held is not var (design, component, row, _, was, now))
+        {
+            return;
+        }
+        string? text = now();
+        bool keys = list.IsKeyboardFocusWithin;
+        StopTyping();
+        if (keys)
+        {
+            ListKeys.Hold(list);
+        }
+        if (text is not null && text != was && (text.Trim().Length > 0 || row.Property is not null && !row.Naming))
+        {
+            Write(new FormTyped(design, component, row, text, Entered: false));
+        }
+    }
+
+    /// <summary>A field's row left where neither it nor what it opened (its list, its menu) has the keys, told once the press that
+    /// took them has done what it does.</summary>
+    private void LeaveOnceLeft(Control field) => UiThread.Post(() =>
+    {
+        bool open = field is ComboBox { IsDropDownOpen: true } or TextBox { ContextFlyout.IsOpen: true };
+        bool kept = field.DataContext is FormPropertyRow row && row.Name == typing && (open || field.IsKeyboardFocusWithin);
+        if (held?.Field == field && !kept)
+        {
+            Leave();
+        }
+    });
+
+    private void StopTyping()
+    {
+        (typing, held) = (null, null);
         Refreshed?.Invoke();
-        if (row.Naming)
+    }
+
+    private void Write(FormTyped typed)
+    {
+        typedAhead.Enqueue(typed);
+        if (making.IsCompleted)
         {
-            Ask(RenameRequested, text.Trim());
+            making = MakeAsync();
+            IdeErrors.Observe(making);
         }
-        else if (row.Event is { } raised)
+    }
+
+    private async Task<bool> MakeAsync()
+    {
+        bool all = true;
+        while (typedAhead.TryDequeue(out FormTyped? next))
         {
-            Ask(HookRequested, (raised.Name, text.Trim().Length == 0 ? null : text.Trim()));
+            all &= Typed is { } write && await write(next);
         }
-        else
-        {
-            Ask(SetRequested, (row.Name, text));
-        }
+        return all;
+    }
+
+    /// <summary>What is typed in a row written now, as by a press elsewhere, for what is asked next to find it in the code:
+    /// whether all of it was, each reason said; null where nothing waits to be written.</summary>
+    public Task<bool>? TakeTyped()
+    {
+        Leave();
+        return making.IsCompleted ? null : making;
     }
 
     private void Fill()
     {
+        // Another component chosen by no press, as an agent or the outline chooses one, leaves the row typed in too.
+        if (held is { } typed && typed.Component != Shown?.Inspected)
+        {
+            Leave();
+        }
         FormDesign? design = Shown;
         DesignedBox? box = design?.Inspected is { } field ? design.Components.FirstOrDefault(c => c.Field == field) : null;
         Words? whose = box is null ? null : Words.Verbatim($"{(box.Field.Length == 0 ? design!.Files.Class[(design.Files.Class.LastIndexOfAny(['.', '+']) + 1)..] : box.Field)}: {box.Type}");
@@ -400,6 +490,8 @@ public sealed class FormProperties : DockPanel
         }
         else
         {
+            // Its rows made anew under the field, what is typed is not lost with it.
+            Leave();
             typing = null;
             ChooseAgain();
         }
@@ -429,11 +521,6 @@ public sealed class FormProperties : DockPanel
         Waits = true;
         list.IsHitTestVisible = false;
         slow.Restart();
-        if (typing is not null)
-        {
-            typing = null;
-            Refreshed?.Invoke();
-        }
     }
 
     /// <summary>A row: its chevron where its value has parts, its name (bold where the code sets it), its value's words or
@@ -543,10 +630,15 @@ public sealed class FormProperties : DockPanel
             // One taken from the list is chosen as it closes; closed otherwise, the field keeps what is typed.
             if (!showing && grid.DataContext is FormPropertyRow { Event: not null } hooked && typing == hooked.Name && handlers.SelectedItem is string picked && picked == handlers.Text)
             {
-                Typed(hooked, picked);
+                Enter();
                 ListKeys.Hold(list);
             }
+            else if (!showing)
+            {
+                LeaveOnceLeft(handlers);
+            }
         };
+        handlers.LostFocus += (_, _) => LeaveOnceLeft(handlers);
         handlers.AddHandler(KeyDownEvent, (_, e) =>
         {
             if (grid.DataContext is not FormPropertyRow shown || e.Key is not (Key.Enter or Key.Escape))
@@ -557,12 +649,11 @@ public sealed class FormProperties : DockPanel
             // Enter, which closes an open list on what the field holds, takes that, where the list closing has not.
             if (e.Key == Key.Enter && typing == shown.Name)
             {
-                Typed(shown, handlers.Text ?? string.Empty);
+                Enter();
             }
             else if (e.Key == Key.Escape)
             {
-                typing = null;
-                Refreshed?.Invoke();
+                StopTyping();
             }
             ListKeys.Hold(list);
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -570,22 +661,22 @@ public sealed class FormProperties : DockPanel
         TextBox box = grid.Box;
         box.KeyDown += (_, e) =>
         {
-            if (grid.DataContext is not FormPropertyRow shown || e.Key is not (Key.Enter or Key.Escape))
+            if (grid.DataContext is not FormPropertyRow || e.Key is not (Key.Enter or Key.Escape))
             {
                 return;
             }
             e.Handled = true;
             if (e.Key == Key.Enter)
             {
-                Typed(shown, box.Text ?? string.Empty);
+                Enter();
             }
             else
             {
-                typing = null;
-                Refreshed?.Invoke();
+                StopTyping();
             }
             ListKeys.Hold(list);
         };
+        box.LostFocus += (_, _) => LeaveOnceLeft(box);
         Refreshed += () =>
         {
             if (grid.DataContext is FormPropertyRow shown)
@@ -653,6 +744,7 @@ public sealed class FormProperties : DockPanel
                 handlers.ItemsSource = offered;
                 handlers.SelectedItem = null;
                 handlers.Text = text;
+                Hold(row, handlers, () => handlers.Text);
                 UiThread.Post(() =>
                 {
                     if (handlers.GetVisualDescendants().OfType<TextBox>().FirstOrDefault() is { } field)
@@ -672,6 +764,7 @@ public sealed class FormProperties : DockPanel
             if (typed && !box.IsVisible)
             {
                 box.Text = text;
+                Hold(row, box, () => box.Text);
                 UiThread.Post(() =>
                 {
                     box.Focus();
