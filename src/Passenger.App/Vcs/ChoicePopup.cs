@@ -55,7 +55,7 @@ public sealed class ChoicePopup : SearchPopup<Choice>
         where T : class
     {
         TextBlock beside = ListRow.DetailText();
-        TextBlock named = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        FoundName named = new();
         // Transparent so the pointer anywhere along the row meets its tip.
         ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent, Children = { named, beside } };
         return row.Showing<T>(choice =>

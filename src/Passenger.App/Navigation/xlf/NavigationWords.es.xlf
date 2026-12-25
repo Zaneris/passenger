@@ -37,6 +37,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ir a símbolo</target>
         <note>Go to Symbol's popup title.</note>
       </trans-unit>
+      <trans-unit id="TypeAName">
+        <source>Type a name to find it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escribe un nombre para encontrarlo</target>
+        <note>Go to Symbol's list before anything is typed.</note>
+      </trans-unit>
       <trans-unit id="SymbolPlaceholder">
         <source>A type or member, by name or CamelHumps</source>
         <target state="translated" state-qualifier="leveraged-mt">Un tipo o miembro, por nombre o CamelHumps</target>

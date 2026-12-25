@@ -42,7 +42,7 @@ public sealed class HiddenTabsPopup : SearchPopup<HiddenTab>
         where T : class
     {
         RowIcon icon = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
-        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        FoundName name = new();
         TextBlock after = ListRow.DetailText(path: true);
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { icon, name, after } };
         return row.Showing<T>(item => show(item, icon, name, after));

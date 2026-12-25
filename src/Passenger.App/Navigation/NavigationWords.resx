@@ -40,6 +40,10 @@
     <value>Go to Symbol</value>
     <comment>Go to Symbol's popup title.</comment>
   </data>
+  <data name="TypeAName" xml:space="preserve">
+    <value>Type a name to find it</value>
+    <comment>Go to Symbol's list before anything is typed.</comment>
+  </data>
   <data name="SymbolPlaceholder" xml:space="preserve">
     <value>A type or member, by name or CamelHumps</value>
     <comment>Go to Symbol's search field.</comment>

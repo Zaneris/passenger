@@ -29,6 +29,7 @@ public sealed class NavigationTests : IDisposable
         Flow.StepApart<NavigationTests>("Go to File in twenty thousand files does no work for a file whose name cannot match", t => t.Go_to_file_in_twenty_thousand_files_does_no_work_for_a_file_whose_name_cannot_match());
         Flow.StepApart<NavigationTests>("Go to File with a slash in twenty thousand files copies nothing for a file and takes either slash", t => t.Go_to_file_with_a_slash_in_twenty_thousand_files_copies_nothing_for_a_file_and_takes_either_slash());
         Flow.StepApart<NavigationTests>("Go to File with a line after the name opens the file at that line and column", t => t.Go_to_file_with_a_line_after_the_name_opens_the_file_at_that_line_and_column());
+        Flow.StepApart<NavigationTests>("Go to lists say what is not there before anything is typed, and show in bold what matched in a name", t => t.Go_to_lists_say_what_is_not_there_before_typing_and_show_in_bold_what_matched_in_a_name());
         Flow.StepApart<NavigationTests>("Go to File with nothing typed offers the files opened before this one", t => t.Go_to_file_with_nothing_typed_offers_the_files_opened_before_this_one());
         Flow.StepApart<NavigationTests>("Go to Line takes a line and column counted from one", t => t.Go_to_line_takes_a_line_and_column_counted_from_one());
         Flow.StepApart<NavigationTests>("going to a line of a file that fits the view keeps its first line shown, and to a long file's end shows its last at the foot", t => t.Going_to_a_line_of_a_file_that_fits_the_view_keeps_its_first_line_shown_and_to_a_long_files_end_shows_its_last_at_the_foot());
@@ -268,6 +269,37 @@ public sealed class NavigationTests : IDisposable
         Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.SymbolPopup { IsSettled: true } popup && popup.Rows.Count > 0, "Go to Everything's file");
         Ui.Press(window, "ENTER");
         Assert.Equal(new TextPosition(11, 0), window.EditorArea.CodeEditor.CaretPosition);
+        window.Close();
+    }
+
+    /// <summary>Go to Everything and Go to File in a folder just opened say no file was opened yet, never that nothing matches,
+    /// and once letters are typed each name found has those it was found by bold, following the query in a row that stays
+    /// (#3568).</summary>
+    private void Go_to_lists_say_what_is_not_there_before_typing_and_show_in_bold_what_matched_in_a_name()
+    {
+        Write("src/OrderBook.cs", "class OrderBook { }");
+        MainWindow window = Open();
+        foreach (string list in new[] { AppActions.GoToEverything, AppActions.GoToFile })
+        {
+            Ui.Press(window, Ui.Shortcut(list));
+            string? said = null;
+            Ui.WaitFor(() => (said = window.Popup switch
+            {
+                Passenger.App.Navigation.SymbolPopup everything => everything.Said,
+                Passenger.App.Navigation.GoToFilePopup file => file.Said,
+                _ => null,
+            }) == Passenger.App.Navigation.NavigationWords.NoRecentFiles.Shown, () => $"{list} to say no file was opened yet, where it says '{said}'");
+            foreach ((string typed, string bold) in (ReadOnlySpan<(string, string)>)[("or", "Or"), ("bo", "OrBo")])
+            {
+                window.KeyTextInput(typed);
+                string[] shown = [];
+                Ui.WaitFor(() => (shown = [.. window.Popup!.GetVisualDescendants().OfType<FoundName>().Where(n => n.IsEffectivelyVisible && n.Text == "OrderBook.cs")
+                    .Select(n => string.Concat(n.TextLayout.TextLines[0].TextRuns.OfType<Avalonia.Media.TextFormatting.ShapedTextRun>()
+                        .Where(r => r.Properties.Typeface.Weight == Avalonia.Media.FontWeight.Bold).Select(r => r.Text.ToString())))]) is [var only] && only == bold,
+                    () => $"{list} to show '{bold}' of OrderBook.cs bold, where it shows [{string.Join(", ", shown)}]");
+            }
+            Ui.Press(window, "ESCAPE");
+        }
         window.Close();
     }
 

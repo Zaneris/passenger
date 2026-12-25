@@ -37,6 +37,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਿੰਬਲ 'ਤੇ ਜਾਓ</target>
         <note>Go to Symbol's popup title.</note>
       </trans-unit>
+      <trans-unit id="TypeAName">
+        <source>Type a name to find it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲੱਭਣ ਲਈ ਨਾਮ ਟਾਈਪ ਕਰੋ</target>
+        <note>Go to Symbol's list before anything is typed.</note>
+      </trans-unit>
       <trans-unit id="SymbolPlaceholder">
         <source>A type or member, by name or CamelHumps</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟਾਈਪ ਜਾਂ ਮੈਂਬਰ, ਨਾਂ ਜਾਂ CamelHumps ਨਾਲ</target>

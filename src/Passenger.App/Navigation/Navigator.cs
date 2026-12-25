@@ -362,21 +362,21 @@ public sealed class Navigator
     }
 
     /// <summary>Go to Symbol: the solution's types and members by name or CamelHumps, as the language server finds them.</summary>
-    public void ShowGoToSymbol() => ShowSymbols(NavigationWords.GoToSymbol, NavigationWords.SymbolPlaceholder, SearchSymbols);
+    public void ShowGoToSymbol() => ShowSymbols(NavigationWords.GoToSymbol, NavigationWords.SymbolPlaceholder, SearchSymbols, () => NavigationWords.TypeAName);
 
     /// <summary>Go to Everything: the solution's symbols and the folder's files, ranked as one list, and after them the lines
     /// of the folder's text that hold what was typed (<see cref="TextGroup"/>).</summary>
     public void ShowGoToEverything() => ShowSymbols(NavigationWords.GoToEverything, NavigationWords.EverythingPlaceholder, SearchEverything,
-        parts.SearchText is { } text ? new TextGroup(text, path => Editors.ProjectNameOf?.Invoke(path), parts.Ligatures?.Invoke() == true) : null);
+        () => NavigationWords.NoRecentFiles, parts.SearchText is { } text ? new TextGroup(text, path => Editors.ProjectNameOf?.Invoke(path), parts.Ligatures?.Invoke() == true) : null);
 
-    private void ShowSymbols(Words title, Words placeholder, Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search, TextGroup? text = null)
+    private void ShowSymbols(Words title, Words placeholder, Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search, Func<Words>? nothingYet = null, TextGroup? text = null)
     {
         if (Session.Folder is null)
         {
             return;
         }
         symbolFiles = new(StringComparer.Ordinal);
-        SymbolPopup popup = new(title, placeholder, search, SelectedWord(), text: text);
+        SymbolPopup popup = new(title, placeholder, search, SelectedWord(), nothingYet: nothingYet, text: text);
         parts.Popups.Show(popup, row =>
         {
             if (row is { Kind: SymbolRow.FindAllKind })

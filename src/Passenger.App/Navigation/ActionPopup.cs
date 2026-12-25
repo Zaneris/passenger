@@ -42,7 +42,7 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
     /// it, its group, and its shortcuts at the right.</summary>
     protected override Control Row()
     {
-        TextBlock title = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        FoundName title = new();
         TextBlock group = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0, 0, 0) };
         group.Classes.Add(StyleClasses.Muted);
         // Its keys stay whole, a shortcut cut short naming none.

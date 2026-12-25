@@ -1097,6 +1097,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             () => $"Words.cs and its symbols in Go to Everything: [{string.Join(", ", everything.Rows.Select(r => $"{r.Name} {r.Where}"))}]");
         string[] ranked = [.. everything.Rows.Select(r => r.Name)];
         Assert.True(ranked is ["Word" or "Word()", "Words", "Words.cs", ..], $"Go to Everything ranked [{string.Join(", ", ranked)}], where the method typed whole comes first, then its type and its file by their length");
+        Ui.Settle();
+        double[] starts = [.. everything.GetVisualDescendants().OfType<FoundName>().Where(n => n.IsEffectivelyVisible && n.Text is "Words" or "Words.cs")
+            .Select(n => n.TranslatePoint(default, everything)!.Value.X).Distinct()];
+        Assert.True(starts.Length == 1, $"In Go to Everything a type's name and a file's begin at {string.Join(" and ", starts)}, where the names line up (#3568)");
     }
 
     /// <summary>Search Everywhere lists, from three columns on (two wide characters), the lines holding what was typed after

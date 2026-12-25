@@ -47,6 +47,8 @@ public sealed partial class GoToFilePopup : SearchPopup<FileHit>
         return (query, null);
     }
 
+    protected override string Named => PlaceIn(Query).Name;
+
     protected override void QueryChanged()
     {
         (string query, At) = PlaceIn(Query);

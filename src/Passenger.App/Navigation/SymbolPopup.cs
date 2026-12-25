@@ -150,6 +150,9 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         text?.Retyped();
     }
 
+    /// <summary>The query without the line after a file's name ("Foo.cs:20").</summary>
+    protected override string Named => GoToFilePopup.PlaceIn(Query).Name;
+
     protected override bool IsHeading(SymbolRow row) => row.Kind == SymbolRow.GroupKind;
 
     /// <summary>The keymap's Find in Files keys, which carry the query on there while the popup searches the text too.</summary>
@@ -239,17 +242,19 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
     private static Control GroupedRow(bool ligatures)
     {
         (ShrinkingRow symbol, Action<SymbolRow> showSymbol) = Made();
-        RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
+        RowIcon icon = new() { Margin = SymbolBadge.AsWide, VerticalAlignment = VerticalAlignment.Center };
         MarkedCode code = new(ligatures);
         // Where the line is stays whole, its code giving way.
         TextBlock place = ListRow.DetailText();
         ShrinkingRow.SetKeepsWidth(place, true);
         ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, code.Words, place } };
         TextBlock heading = ListRow.Heading();
+        // The popup's rows start at its list's edge, and the heading with them.
+        heading.Margin = new Thickness(0, heading.Margin.Top, 0, heading.Margin.Bottom);
         TextBlock found = ListRow.DetailText();
         found.Margin = new Thickness(found.Margin.Left, heading.Margin.Top, found.Margin.Right, heading.Margin.Bottom);
         ShrinkingRow headed = new() { Children = { heading, found } };
-        RowIcon onward = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, DataKey = IconKeys.Search };
+        RowIcon onward = new() { Margin = SymbolBadge.AsWide, VerticalAlignment = VerticalAlignment.Center, DataKey = IconKeys.Search };
         TextBlock all = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         // Its keys stay whole, a shortcut cut short naming none.
         TextBlock keys = ListRow.DetailText();
@@ -297,10 +302,10 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
     /// <summary>A symbol's row (<see cref="ReusedRow"/>) and how it shows a symbol it is handed.</summary>
     private static (ShrinkingRow Row, Action<SymbolRow> Show) Made()
     {
-        RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
+        RowIcon icon = new() { Margin = SymbolBadge.AsWide, VerticalAlignment = VerticalAlignment.Center };
         SymbolBadge badge = SymbolBadge.Of();
         TextBlock where = ListRow.DetailText(path: true);
-        TextBlock name = new() { [DockPanel.DockProperty] = Dock.Left, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        FoundName name = new() { [DockPanel.DockProperty] = Dock.Left };
         // A member's type follows its name close, as "Sum(int): decimal"; a container stands apart.
         TextBlock detail = new()
         {

@@ -169,6 +169,9 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
     /// <summary>The switch turned.</summary>
     protected virtual void OptionTurned() => QueryChanged();
 
+    /// <summary>What of the query names a row, which its name shows bold (<see cref="FoundName"/>).</summary>
+    protected virtual string Named => Query;
+
     /// <summary>A key of the popup's own in its query, beyond those every search popup has; whether it was taken.</summary>
     protected virtual bool TakesKey(KeyEventArgs e) => false;
 
@@ -204,6 +207,7 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
     protected void Show(IReadOnlyList<T> found, Words none, int chosen = 0)
     {
         this.found = found;
+        FoundName.SetQuery(results, Named);
         int kept = Math.Min(places.Count, found.Count);
         for (int i = 0; i < kept; i++)
         {

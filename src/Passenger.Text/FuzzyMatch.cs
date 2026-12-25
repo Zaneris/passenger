@@ -220,6 +220,64 @@ public static class FuzzyMatch
         return found;
     }
 
+    /// <summary>The characters of a name a query found it by, in the name's order, for its row to show them bold: those of the
+    /// first way that names it (its start, its humps, the query or each of its words anywhere in it, case and accents
+    /// ignored, its letters in order), a path's query by what stands after its last slash; none where something other than
+    /// the name matched.</summary>
+    public static IReadOnlyList<TextRange> Places(string query, string name)
+    {
+        string typed = query.Trim();
+        if (typed.Length == 0 || name.Length == 0)
+        {
+            return [];
+        }
+        if (name.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+        {
+            return [new TextRange(0, typed.Length)];
+        }
+        string folded = Core.WordsMatch.Folded(name);
+        int[] at = new int[typed.Length];
+        if (Humps(typed, name, at))
+        {
+            return Joined(at);
+        }
+        string asked = Core.WordsMatch.Folded(typed);
+        int whole = folded.IndexOf(asked, StringComparison.Ordinal);
+        if (whole >= 0)
+        {
+            return [new TextRange(whole, typed.Length)];
+        }
+        if (typed.LastIndexOfAny(['/', '\\']) is >= 0 and int slash)
+        {
+            return Places(typed[(slash + 1)..], name);
+        }
+        string[] words = asked.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length > 1)
+        {
+            return Joined([.. words.Select(word => (Word: word, From: folded.IndexOf(word, StringComparison.Ordinal))).Where(found => found.From >= 0)
+                .SelectMany(found => Enumerable.Range(found.From, found.Word.Length)).Distinct().Order()]);
+        }
+        return typed.Length >= 3 && InOrder(typed, name, at) is { } spread && spread <= name.Length / 2 ? Joined(at) : [];
+    }
+
+    /// <summary>Characters' places in their order, those side by side made one range.</summary>
+    private static List<TextRange> Joined(ReadOnlySpan<int> places)
+    {
+        List<TextRange> ranges = [];
+        foreach (int place in places)
+        {
+            if (ranges.Count > 0 && ranges[^1].End == place)
+            {
+                ranges[^1] = new TextRange(ranges[^1].Start, ranges[^1].Length + 1);
+            }
+            else
+            {
+                ranges.Add(new TextRange(place, 1));
+            }
+        }
+        return ranges;
+    }
+
     /// <summary>The way <see cref="Label"/> found a label it scored <paramref name="score"/>, higher the better: the label
     /// typed whole in its own case, then each of its ways in its order; one way for every label when nothing is typed.</summary>
     public static int LabelWay(string query, string label, int score)
@@ -274,8 +332,8 @@ public static class FuzzyMatch
     }
 
     /// <summary>Whether the query's letters are the starts of the name's words in order: "CE" and
-    /// "CoEd" for CodeEditor, "fm" for fuzzy_match.</summary>
-    private static bool Humps(string query, ReadOnlySpan<char> name)
+    /// "CoEd" for CodeEditor, "fm" for fuzzy_match; each letter's place written into <paramref name="at"/> where it has room.</summary>
+    private static bool Humps(string query, ReadOnlySpan<char> name, Span<int> at = default)
     {
         if (query.Length < 2)
         {
@@ -298,6 +356,10 @@ public static class FuzzyMatch
             while (q < query.Length && i < name.Length && char.ToLowerInvariant(name[i]) == char.ToLowerInvariant(query[q])
                    && (i == start || !Starts(name, i)))
             {
+                if (q < at.Length)
+                {
+                    at[q] = i;
+                }
                 q++;
                 i++;
             }
@@ -311,8 +373,9 @@ public static class FuzzyMatch
         (i == 0 || char.IsUpper(name[i]) && (!char.IsUpper(name[i - 1]) || i + 1 < name.Length && char.IsLower(name[i + 1]))
             || name[i - 1] is '_' or '-' or '.' or ' ') && char.IsLetterOrDigit(name[i]);
 
-    /// <summary>How spread out the query's letters are when found in order, or null if they are not.</summary>
-    private static int? InOrder(ReadOnlySpan<char> query, ReadOnlySpan<char> text)
+    /// <summary>How spread out the query's letters are when found in order, or null if they are not; each letter's place
+    /// written into <paramref name="at"/> where it has room.</summary>
+    private static int? InOrder(ReadOnlySpan<char> query, ReadOnlySpan<char> text, Span<int> at = default)
     {
         int q = 0;
         int first = -1;
@@ -326,6 +389,10 @@ public static class FuzzyMatch
                     first = i;
                 }
                 last = i;
+                if (q < at.Length)
+                {
+                    at[q] = i;
+                }
                 q++;
             }
         }

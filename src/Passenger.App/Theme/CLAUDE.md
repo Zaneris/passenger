@@ -36,7 +36,7 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   rows `ListRow` (`Height` 24, cut only as `ListRow.CutOf` says), `PartsRow` (what a row hides goes through its
   `Show`, out of Tab's and a reader's reach), `ShrinkingRow` (a row's parts side by side, never a horizontal
   StackPanel; a part's least `ShrinkingRow.Least`, never `MinWidth`; what stands where one has gone `StandsInFor`; `KeptLeast`, `Readable`), `ReusedRows`, `RowIcon`
-  and `RowGlyphs` (never `PathIcon`), `ChangedFileRow`, `ChangedFileList`, `RunRows`, `MarkedCode`, `FilePlace.Of`,
+  and `RowGlyphs` (never `PathIcon`), `ChangedFileRow`, `ChangedFileList`, `RunRows`, `MarkedCode`, `FoundName` (a name in a list a query narrows, what found it bold), `FilePlace.Of`,
   `SymbolBadge`, `Tags`, `FilterChip`, `ChosenMark`; a bar's or popup's search with its replacement `ReplaceBoxes`
   (`Lead`, Tab's way through them, as a part docked at the right is made, and met by Tab, before the field); lists `ListKeys` (`Move`, `Act`, `Removes`, `Change`), `LettersTyped`
   (letters typed on a list or menu with no field narrow it), `ListFilter.Over`,
