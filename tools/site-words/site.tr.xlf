@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">İndir</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="e3ea4a899d50">
-        <source>New in 0.5.9</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.9’daki yenilikler</target>
+      <trans-unit id="d74730ec5b7b">
+        <source>New in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.10’daki yenilikler</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="0a98c42ac9a5">
-        <source>Cubicle redesigned with a menu bar and full toolbar, MAUI previews that follow your edits, and a swatch before every color</source>
-        <target state="translated" state-qualifier="leveraged-mt">Menü ve araç çubuklarıyla yeni Cubicle, düzenlemelerinizi izleyen MAUI önizlemeleri ve her rengin bir örneği</target>
+      <trans-unit id="778817e77157">
+        <source>Wide database results no longer freeze the window, and your code stays put after Go to Declaration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geniş veritabanı sonuçları artık pencereyi dondurmuyor ve kodunuz Bildirime Git’ten sonra yerinde kalıyor</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Günlük işe hazır mı?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="fb6d77c4a6a9">
-        <source>Passenger is young (0.5.9), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger genç (0.5.9) ve kendi geliştirmesi her gün onun içinden yürür: büyük kısmını yazan kodlama ajanları onun MCP sunucusu üzerinden çalışır. Testleri tüm IDE’yi, gerçek tuşlar ve tıklamalarla bir pencereyi macOS, Windows ve Linux’ta yönetir; bir sürüm ancak temel testleri üçünde de geçtiğinde yayımlanır. Her sürümün notları ne yaptığını ve bilinen sınırlarını söyler, böylece kendi projeleriniz için karar verebilirsiniz.</target>
+      <trans-unit id="69366b2432a8">
+        <source>Passenger is young (0.5.10), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger genç (0.5.10) ve kendi geliştirmesi her gün onun içinden yürür: büyük kısmını yazan kodlama ajanları onun MCP sunucusu üzerinden çalışır. Testleri tüm IDE’yi, gerçek tuşlar ve tıklamalarla bir pencereyi macOS, Windows ve Linux’ta yönetir; bir sürüm ancak temel testleri üçünde de geçtiğinde yayımlanır. Her sürümün notları ne yaptığını ve bilinen sınırlarını söyler, böylece kendi projeleriniz için karar verebilirsiniz.</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2147,9 +2147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Henüz yok</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="77ca8a58dfcd">
-        <source>What a screen reader user still meets in 0.5.9. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bir ekran okuyucu kullanıcısının 0.5.9’da hâlâ karşılaştıkları. Önünüze başka bir şey çıkarsa lütfen sisteminizi ve ekran okuyucunuzu adlandıran &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;bir sorun açın&lt;/a&gt;.</target>
+      <trans-unit id="1588bdb977ce">
+        <source>What a screen reader user still meets in 0.5.10. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir ekran okuyucu kullanıcısının 0.5.10’da hâlâ karşılaştıkları. Önünüze başka bir şey çıkarsa lütfen sisteminizi ve ekran okuyucunuzu adlandıran &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;bir sorun açın&lt;/a&gt;.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2977,10 +2977,10 @@
         <target state="translated" state-qualifier="leveraged-mt">DB Güvertesi, Passenger’ın veritabanı araçlarıdır: kullandığınız veritabanlarına, buluttakilere de bağlanın, şemalarına göz atın, canlı veritabanından kod tamamlamayla SQL yazın ve verilerini okuyup düzenleyin; ikinci bir araç veya ikinci bir lisans olmadan. Uygulamanızın zaten kullandığı bağlantıları bulur. Windows, macOS ve Linux’ta ücretsiz ve açık kaynak.</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="4035e46c1d99">
-        <source>What's new in 0.5.9</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.9’daki yenilikler</target>
-        <note>databases: a 9 (and 1 more page)</note>
+      <trans-unit id="72e509045548">
+        <source>What's new in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.10’daki yenilikler</target>
+        <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
@@ -3501,6 +3501,11 @@
         <source>A Windows Forms designer drawn by Windows Forms itself, XAML previewed as you type for Avalonia, WPF and .NET MAUI, WinUI's XAML checked against its code, and the running app's controls in a live tree, with Hot Reload taking each edit. Free and open source, on Windows, macOS and Linux.</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms’un kendisi tarafından çizilen bir Windows Forms tasarımcısı; Avalonia, WPF ve .NET MAUI için siz yazarken önizlenen XAML; koduna göre denetlenen WinUI XAML’i ve çalışan uygulamanın denetimleri canlı bir ağaçta; Çalışırken Yeniden Yükleme her düzenlemeyi alır. Windows, macOS ve Linux’ta ücretsiz ve açık kaynak.</target>
         <note>designers: p 2</note>
+      </trans-unit>
+      <trans-unit id="4035e46c1d99">
+        <source>What's new in 0.5.9</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.9’daki yenilikler</target>
+        <note>designers: a 8</note>
       </trans-unit>
       <trans-unit id="6b6816ccee01">
         <source>Windows Forms, designed as it draws</source>
