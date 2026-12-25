@@ -9,22 +9,27 @@ using Passenger.Lsp;
 namespace Passenger.Tests;
 
 /// <summary>A Razor component moved to another folder takes that folder's namespace, and everything that names it goes on
-/// compiling: a tag brought by a using, one written whole, C#'s own names, its code-behind and what it names itself, all of
-/// it one command of Undo; a folder of components renamed alike; and what a project it comes to cannot see is said.</summary>
+/// compiling: a tag brought by a using, one written whole, C#'s own names, an alias of it, its code-behind and what it
+/// names itself, all of it one command of Undo; a folder of components renamed alike; and what a project it comes to cannot see is said.</summary>
 public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<BlazorModesApp>
 {
     private const string Shelf = "Orchard/Components/Shelf";
+    private const string Stores = "Orchard/Components/Pages/Stores";
 
     /// <summary>The files that name a jar or are one, with their texts before any move.</summary>
     private static readonly Dictionary<string, string> Files = new()
     {
-        [Shelf + "/_Imports.razor"] = "@using System.Globalization\n",
+        [Shelf + "/_Imports.razor"] = "@using System.Globalization\n@using Numbers = System.Globalization.CultureInfo\n",
         [Shelf + "/Lid.razor"] = "<span>lid</span>\n",
-        [Shelf + "/Jar.razor"] = "<Lid />\n<p>@Size.ToString(CultureInfo.InvariantCulture)</p>\n",
+        [Shelf + "/Jar.razor"] = "<Lid />\n<p>@Size.ToString(CultureInfo.InvariantCulture) @Numbers.InvariantCulture.Name</p>\n",
+        [Shelf + "/Deep/Flask.razor"] = "<i>flask</i>\n",
+        [Stores + "/_Imports.razor"] = "@using Orchard.Components.Shelf.Deep\n@using Pot = Orchard.Components.Shelf.Jar\n",
+        [Stores + "/Attic.razor"] = "@page \"/attic\"\n\n<Flask />\n<p>@typeof(Pot).Name</p>\n",
         [Shelf + "/Jar.razor.cs"] = "using Microsoft.AspNetCore.Components;\n\nnamespace Orchard.Components.Shelf;\n\npublic partial class Jar\n{\n    [Parameter]\n    public int Size { get; set; }\n\n"
             + "    private Type Cover => typeof(Lid);\n\n    private Ledger? Kept { get; set; }\n}\n",
         ["Orchard/Ledger.cs"] = "namespace Orchard;\n\npublic sealed class Ledger;\n",
-        ["Orchard/Jars.cs"] = "using Orchard.Components.Shelf;\n\nnamespace Orchard.Counting;\n\npublic static class Jars\n{\n    public static Type Kind => typeof(Jar);\n}\n",
+        ["Orchard/Jars.cs"] = "using Orchard.Components.Shelf;\nusing Crock = Orchard.Components.Shelf.Jar;\n\nnamespace Orchard.Counting;\n\npublic static class Jars\n{\n    public static Type Kind => typeof(Jar);\n\n"
+            + "    public static Type Other => typeof(Crock);\n}\n",
         ["Orchard/Components/Pages/Pantry.razor"] = "@page \"/pantry\"\n@using Orchard.Components.Shelf\n\n<Jar Size=\"3\" />\n<Lid />\n",
         ["Orchard/Components/Pages/Cellar.razor"] = "@page \"/cellar\"\n\n<Orchard.Components.Shelf.Jar Size=\"1\"></Orchard.Components.Shelf.Jar>\n",
     };
@@ -58,9 +63,13 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         Ui.Settle();
         Assert.Equal(Files["Orchard/Components/Pages/Pantry.razor"].Replace("Shelf\n", "Shelf\n@using Orchard.Components.Kitchen\n", StringComparison.Ordinal), Read(window, "Orchard/Components/Pages/Pantry.razor"));
         Assert.Equal(Files["Orchard/Components/Pages/Cellar.razor"].Replace("Shelf", "Kitchen", StringComparison.Ordinal), Read(window, "Orchard/Components/Pages/Cellar.razor"));
-        Assert.Equal(["@using Orchard.Components.Shelf", "@using System.Globalization"], Read(window, "Orchard/Components/Kitchen/Jar.razor").Split('\n').Where(l => l.StartsWith("@using", StringComparison.Ordinal)));
+        Assert.Equal(["@using Orchard.Components.Shelf", "@using System.Globalization", "@using Numbers = System.Globalization.CultureInfo"], Read(window, "Orchard/Components/Kitchen/Jar.razor").Split('\n').Where(l => l.StartsWith("@using", StringComparison.Ordinal)));
         Assert.Contains("namespace Orchard.Components.Kitchen;", Read(window, "Orchard/Components/Kitchen/Jar.razor.cs"), StringComparison.Ordinal);
-        Assert.Contains("typeof(Jar)", Read(window, "Orchard/Jars.cs"), StringComparison.Ordinal);
+        Assert.Equal(Files[Stores + "/_Imports.razor"].Replace("Shelf.Jar", "Kitchen.Jar", StringComparison.Ordinal), Read(window, Stores + "/_Imports.razor"));
+        string counting = Read(window, "Orchard/Jars.cs");
+        Assert.Contains("typeof(Jar)", counting, StringComparison.Ordinal);
+        Assert.Contains("using Crock = Orchard.Components.Kitchen.Jar;", counting, StringComparison.Ordinal);
+        Assert.Contains("typeof(Crock)", counting, StringComparison.Ordinal);
         Compiles(window, "after the component moved");
         Undone(window);
     }
@@ -70,6 +79,7 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         Assert.Null(Ui.Await(window.RenameAsync(app.PathOf(Shelf), "Larder"), "the folder's rename"));
         Ui.Settle();
         Assert.Equal(Files["Orchard/Components/Pages/Pantry.razor"].Replace("Shelf", "Larder", StringComparison.Ordinal), Read(window, "Orchard/Components/Pages/Pantry.razor"));
+        Assert.Equal(Files[Stores + "/_Imports.razor"].Replace("Shelf", "Larder", StringComparison.Ordinal), Read(window, Stores + "/_Imports.razor"));
         Assert.Equal(Files[Shelf + "/Jar.razor"], Read(window, "Orchard/Components/Larder/Jar.razor"));
         Compiles(window, "after the folder was renamed");
         Undone(window);

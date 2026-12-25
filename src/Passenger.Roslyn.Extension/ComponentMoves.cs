@@ -29,13 +29,15 @@ internal sealed partial class ComponentMoves
     /// <summary>A component's class moved: the namespace it leaves and the one it comes to.</summary>
     private sealed record Moved(INamedTypeSymbol Type, RazorFile File, string From, string Space);
 
-    /// <summary>The usings a Razor file has in scope, plain ones by namespace and static ones by type, and the namespace it is in.</summary>
+    /// <summary>The usings a Razor file has in scope, plain ones by namespace, static ones by type and an alias with what it is
+    /// ("Item = Shop.Stock.Item"), and the namespace it is in.</summary>
     private sealed record Scope(IReadOnlySet<string> Usings, string Space)
     {
         public bool Has(string payload) => Usings.Contains(payload) || !payload.StartsWith(Static, StringComparison.Ordinal) && TypeMoves.Visible(payload, Space);
     }
 
     private const string Static = "static ";
+    private const string Is = " = ";
     private const string ImportsName = "_Imports.razor";
 
     private readonly Solution solution;
@@ -45,6 +47,9 @@ internal sealed partial class ComponentMoves
 
     /// <summary>The classes moved, by their full names as they are.</summary>
     private readonly Dictionary<string, Moved> moved = new(StringComparer.Ordinal);
+
+    /// <summary>What the C# aliases and static usings of classes moved name once they are, each by its file and as written.</summary>
+    private readonly Dictionary<(DocumentId File, string Using), TypeSyntax> aliases = [];
 
     private readonly List<UseLeft> left = [];
 
@@ -232,7 +237,7 @@ internal sealed partial class ComponentMoves
         {
             foreach (UsingDirectiveSyntax given in Usings((await made.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!))
             {
-                bool written = (await MadeCode.SourceOfAsync(solution, made, given.Name!.Span, cancel).ConfigureAwait(false))?.File is not null;
+                bool written = (await MadeCode.SourceOfAsync(solution, made, given.NamespaceOrType.Span, cancel).ConfigureAwait(false))?.File is not null;
                 if (!written)
                 {
                     usings.Add(Payload(given));
@@ -244,18 +249,52 @@ internal sealed partial class ComponentMoves
         {
             foreach (Match line in text.Lines.Select(static l => UsingLine().Match(l.ToString())).Where(static m => m.Success))
             {
-                string payload = (line.Groups[1].Success ? Static : string.Empty) + line.Groups[2].Value;
-                usings.UnionWith(moving && gone.TryGetValue(payload, out IReadOnlyList<string>? now) ? now : [payload]);
+                usings.UnionWith(moving ? After(PayloadOf(line), gone) : [PayloadOf(line)]);
             }
         }
         return new Scope(usings, SpaceOf(file, moving));
     }
 
     private static IEnumerable<UsingDirectiveSyntax> Usings(SyntaxNode root) =>
-        root.DescendantNodes(static n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax).OfType<UsingDirectiveSyntax>().Where(static u => u is { Alias: null, Name: not null });
+        root.DescendantNodes(static n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax).OfType<UsingDirectiveSyntax>();
 
-    private static string Payload(UsingDirectiveSyntax given) => (given.StaticKeyword.IsKind(SyntaxKind.None) ? string.Empty : Static)
-        + given.Name!.ToString().Replace("global::", string.Empty, StringComparison.Ordinal);
+    private static string Payload(UsingDirectiveSyntax given) =>
+        PayloadOf(!given.StaticKeyword.IsKind(SyntaxKind.None), given.Alias?.Name.Identifier.ValueText, given.NamespaceOrType.ToString());
+
+    private static string PayloadOf(Match line) => PayloadOf(line.Groups[1].Success, line.Groups[2].Success ? line.Groups[2].Value : null, line.Groups[3].Value);
+
+    private static string PayloadOf(bool isStatic, string? alias, string target) =>
+        (isStatic ? Static : string.Empty) + (alias is null ? string.Empty : alias + Is) + target.Replace("global::", string.Empty, StringComparison.Ordinal);
+
+    /// <summary>What a using names, after the word or the alias before it.</summary>
+    private static int TargetOf(string payload) => payload.IndexOf(Is, StringComparison.Ordinal) is >= 0 and int at ? at + Is.Length : payload.StartsWith(Static, StringComparison.Ordinal) ? Static.Length : 0;
+
+    /// <summary>A using as it reads once the moves are made: of a namespace now gone, those its classes come to; an alias or a
+    /// static one of a class moved, or of what is in it, the same of the class where it comes to.</summary>
+    private IReadOnlyList<string> After(string payload, Dictionary<string, IReadOnlyList<string>> gone)
+    {
+        int at = TargetOf(payload);
+        string target = payload[at..];
+        if (at == 0)
+        {
+            return gone.GetValueOrDefault(target) ?? [payload];
+        }
+        if (gone.GetValueOrDefault(target) is [var one])
+        {
+            return [payload[..at] + one];
+        }
+        foreach (Moved each in moved.Values.Where(static m => m.From != m.Space))
+        {
+            string was = Joined(each.From, each.Type.Name);
+            if (target.StartsWith(was, StringComparison.Ordinal) && (target.Length == was.Length || target[was.Length] is '.' or '<'))
+            {
+                return [payload[..at] + Joined(each.Space, each.Type.Name) + target[was.Length..]];
+            }
+        }
+        return [payload];
+    }
+
+    private static string Joined(string space, string name) => space.Length > 0 ? $"{space}.{name}" : name;
 
     /// <summary>A Razor file's names of the classes moved made to find them, a name written whole by its new namespace and any
     /// other by a using; a file moved itself also given the usings of what it names that its new folder does not.</summary>
@@ -275,7 +314,19 @@ internal sealed partial class ComponentMoves
             SemanticModel model = (await made.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
             foreach (SimpleNameSyntax name in root.DescendantNodes().OfType<SimpleNameSyntax>())
             {
-                if (name.FirstAncestorOrSelf<UsingDirectiveSyntax>() is not null || Named(model.GetSymbolInfo(name, cancel).Symbol) is not { } named)
+                if (name.FirstAncestorOrSelf<UsingDirectiveSyntax>() is not null)
+                {
+                    continue;
+                }
+                if (AliasOf(model, name) is { } alias)
+                {
+                    if (was?.Has(alias) == true)
+                    {
+                        needed.Add(alias);
+                    }
+                    continue;
+                }
+                if (Named(model.GetSymbolInfo(name, cancel).Symbol) is not { } named)
                 {
                     continue;
                 }
@@ -315,7 +366,8 @@ internal sealed partial class ComponentMoves
             return;
         }
         Scope now = await ScopeAsync(file, moving: true, gone).ConfigureAwait(false);
-        foreach (string payload in needed.Where(p => p.Length > 0 && !now.Has(p)).Order(StringComparer.Ordinal))
+        foreach (string payload in needed.Where(static p => p.Length > 0).SelectMany(p => After(p, gone)).Distinct(StringComparer.Ordinal).Where(p => !now.Has(p))
+            .OrderBy(static p => p.Contains(Is, StringComparison.Ordinal)).ThenBy(static p => p, StringComparer.Ordinal))
         {
             EditsOf(file).Use(payload);
         }
@@ -344,6 +396,10 @@ internal sealed partial class ComponentMoves
         lacking.Add(type.Name);
         return true;
     }
+
+    /// <summary>The using that gives the alias a name is; null for any other name.</summary>
+    private string? AliasOf(SemanticModel model, SimpleNameSyntax name) =>
+        name is IdentifierNameSyntax bare && model.GetAliasInfo(bare, cancel)?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancel) is UsingDirectiveSyntax given ? Payload(given) : null;
 
     private INamedTypeSymbol? OwnType(RazorFile file) => moved.Values.FirstOrDefault(m => m.File == file)?.Type;
 
@@ -403,19 +459,22 @@ internal sealed partial class ComponentMoves
         return !bare;
     }
 
-    /// <summary>A Razor file's usings of a namespace now gone made one of where its classes went, or taken out where there is
-    /// more than one such place or the file has it already.</summary>
+    /// <summary>A Razor file's usings of what the moves take elsewhere made ones of where it comes to; one of a namespace now
+    /// gone taken out where there is more than one such place or the file has it already.</summary>
     private async Task WithoutGoneAsync(SourceGeneratedDocument made, SyntaxNode root, Dictionary<string, IReadOnlyList<string>> gone)
     {
-        foreach (UsingDirectiveSyntax given in Usings(root).Where(u => gone.ContainsKey(Payload(u))))
+        foreach (UsingDirectiveSyntax given in Usings(root))
         {
-            if (await MadeCode.SourceOfAsync(solution, made, given.Name!.Span, cancel).ConfigureAwait(false) is { } at && files.TryGetValue(at.File.FilePath!, out RazorFile? file))
+            string payload = Payload(given);
+            IReadOnlyList<string> now = After(payload, gone);
+            if (now is [var same] && same == payload || await MadeCode.SourceOfAsync(solution, made, given.NamespaceOrType.Span, cancel).ConfigureAwait(false) is not { } at
+                || !files.TryGetValue(at.File.FilePath!, out RazorFile? file))
             {
-                IReadOnlyList<string> now = gone[Payload(given)];
-                bool one = now.Count == 1 && !at.Text.Lines.Any(l => UsingLine().Match(l.ToString()) is { Success: true } line && !line.Groups[1].Success && line.Groups[2].Value == now[0]);
-                TextLine row = at.Text.Lines.GetLineFromPosition(at.Span.Start);
-                EditsOf(file).Replace(one ? at.Span : row.SpanIncludingLineBreak, one ? now[0] : string.Empty);
+                continue;
             }
+            bool one = now.Count == 1 && !at.Text.Lines.Any(l => UsingLine().Match(l.ToString()) is { Success: true } line && PayloadOf(line) == now[0]);
+            TextLine row = at.Text.Lines.GetLineFromPosition(at.Span.Start);
+            EditsOf(file).Replace(one ? at.Span : row.SpanIncludingLineBreak, one ? now[0][TargetOf(now[0])..] : string.Empty);
         }
     }
 
@@ -489,6 +548,13 @@ internal sealed partial class ComponentMoves
             after = tidied.Project.Solution;
             followed = followed.WithDocumentText(id, await tidied.GetTextAsync(cancel).ConfigureAwait(false));
         }
+        // Last, or the simplifier would write a class's alias for its name.
+        foreach (IGrouping<DocumentId, KeyValuePair<(DocumentId File, string Using), TypeSyntax>> file in aliases.GroupBy(static a => a.Key.File))
+        {
+            SyntaxNode root = (await followed.GetDocument(file.Key)!.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
+            followed = followed.WithDocumentSyntaxRoot(file.Key, root.ReplaceNodes(Usings(root).Where(u => aliases.ContainsKey((file.Key, Payload(u)))),
+                (given, current) => current.WithNamespaceOrType(aliases[(file.Key, Payload(given))].WithTriviaFrom(current.NamespaceOrType))));
+        }
         return followed;
     }
 
@@ -498,7 +564,17 @@ internal sealed partial class ComponentMoves
     {
         foreach (SimpleNameSyntax name in root.DescendantNodes().OfType<SimpleNameSyntax>())
         {
-            if (name.FirstAncestorOrSelf<UsingDirectiveSyntax>() is not null || name.Parent is NameColonSyntax or NameEqualsSyntax
+            if (name.FirstAncestorOrSelf<UsingDirectiveSyntax>() is { } given)
+            {
+                if ((given.Alias is not null || !given.StaticKeyword.IsKind(SyntaxKind.None)) && model.GetSymbolInfo(name, cancel).Symbol is INamedTypeSymbol used
+                    && moved.GetValueOrDefault(FullName(used.OriginalDefinition)) is { } aliased && aliased.From != aliased.Space)
+                {
+                    NameSyntax old = name.Parent is QualifiedNameSyntax { Right: var last } holder && last == name ? holder : name;
+                    aliases[(document.Id, Payload(given))] = given.NamespaceOrType.ReplaceNode(old, SyntaxFactory.QualifiedName(SyntaxFactory.ParseName(aliased.Space), name.WithoutTrivia())).WithoutTrivia();
+                }
+                continue;
+            }
+            if (name.Parent is NameColonSyntax or NameEqualsSyntax || AliasOf(model, name) is not null
                 || Named(model.GetSymbolInfo(name, cancel).Symbol) is not ({ } type, _) || type.Name != name.Identifier.ValueText)
             {
                 continue;
@@ -532,17 +608,24 @@ internal sealed partial class ComponentMoves
         }
     }
 
-    /// <summary>The C# usings of a namespace now gone taken out, the names they brought having been written whole.</summary>
+    /// <summary>The C# usings of a namespace now gone taken out, the names they brought having been written whole, and an alias
+    /// of one kept to be made one of where its classes come to.</summary>
     private async Task<Solution> WithoutGoneAsync(Solution after, Dictionary<string, IReadOnlyList<string>> gone)
     {
         foreach (DocumentId id in gone.Count == 0 ? [] : after.Projects.SelectMany(static p => p.DocumentIds).ToList())
         {
-            SyntaxNode? root = await after.GetDocument(id)!.GetSyntaxRootAsync(cancel).ConfigureAwait(false);
-            List<UsingDirectiveSyntax> vain = root is null ? [] : [.. Usings(root).Where(u => gone.ContainsKey(Payload(u)))];
-            if (vain.Count > 0)
+            if (await after.GetDocument(id)!.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root || !Usings(root).Any(u => gone.ContainsKey(Payload(u)[TargetOf(Payload(u))..])))
             {
-                after = after.WithDocumentSyntaxRoot(id, root!.RemoveNodes(vain, SyntaxRemoveOptions.KeepNoTrivia)!);
+                continue;
             }
+            foreach (UsingDirectiveSyntax alias in Usings(root).Where(static u => u.Alias is not null))
+            {
+                if (After(Payload(alias), gone) is [var now] && now != Payload(alias))
+                {
+                    aliases[(id, Payload(alias))] = SyntaxFactory.ParseTypeName(now[TargetOf(now)..]);
+                }
+            }
+            after = after.WithDocumentSyntaxRoot(id, root.RemoveNodes(Usings(root).Where(u => gone.ContainsKey(Payload(u))), SyntaxRemoveOptions.KeepNoTrivia)!);
         }
         return after;
     }
@@ -550,7 +633,7 @@ internal sealed partial class ComponentMoves
     [GeneratedRegex(@"^\s*@namespace\s+([\w.]+)\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex NamespaceLine();
 
-    [GeneratedRegex(@"^\s*@using\s+(static\s+)?(?:global::)?([\w.]+)\s*;?\s*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\s*@using\s+(static\s+)?(?:(\w+)\s*=\s*)?(.+?)\s*;?\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex UsingLine();
 
     /// <summary>What a Razor file is changed to: stretches replaced, and usings on lines of their own after its directives.</summary>
