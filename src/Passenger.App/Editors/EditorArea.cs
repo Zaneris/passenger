@@ -181,17 +181,52 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Each kind's layout, as its files open until another is chosen.</summary>
     private readonly Dictionary<PaneKind, PaneLayout> layouts = Enum.GetValues<PaneKind>().ToDictionary(kind => kind, new PreviewsState().Of);
 
+    /// <summary>Files opened in preview alone for a startup README without changing their kind's kept layout.</summary>
+    private readonly HashSet<OpenDocument> previewOnly = [];
+
     /// <summary>Another layout was set for a kind of file (<see cref="SetLayout"/>), and whether it is one to keep.</summary>
     internal event EventHandler<(PaneKind Kind, bool Keep)>? LayoutChanged;
 
     /// <summary>What a file of a kind shows, its editor, its pane or both, and how both stand, in every group showing one.</summary>
     public PaneLayout LayoutOf(PaneKind kind) => layouts[kind];
 
+    /// <summary>What <paramref name="document"/> shows with its pane, taking any per-document preview override into account.</summary>
+    public PaneLayout LayoutOf(OpenDocument document, PaneKind kind) =>
+        previewOnly.Contains(document) ? layouts[kind] with { View = PaneView.Preview } : layouts[kind];
+
+    /// <summary>Shows <paramref name="document"/> in its preview alone without changing its kind's kept layout.</summary>
+    public void ShowInPreview(OpenDocument document)
+    {
+        if (previewOnly.Add(document))
+        {
+            RefreshPreview(document);
+        }
+    }
+
+    /// <summary>Clears any per-document preview override on <paramref name="document"/> so it follows its kind's layout.</summary>
+    public void ClearPreviewOverride(OpenDocument document)
+    {
+        if (previewOnly.Remove(document))
+        {
+            RefreshPreview(document);
+        }
+    }
+
+    private void RefreshPreview(OpenDocument document)
+    {
+        foreach (EditorGroup group in AllGroups.Where(g => g.Active == document))
+        {
+            group.FollowSidePreview();
+        }
+    }
+
     /// <summary>Sets what every file of a kind shows; <paramref name="keep"/> false for a layout the person did not choose,
     /// which the next window does not open on.</summary>
     public void SetLayout(PaneKind kind, PaneLayout layout, bool keep = true)
     {
-        if (layouts[kind] == layout)
+        bool cleared = previewOnly.RemoveWhere(d => KindOf(d) == kind) > 0;
+        bool changed = layouts[kind] != layout;
+        if (!changed && !cleared)
         {
             return;
         }
@@ -200,7 +235,10 @@ public sealed partial class EditorArea : UserControl
         {
             group.FollowSidePreview();
         }
-        LayoutChanged?.Invoke(this, (kind, keep));
+        if (changed)
+        {
+            LayoutChanged?.Invoke(this, (kind, keep));
+        }
     }
 
     /// <summary>The kind of pane a file has beside its editor: a form's design, a Markdown file's preview, an SVG's picture, an
@@ -662,6 +700,7 @@ public sealed partial class EditorArea : UserControl
         else if (!held.ContainsKey(document))
         {
             // A diff's tab is no file opened, whose close anything would hear.
+            previewOnly.Remove(document);
             if (documents.Remove(document))
             {
                 Closed?.Invoke(this, document);

@@ -237,6 +237,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Volver a abrir los proyectos al iniciar</target>
         <note>Settings row label: ReopenProjectsOnStartup.</note>
       </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenLabel">
+        <source>Show README when opening a folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar README al abrir una carpeta</target>
+        <note>Settings row label: ShowReadmeOnOpen.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenNote">
+        <source>When a folder or solution opens with no kept tabs, show its top README in the preview until you close it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cuando se abre una carpeta o solución sin pestañas guardadas, muestra su README superior en la vista previa hasta que la cierres.</target>
+        <note>Settings row note: ShowReadmeOnOpen.</note>
+      </trans-unit>
       <trans-unit id="ConfirmBeforeClosingLabel">
         <source>Confirm before closing</source>
         <target state="translated" state-qualifier="leveraged-mt">Confirmar antes de cerrar</target>
@@ -1716,6 +1726,11 @@
         <source>reopen last solution project folder startup start launch welcome screen recent</source>
         <target state="translated" state-qualifier="leveraged-mt">volver a abrir última solución proyecto carpeta inicio iniciar bienvenida recientes</target>
         <note>Settings' search: the words that find the row “Reopen projects on startup”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenWords">
+        <source>readme markdown preview open folder solution startup empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">readme markdown vista previa abrir carpeta solución inicio vacío</target>
+        <note>Settings' search: the words that find the row “Show README when opening a folder”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingWords">
         <source>confirm ask prompt question before closing close quit exit window are you sure accidental</source>

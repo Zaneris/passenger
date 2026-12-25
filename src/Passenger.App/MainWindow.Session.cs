@@ -177,12 +177,12 @@ public partial class MainWindow
         openAsked = AskedAt();
         if (ending.IsCompleted && reading.IsCompleted)
         {
-            Begin(opening, fileNamed ? named : null);
+            Begin(opening, fileNamed ? named : null, opener is not null);
             opened?.Invoke();
             return Task.CompletedTask;
         }
         (this.opening, openingAt) = (opening, open);
-        return BeginOnceEndedAsync(open, opening, fileNamed ? named : null, reading, opened);
+        return BeginOnceEndedAsync(open, opening, fileNamed ? named : null, opener is not null, reading, opened);
     }
 
     /// <summary>The folder open now, opened again: with the solution it has, read again; with another (a solution or project
@@ -203,7 +203,7 @@ public partial class MainWindow
         Remember(AskedAt());
     }
 
-    private async Task BeginOnceEndedAsync(int open, string folder, string? named, Task reading, Action? opened)
+    private async Task BeginOnceEndedAsync(int open, string folder, string? named, bool forAgent, Task reading, Action? opened)
     {
         // Held while it waits, so a screenshot or a test finds the folder open rather than the moment between.
         using IDisposable held = BackgroundWork.Scope();
@@ -212,14 +212,14 @@ public partial class MainWindow
         await reading;
         if (open == opens && Ended is null)
         {
-            Begin(folder, named);
+            Begin(folder, named, forAgent);
             opened?.Invoke();
         }
     }
 
     /// <summary>The folder's session made and the window bound to it: the Explorer, Git, the language server, the tests
     /// found from code, what the store kept of the folder, and the folder among the recent ones.</summary>
-    private void Begin(string folder, string? named)
+    private void Begin(string folder, string? named, bool forAgent = false)
     {
         // Begun, the folder is the session's: kept as opening, a Close Solution after would leave the window holding it.
         opening = null;
@@ -245,7 +245,8 @@ public partial class MainWindow
         Editors.ShowFolderHint();
         // Hidden while the folder is open; made again as it shows (Welcome).
         welcome = null;
-        RestoreWorkspace();
+        RestoreWorkspace(forAgent);
+        openingWithFiles = false;
         FollowUnsaved(opened);
         if (localHistoryView is { Shown: null } history && history.IsAttachedToVisualTree())
         {
@@ -273,9 +274,17 @@ public partial class MainWindow
         KeepWorkspace();
         // A folder gone keeps nothing where it was.
         leftOpen = gone ? session.State?.Workspace.Value : null;
-        if (!Editors.CloseAll(keepUnsaved: gone) && !gone)
+        leavingFolder = true;
+        try
         {
-            return false;
+            if (!Editors.CloseAll(keepUnsaved: gone) && !gone)
+            {
+                return false;
+            }
+        }
+        finally
+        {
+            leavingFolder = false;
         }
         Editors.Commands.Clear();
         return true;
@@ -288,6 +297,7 @@ public partial class MainWindow
     private void EndSession(bool gone = false)
     {
         ProjectSession leaving = session;
+        readmeClosed = false;
         IdeErrors.Write($"Closed {leaving.Folder}");
         Task terminals = Task.CompletedTask;
         if (!gone && terminal is { Tabs.Count: > 0 })

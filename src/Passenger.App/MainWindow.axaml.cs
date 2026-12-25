@@ -409,8 +409,13 @@ public partial class MainWindow : IdeWindow
         if ((options.Workspace ?? options.Folder) is { } path)
         {
             begun = options.Starts is null ? null : new TaskCompletionSource<MainWindow>(TaskCreationOptions.RunContinuationsAsynchronously);
+            openingWithFiles = options.Files.Count > 0;
             PassengerApp.OpenProject(path, OpenTarget.ThisWindow, this, begun is null ? null : into => begun.TrySetResult(into),
                 options.Repository is { } repository ? (options.Folder!, repository) : null);
+            if (FolderHeld is null)
+            {
+                openingWithFiles = false;
+            }
         }
         else if (handed.Count > 0)
         {
@@ -452,6 +457,11 @@ public partial class MainWindow : IdeWindow
     private void FollowInExplorer()
     {
         string? shown = Editors.Active?.FilePath;
+        if (restoringWorkspace)
+        {
+            followed = shown;
+            return;
+        }
         if (shown is not null && shown != followed && settings.AlwaysSelectOpenedFile)
         {
             Explorer.Reveal(shown);
@@ -488,6 +498,10 @@ public partial class MainWindow : IdeWindow
     /// <summary>Opens a file by its canonical path in the editor, as <see cref="OpenFile(string, Navigation.OpenedAs?)"/> does.</summary>
     private Words? OpenInEditor(string full, Navigation.OpenedAs? opened)
     {
+        if (Editors.Find(full) is { } openDocument)
+        {
+            Editors.ClearPreviewOverride(openDocument);
+        }
         if (Editors.Open(full) is { } problem)
         {
             status.Text = problem;
@@ -1114,6 +1128,10 @@ public partial class MainWindow : IdeWindow
     private (string Folder, State.ProjectState Documents)? heldFolder;
 
     private bool keepsWorkspace;
+    private bool readmeClosed;
+    private bool leavingFolder;
+    private bool openingWithFiles;
+    private bool restoringWorkspace;
 
     /// <summary>Whether the window keeps its layout and its folders' state (the person's windows), which a window opened
     /// from it does too.</summary>
@@ -1281,21 +1299,24 @@ public partial class MainWindow : IdeWindow
         ExplorerRows = Explorer.OpenRows(),
         UpgradeNotes = [.. upgradeNotes.All],
         AttachScope = attachScope.Where == Debugging.AttachWhere.Anywhere ? null : attachScope,
+        ReadmeClosed = readmeClosed,
     };
 
     /// <summary>The open folder's state as the store kept it, once the window keeps state, on the person's one layout as
     /// changed last in any window: its breakpoints, bookmarks, the Unit Tests window's view and its tests' last results, the
     /// log's favourite branches, the session's own (<see cref="ProjectSession.Keep"/>), the Explorer's view, and its editors,
     /// the one shown the latest recent file; a window keeping none takes only what the Commit window holds back there.</summary>
-    private void RestoreWorkspace()
+    private void RestoreWorkspace(bool forAgent = false)
     {
-        if (!keepsWorkspace || session.Folder is not { } folder)
+        if (session.Folder is not { } folder)
+        {
+            return;
+        }
+        if (!keepsWorkspace)
         {
             // Keeping none of it (an agent's own Passenger), the window leaves out of commits what the person holds back.
-            if (session.Folder is { } unkept)
-            {
-                session.HeldBack.ReadFrom(StateFolder, unkept);
-            }
+            session.HeldBack.ReadFrom(StateFolder, folder);
+            OpenStartupReadme(folder, forAgent);
             return;
         }
         State.ProjectState opening = Hold(folder);
@@ -1316,6 +1337,7 @@ public partial class MainWindow : IdeWindow
         session.Keep(opening);
         database?.Keep(opening.Database, opening.DatabaseApart, state!.DatabaseLogins, opening.DatabaseFollowed);
         WorkspaceState kept = opening.Workspace.Value;
+        readmeClosed = kept.ReadmeClosed;
         if (kept.UnloadedProjects.Count > 0)
         {
             Explorer.Refresh();
@@ -1326,11 +1348,20 @@ public partial class MainWindow : IdeWindow
         upgradeNotes.Restore(kept.UpgradeNotes);
         attachScope = kept.AttachScope ?? Debugging.AttachScope.Anywhere;
         TakeShares(opening, kept);
-        Editors.Restore(kept.Editors, kept.EditorWindows, sharesOpened.Contains);
+        restoringWorkspace = true;
+        try
+        {
+            Editors.Restore(kept.Editors, kept.EditorWindows, sharesOpened.Contains);
+        }
+        finally
+        {
+            restoringWorkspace = false;
+        }
         if (Editors.ActiveFile is { } shown)
         {
             session.Opened(shown.Path);
         }
+        OpenStartupReadme(folder, forAgent);
         godotTemplatesStyle = kept.GodotTemplatesStyle;
         OfferGodotEditor();
         OfferAgents();

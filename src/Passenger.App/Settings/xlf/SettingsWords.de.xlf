@@ -237,6 +237,16 @@
         <target state="translated">Projekte beim Start erneut öffnen</target>
         <note>Settings row label: ReopenProjectsOnStartup.</note>
       </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenLabel">
+        <source>Show README when opening a folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">README beim Öffnen eines Ordners anzeigen</target>
+        <note>Settings row label: ShowReadmeOnOpen.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenNote">
+        <source>When a folder or solution opens with no kept tabs, show its top README in the preview until you close it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wenn ein Ordner oder eine Projektmappe ohne geöffnete Tabs geöffnet wird, die oberste README in der Vorschau anzeigen, bis sie geschlossen wird.</target>
+        <note>Settings row note: ShowReadmeOnOpen.</note>
+      </trans-unit>
       <trans-unit id="ConfirmBeforeClosingLabel">
         <source>Confirm before closing</source>
         <target state="translated">Vor dem Schließen bestätigen</target>
@@ -1716,6 +1726,11 @@
         <source>reopen last solution project folder startup start launch welcome screen recent</source>
         <target state="translated">wieder öffnen erneut öffnen letzte projektmappe projekt ordner start starten willkommen startseite zuletzt verwendet</target>
         <note>Settings' search: the words that find the row “Reopen projects on startup”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenWords">
+        <source>readme markdown preview open folder solution startup empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">readme markdown vorschau öffnen ordner projektmappe start leer</target>
+        <note>Settings' search: the words that find the row “Show README when opening a folder”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingWords">
         <source>confirm ask prompt question before closing close quit exit window are you sure accidental</source>

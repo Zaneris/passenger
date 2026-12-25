@@ -150,6 +150,22 @@ public sealed class MarkdownPreviewTests
             A_long_paragraph_selects_copies_and_reads_whole_across_the_parts_of_its_lines);
     }
 
+    /// <summary>A folder opened with no kept tabs opens its top README (<c>README.md</c>, <c>readme.md</c>, or
+    /// extensionless <c>README</c>) in the preview behind the Explorer's focus, none where there is none, never again once
+    /// closed for that folder, never for an agent's window, and never when the setting turns it off (#3202).</summary>
+    [AvaloniaFact]
+    public void Opening_a_folder_with_no_kept_tabs_shows_its_README_in_preview_unless_closed_for_an_agent_or_off()
+    {
+        Flow.Step(nameof(A_folder_with_no_kept_tabs_opens_its_top_README_in_preview_behind_Explorer),
+            A_folder_with_no_kept_tabs_opens_its_top_README_in_preview_behind_Explorer);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(Closing_the_startup_README_keeps_it_closed_on_reopen_while_another_folder_opens_its_own),
+            Closing_the_startup_README_keeps_it_closed_on_reopen_while_another_folder_opens_its_own);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(An_agents_window_and_ShowReadmeOnOpen_off_open_no_startup_README),
+            An_agents_window_and_ShowReadmeOnOpen_off_open_no_startup_README);
+    }
+
     private void A_README_shows_each_kind_of_block_beside_its_editor_follows_typing_and_scrolling_and_opens_its_links()
     {
         (string folder, string readme) = Shop();
@@ -510,6 +526,113 @@ public sealed class MarkdownPreviewTests
     /// the window's thread, as its words are four times as many: each span added to a block already on its way to the page
     /// had the block's whole text read again, sixteen times the cost for four times the spans. A file shown before them
     /// takes what a first preview makes once.</summary>
+    private void A_folder_with_no_kept_tabs_opens_its_top_README_in_preview_behind_Explorer()
+    {
+        foreach ((string name, string expected) in (ReadOnlySpan<(string, string)>)[("README.md", "Upper MD"), ("readme.md", "Lower MD"), ("README", "Extensionless")])
+        {
+            Check(name, expected);
+        }
+
+        string solutionFolder = TestFolders.Create("readme-slnx-");
+        string slnx = Path.Combine(solutionFolder, "App.slnx");
+        File.WriteAllText(slnx, "<Solution />\n");
+        File.WriteAllText(Path.Combine(solutionFolder, "README.md"), "# Solution Readme\n");
+        MainWindow slnWindow = Ui.OpenFolder(slnx, width: 1400, height: 900, languageServer: false);
+        Ui.Settle();
+        MarkdownPreview slnPreview = Shown(slnWindow.EditorArea.ActiveGroup);
+        Assert.True(!slnWindow.EditorArea.ActiveGroup.Editor.IsEffectivelyVisible && slnPreview.IsEffectivelyVisible
+            && slnWindow.ExplorerView.IsKeyboardFocusWithin, "Opening a solution did not show its README in preview behind Explorer");
+        Assert.Contains("Solution Readme", slnPreview.Text, StringComparison.Ordinal);
+        slnWindow.Close();
+        Ui.Settle();
+
+        string empty = TestFolders.Create("readme-none-");
+        File.WriteAllText(Path.Combine(empty, "Program.cs"), "class Program { }\n");
+        MainWindow noReadme = Ui.OpenFolder(empty, width: 1400, height: 900, languageServer: false);
+        Ui.Settle();
+        Assert.Empty(noReadme.EditorArea.Documents);
+        noReadme.Close();
+        Ui.Settle();
+
+        void Check(string name, string expected)
+        {
+            string folder = TestFolders.Create("readme-open-");
+            string path = Path.Combine(folder, name);
+            File.WriteAllText(path, $"# {expected}\n\nWelcome.\n");
+            MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+            Ui.Settle();
+            EditorGroup group = window.EditorArea.ActiveGroup;
+            MarkdownPreview preview = Shown(group);
+            Assert.True(!group.Editor.IsEffectivelyVisible && preview.IsEffectivelyVisible,
+                $"Opening a folder with {name} left Editor={group.Editor.IsEffectivelyVisible}, Preview={preview.IsEffectivelyVisible}");
+            Assert.Contains(expected, preview.Text, StringComparison.Ordinal);
+            Assert.True(window.ExplorerView.IsKeyboardFocusWithin,
+                $"Startup README stole focus from ExplorerView for {name}");
+            Assert.Equal(PaneView.Split, window.EditorArea.LayoutOf(PaneKind.Markdown).View);
+            window.Close();
+            Ui.Settle();
+        }
+    }
+
+    private void Closing_the_startup_README_keeps_it_closed_on_reopen_while_another_folder_opens_its_own()
+    {
+        string state = TestFolders.Create("readme-state-");
+        string first = TestFolders.Create("readme-first-");
+        string second = TestFolders.Create("readme-second-");
+        File.WriteAllText(Path.Combine(first, "README.md"), "# First\n");
+        File.WriteAllText(Path.Combine(second, "README.md"), "# Second\n");
+
+        MainWindow window = Started(state, first);
+        Passenger.App.Workspace.OpenDocument doc = Assert.Single(window.EditorArea.Documents);
+        Assert.True(window.EditorArea.Close(doc));
+        Ui.Settle();
+        window.Close();
+        Ui.Settle();
+
+        window = Started(state, first);
+        Assert.Empty(window.EditorArea.Documents);
+
+        window.OpenFolder(second);
+        Ui.Settle();
+        MarkdownPreview preview = Shown(window.EditorArea.ActiveGroup);
+        Assert.Contains("Second", preview.Text, StringComparison.Ordinal);
+        window.Close();
+        Ui.Settle();
+    }
+
+    private void An_agents_window_and_ShowReadmeOnOpen_off_open_no_startup_README()
+    {
+        string folder = TestFolders.Create("readme-agent-");
+        File.WriteAllText(Path.Combine(folder, "README.md"), "# Agent\n");
+
+        MainWindow agent = new() { Width = 1400, Height = 900, AgentsOwn = true, StartsLanguageServer = false };
+        agent.Show();
+        agent.OpenFolder(folder);
+        Ui.Settle();
+        Assert.Empty(agent.EditorArea.Documents);
+        agent.Close();
+        Ui.Settle();
+
+        string state = TestFolders.Create("readme-off-state-");
+        MainWindow person = Started(state, folder);
+        person.ApplySettings(person.Settings with { ShowReadmeOnOpen = false });
+        Assert.True(person.EditorArea.Close(Assert.Single(person.EditorArea.Documents)));
+        Ui.Settle();
+        person.Close();
+        Ui.Settle();
+
+        List<Passenger.App.Settings.Setting> declared = [.. Passenger.App.Settings.Declared.Every];
+        int reopenAt = declared.IndexOf(Passenger.App.Settings.Declared.ReopenProjectsOnStartup);
+        Assert.Equal(reopenAt + 1, declared.IndexOf(Passenger.App.Settings.Declared.ShowReadmeOnOpen));
+
+        string other = TestFolders.Create("readme-other-");
+        File.WriteAllText(Path.Combine(other, "README.md"), "# Other\n");
+        person = Started(state, other);
+        Assert.Empty(person.EditorArea.Documents);
+        person.Close();
+        Ui.Settle();
+    }
+
     private void A_paragraph_of_many_code_spans_is_drawn_at_the_cost_of_its_words_not_their_square()
     {
         string folder = TestFolders.Create("markdown-spans-");

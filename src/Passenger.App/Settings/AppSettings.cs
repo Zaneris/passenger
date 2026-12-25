@@ -413,6 +413,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     [KeepsOrSends]
     public bool KeepRecentSolutions { get; init; } = true;
 
+    /// <summary>"Show README when opening a folder": a folder or solution opened with no kept tabs opens its top
+    /// README in the Markdown preview until closed.</summary>
+    public bool ShowReadmeOnOpen { get; init; } = true;
+
     /// <summary>"Open project in": where a solution or folder opened from a window that has one goes, a window of its
     /// own, that window's place, or asked each time (Open Solution's This Window and New Window).</summary>
     public OpenProjectIn OpenProjectIn { get; init; } = OpenProjectIn.Ask;
@@ -809,7 +813,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(PostfixInCompletion)] = PersonsOwn.Hands, [nameof(WheelZoom)] = PersonsOwn.Hands, [nameof(WheelLines)] = PersonsOwn.Hands, [nameof(MiddleClick)] = PersonsOwn.Hands,
         [nameof(OpenFormsInDesigner)] = PersonsOwn.Hands, [nameof(OpenFilesWithSingleClick)] = PersonsOwn.Hands, [nameof(OpenProjectFileOnDoubleClick)] = PersonsOwn.Hands,
         [nameof(TerminalCopyOnSelection)] = PersonsOwn.Hands, [nameof(SaveOnDeactivation)] = PersonsOwn.Hands, [nameof(SaveWhenIdle)] = PersonsOwn.Hands,
-        [nameof(IdleSeconds)] = PersonsOwn.Hands, [nameof(ReopenProjectsOnStartup)] = PersonsOwn.Hands, [nameof(OpenProjectIn)] = PersonsOwn.Hands,
+        [nameof(IdleSeconds)] = PersonsOwn.Hands, [nameof(ReopenProjectsOnStartup)] = PersonsOwn.Hands, [nameof(ShowReadmeOnOpen)] = PersonsOwn.Hands, [nameof(OpenProjectIn)] = PersonsOwn.Hands,
         [nameof(GodotTestsWindowed)] = PersonsOwn.Hands, [nameof(GodotDebugPlays)] = PersonsOwn.Hands, [nameof(GodotSelectionFollows)] = PersonsOwn.Hands,
         [nameof(ConsoleBufferKb)] = PersonsOwn.Hands,
         [nameof(ConfirmBeforeClosing)] = PersonsOwn.Attention, [nameof(AskBeforeRerun)] = PersonsOwn.Attention, [nameof(RestartOnRudeEdit)] = PersonsOwn.Attention,

@@ -239,7 +239,7 @@ public sealed class Language
     public static readonly Language GraphQL = new("graphql", "GraphQL", ["*.graphql", "*.gql", "*.graphqls"], line: "#", indent: 2,
         grammar: new("source.graphql", "graphql.tmLanguage.json"), blocks: BlockReading.Brackets);
 
-    public static readonly Language Markdown = new("markdown", "Markdown", ["*.md", "*.markdown"], block: ("<!--", "-->"), indent: 2,
+    public static readonly Language Markdown = new("markdown", "Markdown", ["*.md", "*.markdown", "README"], block: ("<!--", "-->"), indent: 2,
         grammar: new("text.html.markdown", "markdown.tmLanguage.json"), reindentsPaste: false, blocks: BlockReading.Fenced);
 
     /// <summary>Mermaid diagrams, coloured by the vscode-mermaid-syntax-highlight grammar and embedded in Markdown's

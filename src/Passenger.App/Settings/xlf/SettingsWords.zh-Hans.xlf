@@ -237,6 +237,16 @@
         <target state="translated" state-qualifier="leveraged-mt">启动时重新打开项目</target>
         <note>Settings row label: ReopenProjectsOnStartup.</note>
       </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenLabel">
+        <source>Show README when opening a folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开文件夹时显示 README</target>
+        <note>Settings row label: ShowReadmeOnOpen.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenNote">
+        <source>When a folder or solution opens with no kept tabs, show its top README in the preview until you close it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">当打开没有保留标签页的文件夹或解决方案时，在预览中显示其顶层 README，直到你关闭它。</target>
+        <note>Settings row note: ShowReadmeOnOpen.</note>
+      </trans-unit>
       <trans-unit id="ConfirmBeforeClosingLabel">
         <source>Confirm before closing</source>
         <target state="translated" state-qualifier="leveraged-mt">关闭前确认</target>
@@ -1716,6 +1726,11 @@
         <source>reopen last solution project folder startup start launch welcome screen recent</source>
         <target state="translated" state-qualifier="leveraged-mt">重新打开 上次 解决方案 项目 文件夹 启动 开始 欢迎屏幕 最近</target>
         <note>Settings' search: the words that find the row “Reopen projects on startup”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowReadmeOnOpenWords">
+        <source>readme markdown preview open folder solution startup empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">readme markdown 预览 打开 文件夹 解决方案 启动 空</target>
+        <note>Settings' search: the words that find the row “Show README when opening a folder”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingWords">
         <source>confirm ask prompt question before closing close quit exit window are you sure accidental</source>

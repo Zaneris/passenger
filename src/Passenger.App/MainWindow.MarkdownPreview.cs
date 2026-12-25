@@ -35,6 +35,17 @@ public partial class MainWindow
         Editors.Root = () => Folder;
         Editors.LeftOutUnder = LeftOutUnderAsync;
         Editors.FileLinkClicked += (_, path) => IdeErrors.Observe(OpenLinkedFileAsync(path));
+        Editors.Closed += (_, document) =>
+        {
+            if (!leavingFolder && session.Folder is { } open && IsTopReadme(open, document.Path))
+            {
+                readmeClosed = true;
+                if (keepsWorkspace)
+                {
+                    KeepWorkspace();
+                }
+            }
+        };
     }
 
     /// <summary>Why a preview's action that takes some kinds of file is greyed: no file is shown, or one of another kind.</summary>
@@ -129,4 +140,65 @@ public partial class MainWindow
         Explorer.Tree.Expand(node);
         return true;
     }
+
+    /// <summary>Opens the folder's top README in the Markdown preview behind the Explorer's focus when nothing else is
+    /// open and the setting allows it; skipped for an agent's window or an agent's open call.</summary>
+    private void OpenStartupReadme(string folder, bool forAgent)
+    {
+        if (forAgent || AgentsOwn || openingWithFiles || !settings.ShowReadmeOnOpen || readmeClosed || Editors.Documents.Count > 0)
+        {
+            return;
+        }
+        if (FindTopReadme(folder) is { } readme)
+        {
+            followed = readme;
+            if (Editors.Open(readme, focus: false) is null && Editors.Find(readme) is { } doc)
+            {
+                Editors.ShowInPreview(doc);
+                Explorer.FocusRows();
+            }
+        }
+    }
+
+    /// <summary>The top-level README file in <paramref name="folder"/> (<c>README.md</c>, <c>readme.md</c>, or
+    /// extensionless <c>README</c>), or null when none exists or the folder cannot be listed.</summary>
+    internal static string? FindTopReadme(string folder)
+    {
+        try
+        {
+            string? best = null;
+            int bestRank = int.MaxValue;
+            foreach (string file in Directory.EnumerateFiles(folder))
+            {
+                int rank = Path.GetFileName(file) switch
+                {
+                    "README.md" => 0,
+                    "readme.md" => 1,
+                    string n when n.Equals("README.md", StringComparison.OrdinalIgnoreCase) => 2,
+                    "README" => 3,
+                    string n when n.Equals("README", StringComparison.OrdinalIgnoreCase) => 4,
+                    _ => int.MaxValue,
+                };
+                if (rank < bestRank)
+                {
+                    best = file;
+                    bestRank = rank;
+                    if (bestRank == 0)
+                    {
+                        break;
+                    }
+                }
+            }
+            return best is null ? null : PathNames.Canonical(best);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsTopReadme(string folder, string path) =>
+        Path.GetDirectoryName(path) is { } parent && PathNames.Same(parent, folder)
+        && Path.GetFileName(path) is { } name
+        && (name.Equals("README.md", StringComparison.OrdinalIgnoreCase) || name.Equals("README", StringComparison.OrdinalIgnoreCase));
 }

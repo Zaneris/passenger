@@ -66,6 +66,10 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     /// <summary>Where the programs Attach to Process lists run, as the person last chose; null for anywhere.</summary>
     public Debugging.AttachScope? AttachScope { get; init; }
 
+    /// <summary>Whether the person closed the folder's top README tab, so opening the folder again with no tabs does
+    /// not open it again.</summary>
+    public bool ReadmeClosed { get; init; }
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
     /// <summary>The members, as the file names them, that configure the work rather than record where the person was: what
