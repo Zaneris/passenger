@@ -1,24 +1,26 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Media;
 using Passenger.App.Testing;
 using Passenger.App.Workspace;
 using Passenger.Editor;
 
 namespace Passenger.App.Editors;
 
-/// <summary>A line's coverage mark's shape beside its colour: a whole bar where it ran with every branch taken (or every test
-/// running it passed), a bar half filled where some of its branches were never taken, a hollow bar where it never ran (or no
-/// test runs it), a bar broken in two where a test running it failed, and a dotted one where its tests are yet to run again.</summary>
+/// <summary>A line's coverage mark's shape beside its colour, none a bar, which is Git's (<see cref="Vcs.ChangeShapes"/>): a dot
+/// where it ran with every branch taken (or every test running it passed), a dot half filled where some of its branches were
+/// never taken, a ring where it never ran (or no test runs it), a cross where a test running it failed, and a dash where its
+/// tests are yet to run again.</summary>
 public enum CoverageShape
 {
-    Bar,
+    Dot,
     Half,
-    Hollow,
-    Broken,
-    Dotted,
+    Ring,
+    Cross,
+    Dash,
 }
 
-/// <summary>The gutter's column of the coverage measured, nearest the text: a bar beside each line a run with coverage
+/// <summary>The gutter's column of the coverage measured, nearest the text: a mark beside each line a run with coverage
 /// measured, in the colour of a test that passed where it ran whole, a warning's where it ran with branches never taken,
 /// a failure's where it never ran, each a shape of its own too (<see cref="ShapeOf"/>). Where continuous testing maps the
 /// file, its marks show in their place: how the tests running each line last ended (<see cref="ShapeOf(ReachState)"/>), a
@@ -26,10 +28,11 @@ public enum CoverageShape
 /// marks for the lines on screen alone.</summary>
 public sealed class CoverageColumn : IGutterColumn
 {
-    /// <summary>Its strip, between the change bars and the pinned errors.</summary>
-    public const double StripWidth = 7;
+    /// <summary>Its strip, between the change bars and the pinned errors: the mark with a gap each side, apart from a bar.</summary>
+    public const double StripWidth = 11;
 
-    private const double BarWidth = 4;
+    /// <summary>How wide and tall a mark is.</summary>
+    private const double Across = 6;
 
     private readonly FollowedDocument file;
 
@@ -48,10 +51,10 @@ public sealed class CoverageColumn : IGutterColumn
 
     public static CoverageShape ShapeOf(ReachState state) => state switch
     {
-        ReachState.Passed => CoverageShape.Bar,
-        ReachState.Failed => CoverageShape.Broken,
-        ReachState.Waiting => CoverageShape.Dotted,
-        _ => CoverageShape.Hollow,
+        ReachState.Passed => CoverageShape.Dot,
+        ReachState.Failed => CoverageShape.Cross,
+        ReachState.Waiting => CoverageShape.Dash,
+        _ => CoverageShape.Ring,
     };
 
     public static string BrushOf(ReachState state) => state switch
@@ -63,9 +66,9 @@ public sealed class CoverageColumn : IGutterColumn
 
     public static CoverageShape ShapeOf(CoverageState state) => state switch
     {
-        CoverageState.Covered => CoverageShape.Bar,
+        CoverageState.Covered => CoverageShape.Dot,
         CoverageState.Partial => CoverageShape.Half,
-        _ => CoverageShape.Hollow,
+        _ => CoverageShape.Ring,
     };
 
     /// <summary>The colour a state is drawn in.</summary>
@@ -130,36 +133,42 @@ public sealed class CoverageColumn : IGutterColumn
         }
     }
 
-    /// <summary>A line's mark of a state, in a strip whose left edge is given, beside the line's rows.</summary>
+    /// <summary>A line's mark of a state, in a strip whose left edge is given, level with the line's first row.</summary>
     public static void DrawMark(GutterFrame frame, CoverageState state, double left, int line) => DrawMark(frame, ShapeOf(state), BrushOf(state), left, line);
 
-    /// <summary>A line's mark of a shape and colour, in a strip whose left edge is given, beside the line's rows.</summary>
+    /// <summary>A line's mark of a shape and colour, in a strip whose left edge is given, level with the line's first row.</summary>
     public static void DrawMark(GutterFrame frame, CoverageShape shape, string brush, double left, int line)
     {
-        double top = frame.TopOf(line);
-        Rect bar = new(left + ((StripWidth - BarWidth) / 2), top + 1, BarWidth, Math.Max(2, frame.BottomOf(line) - top - 2));
+        const double Reach = Across / 2;
+        Point centre = new(left + (StripWidth / 2), frame.TopOf(line) + (frame.LineHeight / 2));
         switch (shape)
         {
-            case CoverageShape.Bar:
-                frame.Context.FillRectangle(frame.Brush(brush), bar);
+            case CoverageShape.Dot:
+                frame.Context.DrawEllipse(frame.Brush(brush), null, centre, Reach, Reach);
                 break;
             case CoverageShape.Half:
-                frame.Context.FillRectangle(frame.Brush(brush), bar.WithHeight(bar.Height / 2));
-                frame.Context.DrawRectangle(frame.Pen(brush, 1), bar.Deflate(0.5));
-                break;
-            case CoverageShape.Broken:
-                // Two halves with a gap of a third of the bar between.
-                frame.Context.FillRectangle(frame.Brush(brush), bar.WithHeight(bar.Height / 3));
-                frame.Context.FillRectangle(frame.Brush(brush), new Rect(bar.X, bar.Bottom - (bar.Height / 3), bar.Width, bar.Height / 3));
-                break;
-            case CoverageShape.Dotted:
-                for (double y = bar.Top; y < bar.Bottom; y += BarWidth * 1.5)
+                GutterShape key = new(nameof(CoverageShape.Half), Across);
+                if (!frame.TryShape(key, out StreamGeometry? half))
                 {
-                    frame.Context.FillRectangle(frame.Brush(brush), new Rect(bar.X, y, bar.Width, Math.Min(BarWidth / 2, bar.Bottom - y)));
+                    half = frame.AddShape(key);
+                    using StreamGeometryContext path = half.Open();
+                    path.BeginFigure(new Point(0, -Reach), true);
+                    path.ArcTo(new Point(0, Reach), new Size(Reach, Reach), 0, false, SweepDirection.CounterClockwise);
+                    path.EndFigure(true);
                 }
+                frame.DrawShape(half, frame.Brush(brush), null, centre.X, centre.Y);
+                frame.Context.DrawEllipse(null, frame.Pen(brush, 1), centre, Reach - 0.5, Reach - 0.5);
+                break;
+            case CoverageShape.Cross:
+                IPen stroke = frame.Pen(brush, 1.5, PenLineCap.Round);
+                frame.Context.DrawLine(stroke, centre + new Vector(-Reach + 0.5, -Reach + 0.5), centre + new Vector(Reach - 0.5, Reach - 0.5));
+                frame.Context.DrawLine(stroke, centre + new Vector(-Reach + 0.5, Reach - 0.5), centre + new Vector(Reach - 0.5, -Reach + 0.5));
+                break;
+            case CoverageShape.Dash:
+                frame.Context.FillRectangle(frame.Brush(brush), new Rect(centre.X - Reach, centre.Y - 1, Across, 2));
                 break;
             default:
-                frame.Context.DrawRectangle(frame.Pen(brush, 1), bar.Deflate(0.5));
+                frame.Context.DrawEllipse(null, frame.Pen(brush, 1.25), centre, Reach - 0.625, Reach - 0.625);
                 break;
         }
     }

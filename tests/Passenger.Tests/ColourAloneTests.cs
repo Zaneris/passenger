@@ -32,6 +32,7 @@ public sealed class ColourAloneTests
         ("The gutters added changed conflicted and deleted marks ink different shapes in one colour", The_gutters_added_changed_conflicted_and_deleted_marks_ink_different_shapes_in_one_colour),
         ("A diffs added removed changed and conflicted lines ink different signs in one colour", A_diffs_added_removed_changed_and_conflicted_lines_ink_different_signs_in_one_colour),
         ("A tests marks before its run passed failed and running ink different shapes in one colour", A_tests_marks_before_its_run_passed_failed_and_running_ink_different_shapes_in_one_colour),
+        ("a line that ran is marked otherwise than a line added since the commit, and apart from it", A_line_that_ran_is_marked_otherwise_than_a_line_added_since_the_commit),
         ("A lines coverage marks and those of the tests running it ink different shapes in one colour", A_lines_coverage_marks_and_those_of_the_tests_running_it_ink_different_shapes_in_one_colour),
         ("The stripes added changed conflicted and deleted marks ink different shapes in one colour", The_stripes_added_changed_conflicted_and_deleted_marks_ink_different_shapes_in_one_colour));
 
@@ -150,6 +151,34 @@ public sealed class ColourAloneTests
             marks.Shape = shape;
             return (shape.ToString(), Inked(rig, () => strip.Beside(editor, 1, 1)));
         }), "a line's coverage marks and those of the tests running it");
+    }
+
+    /// <summary>Beside each other in one colour, as Git's green and coverage's are to many, an added line's bar runs down the
+    /// row and no coverage mark reaches half of it, each a clear gap from the bar (#3605).</summary>
+    private void A_line_that_ran_is_marked_otherwise_than_a_line_added_since_the_commit()
+    {
+        EditorRig rig = OneColour(TokenKeys.Vcs_Added, TokenKeys.Test_Passed);
+        CodeEditor editor = rig.Editor;
+        CoverageMarks marks = new();
+        Strip git = new(new ChangeColumn(editor));
+        Strip coverage = new(marks);
+        editor.SetGutterColumns([], [git, coverage]);
+        editor.SetChangeMarks([new ChangeMark(1, 1, ChangeMarkKind.Added)]);
+        foreach (CoverageShape shape in Enum.GetValues<CoverageShape>())
+        {
+            marks.Shape = shape;
+            (int added, int rows) = Extent(Inked(rig, () => git.Beside(editor, 1, 1)));
+            (int marked, _) = Extent(Inked(rig, () => coverage.Beside(editor, 1, 1)));
+            Assert.True(marked > 0 && added > rows * 3 / 4 && marked * 2 < rows, $"An added line's bar inks {added} of the row's {rows} pixels down and coverage's {shape} {marked}, so one reads as the other");
+            Rect both = git.Beside(editor, 1, 1).Union(coverage.Beside(editor, 1, 1));
+            string middle = Inked(rig, () => both).Split('/')[rows / 2];
+            string past = middle.Trim('.').TrimStart('#');
+            int gap = past.Length - past.TrimStart('.').Length;
+            Assert.True(gap >= 3 * rig.Window.RenderScaling, $"Coverage's {shape} stands {gap} pixels from an added line's bar ({middle}), so the two run together");
+        }
+
+        // How many rows of a mask hold ink, of how many.
+        static (int Inked, int Rows) Extent(string mask) => (mask.Split('/').Count(r => r.Contains('#')), mask.Split('/').Length);
     }
 
     private void The_stripes_added_changed_conflicted_and_deleted_marks_ink_different_shapes_in_one_colour()
