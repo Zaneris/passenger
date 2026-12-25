@@ -2,28 +2,41 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
+using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
+using Passenger.Core;
 using static Passenger.Roslyn.Extension.SyntaxReads;
 
 namespace Passenger.Roslyn.Extension;
 
-/// <summary>Calls in the selected application and the projects it references. A metric is recorded where the instrument
-/// is used, often in another file from the one that creates it. Only a bound .NET call can name a site.</summary>
+/// <summary>The calls that can write a log, a span or a metric's reading, in the C# of one app: its project, in each framework
+/// it targets, and those it references, a Razor component's code at its place in its file. A metric's is where its instrument
+/// is used, often in another file from the one that creates it. A file is parsed only where Roslyn's index of its names says
+/// it may hold one, and only a call .NET's own API binds names a site.</summary>
 public sealed class TelemetrySites : IExtensionWorkspaceMessageHandler<TelemetryRequest, TelemetrySitesFound>
 {
     public async Task<TelemetrySitesFound> ExecuteAsync(TelemetryRequest message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
     {
         Solution solution = context.Solution;
         List<TelemetrySite> sites = [];
-        if (solution.Projects.FirstOrDefault(p => SamePath(p.FilePath, message.Project)) is { } root)
+        // A file-based program is asked for by its file, which its project holds.
+        ProjectId[] roots = [.. solution.Projects.Where(p => SamePath(p.FilePath, message.Project)).Select(p => p.Id)];
+        roots = roots.Length > 0 ? roots : [.. DocumentIdsOf(solution, message.Project).Select(d => d.ProjectId).Distinct()];
+        ProjectDependencyGraph graph = solution.GetProjectDependencyGraph();
+        List<Document> documents = [];
+        foreach (ProjectId id in roots.Concat(roots.SelectMany(graph.GetProjectsThatThisProjectTransitivelyDependsOn)).Distinct())
         {
-            ProjectDependencyGraph graph = solution.GetProjectDependencyGraph();
-            IEnumerable<ProjectId> projects = graph.GetProjectsThatThisProjectTransitivelyDependsOn(root.Id).Prepend(root.Id);
-            Document[] documents = [.. projects.Select(id => solution.GetProject(id)).OfType<Project>()
-                .Where(p => p.Language == LanguageNames.CSharp).SelectMany(p => p.Documents)];
-            await new Reader(message, sites, cancellationToken).ReadAsync(documents).ConfigureAwait(false);
+            if (solution.GetProject(id) is { Language: LanguageNames.CSharp } project)
+            {
+                documents.AddRange(project.Documents);
+                if (project.AdditionalDocuments.Any(d => RazorFiles.Is(d.FilePath)))
+                {
+                    documents.AddRange(await project.GetSourceGeneratedDocumentsAsync(cancellationToken).ConfigureAwait(false));
+                }
+            }
         }
+        await new Reader(message, sites, cancellationToken).ReadAsync(documents).ConfigureAwait(false);
         return new TelemetrySitesFound(sites);
     }
 
@@ -32,25 +45,44 @@ public sealed class TelemetrySites : IExtensionWorkspaceMessageHandler<Telemetry
         private const string Metrics = "System.Diagnostics.Metrics";
         private const string Meter = Metrics + ".Meter";
         private const string Logging = "Microsoft.Extensions.Logging";
-        private readonly Dictionary<SyntaxTree, string> hashes = [];
+        private readonly Dictionary<string, string> hashes = new(StringComparer.Ordinal);
         private readonly Dictionary<ISymbol, IOperation?> origins = new(SymbolEqualityComparer.Default);
-        private readonly HashSet<string> generatedLogs = new(StringComparer.Ordinal);
 
-        public async Task ReadAsync(Document[] documents)
+        /// <summary>The names a call that writes the signal is called by: .NET's own, and each method made by [LoggerMessage].</summary>
+        private readonly HashSet<string> names = new(request.Kind switch
+        {
+            TelemetryKind.Metric => ["Add", "Record", "CreateObservableCounter", "CreateObservableGauge", "CreateObservableUpDownCounter"],
+            TelemetryKind.Span => ["StartActivity"],
+            _ => request.Level is { } level ? ["Log", "Log" + level] : ["Log", "LogTrace", "LogDebug", "LogInformation", "LogWarning", "LogError", "LogCritical"],
+        }, StringComparer.Ordinal);
+
+        /// <summary>A document's syntax where Roslyn's index of its names says one of <paramref name="any"/> may be in it, which
+        /// parses no file it has read before; null for any other.</summary>
+        private async Task<SyntaxNode?> RootAsync(Document document, IEnumerable<string> any)
+        {
+            cancel.ThrowIfCancellationRequested();
+            if (document.FilePath is null)
+            {
+                return null;
+            }
+            SyntaxTreeIndex index = await SyntaxTreeIndex.GetRequiredIndexAsync(document, cancel).ConfigureAwait(false);
+            return any.Any(index.ProbablyContainsIdentifier) ? await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) : null;
+        }
+
+        public async Task ReadAsync(IReadOnlyList<Document> documents)
         {
             if (request.Kind == TelemetryKind.Log)
             {
                 // A LoggerMessage method can have any name. Its partial declaration may be in a referenced project.
                 foreach (Document document in documents)
                 {
-                    cancel.ThrowIfCancellationRequested();
-                    if (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is { } root)
+                    if (await RootAsync(document, ["LoggerMessage", "LoggerMessageAttribute"]).ConfigureAwait(false) is { } root)
                     {
                         foreach (MethodDeclarationSyntax method in root.DescendantNodes().OfType<MethodDeclarationSyntax>())
                         {
                             if (method.AttributeLists.SelectMany(l => l.Attributes).Any(a => a.Name.GetLastToken().ValueText is "LoggerMessage" or "LoggerMessageAttribute"))
                             {
-                                generatedLogs.Add(method.Identifier.ValueText);
+                                names.Add(method.Identifier.ValueText);
                             }
                         }
                     }
@@ -58,79 +90,56 @@ public sealed class TelemetrySites : IExtensionWorkspaceMessageHandler<Telemetry
             }
             foreach (Document document in documents)
             {
-                cancel.ThrowIfCancellationRequested();
-                if (document.FilePath is null || await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root)
+                if (await RootAsync(document, names).ConfigureAwait(false) is not { } root)
                 {
                     continue;
                 }
                 SemanticModel? model = null;
-                foreach (InvocationExpressionSyntax call in root.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(Candidate))
+                foreach (InvocationExpressionSyntax call in root.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(call => CalledBy(call) is { } name && names.Contains(name)))
                 {
                     cancel.ThrowIfCancellationRequested();
                     model ??= await document.GetSemanticModelAsync(cancel).ConfigureAwait(false);
-                    if (model?.GetOperation(call, cancel) is IInvocationOperation invocation)
+                    if (model?.GetOperation(call, cancel) is IInvocationOperation invocation && CalledName(call) is { } called
+                        && Read(called.Identifier, invocation) is ({ } at, { } name))
                     {
-                        Read(call, invocation);
+                        await AddAsync(document, at, name).ConfigureAwait(false);
                     }
                 }
             }
         }
 
-        private bool Candidate(InvocationExpressionSyntax call)
-        {
-            string? name = CalledBy(call);
-            return request.Kind switch
-            {
-                TelemetryKind.Metric => name is "Add" or "Record" or "CreateObservableCounter" or "CreateObservableGauge" or "CreateObservableUpDownCounter",
-                TelemetryKind.Span => name == "StartActivity",
-                _ => name is not null && (name.StartsWith("Log", StringComparison.Ordinal) || generatedLogs.Contains(name)),
-            };
-        }
-
-        private void Read(InvocationExpressionSyntax call, IInvocationOperation invocation)
+        /// <summary>Where a call writes the signal, and the name or template it writes it by; null for a call that writes another.</summary>
+        private (SyntaxToken At, string Name)? Read(SyntaxToken called, IInvocationOperation invocation)
         {
             IMethodSymbol method = invocation.TargetMethod;
-            SyntaxToken token = call.Expression switch
-            {
-                MemberAccessExpressionSyntax access => access.Name.Identifier,
-                MemberBindingExpressionSyntax binding => binding.Name.Identifier,
-                SimpleNameSyntax simple => simple.Identifier,
-                _ => default,
-            };
             switch (request.Kind)
             {
                 case TelemetryKind.Metric:
                     if (method.ContainingNamespace.ToDisplayString() != Metrics)
                     {
-                        return;
+                        return null;
                     }
                     if (method.ContainingType.Name == "Meter")
                     {
-                        if (Matches(invocation) && ArgumentOf(invocation.Arguments, "observeValue", "observeValues") is { } callback)
-                        {
-                            Observable(callback);
-                        }
+                        return Matches(invocation) && ArgumentOf(invocation.Arguments, "observeValue", "observeValues") is { } callback && Observed(callback) is { } observed
+                            ? (observed, request.Name!) : null;
                     }
-                    else if (method.ContainingType.Name is "Counter" or "UpDownCounter" or "Histogram" or "Gauge"
+                    if (method.ContainingType.Name is "Counter" or "UpDownCounter" or "Histogram" or "Gauge"
                         && Origin(ReceiverOf(invocation)) is IInvocationOperation creation
                         && creation.TargetMethod.ContainingType.ToDisplayString() == Meter && Matches(creation))
                     {
-                        Add(token, request.Name!);
+                        return (called, request.Name!);
                     }
-                    break;
+                    return null;
                 case TelemetryKind.Span:
                     if (method.ContainingType.ToDisplayString() == "System.Diagnostics.ActivitySource"
                         && StringOf(invocation, "name") is { } operation && operation == request.Name && ScopeFits(invocation))
                     {
-                        Add(token, operation);
+                        return (called, operation);
                     }
-                    break;
-                case TelemetryKind.Log:
-                    if (Template(method, invocation) is { Length: > 0 } template && (request.Name is null || request.Name == template))
-                    {
-                        Add(token, template);
-                    }
-                    break;
+                    return null;
+                default:
+                    return Template(method, invocation) is { Length: > 0 } template && (request.Name is null || request.Name == template) ? (called, template) : null;
             }
         }
 
@@ -281,44 +290,49 @@ public sealed class TelemetrySites : IExtensionWorkspaceMessageHandler<Telemetry
         }
 
         /// <summary>Observation runs in the callback. Stopping on the line that registered it would miss every reading.</summary>
-        private void Observable(IOperation callback)
+        private SyntaxToken? Observed(IOperation callback)
         {
-            if (Origin(callback) is { } target)
+            IOperation? target = Origin(callback);
+            SyntaxNode? body = (target is IDelegateCreationOperation creation ? creation.Target : target) switch
             {
-                SyntaxNode? body = (target is IDelegateCreationOperation creation ? creation.Target : target) switch
+                IAnonymousFunctionOperation { Syntax: AnonymousFunctionExpressionSyntax lambda } => lambda.Body,
+                IMethodReferenceOperation method => method.Method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancel) switch
                 {
-                    IAnonymousFunctionOperation { Syntax: AnonymousFunctionExpressionSyntax lambda } => lambda.Body,
-                    IMethodReferenceOperation method => method.Method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancel) switch
-                    {
-                        MethodDeclarationSyntax declaration => declaration.Body ?? declaration.ExpressionBody?.Expression as SyntaxNode,
-                        LocalFunctionStatementSyntax local => local.Body ?? local.ExpressionBody?.Expression as SyntaxNode,
-                        _ => null,
-                    },
+                    MethodDeclarationSyntax declaration => declaration.Body ?? declaration.ExpressionBody?.Expression as SyntaxNode,
+                    LocalFunctionStatementSyntax local => local.Body ?? local.ExpressionBody?.Expression as SyntaxNode,
                     _ => null,
-                };
-                if (body is not null)
-                {
-                    Add((body is BlockSyntax { Statements: [StatementSyntax first, ..] } ? first : body).GetFirstToken(), request.Name!);
-                }
-            }
+                },
+                _ => null,
+            };
+            return body is null ? null : (body is BlockSyntax { Statements: [StatementSyntax first, ..] } ? first : body).GetFirstToken();
         }
 
-        private void Add(SyntaxToken token, string name)
+        /// <summary>A site at a token of a document, or of the file another holds its callback in: in its own text, or, for a
+        /// generator's code, where the file it is made from holds the same; none where no file does.</summary>
+        private async Task AddAsync(Document document, SyntaxToken token, string name)
         {
             if (token.SyntaxTree is not { FilePath.Length: > 0 } tree)
             {
                 return;
             }
-            SourceText text = tree.GetText(cancel);
-            if (!hashes.TryGetValue(tree, out string? hash))
+            (string Path, SourceText Text, TextSpan Span) at = (tree.FilePath, tree.GetText(cancel), token.Span);
+            Document holds = document.Project.Solution.GetDocument(tree) ?? document;
+            if (holds is SourceGeneratedDocument generated)
             {
-                hashes[tree] = hash = TextHash.Of(text.ToString());
+                if (await MadeCode.SourceOfAsync(holds.Project.Solution, generated, token.Span, cancel).ConfigureAwait(false) is not { } written)
+                {
+                    return;
+                }
+                at = (written.File.FilePath!, written.Text, written.Span);
             }
-            Place at = PlaceAt(text, token.SpanStart);
-            TextLine line = text.Lines[at.Line];
-            int start = Math.Max(line.Start, token.SpanStart - 60);
-            string preview = text.ToString(TextSpan.FromBounds(start, Math.Min(line.End, token.SpanStart + 120))).Trim();
-            found.Add(new TelemetrySite(tree.FilePath, at, PlaceAt(text, token.Span.End), name, hash, preview));
+            if (!hashes.TryGetValue(at.Path, out string? hash))
+            {
+                hashes[at.Path] = hash = TextHash.Of(at.Text.ToString());
+            }
+            TextLine line = at.Text.Lines.GetLineFromPosition(at.Span.Start);
+            int start = Math.Max(line.Start, at.Span.Start - 60);
+            string preview = at.Text.ToString(TextSpan.FromBounds(start, Math.Min(line.End, at.Span.Start + 120))).Trim();
+            found.Add(new TelemetrySite(at.Path, PlaceAt(at.Text, at.Span.Start), PlaceAt(at.Text, at.Span.End), name, hash, preview));
         }
     }
 }
