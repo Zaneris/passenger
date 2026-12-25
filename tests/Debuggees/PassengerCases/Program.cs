@@ -26,6 +26,30 @@ if (args is ["flood"])
 	Environment.ExitCode = 42;
 	return;
 }
+if (args is ["unloads"])
+{
+	// An assembly of some megabytes loaded into a collectible context of its own and unloaded with it, as a plugin's, a hundred times.
+	for (int i = 0; i < 100; i++)
+	{
+		WeakReference context = LoadAndLetGo();
+		for (int round = 0; context.IsAlive && round < 50; round++)
+		{
+			GC.Collect();
+			GC.WaitForPendingFinalizers();
+		}
+	}
+	Console.WriteLine("unloads done");
+	return;
+
+	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+	static WeakReference LoadAndLetGo()
+	{
+		System.Runtime.Loader.AssemblyLoadContext context = new("plugin", isCollectible: true);
+		context.LoadFromAssemblyPath(typeof(System.Xml.XmlReader).Assembly.Location).GetType(typeof(System.Xml.XmlReader).FullName!);
+		context.Unload();
+		return new WeakReference(context);
+	}
+}
 if (args is ["chatter"])
 {
 	// Numbered lines on standard output and standard error, without pause, until it is ended.
