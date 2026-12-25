@@ -48,7 +48,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   first Commit ran, so it or its session went after that; only the commit drop-down's own event turns it off. Not met in 177
   rounds of the step nor in 10 of the whole test, under load on the Ubuntu VM, nor in the test's two runs on the Mac since.
   The step now says what the console and its drop-down were, a run is refused where the two differ, and `ide.log` says what
-  turned a console's manual commit on or off, or let go of its connection (d0c3399a3).
+  turned a console's manual commit on or off, or let go of its connection (2c2801b19).
 
 ## 2026-12-23
 

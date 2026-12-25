@@ -163,8 +163,8 @@ public static class PassengerFolder
 
     /// <summary>DB Deck's connections, consoles, marks and diagrams an earlier Passenger kept in <paramref name="from"/>, their
     /// consoles copied from <paramref name="consoles"/> into <paramref name="moved"/>, without what stays in the state folder
-    /// (what ran, the values given the consoles' parameters, the person's trust), which the file there keeps, those values
-    /// kept there under the consoles' new places too; null where they do not read.</summary>
+    /// (what ran, the values given the consoles' parameters, those in manual commit, the person's trust), which the file
+    /// there keeps, those values and that kept there under the consoles' new places too; null where they do not read.</summary>
     private static JsonObject? DatabaseMoved(string from, string consoles, string moved)
     {
         if (StateDocument<Database.DatabaseState>.KeptUnwritten(from) is not { } database)
@@ -180,19 +180,19 @@ public static class PassengerFolder
             }
         }
         string Placed(string console) => PathNames.Moved(console, consoles, moved);
-        if (database.Parameters.Keys.Any(k => PathNames.IsUnder(k, consoles)))
+        if (database.Parameters.Keys.Concat(database.ManualCommit).Any(k => PathNames.IsUnder(k, consoles)))
         {
             new StateDocument<Database.DatabaseState>(from).ChangeNow(kept => kept with
             {
                 Parameters = new(kept.Parameters.Concat(kept.Parameters.Where(p => PathNames.IsUnder(p.Key, consoles)).Select(p => KeyValuePair.Create(Placed(p.Key), p.Value)))
                     .DistinctBy(p => p.Key)),
+                ManualCommit = [.. kept.ManualCommit.Union(kept.ManualCommit.Where(p => PathNames.IsUnder(p, consoles)).Select(Placed))],
             });
         }
         Database.DatabaseState shared = database.Split().Shared;
         return Versioned(shared with
         {
             Consoles = shared.Consoles.ToDictionary(c => Placed(c.Key), c => c.Value),
-            ManualCommit = [.. shared.ManualCommit.Select(Placed)],
         }, Database.DatabaseState.Upgrades.Count);
     }
 

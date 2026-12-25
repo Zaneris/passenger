@@ -50,6 +50,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             apart.Set(apart.Value with
             {
                 History = aside.History, Parameters = aside.Parameters, HostKeys = aside.HostKeys, SignInServers = aside.SignInServers, RecentConsoles = aside.RecentConsoles,
+                ManualCommit = aside.ManualCommit,
             });
         }
     }

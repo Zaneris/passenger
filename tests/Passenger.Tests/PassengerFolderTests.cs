@@ -322,10 +322,13 @@ public sealed class PassengerFolderTests : IDisposable
             "a window keeping none of the folder's state to hold back what the person's does");
         agents.Close();
 
-        Passenger.App.Database.DatabaseState used = new() { RecentConsoles = [new("Shop.sql", "Shop")] };
+        Passenger.App.Database.DatabaseState used = new() { RecentConsoles = [new("Shop.sql", "Shop")], ManualCommit = ["/shop/Shop.sql"] };
         (Passenger.App.Database.DatabaseState shared, Passenger.App.Database.DatabaseState apart) = used.Split();
         Assert.Empty(shared.RecentConsoles);
         Assert.Equal(used.RecentConsoles, Passenger.App.Database.DatabaseState.Joined(shared, apart).RecentConsoles);
+        Assert.Empty(shared.ManualCommit);
+        Assert.Equal(used.ManualCommit, Passenger.App.Database.DatabaseState.Joined(shared, apart).ManualCommit);
+        Assert.Equal(used.ManualCommit, Passenger.App.Database.DatabaseState.Joined(used, new()).ManualCommit);
     }
 
     private void An_earlier_Passengers_documents_move_in_once_with_their_paths_from_the_top_and_their_secrets_left_in_the_state_folder()
@@ -361,6 +364,7 @@ public sealed class PassengerFolderTests : IDisposable
                 },
             }),
             ["consoles"] = new JsonObject { [console] = "6f1c2d3e-0000-4000-8000-000000000001" },
+            ["manualCommit"] = new JsonArray(console),
             ["history"] = new JsonObject { ["Shop"] = new JsonArray(new JsonObject { ["statement"] = "SELECT secret FROM users", ["at"] = "2026-12-12T10:00:00Z", ["outcome"] = "1 row" }) },
         }.ToJsonString());
         TestFolders.Write(StatePlace, ProjectState.WorkspaceFile, new JsonObject
@@ -381,6 +385,7 @@ public sealed class PassengerFolderTests : IDisposable
         string tab = Assert.Single(window.EditorArea.Documents).Path;
         Assert.True(PathNames.Same(tab, Path.Combine(Kept, Passenger.App.Database.DatabaseState.ConsolesFolder, "Shop.sql")),
             $"The console open as the folder was left opened at {tab}, so what is typed there is not in the console that moved in");
+        Assert.True(window.Database.ConsoleOf(tab) is { Manual: true }, "The console in manual commit moved in out of it, so its next statement is written for good");
         Assert.True(window.Session.FindScope is { Scope: SearchScopeKind.Directory, Query: { Text: "looked-for-once", MatchCase: true } } && window.Session.FindScope.Directory == folder,
             $"Find in Files' scope and last search came back as {window.Session.FindScope}");
         string movedFind = File.ReadAllText(Path.Combine(Kept, ProjectState.FindFile));
@@ -412,6 +417,7 @@ public sealed class PassengerFolderTests : IDisposable
             $"DB Deck's connections moved in as\n{database}\nwith the host keys the person trusted or what ran, which stay in the state folder");
         Assert.True(File.Exists(Path.Combine(Kept, Passenger.App.Database.DatabaseState.ConsolesFolder, "Shop.sql")) && database.Contains("./.passenger/consoles/Shop.sql", StringComparison.Ordinal),
             $"DB Deck's console did not move in with its connection:\n{database}");
+        Assert.Empty(JsonNode.Parse(database)!["manualCommit"]?.AsArray() ?? []);
         Assert.True(File.ReadAllText(Path.Combine(StatePlace, ProjectState.DatabaseFile)).Contains("trusted-once", StringComparison.Ordinal),
             "The host key the person trusted left the state folder");
         Assert.True(File.Exists(Path.Combine(StatePlace, PassengerFolder.MovedFile)), "The state folder's place was not marked moved");
@@ -420,6 +426,7 @@ public sealed class PassengerFolderTests : IDisposable
         File.Delete(Path.Combine(Kept, ProjectState.BreakpointsFile));
         MainWindow again = Keeping(folder);
         Assert.Equal("looked-for-again", again.Session.FindScope.Query?.Text);
+        Assert.True(again.Database.ConsoleOf(tab) is { Manual: true }, "The console moved in is out of manual commit once the folder is opened again");
         Assert.True(!again.Debugger.Breakpoints.All.Any(), "The earlier Passenger's breakpoints moved in a second time");
         again.Close();
     }
