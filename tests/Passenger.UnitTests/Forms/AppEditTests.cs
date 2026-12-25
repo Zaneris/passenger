@@ -157,6 +157,7 @@ public sealed class AppEditTests : IDisposable
         ("bytes that only look like a call are left", Bytes_that_look_like_a_call_are_left),
         ("one changed already or needing nothing is not written again", One_needing_nothing_is_not_written),
         ("an import of Windows' names the function that is answered, with the letters that takes", Imports_name_the_functions_answered),
+        ("a structure another library reads too stays as written, with the import that hands it over", A_structure_another_library_reads_stays),
         ("one signed with a strong name is left, and says why", One_signed_is_left),
         ("one whose names all but fill what they are numbered by is changed whole or not at all", One_nearly_full_is_whole));
 
@@ -231,6 +232,31 @@ public sealed class AppEditTests : IDisposable
             context.Unload();
         }
         Assert.True(AppEdit.Make(path, path, helpers, starts: false, answers: answers) is null, "an assembly changed already is changed again");
+    }
+
+    /// <summary>A structure whose texts another maker's library reads too: its letters and its size are that library's, and stay with every import that hands it over.</summary>
+    private void A_structure_another_library_reads_stays()
+    {
+        const string Shared = """
+            using System; using System.Runtime.InteropServices;
+            [StructLayout(LayoutKind.Sequential)] public struct Font { public int High; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Face; }
+            [StructLayout(LayoutKind.Sequential)] public struct Around { public Font In; }
+            [StructLayout(LayoutKind.Sequential)] public struct Place { public int X; }
+            public static class Program
+            {
+                [DllImport("mine.dll")] static extern int Print(ref Around around, ref Place at);
+                [DllImport("gdi32.dll")] static extern IntPtr CreateFontIndirect(ref Font font);
+                [DllImport("user32.dll")] static extern int SendMessage(IntPtr window, int message, int one, ref Place other);
+                public static int Main(string[] arguments) => 7;
+            }
+            """;
+        string answers = typeof(global::Passenger.Win32.Answers).Assembly.Location, path = Compiled("Shared", Shared), told = AppEdit.Make(path, path, HelpersBuilt(), starts: false, answers: answers)!;
+        Assert.All(["CreateFontIndirect", "Font", "Print", "mine.dll"], name => Assert.Contains(name, told, StringComparison.Ordinal));
+        using PEReader file = new(File.OpenRead(path));
+        MetadataReader metadata = file.GetMetadataReader();
+        Assert.Equal(["CreateFontIndirect", "Print", "SendMessageW"], metadata.MethodDefinitions.Select(metadata.GetMethodDefinition).Where(each => (each.Attributes & MethodAttributes.PinvokeImpl) != 0).Select(each => metadata.GetString(each.GetImport().Name)).Order(StringComparer.Ordinal));
+        Assert.Equal(["Around", "Font"], metadata.TypeDefinitions.Select(metadata.GetTypeDefinition).Where(each => (each.Attributes & TypeAttributes.LayoutMask) == TypeAttributes.SequentialLayout && (each.Attributes & TypeAttributes.StringFormatMask) == TypeAttributes.AnsiClass)
+            .Select(each => metadata.GetString(each.Name)).Order(StringComparer.Ordinal));
     }
 
     private void Everything_else_stays()

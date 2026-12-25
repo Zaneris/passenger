@@ -116,7 +116,8 @@ public sealed class AppEdit
         File.WriteAllBytes(written, changed);
         File.Move(written, into, overwrite: true);
         return string.Join("; ", new[] { entry is null ? null : "its Main runs beside its windows", edit.made.Count == 0 ? null : $"through {Helpers.Assembly}.dll go {Told(edit.made)}", names ? "calls typed while it runs can go there too" : null,
-            imports.All(each => each.Name == each.Was) ? null : $"by their whole names it calls {string.Join(", ", imports.Where(each => each.Name != each.Was).Select(each => each.Name).Distinct(StringComparer.Ordinal))}" }.Where(each => each is not null));
+            imports.All(each => each.Name == each.Was) ? null : $"by their whole names it calls {string.Join(", ", imports.Where(each => each.Name != each.Was).Select(each => each.Name).Distinct(StringComparer.Ordinal))}",
+            imports.All(each => each.Left is null) ? null : $"left as written, so not found there: {string.Join(", ", imports.Select(each => each.Left).OfType<string>().Distinct(StringComparer.Ordinal))}" }.Where(each => each is not null));
     }
 
     /// <summary>Calls and how often each is made, as a person reads them.</summary>
@@ -166,7 +167,7 @@ public sealed class AppEdit
     {
         const int Exact = 0x1, Letters = 0x6, Wide = 0x4;
         const byte TwoBytes = 0x15;
-        foreach (Imports.Import each in imports)
+        foreach (Imports.Import each in imports.Where(each => each.Left is null))
         {
             MethodImport was = metadata.GetMethodDefinition(each.Method).GetImport();
             int says = (int)was.Attributes | Exact, now = each.IsWide ? (says & ~Letters) | Wide : says;

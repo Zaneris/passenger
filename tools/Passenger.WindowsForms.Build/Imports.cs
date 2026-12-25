@@ -17,7 +17,8 @@ internal static class Imports
     /// <param name="Row">Its place in the assembly's list of them, from 1.</param>
     /// <param name="Structures">What it hands over whose own texts go with it.</param>
     /// <param name="Texts">Its arguments, and its structures' fields, that say themselves that they are of one byte a letter or as the system has them.</param>
-    public sealed record Import(int Row, MethodDefinitionHandle Method, string Was, string Name, bool IsWide, IReadOnlyList<TypeDefinitionHandle> Structures, IReadOnlyList<EntityHandle> Texts);
+    /// <param name="Left">Why it is left as it is: a structure of its texts goes elsewhere too, by both names; null where it isn't.</param>
+    public sealed record Import(int Row, MethodDefinitionHandle Method, string Was, string Name, bool IsWide, IReadOnlyList<TypeDefinitionHandle> Structures, IReadOnlyList<EntityHandle> Texts, string? Left = null);
 
     /// <summary>The names of the functions answered, as Passenger.Win32 has an entry for each.</summary>
     public static HashSet<string> AnsweredBy(string answers)
@@ -31,6 +32,7 @@ internal static class Imports
     public static IEnumerable<Import> In(MetadataReader metadata, HashSet<string> answered)
     {
         int row = 0;
+        Dictionary<TypeDefinitionHandle, string> elsewhere = Elsewhere(metadata);
         foreach (MethodDefinitionHandle handle in Forwarded(metadata))
         {
             row++;
@@ -68,11 +70,32 @@ internal static class Imports
                     yield return new Import(row, handle, name, stem + "A", false, [], []);
                 }
             }
+            else if (handed.Lettered.FirstOrDefault(elsewhere.ContainsKey) is { IsNil: false } shared)
+            {
+                yield return new Import(row, handle, name, name, false, [], [], $"{name}, as its {metadata.GetString(metadata.GetTypeDefinition(shared).Name)} goes to {elsewhere[shared]} with letters of one byte");
+            }
             else
             {
                 yield return new Import(row, handle, name, stem + "W", true, handed.Structures, handed.Texts);
             }
         }
+    }
+
+    /// <summary>The structures of one-byte letters that go to a library that isn't Windows' too, where their letters and their size are that library's: by which of its
+    /// functions. Given two bytes a letter they would break there without a word.</summary>
+    private static Dictionary<TypeDefinitionHandle, string> Elsewhere(MetadataReader metadata)
+    {
+        Dictionary<TypeDefinitionHandle, string> found = [];
+        foreach (MethodDefinition method in Forwarded(metadata).Select(metadata.GetMethodDefinition))
+        {
+            MethodImport import = method.GetImport();
+            string library = metadata.GetString(metadata.GetModuleReference(import.Module).Name);
+            foreach (TypeDefinitionHandle each in WindowsLibraries.Has(library) ? [] : Handed.By(metadata, method).Lettered)
+            {
+                found.TryAdd(each, $"{metadata.GetString(import.Name)} of {library}");
+            }
+        }
+        return found;
     }
 
     /// <summary>The structures that say their letters are the system's, which are of two bytes on Windows whoever reads them.</summary>
@@ -82,24 +105,27 @@ internal static class Imports
     /// <summary>The methods with an import, in the order of the assembly's list of those (ImplMap), which is that of the methods.</summary>
     private static IEnumerable<MethodDefinitionHandle> Forwarded(MetadataReader metadata) => metadata.MethodDefinitions.Where(each => (metadata.GetMethodDefinition(each).Attributes & MethodAttributes.PinvokeImpl) != 0 && !metadata.GetMethodDefinition(each).GetImport().Module.IsNil);
 
-    /// <summary>What a method hands a function: whether bytes as they are, which structures of the program's own, and which texts it says itself are of one byte a letter.</summary>
-    private sealed record Handed(bool HasBytes, IReadOnlyList<TypeDefinitionHandle> Structures, IReadOnlyList<EntityHandle> Texts)
+    /// <summary>What a method hands a function: whether bytes as they are, which structures of the program's own, those of them with texts of one byte a letter, and which
+    /// texts it says itself are.</summary>
+    private sealed record Handed(bool HasBytes, IReadOnlyList<TypeDefinitionHandle> Structures, IReadOnlyList<TypeDefinitionHandle> Lettered, IReadOnlyList<EntityHandle> Texts)
     {
-        private const byte OneByte = 0x14, ByTheSystem = 0x16;
+        private const byte OneByte = 0x14, ByTheSystem = 0x16, InPlace = 0x17;
 
         public static Handed By(MetadataReader metadata, MethodDefinition method)
         {
             Kinds kinds = new();
             MethodSignature<string> signature = method.DecodeSignature(kinds, null);
-            HashSet<TypeDefinitionHandle> structures = [], calledBack = [];
+            HashSet<TypeDefinitionHandle> structures = [], lettered = [], calledBack = [];
             List<EntityHandle> texts = [.. method.GetParameters().Where(each => IsOne(metadata.GetParameter(each).GetMarshallingDescriptor()))];
             foreach (TypeDefinitionHandle each in kinds.Own)
             {
                 Add(each);
             }
-            return new Handed(signature.ParameterTypes.Any(type => type is "System.Byte*" or "System.Byte[]" or "System.Byte&" or "System.SByte*" or "System.SByte[]" or "System.SByte&"), [.. structures], texts);
+            return new Handed(signature.ParameterTypes.Any(type => type is "System.Byte*" or "System.Byte[]" or "System.Byte&" or "System.SByte*" or "System.SByte[]" or "System.SByte&"), [.. structures], [.. lettered], texts);
 
-            bool IsOne(BlobHandle told) => !told.IsNil && metadata.GetBlobReader(told).ReadByte() is OneByte or ByTheSystem;
+            bool IsOne(BlobHandle told) => IsOf(told, OneByte) || IsOf(told, ByTheSystem);
+
+            bool IsOf(BlobHandle told, byte kind) => !told.IsNil && metadata.GetBlobReader(told).ReadByte() == kind;
 
             void Add(TypeDefinitionHandle handle)
             {
@@ -135,7 +161,12 @@ internal static class Imports
                         texts.Add(each);
                     }
                     Kinds of = new();
-                    field.DecodeSignature(of, null);
+                    string kind = field.DecodeSignature(of, null);
+                    bool isText = kind is "System.String" or "System.Char" or "System.Char[]" or "System.Text.StringBuilder" || IsOf(field.GetMarshallingDescriptor(), InPlace);
+                    if (isText && (type.Attributes & TypeAttributes.StringFormatMask) == TypeAttributes.AnsiClass)
+                    {
+                        lettered.Add(handle);
+                    }
                     of.Own.ForEach(Add);
                 }
             }
