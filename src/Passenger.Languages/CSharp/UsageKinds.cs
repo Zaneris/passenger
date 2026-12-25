@@ -102,6 +102,14 @@ public static class UsageKinds
         SingleVariableDesignationSyntax designation => designation.Identifier == token,
         ForEachStatementSyntax loop => loop.Identifier == token,
         LocalFunctionStatementSyntax function => function.Identifier == token,
+        IndexerDeclarationSyntax indexer => indexer.ThisKeyword == token,
+        OperatorDeclarationSyntax @operator => @operator.OperatorToken == token,
+        CatchDeclarationSyntax caught => caught.Identifier == token,
+        FromClauseSyntax from => from.Identifier == token,
+        LetClauseSyntax let => let.Identifier == token,
+        JoinClauseSyntax join => join.Identifier == token,
+        JoinIntoClauseSyntax into => into.Identifier == token,
+        QueryContinuationSyntax into => into.Identifier == token,
         _ => false,
     };
 

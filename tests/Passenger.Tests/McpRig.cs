@@ -787,6 +787,9 @@ public abstract class McpRig : IDisposable
                 int.Parse(at[1], System.Globalization.CultureInfo.InvariantCulture), space < 0 ? string.Empty : said[(space + 1)..]);
         }))];
 
+    /// <summary>Whether a place of usages (<see cref="Used"/>) is marked as declaring the symbol.</summary>
+    protected static bool Declares(string text) => text.StartsWith("(declaration)", StringComparison.Ordinal);
+
     /// <summary>The windows of an app as app_tree lists them at depth 0 (Passenger's own with <c>ide</c>).</summary>
     protected async Task<string> WindowsAsync(McpClient client, string? app = null) =>
         Text(await Call(client, McpTools.AppTree, app is null ? new() { ["depth"] = 0 } : new() { ["app"] = app, ["depth"] = 0 }));

@@ -82,8 +82,8 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement[] files = [.. usages.GetProperty("files").EnumerateArray()];
         int listed = files.Sum(f => f.TryGetProperty("places", out JsonElement places) ? places.GetArrayLength() : 0);
         int counted = files.Sum(f => f.TryGetProperty("count", out JsonElement count) ? count.GetInt32() : 0);
-        Assert.True(usages.GetProperty("count").GetInt32() == Uses + 1 && files.Length == CallFiles + 1 && listed > 0 && listed + counted == Uses + 1,
-            $"usages of a symbol used {Uses + 1:N0} times in {CallFiles + 1} files answered {usages.GetProperty("count")} places, {files.Length} files, {listed} listed and {counted} counted");
+        Assert.True(usages.GetProperty("count").GetInt32() == Uses && usages.GetProperty("declarations").GetInt32() == 1 && files.Length == CallFiles + 1 && listed > 0 && listed + counted == Uses + 1,
+            $"usages of a symbol used {Uses:N0} times and declared once in {CallFiles + 1} files answered {usages.GetProperty("count")} uses, {files.Length} files, {listed} listed and {counted} counted");
         string more = usages.GetProperty("more").GetString()!;
         Assert.True(Numbers(more).SequenceEqual([counted, files.Count(f => f.TryGetProperty("count", out _))]), $"usages said what it counted alone as: {more}");
         await Names(client, McpTools.Usages, more, "within");

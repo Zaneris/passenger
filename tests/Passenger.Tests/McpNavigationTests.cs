@@ -976,7 +976,9 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         // By file, each named once, then line, whichever the server found first, after the symbol the place took.
         JsonElement counted = await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 23 });
         Assert.Equal(["Aaa.cs:3:48", "Aaa.cs:5:67", "Words.cs:8:23"], Used(counted).Select(u => $"{u.Path}:{u.Line}:{u.Column}"));
-        Assert.Equal(("Words.Count(string) (method)", 3, 2), (counted.GetProperty("symbol").GetString(), counted.GetProperty("count").GetInt32(), counted.GetProperty("files").GetArrayLength()));
+        Assert.Equal(("Words.Count(string) (method)", 2, 2), (counted.GetProperty("symbol").GetString(), counted.GetProperty("count").GetInt32(), counted.GetProperty("files").GetArrayLength()));
+        // Its declaration is listed and marked, and counted apart, as the Find window's count holds uses alone (#3581).
+        Assert.Equal((1, "Words.cs:8"), (counted.GetProperty("declarations").GetInt32(), string.Join(", ", Used(counted).Where(u => Declares(u.Text)).Select(u => $"{u.Path}:{u.Line}"))));
 
         // A column off the name, on the line that declares it, still finds it.
         JsonElement fromStart = await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 1 });
@@ -1412,6 +1414,9 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Contains((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Item" })).EnumerateArray(), s => s.GetProperty("id").GetString() == "P:Shelf.Item(System.Int32)");
         JsonElement used = await Call(client, McpTools.Usages, new() { ["symbol"] = "Shelf.Item" });
         Assert.Equal(("Shelf.this[int] (property)", "Shelf.cs:6"), (used.GetProperty("symbol").GetString(), string.Join(", ", Used(used).Select(u => $"{u.Path}:{u.Line}"))));
+        // Nothing uses it: none counted, though its declaration is listed, and the answer says so.
+        Assert.True(used.GetProperty("count").GetInt32() == 0 && used.GetProperty("declarations").GetInt32() == 1 && used.TryGetProperty("note", out _) && Declares(Assert.Single(Used(used)).Text),
+            $"usages of an indexer nothing uses answered {used.GetRawText()}, from which an agent would keep it");
 
         // The hover card's words, with none of Markdown's escapes or fences, a path's backslashes kept as code and in words.
         string card = (await Call(client, McpTools.SymbolInfo, new() { ["symbol"] = "Shelf.this[int]" })).GetString()!;

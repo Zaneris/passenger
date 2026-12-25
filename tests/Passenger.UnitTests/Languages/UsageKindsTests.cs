@@ -22,10 +22,26 @@ public sealed class UsageKindsTests
         ("return X;", UsageKind.Read),
         ("X = 1;", UsageKind.Write),
         ("X(1);", UsageKind.Invocation),
+        ("try { } catch (Exception X) { }", UsageKind.Declaration),
+        ("var a = from X in b select 1;", UsageKind.Declaration),
+        ("var a = from b in c let X = b select 1;", UsageKind.Declaration),
+        ("var a = from b in c select b into X select 1;", UsageKind.Declaration),
     ], row =>
     {
         string code = $"class C {{ object M() {{ {row.Statement} }} }}";
         SyntaxNode root = CSharpParsing.Parse(code).GetRoot();
         Assert.Equal(row.Kind, UsageKinds.Classify(root, [code.IndexOf('X', StringComparison.Ordinal)])[0]);
     });
+
+    /// <summary>A member with no name of its own is declared where the server says it is: an indexer at its this, an operator
+    /// at its sign, a constructor at its type's name.</summary>
+    [Fact]
+    public void A_member_with_no_name_of_its_own_is_declared_where_the_server_says_it_is()
+    {
+        const string Code = "class C { C() { } int this[int at] => this.GetHashCode(); public static C operator +(C a, C b) => a; }";
+        SyntaxNode root = CSharpParsing.Parse(Code).GetRoot(TestContext.Current.CancellationToken);
+        Assert.Equal([UsageKind.Declaration, UsageKind.Declaration, UsageKind.Other, UsageKind.Declaration],
+            UsageKinds.Classify(root, [Code.IndexOf("C()", StringComparison.Ordinal), Code.IndexOf("this[", StringComparison.Ordinal), Code.IndexOf("this.", StringComparison.Ordinal),
+                Code.IndexOf('+', StringComparison.Ordinal)]));
+    }
 }

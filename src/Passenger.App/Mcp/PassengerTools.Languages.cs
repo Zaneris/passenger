@@ -305,7 +305,7 @@ public sealed partial class PassengerTools
             await ExpressionSettledAsync(xaml, offset, cancel);
             if (await window.Assist.Languages.Xaml.ExpressionUsesAsync(xaml.Xaml, offset) is { } read)
             {
-                return read.Uses.Count > 0 ? await Places(read.Uses, cancel) : read.None is { } none ? throw new InvalidOperationException(none.English) : [];
+                return read.Uses.Count > 0 ? await Places(read.Uses, cancel, kinds: true) : read.None is { } none ? throw new InvalidOperationException(none.English) : [];
             }
         }
         if (XamlCodeBlocks.At(xaml.File, offset) is not null)
@@ -314,7 +314,7 @@ public sealed partial class PassengerTools
             await ServerSettledAsync(xaml.Document.Path, _ => true, cancel);
             if (await window.Assist.Languages.Xaml.CodeUsesAsync(xaml.Xaml, offset) is { } coded)
             {
-                return coded.Uses.Count > 0 ? await Places(coded.Uses, cancel) : coded.None is { } none ? throw new InvalidOperationException(none.English) : [];
+                return coded.Uses.Count > 0 ? await Places(coded.Uses, cancel, kinds: true) : coded.None is { } none ? throw new InvalidOperationException(none.English) : [];
             }
         }
         if (await XamlSymbolAt(xaml, offset) is not { } symbol)
@@ -326,7 +326,7 @@ public sealed partial class PassengerTools
             await CSharpLoaded(cancel);
         }
         return await window.Assist.Languages.Xaml.XamlUsesAsync(xaml.File, symbol) is { } uses
-            ? await Places(uses, cancel)
+            ? await Places(uses, cancel, kinds: true)
             : throw new InvalidOperationException($"{XamlAssist.XamlUsesWhat.English}; {symbol.Name} is none of them");
     }
 

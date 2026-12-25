@@ -12,6 +12,7 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Lsp;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -773,8 +774,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Usages, Title = "Find usages", ReadOnly = true), Description(
-        "Every place the symbol at a position is used, its declaration included and a C# symbol's uses in " +
-        "XAML too, by file, each as line:column and its line's text, after the C# symbol the place took; in XAML, an " +
+        "Every place the symbol at a position is used, a C# symbol's uses in XAML too, by file, each as line:column and " +
+        "its line's text, after the C# symbol the place took; C# declarations are listed, marked, and not in count; in XAML, an " +
         "element's name in its file, code-behind and C# expressions, a resource's key across the project, or a C# type or " +
         "member as from its declaration; a CSS class or id, in pages and scripts; a Reqnroll step's or its definition's, every step bound. JSON " +
         "and MSBuild files have none.")]
@@ -793,7 +794,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             OpenDocument script = await DocumentAsync(at.Path, cancel);
             if (await window.Assist.GDScriptUsesAsync(script, Offset(script, at.Line, at.Column)) is ({ } scriptUses, { } unsure))
             {
-                return ByFile(inside, from, null, await Places(scriptUses, cancel)) with
+                return ByFile(inside, from, null, await Places(scriptUses, cancel, kinds: true)) with
                 {
                     Note = unsure.Count > 0 ? $"May use it where Passenger can't see whose member is read: {Passenger.Workspace.GDScript.GDScriptRefactorings.Places(unsure).English}" : null,
                 };
@@ -803,7 +804,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (await StyleNamedAsync(at, cancel) is ({ } styled, { } style)
             && await window.Assist.Languages.Classes.UsesAsync(styled, style, said => AgentCall.Say(said.English), cancel) is ({ } styleUses, var mayUse))
         {
-            return ByFile(inside, from, style.Shown.English, await Places(styleUses, cancel)) with { Note = mayUse?.English };
+            return ByFile(inside, from, style.Shown.English, await Places(styleUses, cancel, kinds: true)) with { Note = mayUse?.English };
         }
         Served served = await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
@@ -825,15 +826,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                     + $"{Path.GetFileName(script.Document.Path)} yet to be asked: one is starting for it");
             case ShaderLabServed shaderLab:
                 return await window.Assist.Languages.ShaderLab.UsesAsync(shaderLab.Document, offset) is (_, { } propertyUses)
-                    ? ByFile(inside, from, null, await Places(propertyUses, cancel))
+                    ? ByFile(inside, from, null, await Places(propertyUses, cancel, kinds: true))
                     : throw new InvalidOperationException($"No property the shader declares is named at {place}");
             case ShaderServed shader:
                 return await window.Assist.Languages.Shaders.UsesAsync(shader.Document, offset) is (_, { } shaderUses)
-                    ? ByFile(inside, from, null, await Places(shaderUses, cancel))
+                    ? ByFile(inside, from, null, await Places(shaderUses, cancel, kinds: true))
                     : throw new InvalidOperationException($"No uniform, varying, function, struct or constant the shader declares is at {place}");
             case FeatureServed feature:
                 return await window.Assist.Languages.Gherkin.AgentUsesAsync(feature.Document, offset) is ({ } stepsOf, { } stepPlaces)
-                    ? ByFile(inside, from, stepsOf, await Places(stepPlaces, cancel))
+                    ? ByFile(inside, from, stepsOf, await Places(stepPlaces, cancel, kinds: true))
                     : throw new InvalidOperationException($"No step a step definition binds is at {place}");
             case ServerServed unfound when !unfound.Provides("referencesProvider"):
                 throw new InvalidOperationException($"{unfound.Language} has no usages: its language server finds none, so Find Usages finds nothing in {Path.GetFileName(unfound.Document.Path)}");
@@ -866,17 +867,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         found = [.. found, .. await window.Assist.Languages.Xaml.CodeUsesAsync(named, served.Document.Path), .. DocumentUris.Besides(godot, found), .. steps, .. assets];
         // Answered now, saying which files that could use it the server has yet to take in.
         IReadOnlyList<(string Path, string Project)> untaken = server.Web is null && Session.CSharp is { } csharp ? await csharp.UntakenAsync(served.Document, offset, cancel) : [];
+        (IReadOnlyList<Place> places, IReadOnlySet<string> generated) = await SetApart(found, cancel);
         // A project whose scripts no scene reaches lists none of its scenes, and says why.
-        string[] notes = [.. new[] { found.Count == 0 ? $"{taken ?? $"The symbol at {place}"} has no usages" : null,
+        string[] notes = [.. new[] { places.All(p => p.Declares) ? $"{taken ?? $"The symbol at {place}"} has no usages" : null,
             untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Relative(u.Path))]).English : null,
             server.Web is null ? Session.UsesWithout(served.Document.Path)?.English : null, Session.ProjectOf(served.Document.Path)?.GodotLayoutProblem }.OfType<string>()];
-        (IReadOnlyList<Place> places, IReadOnlySet<string> generated) = await SetApart(found, cancel);
         return ByFile(inside, from, taken, places, generated, notes.Length > 0 ? string.Join(". ", notes) : null);
     });
 
     /// <summary>usages' answer: its places within <paramref name="within"/> (a full path, else every one), from the line
     /// <paramref name="from"/> on where given, in order (<see cref="Sorted"/>), each file named once, those of
-    /// <paramref name="generated"/> said to be generated code; held within <see cref="AgentAnswers.MostCharacters"/> (<see
+    /// <paramref name="generated"/> said to be generated code, its declarations counted apart from its uses; held within <see cref="AgentAnswers.MostCharacters"/> (<see
     /// cref="AgentAnswers.Grouped"/>): every file it can counted, the first files' places listed, and one file alone its
     /// first places, saying what it left out.</summary>
     private UsagesFound ByFile(string? within, int? from, string? symbol, IReadOnlyList<Place> places, IReadOnlySet<string>? generated = null, string? note = null)
@@ -887,7 +888,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 Generated = generated?.Contains(file.Key) == true ? true : null,
             })];
-        UsagesFound found = new(symbol, asked.Count, files, note);
+        int declared = asked.Count(p => p.Declares);
+        UsagesFound found = new(symbol, asked.Count - declared, files, note) { Declarations = declared > 0 ? declared : null };
         (int whole, int named) = AgentAnswers.Grouped(files, Size, f => Size(Counted(f)), Room(found with { Files = [] }));
         if (whole == files.Count)
         {
@@ -910,8 +912,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         static FilePlaces Counted(FilePlaces file) => file with { Places = null, Count = file.Places!.Count };
     }
 
-    /// <summary>A usage as its file's places list it: "line:column text".</summary>
-    private static string Shown(Place place) => place.Text.Length == 0 ? string.Create(CultureInfo.InvariantCulture, $"{place.Line}:{place.Column}") : string.Create(CultureInfo.InvariantCulture, $"{place.Line}:{place.Column} {place.Text}");
+    /// <summary>A usage as its file's places list it: "line:column text", a declaration "line:column (declaration) text".</summary>
+    private static string Shown(Place place) => string.Create(CultureInfo.InvariantCulture,
+        $"{place.Line}:{place.Column}{(place.Declares ? " (declaration)" : string.Empty)}{(place.Text.Length == 0 ? string.Empty : " ")}{place.Text}");
 
     /// <summary>usages' answer of one file's places past the limit: its first places that fit, ending before a line whose
     /// places it could not list whole (unless that is its first), and the from that reads on from the next.</summary>
@@ -955,15 +958,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         PathNames.Within(Path.IsPathRooted(shown) || Session.Folder is not { } folder ? shown : Path.Join(folder, shown), within);
 
     /// <summary>The places the language server names as <see cref="Places"/> reads them, with the paths among them that are
-    /// generated code as Roslyn tells it (<see cref="GeneratedCode.SetApartAsync"/>).</summary>
+    /// generated code as Roslyn tells it (<see cref="GeneratedCode.SetApartAsync"/>), its declarations told from its uses.</summary>
     private async Task<(IReadOnlyList<Place> Places, IReadOnlySet<string> Generated)> SetApart(IReadOnlyList<LspLocation> locations, CancellationToken cancel)
     {
         if (Session.CSharp is not { } csharp)
         {
-            return (await Places(locations, cancel), new HashSet<string>());
+            return (await Places(locations, cancel, kinds: true), new HashSet<string>());
         }
         (IReadOnlyList<LspLocation> copied, IReadOnlySet<string> generated) = await csharp.Generated.SetApartAsync(locations, cancel);
-        IReadOnlyList<Place> places = await Lines([.. copied.Select(l => (l.Uri, l.Range.Start, true))], cancel);
+        IReadOnlyList<Place> places = await Lines([.. copied.Select(l => (l.Uri, l.Range.Start, true))], cancel, kinds: true);
         return (places, new HashSet<string>(places.Where((_, i) => generated.Contains(copied[i].Uri)).Select(p => p.Path), StringComparer.Ordinal));
     }
 
@@ -5133,25 +5136,29 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>The places the language server names, in its lines, as an agent reads them (<see cref="Lines"/>).</summary>
-    private async Task<IReadOnlyList<Place>> Places(IReadOnlyList<LspLocation> locations, CancellationToken cancel)
+    private async Task<IReadOnlyList<Place>> Places(IReadOnlyList<LspLocation> locations, CancellationToken cancel, bool kinds = false)
     {
         IReadOnlyList<LspLocation> copied = Session.CSharp is { } csharp ? await csharp.Generated.CopiedAsync(locations, cancel) : locations;
-        return await Lines([.. copied.Select(l => (l.Uri, l.Range.Start, true))], cancel);
+        return await Lines([.. copied.Select(l => (l.Uri, l.Range.Start, true))], cancel, kinds);
     }
 
     /// <summary>Each place's path as the agent is shown it, its line and column in the editor's lines and that line's text,
     /// trimmed: one the server names (<paramref name="places"/>' Server) read in its file's text, as the server's lines
     /// are not the editor's in a file with a lone '\r', U+0085, U+2028 or U+2029. Worked out on the thread pool, each file
-    /// read once: a symbol used thousands of times in a large solution never holds the person's window.</summary>
-    private Task<IReadOnlyList<Place>> Lines(IReadOnlyList<(string Uri, LspPosition At, bool Server)> places, CancellationToken cancel)
+    /// read once: a symbol used thousands of times in a large solution never holds the person's window. With
+    /// <paramref name="kinds"/>, a C# file's places that declare are told from its uses, as the Find window tells them.</summary>
+    private Task<IReadOnlyList<Place>> Lines(IReadOnlyList<(string Uri, LspPosition At, bool Server)> places, CancellationToken cancel, bool kinds = false)
     {
         string? folder = Session.Folder;
         // An editor's snapshot is immutable, so an open file's lines (unsaved edits and all) are read off the UI thread too.
         Passenger.App.Editors.OpenTexts open = Editors.Texts();
+        Dictionary<string, string> byUri = places.Select(p => p.Uri).Distinct(StringComparer.Ordinal).ToDictionary(u => u, DocumentUris.ToPath, StringComparer.Ordinal);
+        Dictionary<string, Microsoft.CodeAnalysis.CSharp.CSharpParseOptions> parses = !kinds ? [] : byUri.Values.Where(p => PathNames.HasExtension(p, [".cs"]))
+            .Distinct(StringComparer.Ordinal).ToDictionary(p => p, p => Editors.ParseOptions(p), StringComparer.Ordinal);
         return BackgroundWork.Run(() =>
         {
-            Dictionary<string, string> byUri = places.Select(p => p.Uri).Distinct(StringComparer.Ordinal).ToDictionary(u => u, DocumentUris.ToPath, StringComparer.Ordinal);
             Dictionary<string, TextSnapshot?> texts = new(StringComparer.Ordinal);
+            Dictionary<string, Microsoft.CodeAnalysis.SyntaxNode> roots = new(StringComparer.Ordinal);
             return (IReadOnlyList<Place>)[.. places.Select(place =>
             {
                 cancel.ThrowIfCancellationRequested();
@@ -5168,8 +5175,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 // Gone or refused since the language server read it: its places are still places, without their text.
                 TextPosition at = place.Server ? ServerPlaces.PositionOf(text, place.At) : new TextPosition(place.At.Line, place.At.Character);
                 string line = text is not null && at.Line < text.LineCount ? AgentAnswers.Line(text.GetLineText(at.Line), at.Column + 1) : string.Empty;
-                return new Place(Relative(folder, path), at.Line + 1, at.Column + 1, line);
+                return new Place(Relative(folder, path), at.Line + 1, at.Column + 1, line)
+                {
+                    Declares = text is not null && at.Line < text.LineCount && parses.TryGetValue(path, out Microsoft.CodeAnalysis.CSharp.CSharpParseOptions? parse)
+                        && UsageKinds.Classify(RootOf(path, text, parse), [text.GetOffset(at)]) is [UsageKind.Declaration],
+                };
             })];
+
+            Microsoft.CodeAnalysis.SyntaxNode RootOf(string path, TextSnapshot text, Microsoft.CodeAnalysis.CSharp.CSharpParseOptions parse) =>
+                roots.TryGetValue(path, out Microsoft.CodeAnalysis.SyntaxNode? read) ? read : roots[path] = CSharpParsing.Parse(text.ToString(), parse).GetRoot();
         }, cancel);
     }
 
@@ -5553,13 +5567,22 @@ public sealed record ProjectInfo(string Name, string Path, string? OutputType, I
 
 public sealed record Finding(string Severity, string? Code, string Message, string? Path, int Line, int Column);
 
-public sealed record Place(string Path, int Line, int Column, string Text);
+public sealed record Place(string Path, int Line, int Column, string Text)
+{
+    /// <summary>Whether it declares the symbol rather than uses it, where usages told them apart.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Declares { get; init; }
+}
 
-/// <summary>usages' answer: the C# symbol the place took, as its card names it, how many places, each file's places as
-/// "line:column text", and what it went without (files the C# language server has yet to take in, a Godot project's scenes
+/// <summary>usages' answer: the C# symbol the place took, as its card names it, how many places use it, as the window
+/// counts them (<see cref="ToolWindows.Usage.Uses"/>), each file's places as "line:column text", and what it went without (files the C# language server has yet to take in, a Godot project's scenes
 /// its build doesn't reach), when it did.</summary>
 public sealed record UsagesFound(string? Symbol, int Count, IReadOnlyList<FilePlaces> Files, string? Note = null)
 {
+    /// <summary>How many of the places listed declare it (an implementation's or an override's too), which no count of its
+    /// uses holds; null for none.</summary>
+    public int? Declarations { get; init; }
+
     /// <summary>How many places the answer only counted or left out, and how to read them.</summary>
     public string? More { get; init; }
 }
