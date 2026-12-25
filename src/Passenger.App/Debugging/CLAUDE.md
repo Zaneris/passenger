@@ -16,7 +16,8 @@ The engine is src/Passenger.Debugger.
   `.ctor` by name, as the runtime runs a constructor on any object given it; a program's Debug and Trace lines reach
   its Debug tab only as `DapOutputCategories.ProgramLog` (`ConsoleSink.ProgramLogged`); a decompiled document
   `DecompiledDocuments`; a symbol server only through `SymbolKey`; an HTTPS dev certificate is only read; what launch
-  and attach share `SessionArguments`.
+  and attach share `SessionArguments`; the front a stop took goes back only as the person's own Resume Program runs the
+  program on (`MainWindow.GiveFrontBack`, `FrontWindow`).
 - **Hot Reload**: the server's `EditAndContinueService` from the extension; update handlers through Passenger's hook
   (`UpdateHandlerHook`, by the system's socket calls, never .NET's Socket, #1495), never the runtime's agent, which
   refuses under a debugger. It applies only to a program built as the language server reads the code

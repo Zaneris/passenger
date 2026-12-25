@@ -842,6 +842,10 @@ public static partial class DotnetProcesses
         return false;
     }
 
+    /// <summary>Whether a process is a program, or one it started, itself or through another. Off the UI thread: each process's
+    /// parent is a call into the system.</summary>
+    public static bool IsOf(int process, int program) => process == program || Depth(process, program) is not null;
+
     /// <summary>How many parents up from a process its ancestor is, or null when it is none of its nearest few.</summary>
     private static int? Depth(int id, int ancestor)
     {

@@ -2418,7 +2418,7 @@ public sealed partial class DebugController : IDisposable
                 actions.Run(AppActions.Debug, c);
                 return;
             }
-            IdeErrors.Observe(current().ResumeAsync(session => session.ContinueAsync(), DebuggingWords.ResumeVerb));
+            IdeErrors.Observe(current().GoOnAsync(asker: c));
         })
         {
             WhyNot = c => current().IsDebugging ? current().NotPaused() : actions.WhyNot(AppActions.Debug, c),
@@ -2648,6 +2648,26 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>Why the chosen session takes no action now: nothing is being debugged, or the tab chosen is one that ended.</summary>
     private Words? NotLive() => view.NotLive();
+
+    /// <summary>The tabs of a session's run: its own, its other half's (a page's in the browser), and those of the programs its
+    /// configuration started with it.</summary>
+    public IReadOnlyList<DebugTab> RunOf(DebugSession session) => TabOf(session) is not { } tab ? []
+        : [tab, .. view.Sessions.Where(other => other != tab && (other.Companion == tab || tab.Companion == other || tab.Group is { } group && other.Group == group))];
+
+    /// <summary>The person's Resume Program let a paused program run on, its session.</summary>
+    public event EventHandler<DebugSession>? Resumed;
+
+    /// <summary>Resume Program: the program runs on from the stop, told (<see cref="Resumed"/>) where the person asked.</summary>
+    private async Task GoOnAsync(ActionContext asker)
+    {
+        bool persons = !asker.ByAgent && !AgentAsks.Inputting;
+        DebugSession? going = Session;
+        await ResumeAsync(session => session.ContinueAsync(), DebuggingWords.ResumeVerb);
+        if (persons && going is { State: DebugState.Running } && !going.AgentDrives)
+        {
+            Resumed?.Invoke(this, going);
+        }
+    }
 
     /// <summary>Sets the paused program going as an action asks, shown running at once, from its stop whatever past stop is
     /// shown (which it says); one the debugger refuses shows the stop again, and the reason in the status bar. Edits made

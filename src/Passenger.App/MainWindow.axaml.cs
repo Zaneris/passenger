@@ -722,6 +722,7 @@ public partial class MainWindow : IdeWindow
     {
         if (!OwnWindowActive())
         {
+            frontTaken = null;
             SaveOnLeaving();
         }
     }
@@ -868,7 +869,12 @@ public partial class MainWindow : IdeWindow
         {
             return;
         }
-        CallPerson(forward: settings.WhenDebuggerStops == DebuggerStop.ComeForward);
+        bool forward = settings.WhenDebuggerStops == DebuggerStop.ComeForward;
+        if (forward)
+        {
+            KeepFront();
+        }
+        CallPerson(forward);
     }
 
     /// <summary>The system's request for the person's attention to this window, until it is active (<see cref="Attention"/>);

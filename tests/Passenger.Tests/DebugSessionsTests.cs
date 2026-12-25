@@ -55,6 +55,9 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             Ui.Settle();
             Flow.Step("a stop the person set going brings the window forward and an agent's never does",
                 () => A_stop_the_person_set_going_brings_the_window_forward_and_an_agents_never_does(window));
+            ResetWindow(window);
+            Flow.Step("the person's Continue gives the front back to the window a stop took it from, and nothing else does",
+                () => The_persons_continue_gives_the_front_back_to_the_window_a_stop_took_it_from_and_nothing_else_does(window));
         }
         finally
         {
@@ -251,6 +254,101 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
         {
             window.ApplySettings(before);
         }
+    }
+
+    /// <summary>A program with a window of its own, in front as it stops: a step and an agent's resume leave the front where
+    /// it is, the person's resume gives it back to that window once the program has run a moment; a stop that came over a
+    /// window of another program, and one after which the person went to another program, give nothing back, also where the
+    /// system kept Passenger behind at the stop.</summary>
+    private static void The_persons_continue_gives_the_front_back_to_the_window_a_stop_took_it_from_and_nothing_else_does(MainWindow window)
+    {
+        string source = PathNames.Canonical(Debugging.Helpers.Debuggees.Source("LoopingConsoleApp", "Program.cs"));
+        int turning = Debugging.Helpers.Debuggees.Line("LoopingConsoleApp", "turns++;") - 1;
+        FrontWindow? inFront = null;
+        window.InFront = _ => inFront;
+        try
+        {
+            DebugLaunch started = Ui.Await(window.Debugger.StartAdditionalAsync(LoopingPlan("Front")), "a program with a window of its own");
+            DebugSession session = started.Tab.Session!;
+            Others first = new(started.ProcessId);
+            inFront = first;
+            int stops = 0;
+            Stop("its first stop");
+            // Passenger is in front from here on, as the system says.
+            inFront = null;
+            Ui.Run(window, AppActions.StepOver);
+            Ui.WaitFor(() => session is { State: DebugState.Paused } && session.Stops == stops + 1, "the step to stop");
+            stops++;
+            RunsOn(byAgent: true);
+            Assert.True(first.Given == 0, "A step or an agent's resume gave the front away, which is the person's alone to give");
+
+            Stop("the stop after the agent's resume");
+            RunsOn(byAgent: false);
+            Assert.True(first.Given == 1, $"The person's resume gave the front back {first.Given} times to the window the first stop took it from");
+
+            // Another program's, the test's own here: the person read their mail as the stop came.
+            Others mail = new(Environment.ProcessId);
+            inFront = mail;
+            Stop("the stop with a program in front that is none of the run's");
+            RunsOn(byAgent: false);
+            Assert.True((first.Given, mail.Given) == (1, 0), "The person's resume threw a window that is none of the program's in front of the code");
+
+            Others second = new(started.ProcessId);
+            inFront = second;
+            Stop("the stop with another window in front");
+            Ui.Leave(window);
+            window.Activate();
+            RunsOn(byAgent: false);
+            Assert.True((first.Given, second.Given) == (1, 0), "Once the person had been in another program, their resume moved a window in front of Passenger");
+
+            // A system that keeps Passenger behind at a stop: the person reads their mail, then comes to the code by themselves.
+            Others behind = new(started.ProcessId);
+            inFront = behind;
+            Stop("the stop at which Passenger stays behind");
+            inFront = mail;
+            Ui.Hold(TimeSpan.FromSeconds(2), "the person's time in their mail");
+            inFront = null;
+            RunsOn(byAgent: false);
+            Assert.True((behind.Given, mail.Given) == (0, 0), "Once the person had been in another program while Passenger stayed behind, their resume moved a window in front of it");
+
+            Others last = new(started.ProcessId);
+            inFront = behind;
+            Stop("the stop at which Passenger stays behind and the person goes to the program's other window");
+            inFront = last;
+            Ui.Hold(TimeSpan.FromSeconds(2), "the person's time in the program's other window");
+            inFront = null;
+            RunsOn(byAgent: false);
+            Assert.True((behind.Given, last.Given) == (0, 1), $"The front went back {behind.Given} times to the window the stop found and {last.Given} times to the one the person was in last");
+
+            void Stop(string which)
+            {
+                window.Debugger.Breakpoints.Toggle(source, turning);
+                Ui.WaitFor(() => session.State == DebugState.Paused && session.Stops > stops, which);
+                stops = session.Stops;
+            }
+
+            void RunsOn(bool byAgent)
+            {
+                window.Debugger.Breakpoints.RemoveAllInCode();
+                Assert.True(byAgent ? window.Actions.RunForAgent(AppActions.Resume) is null : window.Perform(AppActions.Resume), $"Resume could not run: {Ui.Said(window)}");
+                Ui.WaitFor(() => session.State == DebugState.Running, "the program to run on");
+                Ui.Hold(TimeSpan.FromSeconds(1), "the moment a program runs on before the front is given back, in which it may not be");
+            }
+        }
+        finally
+        {
+            window.InFront = FrontWindow.Theirs;
+        }
+    }
+
+    /// <summary>Another program's window, counting how often it was given the front.</summary>
+    private sealed class Others(int process) : FrontWindow
+    {
+        public override int Process => process;
+
+        public int Given { get; private set; }
+
+        public override void GiveBack() => Given++;
     }
 
     private static void Additional_launches_with_the_same_name_keep_separate_native_tabs_and_capture_output_from_the_start(MainWindow window)

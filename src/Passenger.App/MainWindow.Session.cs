@@ -659,6 +659,7 @@ public partial class MainWindow
                 Dock.Go(ToolWindowIds.Debug);
             }
         });
+        debugger.Resumed += (_, resumed) => WhileBound(next, () => GiveFrontBack(resumed));
         debugger.Stopped += (_, stopped) =>
         {
             if (session == next && next.Debug == debugger)
