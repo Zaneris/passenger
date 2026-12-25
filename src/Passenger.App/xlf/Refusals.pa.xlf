@@ -1842,6 +1842,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{name} ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ: {why}</target>
         <note>A running program the debugger cannot attach to (a test host a runner started), by the name its tab takes, and why.</note>
       </trans-unit>
+      <trans-unit id="BuiltForAnother">
+        <source>it is built for {built}, which this machine ({machine}) can't run</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ {built} ਲਈ ਬਿਲਡ ਹੈ, ਜਿਸ ਨੂੰ ਇਹ ਮਸ਼ੀਨ ({machine}) ਨਹੀਂ ਚਲਾ ਸਕਦੀ</target>
+        <note>A program whose build no .NET of this machine's loads, refused before it is built or started: {built} is what its project builds it for, a runtime identifier or a processor as the project writes it (linux-x64, arm64), {machine} the machine's own runtime identifier (osx-arm64).</note>
+      </trans-unit>
       <trans-unit id="X86OnWindowsAlone">
         <source>it is built for 32-bit x86 (its PlatformTarget), which .NET runs only on Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ 32-ਬਿੱਟ x86 ਲਈ ਬਿਲਡ ਹੈ (ਇਸ ਦਾ PlatformTarget), ਜਿਸ ਨੂੰ .NET ਸਿਰਫ਼ Windows 'ਤੇ ਚਲਾਉਂਦਾ ਹੈ</target>

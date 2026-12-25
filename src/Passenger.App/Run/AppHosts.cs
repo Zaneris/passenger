@@ -24,7 +24,7 @@ public static class AppHosts
     public static readonly string[] Properties =
     [
         MSBuildNames.RunCommand, MSBuildNames.RuntimeIdentifier, MSBuildNames.DefaultAppHostRuntimeIdentifier, MSBuildNames.NETCoreSdkRuntimeIdentifier,
-        MSBuildNames.NETCoreSdkPortableRuntimeIdentifier, MSBuildNames.TargetFrameworkVersion, MSBuildNames.PlatformTarget,
+        MSBuildNames.NETCoreSdkPortableRuntimeIdentifier, MSBuildNames.TargetFrameworkVersion, MSBuildNames.PlatformTarget, MSBuildNames.SelfContained,
     ];
 
     /// <summary>Whether a RunCommand is the apphost the SDK makes beside the assembly <paramref name="target"/>: the
@@ -72,6 +72,35 @@ public static class AppHosts
 
         string? Value(string name) => properties.GetValueOrDefault(name) is { Length: > 0 } value ? value : null;
     }
+
+    /// <summary>What a project builds for and the machine it does not run on, by its evaluation: its assembly is for a processor the
+    /// machine runs neither itself nor by emulation, or it carries another system's runtime; null for one its apphost or
+    /// dotnet runs, a build of any processor's for another system among them, and for a device's or a browser's.</summary>
+    public static (string Built, string Machine)? NotHere(IReadOnlyDictionary<string, string> properties)
+    {
+        string? runtime = Value(MSBuildNames.RuntimeIdentifier);
+        if ((Value(MSBuildNames.NETCoreSdkPortableRuntimeIdentifier) ?? Value(MSBuildNames.NETCoreSdkRuntimeIdentifier)) is not { } machine
+            || runtime is not null && SystemOf(runtime) is null)
+        {
+            return null;
+        }
+        bool processor = Value(MSBuildNames.PlatformTarget) is { } target && Processors.Contains(target, StringComparer.OrdinalIgnoreCase)
+            && !target.Equals(ProcessorOf(machine), StringComparison.OrdinalIgnoreCase) && !X86Programs.Builds(properties) && !X64Programs.Builds(properties);
+        bool system = runtime is not null && "true".Equals(Value(MSBuildNames.SelfContained), StringComparison.OrdinalIgnoreCase) && SystemOf(runtime) != SystemOf(machine);
+        return processor || system ? (runtime ?? Value(MSBuildNames.PlatformTarget)!.ToLowerInvariant(), machine) : null;
+
+        string? Value(string name) => properties.GetValueOrDefault(name) is { Length: > 0 } value ? value : null;
+    }
+
+    /// <summary>The processors PlatformTarget names one by one, any other of its values being any.</summary>
+    private static readonly string[] Processors = [X86, X64Programs.X64, "arm", "arm64"];
+
+    /// <summary>The desktop or server system a runtime identifier is of, a distribution's Linux's; null for a device's or a
+    /// browser's.</summary>
+    private static string? SystemOf(string runtime) => OnWindows(runtime) ? "win"
+        : runtime.StartsWith("osx", StringComparison.OrdinalIgnoreCase) ? "osx"
+        : Array.Exists(["android", "ios", "tvos", "maccatalyst", "browser", "wasi"], other => runtime.StartsWith(other, StringComparison.OrdinalIgnoreCase)) ? null
+        : "linux";
 
     /// <summary>The variable naming the .NET installation an apphost for <paramref name="runtime"/> reads first, as dotnet run
     /// sets it: its processor's from .NET 6 on (<paramref name="frameworkVersion"/>, "v10.0"), else the one of every

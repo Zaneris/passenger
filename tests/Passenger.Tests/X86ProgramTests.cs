@@ -127,6 +127,31 @@ public sealed class X86ProgramTests
         Assert.Equal(OperatingSystem.IsWindows() ? null : nameof(Refusals.DebuggerNotEmulated), DebuggerHosts.WhyNone(other)?.Key);
     }
 
+    /// <summary>A program carrying another system's runtime is refused by Run, Debug and Profile alike before it is built or
+    /// started, saying what it is built for and what this machine is.</summary>
+    [AvaloniaFact]
+    public void A_program_built_for_another_system_is_refused_before_it_starts_by_run_debug_and_profile()
+    {
+        string folder = TestFolders.Create("another-system-");
+        string built = OperatingSystem.IsLinux() ? "win-x64" : "linux-x64";
+        TestFolders.Write(folder, "Hello.csproj", TestProjects.Console([$"<RuntimeIdentifier>{built}</RuntimeIdentifier>", "<SelfContained>true</SelfContained>"]));
+        TestFolders.Write(folder, "Program.cs", Program);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            string machine = $"{(OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux")}-{(RuntimeInformation.ProcessArchitecture is Architecture.Arm64 ? "arm64" : "x64")}";
+            string expected = LaunchWords.CannotRunHere("Hello", Refusals.BuiltForAnother(built, machine)).English;
+            Assert.Equal(expected, Ui.Await(window.RunAsync(), "Run's refusal", TimeSpan.FromMinutes(2))?.English);
+            Assert.Equal(expected, Ui.Await(window.DebugAsync(), "Debug's refusal", TimeSpan.FromMinutes(2))?.English);
+            Assert.Equal(expected, Ui.Await(window.ProfileAsync(), "Profile's refusal", TimeSpan.FromMinutes(2))?.English);
+            Assert.False(Directory.Exists(Path.Combine(folder, "bin")), "The program was built before it was refused");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>On Arm64 Windows a program built for x64, which Windows runs by emulation, runs and is profiled by its own
     /// apphost, and is debugged from the debugger's x64 host: stopped at a breakpoint with its locals, stepped, and its calls
     /// said not to be recorded; one carrying no runtime runs, debugs and is profiled on the x64 .NET, and where that is missing

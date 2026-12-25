@@ -577,6 +577,10 @@ public sealed partial record LaunchPlan
                 // A 64-bit .NET loads no x86 assembly: Windows runs it on its x86 .NET, as its apphost or the x86 dotnet finds it.
                 emulated = OperatingSystem.IsWindows() ? new EmulatedDotnet(X86Programs.Root(Variables()), System.Runtime.InteropServices.Architecture.X86) : throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, Refusals.X86OnWindowsAlone));
             }
+            else if (assembly && AppHosts.NotHere(properties) is { } another)
+            {
+                throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, Refusals.BuiltForAnother(another.Built, another.Machine)));
+            }
             else if (assembly && (host is { Emulated: System.Runtime.InteropServices.Architecture.X64 } || X64Programs.Builds(properties)))
             {
                 emulated = new EmulatedDotnet(X64Programs.Root(Variables()), System.Runtime.InteropServices.Architecture.X64);

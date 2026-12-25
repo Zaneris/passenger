@@ -35,6 +35,24 @@ public sealed class AppHostsTests : IDisposable
             ("osx-arm64", "osx-x64", null),
         ], row => An_x64_apphost_starts_on_the_x64_net_where_an_arm64_machine_runs_x64_programs_and_nowhere_else(row.Runtime, row.Sdk, row.Emulated))),
         ("an x64 assembly beside an apphost of apple silicons own runs under the x64 dotnet", An_x64_assembly_beside_an_apphost_of_Apple_silicons_own_runs_under_the_x64_dotnet),
+        ("a build no NET of the machine loads is refused, by its processor or the runtime it carries, and any other left to run", () => Cases.Each<(string Sdk, string? Runtime, string? Target, bool Contained, bool Refused)>(
+        [
+            ("osx-arm64", "linux-arm64", "arm64", true, true),
+            ("osx-arm64", "linux-arm64", "arm64", false, false),
+            ("osx-arm64", "linux-x64", "x64", true, true),
+            ("osx-arm64", "osx-x64", "x64", true, false),
+            ("osx-arm64", null, "x64", false, false),
+            ("linux-arm64", "linux-x64", "x64", false, true),
+            ("linux-arm64", null, "x64", false, true),
+            ("linux-arm64", "linux-x64", "AnyCPU", false, false),
+            ("win-x64", null, "ARM64", false, true),
+            ("win-x64", "linux-x64", "x64", false, false),
+            ("win-x64", null, "x86", false, false),
+            ("win-arm64", "win-x64", "x64", true, false),
+            ("win-x64", "android-arm64", "arm64", true, false),
+            ("win-x64", "browser-wasm", "AnyCPU", true, false),
+            ("linux-x64", null, null, false, false),
+        ], row => A_build_no_NET_of_the_machine_loads_is_refused(row.Sdk, row.Runtime, row.Target, row.Contained, row.Refused))),
         ("an assembly named with dots has its apphost beside it and another program or dotnet is none", An_assembly_named_with_dots_has_its_apphost_beside_it_and_another_program_or_dotnet_is_none),
         ("the variable an apphost reads first is its processors from net 6 and the shared one before", () => Cases.Each<(string, string, string)>(
         [
@@ -92,6 +110,14 @@ public sealed class AppHostsTests : IDisposable
         Assert.True(host is null && why is not null && X64Programs.Builds(evaluated), $"The Arm64 apphost was to start an x64 assembly, {host}, which its .NET cannot load");
         evaluated[MSBuildNames.PlatformTarget] = "AnyCPU";
         Assert.True(AppHosts.Of(evaluated, Target("Hello")).Started is not null && !X64Programs.Builds(evaluated), "An assembly for any processor lost its apphost");
+    }
+
+    private void A_build_no_NET_of_the_machine_loads_is_refused(string sdk, string? runtime, string? target, bool contained, bool refused)
+    {
+        Dictionary<string, string> evaluated = Evaluated("Hello", runtime, defaultHost: sdk, sdk: sdk);
+        evaluated[MSBuildNames.PlatformTarget] = target ?? string.Empty;
+        evaluated[MSBuildNames.SelfContained] = contained ? "true" : "false";
+        Assert.Equal(refused ? (runtime ?? target!.ToLowerInvariant(), sdk) : null, AppHosts.NotHere(evaluated));
     }
 
     private void A_win_x86_apphost_under_a_64_bit_windows_sdk_starts_on_the_x86_net(string sdk)
