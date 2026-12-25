@@ -1901,8 +1901,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             Assert.Equal(text, properties.Typing?.Text);
         }
 
-        // The rows filtered letter by letter, the list keeps containers of rows before, whose fields open with the row's own: which
-        // are kept goes by the list's room and what it has shown, so in a window of this size, the first thing done in it.
+        // Filtered letter by letter the list keeps old rows' containers, whose fields open too: at this size, as the first thing done.
         (window.Width, window.Height) = (1176, 735);
         Ui.Settle();
         Press("Count");
