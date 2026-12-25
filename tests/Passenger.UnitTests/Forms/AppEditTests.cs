@@ -92,9 +92,9 @@ public sealed class AppEditTests : IDisposable
         return CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest), $"{name}.cs", System.Text.Encoding.UTF8, TestContext.Current.CancellationToken)], PlatformReferences.System, options?.Invoke(asked) ?? asked);
     }
 
-    private string Compiled(string name, string code, OutputKind kind = OutputKind.ConsoleApplication, Func<CSharpCompilationOptions, CSharpCompilationOptions>? options = null)
+    private string Compiled(string name, string code, OutputKind kind = OutputKind.ConsoleApplication, Func<CSharpCompilationOptions, CSharpCompilationOptions>? options = null, params string[] references)
     {
-        CSharpCompilation compilation = Compilation(name, code, kind, options);
+        CSharpCompilation compilation = Compilation(name, code, kind, options).AddReferences(references.Select(each => MetadataReference.CreateFromFile(each)));
         string path = Path.Combine(folder, name + ".dll");
         using FileStream assembly = File.Create(path), symbols = File.Create(Path.ChangeExtension(path, ".pdb"));
         EmitResult emitted = compilation.Emit(assembly, symbols, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb, pdbFilePath: Path.ChangeExtension(path, ".pdb")), cancellationToken: TestContext.Current.CancellationToken);
@@ -158,6 +158,7 @@ public sealed class AppEditTests : IDisposable
         ("one changed already or needing nothing is not written again", One_needing_nothing_is_not_written),
         ("an import of Windows' names the function that is answered, with the letters that takes", Imports_name_the_functions_answered),
         ("a structure another library reads too stays as written, with the import that hands it over", A_structure_another_library_reads_stays),
+        ("a second assembly of helpers has the calls it stands in for, and an app without its library names nothing of it", Two_assemblies_of_helpers_have_their_own_calls),
         ("one signed with a strong name is left, and says why", One_signed_is_left),
         ("one whose names all but fill what they are numbered by is changed whole or not at all", One_nearly_full_is_whole));
 
@@ -257,6 +258,51 @@ public sealed class AppEditTests : IDisposable
         Assert.Equal(["CreateFontIndirect", "Print", "SendMessageW"], metadata.MethodDefinitions.Select(metadata.GetMethodDefinition).Where(each => (each.Attributes & MethodAttributes.PinvokeImpl) != 0).Select(each => metadata.GetString(each.GetImport().Name)).Order(StringComparer.Ordinal));
         Assert.Equal(["Around", "Font"], metadata.TypeDefinitions.Select(metadata.GetTypeDefinition).Where(each => (each.Attributes & TypeAttributes.LayoutMask) == TypeAttributes.SequentialLayout && (each.Attributes & TypeAttributes.StringFormatMask) == TypeAttributes.AnsiClass)
             .Select(each => metadata.GetString(each.Name)).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Helpers for a library only some apps have: their own assembly takes those calls, the first the others, and a build that names all of them names these
+    /// only where the app has that library.</summary>
+    private void Two_assemblies_of_helpers_have_their_own_calls()
+    {
+        const string Client = "public sealed class Client(string text) { public string Text { get; set; } = text; }", More = """
+            [assembly: System.Reflection.AssemblyVersion("5.6.7.8")]
+            public static class More
+            {
+                [Passenger.WindowsForms.InsteadOf(typeof(Client), ".ctor")]
+                public static Client Made(string text) => new("made of " + text);
+            }
+            """, With = """
+            public static class Program { public static int Main(string[] arguments) => new Client("words").Text == "made of words" && System.IO.File.Exists("none") ? 5 : -1; }
+            """;
+        const string Second = "Passenger.WindowsForms.More";
+        string first = HelpersBuilt(), client = Compiled("Client", Client, OutputKind.DynamicallyLinkedLibrary), more = Compiled(Second, More, OutputKind.DynamicallyLinkedLibrary, null, first, client), both = $"{first};{more}";
+        string with = Compiled("With", With, OutputKind.ConsoleApplication, null, client), without = Compiled("Without", App);
+        Assert.Contains(Second, AppEdit.Make(with, with, both, starts: true, names: true), StringComparison.Ordinal);
+        Assert.DoesNotContain(Second, AppEdit.Make(without, without, both, starts: true, names: true), StringComparison.Ordinal);
+        Assert.Equal([["Passenger.WindowsForms", Second], ["Passenger.WindowsForms"]], new[] { with, without }.Select(HelpersIn));
+        AssemblyLoadContext context = new("two", isCollectible: true);
+        try
+        {
+            foreach (string each in new[] { first, client, more })
+            {
+                using MemoryStream bytes = new(File.ReadAllBytes(each));
+                context.LoadFromStream(bytes);
+            }
+            using MemoryStream app = new(File.ReadAllBytes(with));
+            Assert.Equal(5, (int)context.LoadFromStream(app).EntryPoint!.Invoke(null, [Array.Empty<string>()])!);
+        }
+        finally
+        {
+            context.Unload();
+        }
+        string twice = Compiled(Second + ".Twice", More, OutputKind.DynamicallyLinkedLibrary, null, first, client);
+        Assert.Contains(Second + ".Twice", Assert.Throws<EditException>(() => AppEdit.CallsOf(with, $"{both};{twice}")).Message, StringComparison.Ordinal);
+
+        static string[] HelpersIn(string path)
+        {
+            using PEReader file = new(File.OpenRead(path));
+            return [.. global::Passenger.WindowsForms.Build.Helpers.In(file.GetMetadataReader()).Order(StringComparer.Ordinal)];
+        }
     }
 
     private void Everything_else_stays()

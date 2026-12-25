@@ -26,8 +26,8 @@ internal sealed class ChangedAssembly
     /// <summary>The assembly at a path, where it is the module asked for and the build changed it, its helpers beside it.</summary>
     public static ChangedAssembly? Of(string path, Guid module)
     {
-        string helpers = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, Helpers.FileName);
-        if (!File.Exists(helpers))
+        string folder = System.IO.Path.GetDirectoryName(path)!;
+        if (!File.Exists(System.IO.Path.Combine(folder, Helpers.FileName)))
         {
             return null;
         }
@@ -39,7 +39,9 @@ internal sealed class ChangedAssembly
                 return null;
             }
             MetadataReader metadata = MetadataReaderProvider.FromMetadataImage(file.GetMetadata().GetContent()).GetMetadataReader();
-            return metadata.GetGuid(metadata.GetModuleDefinition().Mvid) == module && Helpers.AreIn(metadata) ? new ChangedAssembly(path, metadata, Helpers.Of(helpers)) : null;
+            // The first is there whatever the calls go to; another only where the app has it.
+            IEnumerable<string> helpers = Helpers.In(metadata).Append(Helpers.Assembly).Distinct().OrderBy(name => name.Length).Select(name => System.IO.Path.Combine(folder, name + ".dll"));
+            return metadata.GetGuid(metadata.GetModuleDefinition().Mvid) == module && Helpers.AreIn(metadata) ? new ChangedAssembly(path, metadata, Helpers.Of(string.Join(Helpers.Between, helpers))) : null;
         }
         catch (BadImageFormatException)
         {

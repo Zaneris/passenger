@@ -22,16 +22,15 @@ public sealed class AppEdit
     private readonly Image image;
     private readonly GrownMetadata grown;
     private readonly Helpers helpers;
-    private readonly Version version;
     private readonly Dictionary<string, int> types = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> assemblies = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> named = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, int> made = new(StringComparer.Ordinal);
+    private readonly SortedSet<string> through = new(StringComparer.Ordinal);
 
     private AppEdit(byte[] bytes, PEReader file, Helpers helpers)
     {
         (this.file, this.helpers, metadata) = (file, helpers, file.GetMetadataReader());
-        version = helpers.Metadata.GetAssemblyDefinition().Version;
         image = new Image(bytes, file.PEHeaders);
         grown = new GrownMetadata(file.GetMetadata().GetContent().ToArray(), metadata);
         foreach (AssemblyReferenceHandle each in metadata.AssemblyReferences)
@@ -89,7 +88,8 @@ public sealed class AppEdit
     }
 
     /// <summary>Changes an assembly, written whole to where it goes; what was done, null where it needs nothing and is not written.
-    /// With <paramref name="names"/> it is given the name of every helper, used or not, as code edited while it runs may use any.</summary>
+    /// With <paramref name="names"/> it is given the name of every helper, used or not, as code edited while it runs may use any: of those for some apps alone, the
+    /// ones whose types it has a reference to.</summary>
     public static string? Make(string path, string into, string helpers, bool starts, bool names = false, string? answers = null)
     {
         byte[] bytes = File.ReadAllBytes(path);
@@ -106,7 +106,10 @@ public sealed class AppEdit
         }
         foreach (Helpers.Helper helper in names ? known.InsteadOf.Values : [])
         {
-            edit.NameOf(helper);
+            if (helper.In == known.First || NamedIn(helper).All(edit.assemblies.ContainsKey))
+            {
+                edit.NameOf(helper);
+            }
         }
         byte[] metadata = edit.grown.ToArray();
         edit.image.Point(edit.image.Add(metadata), metadata.Length, entry);
@@ -115,7 +118,7 @@ public sealed class AppEdit
         string written = $"{into}.{Guid.NewGuid():N}.tmp";
         File.WriteAllBytes(written, changed);
         File.Move(written, into, overwrite: true);
-        return string.Join("; ", new[] { entry is null ? null : "its Main runs beside its windows", edit.made.Count == 0 ? null : $"through {Helpers.Assembly}.dll go {Told(edit.made)}", names ? "calls typed while it runs can go there too" : null,
+        return string.Join("; ", new[] { entry is null ? null : "its Main runs beside its windows", edit.made.Count == 0 ? null : $"through {string.Join(" and ", edit.through.Select(each => each + ".dll"))} go {Told(edit.made)}", names ? "calls typed while it runs can go there too" : null,
             imports.All(each => each.Name == each.Was) ? null : $"by their whole names it calls {string.Join(", ", imports.Where(each => each.Name != each.Was).Select(each => each.Name).Distinct(StringComparer.Ordinal))}",
             imports.All(each => each.Left is null) ? null : $"left as written, so not found there: {string.Join(", ", imports.Select(each => each.Left).OfType<string>().Distinct(StringComparer.Ordinal))}" }.Where(each => each is not null));
     }
@@ -158,6 +161,7 @@ public sealed class AppEdit
         int start = image.At(body);
         start += (image.Bytes[start] & 3) == 2 ? TinyHeader : FatHeader;
         Swaps.Swap(image.Bytes.AsSpan(start), at, does, NameOf(helper));
+        through.Add(helper.In.Name);
         made[Shown(member)] = made.GetValueOrDefault(Shown(member)) + 1;
     });
 
@@ -186,28 +190,49 @@ public sealed class AppEdit
         }
     }
 
+    /// <summary>The assemblies a helper's own signature names types of.</summary>
+    private static HashSet<string> NamedIn(Helpers.Helper helper)
+    {
+        MetadataReader metadata = helper.In.Metadata;
+        HashSet<string> all = new(StringComparer.Ordinal);
+        SignatureCopy.Of(metadata, metadata.GetMethodDefinition(helper.Method).Signature, type =>
+        {
+            EntityHandle scope = type;
+            while (scope.Kind == HandleKind.TypeReference)
+            {
+                scope = metadata.GetTypeReference((TypeReferenceHandle)scope).ResolutionScope;
+            }
+            if (scope.Kind == HandleKind.AssemblyReference)
+            {
+                all.Add(metadata.GetString(metadata.GetAssemblyReference((AssemblyReferenceHandle)scope).Name));
+            }
+            return 0;
+        });
+        return all;
+    }
+
     /// <summary>The number of a helper, its name added the first time.
     private int NameOf(Helpers.Helper helper)
     {
         if (!named.TryGetValue(helper.Written, out int number))
         {
-            byte[] signature = SignatureCopy.Of(helpers.Metadata, helpers.Metadata.GetMethodDefinition(helper.Method).Signature, TypeOf);
-            named[helper.Written] = number = Member(helper.Type, helper.Member, signature);
+            MetadataReader theirs = helper.In.Metadata;
+            byte[] signature = SignatureCopy.Of(theirs, theirs.GetMethodDefinition(helper.Method).Signature, type => TypeOf(theirs, type));
+            named[helper.Written] = number = Member(helper.In, helper.Type, helper.Member, signature);
         }
         return number;
     }
 
-    private int Member(string type, string member, byte[] signature)
+    private int Member(Helpers.Home of, string type, string member, byte[] signature)
     {
-        int home = Type(type, () => (TableIndex.AssemblyRef, AssemblyOf(Helpers.Assembly, version, default)));
+        int home = Type(type, () => (TableIndex.AssemblyRef, AssemblyOf(of.Name, of.Version, default)));
         int row = grown.Add(TableIndex.MemberRef, row => row.To(Tables.MemberRefParent, TableIndex.TypeRef, home).String(grown.String(member)).Blob(grown.Blob(signature)));
         return MetadataTokens.GetToken(MetadataTokens.MemberReferenceHandle(row));
     }
 
     /// <summary>A type a helper's signature names, as this assembly's signatures name it; its name added where it has none.</summary>
-    private int TypeOf(EntityHandle handle)
+    private int TypeOf(MetadataReader theirs, EntityHandle handle)
     {
-        MetadataReader theirs = helpers.Metadata;
         return CodedIndex.TypeDefOrRef(MetadataTokens.TypeReferenceHandle(RowOf(handle)));
 
         int RowOf(EntityHandle type) => type.Kind != HandleKind.TypeReference ? throw new EditException("a helper takes or gives a type of its own")
@@ -264,7 +289,7 @@ public sealed class AppEdit
             throw new EditException("it names no System.Object of .NET's");
         }
         int handled = Type("System.RuntimeMethodHandle", () => (TableIndex.AssemblyRef, MetadataTokens.GetRowNumber(runtime)));
-        int run = Member(Runner, Run, [0, 2, Int32, ValueType, .. SignatureCopy.Compressed(CodedIndex.TypeDefOrRef(MetadataTokens.TypeReferenceHandle(handled))), Array, String]);
+        int run = Member(helpers.First, Runner, Run, [0, 2, Int32, ValueType, .. SignatureCopy.Compressed(CodedIndex.TypeDefOrRef(MetadataTokens.TypeReferenceHandle(handled))), Array, String]);
         byte[] code = [(byte)OpCodes.Ldtoken.Value, .. BitConverter.GetBytes(main), (byte)OpCodes.Ldarg_0.Value, (byte)OpCodes.Call.Value, .. BitConverter.GetBytes(run), (byte)OpCodes.Ret.Value];
         int body = image.Add([(byte)((code.Length << 2) | 2), .. code]);
         int start = grown.Add(TableIndex.MethodDef, row => row.Long(body).Short(0).Short(PrivateStatic).String(grown.String("Start")).Blob(grown.Blob([0, 1, Int32, Array, String])).To(TableIndex.Param, metadata.GetTableRowCount(TableIndex.Param) + 1));

@@ -10,6 +10,8 @@
     <PassengerWindowsFormsEdits Condition="'$(PassengerWindowsFormsEdits)' == ''">true</PassengerWindowsFormsEdits>
     <!-- The package's own files, beside these targets; a build of Passenger's own tests says where its are. -->
     <PassengerFormsHelpers Condition="'$(PassengerFormsHelpers)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.dll</PassengerFormsHelpers>
+    <!-- What stands in for an app's own SQL Server, for one that has a client of it and no other: it brings an engine of its own. -->
+    <PassengerFormsSqlServer Condition="'$(PassengerFormsSqlServer)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.SqlServer.dll</PassengerFormsSqlServer>
     <PassengerFormsBuild Condition="'$(PassengerFormsBuild)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
     <!-- What answers Windows' functions, for the names of those the app calls by hand. -->
     <PassengerFormsAnswers Condition="'$(PassengerFormsAnswers)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.Win32.dll</PassengerFormsAnswers>
@@ -23,6 +25,20 @@
   <ItemGroup Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true'">
     <Reference Include="Passenger.WindowsForms" HintPath="$(PassengerFormsHelpers)" Private="true" Visible="false" />
   </ItemGroup>
+
+  <!-- Whether the app has a client of SQL Server, by a package, a project it references or a file: known once its packages are, and before
+       its references are found, so that what is added goes with it as any of them. -->
+  <Target Name="AddSqlServerForOffWindows" AfterTargets="ResolvePackageAssets" BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And Exists('$(PassengerFormsSqlServer)')">
+    <ItemGroup>
+      <PassengerFormsClient Include="@(ResolvedCompileFileDefinitions->'%(Filename)');@(Reference->'%(Identity)')" />
+      <PassengerFormsClientFound Include="@(PassengerFormsClient)" Condition="'%(Identity)' == 'System.Data.SqlClient' Or '%(Identity)' == 'Microsoft.Data.SqlClient'" />
+      <Reference Include="Passenger.WindowsForms.SqlServer" HintPath="$(PassengerFormsSqlServer)" Private="true" Visible="false" Condition="'@(PassengerFormsClientFound)' != ''" />
+    </ItemGroup>
+    <PropertyGroup>
+      <PassengerFormsHelpers Condition="'@(PassengerFormsClientFound)' != ''">$(PassengerFormsHelpers);$(PassengerFormsSqlServer)</PassengerFormsHelpers>
+    </PropertyGroup>
+  </Target>
 
   <!-- Once for each time the compiler writes the assembly: one it left alone was changed already. -->
   <Target Name="EditForOffWindows" AfterTargets="CoreCompile" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(DesignTimeBuild)' != 'true'"

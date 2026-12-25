@@ -3,7 +3,7 @@ namespace Passenger.WindowsForms.Build;
 /// <summary>The build's step for the assemblies of an app that is to run off Windows, each told of in a line:
 /// <c>app ASSEMBLY HELPERS [start]</c> changes the app's own in place, its start too where asked; <c>others FOLDER HELPERS ASSEMBLY...</c>
 /// writes those of the projects it references that need it to a folder; <c>tell ASSEMBLY HELPERS</c> changes nothing and says
-/// what will not work so. HELPERS is Passenger.WindowsForms.dll, which says what it stands in for; <c>answers FILE</c> before the
+/// what will not work so. HELPERS is Passenger.WindowsForms.dll, which says what it stands in for, and after a semicolon each such assembly that goes with it for this app; <c>answers FILE</c> before the
 /// rest names Passenger.Win32.dll, whose functions of Windows' the app's own imports are given the whole names of; <c>names</c> then gives each assembly
 /// changed all the helpers stand in for by name, for code edited while the app runs.</summary>
 public static class Program
