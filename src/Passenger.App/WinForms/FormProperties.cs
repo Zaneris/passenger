@@ -358,9 +358,15 @@ public sealed class FormProperties : DockPanel
         }
     }
 
-    /// <summary>A field opened for what a row is given.</summary>
-    private void Hold(FormPropertyRow row, Control field, Func<string?> now) =>
-        held = Shown is { Inspected: { } component } design ? (design, component, row, field, now(), now) : null;
+    /// <summary>What a row is given is typed in the field that took the keys: a container the list keeps for later may hold a row
+    /// of the same name still, whose field opens too and is none a person types in.</summary>
+    private void Hold(FormPropertyRow row, Control field, string? was, Func<string?> now)
+    {
+        if (typing == row.Name && Shown is { Inspected: { } component } design)
+        {
+            held = (design, component, row, field, was, now);
+        }
+    }
 
     /// <summary>What is typed in a row written, as Enter asks.</summary>
     private void Enter()
@@ -521,6 +527,11 @@ public sealed class FormProperties : DockPanel
         Waits = true;
         list.IsHitTestVisible = false;
         slow.Restart();
+        if (typing is not null)
+        {
+            // Opened, and the next component chosen before it had the keys.
+            StopTyping();
+        }
     }
 
     /// <summary>A row: its chevron where its value has parts, its name (bold where the code sets it), its value's words or
@@ -744,15 +755,15 @@ public sealed class FormProperties : DockPanel
                 handlers.ItemsSource = offered;
                 handlers.SelectedItem = null;
                 handlers.Text = text;
-                Hold(row, handlers, () => handlers.Text);
+                string? was = handlers.Text;
                 UiThread.Post(() =>
                 {
-                    if (handlers.GetVisualDescendants().OfType<TextBox>().FirstOrDefault() is { } field)
+                    if (handlers.GetVisualDescendants().OfType<TextBox>().FirstOrDefault() is { } field && field.Focus())
                     {
-                        field.Focus();
                         field.SelectAll();
+                        Hold(row, handlers, was, () => handlers.Text);
+                        handlers.IsDropDownOpen = handlers.IsVisible && offered.Count > 1;
                     }
-                    handlers.IsDropDownOpen = handlers.IsVisible && offered.Count > 1;
                 });
             }
             else if (!handling && handlers.IsVisible)
@@ -764,11 +775,14 @@ public sealed class FormProperties : DockPanel
             if (typed && !box.IsVisible)
             {
                 box.Text = text;
-                Hold(row, box, () => box.Text);
+                string? was = box.Text;
                 UiThread.Post(() =>
                 {
-                    box.Focus();
-                    box.SelectAll();
+                    if (box.Focus())
+                    {
+                        box.SelectAll();
+                        Hold(row, box, was, () => box.Text);
+                    }
                 });
             }
             box.IsVisible = typed;

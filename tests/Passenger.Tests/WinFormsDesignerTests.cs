@@ -1901,6 +1901,32 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             Assert.Equal(text, properties.Typing?.Text);
         }
 
+        // The rows filtered letter by letter, the list keeps containers of rows before, whose fields open with the row's own: which
+        // are kept goes by the list's room and what it has shown, so in a window of this size, the first thing done in it.
+        (window.Width, window.Height) = (1176, 735);
+        Ui.Settle();
+        Press("Count");
+        Ui.WaitFor(() => pane.Design.Inspected == "Count" && window.FormProperties?.Rows.Any(r => r.Name == "Text") == true, "Count's properties to be listed");
+        TextBox filter = window.FormProperties!.List.Filter;
+        filter.Focus();
+        foreach (char letter in "text")
+        {
+            window.KeyTextInput(letter.ToString());
+            Ui.Settle();
+        }
+        Assert.Equal("text", filter.Text);
+        Ui.Press(window, "DOWN");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.FormProperties.Typing is { IsFocused: true }, "Enter in the filter to open Text to type");
+        window.KeyTextInput("Filtered");
+        Press("NameBox");
+        Ui.WaitFor(() => Written("Count.Text = \"Filtered\";"), () => $"a press on another control to write the Text typed among filtered rows, where the status bar says {window.Status}");
+        Typed("Count", "Text", "Entered");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => Written("Count.Text = \"Entered\";"), () => $"Enter to write the Text typed among filtered rows, where the status bar says {window.Status}");
+        filter.Text = string.Empty;
+        Ui.Settle();
+
         Typed("Count", "Text", "Left");
         Press("NameBox");
         Ui.WaitFor(() => Written("Count.Text = \"Left\";"), () => $"a press on another control to write the Text typed for Count, where the status bar says {window.Status}");
