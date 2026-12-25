@@ -23,6 +23,7 @@ internal static class RegistryGiven
         const string Links = $@"{RegistryFiles.Top}\Software\Microsoft\Internet Explorer\Settings";
         Put(Links, RegistryValue.Of("Anchor Color", "0,0,255"));
         Put(Links, RegistryValue.Of("Anchor Color Visited", "128,0,128"));
+        KeyAt($@"{RegistryFiles.Top}\{string.Join('\\', RegistryCalls.Run)}");
         Put(System, RegistryValue.Of("ProductName", RuntimeInformation.OSDescription));
         if (ProcessorName() is { } processor)
         {
@@ -40,7 +41,9 @@ internal static class RegistryGiven
         Put($@"{Runtimes}\{architecture}\sharedfx\Microsoft.NETCore.App", RegistryValue.Of(runtime, 1));
         return all;
 
-        void Put(string path, RegistryValue value)
+        void Put(string path, RegistryValue value) => KeyAt(path).Put(value);
+
+        RegistryNode KeyAt(string path)
         {
             RegistryNode at = all;
             foreach (string name in path.Split('\\'))
@@ -51,7 +54,7 @@ internal static class RegistryGiven
                 }
                 at = next;
             }
-            at.Put(value);
+            return at;
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Passenger.WindowsForms;
@@ -155,6 +156,57 @@ internal sealed partial record ProgramPlan(string Program, string[] First, bool 
             ?? (!isPath && !OthersHere.Contains(bare) && (places.OnPath(file) ?? places.OnPath(bare)) is { } found ? new ProgramPlan(found, [], true, false) : null)
             // Not asked of the shell, whose opener is there and would say nothing of what it doesn't find.
             ?? new ProgramPlan(!isPath && OthersHere.Contains(bare) ? bare + Ending : here, [], true, false);
+    }
+
+    /// <summary>What a command as Windows keeps one starts here: its program, in quotes or as far as it takes to name one that is here, and its arguments; null
+    /// where none is.</summary>
+    public static (string Program, string[] Arguments)? OfCommand(string command, ProgramPlaces places)
+    {
+        command = command.Trim();
+        int quote = command.StartsWith('"') ? command.IndexOf('"', 1) + 1 : 0;
+        foreach (int end in quote > 0 ? [quote] : Enumerable.Range(0, command.Length).Where(at => command[at] == ' ').Append(command.Length))
+        {
+            string rest = command[end..].Trim();
+            ProgramPlan plan = Of(command[..end], rest, byShell: false, places);
+            if (Path.IsPathRooted(plan.Program) && places.Runs(plan.Program))
+            {
+                return (plan.Program, [.. plan.First, .. plan.KeepsArguments ? Split(rest) : []]);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Arguments taken apart as a program finds them on Windows: at spaces outside quotes, a backslash before a quote standing for that quote.</summary>
+    internal static List<string> Split(string arguments)
+    {
+        List<string> found = [];
+        StringBuilder? one = null;
+        bool isQuoted = false;
+        for (int at = 0; at < arguments.Length; at++)
+        {
+            int slashes = 0;
+            for (; at < arguments.Length && arguments[at] == '\\'; at++)
+            {
+                slashes++;
+            }
+            bool isQuote = at < arguments.Length && arguments[at] == '"';
+            one = slashes > 0 ? (one ?? new StringBuilder()).Append('\\', isQuote ? slashes / 2 : slashes) : one;
+            if (isQuote && slashes % 2 == 0)
+            {
+                one ??= new StringBuilder();
+                isQuoted = !isQuoted;
+            }
+            else if (at < arguments.Length && (isQuoted || !char.IsWhiteSpace(arguments[at])))
+            {
+                (one ??= new StringBuilder()).Append(arguments[at]);
+            }
+            else if (one is not null)
+            {
+                found.Add(one.ToString());
+                one = null;
+            }
+        }
+        return one is null ? found : [.. found, one.ToString()];
     }
 
     /// <summary>A program of the app's own that it calls by its name on Windows: the one built for this system beside it, or its assembly.</summary>

@@ -71,7 +71,7 @@ internal sealed class RegistryNode(string name)
 /// <summary>A value of a key: its name, empty for the key's own; its kind, as Windows numbers them; and its bytes as the program gave them.</summary>
 internal sealed record RegistryValue(string Name, int Kind, byte[] Bytes)
 {
-    public const int Text = 1, Binary = 3, Number = 4;
+    public const int Text = 1, Expands = 2, Binary = 3, Number = 4;
 
     public static RegistryValue Of(string name, string text) => new(name, Text, MemoryMarshal.AsBytes((text + '\0').AsSpan()).ToArray());
 

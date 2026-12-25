@@ -7,7 +7,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] arguments)
     {
-        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered", WindowsPaths = "paths", KeepsInRegistry = "registry", StartsOthers = "starts";
+        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered", WindowsPaths = "paths", KeepsInRegistry = "registry", StartsOthers = "starts", StartsAtLogin = "login";
         ApplicationConfiguration.Initialize();
         Application.ThreadException += (_, thrown) => Say($"failed {thrown.Exception}");
         if (arguments is [FormOnceMainEnds])
@@ -49,6 +49,11 @@ internal static class Program
         if (arguments is [KeepsInRegistry, { } word])
         {
             Kept.Run(word);
+            return;
+        }
+        if (arguments is [StartsAtLogin, { } turned])
+        {
+            Kept.AtLogin(turned);
             return;
         }
         if (arguments is [StartsOthers, { } what])

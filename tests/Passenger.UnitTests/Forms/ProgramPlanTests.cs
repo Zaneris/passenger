@@ -78,6 +78,18 @@ public sealed class ProgramPlanTests
         Assert.Equal($"starts {Host} | --windows | /host/w.dll | /app/part.dll + its own", Told(ProgramPlan.Of("part.exe", "", true, places)));
     }
 
+    [Fact]
+    public void A_command_kept_for_login_names_a_program_that_is_here_or_nothing()
+    {
+        ProgramPlaces places = Places();
+        (string Command, string? Comes)[] kept =
+        [
+            ($"\"{Own}\" --hidden", $"{Own} | --hidden"), ($"{Own} /tray \"a b\"", $"{Own} | /tray | a b"), (Own, Own), ("helper.exe", "/app/helper"), ("git status", "/usr/bin/git | status"),
+            (@"C:\nowhere\tool.exe /s", null), ("cmd /c start x", null), (string.Empty, null), ("\"", null), ("\"C:\\notes\\a list.txt\"", null),
+        ];
+        Cases.All([.. kept.Select(each => (each.Command, (Action)(() => Assert.Equal(each.Comes, ProgramPlan.OfCommand(each.Command, places) is var (program, arguments) ? string.Join(" | ", arguments.Prepend(program)) : null))))]);
+    }
+
     [Theory]
     [InlineData("a b")]
     [InlineData("")]
@@ -86,20 +98,6 @@ public sealed class ProgramPlanTests
     public void An_argument_put_first_is_taken_apart_as_it_was(string argument)
     {
         string quoted = ProgramPlan.Quoted(argument);
-        // By the rules .NET takes arguments apart by, off Windows too: backslashes before a quote are half as many.
-        System.Text.StringBuilder read = new();
-        for (int i = 1; i < quoted.Length - 1; i++)
-        {
-            int slashes = quoted[i..].TakeWhile(each => each == '\\').Count();
-            bool beforeQuote = i + slashes < quoted.Length && quoted[i + slashes] == '"';
-            read.Append('\\', beforeQuote ? slashes / 2 : slashes);
-            i += slashes;
-            if (i < quoted.Length - 1)
-            {
-                Assert.True(quoted[i] != '"' || slashes % 2 == 1, $"{quoted} ends early");
-                read.Append(quoted[i]);
-            }
-        }
-        Assert.Equal(argument, read.ToString());
+        Assert.Equal([argument, "next"], ProgramPlan.Split(quoted + " next"));
     }
 }

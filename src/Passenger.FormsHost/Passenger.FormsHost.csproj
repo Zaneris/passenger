@@ -26,7 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" />
     <!-- Where a program's Main runs beside its windows, the same for one started here as for one that starts by itself. -->
-    <Compile Include="../Passenger.WindowsForms/App.cs;../Passenger.WindowsForms/Threads.cs;../Passenger.WindowsForms/InsteadOfAttribute.cs;../Passenger.WindowsForms/Here.cs;../Passenger.WindowsForms/PathPlaces.cs;../Passenger.WindowsForms/WindowsPath.cs;../Passenger.WindowsForms/AlikeNames.cs;../Passenger.WindowsForms/FolderNames.cs;../Passenger.WindowsForms/FolderWatches.cs" LinkBase="WindowsForms" />
+    <Compile Include="../Passenger.WindowsForms/App.cs;../Passenger.WindowsForms/Threads.cs;../Passenger.WindowsForms/InsteadOfAttribute.cs;../Passenger.WindowsForms/Here.cs;../Passenger.WindowsForms/PathPlaces.cs;../Passenger.WindowsForms/WindowsPath.cs;../Passenger.WindowsForms/Programs.cs;../Passenger.WindowsForms/AlikeNames.cs;../Passenger.WindowsForms/FolderNames.cs;../Passenger.WindowsForms/FolderWatches.cs" LinkBase="WindowsForms" />
     <ProjectReference Include="../../tools/Passenger.WinFormsPatch/Passenger.WinFormsPatch.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- What a program's calls and Windows Forms' own go through, beside the host and not among its own, as a program may bring a newer one. -->

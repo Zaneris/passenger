@@ -77,6 +77,7 @@ public static class Program
             };
         }
         Unanswered.Follow(Telling.Say);
+        Answers.AtLogin = command => ProgramPlan.OfCommand(Environment.ExpandEnvironmentVariables(command), ProgramPlaces.Here);
         Answers.Said = words => Telling.Say($"passenger-forms: {words}");
         (Answers.PathAt, Answers.PathShown) = (path => Here.At(path), path => Here.Shown(path));
         (Answers.PanelStart, Answers.PanelUsed) = (PanelFolders.Start, PanelFolders.Used);

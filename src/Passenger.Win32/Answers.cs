@@ -74,6 +74,9 @@ public static unsafe class Answers
 
     public static Action<int> IconMenuChosen { get; set; } = _ => { };
 
+    /// <summary>What a command starts that the program would have run at login, as Windows writes one: a program that is here and its arguments; null where it names none.</summary>
+    public static Func<string, (string Program, string[] Arguments)?> AtLogin { get; set; } = _ => null;
+
     /// <summary>Hears of what a program's author or the person is to know, in words: something of Windows' that can't be changed here, a file that can't be read.</summary>
     public static Action<string>? Said { get; set; }
 

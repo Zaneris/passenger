@@ -33,15 +33,43 @@ public sealed class FormsRegistryTests
         Assert.Equal(mistyped, await File.ReadAllTextAsync(aside, TestContext.Current.CancellationToken));
         Assert.Equal("last was three", Lines(await RunAsync("four"))[0]);
 
-        async Task<ChildResult> RunAsync(string word)
-        {
-            ProcessStartInfo start = FormsAppRun.Command("registry", word);
-            FormsAppRun.AtHome(start, home);
-            ChildResult ended = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
-            Assert.True(ended.ExitCode == 0, $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
-            return ended;
-        }
-
-        static string[] Lines(ChildResult ended) => ended.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Task<ChildResult> RunAsync(string word) => FormsRegistryTests.RunAsync(home, "registry", word);
     }
+
+    /// <summary>The item is the system's own, in the test's home: nothing here is for the session of whoever runs the test.</summary>
+    [Fact]
+    public async Task Start_with_Windows_is_an_item_of_the_systems_that_the_person_has_the_last_word_on()
+    {
+        const string Kept = "kept as Forms app: --hidden";
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has the registry itself");
+        string home = PathNames.Canonical(TestFolders.Create("forms-login-")), items = OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "LaunchAgents") : Path.Combine(home, "config", "autostart");
+        Assert.Equal([Kept], await AskAsync("on"));
+        string item = Assert.Single(Directory.GetFiles(items)), text = await File.ReadAllTextAsync(item, TestContext.Current.CancellationToken);
+        Assert.True(text.Contains("FormsApp.dll", StringComparison.Ordinal) && text.Contains("--hidden", StringComparison.Ordinal), $"the item doesn't start the app as it is started here: {text}");
+
+        // The person takes it away, and the app writes its value at each start all the same.
+        File.Delete(item);
+        Assert.Equal([Kept], await AskAsync("on"));
+        Assert.Empty(Directory.GetFiles(items));
+
+        Assert.Equal(["kept as"], await AskAsync("off"));
+        Assert.Equal([Kept], await AskAsync("on"));
+        Assert.Single(Directory.GetFiles(items));
+        Assert.Equal(["refused"], await AskAsync("nowhere"));
+        await AskAsync("off");
+        Assert.Empty(Directory.GetFiles(items));
+
+        async Task<string[]> AskAsync(string word) => Lines(await RunAsync(home, "login", word));
+    }
+
+    private static async Task<ChildResult> RunAsync(string home, params string[] words)
+    {
+        ProcessStartInfo start = FormsAppRun.Command(words);
+        FormsAppRun.AtHome(start, home);
+        ChildResult ended = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
+        Assert.True(ended.ExitCode == 0, $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
+        return ended;
+    }
+
+    private static string[] Lines(ChildResult ended) => ended.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }

@@ -8,6 +8,33 @@ internal static class Kept
 {
     private const string Own = @"Software\FormsApp\Main window";
 
+    /// <summary>Ticks or clears "Start with Windows", as an app does by its value of the registry's Run, and tells what is there then.</summary>
+    public static void AtLogin(string word)
+    {
+        const string Name = "Forms app";
+        using RegistryKey run = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true)!;
+        try
+        {
+            switch (word)
+            {
+                case "on":
+                    run.SetValue(Name, $"\"{Application.ExecutablePath}\" --hidden");
+                    break;
+                case "nowhere":
+                    run.SetValue("Nowhere", @"C:\Nowhere\none.exe");
+                    break;
+                default:
+                    run.DeleteValue(Name, throwOnMissingValue: false);
+                    break;
+            }
+            Program.Say($"kept as {string.Join(", ", run.GetValueNames().Select(name => $"{name}: {(run.GetValue(name) as string)?.Split('"')[^1].Trim()}"))}");
+        }
+        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException)
+        {
+            Program.Say("refused");
+        }
+    }
+
     public static void Run(string word)
     {
         using (RegistryKey own = Registry.CurrentUser.CreateSubKey(Own))

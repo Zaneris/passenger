@@ -137,7 +137,7 @@ internal sealed class RegistryFiles(string folder, Action<string> says)
 
     /// <summary>A key's name as a file may have it: what a disk takes otherwise is written by its bytes, and a name too long for one by its hash. The key's own
     /// name stands in the file.</summary>
-    private static string FileNameOf(string maker)
+    internal static string FileNameOf(string maker)
     {
         const int Longest = 180, OfHash = 32;
         bool isOne = maker.IsNormalized();

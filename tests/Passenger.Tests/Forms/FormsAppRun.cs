@@ -36,7 +36,7 @@ internal sealed class FormsAppRun : IAsyncDisposable
     /// <summary>Gives a start a home of the test's, where the app's own drives and data are. A Mac names those folders by the account, whatever
     /// HOME says, unless Core Foundation is told of another.</summary>
     public static void AtHome(ProcessStartInfo start, string home) =>
-        (start.Environment["HOME"], start.Environment["XDG_DATA_HOME"], start.Environment["CFFIXED_USER_HOME"]) = (home, Path.Combine(home, "data"), home);
+        (start.Environment["HOME"], start.Environment["XDG_DATA_HOME"], start.Environment["XDG_CONFIG_HOME"], start.Environment["CFFIXED_USER_HOME"]) = (home, Path.Combine(home, "data"), Path.Combine(home, "config"), home);
 
     /// <summary>The app on the off-screen platform, or in the windows of an X server that draws to memory; null where there is no such server.</summary>
     public static Task<FormsAppRun?> StartAsync(bool seen, params string[] arguments) => StartAsync(seen, home: null, arguments);

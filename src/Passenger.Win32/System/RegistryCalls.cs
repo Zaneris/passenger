@@ -19,6 +19,11 @@ internal static unsafe class RegistryCalls
     /// <summary>What of the person's part is Windows' own to go by: written here it would change nothing, and seem to have.</summary>
     private static readonly string[][] OfWindows = [["Control Panel"], ["Environment"], ["Keyboard Layout"], ["Printers"], ["Software", "Policies"], ["Software", "Microsoft", "Windows"], ["Software", "Microsoft", "Windows NT"]];
 
+    /// <summary>Whose values name what starts with the person's session: the one key of Windows' a program changes, which makes items of the system's own.</summary>
+    internal static readonly string[] Run = ["Software", "Microsoft", "Windows", "CurrentVersion", "Run"];
+
+    private static bool IsRun(string[] path) => path.SequenceEqual(Run, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>What was said already.</summary>
     private static readonly HashSet<string> Told = new(StringComparer.OrdinalIgnoreCase);
 
@@ -54,7 +59,7 @@ internal static unsafe class RegistryCalls
     /// <summary>Whether a key is one of those Windows goes by, which is said where it is to be changed.</summary>
     private static bool IsWindows(string[] path)
     {
-        bool isWindows = OfWindows.Any(each => path.Length >= each.Length && path.AsSpan(0, each.Length).SequenceEqual(each, StringComparer.OrdinalIgnoreCase));
+        bool isWindows = !IsRun(path) && OfWindows.Any(each => path.Length >= each.Length && path.AsSpan(0, each.Length).SequenceEqual(each, StringComparer.OrdinalIgnoreCase));
         if (isWindows)
         {
             Say($@"the registry's {RegistryFiles.Top}\{string.Join('\\', path)} is Windows' own to go by and changes nothing here: writing it fails, and the program goes on");
@@ -238,7 +243,7 @@ internal static unsafe class RegistryCalls
     public static int RegDeleteKeyExW(nint key, char* name, int access, int reserved) => Of(key) is not { } from || Below(from, name) is not { } path ? Invalid : from.IsGone ? Gone : Trying(() =>
     {
         (bool there, bool holdsMore) = path.Length < 2 ? (false, true) : Persons.Value.Read(path, own => (own is not null, own?.Below.Count > 0));
-        if (!from.IsPersons || holdsMore || !there)
+        if (!from.IsPersons || holdsMore || !there || IsRun(path) || IsWindows(path))
         {
             return IsThere(from, path) ? Denied : NotFound;
         }
@@ -249,7 +254,7 @@ internal static unsafe class RegistryCalls
     /// <summary>Takes away all below a key and its values, and the key too where it is named.</summary>
     public static int RegDeleteTreeW(nint key, char* name) => Of(key) is not { } from || Below(from, name) is not { } path ? Invalid : from.IsGone ? Gone : Trying(() =>
     {
-        if (!from.IsPersons || path.Length < 2)
+        if (!from.IsPersons || path.Length < 2 || Run.AsSpan(0, Math.Min(Run.Length, path.Length)).SequenceEqual(path.AsSpan(0, Math.Min(Run.Length, path.Length)), StringComparer.OrdinalIgnoreCase))
         {
             return IsThere(from, path) ? Denied : NotFound;
         }
@@ -273,7 +278,14 @@ internal static unsafe class RegistryCalls
     public static int RegDeleteValueW(nint key, char* name)
     {
         string value = name == null ? string.Empty : new string(name);
-        return Of(key) is not { } from ? Invalid : from.IsGone ? Gone : !from.Writes ? Denied : Trying(() => Persons.Value.Change(from.Path, own => own.Remove(value)) ? Ok : NotFound);
+        return Of(key) is not { } from ? Invalid : from.IsGone ? Gone : !from.Writes ? Denied : Trying(() =>
+        {
+            if (IsRun(from.Path))
+            {
+                LoginItems.Persons.Remove(value);
+            }
+            return Persons.Value.Change(from.Path, own => own.Remove(value)) ? Ok : NotFound;
+        });
     }
 
     public static int RegQueryValueExW(nint key, char* name, int* reserved, int* kind, byte* data, uint* length)
@@ -333,6 +345,10 @@ internal static unsafe class RegistryCalls
         }
         return Trying(() =>
         {
+            if (IsRun(from.Path) && !StartsAtLogin(value))
+            {
+                return Denied;
+            }
             if (Persons.Value.Change(from.Path, Puts))
             {
                 return Ok;
@@ -351,6 +367,24 @@ internal static unsafe class RegistryCalls
             own.Put(value);
             return true;
         }
+    }
+
+    /// <summary>Has the system start at login what a value names. One that is there already is left as it is: the person may have switched its item off since, or
+    /// taken it away, and the program writes it at each start.</summary>
+    private static bool StartsAtLogin(RegistryValue value)
+    {
+        string command = value.Kind is RegistryValue.Text or RegistryValue.Expands ? new string(MemoryMarshal.Cast<byte, char>(value.Bytes)).TrimEnd('\0') : string.Empty;
+        if (Persons.Value.Read(Run, own => own?.Values.Exists(each => each.IsNamed(value.Name) && each.Bytes.AsSpan().SequenceEqual(value.Bytes)) == true))
+        {
+            return true;
+        }
+        if (Answers.AtLogin(command) is not { } starts)
+        {
+            Say($"what is to start at login as {value.Name} names no program that is here: writing it fails, and the program goes on");
+            return false;
+        }
+        LoginItems.Persons.Put(value.Name, starts.Program, starts.Arguments);
+        return true;
     }
 
     private static string[] NamesOf(RegistryNode? own, RegistryNode? given) => given is null ? [.. own?.Below.Keys ?? Enumerable.Empty<string>()]
