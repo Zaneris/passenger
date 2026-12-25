@@ -142,6 +142,7 @@ public sealed class AspireSpan(ReadOnlyMemory<byte> json, string spanId, string?
     /// <summary>What the span is of, as its trace is titled after its root's: a root's given, any other's read when asked.</summary>
     public string? Name => ParentSpanId is null ? name : AspireJson.String(Data, "name");
     public string? Source { get; } = source;
+    internal string? ActivitySource { get; init; }
 
     /// <summary>The service whose span it is, by its name alone (no instance), as <see cref="Source"/> begins.</summary>
     public string? Service { get; } = service;

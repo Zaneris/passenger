@@ -337,6 +337,8 @@ public partial class MainWindow
             FollowDesignWindows();
         });
         ForgetRunMarks();
+        Bottom.RunWindow.Program = null;
+        Bottom.RunWindow.ShowParts([]);
         buildRun = new BuildRunController(next, BuildRunParts());
         BuildRunController runs = buildRun;
         runs.FollowTrust();

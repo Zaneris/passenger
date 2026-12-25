@@ -7,15 +7,15 @@ using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>The Run window: its console, and while its run collects logs and traces (<see cref="Dashboard"/>), the run's
-/// Telemetry beside it, Console and Telemetry tabs in the window's header (<see cref="Pages"/>); with no records to show,
-/// the console alone. While a run of several parts is the last started, a tab of each part's own console in their place
-/// (<see cref="ShowParts"/>), each saying where its part stands.</summary>
+/// <summary>The Run window: its console and, beside it, the Telemetry of the program it shows, their tabs in the window's
+/// header (<see cref="Pages"/>); a program with neither metrics nor records to show has its console alone. While a run of
+/// several parts is the last started, a tab of each part before them (<see cref="ShowParts"/>), each saying where its part
+/// stands, the two pages then the part's shown.</summary>
 public sealed class RunPane : DockPanel
 {
     /// <summary>The Console and Telemetry tabs, the latter's key true.</summary>
     private readonly ToolTabs.Strip<bool> tabs = new();
-    private RunDashboard? dashboard;
+    private RunTelemetry? program;
 
     /// <summary>The tabs of a run of several parts, a part's console each.</summary>
     private readonly ToolTabs.Strip<PartRun> partTabs = new();
@@ -31,9 +31,9 @@ public sealed class RunPane : DockPanel
         tabs.Chosen += (_, telemetry) => Show(telemetry);
         tabs.IsVisible = false;
         Telemetry.IsVisible = false;
+        Telemetry.ActionRequested += OnPartAsked;
         partTabs.Chosen += (_, part) => ShowPart(part);
-        // One of the two at a time: a run of several parts shows its parts' tabs, a run of one its Console and Telemetry.
-        Pages = new ShrinkingRow { Children = { tabs, partTabs } };
+        Pages = new ShrinkingRow { Spacing = Gaps.Wide, Children = { partTabs, tabs } };
         consoles = new Panel { Children = { console, Telemetry } };
         Children.Add(consoles);
     }
@@ -80,17 +80,15 @@ public sealed class RunPane : DockPanel
         }
         if (parts.Count > 0)
         {
-            tabs.IsVisible = false;
             ShowPart(parts[0]);
         }
         else
         {
-            Console.IsVisible = true;
             Follow();
         }
     }
 
-    /// <summary>Shows a part's console, its tab chosen.</summary>
+    /// <summary>Shows a part, keeping the page chosen when possible.</summary>
     public void ShowPart(PartRun part)
     {
         if (!parts.Contains(part))
@@ -98,12 +96,7 @@ public sealed class RunPane : DockPanel
             return;
         }
         partTabs.Choice = part;
-        Telemetry.IsVisible = false;
-        foreach (PartRun each in parts.Where(p => p.Console != Console))
-        {
-            each.Console.IsVisible = each == part;
-        }
-        Console.IsVisible = part.Console == Console;
+        Follow();
     }
 
     /// <summary>One of the window's actions a part's console asked for (its Rerun, its Stop), as the window's console asks
@@ -123,6 +116,10 @@ public sealed class RunPane : DockPanel
         if (sender is PartRun part && parts.Contains(part) && partTabs[part].Content is ShrinkingRow { Children: [_, TextBlock state] })
         {
             ShownWords.Set(state, TextBlock.TextProperty, StateOf(part));
+            if (part == ShownPart)
+            {
+                Follow();
+            }
         }
     }
 
@@ -138,45 +135,44 @@ public sealed class RunPane : DockPanel
     public OutputView Console { get; }
 
     /// <summary>The run's Telemetry, streaming while its tab is shown.</summary>
-    public TelemetryPane Telemetry { get; } = new();
+    public TelemetryPane Telemetry { get; } = new(forRun: true);
 
     /// <summary>Whether the Telemetry tab is shown, rather than the console.</summary>
     public bool ShowsTelemetry => Telemetry.IsVisible;
 
-    /// <summary>The dashboard of the run the console shows, whose records the Telemetry tab reads; null while it has none,
-    /// the console alone shown.</summary>
-    public RunDashboard? Dashboard
+    /// <summary>The start that owns the window's own console, even while a part is shown over it.</summary>
+    internal RunTelemetry? Program
     {
-        get => dashboard;
+        get => program;
         set
         {
-            dashboard = value;
+            program = value;
             Follow();
         }
     }
 
-    /// <summary>The dashboard came up, was kept or went: the tabs follow.</summary>
+    public RunDashboard? Dashboard => program?.Dashboard;
+
+    /// <summary>A program started or ended, its dashboard changed, or another part was chosen.</summary>
     public void Follow()
     {
-        TelemetrySource? source = dashboard?.Telemetry;
-        Telemetry.Source = source;
-        tabs.IsVisible = source is not null && parts.Count == 0;
-        if (source is null)
-        {
-            Show(telemetry: false);
-        }
+        RunTelemetry? selected = ShownPart is { } part ? part.Telemetry : program;
+        tabs.IsVisible = selected?.Available == true;
+        Telemetry.ForProgram(tabs.IsVisible ? selected : null);
+        Show(ShowsTelemetry);
     }
 
     /// <summary>Shows the Telemetry tab, or the console.</summary>
     public void Show(bool telemetry)
     {
-        if (parts.Count > 0)
-        {
-            return;
-        }
-        bool shown = telemetry && Telemetry.Source is not null;
+        bool shown = telemetry && tabs.IsVisible;
         tabs.Choice = shown;
-        Console.IsVisible = !shown;
+        OutputView selected = ShownPart?.Console ?? Console;
+        Console.IsVisible = !shown && selected == Console;
+        foreach (PartRun part in parts.Where(p => p.Console != Console))
+        {
+            part.Console.IsVisible = !shown && part.Console == selected;
+        }
         Telemetry.IsVisible = shown;
     }
 }

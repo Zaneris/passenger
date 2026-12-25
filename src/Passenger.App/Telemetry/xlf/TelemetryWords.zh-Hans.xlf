@@ -372,6 +372,111 @@
         <target state="translated" state-qualifier="leveraged-mt">代码</target>
         <note>The name of a row in the Telemetry tab's details giving the file and line of the program's code that wrote a log or span, a link to that place where the file is found.</note>
       </trans-unit>
+      <trans-unit id="Metrics">
+        <source>Metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">指标</target>
+        <note>Run page showing the selected program’s runtime instruments.</note>
+      </trans-unit>
+      <trans-unit id="EnableLogsAndTraces">
+        <source>To see structured logs and traces, enable their collection for this project and run it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">要查看结构化日志和跟踪，请为此项目启用日志和跟踪收集，然后重新运行项目</target>
+        <note>Run page without a configured dashboard. A link opens the configurations.</note>
+      </trans-unit>
+      <trans-unit id="DashboardStopped">
+        <source>The logs and traces dashboard has stopped · Run the project again to reconnect</source>
+        <target state="translated" state-qualifier="leveraged-mt">日志和跟踪仪表板已停止 · 请重新运行项目以重新连接</target>
+        <note>Shown when a dashboard is taken down separately from its program.</note>
+      </trans-unit>
+      <trans-unit id="SignalElsewhere">
+        <source>The app sends this signal to the endpoint set by {variable}</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用将此信号发送到 {variable} 指定的终结点</target>
+        <note>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForLog">
+        <source>Waiting for the first structured log…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待第一条结构化日志…</target>
+        <note>The dashboard is configured but no logs have arrived.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForTrace">
+        <source>Waiting for the first trace…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待第一条跟踪记录…</target>
+        <note>The dashboard is configured but no spans have arrived.</note>
+      </trans-unit>
+      <trans-unit id="SeriesLimit">
+        <source>Showing the first {count, number} series. Additional series are ignored.</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示前 {count, number} 个序列，忽略其他序列。</target>
+        <note>The limit on distinct runtime series in the Metrics page has been reached.</note>
+      </trans-unit>
+      <trans-unit id="GoToSource">
+        <source>Go to Telemetry Source</source>
+        <target state="translated" state-qualifier="leveraged-mt">转到遥测源代码</target>
+        <note>Open the selected log, span or metric at the line that emits it.</note>
+      </trans-unit>
+      <trans-unit id="FindSites">
+        <source>Find All Emission Sites</source>
+        <target state="translated" state-qualifier="leveraged-mt">查找所有发送位置</target>
+        <note>Show each possible call that emits the selected signal in the Find window.</note>
+      </trans-unit>
+      <trans-unit id="CaptureNext">
+        <source>Capture Next Emission</source>
+        <target state="translated" state-qualifier="leveraged-mt">捕获下一次发送</target>
+        <note>Set a one-shot debugger snapshot point at a call that emits this signal.</note>
+      </trans-unit>
+      <trans-unit id="LookingForSource">
+        <source>Looking for telemetry calls…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在查找遥测调用…</target>
+        <note>Status while the language server searches the selected program.</note>
+      </trans-unit>
+      <trans-unit id="ChooseSignal">
+        <source>Select a log, span or custom metric</source>
+        <target state="translated" state-qualifier="leveraged-mt">请选择日志、跨度或自定义指标</target>
+        <note>Why telemetry source navigation needs a row.</note>
+      </trans-unit>
+      <trans-unit id="SelectionChanged">
+        <source>The selected telemetry changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">所选遥测数据已更改</target>
+        <note>A source search was superseded by another application or signal.</note>
+      </trans-unit>
+      <trans-unit id="NoSites">
+        <source>No matching call found in this project. Check the source location or the instrumentation settings.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在此项目中未找到匹配的调用。请检查源代码位置或检测设置。</target>
+        <note>No usable reported source or matching C# call in the project.</note>
+      </trans-unit>
+      <trans-unit id="SitesOf">
+        <source>Emission sites for {signal}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{signal} 的发送位置</target>
+        <note>Title of a list of calls matching one signal.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointKept">
+        <source>A breakpoint already exists at {place}. Its settings are unchanged.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} 处已有断点。其设置保持不变。</target>
+        <note>Capture never replaces an existing breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="Capturing">
+        <source>The debugger will take one snapshot on the next hit at {place}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">下次命中 {place} 时，调试器将捕获一次快照。</target>
+        <note>A temporary snapshot point is armed for this debug session.</note>
+      </trans-unit>
+      <trans-unit id="MetricSourceTip">
+        <source>{metric} · Go to source or right-click for more options</source>
+        <target state="translated" state-qualifier="leveraged-mt">{metric} · 转到源代码，或右键单击查看更多选项</target>
+        <note>Tip on a chart name linking to its source.</note>
+      </trans-unit>
+      <trans-unit id="DebugToCapture">
+        <source>Run this program under the debugger to capture the next emission.</source>
+        <target state="translated" state-qualifier="leveraged-mt">请在调试器中运行此程序以捕获下一次发出的遥测数据。</target>
+        <note>Why Capture Next Emission is disabled in the Run window.</note>
+      </trans-unit>
+      <trans-unit id="MutedCapture">
+        <source>Unmute breakpoints before capturing a telemetry call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先重新启用断点，再捕获遥测调用。</target>
+        <note>A muted snapshot point would never take a snapshot.</note>
+      </trans-unit>
+      <trans-unit id="SourceChanged">
+        <source>This file has changed. Find the telemetry source again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件已更改。请重新查找遥测源代码。</target>
+        <note>The editor no longer shows the file version used during the search.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

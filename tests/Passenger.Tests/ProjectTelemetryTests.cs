@@ -49,16 +49,21 @@ public sealed class ProjectTelemetryTests : McpRig
         Flow.StepApart<ProjectTelemetryTests>("a project run whose environments appsettings name an OTLP endpoint is left to it naming the setting and its file", t => t.A_project_run_whose_environments_appsettings_name_an_OTLP_endpoint_is_left_to_it_naming_the_setting_and_its_file());
     }
 
-    private void A_project_runs_logs_and_traces_show_in_its_dashboards_Telemetry_tab_and_reach_an_agent_and_Stop_leaves_nothing_of_the_dashboard()
+    internal static void NeedsDashboard()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         Assert.SkipWhen(!Ui.AwaitPumped(Waiting.Apart(() => ContainerEngine.Shared.RunAsync(["image", "inspect", ContainerTelemetry.Image], TimeSpan.FromSeconds(30).Scaled())),
             $"docker image inspect {ContainerTelemetry.Image}", TimeSpan.FromSeconds(30) + TestFolders.Spare).Succeeded,
             $"The engine lacks the dashboard's image, which no test pulls: pull {ContainerTelemetry.Image} to run it");
+    }
+
+    private void A_project_runs_logs_and_traces_show_in_its_dashboards_Telemetry_tab_and_reach_an_agent_and_Stop_leaves_nothing_of_the_dashboard()
+    {
+        NeedsDashboard();
         using HeldPort held = new();
         int port = held.Port;
-        string folder = Shop(port);
-        MainWindow window = ContainerRunsTests.Open(folder);
+        string folder = Shop(port, sharedSignals: true);
+        MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
         Collect(window);
         McpClient? client = null;
         string? project = null;
@@ -83,12 +88,48 @@ public sealed class ProjectTelemetryTests : McpRig
             Assert.Contains($"{Name}'s logs and traces go to Aspire's dashboard ({project})", said, StringComparison.Ordinal);
             Assert.Contains($"{Name} keeps its own {OtelVariables.ServiceName}, as its environment sets", said, StringComparison.Ordinal);
 
+            RunPane run = window.BottomPanel.RunWindow;
+            int? process = window.Session.Runner.ProcessId;
+            RunTelemetryTests.Choose(run, "runTelemetryTab");
+            TelemetryView pages = run.Telemetry.View;
+            Ui.WaitFor(() => Logged(pages) is not null, () => $"the order's log beside the program's console ({pages.LogsStatus})", TimeSpan.FromMinutes(1));
+            AspireStructuredLog order = Logged(pages)!;
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true }, "the project's language server", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => pages.Logs.Any(item => item.Message == "Reserved 4 items"), "the generated log message");
+            SelectLog(pages, pages.Logs.First(item => item.Message == "Reserved 4 items"));
+            Ui.Press(window, "F4");
+            RunTelemetryTests.AtCall(window, "OrderSignals.Reserved(log, 4)");
+            SelectLog(pages, order);
+            Ui.Press(window, "F4");
+            RunTelemetryTests.AtCall(window, "log.LogInformation(\"Passenger order {Order} placed\"");
+            RunTelemetryTests.Choose(run, "telemetryShowTrace");
+            Ui.WaitFor(() => pages.Shown == TelemetryPage.Traces && pages.SelectedTrace?.TraceId == order.TraceId
+                && pages.SelectedSpan is { Depth: > 0, Span.Name: "Place order" } child && child.Span.SpanId == order.SpanId,
+                () => $"the order's child span in Traces ({pages.TracesStatus})", TimeSpan.FromMinutes(1));
+            RunTelemetryTests.Choose(run, "telemetryShowLogs");
+            Ui.WaitFor(() => pages.SelectedLog is { } again && !ReferenceEquals(again, order) && again.SpanId == order.SpanId,
+                () => $"the span's log still selected after Structured logs reconnects ({pages.LogsStatus})", TimeSpan.FromMinutes(1));
+            RunTelemetryTests.Choose(run, "telemetryMetrics");
+            MetricsPane metrics = Assert.IsType<MetricsPane>(run.Telemetry.Metrics);
+            Ui.WaitFor(() => metrics.ValueOf("orders.pending  {region=east}") == "42" && metrics.ValueOf("orders.pending  {region=west}") == "7",
+                () => $"both regional order series in Metrics ({metrics.Said}, {string.Join(", ", metrics.Charted.Keys)})", TimeSpan.FromMinutes(1));
+            RunTelemetryTests.ClickMetric(metrics, "orders.pending  {region=east}");
+            RunTelemetryTests.AtCall(window, "meter.CreateObservableGauge");
+            Assert.True(Ui.Pumped(() => Answer(port) == "in stock", TimeSpan.FromMinutes(1)), "web did not answer the next order");
+            Ui.WaitFor(() => metrics.ValueOf("orders.placed") is not null, "the order counter after a request with Metrics open", TimeSpan.FromMinutes(1));
+            RunTelemetryTests.ClickMetric(metrics, "orders.placed");
+            RunTelemetryTests.AtCall(window, "OrderSignals.Placed.Add(1)");
+            Assert.Equal(process, window.Session.Runner.ProcessId);
+            Assert.Same(dashboard, run.Dashboard);
+            Assert.Equal(Name, window.Session.Configurations.Chosen?.Name);
+
             window.ShowToolWindow(ToolWindowIds.Containers);
             ContainersView view = window.ContainersWindow;
             Ui.WaitFor(() => view.Choose(row => row.Key == $"project:{project}"), "the dashboard's project in the Containers window", TimeSpan.FromMinutes(1));
             ToggleButton tab = view.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name == "containersTelemetryTab");
             Ui.WaitFor(() => tab.IsVisible, "the Telemetry tab of a run that collects telemetry");
             Ui.Click(tab);
+            RunTelemetryTests.CheckNames(view);
             Ui.WaitFor(() => Logged(view.Telemetry) is not null, $"web's log in the Telemetry tab ({view.Telemetry.LogsStatus})", TimeSpan.FromMinutes(1));
             AspireStructuredLog log = Logged(view.Telemetry)!;
             // Its records go by the name its launch profile gives, kept over Passenger's.
@@ -149,6 +190,10 @@ public sealed class ProjectTelemetryTests : McpRig
             const string Without = $"{Name} runs without its logs and traces collected: No docker command was found";
             Assert.True(said.Split(Without).Length == 2, $"The run did not say once why its logs and traces are not collected:\n{said}");
             Assert.Empty(window.Session.Dashboards);
+            RunPane run = window.BottomPanel.RunWindow;
+            RunTelemetryTests.Choose(run, "runTelemetryTab");
+            RunTelemetryTests.Choose(run, "telemetryLogs");
+            Assert.Contains(Without, RunTelemetryTests.Message(run), StringComparison.Ordinal);
         }
         finally
         {
@@ -201,6 +246,13 @@ public sealed class ProjectTelemetryTests : McpRig
             string said = ContainerRunsTests.Run(window);
             Assert.Contains($"{Name} sends its logs and traces where its own {setting} says, so Passenger's dashboard is not started for it", said, StringComparison.Ordinal);
             Assert.Empty(window.Session.Dashboards);
+            RunPane run = window.BottomPanel.RunWindow;
+            RunTelemetryTests.Choose(run, "runTelemetryTab");
+            Assert.Contains(OtelVariables.ExporterEndpoint, RunTelemetryTests.Message(run), StringComparison.Ordinal);
+            RunTelemetryTests.Choose(run, "telemetryMetrics");
+            MetricsPane metrics = Assert.IsType<MetricsPane>(run.Telemetry.Metrics);
+            Ui.WaitFor(() => metrics.ValueOf("orders.pending  {region=east}") == "42",
+                () => $"runtime metrics with a separate exporter ({metrics.Said})", TimeSpan.FromMinutes(1));
         }
         finally
         {
@@ -212,10 +264,7 @@ public sealed class ProjectTelemetryTests : McpRig
 
     private void A_project_run_that_ends_with_an_error_keeps_its_last_log_and_trace_in_the_Run_windows_Telemetry_until_Stop_takes_its_dashboard_down()
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        Assert.SkipWhen(!Ui.AwaitPumped(Waiting.Apart(() => ContainerEngine.Shared.RunAsync(["image", "inspect", ContainerTelemetry.Image], TimeSpan.FromSeconds(30).Scaled())),
-            $"docker image inspect {ContainerTelemetry.Image}", TimeSpan.FromSeconds(30) + TestFolders.Spare).Succeeded,
-            $"The engine lacks the dashboard's image, which no test pulls: pull {ContainerTelemetry.Image} to run it");
+        NeedsDashboard();
         using HeldPort held = new();
         int port = held.Port;
         string folder = Shop(port, Failing);
@@ -244,12 +293,13 @@ public sealed class ProjectTelemetryTests : McpRig
             Ui.WaitFor(() => Failed(view) is not null, $"web's last log in the Run window's Telemetry after it ended ({view.LogsStatus})", TimeSpan.FromMinutes(1));
             AspireStructuredLog log = Failed(view)!;
             Assert.False(string.IsNullOrEmpty(log.TraceId), "web's last log has no trace, though it was written handling a request");
-            view.StructuredLogs.ScrollIntoView(view.ItemOf(log)!);
-            Ui.Settle();
-            Ui.Click(Assert.IsType<ListBoxItem>(view.StructuredLogs.ContainerFromItem(view.ItemOf(log)!)));
-            Ui.Click(run.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "telemetryShowTrace" && b.IsEffectivelyVisible));
+            FollowLog(run, log);
             Ui.WaitFor(() => view.Shown == TelemetryPage.Traces && view.SelectedTrace is { Spans.Count: >= 3 } chosen && chosen.TraceId == log.TraceId,
                 $"the failed request's trace, with web's request to itself ({view.TracesStatus})", TimeSpan.FromMinutes(1));
+            RunTelemetryTests.Choose(run, "telemetryMetrics");
+            MetricsPane metrics = Assert.IsType<MetricsPane>(run.Telemetry.Metrics);
+            Assert.Empty(metrics.Charted);
+            Assert.Equal(TelemetryWords.NoProgram(Words.Verbatim(Name)).English, metrics.Said);
             Assert.NotEqual(string.Empty, Docker.Run("ps", "-q", "--filter", $"label=com.docker.compose.project={project}"));
         }
         finally
@@ -264,6 +314,7 @@ public sealed class ProjectTelemetryTests : McpRig
         Ui.WaitFor(() => window.Session.Dashboards.Count == 0, "the session to let go of the dashboard");
         Ui.WaitFor(() => !window.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "runTelemetryTab" && t.IsEffectivelyVisible),
             "the Run window's Telemetry tab to go with the dashboard");
+        Assert.Empty(window.BottomPanel.RunWindow.Telemetry.Metrics!.Charted);
         window.Close();
     }
 
@@ -301,10 +352,7 @@ public sealed class ProjectTelemetryTests : McpRig
     /// as Edit Configurations' box keeps it, and the run collects them into a dashboard of its own, which Stop takes down.</summary>
     private void An_agents_run_with_telemetry_turns_on_its_configurations_logs_and_traces_and_the_run_collects_them()
     {
-        Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        Assert.SkipWhen(!Ui.AwaitPumped(Waiting.Apart(() => ContainerEngine.Shared.RunAsync(["image", "inspect", ContainerTelemetry.Image], TimeSpan.FromSeconds(30).Scaled())),
-            $"docker image inspect {ContainerTelemetry.Image}", TimeSpan.FromSeconds(30) + TestFolders.Spare).Succeeded,
-            $"The engine lacks the dashboard's image, which no test pulls: pull {ContainerTelemetry.Image} to run it");
+        NeedsDashboard();
         // Never asked: it takes a port of the system's choosing.
         string folder = Shop(0);
         MainWindow window = ContainerRunsTests.Open(folder);
@@ -358,25 +406,93 @@ public sealed class ProjectTelemetryTests : McpRig
         Assert.True(window.SelectConfiguration(Name));
     }
 
+    internal static void FollowLog(RunPane run, AspireStructuredLog log)
+    {
+        SelectLog(run.Telemetry.View, log);
+        Ui.Click(run.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "telemetryShowTrace" && b.IsEffectivelyVisible));
+    }
+
+    internal static void SelectLog(TelemetryView view, AspireStructuredLog log)
+    {
+        view.StructuredLogs.ScrollIntoView(view.ItemOf(log)!);
+        Ui.Settle();
+        Ui.Click(Assert.IsType<ListBoxItem>(view.StructuredLogs.ContainerFromItem(view.ItemOf(log)!)));
+    }
+
     /// <summary>web's program: each request logs an order and asks web itself for its stock.</summary>
     private const string Serving = """
+            using System.Diagnostics;
+            using System.Diagnostics.Metrics;
+            using System.Runtime.CompilerServices;
             using OpenTelemetry;
             using OpenTelemetry.Trace;
 
+            using ActivitySource orders = new("Orders");
+            using Meter meter = new("Orders");
+            meter.CreateObservableGauge<int>("orders.pending", () => new Measurement<int>[]
+            {
+                new(42, new KeyValuePair<string, object>("region", "east")),
+                new(7, new KeyValuePair<string, object>("region", "west")),
+            });
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
             builder.Services.AddOpenTelemetry()
-                .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation())
+                .WithTracing(tracing => tracing.AddSource(orders.Name).AddAspNetCoreInstrumentation().AddHttpClientInstrumentation())
                 .WithLogging(configureBuilder: null, configureOptions: logging => logging.IncludeFormattedMessage = true)
                 .UseOtlpExporter();
             builder.Services.AddHttpClient();
             WebApplication app = builder.Build();
             app.MapGet("/", async (HttpContext context, ILogger<Program> log, IHttpClientFactory clients) =>
             {
-                log.LogInformation("Passenger order {Order} placed", 42);
+                PlaceOrder(log);
                 return await clients.CreateClient().GetStringAsync($"{context.Request.Scheme}://{context.Request.Host}/stock");
             });
             app.MapGet("/stock", () => "in stock");
             app.Run();
+
+            void PlaceOrder(ILogger log)
+            {
+                using Activity span = orders.StartActivity("Place order");
+                Report(span, log);
+                OrderSignals.Placed.Add(1);
+                using (Activity moved = orders.StartActivity("Moved file"))
+                {
+                    moved?.SetTag("code.file.path", "../Web/Program.cs")?.SetTag("code.line.number", 1);
+                }
+                using (Activity stale = orders.StartActivity("Stale line"))
+                {
+                    stale?.SetTag("code.file.path", "Program.cs")?.SetTag("code.line.number", 99999);
+                }
+            }
+
+            static void Report(Activity span, ILogger log, [CallerFilePath] string path = "", [CallerLineNumber] int line = 0)
+            {
+                span?.SetTag("code.file.path", path);
+                span?.SetTag("code.line.number", line);
+                log.LogInformation("Passenger order {Order} placed", 42);
+                if (log.IsEnabled(LogLevel.Information))
+                {
+                    OrderSignals.Reserved(log, 4);
+                }
+                else
+                {
+                    log.LogWarning("Reserved {Count} items", 4);
+                }
+            }
+
+            """;
+
+    private const string Signals = """
+            using Microsoft.Extensions.Logging;
+            using System.Diagnostics.Metrics;
+
+            public static partial class OrderSignals
+            {
+                private static readonly Meter Orders = new("Orders");
+                public static Counter<int> Placed { get; } = Orders.CreateCounter<int>("orders.placed");
+
+                [LoggerMessage(12, LogLevel.Information, "Reserved {Count} items")]
+                public static partial void Reserved(ILogger logger, int count);
+            }
 
             """;
 
@@ -401,13 +517,13 @@ public sealed class ProjectTelemetryTests : McpRig
     /// its launch profile naming the port given, which it listens at once past its gate (<see cref="HeldPort"/>), or given 0
     /// one of the system's choosing at once, and the name its records go by, its packages the package cache's (the run's local
     /// feed its only source).</summary>
-    internal static string Shop(int port, string? program = null)
+    internal static string Shop(int port, string? program = null, bool sharedSignals = false)
     {
         string folder = TestFolders.Create("prj-telemetry-");
-        string gate = port == 0 ? string.Empty : $", {HeldPort.GateMember(HeldPort.GateIn(folder))}";
+        string variables = port == 0 ? string.Empty : $", {HeldPort.GateMember(HeldPort.GateIn(folder))}";
         string version = AvaloniaApp.Metadata("OpenTelemetryVersion");
-        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
-        TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>").With($"""
+        string projects = "  <Project Path=\"Web/Web.csproj\" />\n";
+        string web = TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>").With($"""
               <ItemGroup>
                 <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="{version}" />
                 <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="{version}" />
@@ -415,14 +531,28 @@ public sealed class ProjectTelemetryTests : McpRig
                 <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="{version}" />
               </ItemGroup>
 
-            """));
+            """);
+        if (sharedSignals)
+        {
+            // The library owns the meter and log template. The application calls both.
+            projects += "  <Project Path=\"Signals/Signals.csproj\" />\n";
+            web = web.With("  <ItemGroup>\n    <ProjectReference Include=\"../Signals/Signals.csproj\" />\n  </ItemGroup>\n");
+            TestFolders.Write(folder, "Signals/Signals.csproj", TestProjects.Library().With(
+                "  <ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n  </ItemGroup>\n"));
+        }
+        if (program is null)
+        {
+            TestFolders.Write(folder, sharedSignals ? "Signals/OrderSignals.cs" : "Web/OrderSignals.cs", Signals);
+        }
+        TestFolders.Write(folder, "Shop.slnx", $"<Solution>\n{projects}</Solution>\n");
+        TestFolders.Write(folder, "Web/Web.csproj", web);
         TestFolders.Write(folder, "Web/Properties/launchSettings.json", $$"""
             {
               "profiles": {
                 "http": {
                   "commandName": "Project",
                   "applicationUrl": "http://127.0.0.1:{{port.ToString(CultureInfo.InvariantCulture)}}",
-                  "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "{{OtelVariables.ServiceName}}": "shop-web"{{gate}} }
+                  "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "{{OtelVariables.ServiceName}}": "shop-web"{{variables}} }
                 }
               }
             }

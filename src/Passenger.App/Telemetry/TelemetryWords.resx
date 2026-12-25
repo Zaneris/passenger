@@ -308,4 +308,88 @@
     <value>Code</value>
     <comment>The name of a row in the Telemetry tab's details giving the file and line of the program's code that wrote a log or span, a link to that place where the file is found.</comment>
   </data>
+  <data name="Metrics" xml:space="preserve">
+    <value>Metrics</value>
+    <comment>Run page showing the selected program’s runtime instruments.</comment>
+  </data>
+  <data name="EnableLogsAndTraces" xml:space="preserve">
+    <value>To see structured logs and traces, enable their collection for this project and run it again</value>
+    <comment>Run page without a configured dashboard. A link opens the configurations.</comment>
+  </data>
+  <data name="DashboardStopped" xml:space="preserve">
+    <value>The logs and traces dashboard has stopped · Run the project again to reconnect</value>
+    <comment>Shown when a dashboard is taken down separately from its program.</comment>
+  </data>
+  <data name="SignalElsewhere" xml:space="preserve">
+    <value>The app sends this signal to the endpoint set by {variable}</value>
+    <comment>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</comment>
+  </data>
+  <data name="WaitingForLog" xml:space="preserve">
+    <value>Waiting for the first structured log…</value>
+    <comment>The dashboard is configured but no logs have arrived.</comment>
+  </data>
+  <data name="WaitingForTrace" xml:space="preserve">
+    <value>Waiting for the first trace…</value>
+    <comment>The dashboard is configured but no spans have arrived.</comment>
+  </data>
+  <data name="SeriesLimit" xml:space="preserve">
+    <value>Showing the first {count, number} series. Additional series are ignored.</value>
+    <comment>The limit on distinct runtime series in the Metrics page has been reached.</comment>
+  </data>
+  <data name="GoToSource" xml:space="preserve">
+    <value>Go to Telemetry Source</value>
+    <comment>Open the selected log, span or metric at the line that emits it.</comment>
+  </data>
+  <data name="FindSites" xml:space="preserve">
+    <value>Find All Emission Sites</value>
+    <comment>Show each possible call that emits the selected signal in the Find window.</comment>
+  </data>
+  <data name="CaptureNext" xml:space="preserve">
+    <value>Capture Next Emission</value>
+    <comment>Set a one-shot debugger snapshot point at a call that emits this signal.</comment>
+  </data>
+  <data name="LookingForSource" xml:space="preserve">
+    <value>Looking for telemetry calls…</value>
+    <comment>Status while the language server searches the selected program.</comment>
+  </data>
+  <data name="ChooseSignal" xml:space="preserve">
+    <value>Select a log, span or custom metric</value>
+    <comment>Why telemetry source navigation needs a row.</comment>
+  </data>
+  <data name="SelectionChanged" xml:space="preserve">
+    <value>The selected telemetry changed</value>
+    <comment>A source search was superseded by another application or signal.</comment>
+  </data>
+  <data name="NoSites" xml:space="preserve">
+    <value>No matching call found in this project. Check the source location or the instrumentation settings.</value>
+    <comment>No usable reported source or matching C# call in the project.</comment>
+  </data>
+  <data name="SitesOf" xml:space="preserve">
+    <value>Emission sites for {signal}</value>
+    <comment>Title of a list of calls matching one signal.</comment>
+  </data>
+  <data name="BreakpointKept" xml:space="preserve">
+    <value>A breakpoint already exists at {place}. Its settings are unchanged.</value>
+    <comment>Capture never replaces an existing breakpoint.</comment>
+  </data>
+  <data name="Capturing" xml:space="preserve">
+    <value>The debugger will take one snapshot on the next hit at {place}.</value>
+    <comment>A temporary snapshot point is armed for this debug session.</comment>
+  </data>
+  <data name="MetricSourceTip" xml:space="preserve">
+    <value>{metric} · Go to source or right-click for more options</value>
+    <comment>Tip on a chart name linking to its source.</comment>
+  </data>
+  <data name="DebugToCapture" xml:space="preserve">
+    <value>Run this program under the debugger to capture the next emission.</value>
+    <comment>Why Capture Next Emission is disabled in the Run window.</comment>
+  </data>
+  <data name="MutedCapture" xml:space="preserve">
+    <value>Unmute breakpoints before capturing a telemetry call.</value>
+    <comment>A muted snapshot point would never take a snapshot.</comment>
+  </data>
+  <data name="SourceChanged" xml:space="preserve">
+    <value>This file has changed. Find the telemetry source again.</value>
+    <comment>The editor no longer shows the file version used during the search.</comment>
+  </data>
 </root>

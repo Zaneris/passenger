@@ -37,7 +37,7 @@ public static class AspireTelemetry
         {
             List<AspireStructuredLog> added = [];
             List<AspireStructuredLog> evicted = [];
-            foreach ((JsonElement row, string resource, string service) in Records(records, envelope, "resourceLogs", "scopeLogs", "logRecords"))
+            foreach ((JsonElement row, string resource, string service, _) in Records(records, envelope, "resourceLogs", "scopeLogs", "logRecords"))
             {
                 (byte[] json, string resourceName, string serviceName) = records.Log(row, resource, service);
                 added.Add(logs.Add(json, resourceName, serviceName, resource, evicted));
@@ -108,7 +108,7 @@ public static class AspireTelemetry
         return ReadAsync(baseUri, dashboardApiKey, follow ? "spans" : requestedTraceId is null ? "traces" : $"traces/{requestedTraceId.ToLowerInvariant()}", envelope =>
         {
             Span<char> identity = stackalloc char[32];
-            foreach ((JsonElement row, string resource, string service) in Records(records, envelope, "resourceSpans", "scopeSpans", "spans"))
+            foreach ((JsonElement row, string resource, string service, string? activitySource) in Records(records, envelope, "resourceSpans", "scopeSpans", "spans"))
             {
                 string traceId = traces.Known(records.RequiredIdentity(row, "traceId", identity));
                 string spanId = new(records.RequiredIdentity(row, "spanId", identity[..16]));
@@ -121,7 +121,7 @@ public static class AspireTelemetry
                 int status = JsonMembers.Number(JsonMembers.Value(row, "status"), "code") ?? 0;
                 (byte[] json, string writtenSpanId, string? parentSpanId, string? name, string source, string writtenService) =
                     records.Span(row, resource, service, traceId, spanId, start, end, status);
-                AspireSpan span = new(json, writtenSpanId, parentSpanId, name, source, writtenService);
+                AspireSpan span = new(json, writtenSpanId, parentSpanId, name, source, writtenService) { ActivitySource = activitySource };
                 traces.Add(traceId, new KeptSpan(span, spanId, resource, start, end, json.Length, status == 2));
             }
             changed(traces.Snapshot());
@@ -389,7 +389,7 @@ public static class AspireTelemetry
 
     /// <summary>Each record of an envelope with its resource as the dashboard names it (its service's name, then its instance
     /// after a dash) and its service's name alone, which a sibling's name with a dash in it can never be mistaken for.</summary>
-    private static IEnumerable<(JsonElement Row, string Resource, string Service)> Records(AspireRecords reader, JsonElement envelope, string resources, string scopes, string records)
+    private static IEnumerable<(JsonElement Row, string Resource, string Service, string? Scope)> Records(AspireRecords reader, JsonElement envelope, string resources, string scopes, string records)
     {
         foreach (JsonElement group in AspireJson.Array(envelope, resources, required: true))
         {
@@ -407,13 +407,14 @@ public static class AspireTelemetry
             }
             foreach (JsonElement scope in AspireJson.Array(group, scopes, required: true))
             {
+                string? source = reader.ScopeName(scope);
                 foreach (JsonElement row in AspireJson.Array(scope, records, required: true))
                 {
                     if (System.Runtime.InteropServices.JsonMarshal.GetRawUtf8Value(row).Length > AspireClient.LineByteLimit)
                     {
                         throw new AspireDataException(AspireWords.TelemetryRecordTooLarge(Sizes.Words(AspireClient.LineByteLimit)));
                     }
-                    yield return (AspireJson.Object(row), identity, name);
+                    yield return (AspireJson.Object(row), identity, name, source);
                 }
             }
         }

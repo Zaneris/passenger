@@ -44,6 +44,9 @@ public sealed record MetricsHeard(Action<IReadOnlyList<MetricReading>> Collected
 /// <see cref="DisposeAsync"/>. Where another tool reads them already, the runtime refuses the session, saying so.</summary>
 public sealed class LiveMetrics : IAsyncDisposable
 {
+    /// <summary>The most time series collected in one session.</summary>
+    public const int MaxTimeSeries = 1000;
+
     private const string Provider = "System.Diagnostics.Metrics";
 
     /// <summary>The meters every service has as .NET and ASP.NET Core ship them.</summary>
@@ -73,7 +76,7 @@ public sealed class LiveMetrics : IAsyncDisposable
             ["SessionId"] = session,
             ["Metrics"] = string.Join(',', meters.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)),
             ["RefreshInterval"] = "1",
-            ["MaxTimeSeries"] = "1000",
+            ["MaxTimeSeries"] = MaxTimeSeries.ToString(CultureInfo.InvariantCulture),
             ["MaxHistograms"] = "10",
         }),
     ];

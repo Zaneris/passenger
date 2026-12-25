@@ -372,6 +372,111 @@
         <target state="translated" state-qualifier="leveraged-mt">コード</target>
         <note>The name of a row in the Telemetry tab's details giving the file and line of the program's code that wrote a log or span, a link to that place where the file is found.</note>
       </trans-unit>
+      <trans-unit id="Metrics">
+        <source>Metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">メトリック</target>
+        <note>Run page showing the selected program’s runtime instruments.</note>
+      </trans-unit>
+      <trans-unit id="EnableLogsAndTraces">
+        <source>To see structured logs and traces, enable their collection for this project and run it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">構造化ログとトレースを表示するには、このプロジェクトでログとトレースの収集を有効にして、再実行してください</target>
+        <note>Run page without a configured dashboard. A link opens the configurations.</note>
+      </trans-unit>
+      <trans-unit id="DashboardStopped">
+        <source>The logs and traces dashboard has stopped · Run the project again to reconnect</source>
+        <target state="translated" state-qualifier="leveraged-mt">ログとトレースのダッシュボードが停止しました · プロジェクトを再実行して接続し直してください</target>
+        <note>Shown when a dashboard is taken down separately from its program.</note>
+      </trans-unit>
+      <trans-unit id="SignalElsewhere">
+        <source>The app sends this signal to the endpoint set by {variable}</source>
+        <target state="translated" state-qualifier="leveraged-mt">アプリはこのシグナルを {variable} で指定されたエンドポイントに送信します</target>
+        <note>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForLog">
+        <source>Waiting for the first structured log…</source>
+        <target state="translated" state-qualifier="leveraged-mt">最初の構造化ログを待っています…</target>
+        <note>The dashboard is configured but no logs have arrived.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForTrace">
+        <source>Waiting for the first trace…</source>
+        <target state="translated" state-qualifier="leveraged-mt">最初のトレースを待っています…</target>
+        <note>The dashboard is configured but no spans have arrived.</note>
+      </trans-unit>
+      <trans-unit id="SeriesLimit">
+        <source>Showing the first {count, number} series. Additional series are ignored.</source>
+        <target state="translated" state-qualifier="leveraged-mt">最初の {count, number} 系列を表示しています。それ以降の系列は無視されます。</target>
+        <note>The limit on distinct runtime series in the Metrics page has been reached.</note>
+      </trans-unit>
+      <trans-unit id="GoToSource">
+        <source>Go to Telemetry Source</source>
+        <target state="translated" state-qualifier="leveraged-mt">テレメトリの発生元に移動</target>
+        <note>Open the selected log, span or metric at the line that emits it.</note>
+      </trans-unit>
+      <trans-unit id="FindSites">
+        <source>Find All Emission Sites</source>
+        <target state="translated" state-qualifier="leveraged-mt">すべての発生箇所を検索</target>
+        <note>Show each possible call that emits the selected signal in the Find window.</note>
+      </trans-unit>
+      <trans-unit id="CaptureNext">
+        <source>Capture Next Emission</source>
+        <target state="translated" state-qualifier="leveraged-mt">次の発生時にキャプチャ</target>
+        <note>Set a one-shot debugger snapshot point at a call that emits this signal.</note>
+      </trans-unit>
+      <trans-unit id="LookingForSource">
+        <source>Looking for telemetry calls…</source>
+        <target state="translated" state-qualifier="leveraged-mt">テレメトリの呼び出しを検索中…</target>
+        <note>Status while the language server searches the selected program.</note>
+      </trans-unit>
+      <trans-unit id="ChooseSignal">
+        <source>Select a log, span or custom metric</source>
+        <target state="translated" state-qualifier="leveraged-mt">ログ、スパン、またはカスタム メトリックを選択してください</target>
+        <note>Why telemetry source navigation needs a row.</note>
+      </trans-unit>
+      <trans-unit id="SelectionChanged">
+        <source>The selected telemetry changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">選択したテレメトリが変わりました</target>
+        <note>A source search was superseded by another application or signal.</note>
+      </trans-unit>
+      <trans-unit id="NoSites">
+        <source>No matching call found in this project. Check the source location or the instrumentation settings.</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロジェクト内に一致する呼び出しがありません。ソースの位置または計装の設定を確認してください。</target>
+        <note>No usable reported source or matching C# call in the project.</note>
+      </trans-unit>
+      <trans-unit id="SitesOf">
+        <source>Emission sites for {signal}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{signal} の発生箇所</target>
+        <note>Title of a list of calls matching one signal.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointKept">
+        <source>A breakpoint already exists at {place}. Its settings are unchanged.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} には既にブレークポイントがあります。設定は変更されていません。</target>
+        <note>Capture never replaces an existing breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="Capturing">
+        <source>The debugger will take one snapshot on the next hit at {place}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">次に {place} に到達すると、デバッガーがスナップショットを 1 回取得します。</target>
+        <note>A temporary snapshot point is armed for this debug session.</note>
+      </trans-unit>
+      <trans-unit id="MetricSourceTip">
+        <source>{metric} · Go to source or right-click for more options</source>
+        <target state="translated" state-qualifier="leveraged-mt">{metric} · 発生元に移動します。右クリックでその他のオプションを表示します</target>
+        <note>Tip on a chart name linking to its source.</note>
+      </trans-unit>
+      <trans-unit id="DebugToCapture">
+        <source>Run this program under the debugger to capture the next emission.</source>
+        <target state="translated" state-qualifier="leveraged-mt">次の出力をキャプチャするには、このプログラムをデバッガーで実行してください。</target>
+        <note>Why Capture Next Emission is disabled in the Run window.</note>
+      </trans-unit>
+      <trans-unit id="MutedCapture">
+        <source>Unmute breakpoints before capturing a telemetry call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">テレメトリの呼び出しをキャプチャする前に、ブレークポイントのミュートを解除してください。</target>
+        <note>A muted snapshot point would never take a snapshot.</note>
+      </trans-unit>
+      <trans-unit id="SourceChanged">
+        <source>This file has changed. Find the telemetry source again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ファイルが変更されました。テレメトリの発生元をもう一度検索してください。</target>
+        <note>The editor no longer shows the file version used during the search.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

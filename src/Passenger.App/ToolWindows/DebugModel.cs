@@ -465,6 +465,8 @@ public sealed class DebugModel
     /// <summary>The chosen program's run's dashboard, while it collects logs and traces; null for any other.</summary>
     public Telemetry.RunDashboard? ChosenDashboard => Chosen?.Plan?.Dashboard is { IsStopped: false } dashboard ? dashboard : null;
 
+    internal string? TelemetryProject => Chosen?.Plan?.Project;
+
     /// <summary>What Variables says over its rows once every thread ran in an evaluation: that the values read before it
     /// may have moved; null while it says nothing.</summary>
     public Words? Moved { get; private set; }

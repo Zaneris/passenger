@@ -110,6 +110,7 @@ public static class Handlers
     public const string UnityStored = "Passenger.Roslyn.Extension.UnityStored";
     public const string UnityMember = "Passenger.Roslyn.Extension.UnityMember";
     public const string ImportableTypes = "Passenger.Roslyn.Extension.ImportableTypes";
+    public const string TelemetrySites = "Passenger.Roslyn.Extension.TelemetrySites";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -121,7 +122,7 @@ public static class Handlers
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection, Interceptions, UnityNames,
-        UnityStored, UnityMember, ImportableTypes,
+        UnityStored, UnityMember, ImportableTypes, TelemetrySites,
     ];
 }
 
@@ -1719,6 +1720,32 @@ public sealed record GodotPathUse(
 public sealed record RoutesRequest(
     [property: JsonPropertyName("projects")] IReadOnlyList<string> Projects,
     [property: JsonPropertyName("testProjects")] IReadOnlyList<string>? TestProjects = null);
+
+public enum TelemetryKind
+{
+    Log,
+    Span,
+    Metric,
+}
+
+/// <summary>One run's signal. Only the log template and level, never the logged values, go to the language server.</summary>
+public sealed record TelemetryRequest(
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("kind")] TelemetryKind Kind,
+    [property: JsonPropertyName("name")] string? Name,
+    [property: JsonPropertyName("scope")] string? Scope,
+    [property: JsonPropertyName("level")] string? Level);
+
+/// <summary>A call that can emit the signal, in the text from which Roslyn read it.</summary>
+public sealed record TelemetrySite(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("sourceHash")] string SourceHash,
+    [property: JsonPropertyName("preview")] string Preview = "");
+
+public sealed record TelemetrySitesFound([property: JsonPropertyName("sites")] IReadOnlyList<TelemetrySite> Sites);
 
 /// <summary>A value a route takes: its name, where it comes from (route, query, body, header, form or services), its type
 /// as written (none for a route parameter no handler parameter takes), its template constraints ("int:min(1)") and

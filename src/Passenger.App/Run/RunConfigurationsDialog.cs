@@ -41,6 +41,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private readonly Action<IReadOnlyList<RunConfiguration>, IReadOnlyList<RunConfiguration>, string?> apply;
     private readonly IReadOnlyList<string> singleFileAppHosts;
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
+    private Entry? keepChosen;
     private readonly VariablesEditor variables = new();
     private readonly StackPanel linkedAppHosts = new() { Spacing = Gaps.Tight };
     private readonly Control linkedRow;
@@ -118,6 +119,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         {
             if (!showing)
             {
+                keepChosen = null;
                 written = null;
                 ShowChosen();
             }
@@ -793,6 +795,16 @@ public sealed class RunConfigurationsDialog : IdeWindow
         return true;
     }
 
+    /// <summary>Run's Telemetry link edits the project that supplies this part. Keep the toolbar's run selected
+    /// on Apply, unless the person goes on to choose a different configuration in the list.</summary>
+    internal void EditForRun(string name)
+    {
+        if (list.SelectedItem is Entry previous && Choose(name))
+        {
+            keepChosen = previous;
+        }
+    }
+
     /// <summary>OK: the configurations applied, and the dialog closed once the launch profiles changed are written; one that
     /// cannot be kept (a name missing or taken), or a file that could not be written, is said at the bottom and the dialog stays.</summary>
     public void Ok() => IdeErrors.Observe(OkAsync());
@@ -881,7 +893,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             return false;
         }
         Say(null);
-        apply([.. mine.Select(e => e.Configuration)], [.. generated.Select(e => e.Configuration with { Source = e.Source })], Chosen?.Name);
+        apply([.. mine.Select(e => e.Configuration)], [.. generated.Select(e => e.Configuration with { Source = e.Source })], keepChosen?.Configuration.Name ?? Chosen?.Name);
         return true;
     }
 

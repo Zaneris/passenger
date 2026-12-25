@@ -372,6 +372,111 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ</target>
         <note>The name of a row in the Telemetry tab's details giving the file and line of the program's code that wrote a log or span, a link to that place where the file is found.</note>
       </trans-unit>
+      <trans-unit id="Metrics">
+        <source>Metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੈਟ੍ਰਿਕਸ</target>
+        <note>Run page showing the selected program’s runtime instruments.</note>
+      </trans-unit>
+      <trans-unit id="EnableLogsAndTraces">
+        <source>To see structured logs and traces, enable their collection for this project and run it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਢਾਂਚਾਗਤ ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ ਦੇਖਣ ਲਈ ਇਸ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਇਨ੍ਹਾਂ ਨੂੰ ਇਕੱਠੇ ਕਰਨ ਦੀ ਚੋਣ ਚਾਲੂ ਕਰੋ ਅਤੇ ਪ੍ਰੋਜੈਕਟ ਮੁੜ ਚਲਾਓ</target>
+        <note>Run page without a configured dashboard. A link opens the configurations.</note>
+      </trans-unit>
+      <trans-unit id="DashboardStopped">
+        <source>The logs and traces dashboard has stopped · Run the project again to reconnect</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ ਦਾ ਡੈਸ਼ਬੋਰਡ ਰੁਕ ਗਿਆ ਹੈ · ਮੁੜ ਕਨੈਕਟ ਕਰਨ ਲਈ ਪ੍ਰੋਜੈਕਟ ਫਿਰ ਚਲਾਓ</target>
+        <note>Shown when a dashboard is taken down separately from its program.</note>
+      </trans-unit>
+      <trans-unit id="SignalElsewhere">
+        <source>The app sends this signal to the endpoint set by {variable}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਇਹ ਸਿਗਨਲ {variable} ਨਾਲ ਤੈਅ ਕੀਤੇ ਐਂਡਪੁਆਇੰਟ 'ਤੇ ਭੇਜਦੀ ਹੈ</target>
+        <note>A specific exporter endpoint, identified by its environment variable name, takes precedence over the dashboard.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForLog">
+        <source>Waiting for the first structured log…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲੇ ਢਾਂਚਾਗਤ ਲੌਗ ਦੀ ਉਡੀਕ ਹੈ…</target>
+        <note>The dashboard is configured but no logs have arrived.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForTrace">
+        <source>Waiting for the first trace…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲੇ ਟ੍ਰੇਸ ਦੀ ਉਡੀਕ ਹੈ…</target>
+        <note>The dashboard is configured but no spans have arrived.</note>
+      </trans-unit>
+      <trans-unit id="SeriesLimit">
+        <source>Showing the first {count, number} series. Additional series are ignored.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲੀਆਂ {count, number} ਲੜੀਆਂ ਦਿਖਾਈਆਂ ਜਾ ਰਹੀਆਂ ਹਨ। ਵਾਧੂ ਲੜੀਆਂ ਅਣਡਿੱਠੀਆਂ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।</target>
+        <note>The limit on distinct runtime series in the Metrics page has been reached.</note>
+      </trans-unit>
+      <trans-unit id="GoToSource">
+        <source>Go to Telemetry Source</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਲੀਮੈਟਰੀ ਦੇ ਸਰੋਤ ’ਤੇ ਜਾਓ</target>
+        <note>Open the selected log, span or metric at the line that emits it.</note>
+      </trans-unit>
+      <trans-unit id="FindSites">
+        <source>Find All Emission Sites</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਲੀਮੈਟਰੀ ਭੇਜਣ ਵਾਲੀਆਂ ਸਾਰੀਆਂ ਥਾਵਾਂ ਲੱਭੋ</target>
+        <note>Show each possible call that emits the selected signal in the Find window.</note>
+      </trans-unit>
+      <trans-unit id="CaptureNext">
+        <source>Capture Next Emission</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਗਲੀ ਵਾਰ ਟੈਲੀਮੈਟਰੀ ਭੇਜਣ ਵੇਲੇ ਕੈਪਚਰ ਕਰੋ</target>
+        <note>Set a one-shot debugger snapshot point at a call that emits this signal.</note>
+      </trans-unit>
+      <trans-unit id="LookingForSource">
+        <source>Looking for telemetry calls…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਲੀਮੈਟਰੀ ਕਾਲਾਂ ਲੱਭੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ…</target>
+        <note>Status while the language server searches the selected program.</note>
+      </trans-unit>
+      <trans-unit id="ChooseSignal">
+        <source>Select a log, span or custom metric</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲੌਗ, ਸਪੈਨ ਜਾਂ ਕਸਟਮ ਮੈਟ੍ਰਿਕ ਚੁਣੋ</target>
+        <note>Why telemetry source navigation needs a row.</note>
+      </trans-unit>
+      <trans-unit id="SelectionChanged">
+        <source>The selected telemetry changed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚੁਣੀ ਹੋਈ ਟੈਲੀਮੈਟਰੀ ਬਦਲ ਗਈ ਹੈ</target>
+        <note>A source search was superseded by another application or signal.</note>
+      </trans-unit>
+      <trans-unit id="NoSites">
+        <source>No matching call found in this project. Check the source location or the instrumentation settings.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਕੋਈ ਮੇਲ ਖਾਂਦੀ ਕਾਲ ਨਹੀਂ ਮਿਲੀ। ਸਰੋਤ ਦੀ ਥਾਂ ਜਾਂ ਇੰਸਟਰੂਮੈਂਟੇਸ਼ਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਜਾਂਚੋ।</target>
+        <note>No usable reported source or matching C# call in the project.</note>
+      </trans-unit>
+      <trans-unit id="SitesOf">
+        <source>Emission sites for {signal}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{signal} ਭੇਜਣ ਵਾਲੀਆਂ ਥਾਵਾਂ</target>
+        <note>Title of a list of calls matching one signal.</note>
+      </trans-unit>
+      <trans-unit id="BreakpointKept">
+        <source>A breakpoint already exists at {place}. Its settings are unchanged.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} ’ਤੇ ਪਹਿਲਾਂ ਹੀ ਬ੍ਰੇਕਪੁਆਇੰਟ ਹੈ। ਇਸ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਬਦਲੀਆਂ ਗਈਆਂ।</target>
+        <note>Capture never replaces an existing breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="Capturing">
+        <source>The debugger will take one snapshot on the next hit at {place}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਗਲੀ ਵਾਰ {place} ’ਤੇ ਪਹੁੰਚਣ ’ਤੇ ਡੀਬੱਗਰ ਇੱਕ ਸਨੈਪਸ਼ਾਟ ਲਵੇਗਾ।</target>
+        <note>A temporary snapshot point is armed for this debug session.</note>
+      </trans-unit>
+      <trans-unit id="MetricSourceTip">
+        <source>{metric} · Go to source or right-click for more options</source>
+        <target state="translated" state-qualifier="leveraged-mt">{metric} · ਸਰੋਤ ’ਤੇ ਜਾਓ ਜਾਂ ਹੋਰ ਚੋਣਾਂ ਲਈ ਸੱਜਾ ਕਲਿੱਕ ਕਰੋ</target>
+        <note>Tip on a chart name linking to its source.</note>
+      </trans-unit>
+      <trans-unit id="DebugToCapture">
+        <source>Run this program under the debugger to capture the next emission.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਗਲਾ ਨਿਕਾਸ ਕੈਪਚਰ ਕਰਨ ਲਈ ਇਸ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਡੀਬੱਗਰ ਵਿੱਚ ਚਲਾਓ।</target>
+        <note>Why Capture Next Emission is disabled in the Run window.</note>
+      </trans-unit>
+      <trans-unit id="MutedCapture">
+        <source>Unmute breakpoints before capturing a telemetry call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਲੀਮੈਟਰੀ ਕਾਲ ਕੈਪਚਰ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਬ੍ਰੇਕਪੁਆਇੰਟ ਮੁੜ ਚਾਲੂ ਕਰੋ।</target>
+        <note>A muted snapshot point would never take a snapshot.</note>
+      </trans-unit>
+      <trans-unit id="SourceChanged">
+        <source>This file has changed. Find the telemetry source again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਫ਼ਾਈਲ ਬਦਲ ਗਈ ਹੈ। ਟੈਲੀਮੈਟਰੀ ਦਾ ਸਰੋਤ ਮੁੜ ਲੱਭੋ।</target>
+        <note>The editor no longer shows the file version used during the search.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

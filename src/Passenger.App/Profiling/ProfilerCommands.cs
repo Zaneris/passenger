@@ -381,7 +381,7 @@ public sealed class ProfilerCommands
                 {
                     run.Say(note);
                 }
-                builds.ShowInRun(dashboard);
+                builds.ShowInRun();
             }
             // What the program says it needs is heard from the Run console it writes to; one in the terminal needs nothing more.
             builds.HearProfiled(inTerminal ? null : run, chosen.Name);
@@ -417,6 +417,10 @@ public sealed class ProfilerCommands
                 Record(running, game);
             }
             profiled.Profiling = running;
+            if (!inTerminal)
+            {
+                builds.FollowInRun(plan, running.ProcessId, running.ExitedAsync());
+            }
             TaskCompletionSource landed = new(TaskCreationOptions.RunContinuationsAsynchronously);
             ProfiledProgram program = new(running, chosen.Name, target.Name, landed.Task)
             {
