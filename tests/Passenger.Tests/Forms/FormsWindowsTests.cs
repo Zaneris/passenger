@@ -497,6 +497,10 @@ public sealed class FormsWindowsTests
             await app.SaysAsync("line holds [one étwo] 5+0");
             await hands.HeldAsync("Z", "-", command);
             await app.SaysAsync("line holds [one two]");
+            await hands.OfDeskAsync("made @ D2");
+            await app.SaysAsync("line holds [one @two] 5+0");
+            await hands.HeldAsync("Z", "-", command);
+            await app.SaysAsync("line holds [one two]");
             await hands.HeldAsync("Left", "-", "None");
             await app.SaysAsync("line stands [one two] 3+0");
             await hands.HeldAsync("Right", "-", "None");

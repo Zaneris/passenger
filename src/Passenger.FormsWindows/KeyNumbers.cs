@@ -26,6 +26,9 @@ internal static class KeyNumbers
         _ => 0,
     };
 
+    /// <summary>Whether a key is one of those that type on some layout: a letter's, a figure's, a sign's, the space bar's, or one of the number pad's.</summary>
+    public static bool Types(int key) => key is 0x20 or (>= 0x30 and <= 0x5A) or (>= 0x60 and <= 0x6F) or (>= 0xBA and <= 0xE2);
+
     /// <summary>What a key that changes others' meaning holds as it goes down, which the system says only from the next key on.</summary>
     public static HeldKeys HeldBy(int key) => key switch { 0xA0 or 0xA1 => HeldKeys.Shift, 0xA2 or 0xA3 => HeldKeys.Control, 0xA4 or 0xA5 => HeldKeys.Alt, _ => HeldKeys.None };
 }
