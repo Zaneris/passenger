@@ -14,7 +14,8 @@ The engine is src/Passenger.Debugger.
   `ProgramHolds`; a library's types are shown as `DapTypePresentation` says, never by engine code naming a library, a
   debugger view made through the constructor taking the value (`ManagedDebugger.ConstructorTaking`), never the first
   `.ctor` by name, as the runtime runs a constructor on any object given it; a program's Debug and Trace lines reach
-  its Debug tab only as `DapOutputCategories.ProgramLog` (`ConsoleSink.ProgramLogged`); a decompiled document
+  its Debug tab only as `DapOutputCategories.ProgramLog` (`ConsoleSink.ProgramLogged`, a
+  log entry its console has too left out by `LoggedCopies`); a decompiled document
   `DecompiledDocuments`; a symbol server only through `SymbolKey`; an HTTPS dev certificate is only read; what launch
   and attach share `SessionArguments`; the front a stop took goes back only as the person's own Resume Program runs the
   program on (`MainWindow.GiveFrontBack`, `FrontWindow`).

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text;
 using Avalonia.Threading;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Terminal;
 
 namespace Passenger.App.ToolWindows;
@@ -105,6 +106,13 @@ public sealed class ConsoleSink
 
     /// <summary>Whether a wait is under way for an unended line's time to be up.</summary>
     private bool watching;
+
+    /// <summary>What tells a debugged program's log given to its debugger from the same log on its console; null in a console
+    /// no debugger writes to.</summary>
+    private LoggedCopies? copies;
+
+    /// <summary>Whether a wait is under way for a held copy's time to be up.</summary>
+    private bool watchingCopies;
     private Pending waiting = new();
     private List<ConsoleRun> runs = [];
 
@@ -331,12 +339,67 @@ public sealed class ConsoleSink
         return said[(said.LastIndexOfAny(['\r', '\n']) + 1)..];
     }
 
+    /// <summary>Has the console follow what a program debugged writes from now on, so an entry of its log it is given here and through
+    /// the debugger too (<see cref="ProgramLogged"/>) shows once.</summary>
+    public void FollowLog()
+    {
+        lock (gate)
+        {
+            copies = new LoggedCopies();
+        }
+    }
+
     /// <summary>Adds a line the program logged for its debugger (Debug's, Trace's, Debugger.Log's), from any thread: faint,
-    /// so it is never read as what it wrote to its console, upright, so it is never read as a breakpoint's.</summary>
+    /// so it is never read as what it wrote to its console, upright, so it is never read as a breakpoint's. A copy of an
+    /// entry the program's console has too is left out (<see cref="LoggedCopies"/>), one with none there yet held for it at
+    /// most <see cref="Undecided"/>.</summary>
     public void ProgramLogged(string text)
     {
+        string line = text.EndsWith('\n') ? text[..^1] : text;
+        lock (gate)
+        {
+            if (copies?.Shows(line, Stopwatch.GetTimestamp()) == false)
+            {
+                // One held is still to be read here, by itself or as the console's own; one left out was read already.
+                HasWritten |= copies.HeldSince is not null;
+                WatchCopies(Undecided);
+                return;
+            }
+        }
         HasWritten = true;
-        AddLine(text.EndsWith('\n') ? text[..^1] : text, ProgramLoggedStyle);
+        AddLine(line, ProgramLoggedStyle);
+    }
+
+    /// <summary>Has the copies held past their time shown once <paramref name="wait"/> has passed, unless a wait is under way or
+    /// none is held; background work, so a screenshot or a test settles on what it shows. Under the gate.</summary>
+    private void WatchCopies(TimeSpan wait)
+    {
+        if (watchingCopies || copies?.HeldSince is null)
+        {
+            return;
+        }
+        watchingCopies = true;
+        IDisposable work = BackgroundWork.Scope();
+        IdeErrors.Observe(Task.Delay(wait).ContinueWith(_ =>
+        {
+            using (work)
+            {
+                IReadOnlyList<string> alone;
+                lock (gate)
+                {
+                    watchingCopies = false;
+                    alone = copies.LetOut(Stopwatch.GetTimestamp() - (long)(Undecided.TotalSeconds * Stopwatch.Frequency));
+                    if (copies.HeldSince is { } since)
+                    {
+                        WatchCopies(TimeSpan.FromTicks(Math.Max(TimeSpan.TicksPerMillisecond, (Undecided - Stopwatch.GetElapsedTime(since)).Ticks)));
+                    }
+                }
+                foreach (string line in alone)
+                {
+                    AddLine(line, ProgramLoggedStyle);
+                }
+            }
+        }, TaskScheduler.Default));
     }
 
     /// <summary>Adds a line of the debugger's after what was written before it, in a look of its own.</summary>
@@ -897,6 +960,7 @@ public sealed class ConsoleSink
             said.Clear();
             unended[0].Clear();
             unended[1].Clear();
+            copies?.Clear();
         }
     }
 
@@ -962,6 +1026,10 @@ public sealed class ConsoleSink
     /// the same colours; under the gate.</summary>
     private void Add(ReadOnlySpan<char> text, ConsoleStream stream, CellStyle style)
     {
+        if (stream != ConsoleStream.System)
+        {
+            copies?.Written(text);
+        }
         int before = waiting.Length;
         waiting.Append(text);
         if (runs.Count > 0 && runs[^1].Stream == stream && runs[^1].Style == style && runs[^1].Start + runs[^1].Length == before)

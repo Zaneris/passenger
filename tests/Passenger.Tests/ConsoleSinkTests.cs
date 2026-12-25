@@ -32,7 +32,43 @@ public sealed class ConsoleSinkTests
         Flow.StepApart<ConsoleSinkTests>("a merged logs source keeps its own colours its name plain", t => t.A_merged_logs_source_keeps_its_own_colours_its_name_plain());
         Flow.StepApart<ConsoleSinkTests>("a line the other stream writes into shows whole after it and a prompt with no line break as written", t => t.A_line_the_other_stream_writes_into_shows_whole_after_it_and_a_prompt_with_no_line_break_as_written());
         Flow.StepApart<ConsoleSinkTests>("a line the sink says shows in the persons language between a programs and reads in english for an agent", t => t.A_line_the_sink_says_shows_in_the_persons_language_between_a_programs_and_reads_in_english_for_an_agent());
+        Flow.StepApart<ConsoleSinkTests>("a debugged programs log its console has too shows once and one its debugger alone is given shows", t => t.A_debugged_programs_log_its_console_has_too_shows_once_and_one_its_debugger_alone_is_given_shows());
         Flow.StepApart<ConsoleSinkTests>("a console taking a line at a time draws no ground and costs the same however much it holds", t => t.A_console_taking_a_line_at_a_time_draws_no_ground_and_costs_the_same_however_much_it_holds());
+    }
+
+    /// <summary>A debugged program's log, given to its console and to its debugger, shows once whichever comes first; an
+    /// entry the console never gets shows as the debugger's.</summary>
+    private void A_debugged_programs_log_its_console_has_too_shows_once_and_one_its_debugger_alone_is_given_shows()
+    {
+        OutputView console = new(toolbar: false);
+        Avalonia.Controls.Window window = new() { Width = 1000, Height = 300, Content = console };
+        window.Show();
+        try
+        {
+            console.Sink.FollowLog();
+            console.Sink.ProgramLogged("Shop.Orders: Information: Order 1 taken\n");
+            console.Sink.Write("\u001b[32minfo\u001b[39m: Shop.Orders[2]\n      Order 1 taken\n");
+            console.Sink.Write("info: Shop.Orders[2]\n      Order 2 taken\n");
+            console.Sink.ProgramLogged("Shop.Orders: Information: Order 2 taken\n");
+            console.Sink.ProgramLogged("Shop.Stock: Debug: 3 left\n");
+            console.Sink.ProgramLogged("no entry of a log's\n");
+            Ui.Settle();
+            Assert.Equal("info: Shop.Orders[2]\n      Order 1 taken\ninfo: Shop.Orders[2]\n      Order 2 taken\nno entry of a log's\nShop.Stock: Debug: 3 left\n", console.Document.Snapshot.ToString());
+
+            console.Clear();
+            console.Sink.Write("info: Shop.Orders[2]\n      Order 3 taken\n");
+            console.Clear();
+            console.Sink.ProgramLogged("Shop.Orders: Information: Order 3 taken\n");
+            Assert.False(console.Sink.HasWritten, "A cleared console says a program wrote to it for a copy it left out, so a Debug window with nothing in it stays");
+            console.Sink.ProgramLogged("Shop.Till: Information: Closed\n");
+            Assert.True(console.Sink.HasWritten, "An entry held for the console's own is no word of the program's, so the Debug window goes as the program ends and the entry shows where nobody looks");
+            Ui.Settle();
+            Assert.Equal("Shop.Till: Information: Closed\n", console.Document.Snapshot.ToString());
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A console taking a program's line at a time, as dotnet watch's reports come, never draws its ground again,

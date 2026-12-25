@@ -1644,6 +1644,7 @@ public sealed partial class DebugController : IDisposable
             view.ShowDetachable(false);
         }
         OutputView shown = tab.Console;
+        shown.Sink.FollowLog();
         if (inTerminal)
         {
             shown.Say(DebuggingWords.RunsInTerminalWindow(name));
