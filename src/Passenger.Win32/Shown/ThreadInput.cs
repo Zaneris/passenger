@@ -274,8 +274,7 @@ internal sealed class ThreadInput
         {
             return null;
         }
-        // What a box has open is over all else from the moment the program opened it, though the system may be about to show it still and tell of the window under it.
-        // A button held keeps the system's own mouse with the window it went down in, where Windows' goes on to the one under it.
+        // What is open is over all else, shown yet or not; and a button held keeps the system's own mouse with the window it went down in, where Windows' goes on.
         Window top = Dropped is { Window: { IsVisible: true } open } && open.IsAt(input.At) ? open : given.IsAt(input.At) ? given : Desk.TopAt(input.At) ?? given;
         if (top.Thread != Environment.CurrentManagedThreadId)
         {
