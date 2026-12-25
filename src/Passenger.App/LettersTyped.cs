@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
@@ -21,6 +22,10 @@ public sealed class LettersTyped
 
     /// <summary>What is typed; empty for nothing.</summary>
     public string Typed { get; private set; } = string.Empty;
+
+    /// <summary>What is typed less the last of what a person sees as one, a letter with its marks or an emoji whole, as the
+    /// editor's Backspace takes it.</summary>
+    public static string LessLast(string typed) => typed.Length == 0 ? typed : typed[..StringInfo.ParseCombiningCharacters(typed)[^1]];
 
     /// <summary>Takes back every letter, as Escape does; false with none typed.</summary>
     public bool Clear()
@@ -51,7 +56,7 @@ public sealed class LettersTyped
         switch (e.Key)
         {
             case Key.Back:
-                Narrow(Typed[..^1]);
+                Narrow(LessLast(Typed));
                 e.Handled = true;
                 break;
             case Key.Escape:

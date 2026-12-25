@@ -5647,7 +5647,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Settle();
         Assert.True(Holding("expl").Length is > 0 and var few && few < all.Length && window.Assist.Offered.SequenceEqual(Holding("expl")),
             $"'expl' typed on [{string.Join("; ", all)}] leaves [{string.Join("; ", window.Assist.Offered)}]");
-        window.KeyTextInput("q");
+        // An emoji of four characters, which no row holds and one Backspace takes back.
+        window.KeyTextInput("\U0001F44D\U0001F3FD");
         Ui.Settle();
         Assert.Empty(window.Assist.Offered);
         Ui.Press(window, "BACK_SPACE");

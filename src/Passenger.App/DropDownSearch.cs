@@ -91,7 +91,7 @@ public static class DropDownSearch
         switch (e.Key)
         {
             case Key.Back:
-                search.Narrow(search.Typed[..^1]);
+                search.Narrow(LettersTyped.LessLast(search.Typed));
                 e.Handled = true;
                 break;
             case Key.Escape:
