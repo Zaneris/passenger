@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Avalonia.Headless.XUnit;
@@ -114,6 +115,34 @@ public sealed class X86ProgramTests
             t => t.A_release_downloads_its_32_bit_debugger_on_a_first_debug_checked_against_its_sha256sums_refusing_a_wrong_sum_and_ending_at_stop());
     }
 
+    /// <summary>On Arm64 Windows a program built for x64, which Windows runs by emulation, is debugged from the debugger's x64
+    /// host: stopped at a breakpoint with its locals, stepped, and its calls said not to be recorded.</summary>
+    [AvaloniaFact]
+    public void An_x64_program_on_arm64_windows_stops_and_steps_from_the_debuggers_x64_host()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows() && RuntimeInformation.OSArchitecture is Architecture.Arm64, "Only Arm64 Windows runs a program of x64's beside its own");
+        string folder = Folder("x64-emulated-", "<PlatformTarget>x64</PlatformTarget>", "<RuntimeIdentifier>win-x64</RuntimeIdentifier>", "<SelfContained>true</SelfContained>");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Debugger.Breakpoints.Toggle(Path.Combine(PathNames.Canonical(folder), "Program.cs"), Started);
+            Ui.Launched(window, window.DebugAsync(), "the debug session's start", TimeSpan.FromMinutes(4));
+            StoppedAt(window, Started, "the breakpoint in the x64 program");
+            Ui.WaitFor(() => Shown(window, "path") is not null, () => $"Variables to show the x64 program's path: {window.Debugger.Output()}");
+            SteppedToBits(window, Started, "the x64 program", "64");
+            Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show at the x64 program's stop: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown == DebuggerWords.RecorderOtherProcessor.Shown,
+                () => $"Step Back to say the x64 program isn't recorded, where it says {window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown ?? "nothing"}");
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the x64 program to run to its end: {window.Debugger.Output()}");
+            Assert.Contains("runs as X64, 64-bit True", window.Debugger.Output().ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A release carries no 32-bit debugger: the first Debug of a 32-bit program downloads its own version's from its
     /// release (a stand-in on loopback serving this build's), checked against the release's SHA256SUMS, into the state's
     /// cache. A SHA256SUMS naming other bytes is refused, saying so, and a download Stop ends keeps nothing; the whole one
@@ -124,7 +153,9 @@ public sealed class X86ProgramTests
         {
             Assert.Skip(".NET runs x86 programs only on Windows, the one system Passenger debugs one on");
         }
-        string carried = X86DebuggerSource.Default(ReleaseFeed.Default).Carried;
+        string carried = Path.Combine(DebuggerHosts.Default(ReleaseFeed.Default).Carried, "x86");
+        string asset = DebuggerHosts.Asset(Architecture.X86);
+        string named = DebuggerHosts.Named(Architecture.X86).English;
         Assert.True(File.Exists(Path.Combine(carried, ChildProcesses.HelperHost + ".exe")), $"This build carries no 32-bit debugger in {carried} for its stand-in release to serve");
         byte[] zip;
         using (MemoryStream packed = new())
@@ -134,12 +165,12 @@ public sealed class X86ProgramTests
         }
         using UpdatesTests.StandIn github = new();
         string tag = $"v{Product.Version}";
-        github.Serve(tag, X86DebuggerSource.Asset, zip);
-        github.Serve(tag, "SHA256SUMS", Encoding.UTF8.GetBytes($"{Convert.ToHexStringLower(SHA256.HashData((byte[])[1, 2, 3]))}  {X86DebuggerSource.Asset}\n"));
+        github.Serve(tag, asset, zip);
+        github.Serve(tag, "SHA256SUMS", Encoding.UTF8.GetBytes($"{Convert.ToHexStringLower(SHA256.HashData((byte[])[1, 2, 3]))}  {asset}\n"));
         string cache = TestFolders.Create("x86-debugger-cache-");
-        X86DebuggerSource source = new(Path.Combine(cache, "carried-none"), new ReleaseFeed(github.Listing, TimeSpan.FromSeconds(5)), cache);
+        DebuggerHosts source = new(Path.Combine(cache, "carried-none"), new ReleaseFeed(github.Listing, TimeSpan.FromSeconds(5)), cache);
         string folder = Folder("x86-download-", "<RuntimeIdentifier>win-x86</RuntimeIdentifier>", "<SelfContained>true</SelfContained>");
-        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, X86DebuggerFrom = source };
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, DebuggerHostsFrom = source };
         window.Show();
         window.OpenFolder(folder);
         Ui.Settle();
@@ -148,16 +179,16 @@ public sealed class X86ProgramTests
             window.Debugger.Breakpoints.Toggle(Path.Combine(PathNames.Canonical(folder), "Program.cs"), Started);
             string? refused = Ui.Await(window.DebugAsync(), "Debug's refusal of a 32-bit debugger whose download did not match", TimeSpan.FromMinutes(4))?.English;
             string mismatched = Refusals.Undebugged("Hello",
-                Refusals.X86DebuggerMissing($"{X86DebuggerSource.Named.English} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used")).Shown;
+                Refusals.DebuggerHostMissing(Architecture.X86, $"{named} downloaded from the {tag} release did not match its SHA256SUMS, and nothing of it was used")).Shown;
             Assert.True(refused == mismatched, $"Debug with a 32-bit debugger whose download did not match its SHA256SUMS answered\n{refused ?? "nothing: it debugged"}\nwhere it should say\n{mismatched}");
             Assert.False(window.Debugger.IsDebugging, "A session started on a 32-bit debugger whose download did not match its SHA256SUMS");
             Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(cache, Product.Version)));
 
             // The download held half sent: the work says what it is doing, and Stop ends it, keeping nothing.
-            github.Serve(tag, "SHA256SUMS", Encoding.UTF8.GetBytes($"{Convert.ToHexStringLower(SHA256.HashData(zip))}  {X86DebuggerSource.Asset}\n"));
-            github.Hold(X86DebuggerSource.Asset);
+            github.Serve(tag, "SHA256SUMS", Encoding.UTF8.GetBytes($"{Convert.ToHexStringLower(SHA256.HashData(zip))}  {asset}\n"));
+            github.Hold(asset);
             Task<Words?> held = window.DebugAsync();
-            Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.Debug)?.Stage.Shown.StartsWith($"Downloading {X86DebuggerSource.Named.English}", StringComparison.Ordinal) == true
+            Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.Debug)?.Stage.Shown.StartsWith($"Downloading {named}", StringComparison.Ordinal) == true
                 || held.IsCompleted, "Debug's work to say it is downloading the 32-bit debugger", TimeSpan.FromMinutes(4));
             Assert.False(held.IsCompleted, $"Debug ended before it downloaded the 32-bit debugger: {(held.IsCompleted ? held.Result : null)}");
             Ui.Run(window, AppActions.Stop, settle: false);
@@ -166,17 +197,17 @@ public sealed class X86ProgramTests
             Assert.True(stopped == "Debugging Hello was stopped as it started", $"Stop as the 32-bit debugger downloaded ended Debug's start saying {stopped ?? "nothing: it debugged"}");
             Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(cache, Product.Version)));
 
-            int asked = github.RequestsFor(X86DebuggerSource.Asset).Length;
+            int asked = github.RequestsFor(asset).Length;
             Ui.Launched(window, window.DebugAsync(), "the debug session's start on the 32-bit debugger downloaded", TimeSpan.FromMinutes(4));
             StoppedAt(window, Started, "the breakpoint in the x86 program its downloaded debugger follows");
-            Assert.True(File.Exists(Path.Combine(source.Downloaded, ChildProcesses.HelperHost + ".exe")), $"The 32-bit debugger downloaded was not kept in {source.Downloaded}");
-            Assert.Equal(asked + 1, github.RequestsFor(X86DebuggerSource.Asset).Length);
+            Assert.True(File.Exists(Path.Combine(source.Downloaded(Architecture.X86), ChildProcesses.HelperHost + ".exe")), $"The 32-bit debugger downloaded was not kept in {source.Downloaded(Architecture.X86)}");
+            Assert.Equal(asked + 1, github.RequestsFor(asset).Length);
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the x86 program to run to its end: {window.Debugger.Output()}");
 
             Ui.Launched(window, window.DebugAsync(), "the debug session's start on the 32-bit debugger kept", TimeSpan.FromMinutes(2));
             StoppedAt(window, Started, "the breakpoint in the x86 program debugged again");
-            Assert.True(github.RequestsFor(X86DebuggerSource.Asset).Length == asked + 1, "The 32-bit debugger was downloaded again where the cache kept it");
+            Assert.True(github.RequestsFor(asset).Length == asked + 1, "The 32-bit debugger was downloaded again where the cache kept it");
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the x86 program debugged again to run to its end: {window.Debugger.Output()}");
         }
@@ -425,7 +456,7 @@ public sealed class X86ProgramTests
         }
     }
 
-    /// <summary>A folder of one console project, Hello, built for x86 with the properties given, restored from nuget.org on
+    /// <summary>A folder of one console project, Hello, built for x86 but as the properties given say otherwise, restored from nuget.org on
     /// Windows, where it runs.</summary>
     private static string Folder(string name, params string[] properties)
     {
@@ -450,15 +481,15 @@ public sealed class X86ProgramTests
             TimeSpan.FromMinutes(2));
 
     /// <summary>From a stop on <paramref name="line"/>, steps over it and the line making <c>bits</c>, each step stopping on
-    /// the next line, and reads <c>bits</c> as a 32-bit program's.</summary>
-    private static void SteppedToBits(MainWindow window, int line, string what)
+    /// the next line, and reads <c>bits</c> as a program's of so many <paramref name="bits"/>.</summary>
+    private static void SteppedToBits(MainWindow window, int line, string what, string bits = "32")
     {
         Ui.Run(window, AppActions.StepOver);
         StoppedAt(window, line + 1, $"the step over in {what}");
         Ui.Run(window, AppActions.StepOver);
         StoppedAt(window, line + 2, $"the step over the line making bits in {what}");
-        Ui.WaitFor(() => Shown(window, "bits") == "32",
-            () => $"{what} to read bits as a 32-bit program's 32 after the step that made it, where Variables shows {Shown(window, "bits") ?? "none"}: {window.Debugger.Output()}");
+        Ui.WaitFor(() => Shown(window, "bits") == bits,
+            () => $"{what} to read bits as {bits} after the step that made it, where Variables shows {Shown(window, "bits") ?? "none"}: {window.Debugger.Output()}");
     }
 
     /// <summary>A local's value as Variables shows it where the program stopped; null before it shows one.</summary>

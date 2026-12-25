@@ -1357,17 +1357,21 @@ public static partial class DotnetProcesses
         return new DotnetProcess(id, name, Kernel32.CommandLineOf(process) ?? string.Empty, user, mine) { ExecutablePath = executable };
     }
 
-    /// <summary>Whether a process runs as a 32-bit program on 64-bit Windows (an x86 program's apphost, or the x86 dotnet);
-    /// false where it does not, it is gone or Windows will not say, and off Windows.</summary>
-    public static bool Runs32Bit(int id)
+    /// <summary>The processor a process runs as on Windows, its own or one Windows emulates (<see cref="Kernel32.ProcessorOf"/>);
+    /// null where it is gone or Windows will not say, and off Windows.</summary>
+    public static Architecture? ProcessorOf(int id)
     {
         if (!OperatingSystem.IsWindows())
         {
-            return false;
+            return null;
         }
         using SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)id);
-        return !process.IsInvalid && Kernel32.Runs32Bit(process) == true;
+        return process.IsInvalid ? null : Kernel32.ProcessorOf(process);
     }
+
+    /// <summary>Whether a process runs as a 32-bit program on 64-bit Windows (an x86 program's apphost, or the x86 dotnet);
+    /// false where it does not, it is gone or Windows will not say, and off Windows.</summary>
+    public static bool Runs32Bit(int id) => ProcessorOf(id) is Architecture.X86;
 
     private static (string User, bool Mine) Owner(SafeProcessHandle process)
     {

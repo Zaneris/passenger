@@ -73,7 +73,7 @@ publish_app() {
 }
 
 # The files a publish carries for programs of other processors, each checked to be built for them (tools/processors.py):
-# check_processors ROOT APP [HOST], HOST the debugger's 32-bit host where the package has taken it out of APP.
+# check_processors ROOT APP [HOST...], each HOST a debugger's host for another processor the package has taken out of APP.
 check_processors() {
     processors_tool="$1/tools/processors.py"
     shift

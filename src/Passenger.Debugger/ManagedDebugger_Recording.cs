@@ -111,11 +111,16 @@ public partial class ManagedDebugger
         }
     }
 
-    /// <summary>Whether the program is a 32-bit one, as the adapter debugging it then is: no recorder is built for those.</summary>
-    private static bool Runs32Bit => RuntimeInformation.ProcessArchitecture == Architecture.X86;
+    /// <summary>Why no program of the adapter's processor, the program's own, is recorded: none is built for a 32-bit one, and
+    /// the one carried is another's where the adapter runs in its host for an x64 program on Arm64 Windows. Null where the
+    /// recorder carried, if any, is its processor's.</summary>
+    private static Words? NotForItsProcessor =>
+        RuntimeInformation.ProcessArchitecture is Architecture.X86 ? DebuggerWords.RecorderNot32Bit
+        : CarriedRecorder is { } library && ProgramProcessors.Of(library) is [var built] && built != RuntimeInformation.ProcessArchitecture ? DebuggerWords.RecorderOtherProcessor
+        : null;
 
     /// <summary>Loads the recorder into a program about to start with <paramref name="environment"/>, where recording is on
-    /// before it starts: the variables that load it added, its region made; nothing where the program is a 32-bit one or this
+    /// before it starts: the variables that load it added, its region made; nothing where the recorder is not for the program's processor or this
     /// adapter carries no recorder (<see cref="CarriedRecorder"/>), which the Timeline says, the program loads a profiler of
     /// its own, or no region can be made.</summary>
     public void RecordFromStart(Dictionary<string, string> environment)
@@ -124,10 +129,10 @@ public partial class ManagedDebugger
         {
             return;
         }
-        if (Runs32Bit)
+        if (NotForItsProcessor is { } other)
         {
-            _logger?.Invoke("The recorder carried is for 64-bit programs, so this 32-bit one records nothing");
-            _unrecorded = DebuggerWords.RecorderNot32Bit;
+            _logger?.Invoke($"The recorder carried is not for this program's processor, {RuntimeInformation.ProcessArchitecture}, so it records nothing");
+            _unrecorded = other;
             return;
         }
         if (CarriedRecorder is not { } library)
@@ -198,7 +203,7 @@ public partial class ManagedDebugger
         if (_recorder is { } region && (region.State & RecorderLayout.States.Loaded) == 0)
         {
             _logger?.Invoke("The program's runtime did not load the recorder, so the program records nothing");
-            _unrecorded = Runs32Bit ? DebuggerWords.RecorderNot32Bit : DebuggerWords.RecorderNotLoaded;
+            _unrecorded = NotForItsProcessor ?? DebuggerWords.RecorderNotLoaded;
             LetGoOfRecorder();
         }
     }

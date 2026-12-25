@@ -1522,11 +1522,11 @@ public sealed partial class BuildRunController
             {
                 return Said(why);
             }
-            // Hot Reload reaches a 32-bit program by the 32-bit debugger, had before it starts held: without, it runs as it is.
+            // Hot Reload reaches a program of another processor by the debugger's host for it, had before it starts held: without, it runs as it is.
             Words? unreloaded = null;
             try
             {
-                (_, unreloaded) = await session.Debug.X86HostAsync(reloaded && plan.RunsAsX86, work, work.Stopping);
+                (_, unreloaded) = await session.Debug.HostAsync(reloaded ? plan.RunsAs : null, work, work.Stopping);
             }
             catch (OperationCanceledException) when (work.Stopping.IsCancellationRequested)
             {

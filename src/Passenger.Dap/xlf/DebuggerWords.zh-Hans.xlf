@@ -1528,6 +1528,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未录制：Passenger 无法录制 32 位程序</target>
         <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as a 32-bit one on Windows, whose calls Passenger's recorder, built for 64-bit programs alone, cannot record.</note>
       </trans-unit>
+      <trans-unit id="RecorderOtherProcessor">
+        <source>Not recording: Passenger can't record an x64 program on Arm64 Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">未录制：Passenger 无法在 Arm64 版 Windows 上录制 x64 程序</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as an x64 one on Arm64 Windows, whose calls Passenger's recorder, built for Arm64 there, cannot record.</note>
+      </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>
         <target state="translated" state-qualifier="leveraged-mt">未读取：它引用的内存无法读取</target>

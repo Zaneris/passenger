@@ -1528,6 +1528,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡ ਨਹੀਂ ਹੋ ਰਿਹਾ: Passenger 32-ਬਿੱਟ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰ ਸਕਦਾ</target>
         <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as a 32-bit one on Windows, whose calls Passenger's recorder, built for 64-bit programs alone, cannot record.</note>
       </trans-unit>
+      <trans-unit id="RecorderOtherProcessor">
+        <source>Not recording: Passenger can't record an x64 program on Arm64 Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡ ਨਹੀਂ ਹੋ ਰਿਹਾ: Passenger Arm64 Windows 'ਤੇ x64 ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰ ਸਕਦਾ</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as an x64 one on Arm64 Windows, whose calls Passenger's recorder, built for Arm64 there, cannot record.</note>
+      </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>
         <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਪੜ੍ਹਿਆ: ਇਹ ਅਜਿਹੀ ਮੈਮੋਰੀ ਦਾ ਹਵਾਲਾ ਦਿੰਦਾ ਹੈ ਜਿਸਨੂੰ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ</target>

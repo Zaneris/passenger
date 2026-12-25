@@ -700,7 +700,8 @@
 
   <!-- The debug adapter's output becomes this project's output items under debugger/, so every project that
        references this one gets it beside its own binaries: off Windows but what is the same as the app's, which it takes
-       from the app (TakeAppCopies); on Windows whole, as the 32-bit host runs it from debugger/x86/, which holds no app. -->
+       from the app (TakeAppCopies); on Windows whole, as a host for another processor runs it from debugger/x86/ or
+       debugger/x64/, which hold no app. -->
   <Target Name="IncludeDebugAdapter" BeforeTargets="AssignTargetPaths">
     <PropertyGroup>
       <DebuggerTakesAppCopies Condition="'$(CommandFor)' != 'windows'">true</DebuggerTakesAppCopies>
@@ -734,18 +735,28 @@
     </ItemGroup>
   </Target>
 
-  <!-- The debug adapter's 32-bit host becomes this project's output under debugger/x86/ in a build for Windows (not a
-       design-time build's, which copies nothing): the helper host built self-contained for win-x86, with its x86 runtime
-       and dbgshim for x86 (GetX86AdapterHost), which runs the adapter above for a 32-bit program (X86DebuggerSource), as a
-       runtime's debugging library loads only into its program's processor's process. A release's installer and portable
-       zip leave it out, a file Passenger downloads the first time it debugs a 32-bit program (tools/package-win.sh). -->
-  <Target Name="IncludeX86AdapterHost" BeforeTargets="AssignTargetPaths" Condition="'$(CommandFor)' == 'windows' And '$(DesignTimeBuild)' != 'true'">
-    <MSBuild Projects="../Passenger.Helper/Passenger.Helper.csproj" Targets="GetX86AdapterHost" Properties="RuntimeIdentifier=win-x86"
+  <!-- The debug adapter's hosts for other processors become this project's output under debugger/x86/ and debugger/x64/ in
+       a build for Windows (not a design-time build's), the x64 one for Arm64 alone: the helper host built self-contained for
+       the processor, with its runtime and dbgshim (GetAdapterHost), which runs the adapter above for a program of that
+       processor (DebuggerHosts), as a runtime's debugging library loads only into its program's processor's process. A
+       release leaves them out, files Passenger downloads the first time it debugs such a program (package-win.sh). -->
+  <PropertyGroup>
+    <TakesX64AdapterHost Condition="'$(RuntimeIdentifier)' == 'win-arm64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))
+                                    And '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64')">true</TakesX64AdapterHost>
+  </PropertyGroup>
+  <Target Name="IncludeAdapterHosts" BeforeTargets="AssignTargetPaths" Condition="'$(CommandFor)' == 'windows' And '$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="../Passenger.Helper/Passenger.Helper.csproj" Targets="GetAdapterHost" Properties="RuntimeIdentifier=win-x86"
              RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="X86AdapterHostFile" />
     </MSBuild>
+    <MSBuild Projects="../Passenger.Helper/Passenger.Helper.csproj" Targets="GetAdapterHost" Properties="RuntimeIdentifier=win-x64"
+             RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)" Condition="'$(TakesX64AdapterHost)' == 'true'">
+      <Output TaskParameter="TargetOutputs" ItemName="X64AdapterHostFile" />
+    </MSBuild>
     <ItemGroup>
       <None Include="@(X86AdapterHostFile)" Link="debugger/x86/%(X86AdapterHostFile.Filename)%(X86AdapterHostFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <None Include="@(X64AdapterHostFile)" Link="debugger/x64/%(X64AdapterHostFile.Filename)%(X64AdapterHostFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>

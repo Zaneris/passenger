@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Avalonia.Threading;
 using Microsoft.CodeAnalysis.CSharp;
@@ -418,22 +419,27 @@ public sealed partial class DebugController : IDisposable
     /// as it runs, and edits made while it is paused are applied as it goes on.</summary>
     public Func<bool> HotReloadOn { get; init; } = () => false;
 
-    /// <summary>Where the debugger's 32-bit host comes from, for a program that runs as a 32-bit one: the window's.</summary>
-    public Func<X86DebuggerSource> X86Debugger { get; init; } = () => X86DebuggerSource.Default(Updates.ReleaseFeed.Default);
+    /// <summary>Where the debugger's hosts for programs of another processor come from: the window's.</summary>
+    public Func<DebuggerHosts> Hosts { get; init; } = () => DebuggerHosts.Default(Updates.ReleaseFeed.Default);
 
-    /// <summary>The debugger's 32-bit host for a program that runs as a 32-bit one (<paramref name="x86"/>): its folder as it
-    /// stands, else downloaded now (<see cref="X86DebuggerSource.FolderAsync"/>), <paramref name="work"/> saying each stage
-    /// (else the status bar) and its own said again after, <paramref name="stop"/> ending it; neither for any other program,
-    /// and why in <see cref="Refusals"/>' words where it could not be had.</summary>
-    public async Task<(string? Host, Words? Why)> X86HostAsync(bool x86, Working? work, CancellationToken stop)
+    /// <summary>The debugger's host for a program that runs as <paramref name="runsAs"/>, where that is another processor than
+    /// Passenger's (<see cref="DebuggerHosts.Wanted"/>): its folder as it stands, else downloaded now
+    /// (<see cref="DebuggerHosts.FolderAsync"/>), <paramref name="work"/> saying each stage (else the status bar) and its own
+    /// said again after, <paramref name="stop"/> ending it; neither for any other program, and why in
+    /// <see cref="Refusals"/>' words where it could not be had.</summary>
+    public async Task<(string? Host, Words? Why)> HostAsync(Architecture? runsAs, Working? work, CancellationToken stop)
     {
         UiThread.Check();
-        if (!x86)
+        if (DebuggerHosts.Wanted(runsAs) is not { } processor)
         {
             return (null, null);
         }
-        X86DebuggerSource source = X86Debugger();
-        if (source.Here is { } here)
+        if (DebuggerHosts.WhyNone(processor) is { } none)
+        {
+            return (null, none);
+        }
+        DebuggerHosts hosts = Hosts();
+        if (hosts.Here(processor) is { } here)
         {
             return (here, null);
         }
@@ -457,11 +463,11 @@ public sealed partial class DebugController : IDisposable
         });
         try
         {
-            return (await BackgroundWork.Run(() => source.FolderAsync(say, stop), stop), null);
+            return (await BackgroundWork.Run(() => hosts.FolderAsync(processor, say, stop), stop), null);
         }
         catch (Updates.ReleaseAssetException failed)
         {
-            return (null, Refusals.X86DebuggerMissing(failed.Why));
+            return (null, Refusals.DebuggerHostMissing(processor, failed.Why));
         }
         finally
         {
@@ -473,11 +479,11 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
-    /// <summary>The debugger's 32-bit host for a program that runs as a 32-bit one, had as <see cref="X86HostAsync"/> has it
-    /// for a start already under way, which Stop ends once it is had: one that could not be had fails the start, saying why.</summary>
-    private async Task<string?> X86HostOrFailAsync(bool x86, Working? work)
+    /// <summary>The debugger's host for a program of another processor, had as <see cref="HostAsync"/> has it for a start
+    /// already under way, which Stop ends once it is had: one that could not be had fails the start, saying why.</summary>
+    private async Task<string?> HostOrFailAsync(Architecture? runsAs, Working? work)
     {
-        (string? host, Words? why) = await X86HostAsync(x86, work, CancellationToken.None);
+        (string? host, Words? why) = await HostAsync(runsAs, work, CancellationToken.None);
         return why is null ? host : throw new RefusedException(why);
     }
 
@@ -1075,15 +1081,15 @@ public sealed partial class DebugController : IDisposable
         => StartInTabAsync(plan, elsewhere, place, app: app, edits: edits, copies: copies, work: work, stop: work?.Stopping ?? default);
 
     /// <summary>Starts a plan's program in a tab, one of the <paramref name="copies"/> of a game a configuration (named)
-    /// starts where given; a 32-bit program once the debugger's 32-bit host is had (<see cref="X86HostAsync"/>), each stage of
+    /// starts where given; a program of another processor once the debugger's host for it is had (<see cref="HostAsync"/>), each stage of
     /// that said by <paramref name="work"/> and ended by <paramref name="stop"/>.</summary>
     private async Task<Words?> StartInTabAsync(Run.LaunchPlan plan, bool elsewhere = false, AdapterPlace? place = null, DebugTab? tab = null, LiveApp? app = null,
         BuiltEdits? edits = null, string? copies = null, Working? work = null, CancellationToken stop = default)
     {
-        string? x86Host;
+        string? adapterHost;
         try
         {
-            (x86Host, Words? missing) = await X86HostAsync(!elsewhere && place is null && plan.RunsAsX86, work, stop);
+            (adapterHost, Words? missing) = await HostAsync(!elsewhere && place is null ? plan.RunsAs : null, work, stop);
             if (missing is not null)
             {
                 return Refusals.Undebugged(plan.ProgramName, missing);
@@ -1115,7 +1121,7 @@ public sealed partial class DebugController : IDisposable
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
         (BrowserRefresh? browser, Run.LaunchPlan refreshed, Words? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
         return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, OwnOf(refreshed), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
-            x86Host, JustMyCode, SymbolServers(), firstCall),
+            adapterHost, JustMyCode, SymbolServers(), firstCall),
             plan.Name, launched: true, inTerminal: inTerminal is not null, hotReloadOn: hotReloadOn, group: copies, tab: tab, app: app, plan: refreshed, edits: edits, hook: hook,
             browser: browser, unkept: unkept, copy: copies is not null);
     }
@@ -1183,11 +1189,11 @@ public sealed partial class DebugController : IDisposable
         ProgramBuild? builds = null, Working? work = null, OwnCode? own = null, bool kept = false, bool heldForDebugger = false, RecorderRegion? recorder = null,
         bool functionsWorker = false, DapFirstCall? firstCall = null)
     {
-        string? x86Host = null;
+        string? adapterHost = null;
         Words? unattached;
         try
         {
-            (x86Host, Words? missing) = await X86HostAsync(!elsewhere && place is null && DotnetProcesses.Runs32Bit(processId), work, work?.Stopping ?? default);
+            (adapterHost, Words? missing) = await HostAsync(!elsewhere && place is null ? DotnetProcesses.ProcessorOf(processId) : null, work, work?.Stopping ?? default);
             unattached = missing is null ? null : Refusals.Unattached(name, missing);
         }
         catch (OperationCanceledException) when (work?.Stopping.IsCancellationRequested == true)
@@ -1207,7 +1213,7 @@ public sealed partial class DebugController : IDisposable
         return await Recording(OpenAsync((built, log, output, starting) =>
         {
             TakeRefusal(name);
-            return DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, x86Host: x86Host,
+            return DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, adapterHost: adapterHost,
                 justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: heldForDebugger, recorder: recorder,
                 profilesItself: heldForDebugger && ProfilesItself(recorder), functionsWorker: functionsWorker, firstCall: hotReloadOn || recorder is not null ? firstCall : null);
         }, name,
@@ -1263,8 +1269,8 @@ public sealed partial class DebugController : IDisposable
             try
             {
                 TakeRefusal(plan.Name);
-                string? x86Host = await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(debuggee), work);
-                return await DebugSession.AttachAsync(debuggee, Breakpoints, new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, x86Host: x86Host,
+                string? adapterHost = await HostOrFailAsync(DotnetProcesses.ProcessorOf(debuggee), work);
+                return await DebugSession.AttachAsync(debuggee, Breakpoints, new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, adapterHost: adapterHost,
                     justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true, recorder: recorder, profilesItself: ProfilesItself(recorder, plan.Environment),
                     functionsWorker: functionsWorker);
             }
@@ -1464,7 +1470,7 @@ public sealed partial class DebugController : IDisposable
         UpdateHandlerHook? hook = hotReloadOn ? reload : Unheld(reload);
         return OpenAdditionalAsync(name, tab => Recording(OpenAsync(async (built, log, output, starting) =>
             await DebugSession.AttachAsync(pid, Breakpoints, new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn,
-                x86Host: await X86HostOrFailAsync(DotnetProcesses.Runs32Bit(pid), null), justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true,
+                adapterHost: await HostOrFailAsync(DotnetProcesses.ProcessorOf(pid), null), justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: true,
                 recorder: recorder, profilesItself: ProfilesItself(recorder)), name, launched: false, hotReloadOn: hotReloadOn, hook: hook, tab: tab), recorder),
             pid, cancellation, configure);
     }
@@ -1893,7 +1899,7 @@ public sealed partial class DebugController : IDisposable
         LiveTree.LiveApp? app = null, ProgramBuild? builds = null, OwnCode? own = null, DapFirstCall? firstCall = null) =>
         AttachQuietlyAsync(name, async (built, starting) => await DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, _ => { }, _ => { }, starting: starting,
             hotReload: true, place: place, quiet: true,
-            x86Host: await X86HostOrFailAsync(place is null && DotnetProcesses.Runs32Bit(processId), null), firstCall: firstCall), says, cancellation, edits, handlers, browser, app, builds);
+            adapterHost: await HostOrFailAsync(place is null ? DotnetProcesses.ProcessorOf(processId) : null, null), firstCall: firstCall), says, cancellation, edits, handlers, browser, app, builds);
 
     /// <summary>Attaches quietly for Hot Reload alone, as <see cref="AttachForHotReloadAsync"/> does, to an app Run started on
     /// a device through Passenger's relay in it (<see cref="Run.Devices.DeviceLaunches.PutRelayAsync"/>), whose start waits

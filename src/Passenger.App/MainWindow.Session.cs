@@ -56,7 +56,7 @@ public partial class MainWindow
         (projects, cancel) => buildRun.BuildTestsAsync(projects, cancel), RunForDebugger, () => settings, work, () => Engine)
     {
         ContainerTools = () => ContainerToolsFrom ?? Containers.ContainerToolsSource.Default(Releases),
-        X86Debugger = () => X86DebuggerFrom ?? Debugging.X86DebuggerSource.Default(Releases),
+        DebuggerHosts = () => DebuggerHostsFrom ?? Debugging.DebuggerHosts.Default(Releases),
         DockerHub = DockerHub,
         GodotEnvironment = GodotFolders,
         StartsLanguageServer = StartsLanguageServer,

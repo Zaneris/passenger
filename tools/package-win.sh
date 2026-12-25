@@ -1,12 +1,12 @@
 #!/bin/sh
 # Passenger's Windows installer and portable build: `just package-win [win-x64|win-arm64]`, on Windows (Git's sh) or
 # macOS, makes artifacts/package/Passenger-windows-x64.exe and -x64-portable.zip (or -arm64), with Passenger-duckdb-win-x64.zip
-# (DuckDB's engine) and for win-x64 Passenger-debugger-win-x86.zip, which neither carries, names each release keeps: the
+# (DuckDB's engine) and a debugger's host for another processor, which neither carries, names each release keeps: win-x64's
+# Passenger-debugger-win-x86.zip, which both Passengers download, and win-arm64's Passenger-debugger-win-x64.zip. The
 # Release publish packed by Velopack's vpk into a Setup.exe that installs for the person alone, with no administrator,
 # into %LocalAppData%\PassengerIDE, adds Start menu and Settings > Apps entries, and runs its install hook, which puts the
-# passenger-ide command in bin\ beside current\ and that folder on the person's own Path; and the app as vpk's full package
-# carries it, in a Passenger folder, portable. Velopack's release (the full package and its channel's feed) stays in
-# artifacts/package/<rid>/velopack. Signed only on Windows, by signtool, when one is set: PASSENGER_SIGNTOOL_PARAMS, signtool
+# passenger-ide command in bin\ beside current\ and that folder on the person's own Path; and the app in a Passenger folder,
+# portable. Velopack's release stays in artifacts/package/<rid>/velopack. Signed only on Windows, by signtool, when one is set: PASSENGER_SIGNTOOL_PARAMS, signtool
 # sign's parameters (/f or /sha1, /fd sha256, /tr and /td sha256), or PASSENGER_ARTIFACT_SIGNING_METADATA, an Azure Artifact
 # Signing account's metadata.json, its identity from AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET or `az login`.
 set -eu
@@ -28,7 +28,12 @@ publish="$work/publish"
 release="$work/velopack"
 installer="$out/Passenger-windows-${rid#win-}.exe"
 portable="$out/Passenger-windows-${rid#win-}-portable.zip"
-debugger_x86="$out/Passenger-debugger-win-x86.zip"
+# The host this package makes the release file of: the 32-bit one is made once, and the x64 one is Arm64's alone.
+case $rid in
+    win-x64) made_host=x86 ;;
+    win-arm64) made_host=x64 ;;
+esac
+debugger="$out/Passenger-debugger-win-$made_host.zip"
 duckdb="$out/Passenger-duckdb-$rid.zip"
 # bsdtar, which writes and reads a zip: Windows' own, as Git's tar is GNU tar.
 bsdtar=tar
@@ -54,17 +59,23 @@ fi
 
 version=$(release_version "$root")
 
-rm -rf "$work" "$installer" "$portable" "$duckdb"
-[ "$rid" != win-x64 ] || rm -f "$debugger_x86"
+rm -rf "$work" "$installer" "$portable" "$duckdb" "$debugger"
 publish_app "$root" "$rid" "$version" -o "$publish" -nologo -v quiet
 # The recorder a recorded program loads, which cargo builds for the package's processor (tools/recorder-rust.sh RID first).
 [ -f "$publish/debugger/recorder/passenger_recorder.dll" ] || fail "the publish has no debugger/recorder/passenger_recorder.dll: cargo builds it for $rid"
 
-# The debugger's 32-bit host (debugger\x86) is no part of a release's app, but a release file of its own made below.
-[ -f "$publish/debugger/x86/passenger-helper.exe" ] && [ -f "$publish/debugger/x86/dbgshim.dll" ] \
-    || fail "the publish has no debugger/x86 holding passenger-helper.exe and dbgshim.dll, the debugger's 32-bit host"
-mv "$publish/debugger/x86" "$work/debugger-x86"
-check_processors "$root" "$publish" "$work/debugger-x86"
+# The debugger's hosts for other processors are no part of a release's app, but release files of their own, made below.
+hosts=x86
+[ "$rid" != win-arm64 ] || hosts="x86 x64"
+for host in $hosts; do
+    [ -f "$publish/debugger/$host/passenger-helper.exe" ] && [ -f "$publish/debugger/$host/dbgshim.dll" ] \
+        || fail "the publish has no debugger/$host holding passenger-helper.exe and dbgshim.dll, the debugger's $host host"
+    mv "$publish/debugger/$host" "$work/debugger-$host"
+done
+[ ! -e "$publish/debugger/x64" ] || fail "the publish for $rid carries debugger/x64, a host only Arm64's Passenger takes"
+set -- "$work/debugger-x86"
+[ "$rid" != win-arm64 ] || set -- "$@" "$work/debugger-x64"
+check_processors "$root" "$publish" "$@"
 # DuckDB's engine is a release file of its own too, downloaded the first time a DuckDB connection opens.
 duckdb_engine=$(duckdb_engine_of "$rid")
 take_duckdb "$publish" "$duckdb_engine" "$work/duckdb"
@@ -152,32 +163,30 @@ case $(uname -s) in
 esac
 rm -rf "$work/full" "$work/check"
 
-# The 32-bit host as a release file, signed as the app is: packed apart, as vpk signs only a copy of what it packs.
-if [ "$rid" = win-x64 ]; then
-    host="$work/debugger-x86"
-    signed_pack --packId PassengerDebuggerX86 --packVersion "$version" --packTitle "Passenger 32-bit debugger" --packAuthors Passenger \
-        --packDir "$host" --mainExe passenger-helper.exe --runtime win-x86 --channel win-x86 --noInst --skipVeloAppCheck \
-        --outputDir "$work/debugger-x86-velopack"
-    hosts=$(find "$work/debugger-x86-velopack" -maxdepth 1 -name '*-full.nupkg')
-    [ "$(echo "$hosts" | grep -c .)" = 1 ] || fail "vpk was to write one full package of the debugger's 32-bit host, and wrote: ${hosts:-none}"
-    mkdir -p "$work/debugger-x86-full"
-    "$bsdtar" -xf "$hosts" -C "$work/debugger-x86-full"
-    packed="$work/debugger-x86-full/lib/app"
-    rm -f "$packed/sq.version" "$packed/Squirrel.exe" "$packed"/*_ExecutionStub.exe
-    (cd "$host" && find . -type f | LC_ALL=C sort) > "$work/debugger-x86-published.txt"
-    (cd "$packed" && find . -type f | LC_ALL=C sort) > "$work/debugger-x86-packed.txt"
-    if ! cmp -s "$work/debugger-x86-published.txt" "$work/debugger-x86-packed.txt"; then
-        diff "$work/debugger-x86-published.txt" "$work/debugger-x86-packed.txt" | head -n 20 >&2 || true
-        fail "the debugger's 32-bit host as packed is not the publish's file for file, once Velopack's own files are taken away"
-    fi
-    (cd "$packed" && "$bsdtar" -a -cf "$debugger_x86" -- *)
-    "$bsdtar" -tf "$debugger_x86" | grep -qx passenger-helper.exe || fail "$debugger_x86 holds no passenger-helper.exe at its root"
-    if [ -n "$signtool_params$signing_metadata" ]; then
-        status=$(powershell -NoProfile -Command "(Get-AuthenticodeSignature '$packed/passenger-helper.exe').Status" | tr -d '\r')
-        [ "$status" = Valid ] || fail "the debugger's 32-bit host's passenger-helper.exe is not signed ($status)"
-    fi
-    rm -rf "$work/debugger-x86-full" "$work/debugger-x86-velopack"
+# The host as a release file, signed as the app is: packed apart, as vpk signs only a copy of what it packs.
+host="$work/debugger-$made_host"
+signed_pack --packId "PassengerDebugger$(echo "$made_host" | tr x X)" --packVersion "$version" --packTitle "Passenger $made_host debugger" --packAuthors Passenger \
+    --packDir "$host" --mainExe passenger-helper.exe --runtime "win-$made_host" --channel "debugger-win-$made_host" --noInst --skipVeloAppCheck \
+    --outputDir "$work/debugger-velopack"
+hosts=$(find "$work/debugger-velopack" -maxdepth 1 -name '*-full.nupkg')
+[ "$(echo "$hosts" | grep -c .)" = 1 ] || fail "vpk was to write one full package of the debugger's $made_host host, and wrote: ${hosts:-none}"
+mkdir -p "$work/debugger-full"
+"$bsdtar" -xf "$hosts" -C "$work/debugger-full"
+packed="$work/debugger-full/lib/app"
+rm -f "$packed/sq.version" "$packed/Squirrel.exe" "$packed"/*_ExecutionStub.exe
+(cd "$host" && find . -type f | LC_ALL=C sort) > "$work/debugger-published.txt"
+(cd "$packed" && find . -type f | LC_ALL=C sort) > "$work/debugger-packed.txt"
+if ! cmp -s "$work/debugger-published.txt" "$work/debugger-packed.txt"; then
+    diff "$work/debugger-published.txt" "$work/debugger-packed.txt" | head -n 20 >&2 || true
+    fail "the debugger's $made_host host as packed is not the publish's file for file, once Velopack's own files are taken away"
 fi
+(cd "$packed" && "$bsdtar" -a -cf "$debugger" -- *)
+"$bsdtar" -tf "$debugger" | grep -qx passenger-helper.exe || fail "$debugger holds no passenger-helper.exe at its root"
+if [ -n "$signtool_params$signing_metadata" ]; then
+    status=$(powershell -NoProfile -Command "(Get-AuthenticodeSignature '$packed/passenger-helper.exe').Status" | tr -d '\r')
+    [ "$status" = Valid ] || fail "the debugger's $made_host host's passenger-helper.exe is not signed ($status)"
+fi
+rm -rf "$work/debugger-full" "$work/debugger-velopack"
 
 # DuckDB's engine as a release file, signed as the app is: packed apart, the passenger-ide command lent as its program.
 engine="$work/duckdb"
@@ -201,5 +210,5 @@ rm -rf "$work/duckdb-full" "$work/duckdb-velopack"
 signed=$( [ -n "$signtool_params$signing_metadata" ] && echo "signed" || echo "unsigned: SmartScreen asks once, More info > Run anyway")
 echo "package: $installer ($signed)"
 echo "package: $portable (the same app, its portable build, $signed)"
-[ "$rid" != win-x64 ] || echo "package: $debugger_x86 (the debugger's 32-bit host, downloaded the first time a 32-bit program is debugged, $signed)"
+echo "package: $debugger (the debugger's $made_host host, downloaded the first time a program of that processor is debugged, $signed)"
 echo "package: $duckdb (DuckDB's engine, downloaded the first time a DuckDB connection opens, $signed)"

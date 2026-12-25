@@ -107,8 +107,8 @@ package-mac *args:
 
 # Passenger's Windows installer, packed by Velopack's vpk: per user, no administrator, a Start menu entry, Open With
 # for .sln, .slnx and .csproj, uninstalled from Settings > Apps, signed as tools/package-win.sh says. Beside it the
-# portable build, Passenger-duckdb-win-x64.zip (or -arm64) and win-x64's Passenger-debugger-win-x86.zip, the two a
-# release downloads: just package-win [win-x64|win-arm64]
+# portable build, Passenger-duckdb-win-x64.zip (or -arm64) and the debugger's host for another processor
+# (win-x64's Passenger-debugger-win-x86.zip, win-arm64's -win-x64.zip), the two a release downloads: just package-win [win-x64|win-arm64]
 [unix]
 package-win rid="win-x64":
     tools/package-win.sh {{rid}}

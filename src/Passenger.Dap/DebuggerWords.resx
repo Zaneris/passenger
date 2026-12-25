@@ -1231,6 +1231,10 @@
     <value>Not recording: Passenger can't record a 32-bit program</value>
     <comment>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as a 32-bit one on Windows, whose calls Passenger's recorder, built for 64-bit programs alone, cannot record.</comment>
   </data>
+  <data name="RecorderOtherProcessor" xml:space="preserve">
+    <value>Not recording: Passenger can't record an x64 program on Arm64 Windows</value>
+    <comment>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as an x64 one on Arm64 Windows, whose calls Passenger's recorder, built for Arm64 there, cannot record.</comment>
+  </data>
   <data name="RecordedUnreadable" xml:space="preserve">
     <value>Not read: it refers to memory that could not be read</value>
     <comment>What a recorded moment's row of step back debugging says of a ref, in or out argument, or a ref return, that referred to memory the program could not read as it was called (past the end of a buffer, say), so the recording kept nothing of it.</comment>

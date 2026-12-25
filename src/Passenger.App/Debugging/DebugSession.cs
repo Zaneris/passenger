@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.App.Settings;
@@ -177,10 +178,10 @@ public sealed class DebugSession
     /// <summary>The debug adapter the app carries, beside it in debugger/, which the helper host runs.</summary>
     public static string AdapterPath => Path.Combine(AppContext.BaseDirectory, "debugger", "Passenger.DebugAdapter.dll");
 
-    /// <summary>How the adapter starts: beside the app (in the debugger's 32-bit host for a 32-bit program, in
-    /// <paramref name="x86Host"/>), or where the program is (a container's, over docker exec). The program of the plan it
+    /// <summary>How the adapter starts: beside the app (in the debugger's host for a program of another processor, in
+    /// <paramref name="adapterHost"/>), or where the program is (a container's, over docker exec). The program of the plan it
     /// <paramref name="launches"/> on this machine is its child, and leaves what it started as one run does.</summary>
-    private static ProcessStartInfo AdapterStart(AdapterPlace? place, bool elsewhere, string? x86Host, Run.LaunchPlan? launches)
+    private static ProcessStartInfo AdapterStart(AdapterPlace? place, bool elsewhere, string? adapterHost, Run.LaunchPlan? launches)
     {
         ProcessStartInfo start;
         if (place is not null)
@@ -205,8 +206,8 @@ public sealed class DebugSession
             {
                 arguments.Add(AdapterFlags.Remote);
             }
-            // On Passenger's runtime or the x86 host's own: the program it debugs may run on another, or carry its own.
-            start = ChildProcesses.HelperCommand(path, arguments, host: x86Host);
+            // On Passenger's runtime or the host's own: the program it debugs may run on another, or carry its own.
+            start = ChildProcesses.HelperCommand(path, arguments, host: adapterHost);
         }
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
@@ -561,18 +562,18 @@ public sealed class DebugSession
     /// <summary>Where an adapter in a container keeps the engine's log while PASSENGER_ENGINE_LOG asks for one.</summary>
     public const string ContainerEngineLog = "/tmp/passenger-engine.log";
 
-    /// <summary>Starts the adapter (a 32-bit program's in the 32-bit host in <paramref name="x86Host"/>) and launches a plan's
+    /// <summary>Starts the adapter (for a program of another processor, in the host in <paramref name="adapterHost"/>) and launches a plan's
     /// program under it, with the store's breakpoints. What the program writes, and the debugger's own words ("console"), go
     /// to <paramref name="output"/> on the connection's thread, in order; with <paramref name="runInTerminal"/> it runs in the
     /// terminal it starts, its output there. <paramref name="starting"/> is handed the session as it begins, so Stop can end
     /// it while it starts; with <paramref name="elsewhere"/> the program is on another machine; <paramref name="firstCall"/>, evaluated as it first calls into its .NET.</summary>
     public static Task<DebugSession> LaunchAsync(Run.LaunchPlan plan, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal = null, Func<string, int, string?, int?, int?>? columns = null, bool hotReload = false,
-        Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? x86Host = null, bool justMyCode = true,
+        Action<DebugSession>? starting = null, bool elsewhere = false, AdapterPlace? place = null, string? adapterHost = null, bool justMyCode = true,
         IReadOnlyList<string>? symbolServers = null, DapFirstCall? firstCall = null)
     {
         bool leaves = place is null && !elsewhere && runInTerminal is null && plan.LeavesItsOwn;
-        return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && plan.RunsAsX86, x86Host, leaves ? plan : null), plan.Built ?? plan.Program, DapCommands.Launch, Told(new LaunchArguments
+        return StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere ? plan.RunsAs : null, adapterHost, leaves ? plan : null), plan.Built ?? plan.Program, DapCommands.Launch, Told(new LaunchArguments
         {
             Program = place?.ToProgram(plan.Program) ?? plan.Program,
             Args = plan.Arguments,
@@ -586,16 +587,16 @@ public sealed class DebugSession
             profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment), asks: plan.TakesAsking && !elsewhere && place is null, leaves: leaves);
     }
 
-    /// <summary>Starts the adapter (a 32-bit program's in the 32-bit host in <paramref name="x86Host"/>) and attaches it to a
+    /// <summary>Starts the adapter (for a program of another processor, in the host in <paramref name="adapterHost"/>) and attaches it to a
     /// running .NET process (one Attach to Process chose, or a test host VSTest started), with the store's breakpoints;
     /// <paramref name="starting"/> is handed the session as it begins. With <paramref name="hotReload"/> it was started held
     /// with DOTNET_MODIFIABLE_ASSEMBLIES=debug; with <paramref name="elsewhere"/> it is not on this machine, with <paramref
     /// name="place"/> the adapter runs where it is; <paramref name="own"/>, its user code; <paramref name="profilesItself"/>, it loads a profiler of its own; <paramref name="functionsWorker"/>, a Functions app's worker; <paramref name="firstCall"/>, evaluated as one started held first calls into its .NET.</summary>
     public static Task<DebugSession> AttachAsync(int processId, BreakpointStore breakpoints, OwnCode own, BuiltLines lines, Action<Words> log, Action<OutputEvent> output,
         Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool elsewhere = false, AdapterPlace? place = null,
-        bool quiet = false, string? x86Host = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null, bool heldForDebugger = false, RecorderRegion? recorder = null,
+        bool quiet = false, string? adapterHost = null, bool justMyCode = true, IReadOnlyList<string>? symbolServers = null, bool heldForDebugger = false, RecorderRegion? recorder = null,
         bool profilesItself = false, bool functionsWorker = false, DapFirstCall? firstCall = null) =>
-        StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere && DotnetProcesses.Runs32Bit(processId), x86Host),
+        StartAsync(OwnAdapter(place, elsewhere, place is null && !elsewhere ? DotnetProcesses.ProcessorOf(processId) : null, adapterHost),
             place is null ? DebuggingWords.ProcessNamed(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)))
                 : DebuggingWords.ProcessIn(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), place.Where), DapCommands.Attach,
             Told(new AttachArguments { ProcessId = processId, Recorder = recorder?.Name, FirstCall = firstCall }, justMyCode, symbolServers, hotReload ? true : null, own),
@@ -610,7 +611,7 @@ public sealed class DebugSession
         BuiltLines lines, Action<Words> log,
         Action<OutputEvent> output, Func<string, int, string?, int?, int?>? columns = null, Action<DebugSession>? starting = null, bool hotReload = false, bool quiet = false,
         bool justMyCode = true, IReadOnlyList<string>? symbolServers = null) =>
-        StartAsync(OwnAdapter(null, elsewhere: true, x86: false, x86Host: null), program, DapCommands.Attach,
+        StartAsync(OwnAdapter(null, elsewhere: true, runsAs: null, adapterHost: null), program, DapCommands.Attach,
             Told(new AttachArguments { Relay = relay.Address, RelayModules = relay.Modules, RelayToken = relay.Token }, justMyCode, symbolServers,
                 hotReload ? true : null, new OwnCode(own)),
             breakpoints, lines, log, output, null, columns, starting, elsewhere: true, place: null, quiet);
@@ -659,10 +660,10 @@ public sealed class DebugSession
         };
 
     /// <summary>Passenger's own adapter, started beside the app or where the program is (<see cref="AdapterStart"/>), forked
-    /// off the window's thread; for a 32-bit program (<paramref name="x86"/>) in the 32-bit host its caller had ready.</summary>
-    private static Func<Task<AdapterEnd>> OwnAdapter(AdapterPlace? place, bool elsewhere, bool x86, string? x86Host, Run.LaunchPlan? launches = null) =>
+    /// off the window's thread; for a program that runs as another processor's (<paramref name="runsAs"/>) in the host its caller had ready.</summary>
+    private static Func<Task<AdapterEnd>> OwnAdapter(AdapterPlace? place, bool elsewhere, Architecture? runsAs, string? adapterHost, Run.LaunchPlan? launches = null) =>
         async () => new ProcessEnd(await ChildProcesses.StartAsync(AdapterStart(place, elsewhere,
-            x86 ? x86Host ?? throw new UnreachableException($"{X86DebuggerSource.Named.English} was not made ready for a 32-bit program") : null, launches)));
+            DebuggerHosts.Wanted(runsAs) is { } processor ? adapterHost ?? throw new UnreachableException($"No debugger's host was made ready for a program that runs as {processor}") : null, launches)));
 
     /// <summary>Opens the session: the adapter told what to start, the breakpoints sent (a quiet session's none, and no
     /// exception to stop at), then configurationDone, whose answer waits for the program's runtime however long it takes. A

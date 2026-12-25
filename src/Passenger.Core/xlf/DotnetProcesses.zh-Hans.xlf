@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">以 32 位（x86）程序运行</target>
         <note>How a 32-bit program runs on 64-bit Windows, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
       </trans-unit>
+      <trans-unit id="RunsAsX64">
+        <source>runs as an x64 program</source>
+        <target state="translated" state-qualifier="leveraged-mt">以 x64 程序运行</target>
+        <note>How an x64 program runs on Arm64 Windows, by emulation, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
+      </trans-unit>
       <trans-unit id="Unreadable32Bit">
         <source>process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</source>
         <target state="translated" state-qualifier="leveraged-mt">进程 {id} 以 32 位（x86）程序运行，此 64 位 Passenger 无法加载其运行时的内存读取器</target>

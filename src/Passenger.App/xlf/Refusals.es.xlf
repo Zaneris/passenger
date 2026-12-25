@@ -1835,7 +1835,7 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="Undebugged">
         <source>Could not debug {program}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se pudo depurar {program}: {why}</target>
-        <note>A program the debugger cannot follow, by its name, and why (X86DebuggerMissing).</note>
+        <note>A program the debugger cannot follow, by its name, and why (DebuggerHostMissing).</note>
       </trans-unit>
       <trans-unit id="Unattached">
         <source>Cannot attach to {name}: {why}</source>
@@ -3100,7 +3100,12 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="X86DebuggerMissingBecause">
         <source>it {runs}, and {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{runs}, y {why}</target>
-        <note>Why a 32-bit program is not debugged: it runs as one ({runs}), and the debugger's 32-bit host could not be had ({why}).</note>
+        <note>Why a program of another processor than Passenger's is not debugged: how it runs ({runs}: as a 32-bit program, as an x64 one), and why the debugger's host for it could not be had ({why}).</note>
+      </trans-unit>
+      <trans-unit id="DebuggerHostNone">
+        <source>it runs as an Arm64 program, and this Passenger is the x64 one: Passenger for Arm64 debugs it</source>
+        <target state="translated" state-qualifier="leveraged-mt">se ejecuta como programa Arm64, y este Passenger es el de x64: Passenger para Arm64 puede depurarlo</target>
+        <note>Why a program is not debugged where Passenger's x64 build runs on Arm64 Windows, after the program's name.</note>
       </trans-unit>
       <trans-unit id="X86RuntimeLacking">
         <source>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86</source>

@@ -1574,6 +1574,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger का 32-बिट डीबगर</target>
         <note>What the debugger's 32-bit host is called where it is downloaded for a 32-bit program.</note>
       </trans-unit>
+      <trans-unit id="X64Debugger">
+        <source>Passenger's x64 debugger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का x64 डीबगर</target>
+        <note>What the debugger's x64 host is called where it is downloaded for an x64 program on Arm64 Windows.</note>
+      </trans-unit>
       <trans-unit id="BreakpointsNotJson">
         <source>It is not JSON: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">यह JSON नहीं है: {why}</target>

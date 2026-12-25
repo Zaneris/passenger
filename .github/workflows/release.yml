@@ -428,8 +428,9 @@ jobs:
       # Each Windows channel's update feed, releases.<rid>.json, naming the full package and its SHA-256, beside it: an
       # installed Passenger reads the newer release's by these names. The portable builds beside the packages: the Mac's
       # app zipped, Windows' app folder zipped, and Linux's archive, which is its own. DuckDB's engine for each system,
-      # which Passenger downloads the first time a DuckDB connection opens. The debugger's 32-bit host, which a Windows
-      # Passenger downloads the first time it debugs a 32-bit program, made once, from win-x64's publish.
+      # which Passenger downloads the first time a DuckDB connection opens. The debugger's host for programs of another
+      # processor, which a Windows Passenger downloads the first time it debugs one: the 32-bit one from win-x64's publish,
+      # the x64 one, Arm64's alone, from win-arm64's.
       - name: Gather the release's files
         run: |
           mkdir -p artifacts/release
@@ -442,9 +443,7 @@ jobs:
               cp "artifacts/package/Passenger-windows-${RID#win-}.exe" "artifacts/package/Passenger-windows-${RID#win-}-portable.zip" \
                 "artifacts/package/$RID/velopack/releases.$RID.json" "artifacts/package/$RID/velopack/PassengerIDE-$VERSION-$RID-full.nupkg" \
                 "artifacts/package/Passenger-duckdb-$RID.zip" artifacts/release/
-              if [ "$RID" = win-x64 ]; then
-                cp artifacts/package/Passenger-debugger-win-x86.zip artifacts/release/
-              fi
+              cp artifacts/package/Passenger-debugger-win-*.zip artifacts/release/
               ;;
             linux-*)
               cp "artifacts/package/Passenger-linux-${RID#linux-}.tar.gz" "artifacts/package/Passenger-duckdb-$RID.tar.gz" artifacts/release/
@@ -560,6 +559,7 @@ jobs:
           Passenger-container-tools-linux-musl-arm64.tar.gz
           Passenger-container-tools-linux-musl-x64.tar.gz
           Passenger-container-tools-linux-x64.tar.gz
+          Passenger-debugger-win-x64.zip
           Passenger-debugger-win-x86.zip
           Passenger-duckdb-linux-arm64.tar.gz
           Passenger-duckdb-linux-x64.tar.gz

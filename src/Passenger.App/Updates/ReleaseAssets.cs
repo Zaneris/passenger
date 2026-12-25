@@ -8,7 +8,7 @@ using Passenger.Core;
 namespace Passenger.App.Updates;
 
 /// <summary>A file of this Passenger's own release that it downloads the first time it needs it rather than carries (the
-/// container tools, the debugger's 32-bit host), or an archive it carries to unpack the first time it needs what it holds
+/// container tools, the debugger's hosts for other processors), or an archive it carries to unpack the first time it needs what it holds
 /// (the web language servers, <see cref="CarriedAsync"/>): its version's release file checked against that release's
 /// SHA256SUMS, or the archive against the SHA-256 its build wrote beside it, unpacked (a .zip, else a .tar.gz) into a
 /// folder of a cache of the state's, one a version (<see cref="FolderOf"/>), through a temporary folder renamed into place,

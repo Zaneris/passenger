@@ -61,8 +61,8 @@ public sealed record SessionSetup(
     /// <summary>Where the container tools come from that reach a program in a container: the window's.</summary>
     public required Func<Containers.ContainerToolsSource> ContainerTools { get; init; }
 
-    /// <summary>Where the debugger's 32-bit host comes from, for a program that runs as a 32-bit one: the window's.</summary>
-    public required Func<Debugging.X86DebuggerSource> X86Debugger { get; init; }
+    /// <summary>Where the debugger's hosts for programs of another processor come from: the window's.</summary>
+    public required Func<Debugging.DebuggerHosts> DebuggerHosts { get; init; }
 
     /// <summary>The opening of a folder begun as the process started, which the session that opens that folder takes up:
     /// the first of a windowless Passenger's window.</summary>
@@ -178,7 +178,7 @@ public sealed class ProjectSession : IAsyncDisposable
         ContinuousTests.PruneOnce(Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "continuous"));
         // What earlier versions downloaded from their releases or unpacked of what they carried, once no Passenger of theirs runs.
         Updates.ReleaseAssets.PruneOnce(setup.ContainerTools().Cache);
-        Updates.ReleaseAssets.PruneOnce(setup.X86Debugger().Cache);
+        Updates.ReleaseAssets.PruneOnce(setup.DebuggerHosts().Cache);
         Updates.ReleaseAssets.PruneOnce(Database.DuckDbNative.Current.Cache);
         Updates.ReleaseAssets.PruneOnce(Passenger.App.Web.WebServerPackages.Cache);
         Containers = new Containers.FolderContainers(folder, setup.Engine());
@@ -246,7 +246,7 @@ public sealed class ProjectSession : IAsyncDisposable
             ServerOf = document => CSharp?.For(document)?.Lsp,
             Reads = () => Workspace,
             HotReloadOn = () => setup.Settings().HotReloadWhileDebugging,
-            X86Debugger = setup.X86Debugger,
+            Hosts = setup.DebuggerHosts,
             HotReloadOnSave = () => setup.Settings().HotReloadOnSave,
             XamlOnSave = () => setup.Settings().XamlHotReloadOnSave,
             ShowsElapsed = setup.Settings().ShowElapsedAtStops,

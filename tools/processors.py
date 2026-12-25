@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Fails, naming each one, when a file a package carries for programs of other processors than its own is built for one
-they cannot load it in: processors.py APP [HOST], APP being a publish's folder and HOST the debugger's 32-bit host where
-the package took it out of there (else APP/debugger/x86, where there is one). The debug adapter runs in that host too,
-for a 32-bit program, and Passenger's hooks, inspectors, previewer and designer load into the person's own programs. Each
-of their managed files is to be code for any processor; a native one of theirs is the package's own system's, and is
-passed over. The WinUI inspector has a folder for each processor, and the host is 32-bit throughout."""
+they cannot load it in: processors.py APP [HOST...], APP being a publish's folder and each HOST a debugger's host for
+another processor the package took out of there, its folder's name ending in that processor's (else those in
+APP/debugger, x86 and x64, that there are). The debug adapter runs in those hosts too, for a program of their processor,
+and Passenger's hooks, inspectors, previewer and designer load into the person's own programs. Each of their managed
+files is to be code for any processor; a native one of theirs is the package's own system's, and is passed over. The
+WinUI inspector has a folder for each processor, and a host is its processor's throughout."""
 import importlib.util
 import os
 import struct
@@ -28,12 +29,12 @@ LOADED_BY = {
     "coverage/collector": "the test host",
 }
 ON_WINDOWS = {
-    "debugger": "the debugger's 32-bit host",
+    "debugger": "the debugger's host for another processor",
     "wpfpreview": "the previewer of a 32-bit WPF build",
     "winformsdesigner": "the designer of a 32-bit Windows Forms build",
 }
 # Folders within those whose files are for one processor each.
-FOR_ONE = {"debugger/x86": "x86", "inspector/winui/x64": "x64", "inspector/winui/arm64": "arm64", "inspector/winui/x86": "x86"}
+FOR_ONE = {"debugger/x86": "x86", "debugger/x64": "x64", "inspector/winui/x64": "x64", "inspector/winui/arm64": "arm64", "inspector/winui/x86": "x86"}
 
 MACHINES = {0x14C: "x86", 0x8664: "x64", 0xAA64: "arm64"}
 ANY = "any"
@@ -83,13 +84,13 @@ def check(folder, wanted, loader, found, outside=()):
     return checked
 
 
-def main(app, host=None):
+def main(app, *hosts):
     below = {name: os.path.join(app, *name.split("/")) for name in (*LOADED_BY, *ON_WINDOWS, *FOR_ONE)}
-    host = host or (below["debugger/x86"] if os.path.isdir(below["debugger/x86"]) else None)
+    hosts = hosts or [below[name] for name in FOR_ONE if name.startswith("debugger/") and os.path.isdir(below[name])]
     found = []
-    wanted = [(below[name], ANY, loader) for name, loader in (LOADED_BY | (ON_WINDOWS if host else {})).items()]
-    if host:
-        wanted.append((host, "x86", "the debugger's 32-bit host"))
+    wanted = [(below[name], ANY, loader) for name, loader in (LOADED_BY | (ON_WINDOWS if hosts else {})).items()]
+    if hosts:
+        wanted += [(host, host[-3:], f"the debugger's {host[-3:]} host") for host in hosts]
         wanted += [(below[name], one, f"a WinUI app for {one}") for name, one in FOR_ONE.items() if name.startswith("inspector/")]
     checked = 0
     for folder, one, loader in wanted:
@@ -104,6 +105,6 @@ def main(app, host=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
-        sys.exit("processors: give a publish's folder, and the debugger's 32-bit host's where it was taken out of there")
+    if len(sys.argv) < 2 or any(host[-3:] not in ("x86", "x64") for host in sys.argv[2:]):
+        sys.exit("processors: give a publish's folder, and those of the debugger's hosts taken out of there, each named for its processor (debugger-x86)")
     main(*sys.argv[1:])

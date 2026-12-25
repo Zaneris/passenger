@@ -73,12 +73,13 @@ public sealed partial record LaunchPlan
     /// <summary>Why its program finds no runtime to start on (<see cref="OnItsRuntime"/>); null while one was found.</summary>
     public Words? WithoutRuntime { get; init; }
 
-    /// <summary>Whether its program is known to run on Windows as a 32-bit x86 process, by its build
-    /// (<see cref="X86Dotnet"/>) or by its own native header (a test host's apphost a runner names), never a .NET
-    /// assembly's, whose machine is not its processor: the debugger follows it from its 32-bit host
-    /// (<see cref="Debugging.X86DebuggerSource"/>).</summary>
-    public bool RunsAsX86 => OperatingSystem.IsWindows() && (X86Dotnet is not null
-        || (System.IO.Path.IsPathRooted(Program) && ProgramProcessors.Of(Program) is [System.Runtime.InteropServices.Architecture.X86]));
+    /// <summary>The processor its program is known to run as on Windows, by its build (<see cref="X86Dotnet"/>) or by its own
+    /// header (<see cref="ProgramProcessors.RunsAs(string, System.Runtime.InteropServices.Architecture)"/>): where it is not
+    /// Passenger's, the debugger follows it from its host for that one (<see cref="Debugging.DebuggerHosts"/>). Null where it is
+    /// not known, and off Windows.</summary>
+    public System.Runtime.InteropServices.Architecture? RunsAs => !OperatingSystem.IsWindows() ? null
+        : X86Dotnet is not null ? System.Runtime.InteropServices.Architecture.X86
+        : System.IO.Path.IsPathRooted(Program) ? ProgramProcessors.RunsAs(Program, System.Runtime.InteropServices.RuntimeInformation.OSArchitecture) : null;
 
     /// <summary>The program's arguments, the assembly first when it runs under <c>dotnet</c>.</summary>
     [VerbatimWords("a command line, as the program takes it")]

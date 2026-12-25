@@ -407,7 +407,7 @@ public partial class MainWindow
         Words? unattached;
         try
         {
-            (_, unattached) = await running.Debug.X86HostAsync(DotnetProcesses.Runs32Bit(processId), work.Of(AppActions.RunTests), cancel);
+            (_, unattached) = await running.Debug.HostAsync(DotnetProcesses.ProcessorOf(processId), work.Of(AppActions.RunTests), cancel);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {

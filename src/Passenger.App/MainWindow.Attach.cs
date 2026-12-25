@@ -31,9 +31,9 @@ public partial class MainWindow
     /// build's artifacts and the state's cache, downloaded from <see cref="Releases"/>' release of this version.</summary>
     public ContainerToolsSource? ContainerToolsFrom { get; init; }
 
-    /// <summary>Where this window's debugger's 32-bit host comes from, which its sessions hold: by default beside the app (a
+    /// <summary>Where this window's debugger's hosts for other processors come from, which its sessions hold: by default beside the app (a
     /// build of one's own) and the state's cache, downloaded from <see cref="Releases"/>' release of this version.</summary>
-    public X86DebuggerSource? X86DebuggerFrom { get; init; }
+    public DebuggerHosts? DebuggerHostsFrom { get; init; }
 
     /// <summary>Attach to Process and Reattach to Process, in the Run menu before Edit Configurations.</summary>
     private void AddAttaching()

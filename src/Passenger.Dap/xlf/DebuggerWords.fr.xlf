@@ -1528,6 +1528,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Pas d’enregistrement : Passenger ne peut pas enregistrer un programme 32 bits</target>
         <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as a 32-bit one on Windows, whose calls Passenger's recorder, built for 64-bit programs alone, cannot record.</note>
       </trans-unit>
+      <trans-unit id="RecorderOtherProcessor">
+        <source>Not recording: Passenger can't record an x64 program on Arm64 Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pas d’enregistrement : Passenger ne peut pas enregistrer un programme x64 sous Windows Arm64</target>
+        <note>The Timeline of step back debugging, a step back's refusal and an agent's answer, where the program debugged runs as an x64 one on Arm64 Windows, whose calls Passenger's recorder, built for Arm64 there, cannot record.</note>
+      </trans-unit>
       <trans-unit id="RecordedUnreadable">
         <source>Not read: it refers to memory that could not be read</source>
         <target state="translated" state-qualifier="leveraged-mt">Non lu : il fait référence à une mémoire qui n’a pas pu être lue</target>

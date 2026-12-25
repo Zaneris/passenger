@@ -115,9 +115,37 @@ public static partial class Kernel32
     public static long? BeganUnder(SafeProcessHandle process, int parent, long parentBegan) =>
         ParentOf(process) == parent && BeganAt(process) is { } began && began >= parentBegan ? began : null;
 
-    /// <summary>Whether a process runs as a 32-bit program on 64-bit Windows (IsWow64Process2 naming the machine it is
-    /// built for: x86's, run natively on x64 and by emulation on Arm64); null when Windows will not say.</summary>
-    public static bool? Runs32Bit(SafeProcessHandle process) => IsWow64Process2(process, out ushort built, out _) ? built != 0 : null;
+    /// <summary>The processor a process runs as, natively or by emulation (x64's and x86's on Arm64, x86's on x64): the
+    /// machine GetProcessInformation gives, which Windows 10 does not; there IsWow64Process2 names x86's, and every other
+    /// process runs as the system's own. Null when Windows will not say.</summary>
+    public static unsafe Architecture? ProcessorOf(SafeProcessHandle process)
+    {
+        const int ProcessMachineTypeInfo = 9;
+        ProcessMachine information = default;
+        return GetProcessInformation(process, ProcessMachineTypeInfo, &information, (uint)sizeof(ProcessMachine)) ? Processor(information.Machine)
+            : IsWow64Process2(process, out ushort built, out ushort native) ? Processor(built == 0 ? native : built) : null;
+
+        static Architecture? Processor(ushort machine) => machine switch
+        {
+            0x014C => Architecture.X86,
+            0x8664 => Architecture.X64,
+            0xAA64 => Architecture.Arm64,
+            _ => null,
+        };
+    }
+
+    /// <summary>PROCESS_MACHINE_INFORMATION.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProcessMachine
+    {
+        public ushort Machine;
+        public ushort Reserved;
+        public uint Attributes;
+    }
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetProcessInformation", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool GetProcessInformation(SafeProcessHandle process, int kind, ProcessMachine* information, uint size);
 
     /// <summary>A process's executable, as the system started it (QueryFullProcessImageName): known from the moment the
     /// process is made, before its loader has listed any module; null when it is gone or Windows will not say.</summary>

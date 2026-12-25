@@ -1269,6 +1269,10 @@
     <value>Passenger's 32-bit debugger</value>
     <comment>What the debugger's 32-bit host is called where it is downloaded for a 32-bit program.</comment>
   </data>
+  <data name="X64Debugger" xml:space="preserve">
+    <value>Passenger's x64 debugger</value>
+    <comment>What the debugger's x64 host is called where it is downloaded for an x64 program on Arm64 Windows.</comment>
+  </data>
   <data name="BreakpointsNotJson" xml:space="preserve">
     <value>It is not JSON: {why}</value>
     <comment>Why a file of breakpoints could not be imported, after "… could not be imported:"; {why} is the JSON reader's words.</comment>

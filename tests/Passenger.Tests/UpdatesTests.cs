@@ -966,7 +966,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         {
             Width = 1200, Height = 800, StateFolder = settings, Releases = feed, StartsLanguageServer = false,
             ContainerToolsFrom = new Passenger.App.Containers.ContainerToolsSource([], feed, tools),
-            X86DebuggerFrom = new Passenger.App.Debugging.X86DebuggerSource(Path.Combine(debugger, "carried-none"), feed, debugger),
+            DebuggerHostsFrom = new Passenger.App.Debugging.DebuggerHosts(Path.Combine(debugger, "carried-none"), feed, debugger),
         };
         window.Show();
         try
