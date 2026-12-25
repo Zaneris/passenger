@@ -535,7 +535,7 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
     protected override void Draw(DeviceContext context)
     {
         SKColor ground = back == DefaultColor ? SystemColors.Of(SystemColor.Window) : Contexts.ColorOf(back);
-        context.Fill(Client, Window.IsEnabled ? ground : SystemColors.Of(SystemColor.ButtonFace));
+        context.Fill(Client, ground);
         CustomDrawing told = new() { Context = context.Handle, Area = Client };
         nint asked = CustomDrawing.Tell(Window, ref told, CustomDrawing.Before);
         if ((asked & CustomDrawing.Skips) != 0)

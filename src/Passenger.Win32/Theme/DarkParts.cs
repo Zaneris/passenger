@@ -24,10 +24,13 @@ internal static class DarkParts
     /// <summary>A button's or a closed list's ground at rest, under the pointer, pressed and greyed; a title's the first three.</summary>
     private static readonly uint[] Grounds = [Ground, 0xFF454545, 0xFF666666, Ground], TitleGrounds = [Titles, 0xFF434343, 0xFF838383];
 
+    /// <summary>The mark on a button that drops a list down, in the same four states.</summary>
+    private static readonly uint[] DropMarks = [Chevron, Ink, 0xFFB7B7B7, OffChevron];
+
     /// <summary>Draws a part, or says that the dark theme has none of its own there.</summary>
     public static bool Draws(SKCanvas canvas, string windowClass, int part, int state, SKRect at)
     {
-        const int Push = 1, Radio = 2, Check = 3, Border = 4, ReadOnly = 5, Disabled = 4, Pane = 9, Branch = 2, HotBranch = 4, SortArrow = 4, TitleDrop = 5, TitleOverflow = 7;
+        const int Push = 1, Radio = 2, Check = 3, Border = 4, ReadOnly = 5, Drop = 1, DropRight = 6, DropLeft = 7, Cue = 8, Row = 9, DropMark = 11, Hot = 2, Pressed = 3, Disabled = 4, Pane = 9, Branch = 2, HotBranch = 4, SortArrow = 4, TitleDrop = 5, TitleOverflow = 7;
         int four = Math.Clamp(state, 1, Disabled) - 1;
         switch (windowClass)
         {
@@ -39,6 +42,23 @@ internal static class DarkParts
                 return true;
             case "BUTTON" when part is Radio or Check:
                 PartDrawing.Mark(canvas, part == Radio, state, at, Marks);
+                return true;
+            case "BUTTON" when part == DropMark:
+                Shapes.Box(canvas, at, ButtonInk, PageLine);
+                return true;
+            case "COMBOBOX" when part is Drop or DropRight or DropLeft:
+                if (part == Drop)
+                {
+                    Shapes.Box(canvas, at, Grounds[four], state == Disabled ? 0xFF404040 : Edge);
+                }
+                else if (state is Hot or Pressed)
+                {
+                    Shapes.Box(canvas, at, Grounds[four], state == Hot ? 0xFFC8C8C8 : ButtonInk);
+                }
+                Shapes.Chevron(canvas, PartDrawing.Middle(at), DropMarks[four], 1.1f);
+                return true;
+            case "COMBOBOX" when part is Cue or Row:
+                Shapes.Box(canvas, at, (part, state) switch { (Row, 1) => ButtonGround, (Row, Hot) => 0xFF0078D4, _ => ButtonInk }, 0xFFABADB3);
                 return true;
             case "COMBOBOX" when part == ReadOnly:
                 Shapes.Box(canvas, at, Grounds[four], state == Disabled ? 0xFF404040 : Edge);

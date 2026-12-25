@@ -117,7 +117,7 @@ public sealed partial class Win32AnswersTests
     private static partial Regex Number();
 
     /// <summary>The system's controls and GDI+'s shapes look as they do on Windows 11: no more of a picture's pixels than its letters'
-    /// edges are lighter or darker by a quarter.</summary>
+    /// edges are lighter or darker by a quarter, and an area of one color, which may say that a thing is chosen or greyed, is of that color.</summary>
     [Fact]
     public async Task The_systems_controls_and_drawings_look_as_they_do_on_windows()
     {
@@ -139,6 +139,10 @@ public sealed partial class Win32AnswersTests
             {
                 differing.Add((name, $"  {share:P1} of its pixels differ"));
             }
+            else if (OtherGround(told, Path.Combine(folder, name + ".png")) is { } ground)
+            {
+                differing.Add((name, $"  {ground}"));
+            }
         }
         HoldToList("pictures", differing);
     }
@@ -156,5 +160,48 @@ public sealed partial class Win32AnswersTests
         return windows.Pixels.Zip(here.Pixels).Count(pair => Math.Abs(Light(pair.First) - Light(pair.Second)) > Quarter) / (double)windows.Pixels.Length;
 
         static int Light(SKColor color) => ((color.Red * 299) + (color.Green * 587) + (color.Blue * 114)) / 1000;
+    }
+
+    /// <summary>The first color that fills an area of Windows' picture and is another here, for more than a fifth of what it fills: light grey for white
+    /// differs too little in light to be seen by it.</summary>
+    private static string? OtherGround(string told, string drawn)
+    {
+        const int Least = 20, Near = 6, LeastShare = 200, Fifth = 5;
+        using SKBitmap windows = SKBitmap.Decode(told);
+        using SKBitmap here = SKBitmap.Decode(drawn);
+        SKColor[] theirs = windows.Pixels, ours = here.Pixels;
+        Dictionary<SKColor, (int All, int Other, SKColor As)> grounds = [];
+        for (int i = windows.Width + 1; i < theirs.Length - windows.Width - 1; i++)
+        {
+            SKColor color = theirs[i];
+            if (!IsInside(i, color))
+            {
+                continue;
+            }
+            (int all, int other, SKColor before) = grounds.GetValueOrDefault(color);
+            bool differs = Math.Abs(color.Red - ours[i].Red) > Near || Math.Abs(color.Green - ours[i].Green) > Near || Math.Abs(color.Blue - ours[i].Blue) > Near;
+            grounds[color] = (all + 1, other + (differs ? 1 : 0), differs ? ours[i] : before);
+        }
+        foreach ((SKColor color, (int all, int other, SKColor before)) in grounds)
+        {
+            if (all >= Math.Max(Least, theirs.Length / LeastShare) && other * Fifth > all)
+            {
+                return $"{color} fills {all} of its pixels, {other} of them here of another color, as {before}";
+            }
+        }
+        return null;
+
+        // One whose neighbors are all of its color, so no edge of a letter's or a line's.
+        bool IsInside(int at, SKColor color)
+        {
+            for (int row = -windows.Width; row <= windows.Width; row += windows.Width)
+            {
+                if (theirs[at + row - 1] != color || theirs[at + row] != color || theirs[at + row + 1] != color)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
     }
 }

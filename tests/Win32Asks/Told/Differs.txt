@@ -22,6 +22,7 @@ drawing | decoders | TIFF is neither read nor written, nor EMF and WMF drawn
 pictures | progress-marquee | Windows' bar is caught as it moves
 pictures | progress | Windows' bar is caught as it fills
 pictures | status | Windows' bar is caught as it fills
+pictures | date-short | Windows' check box is caught with the mouse over it
 pictures | button-system-long | a second line's words lie a pixel to the right
 pictures | rich-marked | a rich text box shows its words without their marks
 pictures | drawn-text | one bit a pixel letters are not hinted
@@ -37,6 +38,8 @@ boxes | a long line | the longest line is measured a pixel wider than Segoe UI's
 pictures | box-information | Windows drew this program's buttons as before themes, and its icons have light on them
 pictures | box-ok | the same buttons
 pictures | box-stop | the same buttons and icons
+pictures | box-question | the same buttons
+pictures | box-warning | the same buttons
 dark | the ground of a box's text there | Windows leaves its box white over an app that is dark by its own word; here it is dark as the app is, which we chose
 dark | the ground of its buttons there | the same
 dates | ends out: Right in the year | Windows tells also of the ten years' last day, which can't be chosen

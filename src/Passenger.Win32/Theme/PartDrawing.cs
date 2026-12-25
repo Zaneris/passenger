@@ -33,6 +33,10 @@ internal static class PartDrawing
                 // An edge with scroll bars, or without: the same.
                 Shapes.Box(canvas, at, White, state switch { Hot => 0xFF171717, Down => 0xFF0078D7, Disabled => 0xFFCCCCCC, _ => 0xFF7A7A7A });
                 break;
+            case "LISTBOX":
+                // A row chosen.
+                Shapes.Box(canvas, at, 0xFF3399FF);
+                break;
             case "COMBOBOX":
                 ComboBox(canvas, part, state, at);
                 break;
@@ -108,9 +112,10 @@ internal static class PartDrawing
         (float first, float last) = (part is Below or Next ? 0 : 1, part is Below or Next ? 1 : 0);
         SKRect button = part is Up or Below ? new SKRect(at.Left + 1, at.Top + first, at.Right - 1, at.Bottom - last) : new SKRect(at.Left + first, at.Top + 1, at.Right - last, at.Bottom - 1);
         Shapes.Box(canvas, at, Ground);
-        Shapes.Box(canvas, button, state == Hot ? HotFill : state == Down ? PressedFill : 0xFFFAFAFA, state == Hot ? Accent : 0xFFD2D2D2);
-        Shapes.Box(canvas, new SKRect(button.Left, button.Bottom - 1, button.Right, button.Bottom), state == Hot ? Accent : 0xFFBCBCBC);
-        Shapes.Arrow(canvas, button, part switch { Up => Pointing.Up, Below => Pointing.Down, Next => Pointing.Right, _ => Pointing.Left }, state == Disabled ? 0xFFBFBFBF : 0xFF1A1A1A);
+        (uint fill, uint edge, uint foot) = state switch { Hot => (HotFill, Accent, Accent), Down => (PressedFill, 0xFFD2D2D2, 0xFFBCBCBC), Disabled => (0xFFF3F3F3, 0xFFE5E5E5, 0xFFE5E5E5), _ => (0xFFFAFAFA, 0xFFD2D2D2, 0xFFBCBCBC) };
+        Shapes.Box(canvas, button, fill, edge);
+        Shapes.Box(canvas, new SKRect(button.Left, button.Bottom - 1, button.Right, button.Bottom), foot);
+        Shapes.Arrow(canvas, button, part switch { Up => Pointing.Up, Below => Pointing.Down, Next => Pointing.Right, _ => Pointing.Left }, state == Disabled ? 0xFF9B9B9B : 0xFF1A1A1A);
     }
 
     private static void Button(SKCanvas canvas, int part, int state, SKRect at)
@@ -214,7 +219,7 @@ internal static class PartDrawing
     }
 
     /// <summary>The middle of a box as wide as a drop-down's button, where its arrow stands.</summary>
-    private static SKRect Middle(SKRect at)
+    public static SKRect Middle(SKRect at)
     {
         const int Button = 17;
         return SKRect.Create(at.Left + MathF.Floor((at.Width - Button) / 2), at.Top, Button, at.Height);

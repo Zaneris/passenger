@@ -374,7 +374,8 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         return (NearestIn(line, point.X).At, line);
     }
 
-    protected virtual GdiBrush Ground(DeviceContext context) => Ground(context, ReadOnly || !Window.IsEnabled ? Wm.ColorStatic : Wm.ColorEdit, ReadOnly || !Window.IsEnabled ? SystemColor.ButtonFace : SystemColor.Window);
+    /// <summary>Its own ground, where its holder names none, is a window's, greyed or not: so a greyed combo box's stays white.</summary>
+    protected virtual GdiBrush Ground(DeviceContext context) => Ground(context, ReadOnly || !Window.IsEnabled ? Wm.ColorStatic : Wm.ColorEdit, SystemColor.Window);
 
     protected override void Draw(DeviceContext context)
     {
