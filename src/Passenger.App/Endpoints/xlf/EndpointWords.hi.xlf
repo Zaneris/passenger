@@ -687,6 +687,66 @@
         <target state="translated" state-qualifier="leveraged-mt">अभी कोई अनुरोध नहीं: कोई वेब ऐप चलाएँ या डीबग करें और उसे एक अनुरोध भेजें</target>
         <note>The Requests window's words while it lists none.</note>
       </trans-unit>
+      <trans-unit id="NoRequestCameYet">
+        <source>No request has come yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">अभी तक कोई अनुरोध नहीं आया</target>
+        <note>The Requests window with a running web app followed and nothing heard; the app's address stands under it as a link.</note>
+      </trans-unit>
+      <trans-unit id="ChooseRequest">
+        <source>Choose a request to see what is known of it</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी अनुरोध के बारे में जो पता है वह देखने के लिए उसे चुनें</target>
+        <note>The Requests window's details while no request is chosen.</note>
+      </trans-unit>
+      <trans-unit id="RequestTitle">
+        <source>Request</source>
+        <target state="translated" state-qualifier="leveraged-mt">अनुरोध</target>
+        <note>A heading in the Requests window's details: the request's address, answer and route.</note>
+      </trans-unit>
+      <trans-unit id="AnswerName">
+        <source>Answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रतिसाद</target>
+        <note>A row of a request's details: its status and how long it took (500  277 ms).</note>
+      </trans-unit>
+      <trans-unit id="RouteName">
+        <source>Route</source>
+        <target state="translated" state-qualifier="leveraged-mt">रूट</target>
+        <note>A row of a request's details: the route of the code it reached, a link to its handler.</note>
+      </trans-unit>
+      <trans-unit id="AppName">
+        <source>App</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐप</target>
+        <note>A row of a request's details: the running program that served it.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionTitle">
+        <source>Exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सेप्शन</target>
+        <note>A heading in a request's details: the exception that ended it, with its stack trace.</note>
+      </trans-unit>
+      <trans-unit id="LoggedTitle">
+        <source>Logged while it ran</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके चलने के दौरान लॉग किया गया</target>
+        <note>A heading in a request's details: what the app logged while it served it.</note>
+      </trans-unit>
+      <trans-unit id="GoToRoute">
+        <source>Go to Route</source>
+        <target state="translated" state-qualifier="leveraged-mt">रूट पर जाएँ</target>
+        <note>A request's row menu item: opens the code of the route it reached.</note>
+      </trans-unit>
+      <trans-unit id="GoToException">
+        <source>Go to Exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक्सेप्शन पर जाएँ</target>
+        <note>A failed request's row menu item: opens the code where its exception was thrown.</note>
+      </trans-unit>
+      <trans-unit id="SendAgain">
+        <source>Send Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">फिर से भेजें</target>
+        <note>A request's row menu item: the same request sent to the app again.</note>
+      </trans-unit>
+      <trans-unit id="CopyAddress">
+        <source>Copy Address</source>
+        <target state="translated" state-qualifier="leveraged-mt">पता कॉपी करें</target>
+        <note>A request's row menu item: copies its whole URL.</note>
+      </trans-unit>
       <trans-unit id="ClearRequests">
         <source>Clear the requests</source>
         <target state="translated" state-qualifier="leveraged-mt">अनुरोध साफ़ करें</target>

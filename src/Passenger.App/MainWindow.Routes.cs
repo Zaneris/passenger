@@ -13,12 +13,12 @@ using Passenger.Workspace;
 
 namespace Passenger.App;
 
-/// <summary>The web projects' routes, read from their code by the language server's extension (<see cref="Handlers.WebRoutes"/>):
-/// listed in the Endpoints window by project, an icon on each route's line in an open file that sends its request (its
-/// project's .http file's, else one made up for it and written nowhere until it is saved), Go to Declaration from an .http request to its route and
-/// Find Usages from a route to its requests. A project's routes are read again once a C#, Razor or .proto file of it changes
-/// (typed, or on disk), off the UI thread, a pause after the change; an icon stands only while its file's text is the one
-/// its route was read from.</summary>
+/// <summary>The web projects' routes, read from their code by the language server's extension (<see
+/// cref="Handlers.WebRoutes"/>): listed in the Endpoints window by project, an icon on each route's line in an open file
+/// that sends its request (its project's .http file's, else one made up for it and written nowhere until it is saved), Go
+/// to Declaration from an .http request to its route and Find Usages from a route to its requests. A project's routes are
+/// read again once a C#, Razor or .proto file of it changes (typed, or on disk), off the UI thread, a pause after the
+/// change; an icon stands only while its file's text is the one its route was read from.</summary>
 public partial class MainWindow
 {
     private Debounce? routesLater;
@@ -317,18 +317,27 @@ public partial class MainWindow
     /// has it, saved.</summary>
     public async Task EditRouteAsync(WebRoute route)
     {
-        if (await RequestOfAsync(route) is not { } found)
+        if (await RequestOfAsync(route) is { } found)
+        {
+            OpenRoute(route, found.Draft, found.File);
+        }
+    }
+
+    /// <summary>A route's request opened in its window, unless one opened while this was asked for.</summary>
+    private void OpenRoute(WebRoute route, RequestDraft draft, HttpFile file)
+    {
+        if (InteractiveTest is { IsVisible: true })
         {
             return;
         }
-        OpenInteractiveTest(found.Draft.Request, new RouteWindow(route, found.Draft, found.File)
+        OpenInteractiveTest(draft.Request, new RouteWindow(route, draft, file)
         {
             Address = () => RunningAddressAsync(route.Project),
-            Save = draft => SaveRouteAsync(route, draft),
+            Save = stands => SaveRouteAsync(route, stands),
             Sent = (shown, sent, address, again) =>
             {
                 OfferRun(route, sent, shown, address, again);
-                OfferRun(route, sent, Endpoints.Response, address, async () => await SendToAsync(route, sent, found.File, await RunningAddressAsync(route.Project)));
+                OfferRun(route, sent, Endpoints.Response, address, async () => await SendToAsync(route, sent, file, await RunningAddressAsync(route.Project)));
             },
         });
     }
@@ -630,10 +639,11 @@ public partial class MainWindow
             }
         }
         return null;
-
-        static string? AddressOf(LaunchPlan plan) => RouteRequests.AddressOf(plan.Environment.GetValueOrDefault(AspNetCoreVariables.Urls))
-            ?? (Uri.TryCreate(plan.BrowserUrl, UriKind.Absolute, out Uri? browsed) ? browsed.GetLeftPart(UriPartial.Authority) : null);
     }
+
+    /// <summary>Where a program answers by the plan it was launched by; null where that names nowhere.</summary>
+    private static string? AddressOf(LaunchPlan plan) => RouteRequests.AddressOf(plan.Environment.GetValueOrDefault(AspNetCoreVariables.Urls))
+        ?? (Uri.TryCreate(plan.BrowserUrl, UriKind.Absolute, out Uri? browsed) ? browsed.GetLeftPart(UriPartial.Authority) : null);
 
     /// <summary>The address a project's first launch profile that runs it gives (its applicationUrl's HTTP one first).</summary>
     private string? ProfileAddress(string project) =>

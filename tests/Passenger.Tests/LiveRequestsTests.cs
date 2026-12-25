@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Endpoints;
 using Passenger.App.Run;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Profiler;
 using Passenger.Roslyn.Extension;
@@ -36,6 +37,11 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
             made.SaveChanges();
         }
 
+        app.Use(async (context, next) =>
+        {
+            app.Logger.LogWarning("Serving {Path}", context.Request.Path);
+            await next();
+        });
         app.MapGet("/orders/{id:int}", (int id, Shop db) => db.Orders.Single(o => o.Id == id).Customer);
         app.MapGet("/orders", (Shop db) => string.Join(", ", db.Orders.ToList().Select(o => $"{o.Customer}: {db.Lines.Count(l => l.OrderId == o.Id)}")));
         app.MapGet("/sign-in/{name}", (string name, Shop db) =>
@@ -159,6 +165,12 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
                 throw new Xunit.Sdk.XunitException($"The Requests window did not follow the running shop; it says: {window.RequestLog.Following}");
             }
 
+            // With none come yet, the list leads to the app it follows.
+            Assert.Equal([$"http://127.0.0.1:{port.Port}/"], (window.RequestLog.Addresses ?? []).Select(address => address.ToString()));
+            Ui.Settle();
+            Assert.Contains(window.Requests.GetVisualDescendants().OfType<EmptyState>().SelectMany(empty => empty.GetVisualDescendants().OfType<Button>()),
+                link => link.IsEffectivelyVisible && link.Content as string == $"http://127.0.0.1:{port.Port}/");
+
             using (HttpClient client = new())
             {
                 Assert.Equal("Grace", Get(client, $"http://127.0.0.1:{port.Port}/orders/2"));
@@ -226,6 +238,24 @@ public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixtu
             LiveRequest boom = window.RequestLog.Requests.Single(r => r.Path == "/boom");
             Assert.Equal(500, boom.Status);
             Assert.Contains("No orders today", boom.Error, StringComparison.Ordinal);
+            // Chosen, it shows its exception, the place that threw a link, and what the app logged while it ran, none of another's.
+            window.Requests.Choose(boom);
+            Ui.Settle();
+            ThrownView thrown = Assert.Single(window.Requests.Details.GetVisualDescendants().OfType<ThrownView>());
+            Ui.WaitFor(() => thrown.Trace!.FrameLinks.Count > 0, "a link to where the exception was thrown");
+            Ui.WaitFor(() => boom.Messages.Any(m => m.Level == 3), "the warning the app logged as it served /boom");
+            Assert.Equal(["Serving /boom"], boom.Messages.Where(m => m.Level == 3).Select(m => m.Text));
+            Assert.Equal($"http://127.0.0.1:{port.Port}/boom", boom.Url);
+            Ui.Click(thrown.Trace!.FrameLinks[0]);
+            Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith("Program.cs", StringComparison.Ordinal) == true
+                && window.EditorArea.CodeEditor.CaretPosition.Line == LineOf("static string Fail()"), "the line that threw, opened from the trace");
+
+            // Sent again from its row's menu, a request with nothing but its address goes at once.
+            window.Requests.Choose(one);
+            ListBox listed = window.Requests.GetVisualDescendants().OfType<ListBox>().Single(list => list.ItemCount == window.Requests.Rows.Count);
+            Ui.RightClick(listed.GetVisualDescendants().OfType<TextBlock>().First(text => text.IsEffectivelyVisible && text.Text == "/orders/2").FindAncestorOfType<ListBoxItem>()!);
+            Ui.Choose(listed.ContextMenu, EndpointWords.SendAgain.Shown);
+            Ui.WaitFor(() => window.RequestLog.Requests.Count(r => r is { Path: "/orders/2", Status: 200 }) == 2, () => $"the request sent again ({window.Status})", TimeSpan.FromMinutes(1));
 
             window.Requests.Open(one);
             Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith("Program.cs", StringComparison.Ordinal) == true

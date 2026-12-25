@@ -13,8 +13,9 @@ namespace Passenger.App.Endpoints;
 
 /// <summary>The Requests window: the live requests of the web app Run or Debug runs, newest first, each with its method,
 /// path, status and time, and under it the database commands it issued with their time and rows, a command its request ran
-/// again and again marked as repeated (an N+1) and a slow one as slow. Followed only while the window shows. A view of the
-/// <see cref="RequestLog"/>, built as the window is first shown, listing what it heard before.</summary>
+/// again and again marked as repeated (an N+1) and a slow one as slow; and what is known of the request chosen, the exception
+/// that ended it with its places links and what the app logged while it ran. Followed only while the window shows. A view of
+/// the <see cref="RequestLog"/>, built as the window is first shown, listing what it heard before.</summary>
 public sealed class RequestsView : DockPanel
 {
     /// <summary>A command's row, under its request's.</summary>
@@ -30,6 +31,7 @@ public sealed class RequestsView : DockPanel
 
     private readonly ListBox list;
     private readonly EmptyState placeholder;
+    private readonly PaneSplit panes;
     private readonly TextBlock following;
     private readonly RequestLog log;
     private readonly ObservableCollection<Row> rows = [];
@@ -47,7 +49,8 @@ public sealed class RequestsView : DockPanel
         };
         ReusedRows.Use(list, View);
         ListKeys.Act(list, new ListActs { Open = Open, Source = Open });
-        ListMenus.Attach(list, () => Chosen is not CommandRow ? [] :
+        list.SelectionChanged += (_, _) => ShowDetails();
+        ListMenus.Attach(list, () => Chosen is LiveRequest chosen ? RequestMenu(chosen) : Chosen is not CommandRow ? [] :
         [
             ListMenus.Open(EndpointWords.OpenCommand, Open),
             ListMenus.Item(EndpointWords.OpenInSqlConsole, () => ActionRequested?.Invoke(this, AppActions.RequestsCommandConsole), icon: IconKeys.SqlConsole),
@@ -58,10 +61,11 @@ public sealed class RequestsView : DockPanel
         Button clear = ToolButtons.Of(IconKeys.Clear, EndpointWords.ClearRequests, log.Clear);
         DockPanel.SetDock(clear, Dock.Left);
         Children.Add(ToolBars.Top(new DockPanel { Margin = new Thickness(Gaps.Normal, 0), Children = { clear, following } }));
-        Children.Add(new Panel { Children = { list, placeholder } });
+        panes = new PaneSplit(new Panel { Children = { list, placeholder } }, Details, "*,1,*");
+        Children.Add(panes);
         log.Changed += (_, told) => Take(told);
-        log.FollowingChanged += (_, _) => following[ShownWords.TextProperty] = log.Following;
-        following[ShownWords.TextProperty] = log.Following;
+        log.FollowingChanged += (_, _) => ShowFollowing();
+        ShowFollowing();
         Take(new RequestChanges([], [], [], All: true));
     }
 
@@ -70,6 +74,27 @@ public sealed class RequestsView : DockPanel
 
     /// <summary>A request to open where its route's handler is (or, for one that failed, where its exception was thrown).</summary>
     public event EventHandler<LiveRequest>? RequestOpened;
+
+    /// <summary>A request whose route's handler is to be opened, whatever ended it.</summary>
+    public event EventHandler<LiveRequest>? RouteRequested;
+
+    /// <summary>A request to send again.</summary>
+    public event EventHandler<LiveRequest>? SendRequested;
+
+    /// <summary>A request whose address is to be copied.</summary>
+    public event EventHandler<LiveRequest>? CopyRequested;
+
+    /// <summary>A running app's address to open in the browser.</summary>
+    public event EventHandler<Uri>? AddressOpened;
+
+    /// <summary>A place in an exception's trace clicked, to be opened as a console's link is.</summary>
+    public event EventHandler<LinkTarget>? LinkClicked;
+
+    /// <summary>What finds the files an exception's frames name.</summary>
+    public ConsoleLinks Links { get; } = new();
+
+    /// <summary>What is known of the request chosen, or of the one whose command is.</summary>
+    public DetailsTables Details { get; } = new();
 
     /// <summary>A command to open its text in an editor tab.</summary>
     public event EventHandler<LiveCommand>? CommandOpened;
@@ -125,6 +150,74 @@ public sealed class RequestsView : DockPanel
         }
     }
 
+    /// <summary>What is followed, and while no request has come, where to send one: the apps' own addresses where some are
+    /// followed, else what would be.</summary>
+    private void ShowFollowing()
+    {
+        following[ShownWords.TextProperty] = log.Following;
+        placeholder.Say(log.Addresses is null ? EndpointWords.NoRequestsYet : EndpointWords.NoRequestCameYet);
+        placeholder.Lead([.. (log.Addresses ?? []).Select(address => (Words.Verbatim(address.ToString()), (Action)(() => AddressOpened?.Invoke(this, address))))]);
+    }
+
+    /// <summary>A request's menu: where its exception was thrown, its route, the same sent again, and its address.</summary>
+    private IReadOnlyList<Control> RequestMenu(LiveRequest request)
+    {
+        Words? unrouted = request.Route is null ? WindowWords.ReachedNoRoute(request.Method, request.Path) : null;
+        void Route() => RouteRequested?.Invoke(this, request);
+        return
+        [
+            .. request.Error is null ? (Control[])[ListMenus.Open(EndpointWords.GoToRoute, Route, unrouted)]
+                : [ListMenus.Open(EndpointWords.GoToException, Open), ListMenus.Item(EndpointWords.GoToRoute, Route, unrouted)],
+            new Separator(),
+            ListMenus.Item(EndpointWords.SendAgain, () => SendRequested?.Invoke(this, request), unrouted),
+            ListMenus.Item(EndpointWords.CopyAddress, () => CopyRequested?.Invoke(this, request)),
+        ];
+    }
+
+    /// <summary>What is known of the request chosen: its address, answer and route, the exception that ended it, and what the
+    /// app logged while it ran. None while nothing is listed.</summary>
+    private void ShowDetails()
+    {
+        panes.SetPresentation(null, onlyFirst: rows.Count == 0);
+        if ((Chosen as LiveRequest ?? (Chosen as CommandRow)?.Request) is not { } request)
+        {
+            Details.Say(EndpointWords.ChooseRequest);
+            return;
+        }
+        Details.Show(() =>
+        {
+            // What a failed one is chosen for comes first, in sight in a short window.
+            if (request.Error is { } error)
+            {
+                Details.Block(EndpointWords.ExceptionTitle, new ThrownView(error, Links, link => LinkClicked?.Invoke(this, link), copies: true));
+            }
+            List<(Words, Control)> known = [(EndpointWords.AddressName, DetailsTables.Words(Words.Verbatim(request.Url), code: true)), (EndpointWords.AnswerName, DetailsTables.Words(Outcome(request)))];
+            if (request.Route is { } route)
+            {
+                Button go = new() { Classes = { StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Left, Content = new WrappingWords { [ShownWords.TextProperty] = EndpointWords.RouteTip(Words.Code(RouteRequests.Title(route)), Words.Code(route.Handler)) } };
+                go.Click += (_, _) => RouteRequested?.Invoke(this, request);
+                known.Add((EndpointWords.RouteName, go));
+            }
+            known.Add((EndpointWords.AppName, DetailsTables.Words(Words.Verbatim(request.From))));
+            Details.Section(EndpointWords.RequestTitle, known);
+            if (request.Messages.Count > 0)
+            {
+                StackPanel said = new() { Spacing = Gaps.Tight };
+                said.Children.AddRange(request.Messages.Select(message => DetailsTables.Words(Words.Verbatim($"{message.Logger}\n      {message.Text}"), code: true,
+                    brush: message.Level >= 4 ? TokenKeys.Error : message.Level == 3 ? TokenKeys.Warning : null)));
+                Details.Block(EndpointWords.LoggedTitle, said);
+            }
+        });
+    }
+
+    /// <summary>A request's status and time, or that they are yet to come.</summary>
+    private static Words Outcome(LiveRequest request)
+    {
+        // With a space of its own, so two part it from the time.
+        Words answered = Words.Verbatim($"{(request.Status is { } status ? status.ToString(CultureInfo.InvariantCulture) : "…")} ");
+        return Clauses.Apart(answered, request.Milliseconds is { } ms ? EndpointWords.Milliseconds(Numbers.Words(ms, 0)) : Words.Verbatim("…"));
+    }
+
     /// <summary>What a batch changed, and that alone: a request that came put in at the top with its commands, one that changed
     /// drawn again with its new commands put in under it, one that went taken out; every other row and its control kept.</summary>
     private void Take(RequestChanges told)
@@ -176,6 +269,7 @@ public sealed class RequestsView : DockPanel
             listed[request] = (shown.Row, request.Commands.Count);
         }
         placeholder.IsVisible = rows.Count == 0;
+        ShowDetails();
     }
 
     /// <summary>A request's row and its commands' put in at a place.</summary>
@@ -237,9 +331,7 @@ public sealed class RequestsView : DockPanel
             TextBlock verb = Tags.WordsOf(method);
             verb.Text = request.Method;
             verb.Resource(TextBlock.ForegroundProperty, ref methodColour, EndpointsView.MethodColour(request.Method));
-            // With a space of its own, so two part it from the time.
-            Words answered = Words.Verbatim($"{(request.Status is { } status ? status.ToString(CultureInfo.InvariantCulture) : "…")} ");
-            ShownWords.Set(outcome, TextBlock.TextProperty, Clauses.Apart(answered, request.Milliseconds is { } ms ? EndpointWords.Milliseconds(Numbers.Words(ms, 0)) : Words.Verbatim("…")));
+            ShownWords.Set(outcome, TextBlock.TextProperty, Outcome(request));
             outcome.Resource(TextBlock.ForegroundProperty, ref outcomeColour, request.Error is not null || request.Status >= 500 ? TokenKeys.Error : null);
             repeated.IsVisible = request.HasRepeats;
             path.Text = request.Path + request.Query;

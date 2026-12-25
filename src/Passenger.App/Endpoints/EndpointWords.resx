@@ -560,6 +560,54 @@
     <value>No requests yet: run or debug a web app and send it one</value>
     <comment>The Requests window's words while it lists none.</comment>
   </data>
+  <data name="NoRequestCameYet" xml:space="preserve">
+    <value>No request has come yet</value>
+    <comment>The Requests window with a running web app followed and nothing heard; the app's address stands under it as a link.</comment>
+  </data>
+  <data name="ChooseRequest" xml:space="preserve">
+    <value>Choose a request to see what is known of it</value>
+    <comment>The Requests window's details while no request is chosen.</comment>
+  </data>
+  <data name="RequestTitle" xml:space="preserve">
+    <value>Request</value>
+    <comment>A heading in the Requests window's details: the request's address, answer and route.</comment>
+  </data>
+  <data name="AnswerName" xml:space="preserve">
+    <value>Answer</value>
+    <comment>A row of a request's details: its status and how long it took (500  277 ms).</comment>
+  </data>
+  <data name="RouteName" xml:space="preserve">
+    <value>Route</value>
+    <comment>A row of a request's details: the route of the code it reached, a link to its handler.</comment>
+  </data>
+  <data name="AppName" xml:space="preserve">
+    <value>App</value>
+    <comment>A row of a request's details: the running program that served it.</comment>
+  </data>
+  <data name="ExceptionTitle" xml:space="preserve">
+    <value>Exception</value>
+    <comment>A heading in a request's details: the exception that ended it, with its stack trace.</comment>
+  </data>
+  <data name="LoggedTitle" xml:space="preserve">
+    <value>Logged while it ran</value>
+    <comment>A heading in a request's details: what the app logged while it served it.</comment>
+  </data>
+  <data name="GoToRoute" xml:space="preserve">
+    <value>Go to Route</value>
+    <comment>A request's row menu item: opens the code of the route it reached.</comment>
+  </data>
+  <data name="GoToException" xml:space="preserve">
+    <value>Go to Exception</value>
+    <comment>A failed request's row menu item: opens the code where its exception was thrown.</comment>
+  </data>
+  <data name="SendAgain" xml:space="preserve">
+    <value>Send Again</value>
+    <comment>A request's row menu item: the same request sent to the app again.</comment>
+  </data>
+  <data name="CopyAddress" xml:space="preserve">
+    <value>Copy Address</value>
+    <comment>A request's row menu item: copies its whole URL.</comment>
+  </data>
   <data name="ClearRequests" xml:space="preserve">
     <value>Clear the requests</value>
     <comment>The Requests window's button.</comment>

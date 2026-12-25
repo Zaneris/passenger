@@ -75,6 +75,24 @@ public sealed class EmptyState : StackPanel
         words.Margin = new Thickness(Gaps.Group, Gaps.Group, Gaps.Group, Gaps.Tight);
     }
 
+    /// <summary>Links to where something for it to show comes from (a running app's address), in place of any action's.</summary>
+    public void Lead(IReadOnlyList<(Words Words, Action Go)> places)
+    {
+        Offer([]);
+        links.Children.Clear();
+        foreach ((Words said, Action go) in places)
+        {
+            Button link = new() { Classes = { StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Center, [ShownWords.ContentProperty] = said };
+            link.Click += (_, _) => go();
+            links.Children.Add(link);
+        }
+        links.IsVisible = places.Count > 0;
+        if (places.Count > 0)
+        {
+            words.Margin = new Thickness(Gaps.Group, Gaps.Group, Gaps.Group, Gaps.Tight);
+        }
+    }
+
     /// <summary>A link's words as its template lays them out (Shell.axaml): wrapping, centred as the words over it, with no
     /// break inside the keys in brackets among them, wherever the language puts them; where a line has no room for the keys,
     /// without them, as its tip has them.</summary>

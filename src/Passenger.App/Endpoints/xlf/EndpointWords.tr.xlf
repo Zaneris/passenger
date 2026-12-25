@@ -687,6 +687,66 @@
         <target state="translated" state-qualifier="leveraged-mt">Henüz istek yok: bir web uygulamasını çalıştırın veya hata ayıklayın ve ona bir istek gönderin</target>
         <note>The Requests window's words while it lists none.</note>
       </trans-unit>
+      <trans-unit id="NoRequestCameYet">
+        <source>No request has come yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Henüz hiç istek gelmedi</target>
+        <note>The Requests window with a running web app followed and nothing heard; the app's address stands under it as a link.</note>
+      </trans-unit>
+      <trans-unit id="ChooseRequest">
+        <source>Choose a request to see what is known of it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hakkında bilinenleri görmek için bir istek seçin</target>
+        <note>The Requests window's details while no request is chosen.</note>
+      </trans-unit>
+      <trans-unit id="RequestTitle">
+        <source>Request</source>
+        <target state="translated" state-qualifier="leveraged-mt">İstek</target>
+        <note>A heading in the Requests window's details: the request's address, answer and route.</note>
+      </trans-unit>
+      <trans-unit id="AnswerName">
+        <source>Answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yanıt</target>
+        <note>A row of a request's details: its status and how long it took (500  277 ms).</note>
+      </trans-unit>
+      <trans-unit id="RouteName">
+        <source>Route</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rota</target>
+        <note>A row of a request's details: the route of the code it reached, a link to its handler.</note>
+      </trans-unit>
+      <trans-unit id="AppName">
+        <source>App</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uygulama</target>
+        <note>A row of a request's details: the running program that served it.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionTitle">
+        <source>Exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Özel durum</target>
+        <note>A heading in a request's details: the exception that ended it, with its stack trace.</note>
+      </trans-unit>
+      <trans-unit id="LoggedTitle">
+        <source>Logged while it ran</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışırken günlüğe yazılanlar</target>
+        <note>A heading in a request's details: what the app logged while it served it.</note>
+      </trans-unit>
+      <trans-unit id="GoToRoute">
+        <source>Go to Route</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rotaya Git</target>
+        <note>A request's row menu item: opens the code of the route it reached.</note>
+      </trans-unit>
+      <trans-unit id="GoToException">
+        <source>Go to Exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Özel Duruma Git</target>
+        <note>A failed request's row menu item: opens the code where its exception was thrown.</note>
+      </trans-unit>
+      <trans-unit id="SendAgain">
+        <source>Send Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yeniden Gönder</target>
+        <note>A request's row menu item: the same request sent to the app again.</note>
+      </trans-unit>
+      <trans-unit id="CopyAddress">
+        <source>Copy Address</source>
+        <target state="translated" state-qualifier="leveraged-mt">Adresi Kopyala</target>
+        <note>A request's row menu item: copies its whole URL.</note>
+      </trans-unit>
       <trans-unit id="ClearRequests">
         <source>Clear the requests</source>
         <target state="translated" state-qualifier="leveraged-mt">İstekleri temizle</target>

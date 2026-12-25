@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Passenger.App.Containers;
 using Passenger.App.Database;
 using Passenger.App.Endpoints;
 using Passenger.App.Run;
@@ -47,6 +48,9 @@ public partial class MainWindow
     {
         /// <summary>The dotnet watch that runs it, under Hot Reload: the process Run started, which serves no request itself.</summary>
         public int? Watch { get; init; }
+
+        /// <summary>Where it answers, as its plan or its run says; null where neither does.</summary>
+        public string? Address { get; init; }
     }
 
     /// <summary>How often the app is looked for that dotnet watch has yet to start, or to start again: nothing tells of its start.</summary>
@@ -100,6 +104,12 @@ public partial class MainWindow
             IdeErrors.Observe(FollowRequestsAsync());
         };
         view.RequestOpened += (_, request) => OpenRequest(request);
+        view.RouteRequested += (_, request) => OpenRouteOf(request);
+        view.SendRequested += (_, request) => IdeErrors.Observe(SendAgainAsync(request));
+        view.CopyRequested += (_, request) => IdeErrors.Observe(CopyAsync(request.Url));
+        view.AddressOpened += (_, address) => BrowsePage(address);
+        view.Links.Follow(() => session, () => null);
+        view.LinkClicked += (_, link) => OpenLink(link);
         view.CommandOpened += (_, command) => OpenCommand(command);
         view.ActionRequested += (_, action) => Request(action);
         return view;
@@ -138,7 +148,7 @@ public partial class MainWindow
                 if (program.Process is int process)
                 {
                     targets.Add(new RequestTarget(program.Kind == RunningKind.Debug ? $"debug:{program.Name}" : program.Kind == RunningKind.Run ? "run" : "profile",
-                        program.Name, program.Kind == RunningKind.Run ? program.Project : null, process, null));
+                        program.Name, program.Kind == RunningKind.Run ? program.Project : null, process, null) { Address = program.Plan is { } running ? AddressOf(running) : null });
                 }
                 else if (program.Starting is { } started && waitedStarts.Add(started))
                 {
@@ -159,7 +169,7 @@ public partial class MainWindow
                 if (await services.ProgramAsync(service, Task.CompletedTask, CancellationToken.None) is { WhyNot: null } found)
                 {
                     string? container = found.Recorded is { } recorded ? await Engine.NameOfAsync(recorded.Where) : null;
-                    targets.Add(new RequestTarget($"{services.Name}:{service.Name}", program.Name, service.Project, found.Id, found.Recorded, container));
+                    targets.Add(new RequestTarget($"{services.Name}:{service.Name}", program.Name, service.Project, found.Id, found.Recorded, container) { Address = await services.AddressAsync(service, CancellationToken.None) });
                 }
             }
             catch (Exception error) when (error is ServiceUnreachedException || services.Refused(error))
@@ -180,7 +190,7 @@ public partial class MainWindow
         }
         if (await BackgroundWork.Run(() => DotnetProcesses.Under(watch, app)) is int process)
         {
-            return new RequestTarget("run", program.Name, program.Project, process, null) { Watch = watch };
+            return new RequestTarget("run", program.Name, program.Project, process, null) { Watch = watch, Address = program.Plan is { } plan ? AddressOf(plan) : null };
         }
         unstartedByWatch = program.Name;
         IdeErrors.Observe(LookForWatchedAgainAsync());
@@ -381,6 +391,7 @@ public partial class MainWindow
     /// <summary>What the window says it follows; with none, why (<paramref name="none"/>, else that nothing runs).</summary>
     private void SayFollowed(Words? none)
     {
+        RequestLog.Addresses = followedRequests.Count == 0 ? null : [.. followedRequests.Values.Select(f => BrowserLaunch.Address(f.Target.Address)).OfType<Uri>().Distinct()];
         if (followedRequests.Count > 0)
         {
             RequestLog.Following = WindowWords.FollowingTargets(Plural.Listed([.. followedRequests.Values.Select(f => f.Target.Place is { } place
@@ -444,12 +455,36 @@ public partial class MainWindow
             NavigateTo(thrown.Path, new TextPosition(thrown.Line - 1, 0));
             return;
         }
+        OpenRouteOf(request);
+    }
+
+    /// <summary>A request's route's handler opened, or that it reached none.</summary>
+    private void OpenRouteOf(LiveRequest request)
+    {
         if (request.Route is { } route)
         {
             NavigateTo(route.HandlerPath ?? route.Path, route.HandlerAt is { } handler ? new Lsp.LspPosition(handler.Line, handler.Character) : new Lsp.LspPosition(route.At.Line, route.At.Character));
             return;
         }
         status.Text = WindowWords.ReachedNoRoute(request.Method, request.Path);
+    }
+
+    /// <summary>A request sent again where the first went, by its route's request (its headers, and its body, which nothing heard
+    /// tells): opened first where it carries a body or a secret that was masked as it was heard.</summary>
+    private async Task SendAgainAsync(LiveRequest heard)
+    {
+        if (heard.Route is not { } route || await RequestOfAsync(route) is not { } found)
+        {
+            return;
+        }
+        EndpointRequest request = found.Draft.Request with { Line = -1, Name = string.Empty, Method = heard.Method, Url = heard.Url, File = PathNames.Canonical(RouteRequests.FileFor(route.Project)) };
+        RequestDraft draft = RequestDraft.Of(request);
+        if (request.Body.Length > 0 || heard.Url.Contains(ContainerSecrets.Masked, StringComparison.Ordinal))
+        {
+            OpenRoute(route, draft, found.File);
+            return;
+        }
+        await SendToAsync(route, draft, found.File, null);
     }
 
     /// <summary>The first frame of an exception's stack in a file of the open folder.</summary>

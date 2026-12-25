@@ -14,6 +14,9 @@ public sealed record RequestBegan(string Trace, DateTime At, string Request, str
 {
     /// <summary>The id of the request's own activity, which what it runs runs under; empty where the app made none.</summary>
     public string Activity { get; init; } = string.Empty;
+
+    /// <summary>Where it was sent, up to its path (<c>http://localhost:5000</c>), as the app took it; empty where it told none.</summary>
+    public string Address { get; init; } = string.Empty;
 }
 
 /// <summary>ASP.NET Core ended a request with its status: told by the request's own id, since a request an exception ended
@@ -53,6 +56,14 @@ public sealed record CommandLogged(string Trace, DateTime At, string Message) : 
     public string Span { get; init; } = string.Empty;
 }
 
+/// <summary>The app logged something at a level its own settings log: the level as .NET numbers it (3 a warning, 4 an error),
+/// the logger's name and its words.</summary>
+public sealed record MessageLogged(string Trace, DateTime At, int Level, string Logger, string Message) : WebEvent(Trace, At)
+{
+    /// <inheritdoc cref="CommandLogged.Span"/>
+    public string Span { get; init; } = string.Empty;
+}
+
 /// <summary>A running web app's requests and the database commands each issued, heard live with no change to the app: ASP.NET
 /// Core's hosting events and EF Core's command events through the runtime's DiagnosticSource bridge
 /// (<c>Microsoft-Diagnostics-DiagnosticSource</c>) over an EventPipe session at the program's own diagnostic port, each told
@@ -80,19 +91,23 @@ public sealed class LiveRequests : IAsyncDisposable
     [
         // Asked by its name, so ASP.NET Core makes each request's activity for its listeners too.
         "Microsoft.AspNetCore/Microsoft.AspNetCore.Hosting.HttpRequestIn:-",
-        "Microsoft.AspNetCore/Microsoft.AspNetCore.Hosting.HttpRequestIn.Start:-Method=Request.Method;Path=Request.Path;Query=Request.QueryString;Request=TraceIdentifier;Trace=*Activity.RootId;Activity=*Activity.Id",
+        "Microsoft.AspNetCore/Microsoft.AspNetCore.Hosting.HttpRequestIn.Start:-Method=Request.Method;Path=Request.Path;Query=Request.QueryString;Request=TraceIdentifier;Trace=*Activity.RootId;Activity=*Activity.Id;Scheme=Request.Scheme;Host=Request.Host;Base=Request.PathBase",
         "Microsoft.AspNetCore/Microsoft.AspNetCore.Hosting.HttpRequestIn.Stop:-Status=Response.StatusCode;Request=TraceIdentifier;Trace=*Activity.RootId",
         "Microsoft.AspNetCore/Microsoft.AspNetCore.Hosting.UnhandledException:-Error=exception;Request=httpContext.TraceIdentifier;Trace=*Activity.RootId",
         "Microsoft.AspNetCore/Microsoft.AspNetCore.Diagnostics.UnhandledException:-Error=exception;Request=httpContext.TraceIdentifier;Trace=*Activity.RootId",
+        // One the app's own error page answered for, which nothing else tells of.
+        "Microsoft.AspNetCore/Microsoft.AspNetCore.Diagnostics.HandledException:-Error=exception;Request=httpContext.TraceIdentifier;Trace=*Activity.RootId",
         $"Microsoft.EntityFrameworkCore/Microsoft.EntityFrameworkCore.Database.Command.CommandExecuted:-Id=CommandId;Text=Command.CommandText;Ms=Duration.TotalMilliseconds;Result=Result;Trace=*Activity.RootId;{Under};{Connection}",
         $"Microsoft.EntityFrameworkCore/Microsoft.EntityFrameworkCore.Database.Command.CommandError:-Id=CommandId;Text=Command.CommandText;Ms=Duration.TotalMilliseconds;Error=Exception.Message;Trace=*Activity.RootId;{Under};{Connection}",
         $"Microsoft.EntityFrameworkCore/Microsoft.EntityFrameworkCore.Database.Command.DataReaderDisposing:-Id=CommandId;Reads=ReadCount;Trace=*Activity.RootId;{Under}",
     ]);
 
-    /// <summary>The logs asked of the app's logging: EF Core's commands' category, with no level of its own, so the
-    /// session's (Informational) gives Information: before .NET 11, a session begun before the app's LoggingEventSource
-    /// is made reads a ":Information" as part of the category's name, which no logger's matches.</summary>
-    internal const string LogsSpec = "Microsoft.EntityFrameworkCore.Database.Command";
+    /// <summary>The logs asked of the app's logging: those its own settings log, and EF Core's commands' category, with no
+    /// level of its own, so the session's (Informational) gives Information: before .NET 11, a session begun before the app's
+    /// LoggingEventSource is made reads a ":Information" as part of the category's name, which no logger's matches.</summary>
+    internal const string LogsSpec = "UseAppFilters;Microsoft.EntityFrameworkCore.Database.Command";
+
+    private const string CommandsLogger = "Microsoft.EntityFrameworkCore.Database.Command";
 
     private readonly LiveSession session;
 
@@ -141,13 +156,18 @@ public sealed class LiveRequests : IAsyncDisposable
     {
         if (data.ProviderName == Logging)
         {
-            // EF Core's CommandExecuted (20101), tied to its request by the activity the app's logging names.
-            return data.EventName == "FormattedMessage" && data.PayloadByName("EventId") is int and 20101 && data.PayloadByName("FormattedMessage") is string message
-                ? new CommandLogged(data.PayloadByName("ActivityTraceId") as string ?? string.Empty, data.TimeStamp.ToUniversalTime(), message)
-                {
-                    Span = data.PayloadByName("ActivitySpanId") as string is { } span && span.Trim('0').Length > 0 ? span : string.Empty,
-                }
-                : null;
+            if (data.EventName != "FormattedMessage" || data.PayloadByName("FormattedMessage") is not string message)
+            {
+                return null;
+            }
+            // Tied to its request by the activity the app's logging names.
+            string traced = data.PayloadByName("ActivityTraceId") as string ?? string.Empty;
+            string spanned = data.PayloadByName("ActivitySpanId") as string is { } span && span.Trim('0').Length > 0 ? span : string.Empty;
+            string logger = data.PayloadByName("LoggerName") as string ?? string.Empty;
+            // EF Core's commands are heard as commands, its CommandExecuted (20101) for their parameters.
+            return logger == CommandsLogger
+                ? data.PayloadByName("EventId") is int and 20101 ? new CommandLogged(traced, data.TimeStamp.ToUniversalTime(), message) { Span = spanned } : null
+                : new MessageLogged(traced, data.TimeStamp.ToUniversalTime(), Convert.ToInt32(data.PayloadByName("Level"), CultureInfo.InvariantCulture), logger, message) { Span = spanned };
         }
         if (data.PayloadByName("EventName") is not string name || data.PayloadByName("Arguments") is not IEnumerable<object> arguments)
         {
@@ -168,7 +188,11 @@ public sealed class LiveRequests : IAsyncDisposable
         return name switch
         {
             "Microsoft.AspNetCore.Hosting.HttpRequestIn.Start" => new RequestBegan(trace, at, request, values.GetValueOrDefault("Method") ?? string.Empty,
-                values.GetValueOrDefault("Path") ?? string.Empty, values.GetValueOrDefault("Query") ?? string.Empty) { Activity = values.GetValueOrDefault("Activity") ?? string.Empty },
+                values.GetValueOrDefault("Path") ?? string.Empty, values.GetValueOrDefault("Query") ?? string.Empty)
+            {
+                Activity = values.GetValueOrDefault("Activity") ?? string.Empty,
+                Address = values.GetValueOrDefault("Host") is { Length: > 0 } host ? $"{values.GetValueOrDefault("Scheme")}://{host}{values.GetValueOrDefault("Base")}" : string.Empty,
+            },
             "Microsoft.AspNetCore.Hosting.HttpRequestIn.Stop" => new RequestEnded(trace, at, request, Number(values.GetValueOrDefault("Status")) ?? 0),
             "Microsoft.AspNetCore.Hosting.UnhandledException" or "Microsoft.AspNetCore.Diagnostics.UnhandledException" =>
                 new RequestFailed(trace, at, request, values.GetValueOrDefault("Error") ?? string.Empty),
