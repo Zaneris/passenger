@@ -9,7 +9,11 @@ namespace Passenger.App.Debugging;
 /// <summary>A .NET frame of a stop in the browser, as .NET's debug proxy gives it: its id for the proxy, its method, its
 /// file and its place there (lines and columns from zero), the object its locals are read from, and the script id of its
 /// source, by which the proxy told its module (<see cref="WebAssemblyModules"/>).</summary>
-public sealed record WebAssemblyFrame(string Id, string Method, string? Path, int Line, int Column, string? Locals, string? Script);
+public sealed record WebAssemblyFrame(string Id, string Method, string? Path, int Line, int Column, string? Locals, string? Script)
+{
+    /// <summary>Its method by its type and name, without the namespace the proxy writes before them ("Counter.OnInitialized").</summary>
+    public string ShortMethod => Method.LastIndexOf('.') is > 0 and int name && Method.LastIndexOf('.', name - 1) is >= 0 and int type ? Method[(type + 1)..] : Method;
+}
 
 /// <summary>A member of an object as the proxy reads it, by its name and what the proxy says of it; or, where the proxy
 /// lifted the elements of a RootHidden array or collection into the object's members, that member's name and its

@@ -435,15 +435,16 @@ public partial class ManagedDebugger
         int named = module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token;
         int code = module.MetadataReader.GetStateMachineMoveNextToken(token) ?? token;
         IReadOnlyList<ModuleMetadataReader.Point> points = module.MetadataReader.VisibleSequencePoints(code);
-        (string placeName, Core.Words? placeWords) = GetMethodNamed(module, named, []);
+        FrameNamed place = GetMethodNamed(module, named, []);
         // A library's method marking a loop's turn, named by the type the turn is: Console.ReadLine, TextReader.ReadLine.
         Core.Words label = _turns.TryGetValue((module, token), out LoopTurns.Turn? turn) && described is not null
             ? Core.Words.Verbatim($"{LoopTurns.ShortName(turn)}.{MethodLabel(described)}") : LabelOf(described);
         StackFrameInfo Placed(ModuleMetadataReader.Point? point) => new()
         {
             Id = 0,
-            Name = placeName,
-            NameWords = placeWords,
+            Name = place.Whole,
+            NameWords = place.Words,
+            ShortName = place.Short,
             Line = point?.StartLine ?? 0,
             EndLine = point?.EndLine,
             Column = point?.StartColumn ?? 0,
@@ -607,6 +608,7 @@ public partial class ManagedDebugger
         int module = place.Name.IndexOf('!', StringComparison.Ordinal);
         Core.Words said = DebuggerWords.FrameLineUnrecorded(place.NameWords ?? Core.Words.Verbatim(place.Name[(module + 1)..]));
         (frame.Name, frame.NameWords) = ($"{place.Name[..(module + 1)]}{said.English}", said);
+        frame.ShortName = place.ShortName is { } named ? DebuggerWords.FrameLineUnrecorded(named) : null;
         (frame.Source, frame.Line, frame.Column, frame.EndLine, frame.EndColumn) = (null, 0, 0, null, null);
         return frame;
     }
@@ -693,6 +695,7 @@ public partial class ManagedDebugger
         Id = id,
         Name = frame.Name,
         NameWords = frame.NameWords,
+        ShortName = frame.ShortName,
         Line = frame.Line,
         EndLine = frame.EndLine,
         Column = frame.Column,

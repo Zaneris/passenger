@@ -976,6 +976,10 @@ public sealed class DebugModel
         (frame.Source?.Name ?? (frame.Source?.Path is { } path ? System.IO.Path.GetFileName(path) : null)) is { Length: > 0 } file
             ? string.Create(CultureInfo.InvariantCulture, $"{file}:{LineOf(frame)}") : null;
 
+    /// <summary>Where a frame stands as a sentence or a row says it: its place (<see cref="PlaceShown"/>), or its method for one
+    /// without a file.</summary>
+    internal Words PlaceOrName(DapStackFrame frame) => PlaceShown(frame) is { } place ? Words.Verbatim(place) : FrameRow.NameOf(frame);
+
     /// <summary>A stack as Copy Stack copies it, a frame a line: its method, then its file's path and the line its code is on
     /// now, in the person's words; a frame without a file by its method alone.</summary>
     internal string StackCopied(IEnumerable<DapStackFrame> frames) => string.Join('\n', frames.Select(f => f.Source?.Path is { } path

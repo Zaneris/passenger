@@ -352,10 +352,11 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
         model.TimelineFocused += (_, _) => ListKeys.Hold(model.TimelineShows == TimelineShows.Calls ? calls : moments, chooseFirst: false, NavigationMethod.Tab);
 
-        // The thread and frames two fifths of the stop's panes and the variables and watches the rest, so a narrow window narrows both.
-        PaneSplit values = new(framesPane, variablesPane, "2*,1,3*");
-        // The stop's own story first, half the width; while a program records, its Timeline beside it (LaysTimeline).
-        framesColumn = new PaneSplit(values, timelinePane, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"*,{TimelineDivider},*"));
+        // The thread and frames nearly half of the stop's panes and the variables and watches the rest, so a narrow window narrows both.
+        PaneSplit values = new(framesPane, variablesPane, "5*,1,6*");
+        // The stop's own story first, over half the width; while a program records, its Timeline beside it (LaysTimeline).
+        framesColumn = new PaneSplit(values, timelinePane, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"5*,{TimelineDivider},4*"),
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"*,{TimelineDivider},*"));
         LaysTimeline();
         placeholder = new EmptyState(Refusals.NothingDebugged);
         placeholder.Offer(AppActions.Debug, ActionTitles.Debug);
@@ -600,8 +601,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 TimelinePlace.Live => ToolWindowWords.LiveStopRow,
                 _ => shown.Moment!.Said.Said,
             });
-            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(model.PlaceShown(Standing(moment)) ?? moment.Place.Name, BeforeStop(moment))
-                : shown.Where is { } live ? Words.Verbatim(model.PlaceShown(live) ?? live.Name) : null);
+            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(model.PlaceOrName(Standing(moment)), BeforeStop(moment))
+                : shown.Where is { } live ? model.PlaceOrName(live) : null);
         });
     }
 
@@ -871,7 +872,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>Whether a moment's words or place hold a word of the filter's.</summary>
     private bool Fits(DapMoment moment, string word) =>
         WordsMatch.Finds(moment.Said.Said.Shown, word)
-        || (model.PlaceShown(Standing(moment)) ?? moment.Place.Name).Contains(word, StringComparison.OrdinalIgnoreCase);
+        || model.PlaceOrName(Standing(moment)).Shown.Contains(word, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Where a moment read stands to be told (<see cref="MomentSteps.Standing"/>): a loop's turn at the line calling it.</summary>
     private DapStackFrame Standing(DapMoment moment) =>
@@ -1085,7 +1086,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         {
             ActionTips.About(tools[action], past ? about : null);
         }
-        ActionTips.About(tools[AppActions.Resume], past && model.LiveTop is { } top ? DebuggingWords.ResumesFromLiveStop(model.PlaceShown(top) ?? top.Name) : null);
+        ActionTips.About(tools[AppActions.Resume], past && model.LiveTop is { } top ? DebuggingWords.ResumesFromLiveStop(model.PlaceOrName(top)) : null);
     }
 
     /// <summary>What each step through code and Run to Cursor does from a recorded moment shown.</summary>
@@ -1218,13 +1219,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// an edit made while paused may have moved.</summary>
     private void ShowPlacesAgain()
     {
-        foreach (TextBlock where in frames.GetVisualDescendants().OfType<TextBlock>())
-        {
-            if (where.Tag is DapStackFrame frame && model.PlaceShown(frame) is { } place)
-            {
-                where.Text = place;
-            }
-        }
+        FrameRow.ShowPlacesAgain(frames, model.PlaceShown);
         foreach (TimelineRow row in momentRows)
         {
             row.PlacesMoved();

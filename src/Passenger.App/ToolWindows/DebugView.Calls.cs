@@ -611,7 +611,7 @@ public sealed partial class DebugView
     }
 
     /// <summary>Where a call was made from, as the frames name a place: its file and its line in the editor now.</summary>
-    private string CallerPlace(DapStackFrame caller) => model.PlaceShown(caller) ?? caller.Name;
+    private string CallerPlace(DapStackFrame caller) => model.PlaceOrName(caller).Shown;
 
     /// <summary>What a call came to, as its row's result says it.</summary>
     private static Words Result(DapCall call) => call.Ended switch

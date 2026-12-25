@@ -8,6 +8,10 @@ public class StackFrameInfo
     /// <summary>Its method's words where they say more than its code as written (a program's top-level statements), its
     /// module left out; null where <see cref="Name"/> says it as written.</summary>
     public Core.Words? NameWords { get; set; }
+
+    /// <summary>Its method as a list of frames names it: by its type and name, without its namespace or parameters; null for a
+    /// frame of no managed method.</summary>
+    public Core.Words? ShortName { get; set; }
     public required int Line { get; set; }
     public required int? EndLine { get; set; }
     public required int Column { get; set; }

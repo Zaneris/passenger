@@ -530,7 +530,7 @@ public sealed partial class DebugController
             return null;
         }
         // Where no call of the person's code came between a method's start and the stop, the start says so.
-        Words? note = steps.StartsTheStop(to) && Stop?.Top is { } top ? DebuggingWords.NothingCalledBeforeStop(view.PlaceShown(top) ?? top.Name) : null;
+        Words? note = steps.StartsTheStop(to) && Stop?.Top is { } top ? DebuggingWords.NothingCalledBeforeStop(view.PlaceOrName(top)) : null;
         await ShowMomentAsync(session, read.Moments[to.At], to.Frame, note);
         return null;
     }
@@ -699,7 +699,7 @@ public sealed partial class DebugController
     {
         if (ShownPast is not null && Stop?.Top is { } top)
         {
-            Message?.Invoke(this, DebuggingWords.GoingOnFromLiveStop(view.PlaceShown(top) ?? top.Name));
+            Message?.Invoke(this, DebuggingWords.GoingOnFromLiveStop(view.PlaceOrName(top)));
         }
     }
 
@@ -732,7 +732,7 @@ public sealed partial class DebugController
         {
             return;
         }
-        Words place = Words.Verbatim(view.PlaceShown(moment.Place) ?? moment.Place.Name);
+        Words place = view.PlaceOrName(moment.Place);
         TimelineResponse? known = view.TimelineRead ?? (timeline is { } whole && whole.Session == session && whole.Stop == session.Stops ? whole.Timeline : null);
         ShowSnapshot(new TakenSnapshot(read, place, TabOf(session)?.Name ?? session.Program, moment.Index, moment)
         {

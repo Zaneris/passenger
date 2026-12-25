@@ -859,6 +859,7 @@ public sealed class DebugAdapter
         Id = frame.Id,
         Name = frame.Name,
         NameWords = frame.NameWords,
+        ShortName = frame.ShortName,
         Line = LineOut(frame.Line),
         EndLine = frame.EndLine is int endLine ? LineOut(endLine) : null,
         Column = ColumnOut(frame.Column),

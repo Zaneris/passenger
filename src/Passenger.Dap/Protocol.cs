@@ -427,6 +427,10 @@ public sealed record DapStackFrame
     /// as written (a program's top-level statements), its module left out; <see cref="Name"/> holds their English.</summary>
     public DapMessage? NameWords { get; init; }
 
+    /// <summary>Passenger's own: its method as a list of frames names it, by its type and name, without its namespace or
+    /// parameters ("OrderBook.TotalOn"); null where the debugger gives none.</summary>
+    public DapMessage? ShortName { get; init; }
+
     public DapSource? Source { get; init; }
     public int Line { get; init; }
     public int Column { get; init; }

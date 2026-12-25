@@ -9,14 +9,13 @@ namespace Passenger.Debugger;
 
 public partial class ManagedDebugger
 {
-    /// <summary>'Module.dll!Namespace.Type.Method&lt;T&gt;(ParamType paramName, ...)', named as <see cref="FrameNames"/> names it;
-    /// <paramref name="inSentence"/>, as a sentence names it (<see cref="FrameNames.Short"/>).</summary>
-    private static string GetMethodFormattedName(ModuleInfo moduleInfo, int methodToken, IReadOnlyList<ICorDebugType> typeAndMethodTypeArguments, bool inSentence = false) =>
-        GetMethodNamed(moduleInfo, methodToken, typeAndMethodTypeArguments, inSentence).Name;
+    /// <summary>A frame's names (<see cref="FrameNames"/>): <paramref name="Whole"/> in English, 'Module.dll!Namespace.Type.Method&lt;T&gt;(
+    /// ParamType paramName, ...)'; its method's words where they say more than its code as written (a program's top-level
+    /// statements), its module left out, null otherwise; and as a list of frames and a sentence name it (<see cref="FrameNames.Short"/>).</summary>
+    internal readonly record struct FrameNamed(string Whole, Words? Words, Words Short);
 
-    /// <summary>A frame's name as <see cref="GetMethodFormattedName"/> gives it, in English, and its method's words where they
-    /// say more than its code as written (a program's top-level statements), its module left out; null words otherwise.</summary>
-    private static (string Name, Words? Words) GetMethodNamed(ModuleInfo moduleInfo, int methodToken, IReadOnlyList<ICorDebugType> typeAndMethodTypeArguments, bool inSentence = false)
+    /// <summary>A frame's names by its method and the type arguments it runs with.</summary>
+    private static FrameNamed GetMethodNamed(ModuleInfo moduleInfo, int methodToken, IReadOnlyList<ICorDebugType> typeAndMethodTypeArguments)
     {
         try
         {
@@ -39,17 +38,13 @@ public partial class ManagedDebugger
                 .Take(methodArgumentCount)
                 .Select(GetCorDebugTypeFriendlyName)
                 .ToList();
-            if (inSentence)
-            {
-                Words said = FrameNames.Short(reader, handle, typeArgumentNames, methodArgumentNames);
-                return (said.English, said.IsVerbatim ? null : said);
-            }
             Words method = FrameNames.Of(reader, handle, typeArgumentNames, methodArgumentNames);
-            return ($"{Path.GetFileName(module.Name)}!{method.English}", method.IsVerbatim ? null : method);
+            return new FrameNamed($"{Path.GetFileName(module.Name)}!{method.English}", method.IsVerbatim ? null : method,
+                FrameNames.Short(reader, handle, typeArgumentNames, methodArgumentNames));
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
-            return ("Unknown", null);
+            return new FrameNamed("Unknown", null, Words.Verbatim("Unknown"));
         }
     }
 
@@ -90,8 +85,8 @@ public partial class ManagedDebugger
     /// where the method is a state machine's.</summary>
     private static ExceptionCatch CaughtIn(ModuleInfo module, int token, IReadOnlyList<ICorDebugType> typeArguments, int offset, int? version)
     {
-        (string method, Words? words) = GetMethodNamed(module, module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token, typeArguments, inSentence: true);
+        Words method = GetMethodNamed(module, module.MetadataReader.GetStateMachineKickoffMethodToken(token) ?? token, typeArguments).Short;
         (string Path, int Line, int, int, int)? place = module.MetadataReader.HasSymbols ? module.MetadataReader.GetSourceLocationForOffset(token, offset, version) : null;
-        return new ExceptionCatch(method, place?.Path, place?.Line) { MethodWords = words };
+        return new ExceptionCatch(method.English, place?.Path, place?.Line) { MethodWords = method.IsVerbatim ? null : method };
     }
 }

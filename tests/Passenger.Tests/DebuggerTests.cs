@@ -646,7 +646,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         Ui.WaitFor(() => !view.Trend.IsVisible && debug.Plotted is null && view.Overview.IsEffectivelyVisible, "the plotted title pressed again to stop plotting");
         Ui.Click(view.Overview, new Point(view.Overview.Bounds.Width - 2, view.Overview.Bounds.Height / 2));
         Ui.WaitFor(() => window.Debugger.MomentShown is null && debug.Frames.FirstOrDefault()?.Line == 12, "the overview's right edge to show the live stop again");
-        // The steps, Step Back and Forward, Evaluate, then Just My Code; the stop's thread, frames and values left, the Timeline right (#2635).
+        // The steps, Step Back and Forward, Evaluate, then Just My Code; the stop's thread, frames and values left, the Timeline right, the smaller (#2635, #3589).
         Control[] tools = [.. view.Steps.Children];
         string[] steps = [.. tools.OfType<Button>().Select(b => b.Name).OfType<string>().Where(name => name.StartsWith("app.", StringComparison.Ordinal))];
         Avalonia.Controls.Primitives.ToggleButton justMyCode = tools.OfType<Avalonia.Controls.Primitives.ToggleButton>()
@@ -655,10 +655,10 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         Assert.True(steps.SequenceEqual([AppActions.StepOver, AppActions.StepInto, AppActions.SmartStepInto, AppActions.StepOut, AppActions.RunToCursor, AppActions.StepBack,
                 AppActions.StepForward, AppActions.Evaluate]) && Array.IndexOf(tools, justMyCode) > Array.IndexOf(tools, tools.OfType<Button>().Single(b => b.Name == AppActions.Evaluate)) + 1
             && !halves.IsStacked && view.VariablesList.TranslatePoint(default, view)!.Value.X < view.MomentsList.TranslatePoint(default, view)!.Value.X
-            && Math.Abs(halves.ColumnDefinitions[0].ActualWidth - halves.ColumnDefinitions[2].ActualWidth) <= 2,
+            && halves.ColumnDefinitions[0].ActualWidth / halves.Bounds.Width is > 0.5 and < 0.6,
             $"The Debug window's toolbar reads {string.Join(", ", steps)} with Just My Code at {Array.IndexOf(tools, justMyCode)} of {tools.Length}, its panes "
             + $"{halves.ColumnDefinitions[0].ActualWidth} and {halves.ColumnDefinitions[2].ActualWidth} wide, {(halves.IsStacked ? "one over the other" : "side by side")}, "
-            + "where the steps through code come first, then Step Back and Step Forward and Evaluate, Just My Code apart after them, and the stop's panes take the left half");
+            + "where the steps through code come first, then Step Back and Step Forward and Evaluate, Just My Code apart after them, and the stop's panes take the left, somewhat over half");
         // At the smallest width the tools stand on one line beside the tabs; in the pseudo-locale each fixed column's title is whole (#2493).
         window.Width = MainWindow.SmallestWidth;
         Passenger.App.Docking.DockLayout laid = window.DockHost.Capture();
@@ -4191,6 +4191,26 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             && debug.FrameRows[2].Frame?.Source?.Name == "Program.cs" && debug.FrameRows[^1] is { Frame: null, IsExpanded: false },
             $"The frames list shows {Rows()}, where it shows the comparer, List.Sort's frames as one closed row of .NET's, Main, and the frames below Main as one");
         TreeList frames = window.DebugWindow.GetVisualDescendants().OfType<TreeList>().First(l => ReferenceEquals(l.ItemsSource, debug.FrameRows));
+        // Main's row begins with its type and name, its namespace, parameters and place in its tip; short of room its place goes, never its name.
+        DapStackFrame main = debug.FrameRows[2].Frame!;
+        string place = $"Program.cs:{main.Line}";
+        frames.Width = Shown().Wants + 250;
+        Ui.WaitFor(() => Shown().HasPlace, () => $"Main's row with room for its place to name it, where it reads {Shown()}");
+        Assert.True(FrameRow.NameOf(main).English is "Program.Main" or "Program (top-level statements)" && Shown() is { Method: var named, HasPlace: true, Tip: var tip }
+            && named == FrameRow.NameOf(main).Shown && tip == $"{FrameRow.WholeNameOf(main).Shown}\n{place}", $"Main's row reads {Shown()}, where the debugger names it {main.Name} at {place}");
+        frames.Width = Shown().Wants + 60;
+        Ui.WaitFor(() => !Shown().HasPlace, () => $"Main's row to give up its place in a list {frames.Bounds.Width} wide, where it reads {Shown()}");
+        Assert.True(Shown().Whole && Shown().Tip?.EndsWith(place, StringComparison.Ordinal) == true, $"Short of room Main's row reads {Shown()}, where its name stands whole and its tip holds its place");
+        frames.Width = double.NaN;
+        Ui.Settle();
+
+        (string? Method, bool Whole, double Wants, bool HasPlace, string? Tip) Shown()
+        {
+            ShrinkingRow row = Ui.Row(frames, debug.FrameRows[2]).GetVisualDescendants().OfType<ShrinkingRow>().First();
+            TextBlock[] words = [.. row.Children.OfType<TextBlock>()];
+            return (words[0].Text, !words[0].TextLayout.TextLines.Any(line => line.HasCollapsed), words[0].TextLayout.WidthIncludingTrailingWhitespace, !ShrinkingRow.HasGone(words[^1]),
+                ToolTip.GetTip(row) as string);
+        }
         Ui.Click(frames.ContainerFromItem(sorting)!);
         Ui.WaitFor(() => sorting.IsExpanded && debug.FrameRows.Count == 4 + sorting.Folded.Count, () => $"the click to open List.Sort's frames in place, where the list shows {Rows()}");
         Assert.True(debug.FrameRows.Skip(2).Take(sorting.Folded.Count).Select(r => r.Frame).SequenceEqual(sorting.Folded),

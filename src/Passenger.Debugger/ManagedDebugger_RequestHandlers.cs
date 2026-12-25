@@ -913,7 +913,7 @@ public partial class ManagedDebugger
                 return stackFrameInfo;
             }
             int? kickoffMethodToken = module.MetadataReader.GetStateMachineKickoffMethodToken(function.Token);
-            (stackFrameInfo.Name, stackFrameInfo.NameWords) = GetMethodNamed(module, kickoffMethodToken ?? function.Token, ilFrame.TypeParameters);
+            (stackFrameInfo.Name, stackFrameInfo.NameWords, stackFrameInfo.ShortName) = GetMethodNamed(module, kickoffMethodToken ?? function.Token, ilFrame.TypeParameters);
             SourceInfo? sourceInfo = GetSourceInfoAtFrame(ilFrame, decompiled);
             // A method its own code says is not the user's ([DebuggerNonUserCode] and kin) is shown as external code.
             stackFrameInfo.IsOwn = module.IsOwn && !(JustMyCodeNow && module.MetadataReader.IsNonUserCode(function.Token));
@@ -951,8 +951,9 @@ public partial class ManagedDebugger
         return new StackFrameInfo
         {
             Id = frameId,
-            Name = frame.Name,
-            NameWords = frame.NameWords,
+            Name = frame.Named.Whole,
+            NameWords = frame.Named.Words,
+            ShortName = frame.Named.Short,
             Line = source?.StartLine ?? 0,
             EndLine = source?.EndLine,
             Column = source?.StartColumn ?? 0,

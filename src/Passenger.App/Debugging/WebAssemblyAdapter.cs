@@ -370,6 +370,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
         {
             Id = FrameId(level),
             Name = modules.ModuleOf(f) is { } module ? $"{module}!{f.Method}" : f.Method,
+            ShortName = Words.Verbatim(f.ShortMethod),
             Source = f.Path is { } path ? new DapSource { Path = path, Name = Path.GetFileName(path) } : null,
             Line = f.Line + 1,
             Column = f.Column + 1,
