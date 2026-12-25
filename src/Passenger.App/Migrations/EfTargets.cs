@@ -43,7 +43,7 @@ public sealed record EfMigrationFile(string Context, string? Id, string File)
 
     /// <summary>What a migration's file's designer file is named; null for a file not named as a migration's.</summary>
     public static string? DesignerName(string written) => written.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && !written.EndsWith(Designer, StringComparison.OrdinalIgnoreCase)
-        && EfMigrationSet.MadeAt(System.IO.Path.GetFileNameWithoutExtension(written)) is not null ? written[..^3] + Designer : null;
+        && EfMigrationSet.MadeAt(System.IO.Path.GetFileNameWithoutExtension(written.AsSpan())) is not null ? written[..^3] + Designer : null;
 
     /// <summary>The file a designer file is beside, by its name; null for a file that is none.</summary>
     public static string? WrittenName(string designer) => designer.EndsWith(Designer, StringComparison.OrdinalIgnoreCase) ? designer[..^Designer.Length] + ".cs" : null;

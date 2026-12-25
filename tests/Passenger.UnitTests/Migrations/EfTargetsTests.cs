@@ -16,14 +16,16 @@ public sealed class EfTargetsTests
     public void Migrations_files_are_named_by_their_migration_the_newest_first()
     {
         string At(string name) => Path.Combine(Path.GetTempPath(), "Migrations", name);
-        string[] files = [.. new[] { "20260101000000_Initial.cs", "20260101000000_Initial.Designer.cs", "20260203000000_AddAge.cs", "20260203000000_AddAge.Designer.cs",
+        List<string> files = [.. new[] { "20260101000000_Initial.cs", "20260101000000_Initial.Designer.cs", "20260203000000_AddAge.cs", "20260203000000_AddAge.Designer.cs",
             "20260301000000_Notes.cs", "Helpers.cs", "ShopContextModelSnapshot.cs" }.Select(At)];
-        IReadOnlyDictionary<string, MigrationFile> migrations = MigrationFile.Among(files);
+        IReadOnlyDictionary<string, MigrationFile> migrations = MigrationFile.Among(files, f => f);
         Assert.Equal(["AddAge", "Initial"], migrations.Values.Select(m => m.Name).Order(StringComparer.Ordinal));
         Assert.Equal(["20260203000000_AddAge.cs", "20260101000000_Initial.cs"], MigrationFile.NewestFirst(files, f => f, migrations).Take(2).Select(Path.GetFileName));
         Assert.Equal(["20260101000000_Initial.Designer.cs", "20260203000000_AddAge.Designer.cs", "ShopContextModelSnapshot.cs"],
             files.Where(f => MigrationFile.IsEfsOwn(f, migrations)).Select(Path.GetFileName));
-        Assert.False(MigrationFile.IsEfsOwn(At("ShopContextModelSnapshot.cs"), MigrationFile.Among([At("ShopContextModelSnapshot.cs")])), "A file named as a snapshot was marked in a folder of no migration");
+        Assert.False(MigrationFile.IsEfsOwn(At("ShopContextModelSnapshot.cs"), MigrationFile.Among([At("ShopContextModelSnapshot.cs")], f => f)), "A file named as a snapshot was marked in a folder of no migration");
+        List<string> plain = [At("20260301000000_Notes.cs"), At("Helpers.cs")];
+        Assert.Same(plain, MigrationFile.NewestFirst(plain, f => f, MigrationFile.Among(plain, f => f)));
     }
 
     private static readonly string Root = OperatingSystem.IsWindows() ? @"C:\shop" : "/shop";

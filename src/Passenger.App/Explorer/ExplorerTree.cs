@@ -1446,8 +1446,8 @@ public sealed class ExplorerTree
         List<(string Name, string Path)> held = [.. files.FilesIn(relative)
             .Where(f => !FolderWalk.IsMomentary(f.Name))
             .OrderBy(f => f.Name, NameOrder.Instance)];
-        IReadOnlyDictionary<string, MigrationFile> migrations = MigrationFile.Among([.. held.Select(f => f.Path)]);
-        held = [.. MigrationFile.NewestFirst(held, f => f.Path, migrations)];
+        IReadOnlyDictionary<string, MigrationFile> migrations = MigrationFile.Among(held, f => f.Path);
+        held = MigrationFile.NewestFirst(held, f => f.Path, migrations);
         IReadOnlyDictionary<string, string> parents = FileNesting.Parents([.. held.Select(f => f.Path)], files.DependentUpon, nesting.ByName);
         ILookup<string, string> nestedUnder = NestedUnder(held.Select(f => f.Path), parents);
         List<ExplorerNode> shown = [];
@@ -1507,8 +1507,11 @@ public sealed class ExplorerTree
                 .Where(e => skip is null || (e.FullName != skip && !(e is DirectoryInfo && e.Name is "bin" or "obj")))
                 .OrderBy(e => e is FileInfo)
                 .ThenBy(e => e.Name, NameOrder.Instance)];
-            migrations = MigrationFile.Among([.. entries.OfType<FileInfo>().Select(e => e.FullName)]);
-            entries = [.. entries.OfType<DirectoryInfo>(), .. MigrationFile.NewestFirst(entries.OfType<FileInfo>(), e => e.FullName, migrations)];
+            migrations = MigrationFile.Among(entries, e => e is FileInfo ? e.FullName : null);
+            if (migrations.Count > 0)
+            {
+                entries = [.. entries.OfType<DirectoryInfo>(), .. MigrationFile.NewestFirst([.. entries.OfType<FileInfo>()], e => e.FullName, migrations)];
+            }
         }
         catch (Exception error) when (error is UnauthorizedAccessException or IOException)
         {
