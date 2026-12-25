@@ -19,9 +19,9 @@ namespace Passenger.App.Welcome;
 /// Passenger in each (its own and every theme it carries); dark or light, chosen from pictures of the theme just chosen in
 /// each, or the system's by a small choice under them; then the keymap, from a tile of each Settings offers showing its own
 /// keys for a few actions, Vim mode over it a small choice under them. A click or Enter chooses, put in force at once through
-/// <c>change</c>, so the page is drawn in it; the arrow keys move between the choices, Back returns to the question before,
-/// and Escape or Keep the Defaults ends it keeping what is in force. Every key is the page's while it shows. Both questions
-/// of pictures lay their cards out one way and at one size, as large as the window holds them (<see cref="CardFit"/>).</summary>
+/// <c>change</c>, so the page is drawn in it; the arrow keys move between the choices, Back returns to the question before, and
+/// Escape or the button at the foot's right ends it keeping what is in force. Every key is the page's while it shows. Both
+/// questions of pictures lay their cards out one way and at one size, as large as the window holds them (<see cref="CardFit"/>).</summary>
 public sealed class FirstStartView : UserControl, IOwnKeys
 {
     /// <summary>The gap between two tiles.</summary>
@@ -45,7 +45,8 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     private readonly Button vim;
     private readonly PathIcon vimChosen = new() { Classes = { StyleClasses.FirstStartCheck } };
     private readonly Button back = new() { Classes = { StyleClasses.Link, StyleClasses.FirstStartQuiet }, [ShownWords.ContentProperty] = WelcomeWords.Back };
-    private readonly Button keep = new() { [ShownWords.ContentProperty] = WelcomeWords.KeepDefaults };
+    private readonly TextBlock counted = new() { Classes = { StyleClasses.FirstStartWords }, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button onward = new();
 
     /// <summary>A theme's card's shape, from the theme's question's cards, kept for the questions after it.</summary>
     private CardShape? shape;
@@ -55,6 +56,12 @@ public sealed class FirstStartView : UserControl, IOwnKeys
 
     /// <summary>The width the view has for a row of cards.</summary>
     private double room;
+
+    /// <summary>Whether a question was answered, so what is in force is the person's choice, no default.</summary>
+    private bool answered;
+
+    /// <summary>Whether the person last used the keys here, not the pointer, so what takes the keys next is ringed.</summary>
+    private bool byKeys;
 
     /// <param name="titleOf">An action's title, as the window's actions name it.</param>
     public FirstStartView(Func<AppSettings> now, Action<Func<AppSettings, AppSettings>> change, Func<string, Words> titleOf)
@@ -91,13 +98,17 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         };
         vim.Click += (_, _) => ToggleVim();
         back.Click += (_, _) => Show(Shown == Screen.Keymap ? Screen.DarkOrLight : Screen.Theme);
-        keep.Click += (_, _) => End();
+        onward.Click += (_, _) => End();
         DockPanel foot = new() { Classes = { StyleClasses.FirstStartFoot } };
         // A dialog's footer button, at the foot's right as a dialog's answers stand.
-        StackPanel keeping = DialogFooter.Listed(keep);
-        DockPanel.SetDock(keeping, Dock.Right);
-        foot.Children.Add(keeping);
+        StackPanel answers = DialogFooter.Listed(onward);
+        DockPanel.SetDock(answers, Dock.Right);
+        foot.Children.Add(answers);
+        // Before Back, which comes and goes, so it stands still.
+        foot.Children.Add(counted);
         back.VerticalAlignment = VerticalAlignment.Center;
+        back.HorizontalAlignment = HorizontalAlignment.Left;
+        back.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
         foot.Children.Add(back);
 
         page = new StackPanel { Classes = { StyleClasses.FirstStartPage }, Children = { hero, tiles, system, vim, foot } };
@@ -106,6 +117,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         scroller.SizeChanged += (_, e) => middle.Resize(e.NewSize);
         Content = scroller;
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, (_, _) => byKeys = false, RoutingStrategies.Tunnel);
         ActualThemeVariantChanged += (_, _) =>
         {
             // The system's dark or light moved under the themes' pictures: the tiles come again, the keys where they were.
@@ -215,10 +227,14 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     /// <summary>The way back to the question before.</summary>
     public Button Back => back;
 
-    /// <summary>Keep the Defaults, a footer's button, which ends the page keeping what is in force.</summary>
-    public Button KeepDefaults => keep;
+    /// <summary>The button at the foot's right, a dialog's, which ends the page keeping what is in force: Keep the Defaults
+    /// until something is chosen, then Skip the Rest, and on the last question Start.</summary>
+    public Button Onward => onward;
 
-    /// <summary>The page ended, by a choice of keymap, Escape or Keep the Defaults.</summary>
+    /// <summary>Which question it is, of how many.</summary>
+    public TextBlock Counted => counted;
+
+    /// <summary>The page ended, by its button or Escape.</summary>
     public event EventHandler? Ended;
 
     public bool TakesKey(KeyEventArgs e) => true;
@@ -255,6 +271,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     /// <summary>The theme chosen: put in force and kept, then dark or light asked in it.</summary>
     public void ChooseLook(Look look)
     {
+        answered = true;
         change(settings => settings with { Look = look.Theme });
         Show(Screen.DarkOrLight);
     }
@@ -266,11 +283,13 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         Show(Screen.Keymap);
     }
 
-    /// <summary>A keymap chosen: put in force and kept, Vim mode as the small choice left it, which ends the page.</summary>
+    /// <summary>A keymap chosen: put in force and kept, Vim mode as the small choice left it, the keys going to Start, so
+    /// Enter once more ends the page.</summary>
     public void ChooseKeymap(Passenger.Editor.KeymapPreset keymap)
     {
         change(settings => settings with { Keymap = keymap });
-        End();
+        Fill();
+        onward.Focus(byKeys ? NavigationMethod.Directional : NavigationMethod.Unspecified);
     }
 
     /// <summary>Vim mode turned on or off over the keymaps, in force at once, the keys staying on the choice.</summary>
@@ -327,6 +346,14 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         vimChosen.IsVisible = settings.VimMode;
         vim.Classes.Set(StyleClasses.Chosen, settings.VimMode);
         back.IsVisible = Shown != Screen.Theme;
+        ShownWords.Set(counted, TextBlock.TextProperty, WelcomeWords.QuestionOf(at: (int)Shown + 1, count: Enum.GetValues<Screen>().Length));
+        onward[ShownWords.ContentProperty] = Shown switch
+        {
+            Screen.Keymap => WelcomeWords.StartPassenger,
+            Screen.Theme when !answered => WelcomeWords.KeepDefaults,
+            _ => WelcomeWords.SkipRest,
+        };
+        onward.Classes.Set(StyleClasses.Primary, Shown == Screen.Keymap);
     }
 
     /// <summary>A keymap's name as people know it, whatever the system.</summary>
@@ -614,10 +641,11 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     private Button? Small => system.IsVisible ? system : vim.IsVisible ? vim : null;
 
     /// <summary>Left and Right move between the tiles, Up and Down between their rows, Down from the last row to the small
-    /// choice under them and Up back; Escape ends the page keeping what is in force. Enter and Space are the focused
-    /// button's own.</summary>
+    /// choice under them, then to the foot's button, and Up back; Escape ends the page keeping what is in force. Enter and
+    /// Space are the focused button's own.</summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        byKeys = true;
         if (e.KeyModifiers != KeyModifiers.None)
         {
             return;
@@ -633,6 +661,9 @@ public sealed class FirstStartView : UserControl, IOwnKeys
             case Key.Left or Key.Right when at >= 0:
                 shown[Math.Clamp(at + (e.Key == Key.Right ? 1 : -1), 0, shown.Count - 1)].Focus(NavigationMethod.Directional);
                 break;
+            case Key.Up when focused == onward && Small is { } above:
+                above.Focus(NavigationMethod.Directional);
+                break;
             case Key.Left or Key.Right or Key.Up when at < 0:
                 (shown.FirstOrDefault(t => t.Classes.Contains(StyleClasses.Chosen)) ?? shown[0]).Focus(NavigationMethod.Directional);
                 break;
@@ -642,7 +673,10 @@ public sealed class FirstStartView : UserControl, IOwnKeys
             case Key.Down when at >= 0 && Small is { } small:
                 small.Focus(NavigationMethod.Directional);
                 break;
-            case Key.Down when at < 0 && focused != Small:
+            case Key.Down when at >= 0 || focused == Small:
+                onward.Focus(NavigationMethod.Directional);
+                break;
+            case Key.Down when focused != onward:
                 shown[0].Focus(NavigationMethod.Directional);
                 break;
             default:

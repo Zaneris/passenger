@@ -157,7 +157,22 @@ Qui vengono elencati le soluzioni, i progetti e le cartelle che apri</target>
       <trans-unit id="KeepDefaults">
         <source>Keep the Defaults</source>
         <target state="translated" state-qualifier="leveraged-mt">Mantieni le impostazioni predefinite</target>
-        <note>The first start's link leaving every choice as it is.</note>
+        <note>The first start's button on its first question, leaving every choice as it is.</note>
+      </trans-unit>
+      <trans-unit id="SkipRest">
+        <source>Skip the Rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">Salta il resto</target>
+        <note>The first start's button from its second question on, in place of KeepDefaults: what was chosen stays, and the questions left aren't asked.</note>
+      </trans-unit>
+      <trans-unit id="StartPassenger">
+        <source>Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">Inizia</target>
+        <note>The first start's button on its last question, once everything is chosen: begins working in Passenger.</note>
+      </trans-unit>
+      <trans-unit id="QuestionOf">
+        <source>{at, number} of {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} di {count, number}</target>
+        <note>At the foot of the first start's page: which question it is, of how many (1 of 3).</note>
       </trans-unit>
       <trans-unit id="VimOverKeys">
         <source>Vim mode over these keys</source>

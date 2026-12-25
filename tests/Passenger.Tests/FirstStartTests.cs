@@ -61,6 +61,7 @@ public sealed class FirstStartTests : IDisposable
             Assert.Equal(["Passenger", "Cubicle", ThemeSource.HighContrast], Names(page));
             Assert.True(Chosen(page) == "Passenger", $"The theme in force, Passenger's own, is not the one marked, which is {Chosen(page)}");
             Assert.True(page.IsKeyboardFocusWithin, "The question does not have the keys, so the person's arrows and Enter go elsewhere");
+            Assert.Equal((WelcomeWords.KeepDefaults.Shown, WelcomeWords.QuestionOf(at: 1, count: 3).Shown), Foot(page));
             Color passengers = Ui.Pixel(window, Bare);
             Point heading = Heading(window, page);
 
@@ -72,6 +73,10 @@ public sealed class FirstStartTests : IDisposable
             Assert.Equal(FirstStartView.Screen.DarkOrLight, page.Shown);
             Assert.Equal(["Dark", "Light"], Names(page));
             Assert.True(Heading(window, page) == heading, $"The heading moved from {heading} to {Heading(window, page)} as dark or light was asked, where it stands still between the questions");
+            Assert.Equal((WelcomeWords.SkipRest.Shown, WelcomeWords.QuestionOf(at: 2, count: 3).Shown), Foot(page));
+            // Cubicle's toolbar stands in a row of its own, made as the theme was chosen.
+            Assert.True(window.ToolbarInRow && !window.GetVisualDescendants().OfType<Button>().Any(b => b.Name is "OpenFileButton" or "RunButton" or "BranchButton" or "ProjectButton" && b.IsEffectivelyVisible),
+                "Cubicle chosen brought its toolbar out over the questions still to come");
             Color cubicles = Ui.Pixel(window, Bare);
             Assert.True(cubicles != passengers && cubicles == Token(window, TokenKeys.Editor_Background),
                 $"Dark or light is not asked in Cubicle, just chosen: its ground is {cubicles}, where Passenger's was {passengers}");
@@ -100,8 +105,16 @@ public sealed class FirstStartTests : IDisposable
             Ui.Press(window, "RIGHT");
             Ui.Press(window, "RIGHT");
             Ui.Press(window, "RIGHT");
+            Assert.Equal((WelcomeWords.StartPassenger.Shown, WelcomeWords.QuestionOf(at: 3, count: 3).Shown), Foot(page));
+            Ui.Press(window, "ENTER");
+            Assert.True(window.FirstStart == page && Chosen(page) == "Emacs" && page.Onward.IsKeyboardFocusWithin,
+                $"Emacs chosen by Enter {(window.FirstStart is null ? "ended the page at once, with no second thought left" : $"left {Chosen(page)} marked, the keys not on Start")}");
+            Ui.Press(window, "UP");
+            Assert.True(page.VimChoice.IsKeyboardFocusWithin, "Up from Start did not reach Vim mode's choice");
+            Ui.Press(window, "DOWN");
             Ui.Press(window, "ENTER");
             Assert.Null(window.FirstStart);
+            Assert.True(window.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "ProjectButton" && b.IsEffectivelyVisible), "The questions ended and Cubicle's toolbar stayed hidden");
             Assert.True(window.Settings is { Keymap: Passenger.Editor.KeymapPreset.Emacs, VimMode: true } && AppActions.Preset == Passenger.Editor.KeymapPreset.Emacs,
                 $"Emacs chosen left the keymap at {window.Settings.Keymap}, {AppActions.Preset} in force, Vim mode {window.Settings.VimMode}");
             Assert.True(window.Welcome.IsKeyboardFocusWithin, "The Welcome screen did not take the keys once the question ended");
@@ -140,6 +153,7 @@ public sealed class FirstStartTests : IDisposable
 
             Ui.Click(page.Back);
             Assert.Equal(FirstStartView.Screen.Theme, page.Shown);
+            Assert.Equal(WelcomeWords.SkipRest.Shown, Foot(page).Button);
             Assert.True(Chosen(page) == "Cubicle", $"Back to the themes did not mark Cubicle, chosen, but {Chosen(page)}");
             Ui.Click(page.Tiles[0]);
             Assert.Null(window.Settings.Look);
@@ -155,7 +169,10 @@ public sealed class FirstStartTests : IDisposable
             Assert.True(page.Shown == FirstStartView.Screen.DarkOrLight && page.SystemChoice.Classes.Contains(StyleClasses.Chosen),
                 "Back from the keymaps did not return to dark or light with the system's marked");
             Ui.Click(page.SystemChoice);
+            Ui.Click(page.Tiles[1]);
             Ui.Click(page.Tiles[2]);
+            Assert.True(window.FirstStart == page && Chosen(page) == "IntelliJ IDEA", "A keymap clicked, then another, did not leave the second chosen and the page there to go on from");
+            Ui.Click(page.Onward);
             Assert.Null(window.FirstStart);
             Assert.True(window.Settings is { Keymap: Passenger.Editor.KeymapPreset.IntelliJ, VimMode: false } && AppActions.Preset == Passenger.Editor.KeymapPreset.IntelliJ,
                 $"IntelliJ IDEA clicked left the keymap at {window.Settings.Keymap}, {AppActions.Preset} in force");
@@ -176,7 +193,7 @@ public sealed class FirstStartTests : IDisposable
         Assert.True(window.ShowFirstStartOnce(), "A new state's first start asked nothing");
         Ui.Settle();
         // Keep the Defaults, which Escape presses, stands as a dialog's footer button does, framed a control high.
-        Button keep = Shown(window).KeepDefaults;
+        Button keep = Shown(window).Onward;
         Assert.True(keep.Parent is StackPanel row && row.Classes.Contains(StyleClasses.Footer) && !keep.Classes.Contains(StyleClasses.Link)
             && Math.Abs(keep.Bounds.Height - (double)window.FindResource(TokenKeys.ControlHeight)!) < 0.5,
             $"Keep the Defaults is drawn {(keep.Classes.Contains(StyleClasses.Link) ? "as a link" : "")} {keep.Bounds.Height:0.#} high in a {keep.Parent?.GetType().Name}, "
@@ -266,6 +283,9 @@ public sealed class FirstStartTests : IDisposable
             window.Close();
         }
     }
+
+    /// <summary>What the foot of the page says: its button, and which question it is.</summary>
+    private static (string? Button, string? Question) Foot(FirstStartView page) => (page.Onward.Content?.ToString(), page.Counted.Text);
 
     /// <summary>What an earlier Passenger left behind, any one of its files: its settings, layout, recent solutions or
     /// record of updates.</summary>
@@ -385,15 +405,15 @@ public sealed class FirstStartTests : IDisposable
             [.. page.Tiles.Select(tile => tile.GetVisualDescendants().OfType<Image>().Single().Bounds.Width)];
     }
 
-    /// <summary>Holds that a question shows nothing past its width (every tile, the small choice, Back and Keep the Defaults
-    /// whole across it, no words of a tile trimmed, nothing in a tile past its edge) and that scrolled to its end, Keep the
-    /// Defaults shows whole.</summary>
+    /// <summary>Holds that a question shows nothing past its width (every tile, the small choice and the foot whole across it,
+    /// no words of a tile trimmed, nothing in a tile past its edge) and that scrolled to its end, the foot's button shows
+    /// whole.</summary>
     private static void Fits(FirstStartView page, string question)
     {
         ScrollViewer scroller = page.GetVisualDescendants().OfType<ScrollViewer>().First();
-        Button keep = page.KeepDefaults;
+        Button onward = page.Onward;
         Assert.True(scroller.Extent.Width <= scroller.Viewport.Width + 0.5, $"{question} is {scroller.Extent.Width} wide, past the {scroller.Viewport.Width} it is given");
-        foreach (Control shown in ((Control[])[.. page.Tiles, page.SystemChoice, page.VimChoice, page.Back, keep]).Where(c => c.IsEffectivelyVisible))
+        foreach (Control shown in ((Control[])[.. page.Tiles, page.SystemChoice, page.VimChoice, page.Counted, page.Back, onward]).Where(c => c.IsEffectivelyVisible))
         {
             Rect place = Place(shown, scroller);
             Assert.True(place.X >= -0.5 && place.Right <= scroller.Viewport.Width + 0.5,
@@ -415,9 +435,9 @@ public sealed class FirstStartTests : IDisposable
         }
         scroller.Offset = new Vector(0, Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height));
         Ui.Settle();
-        Rect last = Place(keep, scroller);
+        Rect last = Place(onward, scroller);
         Assert.True(last.Y >= -0.5 && last.Bottom <= scroller.Viewport.Height + 0.5,
-            $"{question} scrolled to its end shows Keep the Defaults from {last.Y} to {last.Bottom} of the {scroller.Viewport.Height} it shows");
+            $"{question} scrolled to its end shows its foot's button from {last.Y} to {last.Bottom} of the {scroller.Viewport.Height} it shows");
         scroller.Offset = default;
         Ui.Settle();
 

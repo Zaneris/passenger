@@ -157,7 +157,22 @@ The solutions, projects and folders you open are listed here</source>
       <trans-unit id="KeepDefaults">
         <source>Keep the Defaults</source>
         <target state="translated" state-qualifier="leveraged-mt">既定のままにする</target>
-        <note>The first start's link leaving every choice as it is.</note>
+        <note>The first start's button on its first question, leaving every choice as it is.</note>
+      </trans-unit>
+      <trans-unit id="SkipRest">
+        <source>Skip the Rest</source>
+        <target state="translated" state-qualifier="leveraged-mt">残りをスキップ</target>
+        <note>The first start's button from its second question on, in place of KeepDefaults: what was chosen stays, and the questions left aren't asked.</note>
+      </trans-unit>
+      <trans-unit id="StartPassenger">
+        <source>Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">始める</target>
+        <note>The first start's button on its last question, once everything is chosen: begins working in Passenger.</note>
+      </trans-unit>
+      <trans-unit id="QuestionOf">
+        <source>{at, number} of {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number} 問中 {at, number} 問目</target>
+        <note>At the foot of the first start's page: which question it is, of how many (1 of 3).</note>
       </trans-unit>
       <trans-unit id="VimOverKeys">
         <source>Vim mode over these keys</source>

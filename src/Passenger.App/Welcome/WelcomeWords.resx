@@ -135,7 +135,19 @@ The solutions, projects and folders you open are listed here</value>
   </data>
   <data name="KeepDefaults" xml:space="preserve">
     <value>Keep the Defaults</value>
-    <comment>The first start's link leaving every choice as it is.</comment>
+    <comment>The first start's button on its first question, leaving every choice as it is.</comment>
+  </data>
+  <data name="SkipRest" xml:space="preserve">
+    <value>Skip the Rest</value>
+    <comment>The first start's button from its second question on, in place of KeepDefaults: what was chosen stays, and the questions left aren't asked.</comment>
+  </data>
+  <data name="StartPassenger" xml:space="preserve">
+    <value>Start</value>
+    <comment>The first start's button on its last question, once everything is chosen: begins working in Passenger.</comment>
+  </data>
+  <data name="QuestionOf" xml:space="preserve">
+    <value>{at, number} of {count, number}</value>
+    <comment>At the foot of the first start's page: which question it is, of how many (1 of 3).</comment>
   </data>
   <data name="VimOverKeys" xml:space="preserve">
     <value>Vim mode over these keys</value>

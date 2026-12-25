@@ -1880,7 +1880,7 @@
         <Setter Property="ClipToBounds" Value="True" />
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ControlRadius}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Divider}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Welcome.TileBorder}" />
     </Style>
     <Style Selector="StackPanel.firstStartCaption">
         <Setter Property="Orientation" Value="Horizontal" />

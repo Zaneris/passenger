@@ -103,7 +103,8 @@ public partial class MainWindow
             ToolbarEnd.Children.AddRange(barGroups.Value.End);
         }
         ToolRow.IsVisible = row && !inBar;
-        ShowBarHeight();
+        // A theme chosen in the first start's question may bring the row, which waits as the bar's buttons do.
+        ShowToolbar(firstStart is null);
         ShrinkingRow.SetLeast(BuildConfigButton, row ? RowBuildLeast : barGroups.Value.BuildLeast);
         ShrinkingRow.SetLeast(RunConfigButton, row ? RowConfigurationLeast : barGroups.Value.RunLeast);
         // The branch goes behind More first, as the status bar names it too.
