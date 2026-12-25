@@ -3878,6 +3878,11 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   none (`CSharpService.GeneratorsReadAsync`, 15 s at most); `McpWindowTests`'
   `An_agents_definition_of_what_a_restored_generator_declares_waits_for_the_server_to_read_what_its_build_wrote_again`
   holds the server's hearing of the two files (`WatchedFiles.HoldTelling`) and failed with CI's words before (#1640).
+- `AutoscrollTests`' `ScrollsTowardThePointer`, as a step of `KeymapChoiceTests`' flow, on the Mac at load 50: "Waited 135 s for
+  the text to scroll up and left toward the pointer above and left of the press, from 0, 42.98343974399997". **A race in the
+  test**: it noted where the text stood after the pointer's move, which runs the window's queued work first; the window
+  having stood still a moment, autoscroll caught up in one step there and the text was at its left end already, with nowhere
+  left to go. It is noted before the move now.
 - `McpNavigationTests`' `Definition_of_what_a_restore_brings_waits_for_its_projects_load_again_beside_a_restore_that_fails`,
   CI 43648783540 (Linux report shard 1): answered the caller's own line, `Uses/Caller.cs:5:26`. **A race in the IDE**: the
   wait for what a restore brought ended at the end of the server's next batch of loads, whichever project's: with Uses
