@@ -15,6 +15,9 @@ internal sealed class FormsAppRun : IAsyncDisposable
 {
     private static readonly TimeSpan Most = TimeSpan.FromSeconds(30);
 
+    /// <summary>Whether the apps a test starts take the X server for one below a Wayland desktop.</summary>
+    public static readonly AsyncLocal<bool> IsWayland = new();
+
     private readonly Process process;
     private readonly ConcurrentQueue<string> said = new();
     private readonly ConcurrentQueue<string> errors = new();
@@ -57,6 +60,11 @@ internal sealed class FormsAppRun : IAsyncDisposable
         (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);
         string pipe = $"unseen-{Guid.NewGuid():N}"[..20];
         start.Environment[seen ? DisplayVariable : PipeVariable] = seen ? display : pipe;
+        if (seen && IsWayland.Value)
+        {
+            // Only what tells a program where it is: its windows are the X server's all the same.
+            start.Environment["WAYLAND_DISPLAY"] = "nobody";
+        }
         AtHome(start, home ?? PathNames.Canonical(TestFolders.Create("forms-home-")));
         IHands hands = seen ? new XHands(display!) : new UnseenHands(pipe);
         return new FormsAppRun(await ChildProcesses.StartAsync(start), hands);

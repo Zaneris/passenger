@@ -293,32 +293,6 @@ internal static unsafe class SystemCalls
     [Same]
     public static int MessageBeep(uint kind) => 1;
 
-    /// <summary>A menu of the system's own, which no window shows.</summary>
-    private sealed class Menu;
-
-    public static nint CreateMenu() => Handles.Add(new Menu());
-
-    public static nint CreatePopupMenu() => Handles.Add(new Menu());
-
-    [Same]
-    public static nint GetSystemMenu(nint window, int revert) => revert != 0 ? 0 : Handles.Add(new Menu());
-
-    public static nint GetMenu(nint window) => 0;
-
-    [Same]
-    public static int SetMenu(nint window, nint menu) => 1;
-
-    [Same]
-    public static int DrawMenuBar(nint window) => 1;
-
-    /// <summary>The state an item had: enabled.</summary>
-    [Same]
-    public static int EnableMenuItem(nint menu, uint item, uint enable) => 0;
-
-    public static int DestroyMenu(nint menu) => Handles.Of<Menu>(menu) is not null && Handles.Remove(menu) ? 1 : 0;
-
-    public static int GetMenuItemCount(nint menu) => Handles.Of<Menu>(menu) is null ? -1 : 0;
-
     /// <summary>SIF_, and the bars by their numbers (SB_): across, down, a control's own.</summary>
     private const uint AsksRange = 1, AsksPage = 2, AsksPosition = 4, DisableNoScroll = 8, AsksDragged = 0x10;
 
@@ -431,6 +405,16 @@ internal static unsafe class SystemCalls
     {
         Scrolling asked = new() { Asked = AsksRange, Least = least, Most = most };
         SetScrollInfo(handle, bar, &asked, redraw);
+        return 1;
+    }
+
+    public static int GetScrollRange(nint handle, int bar, int* least, int* most)
+    {
+        if (Desk.Of(handle) is not { } window)
+        {
+            return LastError.Is(LastError.InvalidWindow);
+        }
+        (*least, *most) = BarOf(window, bar) is { } held ? (held.Least, held.Most) : (0, 0);
         return 1;
     }
 

@@ -8,5 +8,8 @@ internal static class Ticks
 {
     private static readonly long Second = Stopwatch.Frequency / 1000;
 
-    public static uint Now => (uint)(Stopwatch.GetTimestamp() / Second);
+    public static uint Now => (uint)Whole;
+
+    /// <summary>The same, which never comes round.</summary>
+    public static long Whole => Stopwatch.GetTimestamp() / Second;
 }

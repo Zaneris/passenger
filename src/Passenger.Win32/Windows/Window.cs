@@ -99,6 +99,9 @@ internal sealed class Window
     /// <summary>What a class of the system's own keeps of it.</summary>
     public object? State { get; set; }
 
+    /// <summary>The menu in its title, once the program asked for it.</summary>
+    public nint OwnMenu { get; set; }
+
     /// <summary>Its scroll bars, the horizontal one first.</summary>
     public ScrollBar[] Bars { get; } = [new(), new()];
 

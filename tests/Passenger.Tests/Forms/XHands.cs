@@ -147,6 +147,27 @@ internal sealed unsafe partial class XHands(string display) : IHands
         XSync(server, 0);
     });
 
+    /// <summary>Gives a window the keys, as one a person goes to has them.</summary>
+    public void Front(string title)
+    {
+        XSetInputFocus(server, Named(title), 2, 0);
+        XSync(server, 0);
+    }
+
+    /// <summary>Keys held together and let go of, by X's names for them, whichever window is in front.</summary>
+    public void PressTogether(params ReadOnlySpan<string> names)
+    {
+        foreach (string name in names)
+        {
+            Press(name, down: true);
+        }
+        for (int i = names.Length - 1; i >= 0; i--)
+        {
+            Press(names[i], down: false);
+        }
+        XSync(server, 0);
+    }
+
     private void Press(string? name, bool down)
     {
         if (name is not null)

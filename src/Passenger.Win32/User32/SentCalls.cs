@@ -88,7 +88,7 @@ internal static unsafe class SentCalls
     }
 
     /// <summary>What a key types on a US keyboard, the layout every program is told it has (GetKeyboardLayout).</summary>
-    private static string TextOf(int key, bool shift)
+    internal static string TextOf(int key, bool shift)
     {
         const int FirstPad = 0x60, LastPad = 0x69, FirstSign = 0xBA;
         const string PadSigns = "*+,-./", Digits = ")!@#$%^&*(", Signs = ";=,-./`", ShiftedSigns = ":+<_>?~", Brackets = "[\\]'", ShiftedBrackets = "{|}\"";

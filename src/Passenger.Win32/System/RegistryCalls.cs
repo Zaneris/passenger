@@ -12,9 +12,8 @@ internal static unsafe class RegistryCalls
     /// <summary>The first of the keys every registry has (HKEY_CLASSES_ROOT), which the others follow: the person's, the machine's, and its performance counters.</summary>
     private const uint Classes = 0x80000000, Person = 0x80000001, OfMachine = 0x80000002, Counts = 0x80000004, Roots = 10;
 
-    /// <summary>Where the person's apps keep it: of no one app, and named after what a published one runs over.</summary>
-    private static readonly Lazy<RegistryFiles> Persons = new(() =>
-        new RegistryFiles(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Passenger.WindowsForms", "Registry"), Say));
+    /// <summary>Where the person's apps keep it.</summary>
+    private static readonly Lazy<RegistryFiles> Persons = new(() => new RegistryFiles(Path.Combine(SharedFiles.Folder, "Registry"), Say));
 
     /// <summary>What of the person's part is Windows' own to go by: written here it would change nothing, and seem to have.</summary>
     private static readonly string[][] OfWindows = [["Control Panel"], ["Environment"], ["Keyboard Layout"], ["Printers"], ["Software", "Policies"], ["Software", "Microsoft", "Windows"], ["Software", "Microsoft", "Windows NT"]];

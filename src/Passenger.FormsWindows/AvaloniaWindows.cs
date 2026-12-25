@@ -174,6 +174,18 @@ internal sealed class AvaloniaWindows : WindowSystem
 
     public override void Caret(nint window, Win32.Rect? place) => With(window, form => form.Face.TypesAt(place));
 
+    /// <summary>What tells of keys wherever the person is; made and asked on the windows' thread alone.</summary>
+    private SystemKeys? keys;
+
+    public override KeyTaken TakeKey(int number, int key, HeldKeys held, bool withSystems)
+    {
+        KeyAnswer answer = new();
+        Do(() => answer.Is((keys ??= SystemKeys.Made()).Take(number, key, held, withSystems)));
+        return answer.Wait();
+    }
+
+    public override void LetGoOfKey(int number) => Do(() => keys?.LetGo(number));
+
     public override bool LetsOut => true;
 
     public override void DragOut(nint window, Clipped what, uint allowed, Action<uint> done) => Do(() =>

@@ -231,7 +231,7 @@ internal sealed class ThreadInput
 
     private Meaning? MeaningOf(Input input) => input switch
     {
-        CloseRequest => Desk.Of(input.Window) is { } top && (top.IsEnabled || !Desk.ToModal(top)) ? new Meaning(new Message { Window = top.Handle, Number = Wm.SystemCommand, W = SystemCommand.Close }, top) : null,
+        CloseRequest => Desk.Of(input.Window) is { } top && MenuCalls.MayClose(top) && (top.IsEnabled || !Desk.ToModal(top)) ? new Meaning(new Message { Window = top.Handle, Number = Wm.SystemCommand, W = SystemCommand.Close }, top) : null,
         PointerLeft when Capture != 0 => null,
         PointerLeft => Leaving(),
         KeyPressed key => MeaningOf(key),

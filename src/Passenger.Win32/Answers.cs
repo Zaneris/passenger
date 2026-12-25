@@ -42,8 +42,10 @@ public static unsafe class Answers
         }
     }
 
-    /// <summary>The library a P/Invoke names where it is one of the system's answered, else zero.</summary>
-    public static nint Library(string name) => WindowsLibraries.Has(name) ? library : 0;
+    /// <summary>The library a P/Invoke names where it is one of the system's answered, C's own as this system has it, else zero.</summary>
+    public static nint Library(string name) => WindowsLibraries.Has(name) ? library : name.Equals("msvcrt.dll", StringComparison.OrdinalIgnoreCase) || name.Equals("msvcrt", StringComparison.OrdinalIgnoreCase) ? OfC.Value : 0;
+
+    private static readonly Lazy<nint> OfC = new(() => NativeLibrary.TryLoad(OperatingSystem.IsMacOS() ? "/usr/lib/libSystem.B.dylib" : "libc.so.6", out nint found) ? found : 0);
 
     /// <summary>Where each answer's failure, each unknown message and each answer that never varies is written, once each.</summary>
     public static Action<string>? Log { get => Failures.Log; set => Failures.Log = value; }

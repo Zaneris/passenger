@@ -82,6 +82,48 @@ internal static unsafe class Clip
         {
             Marshal.Release(before);
         }
+        ClipboardCalls.Changed();
+    }
+
+    /// <summary>One format of what is there, in memory or as a picture; whether there is such a one.</summary>
+    public static bool Give(ushort format, ClipMedium* medium)
+    {
+        nint data;
+        *medium = default;
+        if (Get(&data) != Results.Ok)
+        {
+            return false;
+        }
+        bool gave = Asks(data, format, format == ClipFormat.Bitmap ? ClipFormat.AsPicture : ClipFormat.InMemory, medium);
+        if (!gave && format is ClipFormat.Text or ClipFormat.OemText or ClipFormat.UnicodeText && Text is { } text)
+        {
+            // A text in one kind of letters is there in the other too.
+            System.Text.Encoding letters = format == ClipFormat.UnicodeText ? System.Text.Encoding.Unicode : LetterCalls.PageOf(LetterCalls.Western);
+            (medium->Kind, medium->Memory, gave) = (ClipFormat.InMemory, ClippedData.Written(letters.GetBytes(text + '\0')), true);
+        }
+        Marshal.Release(data);
+        return gave;
+    }
+
+    /// <summary>Every format there, by its number, and how a copy of it is made.</summary>
+    public static List<(ushort Format, uint Kind, Func<nint> Make)> Copied()
+    {
+        nint data;
+        if (Get(&data) != Results.Ok)
+        {
+            return [];
+        }
+        List<(ushort, uint, Func<nint>)> all = CopyOf(data);
+        Marshal.Release(data);
+        return all;
+    }
+
+    /// <summary>The formats there by their numbers, and those the system makes of a text by itself: its language, and letters of one byte.</summary>
+    public static IEnumerable<uint> Formats()
+    {
+        const uint Language = 16;
+        uint[] there = [.. Copied().Select(each => (uint)each.Format).Distinct()];
+        return !there.Contains(ClipFormat.UnicodeText) ? there : there.Where(each => each is not (ClipFormat.Text or ClipFormat.OemText or Language)).Concat([Language, ClipFormat.Text, ClipFormat.OemText]);
     }
 
     /// <summary>The object there, to be let go of: the program's own while the system still has what that gave it.</summary>

@@ -55,6 +55,15 @@ internal abstract class WindowSystem
     /// (DROPEFFECT_), said on any thread.</summary>
     public virtual void DragOut(nint window, Clipped what, uint allowed, Action<uint> done) => done(0);
 
+    /// <summary>Asks for a key wherever the person is, each time told by its number (<see cref="Heard.Hotkey"/>): what the system makes of that, which is waited for a
+    /// moment.</summary>
+    /// <param name="withSystems">Whether the system's own key is held with it: Windows', a Mac's Command.</param>
+    public virtual KeyTaken TakeKey(int number, int key, HeldKeys held, bool withSystems) => KeyTaken.InFront;
+
+    public virtual void LetGoOfKey(int number)
+    {
+    }
+
     public abstract void End(nint window);
 
     /// <summary>Whether icons of programs are shown now in what is this system's notification area; <see cref="Heard.IconsCame"/> says of each change.</summary>

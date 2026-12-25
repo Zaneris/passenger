@@ -293,9 +293,26 @@ internal sealed class MainForm : Form
                 }
                 Program.Say("pictured");
                 break;
+            case "hotkey":
+                // hotkey ID WITH KEY
+                Program.Say($"hotkey {asked[1]} {ByHand.RegisterHotKey(Handle, int.Parse(asked[1]), uint.Parse(asked[2]), (uint)Enum.Parse<Keys>(asked[3]))}");
+                break;
+            case "hotkey-off":
+                Program.Say($"hotkey-off {asked[1]} {ByHand.UnregisterHotKey(Handle, int.Parse(asked[1]))}");
+                break;
             case "close":
                 Close();
                 break;
+        }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        const int Hotkey = 0x312;
+        base.WndProc(ref m);
+        if (m.Msg == Hotkey)
+        {
+            Program.Say($"pressed {m.WParam}");
         }
     }
 

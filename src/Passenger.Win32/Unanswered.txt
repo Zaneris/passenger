@@ -18,7 +18,7 @@ a region's or a matrix's own numbers: GdipCreateMatrix3I GdipCreateRegionRgnData
 drawing in units of a program's own: GetViewportExtEx SetViewportExtEx SetWindowExtEx
 a font from a file: AddFontResourceExW OleCreateFontIndirect
 what the theme says beside its parts: DrawThemeEdge GetThemeBackgroundRegion GetThemeDocumentationProperty GetThemeFilename GetThemePosition GetThemeString GetThemeSysBool GetThemeSysInt GetThemeTextMetrics HitTestThemeBackground
-keys and keyboards: ActivateKeyboardLayout CreateAcceleratorTableW DestroyAcceleratorTable IsAccelerator MapVirtualKeyW OemKeyScan SetKeyboardState TranslateMDISysAccel UnloadKeyboardLayout VkKeyScanW
+keys and keyboards: ActivateKeyboardLayout CreateAcceleratorTableW DestroyAcceleratorTable IsAccelerator OemKeyScan SetKeyboardState TranslateMDISysAccel UnloadKeyboardLayout
 typing letters a keyboard has not (an input method): ImmGetConversionStatus ImmNotifyIME ImmSetConversionStatus ImmSetOpenStatus
 the caret, scroll bars, menus and dialogs of a window: EnableScrollBar GetDlgItemInt GetMenuItemInfoW SendDlgItemMessageW SetClassLongW DestroyPropertySheetPage
 keeping a window out of pictures of the screen: GetWindowDisplayAffinity SetWindowDisplayAffinity
@@ -29,7 +29,7 @@ ActiveX controls and COM: CoGetClassObject CreateILockBytesOnHGlobal CreateOleAd
 starting another program: CreateProcess FindExecutableW ShellExecuteW
 a system's folders and disks: GetDiskFreeSpaceEx GetShortPathNameW SHGetKnownFolderPath SHGetSpecialFolderLocation
 power and sleep: GetSystemPowerStatus PowerClearRequest PowerCreateRequest PowerSetRequest SetSuspendState
-memory, clocks and waiting: CreateWaitableTimerExW GetGuiResources LocalFree SetWaitableTimer WaitForSingleObject
+memory, clocks and waiting: CreateWaitableTimerExW GetGuiResources SetWaitableTimer WaitForSingleObject
 other languages' letters: GetLocaleInfoEx
 performance counters of a program's own: ConvertStringSecurityDescriptorToSecurityDescriptorW CreateFileMappingW GetProcessTimes GetTokenInformation MapViewOfFile OpenFileMappingW OpenProcess PerfCreateInstance PerfDeleteInstance PerfSetCounterRefValue PerfSetCounterSetInfo PerfStartProvider PerfStopProvider UnmapViewOfFile VirtualQuery
 playing a sound: PlaySoundW mmioAscend mmioClose mmioDescend mmioOpenW mmioRead

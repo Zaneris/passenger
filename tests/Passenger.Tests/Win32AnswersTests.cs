@@ -25,9 +25,9 @@ public sealed partial class Win32AnswersTests
 
     /// <summary>What is asked of windows somebody sees, over off-screen ones: a message box waits for a person only there, and a window
     /// has the keys.</summary>
-    private const string Boxes = "boxes", Dark = "dark", Common = "common", DarkCommon = "dark-common";
+    private const string Boxes = "boxes", Dark = "dark", Common = "common", DarkCommon = "dark-common", Hooks = "hooks";
 
-    private static readonly string[] Shown = [Boxes, Dark, Common, DarkCommon];
+    private static readonly string[] Shown = [Boxes, Dark, Common, DarkCommon, Hooks];
 
     /// <summary>An area's differences allowed: the start of each question told otherwise. A line that is neither one nor a remark fails.</summary>
     private static List<string> Allowed(string area)
@@ -78,6 +78,10 @@ public sealed partial class Win32AnswersTests
     [InlineData("rich")]
     [InlineData("registry")]
     [InlineData("counters")]
+    [InlineData("inis")]
+    [InlineData(Hooks)]
+    [InlineData("byhand")]
+    [InlineData("byhandclips")]
     [InlineData(Managed)]
     [InlineData("drags")]
     [InlineData("clips")]

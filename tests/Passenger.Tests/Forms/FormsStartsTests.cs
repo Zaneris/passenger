@@ -37,7 +37,7 @@ public sealed class FormsStartsTests
     public async Task Functions_of_Windows_an_app_calls_by_hand_are_found_and_take_its_letters()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has its functions itself");
-        Assert.Equal(["8 letters: Grüße 你好", "named Größe, found True", "named Ärger, style True", "no window 0 as 1400, a message True as 0", "of a class True, themed 0", "screen True True True"], await AskAsync(null, "hand"));
+        Assert.Equal(["8 letters: Grüße 你好", "named Größe, found True", "named Ärger, style True", "no window 0 as 1400, a message True as 0", "compared True 0", "of a class True, themed 0", "screen True True True"], await AskAsync(null, "hand"));
     }
 
     private static Task<string[]> RunAsync(string word, string? openers = null) => AskAsync(openers, "starts", word);

@@ -71,8 +71,14 @@ internal static class Heard
     public static void Key(nint window, int key, HeldKeys held, bool down, string text)
     {
         KeysNow.Press(key, down);
-        Add(window, new KeyPressed(key, down, text) { Held = held });
+        if (!down || !HotkeyCalls.Takes(key, held))
+        {
+            Add(window, new KeyPressed(key, down, text) { Held = held });
+        }
     }
+
+    /// <summary>A key the program asked for wherever the person is (<see cref="WindowSystem.TakeKey"/>) was pressed.</summary>
+    public static void Hotkey(int number) => HotkeyCalls.Pressed(number);
 
     /// <summary>What an input method composes where the program types.</summary>
     public static void Composed(nint window, string text, int at) => Add(window, new TextComposed(text, at));

@@ -35,6 +35,15 @@ management | where not | the app has one drive here, and the Windows that was as
 management | one by its path | a drive asked for in small letters is told by its own name, where Windows gives back the letters asked
 counters | Network Interface: Current Bandwidth | the first connection may be one that isn't plugged in, whose speed is 0
 counters | one of Windows' written | .NET itself asks who the person is on Windows first, which it can't here
+hooks | a window made | Windows makes a window for its input method beside a program's first
+hooks | shown | the same, and others for its typing services
+hooks | a key | a hook on every program's keys hears of one as the program takes it, not as it is pressed
+hooks | the wheel | the same of the mouse, and the part under it is told as for a click
+hooks | a click | the same: Windows' own is told as the thread looks, or not at all
+hooks | a thread there isn't | the system's number of a thread, which .NET's old name for it gives, is taken for the calling one
+hooks | a message box | its button has the keys once the box is at the front, where Windows gives them before and tells the box of them after
+byhand | which Windows | the VM's is a preview, and the answers are like the one people have
+byhand | a hole in what is drawn on | Windows counts what GDI+ hands over as cut already
 pictures | progress-marquee | Windows' bar is caught as it moves
 pictures | progress | Windows' bar is caught as it fills
 pictures | status | Windows' bar is caught as it fills

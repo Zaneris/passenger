@@ -84,6 +84,10 @@ internal sealed class DeviceContext(Surface surface, int x, int y, SKRegion? vis
 
     public void Fill(Rect area, GdiBrush brush)
     {
+        if (brush.IsHatch && State.BackMode == DeviceContextState.Opaque)
+        {
+            Fill(area, State.BackColor);
+        }
         if (!brush.IsHollow)
         {
             using SKPaint paint = brush.Paint(BrushOrigin);

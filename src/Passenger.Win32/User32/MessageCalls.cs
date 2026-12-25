@@ -102,7 +102,7 @@ internal static unsafe class MessageCalls
     public static int GetMessageW(Message* into, nint window, uint first, uint last)
     {
         Message message;
-        while (!Desk.Mine.Take(window, first, last, remove: true, out message))
+        while (!Take(window, first, last, forGood: true, out message))
         {
             Desk.Mine.Wait(-1);
         }
@@ -110,10 +110,27 @@ internal static unsafe class MessageCalls
         return message.Number == Wm.Quit ? 0 : 1;
     }
 
+    /// <summary>The next message no hook refuses; one that is refused is gone, whether it was to be taken or only looked at.</summary>
+    private static bool Take(nint window, uint first, uint last, bool forGood, out Message message)
+    {
+        while (Desk.Mine.Take(window, first, last, forGood, out message))
+        {
+            if (HookCalls.Lets(ref message, forGood))
+            {
+                return true;
+            }
+            if (!forGood)
+            {
+                Desk.Mine.Take(window, message.Number, message.Number, remove: true, out _);
+            }
+        }
+        return false;
+    }
+
     public static int PeekMessageW(Message* into, nint window, uint first, uint last, uint how)
     {
         const uint Remove = 1;
-        bool found = Desk.Mine.Take(window, first, last, (how & Remove) != 0, out Message message);
+        bool found = Take(window, first, last, (how & Remove) != 0, out Message message);
         *into = message;
         return found ? 1 : 0;
     }
@@ -130,7 +147,7 @@ internal static unsafe class MessageCalls
             ((delegate* unmanaged<nint, uint, nint, uint, void>)message.L)(message.Window, Wm.Timer, message.W, Ticks.Now);
             return 0;
         }
-        return SendMessageW(message.Window, message.Number, message.W, message.L);
+        return Desk.Of(message.Window) is { } window ? Desk.Deliver(window, message.Number, message.W, message.L) : 0;
     }
 
     public static nint DispatchMessageW(Message* message) => Dispatch(*message);
@@ -156,21 +173,13 @@ internal static unsafe class MessageCalls
 
     public static int KillTimer(nint window, nint id) => QueueOf(window).Stop(window, id) ? 1 : 0;
 
-    /// <summary>A hook is taken and never called: no one presses a key or moves the mouse over windows nobody sees.</summary>
-    [Same]
-    public static nint SetWindowsHookExW(int kind, nint procedure, nint module, uint thread) => Handles.Add(new Hook());
-
-    private sealed class Hook;
-
-    public static int UnhookWindowsHookEx(nint hook) => Handles.Of<Hook>(hook) is not null && Handles.Remove(hook) ? 1 : 0;
-
-    public static nint CallNextHookEx(nint hook, int code, nint w, nint l) => 0;
-
     /// <summary>What a screen reader would hear is told to nobody.</summary>
     [Same]
-    public static nint SetWinEventHook(uint first, uint last, nint module, nint procedure, uint process, uint thread, uint flags) => Handles.Add(new Hook());
+    public static nint SetWinEventHook(uint first, uint last, nint module, nint procedure, uint process, uint thread, uint flags) => Handles.Add(new EventsHeard());
 
-    public static int UnhookWinEvent(nint hook) => UnhookWindowsHookEx(hook);
+    public static int UnhookWinEvent(nint hook) => Handles.Of<EventsHeard>(hook) is not null && Handles.Remove(hook) ? 1 : 0;
+
+    private sealed class EventsHeard;
 
     public static void NotifyWinEvent(uint what, nint window, int id, int child)
     {

@@ -68,9 +68,9 @@ internal static unsafe class DefaultProcedure
             case Wm.Print:
                 return Print(window, w, (uint)l);
             case Wm.SystemCommand:
-                return Command(window, (int)w & SystemCommand.Mask);
+                return HookCalls.May(HookCalls.Commands, w, l) ? Command(window, (int)w & SystemCommand.Mask) : 0;
             case Wm.Close:
-                WindowKeeper.Destroy(window);
+                WindowCalls.DestroyWindow(window.Handle);
                 return 0;
             case Wm.ColorEdit or Wm.ColorListBox:
                 return Colors(w, SystemColor.Window);
@@ -170,7 +170,7 @@ internal static unsafe class DefaultProcedure
                 break;
             case Wm.SystemKeyDown or Wm.KeyDown:
                 opensMenu = message == Wm.SystemKeyDown && key is VirtualKey.Alt or VirtualKey.F10 && InputCalls.GetKeyState(VirtualKey.Shift) >= 0;
-                if (message == Wm.SystemKeyDown && key == VirtualKey.F4)
+                if (message == Wm.SystemKeyDown && key == VirtualKey.F4 && MenuCalls.MayClose(window.Top))
                 {
                     Desk.Send(window.Top, Wm.SystemCommand, SystemCommand.Close);
                 }

@@ -36,7 +36,7 @@ internal static unsafe class WindowKeeper
             Limit(window, ref asked.Width, ref asked.Height);
             window.Bounds = new Rect(asked.X, asked.Y, asked.X + asked.Width, asked.Y + asked.Height);
         }
-        if (Desk.Send(window, Wm.NcCreate, 0, (nint)(&asked)) == 0)
+        if (!HookCalls.MayMake(window, &asked) || Desk.Send(window, Wm.NcCreate, 0, (nint)(&asked)) == 0)
         {
             Destroy(window);
             return null;

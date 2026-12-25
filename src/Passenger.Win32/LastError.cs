@@ -7,7 +7,7 @@ namespace Passenger.Win32;
 internal static class LastError
 {
     /// <summary>Numbers of Windows' for what the answers say most.</summary>
-    public const int InvalidWindow = 1400;
+    public const int InvalidWindow = 1400, InvalidMenu = 1401, ClipboardNotOpen = 1418, WrongHook = 1404, NoModule = 1428, WrongHookKind = 1426, TooLittleRoom = 122, WrongParameter = 87;
 
     [ThreadStatic]
     private static int said;

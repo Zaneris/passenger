@@ -70,9 +70,16 @@ internal static unsafe class Typing
     public static void AskClips()
     {
         clips = true;
+        posts = OperatingSystem.IsWindows();
+        Apart(Ask);
+    }
+
+    /// <summary>Asks on a window station of its own, on Windows, which is the thread's desktop too; here every program's clipboard is its own already.</summary>
+    internal static void Apart(Action asks)
+    {
         if (!OperatingSystem.IsWindows())
         {
-            Ask();
+            asks();
             return;
         }
         const uint All = 0x10000000;
@@ -83,7 +90,6 @@ internal static unsafe class Typing
         }
         Program.Tell("# a station of its own", "yes");
         nint desktop = CreateDesktopW("Typing", 0, 0, 0, All, 0);
-        posts = true;
         Exception? failed = null;
         Thread apart = new(() =>
         {
@@ -93,7 +99,7 @@ internal static unsafe class Typing
                 {
                     throw new InvalidOperationException($"no desktop of its own: {Marshal.GetLastPInvokeError()}");
                 }
-                Ask();
+                asks();
             }
             catch (Exception e)
             {

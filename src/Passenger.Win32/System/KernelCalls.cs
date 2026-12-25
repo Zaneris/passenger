@@ -4,7 +4,7 @@ namespace Passenger.Win32;
 
 /// <summary>kernel32: the process and its threads, the modules it finds functions in, and memory.</summary>
 [Answers]
-internal static unsafe class KernelCalls
+internal static unsafe partial class KernelCalls
 {
     /// <summary>The program itself as a module, and the libraries answered, one module for them all.</summary>
     private const nint Program = 0x400000, System = 0x500000;
@@ -157,7 +157,14 @@ internal static unsafe class KernelCalls
         return handle;
     }
 
-    public static nuint GlobalSize(nint memory) => Pieces.GetValueOrDefault(memory).Size;
+    /// <summary>How long a piece of memory is: of one .NET made for the program (Marshal.AllocHGlobal), as long as the system made it.</summary>
+    public static nuint GlobalSize(nint memory) => Pieces.TryGetValue(memory, out (nint At, nuint Size) piece) ? piece.Size : memory == 0 ? 0 : OperatingSystem.IsMacOS() ? SizeOnMac(memory) : SizeOnLinux(memory);
+
+    [LibraryImport("libc", EntryPoint = "malloc_size")]
+    private static partial nuint SizeOnMac(nint memory);
+
+    [LibraryImport("libc", EntryPoint = "malloc_usable_size")]
+    private static partial nuint SizeOnLinux(nint memory);
 
     public static nint GlobalReAlloc(nint memory, nuint size, uint flags)
     {

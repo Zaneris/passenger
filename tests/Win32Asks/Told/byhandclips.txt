@@ -1,0 +1,17 @@
+heard of from now on = 1
+emptied unopened = 0 1418
+put on unopened = 0 1418
+read unopened = 0 1418
+closed unopened = 0 1418
+opened = 1 1
+emptied = 1 0:  True
+words put on = True 1: 13
+read back = Grüße
+closed = 1 0 True
+the window heard = 31D
+there is = 1 1 0
+what there is = 4: 13 16 1 7
+in letters of one byte = 4772FCDF6500
+as Windows Forms reads it = Grüße
+what Windows Forms put on = by Windows Forms
+heard of no more = 1 0

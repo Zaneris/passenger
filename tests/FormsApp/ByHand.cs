@@ -6,6 +6,12 @@ namespace FormsApp;
 /// <summary>Functions of Windows' called by hand, declared as programs declare them: without the W, in whichever letters came to mind, with a structure of texts.</summary>
 internal static class ByHand
 {
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool RegisterHotKey(IntPtr window, int id, uint with, uint key);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool UnregisterHotKey(IntPtr window, int id);
+
     [DllImport("user32.dll")]
     private static extern int GetWindowText(nint window, StringBuilder into, int most);
 
@@ -26,6 +32,9 @@ internal static class ByHand
 
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern int GetClassName(nint window, char[] into, int most);
+
+    [DllImport("msvcrt.dll")]
+    private static extern int memcmp(byte[] one, byte[] other, nint size);
 
     [DllImport("uxtheme.dll", CharSet = CharSet.Auto)]
     private static extern int SetWindowTheme(nint window, string name, string? part);
@@ -60,6 +69,7 @@ internal static class ByHand
         int none = GetWindowLong(0x1234, -16), why = Marshal.GetLastWin32Error();
         bool isMessage = RegisterWindowMessage("FormsApp") >= 0xC000;
         Program.Say($"no window {none} as {why}, a message {isMessage} as {Marshal.GetLastWin32Error()}");
+        Program.Say($"compared {memcmp([1, 2], [1, 3], 2) < 0} {memcmp([1, 2], [1, 3], 1)}");
         char[] kind = new char[100];
         int length = GetClassName(window, kind, kind.Length);
         Program.Say($"of a class {new string(kind, 0, length).StartsWith("WindowsForms", StringComparison.Ordinal)}, themed {SetWindowTheme(window, "Explorer", null)}");

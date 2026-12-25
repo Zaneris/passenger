@@ -1,0 +1,72 @@
+read: plain = 5 words|
+read: PLAIN = 5 words|
+read:  plain  = 5 words|
+read: spaced = 17 words with spaces|
+read: quoted = 13   in quotes  |
+read: single = 9 in single|
+read: half = 9 "only one|
+read: inside = 7 a "b" c|
+read: empty = 0 |
+read: case = 3 one|
+read: equals = 5 a=b=c|
+read: remark = 20 value ; not a remark|
+read: hidden = 4 none|
+read: ;hidden = 4 none|
+read: number = 5 42abc|
+read: letters = 5 Gr\u00FC\u00DFe|
+read: no equals here = 4 none|
+read: late = 4 none|
+read: gone = 4 none|
+read: a section in other letters = 5 words|
+read: a section with spaces = 1 1| 1 1|
+read: a section without its end = 1 2| 1 3| 4 none|
+read: before any section = 4 none|
+read: otherwise with spaces behind = 7   other|
+read: otherwise none = 0 |
+read: a file that isn't there = 4 none|
+read: all keys = 95 plain|spaced|quoted|single|half|inside|empty|Case|CASE|equals|remark|number|minus|hex|letters|||
+read: all sections = 32 First|Second|Third|First|Fourth||
+read: keys of a section that isn't there = 4 none|
+read: numbers = 42 -7 31 0 5 5
+read: a whole section = 243 plain=words|spaced=words with spaces|quoted="  in quotes  "|single='in single'|half="only one|inside=a "b" c|empty=|Case=one|CASE=two|equals=a=b=c|remark=value ; not a remark|number=42abc|minus=-7|hex=0x1F|letters=Gr\u00FC\u00DFe|no equals here|=no key
+read: the sections' names = 32 First|Second|Third|First|Fourth
+room: a value in 0 = 0 
+room: a value in 1 = 0 |
+room: a value in 2 = 1 a|
+room: a value in 5 = 4 abcd|
+room: a value in 8 = 7 abcdefg|
+room: a value in 9 = 8 abcdefgh|
+room: the keys in 1 = 0 |
+room: the keys in 2 = 0 ||
+room: the keys in 3 = 1 l||
+room: the keys in 5 = 3 lon||
+room: the keys in 6 = 4 long||
+room: the keys in 10 = 8 long|mor||
+room: the keys in 11 = 9 long|more||
+written: a first value = True [One]<>a=1<>
+written: another = True [One]<>a=1<>b=two words<>
+written: another section = True [One]<>a=1<>b=two words<>[Two]<>c=3<>
+written: one more in the first = True [One]<>a=1<>b=two words<>d=4<>[Two]<>c=3<>
+written: one changed in other letters = True [One]<>a=changed<>b=two words<>d=4<>[Two]<>c=3<>
+written: with spaces about = True [One]<>a=changed<>b=two words<>d=4<>e=  spaced  <>[Two]<>c=3<>
+written: in quotes = True [One]<>a=changed<>b=two words<>d=4<>e=  spaced  <>f=" kept "<>[Two]<>c=3<>
+written: one taken away = True [One]<>a=changed<>d=4<>e=  spaced  <>f=" kept "<>[Two]<>c=3<>
+written: one taken away that isn't there = True [One]<>a=changed<>d=4<>e=  spaced  <>f=" kept "<>[Two]<>c=3<>
+written: a section taken away = True [One]<>a=changed<>d=4<>e=  spaced  <>f=" kept "<>
+written: nothing at all = False [One]<>a=changed<>d=4<>e=  spaced  <>f=" kept "<>
+written: a whole section = True [One]<>a=changed<>d=4<>e=  spaced  <>f=" kept "<>[Three]<>x=1<>y=2<>
+written: a whole section in its place = True [One]<>a=changed<>d=4<>e=  spaced  <>f=" kept "<>[Three]<>z=3<>
+written: a file by hand, changed = True ; first>>[A]>; about x>x =9>>>[B]>y=2<>
+written: a file by hand, one more = True ; first>>[A]>; about x>x =9>n=1<>>>[B]>y=2<>
+written: a file by hand, at its end = True ; first>>[A]>; about x>x =9>n=1<>>>[B]>y=2<>z=3<>
+written: a file by hand, a section = True ; first>>[A]>; about x>x =9>n=1<>>>[B]>y=2<>z=3<>[C]<>q=4<>
+written: where no folder is = False 3
+read: what failed last = 4 none| 2
+letters: written = True [\u00C4]<>\u00F6=Gr\u00FC\u00DFe ?? \u0080<>
+letters: read = 10 Gr\u00FC\u00DFe ?? \u20AC|
+letters: read of two bytes each = 2 \u4F60\u597D|
+letters: written to two bytes each = True 6 \u043F\u0440\u0438\u0432\u0435\u0442| 48
+letters: read of UTF-8 = 4 none| 0 |
+letters: read in one byte each = 10 Gr\u00FC\u00DFe ?? \u0080
+letters: all keys in one byte each = 2
+letters: written in one byte each = True [\u00C4]<>\u00F6=Gr\u00FC\u00DFe ?? \u0080<>[B]<>k=\u00FC<>

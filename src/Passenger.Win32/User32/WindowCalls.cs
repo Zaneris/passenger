@@ -49,7 +49,7 @@ internal static unsafe class WindowCalls
 
     public static int DestroyWindow(nint handle)
     {
-        if (Desk.Of(handle) is not { } window || window == Desk.Desktop)
+        if (Desk.Of(handle) is not { } window || window == Desk.Desktop || (!window.IsEnding && !HookCalls.May(HookCalls.Ends, handle)))
         {
             return 0;
         }
@@ -76,6 +76,10 @@ internal static unsafe class WindowCalls
         uint stood = window.Style & (Style.Minimize | Style.Maximize);
         if (window.Parent is null && command is ShowMaximized or ShowMinimized or Minimize or ShowMinNoActive or Restore or ShowNormal)
         {
+            if (command is ShowMaximized or Minimize or ShowMinimized or ShowMinNoActive or Restore && window.IsVisible && !HookCalls.May(HookCalls.Stands, handle, command))
+            {
+                return 1;
+            }
             ShownState state = command switch { ShowMaximized => ShownState.Maximized, ShowMinimized or Minimize or ShowMinNoActive => ShownState.Minimized, _ => ShownState.Normal };
             // A window nobody sees keeps its size whatever it is asked: its form is drawn as it was designed.
             if (WindowSystem.It is not null)
@@ -91,7 +95,10 @@ internal static unsafe class WindowCalls
         if (command is not (Hide or ShowNoActivate or ShowNA or ShowMinNoActive or Minimize) && window.Parent is null && (!before || (window.Style & (Style.Minimize | Style.Maximize)) != stood))
         {
             Desk.Activate(window);
-            Shown.Front(window);
+            if (Desk.Active == handle)
+            {
+                Shown.Front(window);
+            }
         }
         return before ? 1 : 0;
     }

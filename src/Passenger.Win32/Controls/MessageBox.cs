@@ -58,15 +58,16 @@ internal sealed unsafe class MessageBox : SystemControl
         nint font = Handles.Add(new GdiFont(FontDescribed.Of("Segoe UI", -Margin, 400, italic: false)));
         Window[] held = owner is not null ? [owner] : (kind & OfTheWholeTask) != 0 ? [.. Desk.Tops.Where(top => top.Thread == Environment.CurrentManagedThreadId && top.IsVisible)] : [];
         held = [.. held.Where(each => each.IsEnabled)];
-        MessageBox box = Make(owner, text, caption ?? BoxWords.Of(BoxWords.Error), kind, choices, font, Desk.Active);
         Array.ForEach(held, each => WindowKeeper.Enable(each, false));
+        MessageBox box = Make(owner, text, caption ?? BoxWords.Of(BoxWords.Error), kind, choices, font, Desk.Active);
         WindowCalls.ShowWindow(box.Window.Handle, ShownAsItself);
+        box.buttons[0].Id = box.isPlain ? Cancel : box.buttons[0].Id;
         Window first = box.buttons.ElementAtOrDefault((int)((kind >> 8) & 3)) ?? box.buttons[0];
         box.current = first;
         Desk.FocusOn(first.Handle);
         box.Run(first);
         Array.ForEach(held, each => WindowKeeper.Enable(each, true));
-        WindowKeeper.Destroy(box.Window);
+        WindowCalls.DestroyWindow(box.Window.Handle);
         Handles.Remove(font);
         return box.answer ?? 0;
     }
@@ -77,10 +78,10 @@ internal sealed unsafe class MessageBox : SystemControl
     private static Choice[] ChoicesOf(uint kind)
     {
         Choice cancel = new(Cancel, BoxWords.Of(BoxWords.Cancel));
-        // OK alone is what Escape and the frame's own close come to, so it has Cancel's number.
+        // OK alone is what Escape and the frame's own close come to, so it has Cancel's number, once the box is there.
         Choice[] choices = (kind & ButtonsMask) switch
         {
-            0 => [new(Cancel, BoxWords.Of(BoxWords.Ok))], 1 => [new(Ok, BoxWords.Of(BoxWords.Ok)), cancel], 2 => [new(Abort, BoxWords.Of(BoxWords.Abort)), new(Retry, BoxWords.Of(BoxWords.Retry)), new(Ignore, BoxWords.Of(BoxWords.Ignore))],
+            0 => [new(Ok, BoxWords.Of(BoxWords.Ok))], 1 => [new(Ok, BoxWords.Of(BoxWords.Ok)), cancel], 2 => [new(Abort, BoxWords.Of(BoxWords.Abort)), new(Retry, BoxWords.Of(BoxWords.Retry)), new(Ignore, BoxWords.Of(BoxWords.Ignore))],
             3 => [new(Yes, BoxWords.Of(BoxWords.Yes)), new(No, BoxWords.Of(BoxWords.No)), cancel], 4 => [new(Yes, BoxWords.Of(BoxWords.Yes)), new(No, BoxWords.Of(BoxWords.No))], 5 => [new(Retry, BoxWords.Of(BoxWords.Retry)), cancel],
             6 => [cancel, new(TryAgain, BoxWords.Of(BoxWords.TryAgain)), new(Continue, BoxWords.Of(BoxWords.Continue))], _ => [],
         };

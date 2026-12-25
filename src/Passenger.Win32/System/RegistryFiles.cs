@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -196,7 +195,7 @@ internal sealed class RegistryFiles(string folder, Action<string> says)
         {
             files[file] = held = new Held();
         }
-        FileInfo at = new(End(file));
+        FileInfo at = new(SharedFiles.End(file));
         if (!at.Exists)
         {
             (held.Key, held.Stamp) = (held.Key is { IsPassing: true } passing ? passing : null, default);
@@ -238,9 +237,6 @@ internal sealed class RegistryFiles(string folder, Action<string> says)
         return held;
     }
 
-    /// <summary>The file itself where one is kept elsewhere and linked to, as with a person's dotfiles.</summary>
-    private static string End(string file) => new FileInfo(file) is { LinkTarget: not null } link ? link.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? file : file;
-
     private void PutAside(string file, FormatException wrong)
     {
         string aside = file + Aside;
@@ -256,58 +252,15 @@ internal sealed class RegistryFiles(string folder, Action<string> says)
     /// <exception cref="IOException">Another holds them for too long.</exception>
     private FileStream Hold()
     {
-        const int Most = 5;
-        if (OperatingSystem.IsWindows())
-        {
-            Directory.CreateDirectory(Path.Combine(folder, Software));
-        }
-        else
-        {
-            const UnixFileMode Persons = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-            Directory.CreateDirectory(folder, Persons);
-            Directory.CreateDirectory(Path.Combine(folder, Software), Persons);
-        }
-        long from = Stopwatch.GetTimestamp();
-        while (true)
-        {
-            try
-            {
-                return new FileStream(Path.Combine(folder, "lock"), Persons(FileMode.OpenOrCreate));
-            }
-            catch (IOException) when (Stopwatch.GetElapsedTime(from).TotalSeconds < Most)
-            {
-                Thread.Sleep(2);
-            }
-        }
-    }
-
-    /// <summary>How a file only the person may read is opened to write, by this program alone.</summary>
-    private static FileStreamOptions Persons(FileMode mode)
-    {
-        FileStreamOptions options = new() { Mode = mode, Access = FileAccess.ReadWrite, Share = FileShare.None };
-        if (!OperatingSystem.IsWindows())
-        {
-            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        }
-        return options;
+        SharedFiles.Make(folder);
+        SharedFiles.Make(Path.Combine(folder, Software));
+        return SharedFiles.Hold(folder);
     }
 
     private static void Save(string file, string above, Held held)
     {
         // Read again whatever comes of it, as a change that wasn't written isn't one.
         held.Stamp = default;
-        string end = End(file), written = $"{end}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            using (StreamWriter writes = new(new FileStream(written, Persons(FileMode.CreateNew))))
-            {
-                writes.Write(RegistryText.Written(above + held.Key!.Name, held.Key));
-            }
-            File.Move(written, end, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(written);
-        }
+        SharedFiles.Write(file, Encoding.UTF8.GetBytes(RegistryText.Written(above + held.Key!.Name, held.Key)), isPersons: true);
     }
 }

@@ -55,6 +55,8 @@ internal static unsafe class Desk
     /// <summary>A thread's queue; one nobody reads for a thread that has none.</summary>
     public static MessageQueue Queue(int thread) => Queues.TryGetValue(thread, out MessageQueue? queue) ? queue : new MessageQueue();
 
+    public static bool HasQueue(int thread) => Queues.ContainsKey(thread);
+
     /// <summary>The calling thread's queue, made as it is first asked for: a thread's number is given again to one started later.</summary>
     public static MessageQueue Mine => mine ??= Queues[Environment.CurrentManagedThreadId] = new MessageQueue();
 
@@ -110,10 +112,13 @@ internal static unsafe class Desk
         {
             return 0;
         }
-        return window.Thread == Environment.CurrentManagedThreadId
-            ? ((delegate* unmanaged<nint, uint, nint, nint, nint>)window.Procedure)(window.Handle, message, w, l)
-            : Queue(window.Thread).Send(() => Send(window, message, w, l));
+        return window.Thread != Environment.CurrentManagedThreadId ? Queue(window.Thread).Send(() => Send(window, message, w, l))
+            : HookCalls.Has(HookCalls.OfSent) || HookCalls.Has(HookCalls.OfAnswered) ? HookCalls.Around(window, message, w, l) : Deliver(window, message, w, l);
     }
+
+    /// <summary>Gives a window of this thread a message as it takes one from its queue, which no hook on sent ones hears of.</summary>
+    public static nint Deliver(Window window, uint message, nint w, nint l) =>
+        window.Destroyed || window.Procedure == 0 ? 0 : ((delegate* unmanaged<nint, uint, nint, nint, nint>)window.Procedure)(window.Handle, message, w, l);
 
     /// <summary>A message a control gives the window it stands in, as each of the system's own does.</summary>
     public static nint Tell(Window control, uint message, nint w, nint l) => Send(control.Parent ?? control, message, w, l);
@@ -147,7 +152,7 @@ internal static unsafe class Desk
             Queue(window.Thread).Tell(() => Activate(window, byPress));
             return;
         }
-        if (window.Destroyed)
+        if (window.Destroyed || (Active != window.Handle && !HookCalls.MayFront(window, byPress)))
         {
             return;
         }
@@ -268,6 +273,10 @@ internal static unsafe class Desk
         {
             Activate(asked.Top);
             before = Focus;
+        }
+        if (before != handle && !HookCalls.May(HookCalls.Focuses, handle, before))
+        {
+            return 0;
         }
         Mine.Input.Focus = handle;
         if (Of(before) is { } was)
