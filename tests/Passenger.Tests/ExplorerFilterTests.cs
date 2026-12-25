@@ -164,35 +164,36 @@ public sealed class ExplorerFilterTests : IDisposable
         }
     }
 
-    /// <summary>A one-letter filter over a large folder narrows the tree to its first few hundred files and says how many
-    /// more match, the names matched off the window's thread: over 20,000 files it allocates on the UI thread under 8 bytes
-    /// for each file more than over 2,000, the least of three tries, where every file matched used to be placed in the tree.</summary>
+    /// <summary>What a letter typed in the filter costs the window doesn't go by the number of files: over 20,000 it
+    /// allocates as much as over 2,000, whether the rest lie in other folders or beside those shown, within 2 bytes for each
+    /// file more, a quarter of what one list of them takes. The folders are alike in all that shows, so the same rows leave
+    /// the screen and come: 40 folders, more than fill it, then the same first few hundred files, with how many more match.</summary>
     private void A_one_letter_filter_over_twenty_thousand_files_shows_the_first_of_them_and_costs_the_window_what_it_shows()
     {
-        string small = PathNames.Canonical(TestFolders.Create("explorer-filter-small-"));
-        string large = PathNames.Canonical(TestFolders.Create("explorer-filter-large-"));
-        try
+        (string Where, int First, int Each)[] folders = [("in all", 600, 35), ("over other folders", 600, 500), ("in the folder of those shown", 18_735, 35)];
+        MainWindow window = new() { Width = 1000, Height = 700 };
+        window.Show();
+        (long Bytes, int Files)? few = null;
+        foreach ((string where, int first, int each) in folders)
         {
-            Areas(small, 10);
-            Areas(large, 100);
-            MainWindow window = new() { Width = 1000, Height = 700 };
-            window.Show();
-            (long few, int fewShown, string? fewMore) = OneLetter(window, small, 2000);
-            (long many, int manyShown, string? manyMore) = OneLetter(window, large, 20_000);
-            TestContext.Current.TestOutputHelper?.WriteLine($"A one-letter filter allocated {few / 1024} KB over 2,000 files, {many / 1024} KB over 20,000");
-            Assert.True(fewShown == ExplorerFilter.Most && manyShown == ExplorerFilter.Most,
-                $"A filter every file matches showed {fewShown} files over 2,000 and {manyShown} over 20,000, where the tree shows the first {ExplorerFilter.Most}");
-            Assert.Equal("1,500 more files match: a longer filter narrows them", fewMore);
-            Assert.Equal("19,500 more files match: a longer filter narrows them", manyMore);
-            Assert.True(many - few < 8 * 18_000,
-                $"A one-letter filter over 20,000 files allocated {many / 1024} KB on the UI thread, against {few / 1024} KB over 2,000: 8 bytes or more for each file more");
-            window.Close();
+            string root = PathNames.Canonical(TestFolders.Create("explorer-filter-"));
+            try
+            {
+                int files = Areas(root, first, each);
+                (long bytes, int shown, string? more) = OneLetter(window, root, files);
+                TestContext.Current.TestOutputHelper?.WriteLine($"A one-letter filter allocated {bytes / 1024} KB over {files} files {where}");
+                Assert.True(shown == ExplorerFilter.Most, $"A filter every one of {files} files matches showed {shown}, where the tree shows the first {ExplorerFilter.Most}");
+                Assert.Equal(ExplorerWords.MoreMatch(files - ExplorerFilter.Most).Shown, more);
+                few ??= (bytes, files);
+                Assert.True(bytes - few.Value.Bytes <= 2 * (files - few.Value.Files),
+                    $"A letter in the filter allocated {bytes / 1024} KB on the UI thread over {files} files, the rest of them {where}, against {few.Value.Bytes / 1024} KB over {few.Value.Files}: it goes by the number of files");
+            }
+            finally
+            {
+                TestFolders.Delete(root);
+            }
         }
-        finally
-        {
-            TestFolders.Delete(small);
-            TestFolders.Delete(large);
-        }
+        window.Close();
     }
 
     /// <summary>The least a one-letter filter every file matches allocates on the UI thread of three tries, from Find's
@@ -222,19 +223,21 @@ public sealed class ExplorerFilterTests : IDisposable
         return (least, shown, more);
     }
 
-    /// <summary>Areas of 200 empty files each, of eight kinds, in two folders by turns, every name holding an x.</summary>
-    private static void Areas(string root, int areas)
+    /// <summary>40 areas of empty files, every name holding an x: the first of so many files, of which those past 600 come
+    /// after the others by name, and the rest of so many each; how many files that makes.</summary>
+    private static int Areas(string root, int first, int each)
     {
-        string[] kinds = ["Controller", "Service", "Repository", "ViewModel", "Handler", "Validator", "Mapper", "Options"];
-        for (int area = 0; area < areas; area++)
+        const int Count = 40;
+        for (int area = 0; area < Count; area++)
         {
-            string dir = Path.Combine(root, $"Area{area}", area % 2 == 0 ? "Features" : "Infrastructure");
+            string dir = Path.Combine(root, $"Area{area}", "Features");
             Directory.CreateDirectory(dir);
-            for (int i = 0; i < 200; i++)
+            for (int i = 0; i < (area == 0 ? first : each); i++)
             {
-                File.WriteAllText(Path.Combine(dir, $"{kinds[i % kinds.Length]}{area}x{i}.cs"), string.Empty);
+                File.WriteAllText(Path.Combine(dir, $"{(i < 600 ? "Controller" : "zController")}{area}x{i}.cs"), string.Empty);
             }
         }
+        return first + ((Count - 1) * each);
     }
 
     private static TextBox Filter(MainWindow window) =>

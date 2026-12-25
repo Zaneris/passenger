@@ -797,16 +797,7 @@ public sealed class ExplorerTree
             {
                 return FindPackaged(node, packaged, full, through);
             }
-            ExplorerNode? next = node.Children?
-                .Where(c => c.Kind is not (NodeKind.Dependencies or NodeKind.Framework or NodeKind.Package or NodeKind.ProjectReference))
-                .FirstOrDefault(c => c.Path == full || c.Kind switch
-                {
-                    NodeKind.Project => owner is not null && c.Path == owner,
-                    // A file no project holds may be one a solution folder does.
-                    NodeKind.SolutionFolder => c.Contains(owner ?? full),
-                    _ => c.Contains(full),
-                });
-            if (next is null)
+            if (node.Toward(full, owner) is not { } next)
             {
                 return null;
             }
@@ -914,7 +905,7 @@ public sealed class ExplorerTree
                 through.UnionWith(above);
             }
         }
-        openings.Filter(Loaded(Root, _ => true), through.Where(n => n.HasChildren));
+        openings.Filter(Loaded(Root, n => n.Opens), through.Where(n => n.HasChildren));
         ShowAll();
     }
 
@@ -928,7 +919,7 @@ public sealed class ExplorerTree
             return;
         }
         passing = null;
-        openings.Clear(Loaded(Root, _ => true));
+        openings.Clear(Loaded(Root, n => n.Opens));
         ShowAll();
     }
 
@@ -1905,6 +1896,27 @@ public sealed class ExplorerNode : Observable, ITreeRow
         }
     }
 
+    /// <summary>Whether the row may have rows under it, so that it can stand open: no file's but one others nest under.</summary>
+    internal bool Opens => load is not null;
+
+    /// <summary>The children by the paths they are found by, made of those last read as one is first looked for.</summary>
+    private ChildrenByPath? byPath;
+
+    /// <summary>The first child that is the file or folder at a path or holds it, a project where it is the one that holds the
+    /// file (<paramref name="owner"/>), reading the children; null where none does. What a project depends on is passed over.</summary>
+    internal ExplorerNode? Toward(string full, string? owner)
+    {
+        if (Children is not { } read)
+        {
+            return null;
+        }
+        if (byPath is null || !ReferenceEquals(byPath.Of, read))
+        {
+            byPath = new ChildrenByPath(read);
+        }
+        return byPath.Toward(full, owner);
+    }
+
     /// <summary>The children once read, without reading them.</summary>
     internal List<ExplorerNode>? LoadedChildren => children;
 
@@ -2016,8 +2028,77 @@ public sealed class ExplorerNode : Observable, ITreeRow
         };
         if (folder is null)
         {
-            return Kind is NodeKind.SolutionFolder or NodeKind.File && (Children?.Any(c => c.Path == path || c.Contains(path)) ?? false);
+            foreach (ExplorerNode child in Kind is NodeKind.SolutionFolder or NodeKind.File ? Children ?? [] : [])
+            {
+                if (child.Path == path || child.Contains(path))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
         return PathNames.IsUnder(path, folder);
+    }
+
+    /// <summary>A row's children as read once, looked up by path, so that the Explorer's filter finds each of its files among
+    /// thousands of others at no look at each: a file by its own path or that of one nested under it, and only the folders,
+    /// projects and solution folders, which hold what is not read yet, asked in turn.</summary>
+    private sealed class ChildrenByPath
+    {
+        private readonly Dictionary<string, int> files = new(StringComparer.Ordinal);
+        private readonly List<int> holders = [];
+
+        public ChildrenByPath(List<ExplorerNode> of)
+        {
+            Of = of;
+            for (int i = 0; i < of.Count; i++)
+            {
+                if (of[i].Kind is NodeKind.Dependencies or NodeKind.Framework or NodeKind.Package or NodeKind.ProjectReference)
+                {
+                    continue;
+                }
+                Add(of[i], i);
+                if (of[i].Kind is NodeKind.Folder or NodeKind.Project or NodeKind.SolutionFolder)
+                {
+                    holders.Add(i);
+                }
+            }
+        }
+
+        /// <summary>The list they were read as, which another takes the place of as the row is read again.</summary>
+        public List<ExplorerNode> Of { get; }
+
+        /// <summary>The first of the children that is at a path or holds it (<see cref="ExplorerNode.Toward"/>).</summary>
+        public ExplorerNode? Toward(string full, string? owner)
+        {
+            int at = files.GetValueOrDefault(full, Of.Count);
+            foreach (int i in holders)
+            {
+                if (i >= at)
+                {
+                    break;
+                }
+                ExplorerNode child = Of[i];
+                // A file no project holds may be one a solution folder does.
+                if (child.Kind == NodeKind.Project ? owner is not null && child.Path == owner : child.Contains(child.Kind == NodeKind.SolutionFolder ? owner ?? full : full))
+                {
+                    return child;
+                }
+            }
+            return at < Of.Count ? Of[at] : null;
+        }
+
+        /// <summary>Has a row, and what is nested under a file's, found at one of the children.</summary>
+        private void Add(ExplorerNode row, int child)
+        {
+            if (row.Path is { } path)
+            {
+                files.TryAdd(path, child);
+            }
+            foreach (ExplorerNode nested in row.Kind == NodeKind.File ? row.Children ?? [] : [])
+            {
+                Add(nested, child);
+            }
+        }
     }
 }
