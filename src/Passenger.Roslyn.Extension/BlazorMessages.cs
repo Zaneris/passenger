@@ -18,7 +18,8 @@ public sealed record BlazorPlace(
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("at")] Place At);
 
-/// <summary>Where a component runs (<see cref="BlazorRuns"/>), and where that is set; no place for one nothing makes interactive.</summary>
+/// <summary>Where a component runs (<see cref="BlazorRuns"/>), and where that is set; no place for one nothing
+/// makes interactive, nor for one that several places set alike.</summary>
 public sealed record BlazorMode(
     [property: JsonPropertyName("runs")] string Runs,
     [property: JsonPropertyName("setBy")] BlazorPlace? SetBy);

@@ -2968,7 +2968,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 OnScreen = setup.Editors.OnScreen,
                 GodotOf = BuiltGodotOf,
                 BlazorPrograms = () => Projects.All(p => p.IsEvaluated)
-                    ? [.. Projects.Where(p => !p.IsBrowserClient && !p.IsTestProject && (p.IsWeb || p.RunsInBrowser))
+                    ? [.. Projects.Where(p => p.IsRunnable && (p.IsWeb || p.RunsInBrowser))
                         .Select(p => new Passenger.Roslyn.Extension.BlazorProgram(p.Path, [.. p.InBrowser(Projects).Select(b => b.Path)]))] : [],
                 GodotProjects = folder => WorkspaceModel.BuildingGodot(Projects, folder),
                 GodotScenes = GodotScenes,

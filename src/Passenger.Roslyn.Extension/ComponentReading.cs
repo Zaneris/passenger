@@ -17,6 +17,12 @@ internal sealed class ComponentReading
 {
     private static readonly ConditionalWeakTable<SyntaxTree, StrongBox<ComponentReading?>> Read = [];
 
+    /// <summary>The components that show a program's pages, by the names a tag gives them.</summary>
+    public static readonly HashSet<string> Routers = new(StringComparer.Ordinal)
+    {
+        "Microsoft.AspNetCore.Components.Routing.Router", "Microsoft.AspNetCore.Components.RouteView", "Microsoft.AspNetCore.Components.Authorization.AuthorizeRouteView",
+    };
+
     /// <summary>The class's name as metadata has it.</summary>
     public required string Name { get; init; }
 
@@ -42,6 +48,10 @@ internal sealed class ComponentReading
     /// <summary>The last word of every type it names otherwise than by a tag of its markup.</summary>
     public required IReadOnlySet<string> Mentions { get; init; }
 
+    /// <summary>The last word of every layout it names for pages (<c>@layout</c>, a router's <c>DefaultLayout</c>) and of the page
+    /// it names for addresses of none: each shown by the router, wherever that is.</summary>
+    public required IReadOnlySet<string> Laid { get; init; }
+
     /// <summary>This file's reading and another's of the same component.</summary>
     public ComponentReading With(ComponentReading other) => new()
     {
@@ -51,7 +61,8 @@ internal sealed class ComponentReading
         Uses = [.. Uses, .. other.Uses],
         Handlers = [.. Handlers, .. other.Handlers],
         Injects = [.. Injects, .. other.Injects],
-        Mentions = Mentions,
+        Mentions = new HashSet<string>(Mentions.Concat(other.Mentions), StringComparer.Ordinal),
+        Laid = new HashSet<string>(Laid.Concat(other.Laid), StringComparer.Ordinal),
         Usings = new HashSet<string>(Usings.Concat(other.Usings), StringComparer.Ordinal),
         Directives = [.. Directives, .. other.Directives],
     };
@@ -71,6 +82,7 @@ internal sealed class ComponentReading
         List<Shown> shown = [];
         List<(ExpressionSyntax Handler, Shown? Within)> handlers = [];
         HashSet<string> mentions = new(StringComparer.Ordinal);
+        HashSet<string> laid = new(StringComparer.Ordinal);
         Stack<Shown?> open = new();
         foreach (SyntaxNode node in root.DescendantNodes())
         {
@@ -78,6 +90,9 @@ internal sealed class ComponentReading
             {
                 case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name: var called } } call:
                     ReadCall(called, call, component.Span.Contains(call.SpanStart));
+                    break;
+                case TypeOfExpressionSyntax { Type: NameSyntax layout } type when LaysOut(type, open.TryPeek(out Shown? tag) ? tag?.Type : null):
+                    laid.Add(Last(layout));
                     break;
                 case TypeOfExpressionSyntax type when !NamesAssembly(type):
                     Mention(type.Type);
@@ -96,6 +111,7 @@ internal sealed class ComponentReading
             Injects = [.. component.Members.OfType<PropertyDeclarationSyntax>()
                 .Where(static p => p.AttributeLists.SelectMany(static l => l.Attributes).Any(static a => Last(a.Name) is "InjectAttribute" or "Inject"))],
             Mentions = mentions,
+            Laid = laid,
             Usings = new HashSet<string>(usings.Select(static u => u.Name!.ToString().Replace("global::", string.Empty, StringComparison.Ordinal)), StringComparer.Ordinal),
             Directives = [.. usings.Select(static u => (SyntaxNode)u.Name!),
                 .. component.AttributeLists.SelectMany(static l => l.Attributes).Where(IsRoute).SelectMany(static a => a.ArgumentList?.Arguments.Select(static g => g.Expression) ?? [])],
@@ -168,6 +184,17 @@ internal sealed class ComponentReading
 
     /// <summary>Whether a type is named only for the assembly it is in (<c>typeof(App).Assembly</c>), which shows nothing.</summary>
     public static bool NamesAssembly(TypeOfExpressionSyntax type) => type.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Assembly" };
+
+    /// <summary>Whether a type is named as a layout, or as the page of no address: by <c>@layout</c>, or to one of Blazor's own
+    /// tags that show pages.</summary>
+    private static bool LaysOut(TypeOfExpressionSyntax type, string? tag) => type.Ancestors().FirstOrDefault(static n => n is AttributeSyntax
+            or InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AddComponentParameter" or "AddAttribute" } }) switch
+        {
+            AttributeSyntax attribute => Last(attribute.Name) is "LayoutAttribute" or "Layout",
+            InvocationExpressionSyntax { ArgumentList.Arguments: [_, { Expression: var name }, ..] } => tag is not null && Routers.Contains(tag)
+                && name.DescendantTokens().LastOrDefault(static t => t.IsKind(SyntaxKind.IdentifierToken) || t.IsKind(SyntaxKind.StringLiteralToken)).ValueText is "DefaultLayout" or "NotFoundPage",
+            _ => false,
+        };
 
     /// <summary>A name's last word.</summary>
     public static string Last(NameSyntax name) => name switch

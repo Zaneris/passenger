@@ -23,6 +23,7 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
         try
         {
             Flow.Step(nameof(A_button_on_a_page_nothing_makes_interactive_is_faded_until_the_page_is_given_a_mode), () => A_button_on_a_page_nothing_makes_interactive_is_faded_until_the_page_is_given_a_mode(window));
+            Flow.Step(nameof(A_button_a_static_layout_shows_is_faded_too), () => A_button_a_static_layout_shows_is_faded_too(window));
             Flow.Step(nameof(A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back), () => A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back(window));
             Flow.Step(nameof(A_service_the_browsers_program_lacks_is_told_until_it_registers_it), () => A_service_the_browsers_program_lacks_is_told_until_it_registers_it(window));
             Flow.Step(nameof(The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it), () => The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it(window));
@@ -43,6 +44,14 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
         Fix(window, dead, AssistWords.AddRenderMode(Words.Code("@rendermode InteractiveServer")));
         Ui.WaitFor(() => Findings(window, page).Count == 0, () => $"the button to work once its page has a mode ({Told(window, page)})\n{page.Text.Snapshot}", TimeSpan.FromMinutes(1));
         Assert.StartsWith("@page \"/baskets\"\n@rendermode InteractiveServer\n", page.Text.Snapshot.ToString(), StringComparison.Ordinal);
+    }
+
+    private void A_button_a_static_layout_shows_is_faded_too(MainWindow window)
+    {
+        OpenDocument season = Open(window, BlazorModesApp.Season);
+        Assert.Equal(MarkerKind.Unnecessary, Marked(window, season, AssistWords.NothingInteractive).Kind);
+        RowSays(season, AssistWords.ComponentStatic);
+        RowSays(Open(window, "Orchard/Components/Layout/MainLayout.razor"), AssistWords.ComponentStatic);
     }
 
     private void A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back(MainWindow window)
@@ -79,6 +88,8 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
     {
         OpenDocument page = Open(window, BlazorModesApp.Apples);
         RowSays(page, AssistWords.ComponentSetHere(AssistWords.ComponentInBrowser));
+        // Shown by two pages alike, and by what it shows itself.
+        RowSays(Open(window, BlazorModesApp.Branch), AssistWords.ComponentOnServer);
         OpenDocument shown = Open(window, BlazorModesApp.Crate);
         RowSays(shown, AssistWords.ComponentSetBy(AssistWords.ComponentInBrowser, Words.Verbatim("Apples.razor")));
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -93,6 +104,7 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
         {
             OpenDocument document = Open(window, file);
             Ui.WaitFor(() => window.CSharpService?.For(document)?.Diagnostics is not null && !document.IsChecking, () => $"{file} to be checked", TimeSpan.FromMinutes(1));
+            Assert.True(file != BlazorModesApp.Within || document.Decorations.RowsAbove.Count == 0, $"the row above {file} says where it runs, which the page around it has refused");
             Assert.True(Findings(window, document).Count == 0, $"{file} works as it is, and is told: {Told(window, document)}");
         }
     }
@@ -137,13 +149,17 @@ public sealed class BlazorModesApp : IAsyncLifetime
     public const string Baskets = "Orchard/Components/Pages/Baskets.razor";
     public const string Picking = "Orchard/Components/Pages/Picking.razor";
     public const string Apples = "Orchard.Client/Pages/Apples.razor";
+    /// <summary>One given the browser's mode within a page that runs whole on the server, where nobody runs it in the browser.</summary>
+    public const string Within = "Orchard.Client/Within.razor";
+    public const string Season = "Orchard/Components/Layout/Season.razor";
+    public const string Branch = "Orchard/Components/Branch.razor";
     public const string Crate = "Orchard.Client/Crate.razor";
 
     /// <summary>Files nothing is wrong with, or nobody can be sure of.</summary>
     public static readonly IReadOnlyList<string> Working =
     [
         "Orchard/Components/Pages/Ways.razor", "Orchard/Components/Dynamic.razor", "Orchard/Components/Fielded.razor", "Orchard/Components/Pages/Whole.razor",
-        "Orchard/Components/Layout/MainLayout.razor", "Orchard.Client/Pages/Counter.razor", "Orchard.Client/Pages/Clocks.razor",
+        "Orchard/Components/Layout/MainLayout.razor", "Orchard.Client/Pages/Counter.razor", "Orchard.Client/Pages/Clocks.razor", Within,
     ];
 
     public string Folder { get; private set; } = string.Empty;
@@ -194,6 +210,14 @@ public sealed class BlazorModesApp : IAsyncLifetime
         ("Orchard.Client/Program.cs", "using Microsoft.AspNetCore.Components.WebAssembly.Hosting;\nusing Orchard.Client;\n\nvar builder = WebAssemblyHostBuilder.CreateDefault(args);\nbuilder.Services.AddClocks();\n\nawait builder.Build().RunAsync();\n"),
         // Registered through a method of its own, asked for as one that may be missing, or all there are.
         ("Orchard.Client/Pages/Clocks.razor", "@page \"/clocks\"\n@rendermode InteractiveAuto\n@inject IClock Clock\n@inject IEnumerable<IMaybe> All\n\n<p>@Clock @All.Count()</p>\n"),
+        (Within, "@rendermode InteractiveWebAssembly\n@inject IMaybe Maybe\n\n<p>@Maybe</p>\n"),
+        ("Orchard/Components/Pages/Serving.razor", "@page \"/serving\"\n@rendermode InteractiveServer\n\n<Within />\n<Branch />\n"),
+        ("Orchard/Components/Pages/Pruning.razor", "@page \"/pruning\"\n@rendermode InteractiveServer\n\n<Branch />\n"),
+        ("Orchard/Components/Pages/Laid.razor", "@page \"/laid\"\n@layout RowsLayout\n\n<p>Laid</p>\n"),
+        ("Orchard/Components/Layout/RowsLayout.razor", "@inherits LayoutComponentBase\n\n<Season />\n@Body\n"),
+        (Season, "<button @onclick=\"() => { }\">Season</button>\n"),
+        (Branch, "<button @onclick=\"() => open = !open\">Branch</button>\n@if (open)\n{\n    <Twig />\n}\n\n@code {\n    private bool open;\n}\n"),
+        ("Orchard/Components/Twig.razor", "<Branch />\n"),
         // A form a static page posts, a script's own handler, a mode a field holds and a component named by its type.
         ("Orchard/Components/Pages/Ways.razor", "@page \"/ways\"\n\n<Fielded @rendermode=\"mode\" />\n<DynamicComponent Type=\"typeof(Dynamic)\" />\n"
             + "<form method=\"post\" @onsubmit=\"Save\" @formname=\"save\"><AntiforgeryToken /><button>Save</button></form>\n<button onclick=\"alert('hi')\">Script</button>\n\n"

@@ -28,7 +28,7 @@ internal enum SignpostKind
 /// that could not be counted why not. It holds no place in the text, so a row an edit only moved is kept as it was.</summary>
 internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null, Words? Uncounted = null);
 
-/// <summary>A Blazor component's word: where it runs, and the place that sets it; none for one nothing makes interactive.</summary>
+/// <summary>A Blazor component's word: where it runs, and the place that sets it; none for one nothing makes interactive or several places set.</summary>
 internal sealed record ComponentWord(BlazorMode Mode);
 
 /// <summary>A complexity word: its function by name and which of the functions of that name it is, and its score.</summary>
@@ -288,7 +288,7 @@ internal sealed class Signposts
     /// <summary>Where a component runs, and the file that sets it.</summary>
     private static Words RunsWords(OpenDocument document, BlazorMode mode)
     {
-        if (mode.SetBy is not { } by)
+        if (mode.Runs == BlazorRuns.Static)
         {
             return AssistWords.ComponentStatic;
         }
@@ -298,6 +298,10 @@ internal sealed class Signposts
             BlazorRuns.Auto => AssistWords.ComponentAuto,
             _ => AssistWords.ComponentInBrowser,
         };
+        if (mode.SetBy is not { } by)
+        {
+            return where;
+        }
         return PathNames.Same(PathNames.Canonical(by.Path), document.Path) ? AssistWords.ComponentSetHere(where) : AssistWords.ComponentSetBy(where: where, file: Words.Verbatim(Path.GetFileName(by.Path)));
     }
 

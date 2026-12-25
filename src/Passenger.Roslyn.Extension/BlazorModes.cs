@@ -22,12 +22,6 @@ internal sealed class BlazorModes
     private const string Components = "Microsoft.AspNetCore.Components.";
     private const string RenderModeAttribute = Components + "RenderModeAttribute";
 
-    /// <summary>The components that show a program's pages, by the names a tag gives them.</summary>
-    private static readonly HashSet<string> Routers = new(StringComparer.Ordinal)
-    {
-        Components + "Routing.Router", Components + "RouteView", Components + "Authorization.AuthorizeRouteView",
-    };
-
     private readonly Solution solution;
     private readonly CancellationToken cancel;
     private readonly IReadOnlyList<Served> programs;
@@ -36,6 +30,9 @@ internal sealed class BlazorModes
     private readonly Dictionary<string, Component> components = new(StringComparer.Ordinal);
 
     private readonly HashSet<string> mentioned = new(StringComparer.Ordinal);
+
+    /// <summary>The layouts pages are given, by their types' last words (<see cref="ComponentReading.Laid"/>).</summary>
+    private readonly HashSet<string> laid = new(StringComparer.Ordinal);
     private readonly Dictionary<ProjectId, HostCode> hosts = [];
     private readonly Dictionary<string, Placed> placed = new(StringComparer.Ordinal);
 
@@ -57,8 +54,8 @@ internal sealed class BlazorModes
         Auto,
     }
 
-    /// <summary>Where a component runs, the place that sets it, and the route of a page showing it.</summary>
-    private sealed record Placed(Runs Runs, BlazorPlace? SetBy = null, string? Route = null)
+    /// <summary>Where a component runs, the place that sets it, whether several do, and the route of a page showing it.</summary>
+    private sealed record Placed(Runs Runs, BlazorPlace? SetBy = null, bool Several = false, string? Route = null)
     {
         public static readonly Placed Unknown = new(Runs.Unknown);
     }
@@ -149,10 +146,17 @@ internal sealed class BlazorModes
                     continue;
                 }
                 mentioned.UnionWith(code.Mentions);
+                laid.UnionWith(code.Laid);
                 if (SymbolNames.RazorFileOf(document, made) is { } path)
                 {
                     documents[root.SyntaxTree] = document;
-                    components[code.Name] = components.TryGetValue(code.Name, out Component? part) ? part with { Code = part.Code.With(code) } : new Component(code, project, path);
+                    Component? part = components.GetValueOrDefault(code.Name);
+                    if (part is not null && part.Project.Id != project.Id)
+                    {
+                        // Two projects' of one name cannot be told apart by it.
+                        mentioned.Add(SimpleName(code.Name));
+                    }
+                    components[code.Name] = part is null ? new Component(code, project, path) : part with { Code = part.Code.With(code) };
                 }
             }
         }
@@ -160,12 +164,13 @@ internal sealed class BlazorModes
 
     private async Task<BlazorFound> FoundAsync(Component component, bool outside)
     {
-        Placed runs = outside ? Placed.Unknown : await PlacedAsync(component.Code.Name).ConfigureAwait(false);
+        Placed runs = outside ? Placed.Unknown : await PlacedAsync(component).ConfigureAwait(false);
         List<BlazorNotSent> unsent = [];
         foreach ((string type, ExpressionSyntax mode) in component.Code.Uses.Where(static u => u.Mode is not null).Select(static u => (u.Type, u.Mode!))
             .Concat(component.Code.Mode is { } own ? [(component.Code.Name, own)] : []))
         {
-            if (await KindAsync(mode).ConfigureAwait(false) is Runs.Browser or Runs.Auto && Unsent(component, type) is ({ } holder, { } client)
+            if (await KindAsync(mode).ConfigureAwait(false) is (Runs.Browser or Runs.Auto) and var kind
+                && !(mode == component.Code.Mode ? (await WaysAsync(component).ConfigureAwait(false)).Any(w => Clash(w.Runs, kind)) : Clash(runs.Runs, kind)) && Unsent(component, type) is ({ } holder, { } client)
                 && (mode == component.Code.Mode ? await OwnWrittenAsync(component, mode).ConfigureAwait(false) : Written(component, mode)) is ({ } at, { } end))
             {
                 string space = client.DefaultNamespace ?? string.Empty;
@@ -173,7 +178,8 @@ internal sealed class BlazorModes
             }
         }
         List<BlazorDeadHandler> dead = [];
-        if (runs.Runs == Runs.Static)
+        // A library's may be shown elsewhere too, by code outside the solution.
+        if (runs.Runs == Runs.Static && IsPrograms(component.Project))
         {
             foreach (ExpressionSyntax handler in component.Code.Handlers)
             {
@@ -201,75 +207,138 @@ internal sealed class BlazorModes
     private BlazorMode? Said(Placed runs) => runs.Runs switch
     {
         Runs.Server => new BlazorMode(BlazorRuns.Server, runs.SetBy),
-        Runs.Browser when runs.SetBy is not null => new BlazorMode(BlazorRuns.Browser, runs.SetBy),
+        Runs.Browser when runs.SetBy is not null || runs.Several => new BlazorMode(BlazorRuns.Browser, runs.SetBy),
         Runs.Auto => new BlazorMode(BlazorRuns.Auto, runs.SetBy),
         Runs.Static when components.Values.Any(static c => c.Code.Mode is not null || c.Code.Uses.Any(static u => u.Mode is not null)) => new BlazorMode(BlazorRuns.Static, null),
         _ => null,
     };
 
     /// <summary>Where a component runs: in the mode it gives itself, else where every place that shows it says alike.</summary>
-    private async Task<Placed> PlacedAsync(string name)
+    private async Task<Placed> PlacedAsync(Component component)
     {
+        string name = component.Code.Name;
         if (placed.TryGetValue(name, out Placed? known))
         {
             return known;
         }
-        // Shown by what it shows itself: that way round says nothing of its own.
+        // Asked again on the way to its own answer, as within itself: not known.
         placed[name] = Placed.Unknown;
-        return placed[name] = await PlacingAsync(name).ConfigureAwait(false);
+        return placed[name] = await PlacingAsync(component).ConfigureAwait(false);
     }
 
-    private async Task<Placed> PlacingAsync(string name)
+    private async Task<Placed> PlacingAsync(Component component)
     {
-        if (!components.TryGetValue(name, out Component? component) || await TypeOfAsync(component).ConfigureAwait(false) is not { } type)
-        {
-            return Placed.Unknown;
-        }
         if (component.Code.Mode is { } own)
         {
-            return new Placed(await KindAsync(own).ConfigureAwait(false), await OwnWrittenAsync(component, own).ConfigureAwait(false) is ({ } at, _) ? new BlazorPlace(component.Path, at) : null);
+            Runs kind = await KindAsync(own).ConfigureAwait(false);
+            // Within a part that is interactive in another mode, its own is refused as the page runs.
+            return (await WaysAsync(component).ConfigureAwait(false)).Any(w => Clash(w.Runs, kind)) ? Placed.Unknown
+                : new Placed(kind, await OwnWrittenAsync(component, own).ConfigureAwait(false) is ({ } at, _) ? new BlazorPlace(component.Path, at) : null);
         }
-        if (GivesItselfMode(type) || mentioned.Contains(SimpleName(name)) || !IsPrograms(component.Project))
+        if (await IsShownUnreadAsync(component).ConfigureAwait(false) || hosts.Values.Any(static h => h.InteractiveOtherwise))
         {
             return Placed.Unknown;
         }
-        List<Placed> ways = [];
-        foreach (Component parent in components.Values)
+        List<Placed> ways = await WaysAsync(component).ConfigureAwait(false);
+        if (ways is not [var first, ..] || first.Runs == Runs.Unknown || ways.Any(w => w.Runs != first.Runs))
         {
-            foreach (ComponentUse use in parent.Code.Uses.Where(u => u.Type == name))
-            {
-                ways.Add(use.Within ? Placed.Unknown : use.Mode is { } mode ? new Placed(await KindAsync(mode).ConfigureAwait(false), PlaceOf(parent, mode))
-                    : parent.Code.Name == name ? Placed.Unknown : await PlacedAsync(parent.Code.Name).ConfigureAwait(false));
-            }
+            return Placed.Unknown;
         }
-        foreach (HostCode host in hosts.Values)
-        {
-            if (host.Roots.Contains(SimpleName(name)))
-            {
-                ways.Add(new Placed(Runs.Static));
-            }
-            if (host.InBrowserRoots.Contains(SimpleName(name)))
-            {
-                ways.Add(new Placed(Runs.Browser));
-            }
-        }
-        if (component.Code.Routes is [var route, ..])
-        {
-            Component[] routers = [.. components.Values.Where(static c => c.Code.Uses.Any(static u => Routers.Contains(u.Type)))];
-            if (routers.Length == 0)
-            {
-                return Placed.Unknown;
-            }
-            foreach (Component router in routers)
-            {
-                Placed shown = await PlacedAsync(router.Code.Name).ConfigureAwait(false);
-                // What a static page shows is static there, whichever page is asked for.
-                ways.Add(shown.Runs == Runs.Static ? shown with { Route = route } : shown);
-            }
-        }
-        return ways is [var first, ..] && ways.All(w => w.Runs == first.Runs) && first.Runs != Runs.Unknown && !hosts.Values.Any(static h => h.InteractiveOtherwise)
-            ? first with { Route = ways.Select(static w => w.Route).FirstOrDefault(static r => r is not null) } : Placed.Unknown;
+        bool several = ways.Any(w => w.SetBy != first.SetBy);
+        return new Placed(first.Runs, several ? null : first.SetBy, several, ways.Select(static w => w.Route).FirstOrDefault(static r => r is not null));
     }
+
+    /// <summary>Whether a component may be shown, or given a mode, some way that is not read.</summary>
+    private async Task<bool> IsShownUnreadAsync(Component component) =>
+        mentioned.Contains(SimpleName(component.Code.Name)) || await TypeOfAsync(component).ConfigureAwait(false) is not { } type || GivesItselfMode(type);
+
+    /// <summary>Whether two modes are of parts that cannot lie one within the other: each interactive, and not alike.</summary>
+    private static bool Clash(Runs around, Runs within) => around != within && around is Runs.Server or Runs.Browser or Runs.Auto && within is Runs.Server or Runs.Browser or Runs.Auto;
+
+    /// <summary>Where each way a component is shown runs, its own mode aside: followed through what shows it to a mode given on
+    /// the way or a program's root. A way leading back to a component already followed adds nothing; one ending at a component
+    /// nothing is seen to show is unknown.</summary>
+    private async Task<List<Placed>> WaysAsync(Component component)
+    {
+        List<Placed> ways = [];
+        HashSet<string> followed = new([component.Code.Name], StringComparer.Ordinal);
+        Queue<(Component Shown, string? Route)> next = new([(component, null)]);
+        while (next.TryDequeue(out (Component Shown, string? Route) at))
+        {
+            string name = at.Shown.Code.Name;
+            bool seen = false;
+            foreach (Component parent in components.Values)
+            {
+                foreach (ComponentUse use in parent.Code.Uses.Where(u => u.Type == name))
+                {
+                    seen = true;
+                    if (use.Within)
+                    {
+                        ways.Add(Placed.Unknown);
+                    }
+                    else if (use.Mode is { } mode)
+                    {
+                        ways.Add(new Placed(await KindAsync(mode).ConfigureAwait(false), PlaceOf(parent, mode)));
+                    }
+                    else
+                    {
+                        await FollowAsync(parent, at.Route).ConfigureAwait(false);
+                    }
+                }
+            }
+            foreach (HostCode host in hosts.Where(h => Reaches(h.Key, at.Shown.Project.Id)).Select(static h => h.Value))
+            {
+                if (host.Roots.Contains(SimpleName(name)))
+                {
+                    seen = true;
+                    ways.Add(new Placed(Runs.Static, Route: at.Route));
+                }
+                if (host.InBrowserRoots.Contains(SimpleName(name)))
+                {
+                    seen = true;
+                    ways.Add(new Placed(Runs.Browser));
+                }
+            }
+            string? route = at.Shown.Code.Routes.FirstOrDefault();
+            if (route is not null || laid.Contains(SimpleName(name)))
+            {
+                foreach (Component router in components.Values.Where(c => c.Code.Uses.Any(static u => ComponentReading.Routers.Contains(u.Type))
+                    && programs.Any(p => p.Reached.Contains(c.Project.Id) && p.Reached.Contains(at.Shown.Project.Id))))
+                {
+                    seen = true;
+                    // What a static page shows is static there, whichever page is asked for.
+                    await FollowAsync(router, route).ConfigureAwait(false);
+                }
+            }
+            if (!seen)
+            {
+                ways.Add(Placed.Unknown);
+            }
+        }
+        return ways;
+
+        async Task FollowAsync(Component parent, string? route)
+        {
+            if (!followed.Add(parent.Code.Name))
+            {
+                return;
+            }
+            if (parent.Code.Mode is not null)
+            {
+                ways.Add(await PlacedAsync(parent).ConfigureAwait(false));
+            }
+            else if (await IsShownUnreadAsync(parent).ConfigureAwait(false))
+            {
+                ways.Add(Placed.Unknown);
+            }
+            else
+            {
+                next.Enqueue((parent, route));
+            }
+        }
+    }
+
+    private bool Reaches(ProjectId from, ProjectId to) => from == to || solution.GetProjectDependencyGraph().GetProjectsThatThisProjectTransitivelyDependsOn(from).Contains(to);
 
     /// <summary>Whether a project is a program of those asked about, or a client one serves: no code outside the solution shows
     /// its components, as another's may a library's.</summary>
