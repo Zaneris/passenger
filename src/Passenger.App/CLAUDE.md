@@ -57,6 +57,8 @@ What the window, its actions, its state and its words keep to.
   the person's) and let go by `MainWindow.LetGoOfRepository`; team files only through `TeamFiles.Of`. On a Settings
   row a refusal is `OptionRow.Refusal`, its label's level `OptionRow.FirstLine`, Restore Defaults through
   `SettingMembers`.
+- **What is typed in place and not entered** (a form's item, a table's cell) is made before the person's next action, a
+  tab's close and the window's, through `MainWindow.TakeTyped` alone, never for an agent.
 - **Every action is an `IdeAction`** in the window's `ActionRegistry` (ids and keymaps in `AppActions.cs`): keys,
   menus, Find Action, context menus and MCP's `ide_action` all run it. `WhyNot` greys it with why, in `Refusals`'
   words (RefusalsTests fails a copy); titles come from the registry, one that asks more ending in "…", a menu item's

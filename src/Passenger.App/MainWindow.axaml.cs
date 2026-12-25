@@ -534,9 +534,10 @@ public partial class MainWindow : IdeWindow
             e.Handled |= consumed;
             return;
         }
-        if (!shifted && focused is Tables.CellGrid && Editors.Active?.DatabaseTable is not null && TableTakes(action) is { } taken)
+        if (!shifted && (focused as Visual)?.FindAncestorOfType<Tables.CellGrid>(includeSelf: true) is { } cells && Editors.Active?.DatabaseTable is not null
+            && TableTakes(action) is { } taken && (cells == focused || taken == AppActions.DatabaseSubmit))
         {
-            // A table's grid takes the keys Rider's data grid gives its own actions.
+            // A table's grid takes the keys Rider's data grid gives its own actions; a cell being written, Submit's alone.
             Request(taken);
             e.Handled = true;
             return;

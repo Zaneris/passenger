@@ -445,11 +445,12 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>What the person typed in place and hasn't entered, on a form's design (of <paramref name="of"/> alone where
-    /// named), made now, so what is asked next has it: whether all of it was, each reason said; null where there is none.
+    /// <summary>What the person typed in place and hasn't entered, made now, so what is asked next has it: a table's cell at once,
+    /// a form's item (of <paramref name="of"/>'s design alone where named) in time, whether all of it was, null where there is none.
     /// Asked for the person alone: an agent's build never ends a word they are typing.</summary>
     private Task<bool>? TakeTyped(OpenDocument? of = null)
     {
+        (actions!.Context().Focused as Visual)?.FindAncestorOfType<Tables.CellGrid>()?.TakeTyped();
         List<Task<bool>> making = [.. designs.Where(d => of is null || d.Key == of).Select(d => d.Value.Pane.TakeTyped()).OfType<Task<bool>>()];
         return making.Count == 0 ? null : AllAsync(making);
 

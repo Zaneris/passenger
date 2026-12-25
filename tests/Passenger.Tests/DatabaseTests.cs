@@ -1259,6 +1259,24 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
                 Assert.Equal("real", Scalar(folder, "SELECT typeof(Acres) FROM Orchards WHERE Id = 2"));
 
+                // Submit's keys in a cell still being written submit it too, asking of one that doesn't fit as of one left.
+                void SubmitUnleft(string text)
+                {
+                    grid.Choose((1, 2), (1, 2));
+                    Assert.True(grid.BeginWriting(), "The cell could not be written");
+                    grid.Writing!.Text = text;
+                    Ui.Press(window, Ui.Shortcut(AppActions.KeysIn(AppActions.DatabaseSubmit)));
+                    Assert.Null(grid.Writing);
+                }
+                SubmitUnleft("tall");
+                Assert.Equal(why, data.Shown!.WhyUnfit(1, 2));
+                Ui.Press(DialogButtonsTests.Check(Confirm(window)), "ENTER");
+                Ui.Settle();
+                Assert.Equal("4.5", Scalar(folder, "SELECT CAST(Acres AS TEXT) FROM Orchards WHERE Id = 2"));
+                SubmitUnleft("6.5");
+                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+                Assert.Equal("6.5", Scalar(folder, "SELECT CAST(Acres AS TEXT) FROM Orchards WHERE Id = 2"));
+
                 File.WriteAllText(Path.Combine(imports, "orchards.csv"), "Id,Name,Acres\n10,West,3.5\n11,East,lots\n12,Far,\n");
                 DatabaseImportDialog Importing(string file)
                 {

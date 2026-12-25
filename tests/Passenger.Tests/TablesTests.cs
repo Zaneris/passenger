@@ -212,10 +212,22 @@ public sealed class TablesTests : IDisposable
         Assert.Null(window.EditorArea.ActiveGroup.Table);
         Assert.Contains("<value>Goodbye</value>", window.EditorArea.CodeEditor.Document.Snapshot.ToString(), StringComparison.Ordinal);
         Ui.Click(Named(window, "ShowTable"));
-        window.Perform(AppActions.SaveAll);
-        Ui.Settle();
-        window.Close();
-        Assert.Equal(expected, File.ReadAllText(path));
+
+        grid = Grid(window);
+        // A cell written and not yet left is in the file its keys save, and in the one its window's close does.
+        foreach ((string value, Action asked) in new (string, Action)[] { ("Saved", () => Ui.Press(window, Ui.Shortcut(AppActions.Save))), ("Closed", window.Close) })
+        {
+            Ui.Click(grid, Cell(1, 1));
+            window.KeyTextInput(value);
+            // The cell's own keys leave it being written, and so does what an agent asks.
+            Ui.Press(window, Ui.Shortcut(EditorActions.SelectAll));
+            Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+            window.Actions.RunForAgent(AppActions.SaveAll);
+            Assert.Equal(value, grid.Writing?.Text);
+            asked();
+            expected = ResourceFiles.WithValue(expected, EntryOf(expected, "Farewell"), value)!;
+            Ui.WaitFor(() => File.ReadAllText(path) == expected, () => $"the cell's {value} in the file, where the status bar says {window.Status}");
+        }
     }
 
     /// <summary>A resource's XLIFF file opens as a table of its units, of which a target written is translated as

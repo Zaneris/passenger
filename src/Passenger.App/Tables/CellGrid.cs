@@ -263,13 +263,16 @@ public sealed partial class CellGrid : Control, IOwnKeys
         }
     }
 
+    /// <summary>The cell being written, written as Enter would, the keys left on it; nothing while none is.</summary>
+    public void TakeTyped() => EndWriting(keep: true, focus: true);
+
     /// <summary>A cell's text as its box is given it: a field the row lacks as nothing at all.</summary>
     private static string Shown(Table table, int row, int column) => table.IsAbsent(row, column) ? string.Empty : table.Cell(row, column);
 
-    /// <summary>While a cell is written its box takes Enter, Tab and Escape; else Enter and F2 open a cell for writing, and
+    /// <summary>While a cell is written its box takes Enter, Tab and Escape, but Enter with Ctrl or Cmd, a table's Submit; else Enter and F2 open a cell for writing, and
     /// a tool window's table takes Enter and F4 on its chosen row where its window acts on them.</summary>
     public bool TakesKey(KeyEventArgs e) => box is not null
-        ? e.Key is Key.Enter or Key.Tab or Key.Escape
+        ? e.Key is Key.Tab or Key.Escape || e.Key == Key.Enter && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0
         : e.KeyModifiers == KeyModifiers.None && table is { RowCount: > 0 } shown && (Lists
             ? rowChosen && ((e.Key == Key.Enter && RowActed is not null) || (e.Key == ListKeys.SourceKey && RowSourced is not null))
             : e.Key is Key.Enter or Key.F2 && shown.IsEditable(caret.Row, caret.Column));
