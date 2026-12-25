@@ -42,9 +42,10 @@ public static class SignpostDeclarations
         return found;
     }
 
-    /// <summary>How many places use a declaration, in words ("1 usage", "no usages"); for one nothing in the code uses that
-    /// something <paramref name="outside"/> it calls, that.</summary>
-    public static Words Usages(int count, bool outside = false) => count == 0 && outside ? SignpostWords.CalledFromOutside : SignpostWords.Usages(count);
+    /// <summary>How many places of the person's own code use a declaration, in words ("1 usage", "no usages"); for one none
+    /// does, that <paramref name="generated"/> code does, or that something <paramref name="outside"/> the code calls it.</summary>
+    public static Words Usages(int count, int generated = 0, bool outside = false) => count > 0 ? SignpostWords.Usages(count)
+        : generated > 0 ? SignpostWords.GeneratedOnly : outside ? SignpostWords.CalledFromOutside : SignpostWords.Usages(0);
 
     /// <summary>A declaration's usages in words where they could not be counted, in the place of their count.</summary>
     public static Words Uncounted => SignpostWords.Uncounted;

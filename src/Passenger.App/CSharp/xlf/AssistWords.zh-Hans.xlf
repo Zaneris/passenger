@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">解决方案中没有任何内容使用 {name}，但 .NET、框架或其他程序会调用它</target>
         <note>The tip of a C# declaration's signpost that says "called from outside": {name} is the type or member.</note>
       </trans-unit>
+      <trans-unit id="GeneratedUsagesTip">
+        <source>{count, plural, one {# more place uses {name}, in generated code} other {# more places use {name}, in generated code}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {生成的代码中另有 # 处使用 {name}}}</target>
+        <note>The tip of a C# declaration's signpost ("4 usages", "used only by generated code"): how many places in generated code use the type or member {name}, which the signpost doesn't count.</note>
+      </trans-unit>
       <trans-unit id="UsagesFoundPress">
         <source>{count, plural, one {# usage} other {# usages}} of {name} found (press {keys} again to remove the highlighting, {escape} to remove all highlighting)</source>
         <target state="translated" state-qualifier="leveraged-mt">找到 {name} 的 {count, plural, other {# 处用法}}（再次按 {keys} 可取消突出显示，按 {escape} 可取消全部突出显示）</target>

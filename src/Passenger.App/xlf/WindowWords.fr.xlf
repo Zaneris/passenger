@@ -2652,9 +2652,9 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <note>The status bar once Find Usages (or a search like it) showed what it found: its title and how many.</note>
       </trans-unit>
       <trans-unit id="UsagesFoundGenerated">
-        <source>{title}: {count, number} found, {generated, number} in generated code</source>
-        <target state="translated" state-qualifier="leveraged-mt">{title} : {count, plural, one {# résultat} many {# de résultats} other {# résultats}}, dont {generated, number} dans du code généré</target>
-        <note>The status bar once Find Usages showed what it found: its title, how many, and how many of them are in generated code.</note>
+        <source>{title}: {count, number} found, {generated, number} more in generated code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{title} : {count, plural, one {# résultat} many {# de résultats} other {# résultats}}, {generated, number} de plus dans du code généré</target>
+        <note>The status bar once Find Usages showed what it found: its title, how many in the person's own code, and how many more, not among them, in generated code.</note>
       </trans-unit>
       <trans-unit id="NotTextFile">
         <source>{file} is not a text file</source>

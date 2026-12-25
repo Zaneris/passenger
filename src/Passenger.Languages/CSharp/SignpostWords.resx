@@ -16,6 +16,10 @@
     <value>{count, plural, =0 {no usages} one {# usage} other {# usages}}</value>
     <comment>A C# declaration's signpost, the small words above a type or member in the editor: how many places use it; a press shows them. Short, in lower case as a label beside others ("1 usage / 2 implementations").</comment>
   </data>
+  <data name="GeneratedOnly" xml:space="preserve">
+    <value>used only by generated code</value>
+    <comment>A C# declaration's signpost, the small words above a type or member in the editor, in the place of "no usages": none of the person's own code uses it, but code a generator or a tool wrote does, so the build needs it. Short, in lower case as a label.</comment>
+  </data>
   <data name="CalledFromOutside" xml:space="preserve">
     <value>called from outside</value>
     <comment>A C# declaration's signpost, the small words above a type or member in the editor, in the place of "no usages": nothing in the solution's code uses it, but .NET, a framework or another program calls it (a program's Main, an override of a library's method); its tip says so. Short, in lower case as a label.</comment>

@@ -26,7 +26,9 @@ Roslyn's server itself is src/Passenger.Lsp.
   source only through `MadeCode`, whether a place is generated `GeneratedCode.SetApartAsync`, never a file-name rule;
   a library's code `CSharpService.LibraryDeclaredAsync`, else `LibrarySources.Decompile`, a framework's from
   `RuntimeAssemblies`, never the reference pack, and asked no diagnostics (`LspDocument.IsLibraryCode`); a reported
-  file and line opens through `MainWindow.GoToReportedAsync`. Usages are counted as `Usage.Uses`; signposts count a
+  file and line opens through `MainWindow.GoToReportedAsync`. Usages are counted as `Usage.Counted`, the person's own
+  code's apart from generated code's (`SignpostCount.Generated`, an agent's `inGenerated`), a count of none said by
+  `SignpostDeclarations.Usages` alone (`OutsideCalls`); signposts count a
   file written on disk again only once the server took it in (`Signposts.Written`), following it through
   `CSharpService.FollowWrittenAsync` (asking again at the server's word, never polling, never settling
   `WatchedFiles.Changing`, which only commands' `TakeInWrittenAsync` settles), and say why where a project that may

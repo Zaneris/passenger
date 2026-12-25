@@ -1066,6 +1066,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
         JsonElement counted = await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 8, ["column"] = 23 });
         Assert.Equal(["Hand.cs", "Words.cs", "Made.cs generated", "Tool.g.cs generated"], Files(counted));
+        Assert.Equal((1, 2), (counted.GetProperty("count").GetInt32(), counted.GetProperty("inGenerated").GetInt32()));
         JsonElement word = await Call(client, McpTools.Usages, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 34 });
         string[] files = Files(word);
         Assert.True(files is ["Words.cs", var made] && made.EndsWith($"{Path.DirectorySeparatorChar}RegexGenerator.g.cs generated", StringComparison.Ordinal),

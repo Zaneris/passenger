@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਕੋਈ {name} ਨੂੰ ਨਹੀਂ ਵਰਤਦਾ, ਪਰ .NET, ਕੋਈ ਫਰੇਮਵਰਕ ਜਾਂ ਕੋਈ ਹੋਰ ਪ੍ਰੋਗਰਾਮ ਇਸ ਨੂੰ ਕਾਲ ਕਰਦਾ ਹੈ</target>
         <note>The tip of a C# declaration's signpost that says "called from outside": {name} is the type or member.</note>
       </trans-unit>
+      <trans-unit id="GeneratedUsagesTip">
+        <source>{count, plural, one {# more place uses {name}, in generated code} other {# more places use {name}, in generated code}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਜਨਰੇਟ ਕੀਤੇ ਕੋਡ ਵਿੱਚ # ਹੋਰ ਥਾਂ {name} ਨੂੰ ਵਰਤਦੀ ਹੈ} other {ਜਨਰੇਟ ਕੀਤੇ ਕੋਡ ਵਿੱਚ # ਹੋਰ ਥਾਵਾਂ {name} ਨੂੰ ਵਰਤਦੀਆਂ ਹਨ}}</target>
+        <note>The tip of a C# declaration's signpost ("4 usages", "used only by generated code"): how many places in generated code use the type or member {name}, which the signpost doesn't count.</note>
+      </trans-unit>
       <trans-unit id="UsagesFoundPress">
         <source>{count, plural, one {# usage} other {# usages}} of {name} found (press {keys} again to remove the highlighting, {escape} to remove all highlighting)</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਦੀਆਂ {count, plural, one {# ਵਰਤੋਂ} other {# ਵਰਤੋਂ}} ਮਿਲੀਆਂ (ਹਾਈਲਾਈਟਿੰਗ ਹਟਾਉਣ ਲਈ {keys} ਦੁਬਾਰਾ ਦਬਾਓ, ਸਾਰੀ ਹਾਈਲਾਈਟਿੰਗ ਹਟਾਉਣ ਲਈ {escape})</target>

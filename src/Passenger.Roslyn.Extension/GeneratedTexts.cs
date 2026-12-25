@@ -169,6 +169,10 @@ public sealed class GeneratedDocuments : IExtensionWorkspaceMessageHandler<Gener
         return new GeneratedDocumentsFound(generated);
     }
 
+    /// <summary>Whether a C# document is generated code: a source generator's, or one Roslyn's check takes for a tool's.</summary>
+    public static async Task<bool> IsGeneratedAsync(Document document, CancellationToken cancel) => document is SourceGeneratedDocument
+        || document.Project.Services.GetService<IGeneratedCodeRecognitionService>() is { } recognition && await recognition.IsGeneratedCodeAsync(document, cancel).ConfigureAwait(false);
+
     /// <summary>Whether any document of a URI is generated: a file linked into several projects is one in each, and an
     /// .editorconfig may mark it in one of them.</summary>
     private static async Task<bool> IsGeneratedAsync(Solution solution, string uri, CancellationToken cancel)
@@ -179,9 +183,7 @@ public sealed class GeneratedDocuments : IExtensionWorkspaceMessageHandler<Gener
         }
         foreach (TextDocument document in await solution.GetTextDocumentsAsync(new DocumentUri(uri), cancel).ConfigureAwait(false))
         {
-            if (document is SourceGeneratedDocument
-                || document is Document code && code.Project.Services.GetService<IGeneratedCodeRecognitionService>() is { } recognition
-                && await recognition.IsGeneratedCodeAsync(code, cancel).ConfigureAwait(false))
+            if (document is Document code && await IsGeneratedAsync(code, cancel).ConfigureAwait(false))
             {
                 return true;
             }

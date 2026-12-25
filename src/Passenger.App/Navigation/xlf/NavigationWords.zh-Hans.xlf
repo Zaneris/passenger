@@ -133,9 +133,9 @@
         <note>Show Usages' popup title; {title} names the symbol.</note>
       </trans-unit>
       <trans-unit id="UsagesGenerated">
-        <source>{title}  {count, plural, one {# usage} other {# usages}}, {generated, number} in generated code</source>
-        <target state="translated" state-qualifier="leveraged-mt">{title}  {count, plural, other {# 处用法}}，其中 {generated, number} 处在生成的代码中</target>
-        <note>Show Usages' popup title where some are in a source generator's code.</note>
+        <source>{title}  {count, plural, =0 {no usages} one {# usage} other {# usages}}, {generated, number} more in generated code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{title}  {count, plural, =0 {无用法} other {# 个用法}}，生成的代码中另有 {generated, number} 处</target>
+        <note>Show Usages' popup title where generated code uses the symbol too: {count} usages in the person's own code, and {generated} more, not among them, in generated code.</note>
       </trans-unit>
       <trans-unit id="UsagesPlaceholder">
         <source>A file's name or code</source>

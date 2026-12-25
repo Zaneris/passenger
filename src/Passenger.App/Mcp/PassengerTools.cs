@@ -775,7 +775,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.Usages, Title = "Find usages", ReadOnly = true), Description(
         "Every place the symbol at a position is used, a C# symbol's uses in XAML too, by file, each as line:column and " +
-        "its line's text, after the C# symbol the place took; C# declarations are listed, marked, and not in count; in XAML, an " +
+        "its line's text, after the C# symbol the place took; declarations and generated code's uses are not in count; in XAML, an " +
         "element's name in its file, code-behind and C# expressions, a resource's key across the project, or a C# type or " +
         "member as from its declaration; a CSS class or id, in pages and scripts; a Reqnroll step's or its definition's, every step bound. JSON " +
         "and MSBuild files have none.")]
@@ -869,8 +869,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         IReadOnlyList<(string Path, string Project)> untaken = server.Web is null && Session.CSharp is { } csharp ? await csharp.UntakenAsync(served.Document, offset, cancel) : [];
         (IReadOnlyList<Place> places, IReadOnlySet<string> generated) = await SetApart(found, cancel);
         // A project whose scripts no scene reaches lists none of its scenes, and says why.
-        bool unused = places.All(p => p.Declares);
-        string outside = unused && component is null && await CalledFromOutsideAsync(server, offset, cancel) ? " in the code, but a test runner, a framework or .NET calls it" : string.Empty;
+        bool unused = places.All(p => p.Declares || generated.Contains(p.Path));
+        string outside = unused && places.Any(p => !p.Declares) ? " in the code, but generated code uses it, which the build needs"
+            : unused && component is null && await CalledFromOutsideAsync(server, offset, cancel) ? " in the code, but a test runner, a framework or .NET calls it" : string.Empty;
         string[] notes = [.. new[] { unused ? $"{taken ?? $"The symbol at {place}"} has no usages{outside}" : null,
             untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Relative(u.Path))]).English : null,
             server.Web is null ? Session.UsesWithout(served.Document.Path)?.English : null, Session.ProjectOf(served.Document.Path)?.GodotLayoutProblem }.OfType<string>()];
@@ -914,7 +915,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 Generated = generated?.Contains(file.Key) == true ? true : null,
             })];
         int declared = asked.Count(p => p.Declares);
-        UsagesFound found = new(symbol, asked.Count - declared, files, note) { Declarations = declared > 0 ? declared : null };
+        int made = asked.Count(p => !p.Declares && generated?.Contains(p.Path) == true);
+        UsagesFound found = new(symbol, asked.Count - declared - made, files, note) { Declarations = declared > 0 ? declared : null, InGenerated = made > 0 ? made : null };
         (int whole, int named) = AgentAnswers.Grouped(files, Size, f => Size(Counted(f)), Room(found with { Files = [] }));
         if (whole == files.Count)
         {
@@ -5599,14 +5601,17 @@ public sealed record Place(string Path, int Line, int Column, string Text)
     public bool Declares { get; init; }
 }
 
-/// <summary>usages' answer: the C# symbol the place took, as its card names it, how many places use it, as the window
-/// counts them (<see cref="ToolWindows.Usage.Uses"/>), each file's places as "line:column text", and what it went without (files the C# language server has yet to take in, a Godot project's scenes
+/// <summary>usages' answer: the C# symbol the place took, as its card names it, how many places of the person's code use it,
+/// as the window counts them (<see cref="ToolWindows.Usage.Counted"/>), each file's places as "line:column text", and what it went without (files the C# language server has yet to take in, a Godot project's scenes
 /// its build doesn't reach), when it did.</summary>
 public sealed record UsagesFound(string? Symbol, int Count, IReadOnlyList<FilePlaces> Files, string? Note = null)
 {
     /// <summary>How many of the places listed declare it (an implementation's or an override's too), which no count of its
     /// uses holds; null for none.</summary>
     public int? Declarations { get; init; }
+
+    /// <summary>How many more places use it in generated code, which its count leaves out as the window's does; null for none.</summary>
+    public int? InGenerated { get; init; }
 
     /// <summary>How many places the answer only counted or left out, and how to read them.</summary>
     public string? More { get; init; }

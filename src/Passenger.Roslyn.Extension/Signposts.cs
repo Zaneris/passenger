@@ -10,7 +10,7 @@ using Passenger.Core;
 namespace Passenger.Roslyn.Extension;
 
 /// <summary>The counts of the signposts above a document's declarations on screen, in one request: each declaration's
-/// usages, the places Find Usages finds for it (<see cref="UsesAsync"/>), and what implements, overrides or derives from
+/// usages, the places Find Usages finds for it (<see cref="UsesAsync"/>), those in generated code apart, and what implements, overrides or derives from
 /// it, found in-process; asked for, the places its usages count, so a list of them is the count's own. What was found is
 /// kept for each version of the solution, so scrolling back over what was counted, or pressing what was, asks nothing
 /// again.</summary>
@@ -39,7 +39,7 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
                 continue;
             }
             (ProjectId, string) key = (document.Project.Id, symbol.GetDocumentationCommentId() ?? symbol.ToDisplayString());
-            IReadOnlyList<(Document Document, TextSpan Span)>? uses = null;
+            IReadOnlyList<Use>? uses = null;
             if (message.Usages && !kept.Uses.TryGetValue(key, out uses))
             {
                 uses = kept.Uses[key] = await UsesAsync(symbol, solution, cancellationToken).ConfigureAwait(false);
@@ -49,9 +49,10 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
             {
                 inheriting = kept.Inheriting[key] = await InheritingAsync(symbol, solution, cancellationToken).ConfigureAwait(false);
             }
-            counts.Add(new SignpostCount(uses?.Count, inheriting,
+            int? yours = uses?.Count(u => !u.Generated);
+            counts.Add(new SignpostCount(yours, inheriting,
                 message.Places && uses is not null ? await PlacesAsync(uses, cancellationToken).ConfigureAwait(false) : null,
-                uses is { Count: 0 } && OutsideCalls.Reach(symbol, model!.Compilation, cancellationToken)));
+                yours == 0 && OutsideCalls.Reach(symbol, model!.Compilation, cancellationToken), (uses?.Count - yours) ?? 0));
         }
         return new SignpostsFound(counts);
     }
@@ -74,12 +75,13 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
     /// target-typed <c>new()</c>), its constructors' calls, and those of what it reaches one way through its hierarchy; no
     /// declaration, none a <c>#line hidden</c> hides but where its generator maps it (a Razor component's tag). Each place in
     /// the code counts once, in the order found, however many frameworks or projects compile its file; a generator's by the
-    /// place it maps to, else by its file in its project.</summary>
-    private static async Task<IReadOnlyList<(Document Document, TextSpan Span)>> UsesAsync(ISymbol symbol, Solution solution, CancellationToken cancel)
+    /// place it maps to, which is the person's code, else by its file in its project, which is generated.</summary>
+    private static async Task<IReadOnlyList<Use>> UsesAsync(ISymbol symbol, Solution solution, CancellationToken cancel)
     {
         ConcurrentDictionary<string, HashSet<TextSpan>> seen = new(PathNames.Comparer);
         HashSet<UriSpan> mapped = [];
-        List<(Document, TextSpan)> places = [];
+        List<Use> places = [];
+        Dictionary<DocumentId, bool> generatedIn = [];
         foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(symbol, solution, FindReferencesSearchOptions.GetFeatureOptionsForStartingSymbol(symbol), cancel).ConfigureAwait(false))
         {
             foreach (ReferenceLocation place in referenced.Locations)
@@ -92,7 +94,11 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
                 UriSpan? written = place.Document is SourceGeneratedDocument generated ? await WrittenPlaces.MappedAsync(generated, span, cancel).ConfigureAwait(false) : null;
                 if (written is null ? !tree.IsHiddenPosition(span.Start, cancel) : mapped.Add(written))
                 {
-                    places.Add((place.Document, span));
+                    if (!generatedIn.TryGetValue(place.Document.Id, out bool made))
+                    {
+                        generatedIn[place.Document.Id] = made = await GeneratedDocuments.IsGeneratedAsync(place.Document, cancel).ConfigureAwait(false);
+                    }
+                    places.Add(new Use(place.Document, span, made && written is null));
                 }
             }
         }
@@ -105,10 +111,10 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
 
     /// <summary>The places a signpost counted, a use in generated code taken back to where it was written as the server takes a
     /// reference's, so the list is Find Usages' own: one written of no line stays in the generated code.</summary>
-    private static async Task<IReadOnlyList<UriSpan>> PlacesAsync(IReadOnlyList<(Document Document, TextSpan Span)> uses, CancellationToken cancel)
+    private static async Task<IReadOnlyList<UriSpan>> PlacesAsync(IReadOnlyList<Use> uses, CancellationToken cancel)
     {
         List<UriSpan> named = new(uses.Count);
-        foreach ((Document document, TextSpan span) in uses)
+        foreach ((Document document, TextSpan span, _) in uses)
         {
             UriSpan? written = document is SourceGeneratedDocument generated
                 ? await WrittenPlaces.MappedAsync(generated, span, cancel).ConfigureAwait(false) : null;
@@ -117,11 +123,14 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         return named;
     }
 
+    /// <summary>A place using a symbol, and whether it is in generated code (<see cref="GeneratedDocuments"/>).</summary>
+    private readonly record struct Use(Document Document, TextSpan Span, bool Generated);
+
     /// <summary>What one version of the solution was found to have: each symbol's uses and what inherits from it, by the
     /// project declaring it and its id, which another project may give a symbol of its own.</summary>
     private sealed class Found
     {
-        public ConcurrentDictionary<(ProjectId, string), IReadOnlyList<(Document Document, TextSpan Span)>> Uses { get; } = [];
+        public ConcurrentDictionary<(ProjectId, string), IReadOnlyList<Use>> Uses { get; } = [];
 
         public ConcurrentDictionary<(ProjectId, string), int?> Inheriting { get; } = [];
     }

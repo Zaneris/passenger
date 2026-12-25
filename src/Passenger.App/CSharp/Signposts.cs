@@ -25,8 +25,8 @@ internal enum SignpostKind
 
 /// <summary>A signpost's word as its row holds it: what it says, the declaration under it by its name and which of the
 /// declarations of that name it is (as its counts are kept), for its authors the newest commit among them, and for usages
-/// that could not be counted why not, or whether only what is outside the code calls it. It holds no place in the text, so a row an edit only moved is kept as it was.</summary>
-internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null, Words? Uncounted = null, bool Outside = false);
+/// that could not be counted why not, whether only what is outside the code calls it, and how many generated code has. It holds no place in the text, so a row an edit only moved is kept as it was.</summary>
+internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null, Words? Uncounted = null, bool Outside = false, int Generated = 0);
 
 /// <summary>A Blazor component's word: where it runs, and the place that sets it; none for one nothing makes interactive or several places set.</summary>
 internal sealed record ComponentWord(BlazorMode Mode);
@@ -34,7 +34,7 @@ internal sealed record ComponentWord(BlazorMode Mode);
 /// <summary>A complexity word: its function by name and which of the functions of that name it is, and its score.</summary>
 internal sealed record ComplexityWord(string Name, int Nth, int Score);
 
-/// <summary>Signposts: a row above each C# type and member of a file shown, saying how many places use it, what implements,
+/// <summary>Signposts: a row above each C# type and member of a file shown, saying how many places of the person's own code use it, what implements,
 /// overrides or derives from it, and who changed it most (its file's one blame, <see cref="VcsController.BlameOf"/>), a word
 /// pressed to see them; what a test runner calls (<see cref="Declared.ByRunner"/>) says nothing of having no usages. Once anything is known of a file, a row stands for every declaration its parse finds, so the code
 /// never moves again as counts come; those on screen are counted by the extension as typing, scrolling and folding pause,
@@ -325,6 +325,7 @@ internal sealed class Signposts
             Clauses.Below(Words.Verbatim($"{commit.Short} {commit.Summary}"), Clauses.Beside(Words.Verbatim(commit.Author), Moments.Words(commit.Time, MomentParts.Long))),
         ComplexityWord complexity => AssistWords.ComplexityTip(Words.Verbatim(complexity.Name), complexity.Score),
         SignpostWord { Uncounted: not null } uncounted => UncountedWhy(uncounted),
+        SignpostWord { Generated: > 0 } made => AssistWords.GeneratedUsagesTip(made.Generated, Words.Verbatim(made.Name)),
         SignpostWord { Outside: true } outside => AssistWords.CalledFromOutsideTip(Words.Verbatim(outside.Name)),
         ComponentWord { Mode.SetBy: not null } => AssistWords.ComponentSetTip,
         _ => null,
@@ -552,8 +553,8 @@ internal sealed class Signposts
             for (int i = 0; i < asked.Count; i++)
             {
                 // Counted once the uses beside are in too, so a pause that drops those counts it again.
-                known.Counts[asked[i].Key] = beside is null ? new Counted(counts[i].Usages, counts[i].Inheriting, asking, counts[i].Outside)
-                    : new Counted(UsagesMeanwhile(known, asked[i].Key, counts[i].Usages), counts[i].Inheriting, Counted.Partly, counts[i].Outside);
+                known.Counts[asked[i].Key] = beside is null ? new Counted(counts[i].Usages, counts[i].Inheriting, asking, counts[i].Generated, counts[i].Outside)
+                    : new Counted(UsagesMeanwhile(known, asked[i].Key, counts[i].Usages), counts[i].Inheriting, Counted.Partly, counts[i].Generated, counts[i].Outside);
             }
             Set(document, known);
             if (beside is not null && !await CountBesideAsync(document, known, lsp, beside, asked, counts, version, asking, cancel))
@@ -603,7 +604,7 @@ internal sealed class Signposts
                 whole = false;
                 continue;
             }
-            Counted counted = new(counts[i].Usages + found.Count, counts[i].Inheriting, asking, counts[i].Outside);
+            Counted counted = new(counts[i].Usages + found.Count, counts[i].Inheriting, asking, counts[i].Generated, counts[i].Outside);
             bool moved = known.Counts[asked[i].Key].Usages != counted.Usages;
             known.Counts[asked[i].Key] = counted;
             if (moved)
@@ -803,6 +804,7 @@ internal sealed class Signposts
         held.Stamp = stamp;
         int? usages = null;
         int? inheriting = null;
+        int generated = 0;
         bool outside = false;
         Words? uncounted = null;
         Heritage heritage = Heritage.None;
@@ -817,7 +819,7 @@ internal sealed class Signposts
             else
             {
                 usages = settings.SignpostUsages && !(d.ByRunner && counted.Usages is 0) ? counted.Usages : null;
-                outside = usages is 0 && counted.Outside;
+                (generated, outside) = usages is null ? default : (counted.Generated, usages is 0 && counted.Outside);
                 inheriting = settings.SignpostInheriting && heritage != Heritage.None ? counted.Inheriting : null;
             }
         }
@@ -832,7 +834,7 @@ internal sealed class Signposts
         if (held.IsRead)
         {
             StretchAuthors? authors = declared is { } named && blame is not null ? AuthorsOf(known, held, named.Declaration, blame, moved) : null;
-            if (held.Usages == usages && held.Outside == outside && Equals(held.Uncounted, uncounted) && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
+            if (held.Usages == usages && held.Generated == generated && held.Outside == outside && Equals(held.Uncounted, uncounted) && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
                 && held.Said == said && held.Shared == shared && scored)
             {
                 return held.Says ? held : null;
@@ -847,6 +849,7 @@ internal sealed class Signposts
         }
         held.Declared = declared;
         held.Usages = usages;
+        held.Generated = generated;
         held.Outside = outside;
         held.Uncounted = uncounted;
         held.Inheriting = inheriting;
@@ -880,7 +883,8 @@ internal sealed class Signposts
             string name = named.Declaration.Name;
             if (row.Usages is int used)
             {
-                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Usages(used, row.Outside).Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth, Outside: row.Outside)));
+                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Usages(used, row.Generated, row.Outside).Shown,
+                    new SignpostWord(SignpostKind.Usages, name, named.Nth, Outside: row.Outside, Generated: row.Generated)));
             }
             else if (row.Uncounted is { } why && settings.SignpostUsages && !named.ByRunner)
             {
@@ -1123,6 +1127,9 @@ internal sealed class Signposts
         public Declared? Declared { get; set; }
         public int? Usages { get; set; }
 
+        /// <summary>How many usages generated code has beside those counted.</summary>
+        public int Generated { get; set; }
+
         /// <summary>Whether nothing in the code uses it and something outside calls it.</summary>
         public bool Outside { get; set; }
 
@@ -1239,8 +1246,8 @@ internal sealed class Signposts
         }
     }
 
-    /// <summary>A declaration's counts as the extension gave them, whether something outside the code calls it, and the <see cref="generation"/> they were counted in.</summary>
-    private readonly record struct Counted(int? Usages, int? Inheriting, int Generation, bool Outside = false)
+    /// <summary>A declaration's counts as the extension gave them, how many usages generated code has beside them, whether something outside the code calls it, and the <see cref="generation"/> they were counted in.</summary>
+    private readonly record struct Counted(int? Usages, int? Inheriting, int Generation, int Generated = 0, bool Outside = false)
     {
         /// <summary>No <see cref="generation"/>: the uses beside the server's are still to add.</summary>
         public const int Partly = -1;

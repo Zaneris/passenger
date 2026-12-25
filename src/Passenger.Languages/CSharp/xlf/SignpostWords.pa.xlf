@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {ਕੋਈ ਵਰਤੋਂ ਨਹੀਂ} one {# ਵਰਤੋਂ} other {# ਵਰਤੋਂ}}</target>
         <note>A C# declaration's signpost, the small words above a type or member in the editor: how many places use it; a press shows them. Short, in lower case as a label beside others ("1 usage / 2 implementations").</note>
       </trans-unit>
+      <trans-unit id="GeneratedOnly">
+        <source>used only by generated code</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਜਨਰੇਟ ਕੀਤਾ ਕੋਡ ਵਰਤਦਾ ਹੈ</target>
+        <note>A C# declaration's signpost, the small words above a type or member in the editor, in the place of "no usages": none of the person's own code uses it, but code a generator or a tool wrote does, so the build needs it. Short, in lower case as a label.</note>
+      </trans-unit>
       <trans-unit id="CalledFromOutside">
         <source>called from outside</source>
         <target state="translated" state-qualifier="leveraged-mt">ਬਾਹਰੋਂ ਕਾਲ ਹੁੰਦਾ ਹੈ</target>

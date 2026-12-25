@@ -2122,8 +2122,8 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <comment>The status bar once Find Usages (or a search like it) showed what it found: its title and how many.</comment>
   </data>
   <data name="UsagesFoundGenerated" xml:space="preserve">
-    <value>{title}: {count, number} found, {generated, number} in generated code</value>
-    <comment>The status bar once Find Usages showed what it found: its title, how many, and how many of them are in generated code.</comment>
+    <value>{title}: {count, number} found, {generated, number} more in generated code</value>
+    <comment>The status bar once Find Usages showed what it found: its title, how many in the person's own code, and how many more, not among them, in generated code.</comment>
   </data>
   <data name="NotTextFile" xml:space="preserve">
     <value>{file} is not a text file</value>

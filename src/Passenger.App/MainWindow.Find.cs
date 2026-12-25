@@ -244,12 +244,11 @@ public partial class MainWindow
         status.Text = Found(title, usages, note);
     }
 
-    /// <summary>What the status bar says of a search: how many usages it found (<see cref="Usage.Uses"/>), how many of them
-    /// are in generated code, and what it went without.</summary>
+    /// <summary>What the status bar says of a search: how many usages it found in the person's own code, how many more in
+    /// generated code (<see cref="Usage.Counted"/>), and what it went without.</summary>
     private static Words Found(Words title, IReadOnlyList<Usage> usages, Words? note)
     {
-        int generated = usages.Where(u => u.Generated).Sum(u => u.Uses);
-        int uses = usages.Sum(u => u.Uses);
+        (int uses, int generated) = Usage.Counted(usages);
         Words found = generated > 0 ? WindowWords.UsagesFoundGenerated(title, uses, generated) : WindowWords.UsagesFound(title, uses);
         return note is null ? found : Clauses.Then(found, note.Uncapitalized());
     }

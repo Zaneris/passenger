@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Nulla nella soluzione usa {name}, ma lo chiama .NET, un framework o un altro programma</target>
         <note>The tip of a C# declaration's signpost that says "called from outside": {name} is the type or member.</note>
       </trans-unit>
+      <trans-unit id="GeneratedUsagesTip">
+        <source>{count, plural, one {# more place uses {name}, in generated code} other {# more places use {name}, in generated code}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# altro punto usa {name}, nel codice generato} many {# di altri punti usano {name}, nel codice generato} other {# altri punti usano {name}, nel codice generato}}</target>
+        <note>The tip of a C# declaration's signpost ("4 usages", "used only by generated code"): how many places in generated code use the type or member {name}, which the signpost doesn't count.</note>
+      </trans-unit>
       <trans-unit id="UsagesFoundPress">
         <source>{count, plural, one {# usage} other {# usages}} of {name} found (press {keys} again to remove the highlighting, {escape} to remove all highlighting)</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Trovato # utilizzo} many {Trovati # di utilizzi} other {Trovati # utilizzi}} di {name} (premi di nuovo {keys} per rimuovere l’evidenziazione, {escape} per rimuovere tutte le evidenziazioni)</target>

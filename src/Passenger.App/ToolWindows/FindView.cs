@@ -42,6 +42,11 @@ public sealed record Usage(string Path, int Line, int Column, int Length, string
     /// <summary>How many usages it stands for, a declaration being none: what every count of a symbol's usages counts.</summary>
     public int Uses => Count - Declarations;
 
+    /// <summary>How many usages some are, as every count of a symbol's says them: those in the person's own code, and those in
+    /// generated code apart.</summary>
+    public static (int Yours, int Generated) Counted(IReadOnlyList<Usage> usages) =>
+        (usages.Where(u => !u.Generated).Sum(u => u.Uses), usages.Where(u => u.Generated).Sum(u => u.Uses));
+
     /// <summary>A symbol's usages a line at a time, as a search of text lists its matches: a line's in one, its own place its
     /// first in the line's order, every place marked, what it does the first of what they do in the order the Find window
     /// groups them (<see cref="UsageKind"/>'s), its declarations counted apart from its uses.</summary>

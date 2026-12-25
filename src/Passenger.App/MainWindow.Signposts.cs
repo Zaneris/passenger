@@ -101,7 +101,7 @@ public partial class MainWindow
             Refuse(Refusals.UsagesUnread(word.Name, failed.Why));
             return;
         }
-        if (counted is not [{ Places: { } places }])
+        if (counted is not [{ Places: { } places, Usages: int yours } count])
         {
             return;
         }
@@ -121,7 +121,7 @@ public partial class MainWindow
             }
         }
         // The list and its count are one answer: a count of another version of the code is counted again.
-        if (SignpostDeclarations.Usages(served.Count + beside.Count, counted[0].Outside).Shown != press.Word.Text)
+        if (SignpostDeclarations.Usages(yours + beside.Count, count.Generated, count.Outside).Shown != press.Word.Text)
         {
             signposts?.Recount();
         }

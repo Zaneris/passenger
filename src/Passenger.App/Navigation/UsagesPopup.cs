@@ -26,7 +26,7 @@ public sealed class UsagesPopup : SearchPopup<Usage>, CSharp.IGivesWayInHeight, 
     private readonly IReadOnlyDictionary<string, string> apart;
 
     public UsagesPopup(Words title, IReadOnlyList<Usage> usages, string? note)
-        : base(usages.Where(u => u.Generated).Sum(u => u.Uses) is > 0 and int made ? NavigationWords.UsagesGenerated(title, usages.Sum(u => u.Uses), made) : NavigationWords.Usages(title, usages.Sum(u => u.Uses)),
+        : base(Usage.Counted(usages) is (int yours, > 0 and int made) ? NavigationWords.UsagesGenerated(title, yours, made) : NavigationWords.Usages(title, Usage.Counted(usages).Yours),
             NavigationWords.UsagesPlaceholder, PopupFrame.Wide)
     {
         all = [.. usages.OrderBy(u => u.Generated).ThenBy(u => u.Kind == UsageKind.Declaration).ThenBy(u => u.Path, StringComparer.Ordinal).ThenBy(u => u.Line).ThenBy(u => u.Column)];
