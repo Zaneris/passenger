@@ -12,6 +12,8 @@
     <PassengerFormsHelpers Condition="'$(PassengerFormsHelpers)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.dll</PassengerFormsHelpers>
     <!-- What stands in for an app's own SQL Server, for one that has a client of it and no other: it brings an engine of its own. -->
     <PassengerFormsSqlServer Condition="'$(PassengerFormsSqlServer)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.SqlServer.dll</PassengerFormsSqlServer>
+    <!-- SQLite's own library for each system, each below its name as a NuGet package has them. -->
+    <PassengerFormsSqlite Condition="'$(PassengerFormsSqlite)' == ''">$(MSBuildThisFileDirectory)../tools/sqlite/</PassengerFormsSqlite>
     <PassengerFormsBuild Condition="'$(PassengerFormsBuild)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
     <!-- What answers Windows' functions, for the names of those the app calls by hand. -->
     <PassengerFormsAnswers Condition="'$(PassengerFormsAnswers)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.Win32.dll</PassengerFormsAnswers>
@@ -38,7 +40,27 @@
     </ItemGroup>
     <PropertyGroup>
       <PassengerFormsHelpers Condition="'@(PassengerFormsClientFound)' != ''">$(PassengerFormsHelpers);$(PassengerFormsSqlServer)</PassengerFormsHelpers>
+      <PassengerFormsBuilt>$(IntermediateOutputPath)Passenger.WindowsForms.SqlServer.built</PassengerFormsBuilt>
     </PropertyGroup>
+    <!-- An app that brings SQLite's library by a package keeps its own. -->
+    <ItemGroup>
+      <PassengerFormsOwnSqlite Include="@(NativeCopyLocalItems);@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)' == 'libe_sqlite3'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <PassengerFormsHasSqlite Condition="'@(PassengerFormsOwnSqlite)' != ''">true</PassengerFormsHasSqlite>
+    </PropertyGroup>
+    <ItemGroup Condition="'@(PassengerFormsClientFound)' != ''">
+      <PassengerFormsSystem Include="osx-arm64;osx-x64" File="libe_sqlite3.dylib" />
+      <PassengerFormsSystem Include="linux-x64;linux-arm64" File="libe_sqlite3.so" />
+      <PassengerFormsSystem Remove="@(PassengerFormsSystem)" Condition="'$(PassengerFormsHasSqlite)' == 'true' Or ('$(RuntimeIdentifier)' != '' And '%(Identity)' != '$(RuntimeIdentifier)')" />
+      <PassengerFormsLibrary Include="@(PassengerFormsSystem->'$(PassengerFormsSqlite)%(Identity)/native/%(File)')" Place="runtimes/%(PassengerFormsSystem.Identity)/native/%(PassengerFormsSystem.File)" />
+      <None Include="@(PassengerFormsLibrary)" Link="%(PassengerFormsLibrary.Place)" Condition="'$(RuntimeIdentifier)' == ''" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+      <None Include="@(PassengerFormsLibrary)" Link="%(Filename)%(Extension)" Condition="'$(RuntimeIdentifier)' != ''" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+      <!-- By this file beside it an app knows it runs as it was built, not as it was published, and keeps its databases beside it. -->
+      <None Include="$(PassengerFormsBuilt)" Link="Passenger.WindowsForms.SqlServer.built" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Visible="false" />
+      <FileWrites Include="$(PassengerFormsBuilt)" />
+    </ItemGroup>
+    <WriteLinesToFile Condition="'@(PassengerFormsClientFound)' != '' And !Exists('$(PassengerFormsBuilt)')" File="$(PassengerFormsBuilt)" Lines="The app beside this file runs as it was built. A published app has no such file." />
   </Target>
 
   <!-- Once for each time the compiler writes the assembly: one it left alone was changed already. -->
