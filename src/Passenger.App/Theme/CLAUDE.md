@@ -62,7 +62,8 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   whatever handled the press (`TakenPress`); overlay popups lie outside their window's pointer route and a flipped
   tooltip keeps its offset (`PointerTips`); a run of clicks counts per button; every scrollbar's thumb is a
   `ScrollThumb` (#2914; Track's own drag still drifts, AvaloniaUI/Avalonia#23103; UiRulesTests); a headless
-  `KeyTextInput`, `KeyPress` or `MouseUp` runs the window's queued work first.
+  `KeyTextInput`, `KeyPress` or `MouseUp` runs the window's queued work first. On Windows it makes an input context at
+  each focus of a text field and lets go of none (`InputContexts` keeps one a window, AvaloniaUI/Avalonia#22958).
 - **Avalonia's layout and drawing.** A closed window is still found above its controls by `TopLevel.GetTopLevel`: ask
   `IsAttachedToVisualTree` (#3503). Bounds are set only after `ArrangeOverride` (`OnSizeChanged`); `Measure` returns a
   control's last size while its measure is valid (`PopupPlacement.Measured`, #3042); a visual renders again when its
