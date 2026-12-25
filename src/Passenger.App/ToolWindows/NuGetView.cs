@@ -345,7 +345,8 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
 
     private void OnLine(object? sender, Words line)
     {
-        log.Text = $"{log.Text}{line.Shown}\n";
+        string apart = log.Text is { Length: > 0 } ? "\n" : string.Empty;
+        log.Text = $"{log.Text}{apart}{line.Shown}";
         log.CaretIndex = log.Text.Length;
         logShows.IsVisible = true;
     }
