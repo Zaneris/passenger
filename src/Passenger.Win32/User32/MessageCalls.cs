@@ -118,6 +118,9 @@ internal static unsafe class MessageCalls
         return found ? 1 : 0;
     }
 
+    /// <summary>Whether a message was one of a dialog's keys: none here is a dialog of Windows' own, whose keys the system goes through.</summary>
+    public static int IsDialogMessageW(nint dialog, Message* message) => 0;
+
     public static int TranslateMessage(Message* message) => Desk.Mine.Input.Translate(*message) ? 1 : 0;
 
     internal static nint Dispatch(Message message)

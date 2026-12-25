@@ -74,6 +74,12 @@ internal sealed class ThreadInput
 
     public nint Capture { get; set; }
 
+    /// <summary>What one of the thread's boxes has open under it: it takes the keys if it wants them, and a press beside it closes it.</summary>
+    public DropWindow? Dropped { get; set; }
+
+    /// <summary>The button whose press beside what was open closed that: its going up is nobody's either.</summary>
+    private PointerButton? closes;
+
     /// <summary>Where the mouse was and when, at the message taken last.</summary>
     public Point At { get; private set; } = KeysNow.At;
 
@@ -241,7 +247,7 @@ internal sealed class ThreadInput
     {
         const uint Repeat = 1, Extended = 1 << 24, WithAlt = 1 << 29, Before = 1 << 30, Up = 1u << 31;
         const uint ToSystem = 4;
-        if ((Desk.Of(Focus) ?? Desk.Of(Active)) is not { } window)
+        if ((Dropped?.KeysTo ?? Desk.Of(Focus) ?? Desk.Of(Active)) is not { } window)
         {
             return null;
         }
@@ -275,6 +281,10 @@ internal sealed class ThreadInput
             Desk.Queue(top.Thread).Add(input with { Window = top.Handle });
             return null;
         }
+        if (input is PointerPressed button && IsBeside(button, top))
+        {
+            return null;
+        }
         if (!top.IsEnabled)
         {
             if (Leaving() is { } gone)
@@ -292,6 +302,22 @@ internal sealed class ThreadInput
             return null;
         }
         return Find(top, input.At) is var (window, hit) ? Said(input, window, hit) : Leaving() is { } left ? left with { Waits = true } : null;
+    }
+
+    private bool IsBeside(PointerPressed button, Window top)
+    {
+        if (!button.IsDown && closes == button.Button)
+        {
+            closes = null;
+            return true;
+        }
+        if (!button.IsDown || Dropped is not { } open || top == open.Window)
+        {
+            return false;
+        }
+        closes = button.Button;
+        open.Close();
+        return true;
     }
 
     /// <summary>The window a point is on, asked of each on the way (WM_NCHITTEST): what one holds before itself, one that lets the

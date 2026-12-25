@@ -75,13 +75,7 @@ internal sealed unsafe class ComboBox(Window window) : SystemControl(window)
         }
     }
 
-    private nint Make(string className, nint id, uint style, uint extended)
-    {
-        fixed (char* name = className)
-        {
-            return WindowKeeper.Create(Builtin.Classes[className], string.Empty, new Creating { Class = name, Style = Style.Child | Style.Visible | style, ExtendedStyle = extended, Parent = Window.Handle, Menu = id })?.Handle ?? 0;
-        }
-    }
+    private nint Make(string className, nint id, uint style, uint extended) => Builtin.Part(Window, className, id, style, extended)?.Handle ?? 0;
 
     private void Begin()
     {

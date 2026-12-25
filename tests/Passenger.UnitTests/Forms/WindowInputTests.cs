@@ -44,6 +44,7 @@ public sealed unsafe class WindowInputTests
         ("Nothing is composed in a password or where a program took that away until it gives it back", () => Alone(Nothing_is_composed_in_a_password_or_where_a_program_took_that_away_until_it_gives_it_back)),
         ("The caret lies over what the system shows and never in what the program drew", () => Alone(The_caret_lies_over_what_the_system_shows_and_never_in_what_the_program_drew)),
         ("The caret goes on and off by its clock and wakes no thread where nobody sees it", () => Alone(The_caret_goes_on_and_off_by_its_clock_and_wakes_no_thread_where_nobody_sees_it)),
+        ("What is open under a box takes the keys it asks for and a press beside it closes it and is nobodys", () => Alone(What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_closes_it_and_is_nobodys)),
         ("A scroll bar holds the mouse and tells its window what is asked of it", () => Alone(A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it)),
         ("The system shows what the program made and a place it gives is not asked back of it", () => Alone(The_system_shows_what_the_program_made_and_a_place_it_gives_is_not_asked_back_of_it)),
         ("A window made large fills what its screen leaves free and goes back to where it stood", () => Alone(A_window_made_large_fills_what_its_screen_leaves_free_and_goes_back_to_where_it_stood)));
@@ -330,6 +331,49 @@ public sealed unsafe class WindowInputTests
         }
 
         SKColor Pixel() => system.Picture!.GetPixel(2 * InWindow, 2 * InWindow);
+    }
+
+    private void What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_closes_it_and_is_nobodys()
+    {
+        (nint top, nint one, _) = Shown();
+        InputCalls.SetFocus(one);
+        DropWindow drop = DropWindow.Of(Desk.Of(one)!)!;
+        drop.IsKept = true;
+        nint within = Make("within", Child | Visible, 1, 1, 40, 30, drop.Window.Handle);
+        drop.Fit(Desk.Of(one)!, 40, 30, around: 1);
+        Rect stands = drop.Window.Bounds, box = Desk.Of(one)!.Bounds;
+        Assert.Equal((Desk.Of(one)!.ClientCorner.Y + box.Height, 42, 32), (stands.Top, stands.Width, stands.Height));
+        int closed = 0;
+        // Beside it on the second child, each round elsewhere, or the second would be a double click.
+        foreach ((bool hasKeys, int beside) in new[] { (true, 125), (false, 165) })
+        {
+            closed = 0;
+            drop.Show(hasKeys ? Desk.Of(within) : null, () => closed++);
+            Told();
+            Assert.True(system.Windows[drop.Window.Handle].IsQuiet && Desk.Foreground == top, "what opens under a box comes in front");
+            Heard.Key(top, 'A', HeldKeys.None, true, "a");
+            Heard.Key(top, 'A', HeldKeys.None, false, string.Empty);
+            string keys = hasKeys ? "within" : "one";
+            Assert.Equal($"{keys} key 41 | {keys} char 61 | {keys} key up 41", Told());
+            Press(drop.Window.Handle, 5, 5, down: true);
+            Press(drop.Window.Handle, 5, 5, down: false);
+            Assert.True(Told().Contains("within down", StringComparison.Ordinal) && closed == 0, "a press in it closes it or goes elsewhere");
+            Press(top, beside, 15, down: true);
+            Press(top, beside, 15, down: false);
+            Assert.True(!Told().Contains("two ", StringComparison.Ordinal) && !drop.Window.IsVisible && closed == 1, "a press beside it goes on to what is there");
+            Press(top, beside, 15, down: true);
+            Press(top, beside, 15, down: false);
+            Assert.Contains("two down", Told(), StringComparison.Ordinal);
+            InputCalls.SetFocus(one);
+            Told();
+        }
+        // One whose window is gone while it is open keeps no press from the others.
+        drop.Show(null, () => closed++);
+        WindowCalls.DestroyWindow(drop.Window.Handle);
+        Told();
+        Press(top, 205, 15, down: true);
+        Press(top, 205, 15, down: false);
+        Assert.Contains("two down", Told(), StringComparison.Ordinal);
     }
 
     private void A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it()

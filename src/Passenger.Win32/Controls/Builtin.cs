@@ -19,6 +19,7 @@ internal static class Builtin
         ("RICHEDIT50W", window => new RichBox(window)), ("RichEdit20W", window => new RichBox(window)), ("ListBox", window => new ListBox(window)), ("ComboLBox", window => new ListBox(window)),
         ("ComboBox", window => new ComboBox(window)), ("SysTabControl32", window => new TabStrip(window)), ("SysListView32", window => new ListView(window)), ("SysTreeView32", window => new TreeView(window)),
         ("msctls_progress32", window => new ProgressBar(window)), ("msctls_trackbar32", window => new TrackBar(window)), ("SysMonthCal32", window => new MonthView(window)), ("SysDateTimePick32", window => new DateBox(window)),
+        ("msctls_updown32", window => new UpDown(window)), (DropWindow.ClassName, window => new DropWindow(window)),
     ];
 
     public static IReadOnlyDictionary<string, WindowClass> Classes { get; } = Made();
@@ -30,7 +31,7 @@ internal static class Builtin
         {
             Add(name, make);
         }
-        foreach (string plain in new[] { "MDICLIENT", "SysHeader32", "tooltips_class32", "ToolbarWindow32", "ReBarWindow32", "msctls_statusbar32", "msctls_updown32", "#32770" })
+        foreach (string plain in new[] { "MDICLIENT", "SysHeader32", "tooltips_class32", "ToolbarWindow32", "ReBarWindow32", "msctls_statusbar32", "#32770" })
         {
             Add(plain, window => new PlainControl(window));
         }
@@ -46,6 +47,15 @@ internal static class Builtin
 
     /// <summary>The control a window's own class keeps, whatever class its program made over it.</summary>
     public static T? Of<T>(Window? window) where T : SystemControl => window?.State as T;
+
+    /// <summary>One of these controls made as a part of another, a child of its window.</summary>
+    public static unsafe Window? Part(Window holder, string className, nint id, uint style, uint extended = 0)
+    {
+        fixed (char* name = className)
+        {
+            return WindowKeeper.Create(Classes[className], string.Empty, new Creating { Class = name, Style = Style.Child | Style.Visible | style, ExtendedStyle = extended, Parent = holder.Handle, Menu = id });
+        }
+    }
 
     private static nint Take(Func<Window, SystemControl> make, nint handle, uint message, nint w, nint l)
     {
