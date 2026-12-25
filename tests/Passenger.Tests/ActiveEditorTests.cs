@@ -38,6 +38,7 @@ public sealed class ActiveEditorTests : ActiveEditorFolders
         Flow.StepApart<ActiveEditorTests>("folding and a breakpoint stay on their lines with wrapped lines above and among them", t => t.Folding_and_a_breakpoint_stay_on_their_lines_with_wrapped_lines_above_and_among_them());
         Flow.StepApart<ActiveEditorTests>("a breakpoint preview follows the hovered line number and a click sets the breakpoint", t => t.A_breakpoint_preview_follows_the_hovered_line_number_and_a_click_sets_the_breakpoint());
         Flow.StepApart<ActiveEditorTests>("rows above lines are passed by keys clicks column selections folds Vim and a screen reader and go with their lines", t => t.Rows_above_lines_are_passed_by_keys_clicks_column_selections_folds_Vim_and_a_screen_reader_and_go_with_their_lines());
+        Flow.StepApart<ActiveEditorTests>("rows and folds landing after a key that followed a jump leave the top line at the top", t => t.Rows_and_folds_landing_after_a_key_that_followed_a_jump_leave_the_top_line_at_the_top());
         Flow.StepApart<ActiveEditorTests>("rows above said again in a view resized since a jump leave its top line where it stands", t => t.Rows_above_said_again_in_a_view_resized_since_a_jump_leave_its_top_line_where_it_stands());
     }
 
@@ -437,6 +438,42 @@ public sealed class ActiveEditorTests : ActiveEditorFolders
         Ui.Settle();
         Assert.True(editor.RowAbovePoint(17, 0, 0) is { } kept && Math.Abs(kept.Y - (h / 2)) < 0.5, "A row set above the view's top moved M3's row above, at the top, down.");
         rig.Window.Close();
+    }
+
+    /// <summary>The usages counted and the folds found land a moment after a jump opened a file: where the person moved the caret or the
+    /// view in that moment, the view stays on the lines they look at, never on what came to stand at its height.</summary>
+    private void Rows_and_folds_landing_after_a_key_that_followed_a_jump_leave_the_top_line_at_the_top()
+    {
+        string code = "class Rows\n{\n" + string.Concat(Enumerable.Range(0, 60).Select(i => $"    int M{i}()\n    {{\n        return {i};\n    }}\n\n")) + "}\n";
+        foreach (string moved in new[] { "RIGHT", "DOWN", "a scroll" })
+        {
+            EditorRig rig = new(code);
+            CodeEditor editor = rig.Editor;
+            TextSnapshot text = rig.Document.Snapshot;
+            int declared = 2 + (40 * 5);
+            editor.GoTo(new TextPosition(declared, 8));
+            Ui.Settle();
+            if (moved == "a scroll")
+            {
+                editor.ScrollTo(editor.ScrollOffset + new Vector(0, editor.LineHeight));
+                Ui.Settle();
+            }
+            else
+            {
+                rig.Press(moved);
+            }
+            double stood = editor.PointOf(text.GetLineStart(declared)).Y;
+            Assert.True(stood > 0 && stood < editor.Bounds.Height, $"After the jump and {moved}, the line jumped to stands at {stood:0}, out of the view");
+            editor.SetRowsAbove([.. Enumerable.Range(0, 20).Select(i => new RowAbove(text.GetLineStart(2 + (i * 5)) + 4, [new RowAboveWord($"{i} usages", i)]))]);
+            Ui.Settle();
+            double after = editor.PointOf(text.GetLineStart(declared)).Y;
+            Assert.True(Math.Abs(after - stood) < 0.5, $"Rows landing above, after a jump and {moved}, moved the line jumped to from {stood:0} to {after:0} in a view of {editor.Bounds.Height:0}");
+            editor.SetFoldRegions([.. Enumerable.Range(0, 10).Select(i => new FoldRegion(text.GetLine(2 + (i * 5)).End, text.GetLine(5 + (i * 5)).End, "...", Folded: true))]);
+            Ui.Settle();
+            after = editor.PointOf(text.GetLineStart(declared)).Y;
+            Assert.True(Math.Abs(after - stood) < 0.5, $"Folds landing above, after a jump and {moved}, moved the line jumped to from {stood:0} to {after:0} in a view of {editor.Bounds.Height:0}");
+            rig.Window.Close();
+        }
     }
 
     /// <summary>A jump (a debugger's stop, a usage) keeps its line where it put it as rows land above it, but rows only said
