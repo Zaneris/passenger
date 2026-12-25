@@ -23,6 +23,8 @@
     <AvaloniaResource Include="Assets/passenger.png" />
     <!-- The window's typeface (Theme/WindowFonts.cs): Inter 4.1's hinted faces as rsms/inter's release gives them. -->
     <AvaloniaResource Include="Fonts/*.ttf" />
+    <!-- Segoe UI's stand-in where a form's text is typed on its design (FormsLook), as the layer draws it. -->
+    <AvaloniaResource Include="../Passenger.Win32/Text/selawk.ttf;../Passenger.Win32/Text/selawkb.ttf" Link="Fonts/%(Filename)%(Extension)" />
     <!-- The themes Passenger carries beside its own, a source in theme format 1 (Theme/BuiltInThemes.cs, docs/themes.md). -->
     <AvaloniaResource Include="Theme/BuiltIn/**/*.json;Theme/BuiltIn/**/*.png;Theme/BuiltIn/**/*.jpg;Theme/BuiltIn/**/*.jpeg;Theme/BuiltIn/**/*.webp" />
     <!-- The first start's pictures of Passenger in each theme it carries, dark and light (Welcome/FirstStartView.cs), taken

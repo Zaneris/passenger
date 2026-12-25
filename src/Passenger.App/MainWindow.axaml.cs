@@ -566,7 +566,7 @@ public partial class MainWindow : IdeWindow
             e.Handled = true;
             return;
         }
-        if (!shifted && (focused as Visual)?.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is { } design && DesignTakes(design, action))
+        if (!shifted && (focused as Visual)?.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is { Typing: false } design && DesignTakes(design, action))
         {
             e.Handled = true;
             return;

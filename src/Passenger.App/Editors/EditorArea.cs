@@ -344,7 +344,7 @@ public sealed partial class EditorArea : UserControl
         : NamesApart.Of(document.Path, TabDocuments.Where(d => !d.OfNoFile && d != document).Select(d => d.Path), ProjectNameOf);
 
     /// <summary>Whether a tab's close waits on a question of its own (a table's changes not submitted, a console's open
-    /// transaction), which closes the tab again once answered: true where it does.</summary>
+    /// transaction) or on what is typed in place being made, which closes the tab again after: true where it does.</summary>
     public Func<EditorGroup, OpenDocument, bool>? AsksBeforeClosing { get; set; }
 
     /// <summary>Each group shows its file's own pane again, as a SQL file becomes a console.</summary>

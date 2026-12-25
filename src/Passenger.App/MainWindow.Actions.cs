@@ -32,9 +32,15 @@ public partial class MainWindow
 
     /// <summary>Runs an action a person asked for (its keys, a menu item, Find Action, a tool window's button), in the
     /// context made as they asked: one that cannot run here says why in the status bar, with the way on where there is one
-    /// (<see cref="RefusalPlace"/>).</summary>
+    /// (<see cref="RefusalPlace"/>). What is typed in place is made first (<see cref="TakeTyped"/>), for a save, a build or a
+    /// run to have it; where it can't be, why is said and the action waits to be asked again.</summary>
     private bool Request(string action, ActionContext? context = null)
     {
+        if (actions![action] is { InEditor: false } && TakeTyped() is { } making)
+        {
+            IdeErrors.Observe(RequestOnceMadeAsync(making, action, context));
+            return true;
+        }
         context ??= actions!.Context();
         action = ByPlace(action, context);
         if (RunAsked(action, context) is not { } why)
@@ -43,6 +49,14 @@ public partial class MainWindow
         }
         Refuse(why, RefusalPlace(action));
         return false;
+    }
+
+    private async Task RequestOnceMadeAsync(Task<bool> making, string action, ActionContext? context)
+    {
+        if (await making)
+        {
+            Request(action, context);
+        }
     }
 
     /// <summary>Runs an action by id as Find Action runs its choice, where it is asked for now (a screenshot's
@@ -289,7 +303,7 @@ public partial class MainWindow
             KeysOf = () => AppActions.KeysIn(A.MarkObject),
         });
         actions.Add(new IdeAction(A.RecentFiles, ActionTitles.RecentFiles, ActionGroups.Ide, _ => ShowRecentFiles()) { Menus = [new("File", 0, 4), new("View", 2, 0)] });
-        Add(A.Save, ActionTitles.Save, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: false)), Refusals.NeedsUnsaved, ("File", 1, 0));
+        Add(A.Save, ActionTitles.Save, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: false)), c => FormUnsaved(c.Shown).Count > 0 ? null : Refusals.NeedsUnsaved(c), ("File", 1, 0));
         Add(A.SaveAll, ActionTitles.SaveAll, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: true)), _ => Editors.Documents.Any(d => d.IsModified) ? null : WindowWords.EveryFileSaved, ("File", 1, 1));
         // Quit is the application menu's on macOS, named and found as it names it; either closes every window.
         Add(A.Exit, OperatingSystem.IsMacOS() ? ActionTitles.QuitPassenger : ActionTitles.Exit, ActionGroups.Ide, _ => Exit(), c => c.ByAgent ? Refusals.QuitIsThePersons : null, OperatingSystem.IsMacOS() ? null : ("File", 4, 0),
@@ -563,7 +577,8 @@ public partial class MainWindow
         }
         switch (context.Focused)
         {
-            case TextBox box when Edit(box, action):
+            // A form's design's field with nothing typed in it leaves the keys to the design.
+            case TextBox box when box.FindAncestorOfType<WinForms.FormDesignPane>() is not { Typing: false } && Edit(box, action):
                 return;
             case SelectableWords words when WordsEdits.TryGetValue(action, out Action<SelectableWords>? edit):
                 edit(words);

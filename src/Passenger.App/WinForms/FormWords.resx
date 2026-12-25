@@ -80,6 +80,26 @@
     <value>Double-click for {handler}</value>
     <comment>Shown muted under an event's name in the Properties window, for an event with no handler: what a double click on the row makes; {handler} the name the handler is given, as button2_Click.</comment>
   </data>
+  <data name="TypeHere" xml:space="preserve">
+    <value>Type here</value>
+    <comment>Shown muted in the empty field after a menu's, tool bar's or status bar's last item on a form's design, where the next item's text is typed.</comment>
+  </data>
+  <data name="NewItemOf" xml:space="preserve">
+    <value>New item of {owner}</value>
+    <comment>What a screen reader says the field after a strip's last item on a form's design is; {owner} the strip or menu, as menuStrip1.</comment>
+  </data>
+  <data name="OtherKinds" xml:space="preserve">
+    <value>Another kind of item</value>
+    <comment>The tip of the arrow at the end of the field a strip's next item is typed in, which lists what else the strip takes: a text box, a separator.</comment>
+  </data>
+  <data name="AddItemMenu" xml:space="preserve">
+    <value>Add Item</value>
+    <comment>A design's right-click menu on a strip or a menu: opens to the kinds of item it takes, each adding one.</comment>
+  </data>
+  <data name="EditAddTyped" xml:space="preserve">
+    <value>Add ''{text}'' to {owner}</value>
+    <comment>The name in Undo of an item typed onto a menu or tool bar of a form's design; {text} what was typed, as File, {owner} the strip or menu it went into, as menuStrip1.</comment>
+  </data>
   <data name="NotesMore" xml:space="preserve">
     <value>{notes}
 {count, plural, other {… and # more}}</value>

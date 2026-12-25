@@ -201,6 +201,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             };
         }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
+        Menus.Open opened = Menus.Opened(inspected, root, origin, request.TypeHere);
         Blamed(root);
         return new FormDesignReply
         {
@@ -211,6 +212,9 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Scale = ScaleOf(root, request),
             Notes = notes,
             Passed = passed,
+            Menus = opened.Menus,
+            Next = opened.Next,
+            Over = opened.Over,
             Names = Taken(request, based),
             Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
             Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),

@@ -1464,6 +1464,22 @@
     <Style Selector="TextBox.cell:focus">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
     </Style>
+    <!-- A menu's or a tool bar's item typed on a form's design: the form's own ground, colours and font, with no frame or step
+         in of a field's, whatever the theme. -->
+    <Style Selector="TextBox.onForm">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="TextBox.onForm /template/ Border#PART_BorderElement, TextBox.onForm:pointerover /template/ Border#PART_BorderElement, TextBox.onForm:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <!-- What it says while empty is in the form's gray as it is, which Fluent draws half through. -->
+    <Style Selector="TextBox.onForm /template/ TextBlock">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
     <!-- A value typed over in its row (ValueField): inside the row's height, its words a step in from its edge. -->
     <Style Selector="TextBox.inRow">
         <Setter Property="MinWidth" Value="0" />

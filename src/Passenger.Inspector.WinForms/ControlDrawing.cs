@@ -170,7 +170,8 @@ internal static partial class ControlDrawing
     /// holds none (a combo box's edit box). <paramref name="alone"/> draws a control's client area alone, as a top level's.</summary>
     public static void Draw(Graphics drawing, Control control, Point origin, Rectangle clip, bool alone)
     {
-        if (!Shows(control) || clip.Width < 1 || clip.Height < 1)
+        // A top level's client area is drawn as asked, shown or not: a menu open in a design never is.
+        if (!alone && !Shows(control) || clip.Width < 1 || clip.Height < 1)
         {
             return;
         }

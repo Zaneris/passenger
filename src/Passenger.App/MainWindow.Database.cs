@@ -71,7 +71,7 @@ public partial class MainWindow
         Editors.MarkOf = document => document.DatabaseTab is { } table ? controller.Find(table.Connection)?.Mark ?? DatabaseMark.None
             : SqlConsole.Speaks(document.Language) && controller.ConsoleOf(document.Path) is { Connection: { } id } ? controller.Find(id)?.Mark ?? DatabaseMark.None
             : DatabaseMark.None;
-        Editors.AsksBeforeClosing = AsksBeforeClosingDatabase;
+        Editors.AsksBeforeClosing = (group, document) => ClosesOnceTyped(group, document) || AsksBeforeClosingDatabase(group, document);
         Editors.MakeConsoleView = () =>
         {
             SqlConsoleView view = new(() => controller.Sources, console => console.Connection is { } id && controller.Find(id) is { } source ? controller.HistoryOf(source) : [],

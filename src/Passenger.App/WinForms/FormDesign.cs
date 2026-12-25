@@ -180,6 +180,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>Each component of the last frame, parents before what they hold, those in the tray last.</summary>
     public IReadOnlyList<DesignedBox> Components { get; private set; } = [];
 
+    /// <summary>The menus open for the component inspected, from the strip outward, each with its picture.</summary>
+    public IReadOnlyList<(DesignMenu Menu, Bitmap Picture)> Menus { get; private set; } = [];
+
+    /// <summary>Where the next item of the strip or menu inspected is typed, and where the inspected item's text is typed over.</summary>
+    public DesignField? Next { get; private set; }
+
+    public DesignField? Over { get; private set; }
+
     /// <summary>How much the form was scaled as it was drawn, which an edit made on the drawing is written back by.</summary>
     public FormScale Scale { get; private set; } = FormScale.None;
 
@@ -381,6 +389,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 Toolbox = toolbox,
                 Inspect = inspect,
                 Pages = brought,
+                TypeHere = trial is null && WhyNotAdded is null ? FormWords.TypeHere.Shown : null,
                 Nullable = annotated,
                 ResourcesPath = files.Resources,
                 Resources = resources,
@@ -959,7 +968,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (edit is { Kind: DesignEditKinds.AddItem, Components: [var owner], Member: { } collection, Type: { } item })
         {
             string type = item.Split(',')[0].Trim();
-            FormEdited? added = FormEdits.MakesItem(type) ? FormEdits.AddItem(model, owner, collection, type, spell, measured)
+            FormEdited? added = FormEdits.MakesItem(type) ? FormEdits.AddItem(model, owner, collection, type, spell, measured, edit.Text)
                 : toolbox.GetValueOrDefault(ItemKey(owner, collection, item)) is { } making && DesignerCode.Read(FormEdits.TemplateText(making), FormEdits.Template) is { } template
                     ? FormEdits.AddItemMade(model, owner, collection, type.Replace('+', '.'), new FormModel(template.Statements, template.Fields, template.Layout.Qualified), making.Resources,
                         spell, measured)
@@ -1429,11 +1438,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         switch (answer.Kind)
         {
             case PreviewKinds.Frame when answer.Png is { } png:
-                using (MemoryStream bytes = new(png))
-                {
-                    Frame = new Bitmap(bytes);
-                }
+                Frame = Pictured(png);
                 Components = answer.Components ?? [];
+                Menus = [.. (answer.Menus ?? []).Select(m => (m, Pictured(m.Png)))];
+                (Next, Over) = (answer.Next, answer.Over);
                 // The page the inspected component lies in, which the drawing showed for it, stays as another is chosen.
                 for (DesignedBox? at = Of(inspected); at is not null; at = Of(at.Parent))
                 {
@@ -1472,6 +1480,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 break;
         }
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static Bitmap Pictured(byte[] png)
+    {
+        using MemoryStream bytes = new(png);
+        return new Bitmap(bytes);
     }
 
     /// <summary>The statements an answer says the drawing could not make, by their places in the code it was sent.</summary>

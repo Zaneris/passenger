@@ -18,7 +18,7 @@ namespace Passenger.App.WinForms;
 /// (<see cref="EditRequested"/>), its outline drawn meanwhile; a double click hooks its default event. With the keys, Tab
 /// and Shift+Tab go from component to component and Escape to the one holding it, the arrows move it a unit and Shift with
 /// them sizes it.</summary>
-public sealed class FormDesignPane : DockPanel
+public sealed partial class FormDesignPane : DockPanel
 {
     /// <summary>How far the outline stands outside the box it outlines.</summary>
     public const double OutlineWidth = ElementOutline.Breadth;
@@ -39,6 +39,7 @@ public sealed class FormDesignPane : DockPanel
     private readonly Canvas stopped = new();
     private readonly ElementOutline outline;
     private readonly Border edge;
+    private readonly ScrollViewer room;
     private readonly ToolWindows.EmptyState waiting;
     private readonly Border ghost;
 
@@ -79,10 +80,12 @@ public sealed class FormDesignPane : DockPanel
             handles[i] = handle;
             marks.Children.Add(handle);
         }
-        Panel framed = new() { Children = { image, stopped, marks } };
+        Panel framed = new() { Children = { image, stopped, marks, MakeStrips(request) } };
         edge = new DesignEdge(framed);
+        room = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = edge };
+        room.SizeChanged += (_, _) => ShowStrips();
         waiting = new ToolWindows.EmptyState { MaxWidth = 320, HorizontalAlignment = HorizontalAlignment.Center };
-        Panel view = new() { ClipToBounds = true, Background = Brushes.Transparent, Children = { new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = edge }, waiting } };
+        Panel view = new() { ClipToBounds = true, Background = Brushes.Transparent, Children = { room, waiting } };
         // The view takes the presses, so a handle standing past the frame's edge is grabbed too.
         view.PointerPressed += OnFramePressed;
         view.PointerMoved += OnFrameMoved;
@@ -252,7 +255,7 @@ public sealed class FormDesignPane : DockPanel
             return;
         }
         e.Handled = true;
-        Focus();
+        TakeKeys();
         pressed = (Chosen!, handle, at, false);
         e.Pointer.Capture((IInputElement?)sender);
     }
@@ -387,6 +390,11 @@ public sealed class FormDesignPane : DockPanel
         {
             return;
         }
+        if (e.KeyModifiers == KeyModifiers.None && Walked(e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
         int at = Chosen is { } chosen ? drawn.FindIndex(c => c.Field == chosen.Field) : -1;
         DesignedBox? next = (e.Key, e.KeyModifiers) switch
         {
@@ -433,6 +441,7 @@ public sealed class FormDesignPane : DockPanel
         wanted = chosen.Field;
         ShowOutline();
         ComponentChosen?.Invoke(this, chosen);
+        TakeKeys();
     }
 
     /// <summary>Whether a component is in the tray, drawn nowhere on the form.</summary>
@@ -440,6 +449,7 @@ public sealed class FormDesignPane : DockPanel
 
     private void ShowOutline()
     {
+        ShowStrips();
         foreach (ToggleButton toggle in tray.Children.OfType<ToggleButton>())
         {
             toggle.IsChecked = Chosen is { } held && toggle.Tag as string == held.Field;

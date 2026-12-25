@@ -87,6 +87,31 @@
         <target state="translated" state-qualifier="leveraged-mt">Двойной щелчок создаст {handler}</target>
         <note>Shown muted under an event's name in the Properties window, for an event with no handler: what a double click on the row makes; {handler} the name the handler is given, as button2_Click.</note>
       </trans-unit>
+      <trans-unit id="TypeHere">
+        <source>Type here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Введите текст</target>
+        <note>Shown muted in the empty field after a menu's, tool bar's or status bar's last item on a form's design, where the next item's text is typed.</note>
+      </trans-unit>
+      <trans-unit id="NewItemOf">
+        <source>New item of {owner}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Новый элемент {owner}</target>
+        <note>What a screen reader says the field after a strip's last item on a form's design is; {owner} the strip or menu, as menuStrip1.</note>
+      </trans-unit>
+      <trans-unit id="OtherKinds">
+        <source>Another kind of item</source>
+        <target state="translated" state-qualifier="leveraged-mt">Элемент другого вида</target>
+        <note>The tip of the arrow at the end of the field a strip's next item is typed in, which lists what else the strip takes: a text box, a separator.</note>
+      </trans-unit>
+      <trans-unit id="AddItemMenu">
+        <source>Add Item</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить элемент</target>
+        <note>A design's right-click menu on a strip or a menu: opens to the kinds of item it takes, each adding one.</note>
+      </trans-unit>
+      <trans-unit id="EditAddTyped">
+        <source>Add ''{text}'' to {owner}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить «{text}» в {owner}</target>
+        <note>The name in Undo of an item typed onto a menu or tool bar of a form's design; {text} what was typed, as File, {owner} the strip or menu it went into, as menuStrip1.</note>
+      </trans-unit>
       <trans-unit id="NotesMore">
         <source>{notes}
 {count, plural, other {… and # more}}</source>

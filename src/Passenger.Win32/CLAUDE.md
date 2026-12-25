@@ -24,3 +24,6 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   form goes through `FormLocalization`; a design's .resx through `ResourceFiles.Made`/`WithElements`. It is drawn on
   every system by `Passenger.WinFormsDesigner` on Microsoft's Windows Forms, so it runs the project's code: only in a
   trusted folder, a control that code stops a box saying why (`Stopped`).
+- **Typed on the form**: a menu's or a strip's texts are typed in the room Windows Forms itself lays out for an item more
+  (`Menus.Opened`), looking as it says (`FormsLook`), never as the theme's fields do. In the designer's process a picture is
+  saved before a pixel of it is read (`GetPixel` settles it to one pixel a unit).

@@ -74,6 +74,13 @@ public partial class MainWindow
         bool system = SystemEnd.Ends(e);
         // Passenger's quit (File, Exit; Restart to Update) and the system's (the application menu's Quit) keep each solution.
         bool quit = PassengerApp.Quitting || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown;
+        // What is typed in place and not entered goes into its file first, or the window stays open saying why it can't.
+        if (!system && TakeTyped() is { } making)
+        {
+            e.Cancel = true;
+            IdeErrors.Observe(CloseAskedAsync(() => making, quit));
+            return;
+        }
         if (Autosaves && !(Editors.SaveAll(new HashSet<OpenDocument>(conflicted.Concat(leftUnsaved))) && conflicted.Count == 0))
         {
             // The session ends with the text kept for the next start; only one that is not is worth holding it up.
@@ -151,16 +158,16 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>File, Save (the file shown as it is pressed) or Save All: each changed file first gets what Settings
-    /// ask of a save (Run eslint --fix on save, then Prettier's Run on save, or a GDScript's Reformat on save, else
-    /// Reformat on save), which an explicit save runs and autosave never does, each one undoable edit. The files are saved
+    /// <summary>File, Save (the file shown as it is pressed, its form's others with a design) or Save All: each changed file
+    /// first gets what Settings ask of a save (Run eslint --fix on save, then Prettier's Run on save, or a GDScript's Reformat
+    /// on save, else Reformat on save), which an explicit save runs and autosave never does, each one undoable edit. All are saved
     /// whatever came of those, a file Reformat on save left as it was said once. An agent's ide_action that ran it answers
     /// once its saves have landed (<see cref="ActionWork.Unseen"/>), the person seeing nothing of it.</summary>
     private async Task SaveExplicitly(bool all)
     {
         using Working underWay = work.Unseen(all ? AppActions.SaveAll : AppActions.Save);
         OpenDocument? pressed = all ? null : Editors.Active?.Saves;
-        List<OpenDocument> saving = all ? [.. Editors.Documents.Where(d => d.IsModified)] : pressed is { IsModified: true } ? [pressed] : [];
+        List<OpenDocument> saving = all ? [.. Editors.Documents.Where(d => d.IsModified)] : pressed is { IsModified: true } ? [pressed, .. FormUnsaved(pressed)] : FormUnsaved(pressed);
         Words? held = await Editors.ClearAsync([.. saving.Select(d => d.Path)]);
         if (held is not null)
         {

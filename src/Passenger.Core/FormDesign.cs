@@ -144,6 +144,9 @@ public sealed record FormDesignRequest
     /// <summary>The tab pages brought in the design, by their fields, each shown in place of the page its tab control's code chooses.</summary>
     public IReadOnlyList<string> Pages { get; init; } = [];
 
+    /// <summary>What a strip's or menu's empty place for its next item says, whose room is kept in the drawing; none to keep none.</summary>
+    public string? TypeHere { get; init; }
+
     /// <summary>The project's code annotates nullability, which a handler written for an event follows.</summary>
     public bool Nullable { get; init; }
 
@@ -488,6 +491,15 @@ public sealed record FormDesignReply
     /// <summary>The events of the component inspected in the order Windows Forms writes them hooked, its types' own.</summary>
     public IReadOnlyList<string>? EventOrder { get; init; }
 
+    /// <summary>The menus open for the component inspected, from the strip outward: the one of each item it lies under, and its own.</summary>
+    public IReadOnlyList<DesignMenu>? Menus { get; init; }
+
+    /// <summary>Where the next item of the strip or menu inspected is typed, and where the text of the item inspected is typed over;
+    /// none for what takes or shows none.</summary>
+    public DesignField? Next { get; init; }
+
+    public DesignField? Over { get; init; }
+
     /// <summary>How many types' names it looked for in the assemblies, which a drawing after another asks again of none.</summary>
     public int Looked { get; init; }
 
@@ -558,6 +570,12 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
     /// <summary>How many items that list holds; 0 for one of no list.</summary>
     public int Places { get; init; }
 
+    /// <summary>A strip's or a menu's item's Text, as it is typed over; none for any other.</summary>
+    public string? Text { get; init; }
+
+    /// <summary>What a strip or an item with a menu keeps its items in; none for any other.</summary>
+    public DesignItems? Items { get; init; }
+
     /// <summary>A tab page's tab in the frame, shown or not, where a click brings the page; none for what is no page, and for one
     /// whose tab control isn't drawn.</summary>
     public DesignBounds? Tab { get; init; }
@@ -609,6 +627,25 @@ public sealed record DesignScaling(IReadOnlyList<int> Margin, IReadOnlyList<int>
 
     public bool FixedHeight { get; init; }
 }
+
+/// <summary>Where a strip or a menu keeps its items: its collection's property, and the type (its full name) one typed on the
+/// form is made of, the kind it is given most.</summary>
+public sealed record DesignItems(string Collection, string Usual);
+
+/// <summary>A menu open in the design: the item or the context menu whose it is, its size in the form's units, its picture as
+/// Windows Forms draws it, and its items' places in it.</summary>
+public sealed record DesignMenu(string Owner, double Width, double Height, byte[] Png, IReadOnlyList<DesignMenuItem> Items);
+
+/// <summary>A place where an item's text is typed, as Windows Forms lays the item out: the component it is for, its box (in the
+/// frame on a strip, in the menu's picture in a menu), where in that its text stands, and how the text looks there.</summary>
+public sealed record DesignField(string Owner, DesignBounds At, DesignBounds Text, DesignLook Look);
+
+/// <summary>How a text looks on a form: the ground drawn under it, its colour and the one Windows Forms has for text that is off,
+/// each with its alpha first, and its font, its em in the form's units.</summary>
+public sealed record DesignLook(uint Ground, uint Text, uint Faint, string Font, double Size, bool Bold, bool Italic);
+
+/// <summary>An item of an open menu, by its field, where it stands in the menu.</summary>
+public sealed record DesignMenuItem(string Field, DesignBounds At);
 
 /// <summary>A place and a size in whole pixels: a control's in its holder's client area, a strip's item's in its strip.</summary>
 public sealed record DesignBounds(int X, int Y, int Width, int Height);

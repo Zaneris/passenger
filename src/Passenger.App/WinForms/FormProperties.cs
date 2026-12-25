@@ -13,6 +13,7 @@ using Passenger.App.ToolWindows;
 using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Workspace.WinForms;
 using Passenger.Xaml.Features;
 
 namespace Passenger.App.WinForms;
@@ -537,7 +538,7 @@ public sealed class FormProperties : DockPanel
             bool adding = !typed && row.Property is { Adds.Count: > 0 };
             if (adding)
             {
-                adds.ItemsSource = row.Property!.Adds;
+                adds.ItemsSource = FormKinds.UsualFirst(Shown?.Components.FirstOrDefault(c => c.Field == Shown.Inspected)?.Items?.Usual, row.Property!.Adds!);
                 adds.SelectedItem = null;
             }
             adds.IsVisible = adding;

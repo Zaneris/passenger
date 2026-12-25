@@ -14,6 +14,7 @@ using Passenger.Editor;
 using Passenger.Languages.WinForms;
 using Passenger.Text;
 using Passenger.Workspace;
+using Passenger.Workspace.WinForms;
 using Passenger.Xaml.Projects;
 using A = Passenger.App.AppActions;
 
@@ -246,6 +247,15 @@ public partial class MainWindow
             FollowChoice(shown, chosen.Field);
         };
         pane.EditRequested += (_, edit) => IdeErrors.Observe(EditDesignAsync(shown, edit));
+        pane.Typed = async (edit, keeps) => (await EditDesignAsync(shown, edit, keeps: keeps)).Refused is null;
+        pane.KindsRequested += (_, from) =>
+        {
+            List<Control> kinds = ItemKindsOf(shown);
+            if (kinds.Count > 0)
+            {
+                Open(new ContextMenu { ItemsSource = kinds, PlacementTarget = from }, from);
+            }
+        };
         pane.ContextRequested += (_, e) =>
         {
             e.Handled = true;
@@ -435,6 +445,43 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>What the person typed in place and hasn't entered, on a form's design (of <paramref name="of"/> alone where
+    /// named), made now, so what is asked next has it: whether all of it was, each reason said; null where there is none.
+    /// Asked for the person alone: an agent's build never ends a word they are typing.</summary>
+    private Task<bool>? TakeTyped(OpenDocument? of = null)
+    {
+        List<Task<bool>> making = [.. designs.Where(d => of is null || d.Key == of).Select(d => d.Value.Pane.TakeTyped()).OfType<Task<bool>>()];
+        return making.Count == 0 ? null : AllAsync(making);
+
+        static async Task<bool> AllAsync(List<Task<bool>> making) => (await Task.WhenAll(making)).All(made => made);
+    }
+
+    /// <summary>A tab closed over what is typed on its design closes once that is made, its design gone after it; it stays open
+    /// where that can't be, saying why, and closes as it is asked again.</summary>
+    private bool ClosesOnceTyped(EditorGroup group, OpenDocument document)
+    {
+        if (TakeTyped(document) is not { } making)
+        {
+            return false;
+        }
+        IdeErrors.Observe(CloseAsync());
+        return true;
+
+        async Task CloseAsync()
+        {
+            if (await making)
+            {
+                Editors.CloseTab(group, document);
+            }
+        }
+    }
+
+    /// <summary>The changed files of the form whose design is shown for a file, but itself: a change on the design is written
+    /// into the designer file and the .resx, so Save takes them with it.</summary>
+    private List<OpenDocument> FormUnsaved(OpenDocument? shown) =>
+        shown is not null && designs.TryGetValue(shown, out ShownDesign? design) && Editors.ActiveGroup.Side == design.Pane
+            ? [.. Editors.Documents.Where(d => d.IsModified && d != shown && design.Design.Files.Reads(d.Path))] : [];
+
     /// <summary>Delete, Bring to Front, Send to Back, Move Up and Move Down of the components chosen in the design with the
     /// keys, in its menu and Find Action; Delete takes the Delete key there.</summary>
     private void AddDesignEdits()
@@ -506,12 +553,24 @@ public partial class MainWindow
         MenuEntry separator = new(null);
         List<Control> items = [.. new[] { new MenuEntry(A.FormDelete), separator, new MenuEntry(A.FormBringToFront), new MenuEntry(A.FormSendToBack),
             new MenuEntry(A.FormMoveUp), new MenuEntry(A.FormMoveDown), separator, new MenuEntry(A.FormCodeOnly) }.Select(entry => FlyoutEntry(entry, context))];
+        if (designs.Values.FirstOrDefault(d => d.Pane == pane) is { } shown && ItemKindsOf(shown) is { Count: > 0 } kinds)
+        {
+            items.InsertRange(0, [ToolWindows.ListMenus.Sub(FormWords.AddItemMenu, kinds), new Separator()]);
+        }
         Open(new ContextMenu { ItemsSource = items, PlacementTarget = pane }, pane);
     }
 
+    /// <summary>The kinds of item the strip or menu chosen in a design takes, a row each, its usual one first; none for any other
+    /// component, and where nothing may be added.</summary>
+    private static List<Control> ItemKindsOf(ShownDesign shown) =>
+        shown.Pane.Chosen is { Items: { } items } owner && shown.Design.WhyNotAdded is null && shown.Design.Inspected == owner.Field
+            && shown.Design.Properties.FirstOrDefault(p => p.Name == items.Collection) is { Adds: { } adds }
+            ? [.. FormKinds.UsualFirst(items.Usual, adds).Select(kind => ToolWindows.ListMenus.Item(Words.Verbatim(kind.Split(',')[0].Split('.', '+')[^1]), () => shown.Pane.AddItem(kind)))] : [];
+
     /// <summary>An edit of a design made and written as one command of global Undo, named as the Edit menu names it; said to
-    /// a screen reader once made, the component it made or moved chosen; why not in the status bar.</summary>
-    private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit, Words? titled = null)
+    /// a screen reader once made, the component it made or moved chosen (or the one it <paramref name="keeps"/> chosen); why not
+    /// in the status bar.</summary>
+    private async Task<DesignEdited> EditDesignAsync(ShownDesign shown, DesignEdit edit, Words? titled = null, string? keeps = null)
     {
         Words named = edit.Components switch
         {
@@ -533,6 +592,7 @@ public partial class MainWindow
             DesignEditKinds.Reset => FormWords.EditReset(named, member),
             DesignEditKinds.Hook => FormWords.EditHook(named, member),
             DesignEditKinds.Items or DesignEditKinds.Picture => FormWords.EditSet(named, member),
+            DesignEditKinds.AddItem when edit.Text is { } typed => FormWords.EditAddTyped(text: Words.Verbatim(typed), owner: named),
             DesignEditKinds.AddItem => FormWords.EditAddItem(type, named, member),
             DesignEditKinds.Order => edit.X < 0 ? FormWords.EditUp(named) : FormWords.EditDown(named),
             _ => FormWords.EditUnhook(named, member),
@@ -545,7 +605,7 @@ public partial class MainWindow
         }
         // The designer code as it landed reaches the apps running the form, as any written file of theirs does.
         IdeErrors.Observe(XamlWrittenAsync([shown.Design.Files.Designer]));
-        if (done.Chosen is { } chosen)
+        if ((keeps ?? done.Chosen) is { } chosen)
         {
             shown.Pane.Choose(chosen);
             FollowChoice(shown, chosen);

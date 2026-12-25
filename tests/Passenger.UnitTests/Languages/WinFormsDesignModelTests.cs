@@ -528,6 +528,17 @@ public sealed class WinFormsDesignModelTests
     private static void ItemsAdded()
     {
         Func<string, string> modern = FormKinds.Spelling(false, ["System", "System.Drawing", "System.Windows.Forms"]);
+        // One typed on the form has what was typed for its Text and is named from it, a letter or digit first; the text stays as typed.
+        foreach ((string text, string name) in new[]
+        {
+            ("File", "fileToolStripMenuItem"), ("Save &As...", "saveAsToolStripMenuItem"), ("&Öffnen", "öffnenToolStripMenuItem"), ("Zoom 100 %", "zoom100ToolStripMenuItem"),
+            ("100 %", "toolStripMenuItem1"), ("...", "toolStripMenuItem1"), ("印刷", "印刷ToolStripMenuItem"),
+        })
+        {
+            string typed = Edited(Tree, model => FormEdits.AddItem(model, "HelpItem", "DropDownItems", "System.Windows.Forms.ToolStripMenuItem", modern, null, text)?.Changes);
+            Assert.Contains($"        {name}.Text = \"{text}\";\n", typed, StringComparison.Ordinal);
+        }
+        Assert.Equal(("fileToolStripMenuItem1", "fileToolStripMenuItem2"), (FormKinds.NameFor("ToolStripMenuItem", ["fileToolStripMenuItem"], "File"), FormKinds.NameFor("ToolStripMenuItem", ["fileToolStripMenuItem", "fileToolStripMenuItem1"], "File")));
         string item = Edited(Tree, model => FormEdits.AddItem(model, "HelpItem", "DropDownItems", "System.Windows.Forms.ToolStripMenuItem", modern, Laid("toolStripMenuItem1", 0, 0, 32, 19))?.Changes);
         Assert.Equal(Tree.Replace("        List = new ListBox();\n", "        List = new ListBox();\n        toolStripMenuItem1 = new ToolStripMenuItem();\n")
             .Replace("        HelpItem.Name = \"HelpItem\";\n", "        HelpItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem1 });\n        HelpItem.Name = \"HelpItem\";\n")

@@ -117,6 +117,15 @@ internal static class Components
             Place = ListOf(component) is { } list ? list.IndexOf(component) : null,
             Places = ListOf(component)?.Count ?? 0,
             Control = component is Control,
+            Text = component is ToolStripItem and not ToolStripSeparator ? ((ToolStripItem)component).Text : null,
+            Items = component switch
+            {
+                StatusStrip => new DesignItems("Items", typeof(ToolStripStatusLabel).FullName!),
+                MenuStrip or ToolStripDropDown => new DesignItems("Items", typeof(ToolStripMenuItem).FullName!),
+                ToolStrip => new DesignItems("Items", typeof(ToolStripButton).FullName!),
+                ToolStripDropDownItem => new DesignItems("DropDownItems", typeof(ToolStripMenuItem).FullName!),
+                _ => null,
+            },
             Laid = component switch
             {
                 Control control => new DesignBounds(control.Left, control.Top, control.Width, control.Height),
@@ -236,7 +245,7 @@ internal static class Components
     /// <summary>Whether a control is shown as the design has it: the designer's shadowed Visible aside, its window's style.</summary>
     private static bool Visible(Control control) => Passenger.Inspector.WinForms.ControlDrawing.Shows(control);
 
-    private static Rectangle Framed(Rectangle screen, Point origin) => new(screen.X - origin.X, screen.Y - origin.Y, screen.Width, screen.Height);
+    internal static Rectangle Framed(Rectangle screen, Point origin) => new(screen.X - origin.X, screen.Y - origin.Y, screen.Width, screen.Height);
 
     /// <summary>The event a double click on a component hooks, as its type's <c>[DefaultEvent]</c> says.</summary>
     private static string? DefaultEvent(object component) => TypeDescriptor.GetDefaultEvent(component)?.Name;

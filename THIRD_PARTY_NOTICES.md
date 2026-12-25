@@ -1223,7 +1223,8 @@ Authors, under the SIL Open Font License 1.1, whose full text is beside the font
 ## Selawik
 
 `src/Passenger.Win32/Text/` holds Selawik 1.01 (Regular and Bold), an open face of Segoe UI's widths, in which Windows
-Forms draws a form's text on a system that has no Segoe UI of its own, from `Selawik_Release.zip`
+Forms draws a form's text on a system that has no Segoe UI of its own, and Passenger the text typed on its design, from
+`Selawik_Release.zip`
 (https://github.com/microsoft/Selawik/releases/tag/1.01), Copyright 2015 Microsoft Corporation, with Reserved Font Name
 Selawik, under the SIL Open Font License 1.1, whose full text is beside the fonts (`OFL.txt`, the repository's
 `LICENSE.txt`). The fonts are unmodified; their SHA-256:

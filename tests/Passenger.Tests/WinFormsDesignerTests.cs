@@ -4,7 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.TextInput;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
@@ -63,6 +66,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a timer from the toolbox goes to the tray and is chosen there", () => new WinFormsDesignerTests(app), t => t.A_timer_from_the_toolbox_goes_to_the_tray_and_is_chosen_there());
         Flow.StepApart("a lists items are written a line an item and a menu item is added under the help menu", () => new WinFormsDesignerTests(app), t => t.A_lists_items_are_written_a_line_an_item_and_a_menu_item_is_added_under_the_help_menu());
         Flow.StepApart("a split container from the toolbox takes a button into its second panel", () => new WinFormsDesignerTests(app), t => t.A_split_container_from_the_toolbox_takes_a_button_into_its_second_panel());
+        Flow.StepApart("a menu is typed on the form item by item", () => new WinFormsDesignerTests(app), t => t.A_menu_is_typed_on_the_form_item_by_item());
+        Flow.StepApart("what is typed on the form and not entered is in the code a save a build and a close leave", () => new WinFormsDesignerTests(app),
+            t => t.What_is_typed_on_the_form_and_not_entered_is_in_the_code_a_save_a_build_and_a_close_leave());
         Flow.StepApart("a tab page chosen in the outline is shown and takes a button", () => new WinFormsDesignerTests(app), t => t.A_tab_page_chosen_in_the_outline_is_shown_and_takes_a_button());
         Flow.StepApart("a picture chosen for a picture box goes into a resx made for the form and a timers place in the tray goes there too", () => new WinFormsDesignerTests(app),
             t => t.A_picture_chosen_for_a_picture_box_goes_into_a_resx_made_for_the_form_and_a_timers_place_in_the_tray_goes_there_too());
@@ -1381,6 +1387,205 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         window.Close();
     }
 
+    /// <summary>A menu strip chosen on the form has a field with the keys, where each text and Enter makes the next item, one typed
+    /// before the last is made among them, named from it; a chosen item its menu open with the field at its foot, two deep; the
+    /// arrows walk them, F2 types a text over, Delete takes an item out, and a press elsewhere closes the menus. What was
+    /// typed is the code Windows Forms' own serializers write.</summary>
+    private void A_menu_is_typed_on_the_form_item_by_item()
+    {
+        (string designer, string code) = DesignedForms.Blank("Typed");
+        string file = app.PathOf("Typed.Designer.cs");
+        File.WriteAllText(file, designer);
+        File.WriteAllText(app.PathOf("Typed.cs"), code);
+        MainWindow window = app.Open(app.PathOf("Typed.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        AddFromToolbox(window, "MenuStrip");
+        Ui.WaitFor(() => pane.Design.Components.Any(c => c is { Field: "menuStrip1", Width: > 0 }), () => $"the menu strip to be drawn, where the status bar says {window.Status}");
+        string Items(string owner) => string.Join(", ", pane.Design.Components.Where(c => c.Parent == owner && c.Place is not null).OrderBy(c => c.Place).Select(c => c.Field));
+        void Waits(string owner, string items) => Ui.WaitFor(() => Items(owner) == items && !pane.Design.Editing, () => $"{owner} to hold {items}, not {Items(owner)}, where the status bar says {window.Status}");
+        void Chosen(string named, params string[] opened) => Ui.WaitFor(() => pane.Chosen?.Field == named && pane.Opened.SequenceEqual(opened),
+            () => $"{named} to be chosen with the menus of [{string.Join(", ", opened)}] open, not {pane.Chosen?.Field} with [{string.Join(", ", pane.Opened)}]");
+        void Written(string text)
+        {
+            Assert.True(pane.Field is { IsKeyboardFocusWithin: true }, $"The field after {pane.Chosen?.Field}'s last item has not the keys, so \"{text}\" would go elsewhere");
+            window.KeyTextInput(text);
+            Ui.Press(window, "ENTER");
+        }
+
+        DesignedBox strip = Component(pane, "menuStrip1");
+        Ui.Click(pane.Frame, new Point(strip.X + strip.Width - 5, strip.Y + (strip.Height / 2)));
+        // Laid out by Windows Forms as an item is, in the strip's own colours and font whatever the theme, and as wide as what is typed.
+        Ui.WaitFor(() => pane.Design.Next is { Owner: "menuStrip1" }, "the drawing to keep room for the next item");
+        DesignField next = pane.Design.Next!;
+        TextBox field = pane.Field ?? throw new Xunit.Sdk.XunitException("The chosen strip has no field for its next item");
+        Assert.Equal((next.At.X, next.At.Y, next.At.Height), ((int)Canvas.GetLeft(field), (int)Canvas.GetTop(field), (int)field.Height));
+        Assert.Equal((next.Look.Text, next.Look.Size), (((ISolidColorBrush)field.Foreground!).Color.ToUInt32(), field.FontSize));
+        double empty = field.Width;
+        window.KeyTextInput("A text wider than what the empty field says");
+        Ui.Settle();
+        Assert.True(field.Width > empty + 50, $"The field stays {field.Width} wide, {empty} while empty, whatever is typed");
+        Ui.Press(window, "ESCAPE");
+        Assert.Equal(empty, field.Width);
+        Written("File");
+        Written("Edit");
+        // A word composed by an input method, its first letter the field's too.
+        TextInputMethodClientRequestedEventArgs asked = new() { RoutedEvent = InputElement.TextInputMethodClientRequestedEvent };
+        field.RaiseEvent(asked);
+        TextInputMethodClient composing = asked.Client ?? throw new Xunit.Sdk.XunitException("The field gives the input method no client, so it composes nothing there");
+        composing.SetPreeditText("いんさつ");
+        Ui.Settle();
+        composing.SetPreeditText(null);
+        Written("印刷");
+        Waits("menuStrip1", "fileToolStripMenuItem, editToolStripMenuItem, 印刷ToolStripMenuItem");
+        Chosen("menuStrip1");
+        Assert.Equal(string.Empty, pane.Field?.Text ?? string.Empty);
+        // Backspace once too often, as a word is erased, leaves the strip; its items' own is Delete, or Backspace on one just chosen.
+        window.KeyTextInput("No");
+        Ui.Press(window, "BACK_SPACE");
+        Ui.Press(window, "BACK_SPACE");
+        Ui.Press(window, "BACK_SPACE");
+        Waits("menuStrip1", "fileToolStripMenuItem, editToolStripMenuItem, 印刷ToolStripMenuItem");
+        Chosen("menuStrip1");
+
+        foreach ((string key, string reached) in new[] { ("LEFT", "印刷ToolStripMenuItem"), ("LEFT", "editToolStripMenuItem"), ("LEFT", "fileToolStripMenuItem") })
+        {
+            Ui.Press(window, key);
+            Chosen(reached, reached);
+        }
+        Written("Save &As...");
+        Written("-");
+        Written("Recent");
+        Waits("fileToolStripMenuItem", "saveAsToolStripMenuItem, toolStripSeparator1, recentToolStripMenuItem");
+        Chosen("fileToolStripMenuItem", "fileToolStripMenuItem");
+        Ui.Press(window, "UP");
+        Chosen("recentToolStripMenuItem", "fileToolStripMenuItem", "recentToolStripMenuItem");
+        Written("One");
+        Written("Two");
+        Waits("recentToolStripMenuItem", "oneToolStripMenuItem, twoToolStripMenuItem");
+        Ui.Press(window, "RIGHT");
+        Chosen("oneToolStripMenuItem", "fileToolStripMenuItem", "recentToolStripMenuItem", "oneToolStripMenuItem");
+        Ui.Press(window, "F2");
+        Assert.Equal("One", pane.Field?.Text);
+        window.KeyTextInput("First");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("oneToolStripMenuItem.Text = \"First\";", StringComparison.Ordinal), () => $"the item's text to be typed over, where the status bar says {window.Status}");
+        Ui.WaitFor(() => !pane.Design.Editing && pane.Design.Components.Any(c => c.Text == "First"), "the item to be drawn with its new text");
+        List<string> unlike = [];
+        Compared(pane, file, "FormsTreeApp.Typed", "a menu typed on the form", unlike);
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+
+        // What is typed and left by a press elsewhere is made, that chosen after it.
+        window.KeyTextInput("Left");
+        DesignedBox edit = Component(pane, "editToolStripMenuItem");
+        Ui.Click(pane.Frame, new Point(edit.X + (edit.Width / 2), edit.Y + (edit.Height / 2)));
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("leftToolStripMenuItem.Text = \"Left\";", StringComparison.Ordinal), () => $"what was typed to be made as it was left, where the status bar says {window.Status}");
+        Chosen("editToolStripMenuItem", "editToolStripMenuItem");
+        Ui.Press(window, "LEFT");
+        Chosen("fileToolStripMenuItem", "fileToolStripMenuItem");
+        Ui.Press(window, "UP");
+        Chosen("recentToolStripMenuItem", "fileToolStripMenuItem", "recentToolStripMenuItem");
+
+        // A press on an item of an open menu chooses it, Delete takes it out, and one on the form closes the menus.
+        ScrollViewer open = pane.GetVisualDescendants().OfType<ScrollViewer>().Single(v => v.IsVisible && v.Tag is "fileToolStripMenuItem");
+        DesignBounds row = pane.Design.Menus.Single(m => m.Menu.Owner == "fileToolStripMenuItem").Menu.Items.Single(i => i.Field == "saveAsToolStripMenuItem").At;
+        Ui.Click(open, new Point(row.X + (row.Width / 2), row.Y + (row.Height / 2)));
+        Chosen("saveAsToolStripMenuItem", "fileToolStripMenuItem", "saveAsToolStripMenuItem");
+        Ui.Press(window, "DELETE");
+        Waits("fileToolStripMenuItem", "toolStripSeparator1, recentToolStripMenuItem");
+        DesignedBox form = Component(pane, string.Empty);
+        Ui.Click(pane.Frame, new Point(form.Width - 10, form.Height - 10));
+        Chosen(string.Empty);
+        Assert.Null(pane.Field);
+        window.Close();
+    }
+
+    /// <summary>An item typed on the form and not entered is made before what the keys ask next: Save writes it with the open
+    /// designer file, Build builds it, and the tab and the window close once the code has it. One that can't be made is back in
+    /// the field, those typed after it made once it is.</summary>
+    private void What_is_typed_on_the_form_and_not_entered_is_in_the_code_a_save_a_build_and_a_close_leave()
+    {
+        (string designer, string code) = DesignedForms.Blank("Kept");
+        (string file, string form) = (app.PathOf("Kept.Designer.cs"), app.PathOf("Kept.cs"));
+        File.WriteAllText(file, designer);
+        File.WriteAllText(form, code);
+        MainWindow window = app.Open(file, languageServer: false);
+        window.OpenFile(form);
+        FormDesignPane pane = Drawn(window);
+        AddFromToolbox(window, "MenuStrip");
+        string Text() => window.EditorArea.TextOf(file)!.ToString();
+        bool Holds(string within, string item) => within.Contains($"ToolStripMenuItem.Text = \"{item}\";", StringComparison.Ordinal);
+        void Typed(string text)
+        {
+            Ui.WaitFor(() => pane.Design.Components.Any(c => c is { Field: "menuStrip1", Width: > 0 }) && !pane.Design.Editing, () => $"the menu strip to be drawn, where the status bar says {window.Status}");
+            DesignedBox strip = Component(pane, "menuStrip1");
+            Ui.Click(pane.Frame, new Point(strip.X + strip.Width - 5, strip.Y + (strip.Height / 2)));
+            Ui.WaitFor(() => pane.Field is { IsKeyboardFocusWithin: true }, "the strip's field to have the keys");
+            window.KeyTextInput(text);
+            Assert.Equal(text, pane.Field?.Text);
+        }
+
+        Typed("Saved");
+        Assert.False(Holds(Text(), "Saved"), "The item was made before anything asked for it");
+        Ui.Press(window, Ui.Shortcut(AppActions.Save));
+        Ui.WaitFor(() => Holds(File.ReadAllText(file), "Saved"), () => $"Save to write the item typed, where the status bar says {window.Status}");
+
+        bool? had = null;
+        window.Actions.Running += (_, running) => had = running.Action.Id == AppActions.Build ? Holds(Text(), "Built") : had;
+        Typed("Built");
+        Ui.Press(window, Ui.Shortcut(AppActions.Build));
+        Ui.WaitFor(() => had is not null, () => $"Build to begin, where the status bar says {window.Status}");
+        Assert.True(had, "Build began before the item typed was in the code");
+
+        // Typed on while the first is made, which can't be: it is back in the field, the others behind it.
+        Func<DesignEdit, string, Task<bool>> makes = pane.Typed!;
+        TaskCompletionSource<bool> first = new();
+        pane.Typed = (_, _) => first.Task;
+        Typed("One");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("Two");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("Three");
+        Ui.Press(window, "ENTER");
+        pane.Typed = makes;
+        first.SetResult(false);
+        Ui.WaitFor(() => pane.Field?.Text == "One", () => $"the item not made to be back in the field, not \"{pane.Field?.Text}\"");
+        Assert.False(Holds(Text(), "Two"), "An item was made before the one typed ahead of it");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => Holds(Text(), "Three") && !pane.Design.Editing, () => $"the items typed after it to be made once it is, where the status bar says {window.Status}");
+        Assert.Equal(["Saved", "Built", "One", "Two", "Three"], pane.Design.Components.Where(c => c.Parent == "menuStrip1" && c.Place is not null).OrderBy(c => c.Place).Select(c => c.Text));
+
+        Typed("Tab");
+        Ui.Press(window, Ui.Shortcut(AppActions.CloseTab));
+        Ui.WaitFor(() => window.EditorArea.Documents.All(d => !PathNames.Same(d.Path, form)), () => $"the form's tab to close, where the status bar says {window.Status}");
+        Assert.True(Holds(Text(), "Tab"), "The item typed was gone with its tab");
+        window.OpenFile(form);
+        pane = Drawn(window);
+        // The class's windows leave open files unsaved; a person's saves them as it closes.
+        window.Autosaves = true;
+        Typed("Window");
+        window.Close();
+        Ui.WaitFor(() => !window.IsVisible, () => $"the window to close, where the status bar says {window.Status}");
+        string left = File.ReadAllText(file);
+        Assert.True(Holds(left, "Tab"), "The open designer file was not saved as the window closed");
+        Assert.True(Holds(left, "Window"), "What was typed was gone with its window");
+
+        // With the designer file open in no tab, as it mostly is, the item is in the file on disk before the tab, and the window, are gone.
+        window = app.Open(form, languageServer: false);
+        pane = Drawn(window);
+        Typed("Shut");
+        Ui.Press(window, Ui.Shortcut(AppActions.CloseTab));
+        Ui.WaitFor(() => window.EditorArea.Active is null, () => $"the form's tab to close, where the status bar says {window.Status}");
+        Assert.True(Holds(File.ReadAllText(file), "Shut"), "The item typed was gone with its tab, its designer file open in none");
+        window.OpenFile(form);
+        pane = Drawn(window);
+        Typed("Gone");
+        window.Close();
+        bool there = false;
+        window.Closed += (_, _) => there = Holds(File.ReadAllText(file), "Gone");
+        Ui.WaitFor(() => !window.IsVisible, () => $"the window to close, where the status bar says {window.Status}");
+        Assert.True(there, "What was typed was not in the file as the window went, its designer file open in no tab");
+    }
+
     private void A_tab_page_chosen_in_the_outline_is_shown_and_takes_a_button()
     {
         string file = app.PathOf("MainForm.Designer.cs");
@@ -2048,8 +2253,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     /// <summary>The design shown beside or in place of the active file, once the designer has drawn it.</summary>
     internal static FormDesignPane Drawn(MainWindow window)
     {
-        // A file just opened shows its design only once the window has read it as a form's.
-        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane,
+        // A file just opened shows its design only once the window has read it as a form's, the one shown before it until then.
+        Ui.WaitFor(() => window.EditorArea.Active is { } shown && window.DesignPaneOf(shown) is { } own && window.EditorArea.ActiveGroup.Side == own,
             () => $"the form's design beside {window.EditorArea.Active?.Name}, not {window.EditorArea.ActiveGroup.Side?.GetType().Name ?? "nothing"}");
         FormDesignPane pane = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
         Ui.WaitFor(() => pane.Design.Frame is not null, () => $"the designer to draw the form, not \"{pane.Design.Status}\" ({string.Join(" | ", pane.Design.Notes)})", TimeSpan.FromMinutes(2));

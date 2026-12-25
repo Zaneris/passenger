@@ -24,13 +24,12 @@ public static partial class FormEdits
         _ => null,
     };
 
-    /// <summary>An item added last to a component's collection (its property's name) as the classic designer's collection
-    /// editor adds one: named after its type, its Text its name where its kind shows one, its size the drawing's layout
-    /// (<paramref name="laid"/>), a tab page placed there too, its tab index its place, in the system's colour; its
-    /// collection's AddRange written again with it last (a tab page added after the others), a strip's or tab control's
-    /// first bracketing its layout. Null for a kind the model does not make, another kind's collection, a localizable form.</summary>
+    /// <summary>An item added last to a component's collection (its property's name) as its collection's editor adds one: named after
+    /// its type or the <paramref name="text"/> typed for it, its Text that or its name, its size the drawing's (<paramref name="laid"/>),
+    /// a tab page placed and numbered too; its collection's AddRange written again with it last, a strip's or tab control's first
+    /// bracketing its layout. Null for a kind the model does not make, another kind's collection, a localizable form.</summary>
     public static FormEdited? AddItem(FormModel model, string owner, string collection, string type,
-        Func<string, string> spell, IReadOnlyDictionary<string, DesignBounds>? laid = null)
+        Func<string, string> spell, IReadOnlyDictionary<string, DesignBounds>? laid = null, string? text = null)
     {
         if (ItemOf(type) is not { } kind || Localized(model) || owner.Length == 0 || owner.Contains('.') || model.TypeOf(owner) is not { } held
             || Bracket(model, string.Empty, "SuspendLayout") is not int begins || Bracket(model, string.Empty, "ResumeLayout") is not int ends
@@ -38,7 +37,7 @@ public static partial class FormEdits
         {
             return null;
         }
-        string name = FormKinds.NameFor(type, model.Taken);
+        string name = FormKinds.NameFor(type, model.Taken, text);
         DesignBounds? size = laid?.GetValueOrDefault(name);
         bool page = kind.Element is null;
         List<string> items = page ? [.. model.ControlsOf(owner)]
@@ -47,7 +46,7 @@ public static partial class FormEdits
         List<(string Key, DesignerStatement Statement)> section =
         [
             ("Name", Assigned(name, "Name", Literal(name))),
-            .. kind.Texted ? [("Text", Assigned(name, "Text", Literal(name)))] : Array.Empty<(string, DesignerStatement)>(),
+            .. kind.Texted ? [("Text", Assigned(name, "Text", Literal(text ?? name)))] : Array.Empty<(string, DesignerStatement)>(),
             .. kind.Sized ? [("Size", Assigned(name, "Size", FormModel.Pair(spell("System.Drawing.Size"), size?.Width ?? 0, size?.Height ?? 0)))] : Array.Empty<(string, DesignerStatement)>(),
             .. page ? [("Location", Assigned(name, "Location", FormModel.Pair(spell("System.Drawing.Point"), size?.X ?? 0, size?.Y ?? 0))), ("TabIndex", Assigned(name, "TabIndex", FormModel.Number(items.Count))),
                 ("UseVisualStyleBackColor", Assigned(name, "UseVisualStyleBackColor", Truth(true)))] : Array.Empty<(string, DesignerStatement)>(),

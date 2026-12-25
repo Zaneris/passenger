@@ -42,6 +42,11 @@ public static class ToolButtons
         return Clicks(Tip(button, tip), run);
     }
 
+    /// <summary>A small button whose glyph its owner colours, on a ground that isn't the theme's (a form's design's), which leaves
+    /// the keys where they are.</summary>
+    public static Button Small(Avalonia.Controls.Shapes.Path glyph, Words tip, Action run) =>
+        Clicks(Tip(new Button { Classes = { StyleClasses.Small }, Content = glyph, Focusable = false }, tip), run);
+
     /// <summary>A glyph's button that asks for one of the window's actions, its tip naming the action's keys, the keys left
     /// where they are: the gutter's mark of fixes at the caret's line, whose icon says which it has.</summary>
     public static Button Small(string action, RowIcon icon, Words tip, Action<string> request)
