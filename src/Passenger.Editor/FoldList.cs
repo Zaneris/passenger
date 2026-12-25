@@ -75,7 +75,7 @@ public sealed class FoldList : IReadOnlyList<FoldRegion>
         {
             Run run = runs[k];
             moved[k] = run.Highest + run.Shift < from ? run
-                : run.Lowest + run.Shift >= to ? run with { Shift = run.Shift + shift }
+                : run.Lowest + run.Shift > to ? run with { Shift = run.Shift + shift }
                 : run.Through(edits);
         }
         return new FoldList(moved, Count);

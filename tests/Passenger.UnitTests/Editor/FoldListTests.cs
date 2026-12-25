@@ -15,6 +15,7 @@ public class FoldListTests
     public void Folds_and_rows_above_lines_kept_in_runs_remake_only_what_changed() => Cases.All(
         ("Folded at starts folds the regions starting there and opens the rest", Folded_at_starts_folds_the_regions_starting_there_and_opens_the_rest),
         ("Folded at reads each region where the edits since carried it", Folded_at_reads_each_region_where_the_edits_since_carried_it),
+        ("Regions carried in runs are those carried one by one, wherever the edits begin and end", Regions_carried_in_runs_are_those_carried_one_by_one),
         ("Folding one region of six thousand four hundred copies one run of them", Folding_one_region_of_six_thousand_four_hundred_copies_one_run_of_them),
         ("Folded lines carried through random edits are those read afresh and an edit copies the runs it reaches", Folded_lines_carried_through_random_edits_are_those_read_afresh_and_an_edit_copies_the_runs_it_reaches),
         ("Rows above lines carried through random edits stand where each edit puts them and an edit copies the runs it reaches", Rows_above_lines_carried_through_random_edits_stand_where_each_edit_puts_them_and_an_edit_copies_the_runs_it_reaches),
@@ -43,6 +44,41 @@ public class FoldListTests
         Assert.Equal(150, Assert.Single(Enumerable.Range(0, folded.Count), i => folded[i].Folded));
         Assert.Equal(Start(150) + shift, folded[150].Start);
         Assert.Equal(carried, folded.FoldedAt([]));
+    }
+
+    /// <summary>Lists of one run and of several, their offsets close together, so edits often begin or end where a run does and
+    /// regions come to hold nothing: each region is carried as it is alone, one ending where text is put in never taking it.</summary>
+    private void Regions_carried_in_runs_are_those_carried_one_by_one()
+    {
+        // The first run's last region ends where the text goes in, the second run beginning there; then all of a region deleted.
+        FoldList runs = FoldList.Of([.. Enumerable.Range(0, 64).Select(i => new FoldRegion(i, 64, "...")), new FoldRegion(64, 70, "..."), new FoldRegion(66, 68, "...")]);
+        FoldList typed = runs.Through([new TextEdit(64, 0, "ab")]);
+        Assert.Equal((63, 64), (typed[63].Start, typed[63].End));
+        Assert.Equal((66, 72), (typed[64].Start, typed[64].End));
+        FoldList emptied = FoldList.Of([new FoldRegion(4, 8, "...")]).Through([new TextEdit(4, 4, string.Empty)]).Through([new TextEdit(4, 0, "ab")]);
+        Assert.Equal((6, 4), (emptied[0].Start, emptied[0].End));
+
+        Random random = new(3683);
+        for (int round = 0; round < 400; round++)
+        {
+            bool several = round % 4 == 0;
+            FoldRegion[] plain = [.. Enumerable.Range(0, several ? random.Next(65, 200) : random.Next(1, 6)).Select(_ => random.Next(several ? 120 : 40)).Order().Select(start => new FoldRegion(start, start + random.Next(1, 9), "..."))];
+            FoldList carried = FoldList.Of([.. plain]);
+            for (int step = 0; step < 8; step++)
+            {
+                List<TextEdit> edits = [];
+                int at = random.Next(several ? 110 : 20);
+                for (int i = random.Next(1, 3); i > 0; i--)
+                {
+                    int length = random.Next(3) == 0 ? random.Next(1, 12) : 0;
+                    edits.Add(new TextEdit(at, length, new string('x', random.Next(length == 0 ? 1 : 0, 4))));
+                    at += length + random.Next(1, 9);
+                }
+                carried = carried.Through(edits);
+                plain = [.. plain.Select(r => r with { Start = TextEditing.MapOffset(r.Start, edits, afterInsertions: true), End = TextEditing.MapOffset(r.End, edits, afterInsertions: false) })];
+                Assert.True(carried.SequenceEqual(plain), $"Round {round}, step {step} (seed 3683), after {string.Join(", ", edits)}: the regions carried in runs are not those carried one by one");
+            }
+        }
     }
 
     private void Folding_one_region_of_six_thousand_four_hundred_copies_one_run_of_them()
