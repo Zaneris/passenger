@@ -492,9 +492,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return await answer.Task;
     }
 
-    /// <summary>A control and what it holds as their designer code (<see cref="FormEdits.Copied"/>), read off the window's
+    /// <summary>Controls and what they hold as their designer code (<see cref="FormEdits.Copied"/>), read off the window's
     /// thread from the designer code as it stands; null where the model copies none of it.</summary>
-    public async Task<string?> CopiedAsync(string component)
+    public async Task<string?> CopiedAsync(params IReadOnlyList<string> components)
     {
         UiThread.Check();
         if (texts(Files.Designer)?.ToString() is not { } designer)
@@ -503,7 +503,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         }
         string cls = Files.Class;
         return await BackgroundWork.Run(() => DesignerCode.Read(designer, cls) is { } source
-            ? FormEdits.Copied(new FormModel(source.Statements, source.Fields, source.Layout.Qualified), component)
+            ? FormEdits.Copied(new FormModel(source.Statements, source.Fields, source.Layout.Qualified), components)
             : null);
     }
 
@@ -633,7 +633,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return made.Handler is { } hooked ? new DesignEdited(null, made.Chosen, hooked.Method) : new DesignEdited(Refusals.DesignChangesNothing, null);
         }
-        return new DesignEdited(await write(name, changes), made.Chosen, made.Handler?.Method) { Noted = made.Noted };
+        return new DesignEdited(await write(name, changes), made.Chosen, made.Handler?.Method) { Noted = made.Noted, Together = made.Together };
     }
 
     /// <summary>A handler an edit hooked that the form's code does not declare yet, declared at the end of its class there.</summary>
@@ -709,7 +709,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         bool brings = edit.Kind is DesignEditKinds.Add or DesignEditKinds.Paste or DesignEditKinds.AddItem or DesignEditKinds.Set or DesignEditKinds.Items or DesignEditKinds.Picture
             || edit is { Kind: DesignEditKinds.Move, Parent: not null };
         bool measures = made.Measures.Count > 0 || made.LaysOut;
-        if (made.Refused is not null || !measures && (!brings || made.Changes.Count == 0))
+        if (made.Refused is not null || !measures && (!brings || made.Changes.Count == 0 && made.Whole is null))
         {
             return made;
         }
@@ -982,10 +982,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (edit.Kind == DesignEditKinds.Paste)
         {
             string holder = edit.Parent ?? string.Empty;
-            return edit.Text is { } copied && DesignerCode.Read(copied, FormEdits.Copies) is { } copy && drawn.FirstOrDefault(b => b.Field == holder) is { ClientWidth: { } width, ClientHeight: { } height }
-                && FormEdits.Pasted(model, new FormModel(copy.Statements, copy.Fields, copy.Layout.Qualified), holder, ((int)width, (int)height)) is { } pasted
-                ? new ModelEdit(source, pasted.Changes, pasted.Name, null)
-                : null;
+            return edit.Text is { } clipped && DesignerCode.Read(clipped, FormEdits.Copies) is { } copy && drawn.FirstOrDefault(b => b.Field == holder) is { ClientWidth: { } width, ClientHeight: { } height }
+                && new FormModel(copy.Statements, copy.Fields, copy.Layout.Qualified) is var copied && FormEdits.Pasting(model, copied, holder, ((int)width, (int)height)) is { } pasting
+                ? Pasted(text, cls, source, model, edit, read, copied, pasting, holder) : null;
         }
         if (edit.Kind == DesignEditKinds.Add)
         {
@@ -1348,6 +1347,33 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             ? FormEdits.MoveInto(model, moved, into, at.Item1 + edit.X + (int)fromX - (int)toX, at.Item2 + edit.Y + (int)fromY - (int)toY, Bounds(drawn), measured, CellsOf(model, drawn, into))
             : null;
 
+    /// <summary>A copy's controls pasted one after another, each into the code the one before it leaves, all of them chosen after;
+    /// null where one of them is not.</summary>
+    private static ModelEdit? Pasted(string was, string cls, DesignerSource source, FormModel model, DesignEdit edit, CodeRead read, FormModel copy, FormPaste paste, string holder)
+    {
+        if (paste.Tops is [var only])
+        {
+            return FormEdits.Pasted(model, copy, paste, only, holder) is { } alone ? new ModelEdit(source, alone, paste.Names[only], null) : null;
+        }
+        string text = was;
+        foreach (string top in FormEdits.PasteTurn(model, paste, holder))
+        {
+            if (DesignerCode.Read(text, cls) is not { } now || FormEdits.Pasted(new FormModel(now.Statements, now.Fields, now.Layout.Qualified), copy, paste, top, holder) is not { } changes)
+            {
+                return null;
+            }
+            ModelEdit made = new(now, changes, null, null);
+            // The first is written into the code as the person has it, whose lines may be kept; the rest beside it.
+            if (text == was && Held(made, cls, edit, read) is { } kept)
+            {
+                return new ModelEdit(source, [], null, null) { Refused = Said(cls, kept), KeptAt = kept.At };
+            }
+            text = TextEdit.Applied(text, EditsOf(text, cls, made));
+        }
+        List<string> together = [.. paste.Tops.OrderByDescending(t => paste.Places[t].Tab).Select(t => paste.Names[t])];
+        return new ModelEdit(source, [], together[^1], null) { Whole = text, Together = together };
+    }
+
     /// <summary>Several controls' moves and resizes as one edit of the model, one that its dock or its layout panel places left as
     /// it is; null where the model makes one of them not.</summary>
     private static FormEdited? Arranged(FormModel model, IReadOnlyList<DesignEdit> each, IReadOnlyList<DesignedBox> drawn, bool measured)
@@ -1630,6 +1656,9 @@ public sealed record ModelEdit(DesignerSource Source, IReadOnlyList<DesignerChan
 {
     public Words? Refused { get; init; }
 
+    /// <summary>All the components to choose after it, the last of them <see cref="Chosen"/>; none where that is the only one.</summary>
+    public IReadOnlyList<string> Together { get; init; } = [];
+
     /// <summary>The designer file's text it makes, for one made in several turns, in place of its changes; none for any other.</summary>
     public string? Whole { get; init; }
 
@@ -1662,6 +1691,9 @@ public sealed record DesignEdited(Words? Refused, string? Chosen, string? Handle
 
     /// <summary>What of the edit the form's layout did not take, for one written all the same.</summary>
     public Words? Noted { get; init; }
+
+    /// <summary>All the components to choose after it, the last of them <see cref="Chosen"/>; none where that is the only one.</summary>
+    public IReadOnlyList<string> Together { get; init; } = [];
 }
 
 /// <summary>What a form's project says, from the projects the window held as it was asked, each read off the window's thread:

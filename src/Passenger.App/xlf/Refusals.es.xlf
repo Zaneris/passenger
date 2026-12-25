@@ -117,11 +117,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Elija antes tres o más controles: dibuje un marco alrededor de ellos o haga clic en cada uno con Mayús pulsada</target>
         <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
       </trans-unit>
-      <trans-unit id="OneControlCopied">
-        <source>Cut and Copy take one control at a time: choose it alone</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cortar y Copiar toman un control cada vez: elíjalo solo</target>
-        <note>Cut or Copy asked of a design with several controls chosen.</note>
-      </trans-unit>
       <trans-unit id="NoControlsToNumber">
         <source>The form holds no controls yet: Tab has nothing to go through</source>
         <target state="translated" state-qualifier="leveraged-mt">El formulario aún no tiene controles: Tab no tiene nada que recorrer</target>
@@ -173,8 +168,8 @@
         <note>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</note>
       </trans-unit>
       <trans-unit id="NotCopiedOrPasted">
-        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Solo se copia un control con lo que contiene, de un formulario que no es localizable, y se pega en un formulario con la misma fuente y escala, o en un panel o una página de pestaña de él</target>
+        <source>Only controls of one container and what they hold are copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo se copian controles de un mismo contenedor con lo que contienen, de un formulario que no es localizable, y se pega en un formulario con la misma fuente y escala, o en un panel o una página de pestaña de él</target>
         <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
       <trans-unit id="KeptAsWritten">

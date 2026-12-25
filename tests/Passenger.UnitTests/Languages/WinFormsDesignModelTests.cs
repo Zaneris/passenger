@@ -768,7 +768,8 @@ public sealed class WinFormsDesignModelTests
         string copied = FormEdits.Copied(Model(Tree), "Bold") ?? throw new InvalidOperationException("Bold was not copied");
         Assert.Null(FormEdits.Copied(Model(Tree), "HelpItem"));
         DesignerSource copy = DesignerCode.Read(copied, FormEdits.Copies) ?? throw new InvalidOperationException($"The copy was not read:\n{copied}");
-        string pasted = Edited(Tree, model => FormEdits.Pasted(model, new FormModel(copy.Statements, copy.Fields, copy.Layout.Qualified), string.Empty, (480, 280))?.Changes);
+        FormModel copying = new(copy.Statements, copy.Fields, copy.Layout.Qualified);
+        string pasted = Edited(Tree, model => FormEdits.Pasting(model, copying, string.Empty, (480, 280)) is { Tops: [var top] } paste ? FormEdits.Pasted(model, copying, paste, top, string.Empty) : null);
         Assert.Equal(Tree.Replace("        List = new ListBox();\n", "        List = new ListBox();\n        panel1 = new Panel();\n        label1 = new Label();\n")
             .Replace("        Bold.SuspendLayout();\n        SuspendLayout();\n", "        Bold.SuspendLayout();\n        panel1.SuspendLayout();\n        SuspendLayout();\n")
             .Replace("        List.TabIndex = 6;\n", "        List.TabIndex = 6;\n        // \n        // panel1\n        // \n        panel1.Controls.Add(label1);\n"

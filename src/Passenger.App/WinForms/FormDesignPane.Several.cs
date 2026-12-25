@@ -29,6 +29,16 @@ public sealed partial class FormDesignPane
         }
     }
 
+    /// <summary>Chooses controls together by their fields, the last of them the one the others are measured from, whether the
+    /// frame draws them yet or not.</summary>
+    public void Choose(IReadOnlyList<string> fields)
+    {
+        Choose(fields[^1]);
+        beside.Clear();
+        beside.AddRange(fields.SkipLast(1));
+        ShowOutline();
+    }
+
     private void Together(IReadOnlyList<DesignedBox> chosen)
     {
         beside.Clear();

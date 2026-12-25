@@ -196,12 +196,12 @@ public sealed partial class FormDesignPane : DockPanel
     /// <summary>Chooses a component by its field (empty for the root), outlining it; none where the frame has no such one.</summary>
     public void Choose(string? field)
     {
-        // Kept by its field, so one the frame does not draw yet (made, renamed) is chosen as the next frame draws it.
-        wanted = field;
-        if (Chosen?.Field != field)
+        if (wanted != field)
         {
             beside.Clear();
         }
+        // Kept by its field, so one the frame does not draw yet (made, renamed) is chosen as the next frame draws it.
+        wanted = field;
         // One drawn nowhere (a menu's item, a column, a tab page not shown) is chosen too, outlined nowhere.
         Chosen = field is null ? null : design.Components.FirstOrDefault(c => c.Field == field);
         ShowOutline();

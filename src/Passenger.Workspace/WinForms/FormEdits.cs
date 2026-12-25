@@ -450,24 +450,28 @@ public static partial class FormEdits
         return changes;
     }
 
-    /// <summary>A control and what it holds as the classic designer copies them: their code, the class's fields of them and
-    /// the statements of InitializeComponent making, setting up, hooking and holding them, with the locals only they use (a
-    /// list's items, a tree's nodes), as the file writes it, in a class of its own (<see cref="Copies"/>); null for the form, a component no control's holder holds, a container's own part,
-    /// and a control whose values are in the form's .resx.</summary>
-    public static string? Copied(FormModel model, string component)
+    /// <summary>Controls of one holder and what they hold as the classic designer copies them: their code, the class's fields of
+    /// them and the statements of InitializeComponent making, setting up, hooking and holding them, with the locals only they use
+    /// (a list's items, a tree's nodes), as the file writes it, in a class of its own (<see cref="Copies"/>) that holds them in
+    /// their order; the components they name besides are fields it never makes. Null for the form, a component no control's
+    /// holder holds, a container's own part, controls of several holders and one whose values are in the form's .resx.</summary>
+    public static string? Copied(FormModel model, params IReadOnlyList<string> components)
     {
-        if (component.Length == 0 || component.Contains('.') || model.ParentOf(component) is null || Localized(model))
+        if (components.Any(c => c.Length == 0 || c.Contains('.')) || components.Select(model.ParentOf).Distinct().ToList() is not [{ } holder] || Localized(model))
         {
             return null;
         }
-        IReadOnlySet<string> within = Gone(model, [component]);
+        IReadOnlySet<string> within = Gone(model, components);
         // The font and the scale the form's numbers are written at go with them, which a form they are pasted into has to share.
-        List<DesignerStatement> statements = [.. Enumerable.Range(0, model.Statements.Count).Where(i => within.Contains(model.Owner(i)) || Metric(model, i)).Select(i => model.Statements[i])];
+        List<DesignerStatement> statements = [.. Enumerable.Range(0, model.Statements.Count).Where(i => within.Contains(model.Owner(i)) || Metric(model, i)).Select(i => model.Statements[i]),
+            .. model.ControlsOf(holder).Where(components.Contains).Select(c => Called(string.Empty, "Controls.Add", new DesignerValue(DesignerValueKinds.Name) { Name = c }))];
         if (statements.Any(s => model.ReadsLocal(s.Value) || (s.Arguments ?? []).Any(model.ReadsLocal)) || model.Code.Method(statements) is not { } lines)
         {
             return null;
         }
-        IEnumerable<DesignerField> fields = model.MetOrder().Where(within.Contains).Select(c => model.Fields.FirstOrDefault(f => f.Name == c)).OfType<DesignerField>();
+        HashSet<string> named = [.. statements.SelectMany(s => s.Names())];
+        IEnumerable<DesignerField> fields = [.. model.MetOrder().Where(within.Contains).Select(c => model.Fields.FirstOrDefault(f => f.Name == c)).OfType<DesignerField>(),
+            .. model.Fields.Where(f => named.Contains(f.Name) && !within.Contains(f.Name))];
         return $"partial class {Copies}\n{{\n    private void InitializeComponent()\n    {{\n{string.Concat(lines.Select(l => $"        {l}\n"))}    }}\n\n"
             + $"{string.Concat(fields.Select(f => $"    {FormCode.Field(f)}\n"))}}}\n";
     }
@@ -475,49 +479,79 @@ public static partial class FormEdits
     /// <summary>The class copied components' code is written in.</summary>
     public const string Copies = "CopiedComponents";
 
-    /// <summary>Components copied (<see cref="Copied"/>, read as <paramref name="copy"/>) pasted as the classic designer pastes
-    /// them: each renamed after its type where the form has its name (its Text too where that was its name), its handlers
-    /// left behind, the holding control centred in the holder's client area (<paramref name="room"/>), bumped by the grid off a
-    /// control standing just there, its tab index after the holder's others; then <see cref="Inserted"/>. Null for no copy of
-    /// one control in the form's style, font and scale, and where <see cref="Inserted"/> refuses.</summary>
-    public static (IReadOnlyList<DesignerChange> Changes, string Name)? Pasted(FormModel model, FormModel copy, string holder, (int Width, int Height) room)
+    /// <summary>How controls copied (<see cref="Copied"/>, read as <paramref name="copy"/>) go into a holder as the classic
+    /// designer pastes them: each component renamed after its type where the form has its name; the whole group centred in the
+    /// holder's client area (<paramref name="room"/>), standing as it stood, bumped by the grid off controls standing just there;
+    /// their tab indexes after the holder's others, in their order. Null for no copy in the form's style, font and scale.</summary>
+    public static FormPaste? Pasting(FormModel model, FormModel copy, string holder, (int Width, int Height) room)
     {
-        (FormModel Model, IReadOnlyList<DesignerField> Fields) source = (copy, copy.Fields);
-        if (copy.Code.Qualified != model.Code.Qualified || holder.Length > 0 && model.SetAt(holder, "Font") is not null || !Metrics(copy).SequenceEqual(Metrics(model)) || TopOf(copy) is not { } top
-            || FormModel.PairOf(source.Model.ValueOf(top, "Location")) is not { } at || FormModel.PairOf(source.Model.ValueOf(top, "Size")) is not { } size)
+        IReadOnlyList<string> tops = copy.ControlsOf(string.Empty);
+        if (tops.Count == 0 || copy.Code.Qualified != model.Code.Qualified || holder.Length > 0 && model.SetAt(holder, "Font") is not null || !Metrics(copy).SequenceEqual(Metrics(model)))
         {
             return null;
         }
+        List<(int X, int Y, int Width, int Height)> stood = [];
+        foreach (string top in tops)
+        {
+            if (FormModel.PairOf(copy.ValueOf(top, "Location")) is not (int left, int above) || FormModel.PairOf(copy.ValueOf(top, "Size")) is not (int width, int height))
+            {
+                return null;
+            }
+            stood.Add((left, above, width, height));
+        }
         HashSet<string> taken = [.. model.Taken];
         Dictionary<string, string> names = new(StringComparer.Ordinal);
-        foreach (string component in source.Model.Components.Where(c => c.Length > 0 && !c.Contains('.')))
+        IReadOnlySet<string> copied = Gone(copy, tops);
+        foreach (string component in copy.Components.Where(c => copied.Contains(c) && !c.Contains('.')))
         {
-            string name = taken.Contains(component) && source.Model.TypeOf(component) is { } type ? FormKinds.NameFor(type, taken) : component;
+            string name = taken.Contains(component) && copy.TypeOf(component) is { } type ? FormKinds.NameFor(type, taken) : component;
             names[component] = name;
             taken.Add(name);
         }
-        (int x, int y) = PastePlace(model, holder, room, at, size);
-        int tab = Math.Max(FormModel.WholeOf(source.Model.ValueOf(top, "TabIndex")) ?? 0, model.ControlsOf(holder).Select(c => FormModel.WholeOf(model.ValueOf(c, "TabIndex")) ?? 0).DefaultIfEmpty(0).Max()) + 1;
+        (int fromX, int fromY) = (stood.Min(b => b.X), stood.Min(b => b.Y));
+        (int x, int y) = PastePlace(model, holder, room, (stood.Max(b => b.X + b.Width) - fromX, stood.Max(b => b.Y + b.Height) - fromY), [.. stood.Select(b => b with { X = b.X - fromX, Y = b.Y - fromY })]);
+        int last = model.ControlsOf(holder).Select(c => FormModel.WholeOf(model.ValueOf(c, "TabIndex")) ?? 0).DefaultIfEmpty(tops.Count > 1 ? -1 : 0).Max();
+        // One alone keeps a later number than the others' where it has one.
+        int first = (tops.Count > 1 ? last : Math.Max(last, Tab(tops[0]))) + 1;
+        List<string> tabbed = [.. tops.OrderBy(Tab)];
+        return new FormPaste(tops, names, tops.Select((top, i) => (top, i)).ToDictionary(t => t.top, t => (x + stood[t.i].X - fromX, y + stood[t.i].Y - fromY, first + tabbed.IndexOf(t.top)), StringComparer.Ordinal));
+
+        int Tab(string top) => FormModel.WholeOf(copy.ValueOf(top, "TabIndex")) ?? 0;
+    }
+
+    /// <summary>One control of a copy pasted with what it holds, as <paramref name="paste"/> names and places it: its Text too
+    /// where that was its name, what it says of another of the copy said of that one's new name, its handlers left behind, and
+    /// what it says of a component the form has not; then <see cref="Inserted"/>, whose refusals are null here.</summary>
+    public static IReadOnlyList<DesignerChange>? Pasted(FormModel model, FormModel copy, FormPaste paste, string top, string holder)
+    {
+        IReadOnlySet<string> within = Gone(copy, [top]);
+        HashSet<string> strange = [.. copy.Fields.Select(f => f.Name).Where(f => !paste.Names.ContainsKey(f) && !model.Components.Contains(f))];
+        (int x, int y, int tab) = paste.Places[top];
+        string named = paste.Names[top];
         List<DesignerStatement> statements = [];
-        for (int i = 0; i < source.Model.Statements.Count; i++)
+        for (int i = 0; i < copy.Statements.Count; i++)
         {
-            DesignerStatement statement = source.Model.Statements[i];
-            if (statement.Act == DesignerAct.Hook || Metric(source.Model, i))
+            DesignerStatement statement = copy.Statements[i];
+            if (!within.Contains(copy.Owner(i)) || statement.Act == DesignerAct.Hook || Metric(copy, i) || statement.Names().Any(strange.Contains))
             {
                 continue;
             }
-            DesignerStatement renamed = Renamed(statement, names);
-            string owner = Renamed(source.Model.Owner(i), names);
-            if (statement.Act == DesignerAct.Assign && owner == names[top] && source.Model.MemberOf(i) is "Location" or "TabIndex")
+            DesignerStatement renamed = Renamed(statement, paste.Names);
+            if (statement.Act == DesignerAct.Assign && copy.Owner(i) == top && copy.MemberOf(i) is "Location" or "TabIndex")
             {
-                renamed = renamed with { Value = source.Model.MemberOf(i) == "Location" ? FormModel.Pair(statement.Value!.Type!, x, y) : FormModel.Number(tab) };
+                renamed = renamed with { Value = copy.MemberOf(i) == "Location" ? FormModel.Pair(statement.Value!.Type!, x, y) : FormModel.Number(tab) };
             }
             statements.Add(renamed);
         }
-        FormModel set = new(statements, [.. source.Fields.Select(f => f with { Name = names.GetValueOrDefault(f.Name, f.Name) })], model.Code.Qualified);
-        bool sizing = set.ValueOf(names[top], "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: var auto } ? auto == "true" : FormKinds.SizesItself(set.TypeOf(names[top]));
-        return Inserted(model, set, names[top], holder, sizing) is { } changes ? (changes, names[top]) : null;
+        FormModel set = new(statements, [.. copy.Fields.Where(f => within.Contains(f.Name)).Select(f => f with { Name = paste.Names.GetValueOrDefault(f.Name, f.Name) })], model.Code.Qualified);
+        bool sizing = set.ValueOf(named, "AutoSize") is { Kind: DesignerValueKinds.Literal, Text: var auto } ? auto == "true" : FormKinds.SizesItself(set.TypeOf(named));
+        return Inserted(model, set, named, holder, sizing);
     }
+
+    /// <summary>The turn a copy's controls are put into a holder in, for the holder to have them in their order: a layout panel
+    /// takes each last, any other holder each in front of its others.</summary>
+    public static IEnumerable<string> PasteTurn(FormModel model, FormPaste paste, string holder) =>
+        model.TypeOf(holder) is { } type && LaysOut(type) ? paste.Tops : paste.Tops.Reverse();
 
     /// <summary>Whether a statement gives the form the font or the scale its numbers are written at.</summary>
     private static bool Metric(FormModel model, int at) => model.Statements[at].Act == DesignerAct.Assign && model.Owner(at).Length == 0 && model.MemberOf(at) is "Font" or "AutoScaleDimensions";
@@ -525,22 +559,17 @@ public static partial class FormEdits
     private static IEnumerable<string?> Metrics(FormModel model) =>
         Enumerable.Range(0, model.Statements.Count).Where(i => Metric(model, i)).Select(i => model.Code.Statement(model.Statements[i])).Order(StringComparer.Ordinal);
 
-    /// <summary>The control a copy is of: the one component no other's statement names; null for a copy of several.</summary>
-    private static string? TopOf(FormModel copy)
-    {
-        HashSet<string>[] named = [.. copy.Statements.Select(s => s.Names().ToHashSet(StringComparer.Ordinal))];
-        return copy.Components.Where(c => c.Length > 0 && !c.Contains('.') && !Enumerable.Range(0, named.Length).Any(i => copy.Owner(i).Split('.')[0] != c && named[i].Contains(c))).ToList() is [var top] ? top : null;
-    }
-
-    /// <summary>Where a pasted control goes in its holder, as Windows Forms' paste places one: centred, bumped by the grid
-    /// (8 by 8) while a control the holder holds has just its bounds, back to the corner once past the holder's room.</summary>
-    private static (int X, int Y) PastePlace(FormModel model, string holder, (int Width, int Height) room, (int X, int Y) at, (int Width, int Height) size)
+    /// <summary>Where pasted controls go in their holder, as Windows Forms' paste places one: centred together, bumped by the
+    /// grid (8 by 8) while a control the holder holds has just the bounds of one (<paramref name="pasted"/>, from the group's
+    /// corner), back to the corner once past the holder's room; a group with no room there from the corner on.</summary>
+    private static (int X, int Y) PastePlace(FormModel model, string holder, (int Width, int Height) room, (int Width, int Height) size, IReadOnlyList<(int X, int Y, int Width, int Height)> pasted)
     {
         List<(int X, int Y, int Width, int Height)> standing = [.. model.ControlsOf(holder).Select(c => (FormModel.PairOf(model.ValueOf(c, "Location")), FormModel.PairOf(model.ValueOf(c, "Size"))))
             .Where(b => b.Item1 is not null && b.Item2 is not null).Select(b => (b.Item1!.Value.First, b.Item1.Value.Second, b.Item2!.Value.First, b.Item2.Value.Second))];
         (int x, int y) = (room.Width / 2 - size.Width / 2, room.Height / 2 - size.Height / 2);
+        (x, y) = pasted.Count > 1 ? (Math.Max(0, x), Math.Max(0, y)) : (x, y);
         bool wrapped = false;
-        while (standing.Contains((x, y, size.Width, size.Height)))
+        while (pasted.Any(p => standing.Contains((x + p.X, y + p.Y, p.Width, p.Height))))
         {
             (x, y) = (x + 8, y + 8);
             if (x + 8 > room.Width || y + 8 > room.Height)
@@ -558,7 +587,7 @@ public static partial class FormEdits
 
     /// <summary>A statement with its components renamed (its target, the names its values read, its section), and a Name or
     /// a Text that said a renamed one's old name saying its new one.</summary>
-    private static DesignerStatement Renamed(DesignerStatement statement, Dictionary<string, string> names)
+    private static DesignerStatement Renamed(DesignerStatement statement, IReadOnlyDictionary<string, string> names)
     {
         DesignerStatement renamed = statement with
         {
@@ -574,14 +603,14 @@ public static partial class FormEdits
             : renamed;
     }
 
-    private static DesignerValue Renamed(DesignerValue value, Dictionary<string, string> names) => value with
+    private static DesignerValue Renamed(DesignerValue value, IReadOnlyDictionary<string, string> names) => value with
     {
         Name = value is { Kind: DesignerValueKinds.Name, Name: { } name } ? Renamed(name, names) : value.Name,
         Arguments = value.Arguments is { } arguments ? [.. arguments.Select(a => Renamed(a, names))] : null,
     };
 
     /// <summary>A dotted name with its first part renamed where it is a renamed component.</summary>
-    private static string Renamed(string dotted, Dictionary<string, string> names)
+    private static string Renamed(string dotted, IReadOnlyDictionary<string, string> names)
     {
         int dot = dotted.IndexOf('.');
         string first = dot < 0 ? dotted : dotted[..dot];
@@ -1300,3 +1329,7 @@ public sealed record FormEdited(IReadOnlyList<DesignerChange> Changes, string? C
 
     public bool LaysOut { get; init; }
 }
+
+/// <summary>How a copy's controls (<paramref name="Tops"/>, front first) are pasted: each component's name in the form, and each
+/// control's place in its holder with its tab index.</summary>
+public sealed record FormPaste(IReadOnlyList<string> Tops, IReadOnlyDictionary<string, string> Names, IReadOnlyDictionary<string, (int X, int Y, int Tab)> Places);

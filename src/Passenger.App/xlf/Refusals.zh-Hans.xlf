@@ -117,11 +117,6 @@
         <target state="translated" state-qualifier="leveraged-mt">请先选择三个或更多控件：在它们周围画一个框，或按住 Shift 逐个单击</target>
         <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
       </trans-unit>
-      <trans-unit id="OneControlCopied">
-        <source>Cut and Copy take one control at a time: choose it alone</source>
-        <target state="translated" state-qualifier="leveraged-mt">剪切和复制一次只处理一个控件：请只选择它</target>
-        <note>Cut or Copy asked of a design with several controls chosen.</note>
-      </trans-unit>
       <trans-unit id="NoControlsToNumber">
         <source>The form holds no controls yet: Tab has nothing to go through</source>
         <target state="translated" state-qualifier="leveraged-mt">窗体上还没有控件：Tab 键没有可经过的对象</target>
@@ -173,8 +168,8 @@
         <note>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</note>
       </trans-unit>
       <trans-unit id="NotCopiedOrPasted">
-        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</source>
-        <target state="translated" state-qualifier="leveraged-mt">只能从不可本地化的窗体复制控件及其包含的内容，并且只能粘贴到字体和缩放相同的窗体，或其面板或选项卡页中</target>
+        <source>Only controls of one container and what they hold are copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</source>
+        <target state="translated" state-qualifier="leveraged-mt">只能从不可本地化的窗体复制同一容器中的控件及其包含的内容，并且只能粘贴到字体和缩放相同的窗体，或其面板或选项卡页中</target>
         <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
       <trans-unit id="KeptAsWritten">

@@ -104,10 +104,6 @@
     <value>Choose three or more controls first: draw a frame around them, or click each with Shift held</value>
     <comment>Space Evenly Across or Down asked of a design with fewer chosen.</comment>
   </data>
-  <data name="OneControlCopied" xml:space="preserve">
-    <value>Cut and Copy take one control at a time: choose it alone</value>
-    <comment>Cut or Copy asked of a design with several controls chosen.</comment>
-  </data>
   <data name="NoControlsToNumber" xml:space="preserve">
     <value>The form holds no controls yet: Tab has nothing to go through</value>
     <comment>Tab Order asked of a form with no control on it.</comment>
@@ -149,7 +145,7 @@
     <comment>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</comment>
   </data>
   <data name="NotCopiedOrPasted" xml:space="preserve">
-    <value>Only a control and what it holds is copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</value>
+    <value>Only controls of one container and what they hold are copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</value>
     <comment>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</comment>
   </data>
   <data name="KeptAsWritten" xml:space="preserve">

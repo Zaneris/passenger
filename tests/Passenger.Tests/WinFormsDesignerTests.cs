@@ -75,6 +75,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a control dragged near another snaps to its edge", () => new WinFormsDesignerTests(app), t => t.A_control_dragged_near_another_snaps_to_its_edge());
         Flow.StepApart("controls chosen by a frame or with shift are lined up made alike spaced and moved together", () => new WinFormsDesignerTests(app),
             t => t.Controls_chosen_by_a_frame_or_with_shift_are_lined_up_made_alike_spaced_and_moved_together());
+        Flow.StepApart("several controls are cut copied and pasted as one group in its form and another", () => new WinFormsDesignerTests(app),
+            t => t.Several_controls_are_cut_copied_and_pasted_as_one_group_in_its_form_and_another());
         Flow.StepApart("the tab order is shown on the controls and given by pressing them in turn as one step of undo", () => new WinFormsDesignerTests(app),
             t => t.The_tab_order_is_shown_on_the_controls_and_given_by_pressing_them_in_turn_as_one_step_of_undo());
         Flow.StepApart("a form made localizable keeps its values in its resx and a text given in french goes to its french resx", () => new WinFormsDesignerTests(app),
@@ -1448,6 +1450,81 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.Equal((107, 11), (at[2] - at[0], at[3] - at[1]));
         Assert.Equal("two, one", Chosen());
         Compared(pane, file, "FormsTreeApp.Scattered", "two buttons dragged into a panel", unlike);
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+        window.Close();
+    }
+
+    /// <summary>Controls framed and copied are pasted into the container chosen as they stood to one another, under names of
+    /// their own, in their Tab order after what is there, chosen together, one step of Undo; cut, they are one step too, and
+    /// pasted into another form they keep their names; each as Windows Forms' own serializers write it.</summary>
+    private void Several_controls_are_cut_copied_and_pasted_as_one_group_in_its_form_and_another()
+    {
+        string file = app.PathOf("Scattered.Designer.cs");
+        string other = app.PathOf("Taking.Designer.cs");
+        File.WriteAllText(file, DesignedForms.Scattered);
+        File.WriteAllText(app.PathOf("Scattered.cs"), DesignedForms.Blank("Scattered").Code);
+        File.WriteAllText(other, DesignedForms.Blank("Taking").Designer);
+        File.WriteAllText(app.PathOf("Taking.cs"), DesignedForms.Blank("Taking").Code);
+        MainWindow window = app.Open(app.PathOf("Scattered.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        List<string> unlike = [];
+        string Chosen() => string.Join(", ", pane.AllChosen.Select(c => c.Field));
+        int[] Numbers(string at, string line) => [.. File.ReadAllLines(at).Single(l => l.TrimStart().StartsWith($"{line} = ", StringComparison.Ordinal)).Split(" = ")[1]
+            .Split([' ', '(', ')', ',', ';'], StringSplitOptions.RemoveEmptyEntries).Select(w => int.TryParse(w, out int n) ? n : (int?)null).OfType<int>()];
+        void Written(string at, string cls, string what, Action act)
+        {
+            string before = File.ReadAllText(at);
+            act();
+            Ui.WaitFor(() => File.ReadAllText(at) != before && !pane.Design.Editing, () => $"{what} to be written, where the status bar says {window.Status}");
+            Compared(pane, at, cls, what, unlike);
+            string after = File.ReadAllText(at);
+            Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+            Ui.WaitFor(() => File.ReadAllText(at) == before && !pane.Design.Editing, () => $"one Undo to take {what} back, where the status bar says {window.Status}");
+            Ui.Press(window, Ui.Shortcut(EditorActions.Redo));
+            Ui.WaitFor(() => File.ReadAllText(at) == after && !pane.Design.Editing, () => $"Redo to make {what} again, where the status bar says {window.Status}");
+        }
+
+        DesignedBox form = Component(pane, string.Empty);
+        Point Client(double x, double y) => pane.Frame.TranslatePoint(new Point(form.ClientX!.Value + x, form.ClientY!.Value + y), window)!.Value;
+        Ui.Drag(window, Client(5, 5), Client(300, 25));
+        Assert.Equal("one", Chosen());
+        Ui.Drag(window, Client(5, 5), Client(250, 40));
+        Assert.Equal("two, one", Chosen());
+        Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+        pane.Choose("box");
+        pane.Focus();
+        Written(file, "FormsTreeApp.Scattered", "two buttons pasted into the panel", () => Ui.Press(window, Ui.Shortcut(EditorActions.Paste)));
+        string[] pasted = [.. pane.Design.Components.Where(c => c.Parent == "box" && c.Type == "Button").Select(c => c.Field).Order(StringComparer.Ordinal)];
+        Assert.Equal(["button1", "button2"], pasted);
+        (string first, string second) = Numbers(file, "button1.TabIndex")[0] < Numbers(file, "button2.TabIndex")[0] ? ("button1", "button2") : ("button2", "button1");
+        Assert.Equal((1, 2), (Numbers(file, $"{first}.TabIndex")[0], Numbers(file, $"{second}.TabIndex")[0]));
+        Assert.Equal((107, 11), (Numbers(file, $"{second}.Location")[0] - Numbers(file, $"{first}.Location")[0], Numbers(file, $"{second}.Location")[1] - Numbers(file, $"{first}.Location")[1]));
+        Assert.Equal([75, 23], Numbers(file, $"{first}.Size"));
+        Assert.True(Numbers(file, $"{first}.Location") is [>= 0 and <= 20, >= 0], $"The group stands outside the panel: {string.Join(", ", Numbers(file, $"{first}.Location"))}");
+
+        // Pasted again, the group is chosen whole, and the arrows move it at once.
+        Ui.WaitFor(() => pane.Design.Components.Count(c => c.Parent == "box") == 3, "the group to be drawn in the panel");
+        pane.Choose("box");
+        pane.Focus();
+        Ui.Press(window, Ui.Shortcut(EditorActions.Paste));
+        Ui.WaitFor(() => pane.AllChosen.Count == 2 && !pane.Design.Editing && pane.AllChosen.All(c => c.Width > 0), () => $"the group pasted to be chosen, not {Chosen()}, where the status bar says {window.Status}");
+        string[] again = [.. pane.AllChosen.Select(c => c.Field)];
+        Assert.Empty(again.Intersect(pasted));
+        int[] stood = [.. again.SelectMany(c => Numbers(file, $"{c}.Location"))];
+        Ui.Press(window, "RIGHT");
+        Ui.WaitFor(() => again.SelectMany(c => Numbers(file, $"{c}.Location")).SequenceEqual([stood[0] + 1, stood[1], stood[2] + 1, stood[3]]), () => $"the arrow to move the group, where the status bar says {window.Status}");
+
+        // Cut from here and pasted into another form, whose names are free, they keep theirs.
+        Ui.Drag(window, Client(5, 5), Client(250, 40));
+        Assert.Equal("two, one", Chosen());
+        Written(file, "FormsTreeApp.Scattered", "two buttons cut", () => Ui.Press(window, Ui.Shortcut(EditorActions.Cut)));
+        Assert.DoesNotContain("one.Name", File.ReadAllText(file));
+        window.OpenFile(app.PathOf("Taking.cs"));
+        pane = Drawn(window);
+        pane.Choose(string.Empty);
+        pane.Focus();
+        Written(other, "FormsTreeApp.Taking", "two buttons pasted into another form", () => Ui.Press(window, Ui.Shortcut(EditorActions.Paste)));
+        Assert.Equal((107, 11), (Numbers(other, "two.Location")[0] - Numbers(other, "one.Location")[0], Numbers(other, "two.Location")[1] - Numbers(other, "one.Location")[1]));
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
         window.Close();
     }

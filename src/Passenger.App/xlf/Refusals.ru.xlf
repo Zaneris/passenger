@@ -117,11 +117,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Сначала выберите три элемента управления или больше: обведите их рамкой или щёлкните каждый, удерживая Shift</target>
         <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
       </trans-unit>
-      <trans-unit id="OneControlCopied">
-        <source>Cut and Copy take one control at a time: choose it alone</source>
-        <target state="translated" state-qualifier="leveraged-mt">«Вырезать» и «Копировать» берут по одному элементу управления: выберите только его</target>
-        <note>Cut or Copy asked of a design with several controls chosen.</note>
-      </trans-unit>
       <trans-unit id="NoControlsToNumber">
         <source>The form holds no controls yet: Tab has nothing to go through</source>
         <target state="translated" state-qualifier="leveraged-mt">На форме ещё нет элементов управления: клавише Tab нечего обходить</target>
@@ -173,8 +168,8 @@
         <note>A value typed for a property of a Windows Forms design that the property's type does not read; {text} what was typed, {property} the property's name.</note>
       </trans-unit>
       <trans-unit id="NotCopiedOrPasted">
-        <source>Only a control and what it holds is copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Копировать можно только элемент управления с его содержимым из формы, для которой не включена локализация, а вставлять — в форму с тем же шрифтом и масштабом либо в её панель или вкладку</target>
+        <source>Only controls of one container and what they hold are copied, from a form that is not localizable, and pasted into a form of the same font and scale, or a panel or tab page of one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Копировать можно только элементы управления одного контейнера с их содержимым из формы, для которой не включена локализация, а вставлять — в форму с тем же шрифтом и масштабом либо в её панель или вкладку</target>
         <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
       <trans-unit id="KeptAsWritten">

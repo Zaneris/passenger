@@ -672,7 +672,14 @@ public partial class MainWindow
         IdeErrors.Observe(XamlWrittenAsync([shown.Design.Files.Designer]));
         if ((keeps ?? done.Chosen) is { } chosen)
         {
-            shown.Pane.Choose(chosen);
+            if (keeps is null && done.Together.Count > 1)
+            {
+                shown.Pane.Choose(done.Together);
+            }
+            else
+            {
+                shown.Pane.Choose(chosen);
+            }
             FollowChoice(shown, chosen);
         }
         announcer.Tell(shown.Pane.Chosen is { } now && edit.Kind != DesignEditKinds.Delete ? FormWords.EditDone(title, Said(now)) : title, Urgency.Polite, shown.Pane);
@@ -774,8 +781,8 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The control chosen in a design copied, with what it holds, to the clipboard as its designer code; a cut takes
-    /// it out after, one command of Undo named as Cut.</summary>
+    /// <summary>The controls chosen in a design copied, with what they hold, to the clipboard as their designer code; a cut takes
+    /// them out after, one command of Undo named as Cut.</summary>
     private async Task CopyDesignAsync(FormDesignPane pane, bool cut)
     {
         if (designs.Values.FirstOrDefault(d => d.Pane == pane) is not { } shown || pane.Chosen is not { } chosen)
@@ -788,12 +795,8 @@ public partial class MainWindow
             Refuse(Refusals.FormItselfStays);
             return;
         }
-        if (pane.AllChosen.Count > 1)
-        {
-            Refuse(Refusals.OneControlCopied);
-            return;
-        }
-        if (await shown.Design.CopiedAsync(chosen.Field) is not { } copied)
+        List<string> fields = [.. pane.AllChosen.Select(c => c.Field)];
+        if (await shown.Design.CopiedAsync(fields) is not { } copied)
         {
             Refuse(Refusals.NotCopiedOrPasted);
             return;
@@ -801,11 +804,11 @@ public partial class MainWindow
         await ClipboardText.CopyAsync(pane, copied);
         if (cut)
         {
-            await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Delete) { Components = [chosen.Field] }, actions![Passenger.Editor.EditorActions.Cut]?.Title);
+            await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Delete) { Components = fields }, actions![Passenger.Editor.EditorActions.Cut]?.Title);
         }
     }
 
-    /// <summary>The control the clipboard holds the designer code of pasted into the container chosen in a design (the chosen
+    /// <summary>The controls the clipboard holds the designer code of pasted into the container chosen in a design (the chosen
     /// control's holder where it holds none), one command of Undo named as Paste.</summary>
     private async Task PasteDesignAsync(FormDesignPane pane)
     {
