@@ -1153,8 +1153,9 @@ public sealed partial class Git
     /// <summary>Each version git keeps of a conflict marked resolved: its mode, object and stage, and its file as git names it.</summary>
     private async Task<IReadOnlyList<(string Entry, string Path)>> SolvedAsync()
     {
-        GitResult listed = Sure(await RunAsync(Root, ["ls-files", "-z", "--resolve-undo"]));
-        return [.. listed.Output.Split('\0').Select(e => e.Split('\t', 2)).Where(e => e.Length == 2).Select(e => (e[0], e[1]))];
+        // Where git could not say, none is offered to be opened again.
+        GitResult listed = await RunAsync(Root, ["ls-files", "-z", "--resolve-undo"]);
+        return !listed.Succeeded ? [] : [.. listed.Output.Split('\0').Select(e => e.Split('\t', 2)).Where(e => e.Length == 2).Select(e => (e[0], e[1]))];
     }
 
     /// <summary>Puts a conflict marked resolved back in the index as it was, the file on disk left as it is; null where git
