@@ -748,6 +748,10 @@
       "for": "a save or a close told to F#'s server alone, and a text told again where the server says nothing of it, as it loses what comes close together (LanguageServer.NotifyAlone, LspDocument.TellAgainAsync, looked at again once a release has the fix)"
     },
     {
+      "item": "AvaloniaUI/Avalonia#23155",
+      "for": "IBus not asked about a letter a dead key or Compose made (ComposedKeys)"
+    },
+    {
       "item": "AvaloniaUI/Avalonia.Headless.Integrations#3",
       "for": "the repository's own tests held to xunit.v3 3.2"
     },

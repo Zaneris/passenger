@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">ダウンロード</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="e3ea4a899d50">
-        <source>New in 0.5.9</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.9 の新機能</target>
+      <trans-unit id="d74730ec5b7b">
+        <source>New in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.10 の新機能</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="0a98c42ac9a5">
-        <source>Cubicle redesigned with a menu bar and full toolbar, MAUI previews that follow your edits, and a swatch before every color</source>
-        <target state="translated" state-qualifier="leveraged-mt">メニュー バーと充実したツール バーを備えて一新された Cubicle、編集に追従する MAUI プレビュー、すべての色に付く色見本</target>
+      <trans-unit id="778817e77157">
+        <source>Wide database results no longer freeze the window, and your code stays put after Go to Declaration</source>
+        <target state="translated" state-qualifier="leveraged-mt">列の多いデータベースの結果でウィンドウが固まらなくなり、[宣言へ移動] のあともコードが元の位置にとどまります</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">日々の作業に使えますか?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="fb6d77c4a6a9">
-        <source>Passenger is young (0.5.9), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger はまだ若く (0.5.9)、その開発自体も毎日 Passenger を通じて行われています。その多くを書いているコーディング エージェントは、その MCP サーバーを通じて作業します。テストは IDE 全体を、本物のキー操作とクリックでウィンドウを操作して、macOS、Windows、Linux で検証し、リリースはその中核のテストが 3 つすべてで合格して初めて出荷されます。各リリースのノートには、できることと既知の制限が書かれているので、ご自身のプロジェクトに合うか判断できます。</target>
+      <trans-unit id="69366b2432a8">
+        <source>Passenger is young (0.5.10), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger はまだ若く (0.5.10)、その開発自体も毎日 Passenger を通じて行われています。その多くを書いているコーディング エージェントは、その MCP サーバーを通じて作業します。テストは IDE 全体を、本物のキー操作とクリックでウィンドウを操作して、macOS、Windows、Linux で検証し、リリースはその中核のテストが 3 つすべてで合格して初めて出荷されます。各リリースのノートには、できることと既知の制限が書かれているので、ご自身のプロジェクトに合うか判断できます。</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2147,9 +2147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">まだ対応していないもの</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="77ca8a58dfcd">
-        <source>What a screen reader user still meets in 0.5.9. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーのユーザーが 0.5.9 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issue を作成&lt;/a&gt;してください。</target>
+      <trans-unit id="1588bdb977ce">
+        <source>What a screen reader user still meets in 0.5.10. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーのユーザーが 0.5.10 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issue を作成&lt;/a&gt;してください。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2977,10 +2977,10 @@
         <target state="translated" state-qualifier="leveraged-mt">DB デッキは Passenger のデータベース ツールです: 使っているデータベース (クラウドのものも) に接続し、スキーマを参照し、ライブのデータベースからの補完付きで SQL を書き、そのデータを読んで編集できます。別のツールも別のライセンスも不要です。アプリが既に使っている接続を見つけます。Windows、macOS、Linux で使える無料のオープンソースです。</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="4035e46c1d99">
-        <source>What's new in 0.5.9</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.9 の新機能</target>
-        <note>databases: a 9 (and 1 more page)</note>
+      <trans-unit id="72e509045548">
+        <source>What's new in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.10 の新機能</target>
+        <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
@@ -3501,6 +3501,11 @@
         <source>A Windows Forms designer drawn by Windows Forms itself, XAML previewed as you type for Avalonia, WPF and .NET MAUI, WinUI's XAML checked against its code, and the running app's controls in a live tree, with Hot Reload taking each edit. Free and open source, on Windows, macOS and Linux.</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms 自身が描画する Windows Forms デザイナー、入力に合わせてプレビューされる Avalonia、WPF、.NET MAUI の XAML、コードに照らしてチェックされる WinUI の XAML、そしてライブ ツリーに表示される実行中のアプリのコントロール。ホット リロードが各編集を取り込みます。Windows、macOS、Linux で使える無料のオープンソースです。</target>
         <note>designers: p 2</note>
+      </trans-unit>
+      <trans-unit id="4035e46c1d99">
+        <source>What's new in 0.5.9</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.9 の新機能</target>
+        <note>designers: a 8</note>
       </trans-unit>
       <trans-unit id="6b6816ccee01">
         <source>Windows Forms, designed as it draws</source>

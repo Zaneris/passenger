@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">下载</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="e3ea4a899d50">
-        <source>New in 0.5.9</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.9 新功能</target>
+      <trans-unit id="d74730ec5b7b">
+        <source>New in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.10 新功能</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="0a98c42ac9a5">
-        <source>Cubicle redesigned with a menu bar and full toolbar, MAUI previews that follow your edits, and a swatch before every color</source>
-        <target state="translated" state-qualifier="leveraged-mt">全新设计的 Cubicle 带来菜单栏和完整的工具栏，MAUI 预览随你的编辑更新，每种颜色前都有色块</target>
+      <trans-unit id="778817e77157">
+        <source>Wide database results no longer freeze the window, and your code stays put after Go to Declaration</source>
+        <target state="translated" state-qualifier="leveraged-mt">列很多的数据库结果不再让窗口卡死，“转到声明”之后代码也会留在原处</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">它能胜任日常工作吗？</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="fb6d77c4a6a9">
-        <source>Passenger is young (0.5.9), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 还很年轻（0.5.9），但它自己的开发每天都在它上面进行：编写其大部分代码的编码智能体正是通过它的 MCP 服务器工作。它的测试驱动整个 IDE，用真实的按键和点击操作窗口，覆盖 macOS、Windows 和 Linux；只有核心测试在三个系统上都通过，版本才会发布。每个版本的说明都会写明它能做什么、有哪些已知限制，方便你为自己的项目做判断。</target>
+      <trans-unit id="69366b2432a8">
+        <source>Passenger is young (0.5.10), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 还很年轻（0.5.10），但它自己的开发每天都在它上面进行：编写其大部分代码的编码智能体正是通过它的 MCP 服务器工作。它的测试驱动整个 IDE，用真实的按键和点击操作窗口，覆盖 macOS、Windows 和 Linux；只有核心测试在三个系统上都通过，版本才会发布。每个版本的说明都会写明它能做什么、有哪些已知限制，方便你为自己的项目做判断。</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2147,9 +2147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">尚未支持</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="77ca8a58dfcd">
-        <source>What a screen reader user still meets in 0.5.9. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器用户在 0.5.9 中仍会遇到的问题。如果还有其他困扰，请&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;提交 issue&lt;/a&gt;，并注明你的系统和屏幕阅读器。</target>
+      <trans-unit id="1588bdb977ce">
+        <source>What a screen reader user still meets in 0.5.10. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器用户在 0.5.10 中仍会遇到的问题。如果还有其他困扰，请&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;提交 issue&lt;/a&gt;，并注明你的系统和屏幕阅读器。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2977,10 +2977,10 @@
         <target state="translated" state-qualifier="leveraged-mt">数据库工作台是 Passenger 的数据库工具：连接你使用的数据库（云端的也可以），浏览其架构，借助来自实时数据库的补全编写 SQL，读取和编辑其数据，无需第二个工具，也无需第二份许可证。它还能找到你的应用已在使用的连接。免费开源，支持 Windows、macOS 和 Linux。</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="4035e46c1d99">
-        <source>What's new in 0.5.9</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.9 新功能</target>
-        <note>databases: a 9 (and 1 more page)</note>
+      <trans-unit id="72e509045548">
+        <source>What's new in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.10 新功能</target>
+        <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
@@ -3501,6 +3501,11 @@
         <source>A Windows Forms designer drawn by Windows Forms itself, XAML previewed as you type for Avalonia, WPF and .NET MAUI, WinUI's XAML checked against its code, and the running app's controls in a live tree, with Hot Reload taking each edit. Free and open source, on Windows, macOS and Linux.</source>
         <target state="translated" state-qualifier="leveraged-mt">由 Windows 窗体亲自绘制的 Windows 窗体设计器，边输入边预览的 Avalonia、WPF 和 .NET MAUI XAML，对照代码检查的 WinUI XAML，以及以实时树呈现的运行中应用的控件，每次编辑都由热重载接收。免费开源，支持 Windows、macOS 和 Linux。</target>
         <note>designers: p 2</note>
+      </trans-unit>
+      <trans-unit id="4035e46c1d99">
+        <source>What's new in 0.5.9</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.9 新功能</target>
+        <note>designers: a 8</note>
       </trans-unit>
       <trans-unit id="6b6816ccee01">
         <source>Windows Forms, designed as it draws</source>

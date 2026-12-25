@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Baixar</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="e3ea4a899d50">
-        <source>New in 0.5.9</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novo na 0.5.9</target>
+      <trans-unit id="d74730ec5b7b">
+        <source>New in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novo na 0.5.10</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="0a98c42ac9a5">
-        <source>Cubicle redesigned with a menu bar and full toolbar, MAUI previews that follow your edits, and a swatch before every color</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cubicle com barras de menus e de ferramentas, visualizações do MAUI que seguem suas edições e uma amostra por cor</target>
+      <trans-unit id="778817e77157">
+        <source>Wide database results no longer freeze the window, and your code stays put after Go to Declaration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Resultados largos de banco de dados não travam mais a janela, e seu código fica no lugar depois de Ir para Declaração</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ele está pronto para o trabalho do dia a dia?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="fb6d77c4a6a9">
-        <source>Passenger is young (0.5.9), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">O Passenger é jovem (0.5.9), e o próprio desenvolvimento dele passa por ele todos os dias: os agentes de programação que escrevem boa parte do código trabalham pelo seu servidor MCP. Seus testes comandam o IDE inteiro, uma janela com teclas e cliques de verdade, no macOS, Windows e Linux, e uma versão só sai depois que os testes principais passam nos três. As notas de cada versão dizem o que ela faz e seus limites conhecidos, para você avaliar para os seus próprios projetos.</target>
+      <trans-unit id="69366b2432a8">
+        <source>Passenger is young (0.5.10), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger é jovem (0.5.10), e o próprio desenvolvimento dele passa por ele todos os dias: os agentes de programação que escrevem boa parte do código trabalham pelo seu servidor MCP. Seus testes comandam o IDE inteiro, uma janela com teclas e cliques de verdade, no macOS, Windows e Linux, e uma versão só sai depois que os testes principais passam nos três. As notas de cada versão dizem o que ela faz e seus limites conhecidos, para você avaliar para os seus próprios projetos.</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2147,9 +2147,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ainda não</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="77ca8a58dfcd">
-        <source>What a screen reader user still meets in 0.5.9. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">O que um usuário de leitor de tela ainda encontra na 0.5.9. Se outra coisa atrapalhar você, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;abra um issue&lt;/a&gt; informando seu sistema e seu leitor de tela.</target>
+      <trans-unit id="1588bdb977ce">
+        <source>What a screen reader user still meets in 0.5.10. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O que um usuário de leitor de tela ainda encontra na 0.5.10. Se outra coisa atrapalhar você, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;abra um issue&lt;/a&gt; informando seu sistema e seu leitor de tela.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2977,10 +2977,10 @@
         <target state="translated" state-qualifier="leveraged-mt">O Convés BD são as ferramentas de banco de dados do Passenger: conecte-se aos bancos que você usa, inclusive na nuvem, navegue pelos esquemas, escreva SQL com preenchimento a partir do banco ao vivo, e leia e edite os dados deles, sem uma segunda ferramenta nem uma segunda licença. Ele encontra as conexões que seu aplicativo já usa. Gratuito e de código aberto, no Windows, macOS e Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
-      <trans-unit id="4035e46c1d99">
-        <source>What's new in 0.5.9</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novidades da 0.5.9</target>
-        <note>databases: a 9 (and 1 more page)</note>
+      <trans-unit id="72e509045548">
+        <source>What's new in 0.5.10</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novidades da 0.5.10</target>
+        <note>databases: a 9</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
@@ -3501,6 +3501,11 @@
         <source>A Windows Forms designer drawn by Windows Forms itself, XAML previewed as you type for Avalonia, WPF and .NET MAUI, WinUI's XAML checked against its code, and the running app's controls in a live tree, with Hot Reload taking each edit. Free and open source, on Windows, macOS and Linux.</source>
         <target state="translated" state-qualifier="leveraged-mt">Um designer de Windows Forms desenhado pelo próprio Windows Forms, XAML visualizado enquanto você digita para Avalonia, WPF e .NET MAUI, o XAML do WinUI verificado em relação ao código, e os controles do aplicativo em execução em uma árvore dinâmica, com a Recarga Dinâmica aplicando cada edição. Gratuito e de código aberto, no Windows, macOS e Linux.</target>
         <note>designers: p 2</note>
+      </trans-unit>
+      <trans-unit id="4035e46c1d99">
+        <source>What's new in 0.5.9</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novidades da 0.5.9</target>
+        <note>designers: a 8</note>
       </trans-unit>
       <trans-unit id="6b6816ccee01">
         <source>Windows Forms, designed as it draws</source>
