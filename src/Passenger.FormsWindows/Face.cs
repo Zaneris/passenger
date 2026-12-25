@@ -155,8 +155,7 @@ internal sealed class Face : Control
             pressed = (key, Held(e.KeyModifiers) | KeyNumbers.HeldBy(key), string.Empty);
             Dispatcher.UIThread.Post(Tell, DispatcherPriority.Send);
         }
-        // One that types nothing here is the program's alone: Tab would go on to another control of this window. A letter made by a dead key has no key.
-        // Nor may a figure's be taken that isn't said to type: with Shift, X11 says no symbol of one, and gives its text only where the key is left to it.
+        // One that types nothing is the program's alone, or Tab would leave the window; one that types is left, or its text never comes, though X11 names no symbol for Shift and a figure.
         e.Handled = key != 0 && (e.KeySymbol is { Length: > 0 } symbol ? char.IsControl(symbol[0]) : !KeyNumbers.Types(key));
     }
 
