@@ -245,6 +245,14 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
                     Close(agreed: false);
                 }
                 return 1;
+            case Cb.FindString or Cb.SelectString or Cb.FindStringExact when HasStrings:
+                int found = ListBox.Find([.. rows.Select(row => row.Text)], new string((char*)l), (int)w, whole: message == Cb.FindStringExact);
+                if (message == Cb.SelectString && found >= 0)
+                {
+                    Choose(found);
+                    SendTo(edit, Em.SetSel, 0, -1);
+                }
+                return found;
             case Cb.SetTopIndex or Cb.GetTopIndex:
                 return SendTo(list, message == Cb.SetTopIndex ? Lb.SetTopIndex : Lb.GetTopIndex, w, 0);
             case Cb.SetMinVisible:

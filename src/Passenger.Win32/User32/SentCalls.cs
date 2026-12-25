@@ -91,13 +91,14 @@ internal static unsafe class SentCalls
     private static string TextOf(int key, bool shift)
     {
         const int FirstPad = 0x60, LastPad = 0x69, FirstSign = 0xBA;
-        const string Digits = ")!@#$%^&*(", Signs = ";=,-./`", ShiftedSigns = ":+<_>?~", Brackets = "[\\]'", ShiftedBrackets = "{|}\"";
+        const string PadSigns = "*+,-./", Digits = ")!@#$%^&*(", Signs = ";=,-./`", ShiftedSigns = ":+<_>?~", Brackets = "[\\]'", ShiftedBrackets = "{|}\"";
         int sign = key - FirstSign, bracket = key - VirtualKey.OpenBracket;
         return key switch
         {
             >= 'A' and <= 'Z' => (shift ? (char)key : char.ToLowerInvariant((char)key)).ToString(),
             >= '0' and <= '9' => (shift ? Digits[key - '0'] : (char)key).ToString(),
             >= FirstPad and <= LastPad => ((char)('0' + key - FirstPad)).ToString(),
+            >= VirtualKey.Multiply and <= VirtualKey.Divide => PadSigns[key - VirtualKey.Multiply].ToString(),
             VirtualKey.Space => " ",
             _ when sign >= 0 && sign < Signs.Length => (shift ? ShiftedSigns : Signs)[sign].ToString(),
             _ when bracket >= 0 && bracket < Brackets.Length => (shift ? ShiftedBrackets : Brackets)[bracket].ToString(),

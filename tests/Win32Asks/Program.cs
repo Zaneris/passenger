@@ -27,6 +27,7 @@ internal static class Program
         ["tips"] = Tips.Ask,
         ["completes"] = Completes.Ask,
         ["views"] = Views.Ask,
+        ["trees"] = Trees.Ask,
     };
 
     /// <summary>What is being done now, for one that never ends to say.</summary>

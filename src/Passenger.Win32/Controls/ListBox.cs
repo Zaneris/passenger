@@ -139,6 +139,18 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
 
     private bool Holds(nint index) => index >= 0 && index < rows.Count;
 
+    /// <summary>The next row behind one that begins with words, or is them whole, round again from the top; -1 where there is none, as for no words at all.</summary>
+    public static int Find(string[] rows, string words, int after, bool whole)
+    {
+        if (words.Length == 0)
+        {
+            return -1;
+        }
+        int begins = after < 0 || after >= rows.Length ? 0 : after + 1;
+        return Enumerable.Range(0, rows.Length).Select(by => (begins + by) % rows.Length)
+            .FirstOrDefault(row => whole ? string.Equals(rows[row], words, StringComparison.CurrentCultureIgnoreCase) : rows[row].StartsWith(words, StringComparison.CurrentCultureIgnoreCase), -1);
+    }
+
     private int Insert(int at, nint given)
     {
         Row row = HasStrings ? new Row(given == 0 ? string.Empty : new string((char*)given), 0, height) : new Row(string.Empty, given, height);
@@ -358,9 +370,13 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
             case Lb.ItemFromPoint:
                 Point point = new((short)l, (short)(l >> 16));
                 return Under(point) is { } under ? under : WindowKeeper.Pair(Nearest(point), 1);
-            case Lb.FindStringExact:
-                string wanted = new((char*)l);
-                return rows.FindIndex(row => string.Equals(row.Text, wanted, StringComparison.CurrentCultureIgnoreCase));
+            case Lb.FindString or Lb.SelectString or Lb.FindStringExact when HasStrings:
+                int found = Find([.. rows.Select(row => row.Text)], new string((char*)l), (int)w, whole: message == Lb.FindStringExact);
+                if (message == Lb.SelectString && found >= 0)
+                {
+                    ChooseAlone(found);
+                }
+                return found;
             case Lb.SetHorizontalExtent:
                 extent = (int)w;
                 Changed();

@@ -5,7 +5,7 @@ namespace Passenger.Win32;
 
 /// <summary>A tree view: its nodes under one another, the open ones' shown, with their lines, buttons, check boxes and
 /// pictures.</summary>
-internal sealed unsafe class TreeView(Window window) : SystemControl(window)
+internal sealed unsafe partial class TreeView(Window window) : SystemControl(window)
 {
     /// <summary>TVITEM.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -22,7 +22,15 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     private sealed class Node
     {
         public nint Handle { get; init; }
-        public string Text { get; set; } = string.Empty;
+        public string Text
+        {
+            get;
+            set => (field, Width) = (value, null);
+        } = string.Empty;
+
+        /// <summary>How wide its words are, once that was looked at.</summary>
+        public int? Width { get; set; }
+
         public Node? Parent { get; init; }
         public List<Node> Nodes { get; } = [];
         public nint Data { get; set; }
@@ -36,7 +44,7 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     /// <summary>A node's parts given (TVIF_) and its states (TVIS_).</summary>
     private const uint HasText = 0x1, HasPicture = 0x2, HasData = 0x4, HasState = 0x8, HasHandle = 0x10, HasChosenPicture = 0x20;
 
-    private const uint Selected = 0x2, Expanded = 0x20, StateMask = 0xF000;
+    private const uint Selected = 0x2, Expanded = 0x20, OpenedOnce = 0x40, StateMask = 0xF000;
 
     private const int DefaultIndent = 19, TextInset = 3, TextEdges = 4, PictureGap = 3, RowEdges = 3, CheckSize = 13, CheckRoom = 13, ButtonSize = 9;
 
@@ -62,6 +70,11 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     private nint states;
     private int position;
 
+    /// <summary>How far to the side it is scrolled.</summary>
+    private int across;
+
+    private List<(Node Node, int Depth)>? shownNow;
+
     protected override ControlEdge? Edge => Window.HasExtended(ExtendedStyle.ClientEdge) ? new ControlEdge(Line, Window.HasDarkTheme ? (uint)Contexts.ColorOf(back) : White, Line) : null;
 
     /// <summary>How high a row is: as its holder asks, else its words and their room, an even number where its style asks none other.</summary>
@@ -79,9 +92,13 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     {
         get
         {
+            if (shownNow is { } held)
+            {
+                return held;
+            }
             List<(Node, int)> shown = [];
             Add(root, 0);
-            return shown;
+            return shownNow = shown;
 
             void Add(Node node, int depth)
             {
@@ -106,22 +123,47 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     /// <summary>Where a node's words are in its row, its check box and its picture before them.</summary>
     private Rect TextPlace(Node node, int depth, int top)
     {
-        int left = LeftOf(depth) + TextInset + (HasCheck(node) ? CheckRoom : 0) + (ImageList.Of(pictures) is { } held ? held.Width + PictureGap : 0);
-        return new Rect(left, top, left + Face.Width(node.Text, kerned: true) + TextEdges, top + RowHeight);
+        int left = LeftOf(depth) - across + TextInset + (HasCheck(node) ? CheckRoom : 0) + (ImageList.Of(pictures) is { } held ? held.Width + PictureGap : 0);
+        return new Rect(left, top, left + (node.Width ??= Face.Width(node.Text, kerned: true)) + TextEdges, top + RowHeight);
     }
 
     private bool HasCheck(Node node) => (node.State & StateMask) != 0 && (Window.Has(TreeStyle.CheckBoxes) || states != 0);
 
+    /// <summary>How far to the side its nodes reach.</summary>
+    private int Widest => Shown.Select(each => TextPlace(each.Node, each.Depth, 0).Right + across).DefaultIfEmpty().Max();
+
     private void Changed()
     {
-        int page = Math.Max(1, Client.Height / Math.Max(1, RowHeight));
-        int most = Shown.Count;
-        position = Math.Clamp(position, 0, Math.Max(0, most - page));
-        Scrolls(upright: true, most, page, position);
+        shownNow = null;
+        if (!Window.Has(TreeStyle.NoScroll))
+        {
+            // Each bar takes room from the other, so the one down is looked at again once the other is there.
+            Down();
+            if (!Window.Has(TreeStyle.NoScrollAcross))
+            {
+                int widest = Widest;
+                across = Math.Clamp(across, 0, Math.Max(0, widest - Client.Width));
+                Scrolls(upright: false, widest, Client.Width, across);
+                Down();
+            }
+        }
         Repaint();
+
+        void Down()
+        {
+            position = Math.Clamp(position, 0, Math.Max(0, Shown.Count - Page));
+            Scrolls(upright: true, Shown.Count, Page, position);
+        }
     }
 
-    protected override void FontChanged() => Changed();
+    protected override void FontChanged()
+    {
+        foreach (Node node in nodes.Values)
+        {
+            node.Width = null;
+        }
+        Changed();
+    }
 
     /// <summary>What a program gives of a node (TVITEM), told in a structure of its own: kept apart from a list view's.</summary>
     private void Take(Node node, Given* given)
@@ -148,6 +190,14 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
         nodes[made.Handle] = made;
         Changed();
         return made.Handle;
+    }
+
+    /// <summary>The node chosen in place of one that goes: the next beside it, the one before it, or the one it lies in.</summary>
+    private Node? Beside(Node gone)
+    {
+        List<Node> siblings = gone.Parent!.Nodes;
+        int at = siblings.IndexOf(gone);
+        return at + 1 < siblings.Count ? siblings[at + 1] : at > 0 ? siblings[at - 1] : gone.Parent == root ? null : gone.Parent;
     }
 
     private void Forget(Node node)
@@ -183,6 +233,10 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
 
     protected override nint? Answer(uint message, nint w, nint l)
     {
+        if (Used(message, w, l) is { } done)
+        {
+            return done;
+        }
         switch (message)
         {
             case Wm.Size:
@@ -193,6 +247,10 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
             case Tvm.DeleteItem:
                 if (nodes.TryGetValue(l, out Node? gone))
                 {
+                    if (Chosen is { } was && (was == gone || Lies(was, gone)))
+                    {
+                        Choose(Beside(gone), ByProgram);
+                    }
                     Forget(gone);
                     gone.Parent!.Nodes.Remove(gone);
                 }
@@ -204,19 +262,23 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
                 Changed();
                 return 1;
             case Tvm.Expand when nodes.TryGetValue(l, out Node? opened):
-                const int Closes = 1, Opens = 2, Mask = 3;
-                opened.State = (w & Mask) switch { Opens => opened.State | Expanded, Closes => opened.State & ~Expanded, _ => opened.State ^ Expanded };
-                Changed();
+                const int Mask = 3;
+                bool opens = (w & Mask) == (int)Opens || ((w & Mask) != (int)Closes && !opened.IsOpen);
+                Turn(opened, opens, tells: opens && (opened.State & OpenedOnce) == 0);
                 return 1;
             case Tvm.GetCount:
                 return nodes.Count;
             case Tvm.GetNextItem:
                 return Next(w, l);
             case Tvm.SelectItem:
-                const int Caret = 9;
-                chosen = w == Caret ? l : chosen;
-                Repaint();
-                return 1;
+                const int Caret = 9, FirstOfAll = 5;
+                if (w == FirstOfAll && nodes.TryGetValue(l, out Node? leads))
+                {
+                    position = Math.Max(0, RowOf(leads));
+                    Changed();
+                    return 1;
+                }
+                return w != Caret || Choose(nodes.GetValueOrDefault(l), ByProgram) ? 1 : 0;
             case Tvm.SetItem when nodes.TryGetValue(((Given*)l)->Node, out Node? set):
                 Take(set, (Given*)l);
                 Changed();
@@ -235,9 +297,9 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
                 return 1;
             case Tvm.HitTest:
                 // TVHITTESTINFO: the point, the flags, the node.
-                int under = position + (((int*)l)[1] / RowHeight);
-                ((nint*)l)[2] = ((int*)l)[1] >= 0 && under < Shown.Count ? Shown[under].Node.Handle : 0;
-                return ((nint*)l)[2];
+                (Node? under, int part) = Hits(*(Point*)l);
+                (((int*)l)[2], ((nint*)l)[2]) = (part, under?.Handle ?? 0);
+                return under?.Handle ?? 0;
             case Tvm.GetVisibleCount:
                 return Client.Height / RowHeight;
             case Tvm.GetIndent:
@@ -277,7 +339,18 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
                 return (nint)style;
             case Tvm.GetExtendedStyle:
                 return (nint)extended;
-            case Tvm.EnsureVisible or Tvm.SetTooltips or Tvm.GetTooltips or Tvm.GetEditControl or Tvm.SetItem or Tvm.GetItem or Tvm.Expand:
+            case Tvm.EnsureVisible when nodes.TryGetValue(l, out Node? seen):
+                OpenAround(seen);
+                Reveal(seen);
+                return 1;
+            case Tvm.EditLabel when nodes.TryGetValue(l, out Node? written):
+                return Write(written);
+            case Tvm.EndEditLabel:
+                writing?.End(taken: w == 0);
+                return 1;
+            case Tvm.GetEditControl:
+                return writing?.Handle ?? 0;
+            case Tvm.EnsureVisible or Tvm.EditLabel or Tvm.SetTooltips or Tvm.GetTooltips or Tvm.SetItem or Tvm.GetItem or Tvm.Expand:
                 return 0;
             default:
                 return null;
@@ -323,7 +396,7 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     private void DrawRow(DeviceContext context, Node node, int depth, int top, bool tells)
     {
         bool isChosen = node.Handle == chosen;
-        bool lit = isChosen && Desk.Focus == Window.Handle;
+        bool lit = isChosen && (Desk.Focus == Window.Handle || writing is not null);
         uint state = (isChosen ? CustomDrawing.Selected : 0) | (lit ? CustomDrawing.Focused : 0);
         int saved = context.Save();
         uint plain = Contexts.ReferenceOf(ink == DefaultColor ? SystemColors.Of(SystemColor.WindowText) : Contexts.ColorOf(ink));
@@ -359,12 +432,12 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
         SKColor color = lines is DefaultColor or DefaultLines ? new SKColor(Dots) : Contexts.ColorOf(lines);
         using SKPaint dots = new() { Color = color, Style = SKPaintStyle.Stroke, PathEffect = SKPathEffect.CreateDash([1, 1], 0) };
         float middle = top + (RowHeight / 2) + 1.5f;
-        int left = LeftOf(depth);
+        int left = LeftOf(depth) - across;
         if (Window.Has(TreeStyle.Lines))
         {
-            if (left > 0)
+            if (LeftOf(depth) > 0)
             {
-                float stem = StemOf(depth);
+                float stem = StemOf(depth) - across;
                 bool isFirst = node.Parent == root && root.Nodes[0] == node;
                 bool isLast = node.Parent!.Nodes[^1] == node;
                 canvas.DrawLine(stem, middle, left + TextInset, middle, dots);
@@ -376,13 +449,13 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
             {
                 if (holder.Nodes[^1] != at && LeftOf(above) > 0)
                 {
-                    canvas.DrawLine(StemOf(above), top, StemOf(above), top + RowHeight, dots);
+                    canvas.DrawLine(StemOf(above) - across, top, StemOf(above) - across, top + RowHeight, dots);
                 }
             }
         }
-        if (Window.Has(TreeStyle.Buttons) && node.Nodes.Count > 0 && left > 0)
+        if (Window.Has(TreeStyle.Buttons) && node.Nodes.Count > 0 && LeftOf(depth) > 0)
         {
-            float x = StemOf(depth) - (ButtonSize / 2f);
+            float x = StemOf(depth) - across - (ButtonSize / 2f);
             SKRect button = new(x, middle - (ButtonSize / 2f), x + ButtonSize, middle + (ButtonSize / 2f));
             if (Window.HasDarkTheme)
             {
@@ -400,7 +473,7 @@ internal sealed unsafe class TreeView(Window window) : SystemControl(window)
     private void DrawPictures(DeviceContext context, Node node, int depth, int top, bool isChosen)
     {
         const int StateShift = 12, Unchecked = 1, Checked = 5, CheckPart = 3;
-        int x = LeftOf(depth) + TextInset;
+        int x = LeftOf(depth) - across + TextInset;
         if (HasCheck(node))
         {
             int state = (int)((node.State & StateMask) >> StateShift);

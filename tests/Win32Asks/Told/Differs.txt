@@ -47,3 +47,4 @@ lists | many: dragged from the second to the fifth, held | the rows dragged over
 lists | many: back to the third | the same rows
 combos | typed: a press on its text while it is open | the press that closes the list is wholly nobody's, where Windows still gives the box its going up
 combos | several: what no row begins with typed in it, and Escape | no row is told as chosen, where Windows tells of the first, though the box says something else
+trees | rows: a press before them | a press before the words of a whole row opens its node and is told once, where Windows tells it twice

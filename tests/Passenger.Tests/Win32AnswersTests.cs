@@ -71,6 +71,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("tips")]
     [InlineData("completes")]
     [InlineData("views")]
+    [InlineData("trees")]
     [InlineData(Boxes)]
     [InlineData(Dark)]
     [InlineData("controls")]

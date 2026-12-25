@@ -74,7 +74,24 @@ internal static unsafe class Combos
         Kinds(empty, filled, drawn, large, high);
         Finds(finds);
         Many(many, several);
+        Asked(only, 0x14C, 0x14D, 0x158);
+        Asked(typed, 0x14C, 0x14D, 0x158);
         Below(form, typed);
+    }
+
+    /// <summary>What a program's own messages find, which Windows Forms never sends: a row that begins with words, the same chosen, and one that is them whole.</summary>
+    private static void Asked(ComboBox combo, uint begins, uint chooses, uint whole)
+    {
+        Now(combo);
+        combo.SelectedIndex = 0;
+        foreach ((string how, uint message, int after, string words) in new[]
+        {
+            ("begins, from the top", begins, -1, "bl"), ("begins, behind a row", begins, 3, "bl"), ("begins, round again", begins, 19, "BLACK"), ("begins with none", begins, -1, "zz"), ("begins with nothing", begins, 2, ""), ("whole", whole, -1, "lime"),
+            ("whole, a part", whole, -1, "lim"), ("chosen", chooses, -1, "me"), ("chosen again", chooses, 15, "me"), ("chosen, none", chooses, -1, "zz"),
+        })
+        {
+            Step($"a row found by the program: {how}", () => { fixed (char* text = words) { Log.Add($"{SendMessageW(combo.Handle, message, after, (nint)text)}"); } });
+        }
     }
 
     /// <summary>The window of its list.</summary>
