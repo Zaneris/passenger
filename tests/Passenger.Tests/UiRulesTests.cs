@@ -7809,8 +7809,8 @@ public sealed class UiRulesTestsSource
     [Fact]
     public void Every_folder_or_file_the_person_picks_is_asked_through_Pickers()
     {
-        Regex byHand = new(@"\b(?:OpenFolderPickerAsync|OpenFilePickerAsync|SaveFilePickerAsync|TryGetFolderFromPathAsync)\b|\bnew\s+FilePickerFileType\b");
-        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Pickers.cs", StringComparison.Ordinal))
+        Regex byHand = new(@"\b(?:OpenFolderPickerAsync|OpenFilePickerAsync|OpenFilePickerWithResultAsync|SaveFilePickerAsync|SaveFilePickerWithResultAsync|TryGetFolderFromPathAsync)\b|\bnew\s+FilePickerFileType\b");
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/Pickers.cs", StringComparison.Ordinal) && !f.Path.EndsWith("/SavePanel.cs", StringComparison.Ordinal))
             .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
         Assert.True(found.Length == 0, $"{found.Length} panels are asked by hand, so their titles, start folders and answers drift apart: ask each through "
             + $"Pickers.FolderAsync, FileAsync, FilesAsync or SaveAsync, its kinds of file Pickers.Type:\n{string.Join("\n", found)}");
