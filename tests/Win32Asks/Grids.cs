@@ -218,6 +218,16 @@ internal static class Grids
         Alone("a double click on it", () => PressTwiceAt(rows, Middle(rows, 2, 0)));
         Step("End with Control", () => Typing.Key(End, ControlKey));
         Step("Control+A", () => Typing.Key('A', ControlKey));
+        VScrollBar bar = rows.Controls.OfType<VScrollBar>().First();
+        Step("where its bar stands at its start, its end and in between", () =>
+        {
+            foreach (ushort key in new[] { Home, End, PageUp })
+            {
+                Typing.Key(key, ControlKey);
+                Typing.Pump();
+                Log.Add($"bar {bar.Bounds.Size} {rows.ClientSize.Width - bar.Right} from the right, {bar.Top} down, at {bar.Value}");
+            }
+        });
     }
 
     private static void Properties(PropertyGrid properties, Settings settings)

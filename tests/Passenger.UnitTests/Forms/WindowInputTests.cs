@@ -48,6 +48,7 @@ public sealed unsafe class WindowInputTests
         ("The caret goes on and off by its clock and wakes no thread where nobody sees it", () => Alone(The_caret_goes_on_and_off_by_its_clock_and_wakes_no_thread_where_nobody_sees_it)),
         ("What is open under a box takes the keys it asks for and a press beside it closes it and is nobodys", () => Alone(What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_closes_it_and_is_nobodys)),
         ("A tip comes up quietly under the mouse that rests and lets it through", () => Alone(A_tip_comes_up_quietly_under_the_mouse_that_rests_and_lets_it_through)),
+        ("What moves in a part of a window takes only the children there with it", () => Alone(What_moves_in_a_part_of_a_window_takes_only_the_children_there_with_it)),
         ("A scroll bar holds the mouse and tells its window what is asked of it", () => Alone(A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it)),
         ("The system shows what the program made and a place it gives is not asked back of it", () => Alone(The_system_shows_what_the_program_made_and_a_place_it_gives_is_not_asked_back_of_it)),
         ("A text whose changes are laid out by themselves stands as one laid out whole", () => Alone(A_text_whose_changes_are_laid_out_by_themselves_stands_as_one_laid_out_whole)),
@@ -439,6 +440,18 @@ public sealed unsafe class WindowInputTests
         Press(top, 205, 15, down: true);
         Press(top, 205, 15, down: false);
         Assert.Contains("two down", Told(), StringComparison.Ordinal);
+    }
+
+    private void What_moves_in_a_part_of_a_window_takes_only_the_children_there_with_it()
+    {
+        const uint Children = 1;
+        const int Up = -7;
+        (nint top, nint one, nint two) = Shown();
+        Rect before = Desk.Of(one)!.Bounds, beside = Desk.Of(two)!.Bounds, part = new(0, 0, 115, 300);
+        SystemCalls.ScrollWindowEx(top, 0, Up, &part, null, 0, null, Children);
+        Assert.Equal((before.Top + Up, beside.Top), (Desk.Of(one)!.Bounds.Top, Desk.Of(two)!.Bounds.Top));
+        SystemCalls.ScrollWindowEx(top, 0, Up, null, null, 0, null, Children);
+        Assert.Equal((before.Top + Up + Up, beside.Top + Up), (Desk.Of(one)!.Bounds.Top, Desk.Of(two)!.Bounds.Top));
     }
 
     private void A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it()

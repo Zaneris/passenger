@@ -464,9 +464,13 @@ internal static unsafe class SystemCalls
         }
         if ((flags & Children) != 0)
         {
+            // Those in the part that moves: a grid's own scroll bars lie beside it and stay.
             foreach (Window child in window.Children.ToArray())
             {
-                WindowKeeper.Put(child, 0, child.Bounds.Offset(x, y), Place.NoSize | Place.NoZOrder | Place.NoActivate);
+                if (area == null || ((SKRectI)child.Bounds).IntersectsWith(*area))
+                {
+                    WindowKeeper.Put(child, 0, child.Bounds.Offset(x, y), Place.NoSize | Place.NoZOrder | Place.NoActivate);
+                }
             }
         }
         Painter.Invalidate(window, children: true);
@@ -491,7 +495,7 @@ internal static unsafe class SystemCalls
     public static int ScrollWindow(nint handle, int x, int y, Rect* area, Rect* clip)
     {
         const uint Children = 1;
-        return ScrollWindowEx(handle, x, y, area, clip, 0, null, Children) == GdiRegion.Error ? 0 : 1;
+        return ScrollWindowEx(handle, x, y, area, clip, 0, null, area == null ? Children : 0) == GdiRegion.Error ? 0 : 1;
     }
 
     public static nint MonitorFromWindow(nint window, uint flags) => Screen.HandleOf(Desk.Of(window) is { } held ? Screen.IndexOf(new Rect(0, 0, held.Bounds.Width, held.Bounds.Height).Offset(held.Corner.X, held.Corner.Y)) : 0);

@@ -68,6 +68,7 @@ rows: a press on the second with Control = at 2:0 'Banana' rows 3 top 1 of 20: d
 rows: a double click on it = at 2:0 'Banana' rows 2 top 1 of 20: mousedown selection click cell click:2:0 mouseup mousedown doubleclick cell doubleclick:2:0 mouseup
 rows: End with Control = at 19:1 '190' rows 19 top 17 of 20: down:ControlKey, Control down:End, Control validating:2:0:Banana cell:19:1 selection up:End up:ControlKey
 rows: Control+A = at 19:1 '190' rows 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19 top 17 of 20: down:ControlKey, Control down:A, Control selection press:1 up:A up:ControlKey
+rows: where its bar stands at its start, its end and in between = at 16:1 '160' rows 16 top 16 of 20: down:ControlKey, Control down:Home, Control validating:19:1:190 cell:0:0 selection up:Home up:ControlKey bar {Width=17, Height=118} 1 from the right, 1 down, at 0 down:ControlKey, Control down:End, Control validating:0:0:Apple cell:19:1 selection up:End up:ControlKey bar {Width=17, Height=118} 1 from the right, 1 down, at 425 down:ControlKey, Control down:PageUp, Control validating:19:1:190 cell:16:1 selection up:PageUp up:ControlKey bar {Width=17, Height=118} 1 from the right, 1 down, at 400
 properties: a press on the first name = Caption 3 False Fresh 10x20 Red at Caption: 
 properties: Down = Caption 3 False Fresh 10x20 Red at Count: item:Count
 properties: typed, and Enter = Caption 8 False Fresh 10x20 Red at Count: value:Count:3
