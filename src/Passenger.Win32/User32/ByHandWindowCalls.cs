@@ -147,6 +147,10 @@ internal static unsafe class ByHandWindowCalls
         {
             return Outside;
         }
+        if (drawn.Window == Desk.Desktop)
+        {
+            (drawn, x, y) = (Painter.Screened(new Rect(x, y, x + 1, y + 1)), 0, 0);
+        }
         // The middle of it, where the surface is drawn finer than the program counts.
         (float across, float down) = ((x + drawn.Offset.X + 0.5f) * drawn.Surface.Scale, (y + drawn.Offset.Y + 0.5f) * drawn.Surface.Scale);
         SKBitmap pixels = drawn.Surface.Bitmap;

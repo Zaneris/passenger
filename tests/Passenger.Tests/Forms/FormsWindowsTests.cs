@@ -374,6 +374,30 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>What other programs show isn't in it: round the app's own windows it is black, which is said.</summary>
+    [Fact]
+    public async Task A_picture_of_the_screen_has_the_apps_own_windows_where_they_stand()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has the whole screen");
+        string home = PathNames.Canonical(TestFolders.Create("forms-screen-")), screen = Path.Combine(home, "screen.png"), form = Path.Combine(home, "form.png");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home, []))!;
+        SKRectI place = FormsAppRun.Place(await app.SaysAsync("form at "));
+        await app.SaysAsync("there");
+        await app.AskAsync($"picture {form}");
+        // Of the whole window, its frame too, as Windows draws it.
+        SKRectI whole = FormsAppRun.Place(await app.SaysAsync("pictured at "));
+        await app.AskAsync($"screen {screen}");
+        await app.SaysAsync("screen taken");
+        await app.AskAsync("close");
+        Assert.Single(await app.ErrorsAsync());
+        using SKBitmap taken = SKBitmap.Decode(screen), own = SKBitmap.Decode(form);
+        foreach ((int x, int y) in new[] { (12, own.Height - 5), (own.Width / 4, own.Height * 3 / 5), (own.Width / 2, own.Height * 4 / 5) })
+        {
+            Assert.Equal(own.GetPixel(x, y), taken.GetPixel(whole.Left + x, whole.Top + y));
+        }
+        Assert.Equal(SKColors.Black, taken.GetPixel(place.Left - 20, place.Top + 5));
+    }
+
     /// <summary>A date box's calendar comes up in a window of its own, over the program's and without taking the front from it; a day is chosen in it by the mouse
     /// and by the keys, none past the program's last. Tabs, a slider and a number box beside it take the same hands.</summary>
     [Fact]

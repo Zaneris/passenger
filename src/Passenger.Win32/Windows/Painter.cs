@@ -72,6 +72,24 @@ internal static class Painter
         return top.Pixels;
     }
 
+    /// <summary>A part of the screen as the program can know it, in a device context of its own: its windows where they stand, the front one last, over black.</summary>
+    public static DeviceContext Screened(Rect part)
+    {
+        Failures.Tell("a picture a program takes of the screen has its own windows alone, over black: what other programs show isn't in it");
+        Window[] shown = [.. Desk.Tops.Where(top => top is { IsVisible: true, Pixels: not null } && !top.Has(Style.Minimize)).Reverse()];
+        // What waits to be painted would be missing from it; another thread's windows are that one's to paint.
+        Array.ForEach([.. shown.Where(top => top.Thread == Environment.CurrentManagedThreadId)], top => PaintNow(top, children: true));
+        Surface all = Surface.Of(part.Width, part.Height, shown.Select(top => top.Scale).DefaultIfEmpty(1).Max(), opaque: true);
+        all.Bitmap.Erase(SKColors.Black);
+        DeviceContext onto = new(all, 0, 0, null);
+        foreach (Window top in shown)
+        {
+            Rect whole = new(0, 0, top.Bounds.Width, top.Bounds.Height);
+            Drawing.Copy(onto, whole.Offset(top.Bounds.Left - part.Left, top.Bounds.Top - part.Top), new DeviceContext(top.Pixels!, 0, 0, null), whole);
+        }
+        return onto;
+    }
+
     /// <summary>A device context of a window's client area, or of its whole, its corner the origin: drawing only where the window
     /// shows, and within a region of its own where one is given.</summary>
     public static DeviceContext ContextOf(Window window, bool whole, SKRegion? within = null)

@@ -323,11 +323,22 @@ internal sealed class MainForm : Form
                     DrawToBitmap(drawn, ClientRectangle);
                     drawn.Save(asked[1]);
                 }
-                Program.Say("pictured");
+                Program.Say($"pictured at {Told(Bounds)}");
                 break;
             case "hotkey":
                 // hotkey ID WITH KEY
                 Program.Say($"hotkey {asked[1]} {ByHand.RegisterHotKey(Handle, int.Parse(asked[1]), uint.Parse(asked[2]), (uint)Enum.Parse<Keys>(asked[3]))}");
+                break;
+            case "screen":
+                using (Bitmap taken = new(Screen.PrimaryScreen!.Bounds.Width, Screen.PrimaryScreen.Bounds.Height))
+                {
+                    using (Graphics onto = Graphics.FromImage(taken))
+                    {
+                        onto.CopyFromScreen(Point.Empty, Point.Empty, taken.Size);
+                    }
+                    taken.Save(asked[1]);
+                    Program.Say($"screen taken {taken.Width},{taken.Height}");
+                }
                 break;
             case "flash":
                 Program.Say($"flash {asked[1]} {ByHand.Flash(Handle, asked[1] == "on")}");

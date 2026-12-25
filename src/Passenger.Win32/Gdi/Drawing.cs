@@ -157,6 +157,10 @@ internal static unsafe class Drawing
     /// <summary>Pixels of one device context drawn on another, stretched where their places differ in size.</summary>
     internal static void Copy(DeviceContext to, Rect at, DeviceContext from, Rect part, SKPaint? paint = null)
     {
+        if (from.Window == Desk.Desktop)
+        {
+            (from, part) = (Painter.Screened(part), new Rect(0, 0, part.Width, part.Height));
+        }
         Handles.Of<GdiBitmap>(from.State.Bitmap)?.Read();
         using SKImage? image = SKImage.FromPixelCopy(from.Surface.Bitmap.PeekPixels());
         if (image is null || at.Width == 0 || at.Height == 0)
