@@ -134,6 +134,9 @@ internal sealed class ThreadInput
     /// <summary>GetKeyState's word: whether a key was down at the message taken last, and whether it has been pressed an odd number of times.</summary>
     public short Ask(int key) => key is < 0 or >= Keys ? (short)0 : (short)((down[key] ? 0x8000 : 0) | (toggled[key] ? 1 : 0));
 
+    /// <summary>A key as a program says it is, for its own thread alone (SetKeyboardState).</summary>
+    public void Say(int key, bool isDown, bool isToggled) => (down[key], toggled[key]) = (isDown, isToggled);
+
     /// <summary>The next message what the person did comes to, for a window and what it holds where one is named and among the numbers
     /// asked for; what comes to none is let go of.</summary>
     public bool Take(nint window, Window? within, uint first, uint last, bool remove, out Message message)

@@ -98,3 +98,12 @@ views | turned: its chosen one's ground in LargeIcon | the same
 views | turned: a short one's in LargeIcon | the same
 views | written: one chosen in Tile | the ground of a long name is a pixel lower
 views | turned: its chosen one's ground in Tile | the same
+dialogs | Tab from 11 | a radio button gone to by Tab is not told as pressed: one already chosen stays as it is
+dialogs | left from 20 | a radio button gone to by an arrow is told as pressed once, where Windows tells it twice
+dialogs | right from 2 | a radio button gone to by an arrow is told as pressed once, where Windows tells it twice
+dialogs | left from 50 | a list that asked to hear of no choice (no LBS_NOTIFY) is told of one all the same
+dialogs | right from 50 | a list that asked to hear of no choice (no LBS_NOTIFY) is told of one all the same
+dialogs | down from 50 | a list that asked to hear of no choice (no LBS_NOTIFY) is told of one all the same
+dialogs | Tab from 51 | a combo box left closed doesn't say that nothing was chosen in it
+dialogs | Shift+Tab from 51 | a combo box left closed doesn't say that nothing was chosen in it
+dialogs | Alt with N from 51 | a combo box left closed doesn't say that nothing was chosen in it

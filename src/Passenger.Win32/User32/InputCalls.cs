@@ -175,6 +175,16 @@ internal static unsafe class InputCalls
         return 1;
     }
 
+    public static int SetKeyboardState(byte* keys)
+    {
+        const byte Down = 0x80, Toggled = 1;
+        for (int key = 0; key < ThreadInput.Keys; key++)
+        {
+            Desk.Mine.Input.Say(key, (keys[key] & Down) != 0, (keys[key] & Toggled) != 0);
+        }
+        return 1;
+    }
+
     public static uint GetDoubleClickTime() => ThreadInput.DoubleClickTime;
 
     public static uint GetCaretBlinkTime() => Caret.Blink;

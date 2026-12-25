@@ -40,6 +40,7 @@ internal static class Program
         ["grids"] = Grids.Ask,
         ["loads"] = Loads.Ask,
         ["loads-groups"] = Loads.AskGroups,
+        ["dialogs"] = DialogKeys.Ask,
     };
 
     /// <summary>What is being done now, for one that never ends to say.</summary>

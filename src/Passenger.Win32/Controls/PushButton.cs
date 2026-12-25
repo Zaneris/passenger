@@ -31,6 +31,12 @@ internal sealed class PushButton(Window window) : SystemControl(window)
         const int Clicked = 0, Pushed = 4;
         switch (message)
         {
+            case Wm.GetDialogCode:
+                return Kind switch
+                {
+                    ButtonStyle.Push => DialogCode.Button | DialogCode.OtherButton, ButtonStyle.DefaultPush => DialogCode.Button | DialogCode.DefaultButton, ButtonStyle.Radio or ButtonStyle.AutoRadio => DialogCode.Button | DialogCode.Radio,
+                    ButtonStyle.Group => DialogCode.Label, _ => DialogCode.Button,
+                };
             case Wm.NcHitTest when Kind == ButtonStyle.Group:
                 return Hit.Transparent;
             case Wm.SetText:
@@ -82,11 +88,29 @@ internal sealed class PushButton(Window window) : SystemControl(window)
                 return Answer(Bm.Click, 0, 0);
             case Bm.Click:
                 mark = Kind switch { ButtonStyle.AutoCheckBox => mark == Off ? On : Off, ButtonStyle.AutoThreeState => (mark + 1) % (Between + 1), ButtonStyle.AutoRadio => On, _ => mark };
+                if (Kind == ButtonStyle.AutoRadio)
+                {
+                    LeaveOthers();
+                }
                 Repaint();
                 Tell(Clicked);
                 return 0;
             default:
                 return null;
+        }
+    }
+
+    /// <summary>Takes the mark from the others of its group, and the place Tab goes to with it.</summary>
+    private void LeaveOthers()
+    {
+        const uint TabStop = 0x10000;
+        foreach (Window each in DialogKeys.GroupOf(Desk.SiblingsOf(Window), Window).Where(each => each.State is PushButton { Kind: ButtonStyle.AutoRadio }))
+        {
+            each.Style = each == Window ? each.Style | TabStop : each.Style & ~TabStop;
+            if (each != Window)
+            {
+                Desk.Send(each, Bm.SetCheck, Off);
+            }
         }
     }
 

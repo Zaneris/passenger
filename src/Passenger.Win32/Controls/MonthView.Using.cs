@@ -66,11 +66,11 @@ internal sealed unsafe partial class MonthView
 
     private nint? Used(uint message, nint w, nint l)
     {
-        const int WantsArrows = 0x1;
         switch (message)
         {
             case Wm.GetDialogCode:
-                return WantsArrows;
+                // One open under a date box takes Enter and Escape itself, as a program goes through a dialog's keys for every window that is none of its own.
+                return Typed is null ? DialogCode.Arrows : DialogCode.Arrows | DialogCode.All;
             case Wm.SetFocus or Wm.KillFocus:
                 Repaint();
                 return 0;

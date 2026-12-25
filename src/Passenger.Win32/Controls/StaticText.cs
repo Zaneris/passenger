@@ -23,6 +23,10 @@ internal sealed class StaticText(Window window) : SystemControl(window)
         {
             return Hit.Transparent;
         }
+        if (message == Wm.GetDialogCode)
+        {
+            return DialogCode.Label;
+        }
         if (message == Wm.NcCreate && Window.Has(Sunken))
         {
             Window.ExtendedStyle |= ExtendedStyle.StaticEdge;

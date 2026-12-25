@@ -123,7 +123,7 @@ internal sealed unsafe class MessageBox : SystemControl
             Style = Styles, ExtendedStyle = extended, Parent = owner?.Handle ?? 0, Width = whole.Width, Height = whole.Height,
             X = screen.Left + ((screen.Width - whole.Width) / 2), Y = screen.Top + ((screen.Height - whole.Height) / 2),
         };
-        Window window = Named("#32770", caption, asked);
+        Window window = SystemDialog.Named("#32770", caption, asked);
         MessageBox box = new(window, owner, (kind & ButtonsMask) == 0, isDark: (owner ?? Desk.Of(before))?.Top.IsDark == true);
         window.State = box;
         int first = across - AtRight - (choices.Length * step) + BetweenButtons, chosen = (int)((kind >> 8) & 3);
@@ -147,22 +147,12 @@ internal sealed unsafe class MessageBox : SystemControl
         Window Part(string type, string words, uint style, int id, int x, int y, int partWidth, int partHeight)
         {
             uint partExtended = ExtendedStyle.NoParentNotify | (id == Unnamed && (kind & RightAligned) != 0 ? ToTheRight : 0);
-            Window part = Named(type, words, new Creating { Style = style, ExtendedStyle = partExtended, Parent = window.Handle, Menu = id, X = x, Y = y, Width = partWidth, Height = partHeight });
+            Window part = SystemDialog.Named(type, words, new Creating { Style = style, ExtendedStyle = partExtended, Parent = window.Handle, Menu = id, X = x, Y = y, Width = partWidth, Height = partHeight });
             if ((style & StaticText.KindMask) != StaticText.Icon || type != "Static")
             {
                 Desk.Send(part, Wm.SetFont, font);
             }
             return part;
-        }
-    }
-
-    private static Window Named(string type, string text, Creating asked)
-    {
-        fixed (char* name = type, words = text)
-        {
-            asked.Class = name;
-            asked.Name = words;
-            return WindowKeeper.Create(Builtin.Classes[type], text, asked) ?? throw new InvalidOperationException($"no window of {type} could be made");
         }
     }
 

@@ -287,7 +287,9 @@ internal static unsafe class SystemCalls
     public static int EndDialog(nint window, nint answer)
     {
         MessageBox.Of(window)?.End((int)answer);
-        return MessageBox.Of(window) is null ? 0 : 1;
+        SystemDialog? dialog = Desk.Of(window)?.State as SystemDialog;
+        dialog?.End(answer);
+        return MessageBox.Of(window) is null && dialog is null ? 0 : 1;
     }
 
     [Same]
