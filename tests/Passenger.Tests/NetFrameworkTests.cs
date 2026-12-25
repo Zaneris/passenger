@@ -358,6 +358,23 @@ public sealed class NetFrameworkTests
             {
                 Flow.Step($"{app} stops as its window loads, its window read as this", () => AppStops(window, app, 64));
             }
+            Flow.Step("a Visual Basic program with a Windows PDB shows, evaluates and imports by its code's names, past an await too", () =>
+            {
+                string till = Path.Combine(folder, "Till48", "Program.vb");
+                window.Debugger.Breakpoints.Toggle(till, LineOf(till, "' past an await"));
+                Stopped(window, "Till48", "Till48/Program.vb", "' in a method");
+                Ui.WaitFor(() => Row(window, "amount") is { Value: "4" }, () => $"the captured variable as its lambda left it, where Variables shows {Row(window, "amount")?.Value ?? "none"}");
+                Assert.Equal("24", Asked("Math.Max(amount, 20) + amount"));
+                Assert.DoesNotContain(window.BottomPanel.Debug.Tree.Rows, r => r.Name.Contains('$'));
+                Ui.Run(window, AppActions.Resume);
+                Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && Row(window, "before") is { Value: "3" }, () => $"the async method's own variable past its await: {window.Debugger.Output()}");
+                Assert.Equal("6", Asked("before + name.Length"));
+                Assert.DoesNotContain(window.BottomPanel.Debug.Tree.Rows, r => r.Name.Contains('$'));
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end at Stop");
+
+                string Asked(string expression) => Ui.Await(window.Debugger.Session!.EvaluateAsync(expression, window.BottomPanel.Debug.SelectedFrame!.Id, EvaluateContexts.Watch), expression).Result;
+            });
             Flow.Step("an app that runs already is in Attach to Process' list, is attached to, paused and let go of", () =>
             {
                 Assert.True(window.SelectConfiguration("Forms48"));
@@ -453,7 +470,7 @@ public sealed class NetFrameworkTests
     private static List<string> Lines(TerminalRun run) => [.. run.Session.Screen.Lines.Select(l => l.Text().TrimEnd())];
 
     /// <summary>A folder of net48 programs to debug: a console one that traces, or asks its terminal, a Windows Forms and a WPF
-    /// app that stay open, and an xUnit test; the Forms app and the test built as <paramref name="built"/> says, the WPF app as
+    /// app that stay open, a Visual Basic one, and an xUnit test; the Forms app and the test built as <paramref name="built"/> says, the WPF app as
     /// <paramref name="wpf"/> does.</summary>
     private static string Debugged(string built = "", string wpf = "")
     {
@@ -531,7 +548,26 @@ public sealed class NetFrameworkTests
             + $"    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n"
             + $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n  </ItemGroup>\n</Project>\n");
         TestFolders.Write(folder, "Tests48/SumTests.cs", "using Xunit;\n\npublic class SumTests\n{\n    [Fact]\n    public void Adds()\n    {\n        int bits = System.IntPtr.Size * 8;\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n        Assert.True(bits > 0);\n    }\n}\n");
-        TestFolders.Write(folder, "Debugged.slnx", "<Solution>\n  <Project Path=\"Ask48/Ask48.csproj\" />\n  <Project Path=\"Forms48/Forms48.csproj\" />\n"
+        TestFolders.Write(folder, "Till48/Till48.vbproj", Project("<OutputType>Exe</OutputType>", "<DebugType>full</DebugType>"));
+        TestFolders.Write(folder, "Till48/Program.vb", """
+            Module Program
+                Sub Main()
+                    Dim amount As Integer = 3
+                    Dim raise As Action = Sub() amount += 1
+                    raise()
+                    Console.WriteLine(amount) ' in a method
+                    LaterAsync("abc").Wait()
+                End Sub
+
+                Async Function LaterAsync(name As String) As System.Threading.Tasks.Task(Of Integer)
+                    Dim before As Integer = name.Length
+                    Await System.Threading.Tasks.Task.Delay(1)
+                    Return before ' past an await
+                End Function
+            End Module
+
+            """);
+        TestFolders.Write(folder, "Debugged.slnx", "<Solution>\n  <Project Path=\"Ask48/Ask48.csproj\" />\n  <Project Path=\"Till48/Till48.vbproj\" />\n  <Project Path=\"Forms48/Forms48.csproj\" />\n"
             + "  <Project Path=\"Tests48/Tests48.csproj\" />\n  <Project Path=\"Wpf48/Wpf48.csproj\" />\n</Solution>\n");
         return folder;
 

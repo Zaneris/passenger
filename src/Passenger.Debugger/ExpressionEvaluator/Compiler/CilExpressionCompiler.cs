@@ -534,9 +534,11 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         ImmutableArray<LocalInfo<TypeSymbol>> localInfo = metadataDecoder.GetLocalInfo(localSignature);
         int ilOffset = EvaluationContextBase.NormalizeILOffset((uint)frame.IP.pnOffset);
         MetadataReader? pdbReader = moduleInfo.MetadataReader.DebugOf(methodToken, version)?.Reader;
+        bool visualBasic = pdbReader is not null && ModuleMetadataReader.IsVisualBasic(pdbReader);
         MethodDebugInfo<TypeSymbol, LocalSymbol> debugInfo = pdbReader is null
             ? MethodDebugInfo<TypeSymbol, LocalSymbol>.None
-            : MethodDebugInfo<TypeSymbol, LocalSymbol>.ReadFromPortable(pdbReader, methodToken, ilOffset, symbolProvider, isVisualBasicMethod: false);
+            : MethodDebugInfo<TypeSymbol, LocalSymbol>.ReadFromPortable(pdbReader, methodToken, ilOffset, symbolProvider, visualBasic);
+        debugInfo = visualBasic ? VisualBasicImports.Of(debugInfo, currentFrame, compilation) : debugInfo;
         ILSpan reuseSpan = debugInfo.ReuseSpan;
         ArrayBuilder<LocalSymbol> locals = ArrayBuilder<LocalSymbol>.GetInstance();
         MethodDebugInfo<TypeSymbol, LocalSymbol>.GetLocals(
@@ -550,7 +552,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         locals.AddRange(debugInfo.LocalConstants);
         ImmutableArray<LocalSymbol> named = locals.ToImmutableAndFree();
         // Never by the look of a name: C#'s state machine of a top-level program's method holds a '$' too.
-        captured = pdbReader is not null && ModuleMetadataReader.IsVisualBasic(pdbReader)
+        captured = visualBasic
             ? CapturedNames.Of(moduleInfo.MetadataReader, currentFrame, named, hoistedLocals, type => MemberNames(type).Instance) : null;
 
         return new EvaluationContext(

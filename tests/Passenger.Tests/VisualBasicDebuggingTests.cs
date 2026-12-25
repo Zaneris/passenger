@@ -73,6 +73,9 @@ public sealed class VisualBasicDebuggingTests
     /// lambda captures its parameter and changes it, with a With block and a Static local; a lambda within one that captures
     /// its locals; an iterator; and an async method.</summary>
     private const string Kept = """
+        Imports System.Text
+        Imports Invariant = System.Globalization.CultureInfo
+
         Public Class Till
             Private ReadOnly amounts As New List(Of Integer)
             Public Property Total As Integer = 10
@@ -118,6 +121,12 @@ public sealed class VisualBasicDebuggingTests
             End Function
         End Class
 
+        Module Sums
+            Public Function Twice(value As Integer) As Integer
+                Return value * 2
+            End Function
+        End Module
+
         Module Program
             Sub Main(args As String())
                 Dim till As New Till()
@@ -158,6 +167,14 @@ public sealed class VisualBasicDebuggingTests
                 Assert.Equal("8", Asked(window, "calls + amount"));
                 Assert.Equal("Till.Till.AddLine", window.BottomPanel.Debug.Frames[0].Name is { } named ? RecordedName(named) : null);
             });
+            Flow.Step("an expression names what the project and the file import, and a module's members, as the code does", () =>
+            {
+                Assert.Equal("20", Asked(window, "Math.Max(amount, 20)"));
+                Assert.Equal("false", Asked(window, "Console.IsOutputRedirected && false"));
+                Assert.Equal("\"utf-8\"", Asked(window, "Encoding.UTF8.WebName"));
+                Assert.Equal("\"\"", Asked(window, "Invariant.InvariantCulture.Name"));
+                Assert.Equal("14", Asked(window, "Twice(amount)"));
+            });
             Flow.Step("a lambda within a lambda has its captures and its method's, and Me", () =>
             {
                 Next(window, file, stops[1], "outer");
@@ -172,6 +189,7 @@ public sealed class VisualBasicDebuggingTests
                 Next(window, file, stops[2], "text");
                 Assert.Equal(["count: 1", "i: 1", "prefix: \"line \"", "text: \"line 1\"", "this"], Rows(window));
                 Assert.Equal("\"line 1\"", Asked(window, "prefix + count"));
+                Assert.Equal("1", Asked(window, "vbTab.Length"));
                 Assert.Equal("Till.Till.Lines", RecordedName(window.BottomPanel.Debug.Frames[0].Name));
             });
             Flow.Step("an async method past an await has its own, captured ones among them", () =>

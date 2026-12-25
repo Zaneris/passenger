@@ -57,8 +57,22 @@ internal static class WindowsPdbs
             int signature = body.LocalSignature.IsNil ? 0 : MetadataTokens.GetRowNumber(body.LocalSignature);
             (DocumentHandle document, BlobHandle points) = Points(made, method, signature, documents);
             made.AddMethodDebugInformation(document, points);
-            AddScope(made, handle, method.GetRootScope(), ImportsOf(symbols, token, made, imports), body.GetILBytes()!.Length, root: true);
-            byte[]? info = CustomInfo(symbols, token);
+            bool visualBasic = method.GetSequencePoints().FirstOrDefault().Document?.GetLanguage() == ModuleMetadataReader.VisualBasic;
+            SortedDictionary<int, (int Start, int End)>? carried = visualBasic ? [] : null;
+            AddScope(made, handle, method.GetRootScope(), visualBasic ? VisualBasicImportsOf(symbols, token, made, imports) : ImportsOf(symbols, token, made, imports),
+                body.GetILBytes()!.Length, root: true, carried);
+            if (carried is { Count: > 0 })
+            {
+                BlobBuilder scopes = new();
+                for (int slot = 0; slot <= carried.Keys.Last(); slot++)
+                {
+                    (int from, int to) = carried.GetValueOrDefault(slot);
+                    scopes.WriteUInt32((uint)from);
+                    scopes.WriteUInt32((uint)(to - from));
+                }
+                custom.Add((handle, HoistedScopes, scopes));
+            }
+            byte[]? info = visualBasic ? null : CustomInfo(symbols, token);
             if (info is { Length: > 0 } && CustomDebugInfoReader.TryGetCustomDebugInfoRecord(info, CustomDebugInfoKind.StateMachineHoistedLocalScopes) is { IsDefault: false } hoisted)
             {
                 BlobBuilder scopes = new();
@@ -123,17 +137,44 @@ internal static class WindowsPdbs
                 if (CustomDebugInfoReader.TryParseCSharpImportString(import, out string? alias, out _, out string? target, out ImportTargetKind kind)
                     && kind is ImportTargetKind.Namespace && target is { Length: > 0 })
                 {
-                    blob.WriteCompressedInteger((int)(alias is null ? ImportDefinitionKind.ImportNamespace : ImportDefinitionKind.AliasNamespace));
-                    if (alias is not null)
-                    {
-                        blob.WriteCompressedInteger(MetadataTokens.GetHeapOffset(made.GetOrAddBlobUTF8(alias)));
-                    }
-                    blob.WriteCompressedInteger(MetadataTokens.GetHeapOffset(made.GetOrAddBlobUTF8(target)));
+                    Import(made, blob, alias, target);
                 }
             }
             known[chain] = scope = made.AddImportScope(scope, made.GetOrAddBlob(blob));
         }
         return scope;
+    }
+
+    /// <summary>The import scope of a Visual Basic method's imports, its file's and its project's together, whose names alone
+    /// are read; a type's is left out, written by a name a portable PDB has no place for.</summary>
+    private static ImportScopeHandle VisualBasicImportsOf(ISymUnmanagedReader symbols, int method, MetadataBuilder made, Dictionary<string, ImportScopeHandle> known)
+    {
+        ImmutableArray<string> listed = CustomDebugInfoReader.GetVisualBasicImportStrings(method, symbols, static (token, reader) => ImportStrings(reader.GetMethod(token)));
+        string all = listed.IsDefault ? string.Empty : string.Join('\n', listed);
+        if (known.TryGetValue(all, out ImportScopeHandle scope))
+        {
+            return scope;
+        }
+        BlobBuilder blob = new();
+        foreach (string import in listed.IsDefault ? [] : listed)
+        {
+            if (import.Length > 0 && CustomDebugInfoReader.TryParseVisualBasicImportString(import, out string? alias, out string? target, out ImportTargetKind kind, out _)
+                && kind is ImportTargetKind.Namespace or ImportTargetKind.NamespaceOrType && target is { Length: > 0 })
+            {
+                Import(made, blob, alias, target);
+            }
+        }
+        return known[all] = made.AddImportScope(default, made.GetOrAddBlob(blob));
+    }
+
+    private static void Import(MetadataBuilder made, BlobBuilder blob, string? alias, string target)
+    {
+        blob.WriteCompressedInteger((int)(alias is null ? ImportDefinitionKind.ImportNamespace : ImportDefinitionKind.AliasNamespace));
+        if (alias is not null)
+        {
+            blob.WriteCompressedInteger(MetadataTokens.GetHeapOffset(made.GetOrAddBlobUTF8(alias)));
+        }
+        blob.WriteCompressedInteger(MetadataTokens.GetHeapOffset(made.GetOrAddBlobUTF8(target)));
     }
 
     /// <summary>What a method's compiler wrote of it beside its lines (its hoisted locals' scopes, its usings), under the name
@@ -237,24 +278,37 @@ internal static class WindowsPdbs
     }
 
     /// <summary>A method's scope and those within it, in the order the portable format keeps them: by where they begin, the
-    /// outer first. The method's own is always there, holding its first locals; an inner one with none is left out.</summary>
-    private static void AddScope(MetadataBuilder made, MethodDefinitionHandle method, ISymUnmanagedScope scope, ImportScopeHandle imports, int size, bool root)
+    /// outer first. The method's own is always there, holding its first locals; an inner one with none is left out. Visual
+    /// Basic's end on their last instruction, and list what a state machine carries as locals, which go to
+    /// <paramref name="carried"/> by their slot there; null for another language's.</summary>
+    private static void AddScope(MetadataBuilder made, MethodDefinitionHandle method, ISymUnmanagedScope scope, ImportScopeHandle imports, int size, bool root,
+        SortedDictionary<int, (int Start, int End)>? carried)
     {
+        int start = root ? 0 : scope.GetStartOffset();
+        int end = root ? size : Math.Min(size, scope.GetEndOffset() + (carried is null ? 0 : 1));
         LocalVariableHandle first = MetadataTokens.LocalVariableHandle(made.GetRowCount(TableIndex.LocalVariable) + 1);
-        ISymUnmanagedVariable[] locals = scope.GetLocals();
+        ISymUnmanagedVariable[] locals = [.. scope.GetLocals().Where(local => !Carried(local))];
         foreach (ISymUnmanagedVariable local in locals.OrderBy(local => local.GetSlot()))
         {
             made.AddLocalVariable((LocalVariableAttributes)local.GetAttributes(), local.GetSlot(), made.GetOrAddString(local.GetName()));
         }
-        int start = root ? 0 : scope.GetStartOffset();
-        int end = root ? size : scope.GetEndOffset();
         if (root || locals.Length > 0)
         {
             made.AddLocalScope(method, imports, first, MetadataTokens.LocalConstantHandle(1), start, Math.Max(1, end - start));
         }
         foreach (ISymUnmanagedScope child in scope.GetChildren().OrderBy(child => child.GetStartOffset()).ThenByDescending(child => child.GetEndOffset()))
         {
-            AddScope(made, method, child, imports, size, root: false);
+            AddScope(made, method, child, imports, size, root: false, carried);
+        }
+
+        bool Carried(ISymUnmanagedVariable local)
+        {
+            if (carried is null || MadeName.Of(local.GetName()).Slot is not { } slot)
+            {
+                return false;
+            }
+            carried[slot] = (start, end);
+            return true;
         }
     }
 

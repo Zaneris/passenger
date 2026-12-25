@@ -28,6 +28,7 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
 - **A name a compiler made**, C#'s or Visual Basic's, is told and read only through `MadeName` (#3719), never by a sign
   looked for in it. An expression holds no `$` within a name, so Visual Basic's reach the evaluator's compilation as
   `SpelledNames` spells them, in a copy of the module's metadata; what looks one up there compares it so spelled.
+  What its code names without a namespace, its project's imports among them, comes through `VisualBasicImports`.
 - **The runtime under the debugger, recorder and profiler.** .NET 9 and 10's debugger reads the bytes before
   Thread.StartCallback's precode, a bus error at times: every program recorded or run with Hot Reload carries
   Passenger's startup hook first (`ThreadStartEntry`, `UpdateHandlerHook.Placing`). The DAC faults uncaught on a
