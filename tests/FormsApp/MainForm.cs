@@ -203,6 +203,10 @@ internal sealed class MainForm : Form
                 Choices choices = new();
                 choices.Show(this);
                 break;
+            case "tables":
+                Tables tables = new();
+                tables.Show(this);
+                break;
             case "busy":
                 Program.Say("busy");
                 free.WaitOne();

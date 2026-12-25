@@ -415,6 +415,59 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>A list is sorted by its headings and opened by a double click, a tree's label is written in its place, and a grid's cell takes what is typed.</summary>
+    [Fact]
+    public async Task A_person_goes_through_lists_trees_and_grids()
+    {
+        const int Row = 19, Heading = 26;
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has its own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("tables");
+        Dictionary<string, SKRectI> at = [];
+        foreach (string each in new[] { "list", "tree", "grid" })
+        {
+            at[each] = FormsAppRun.Place(await app.SaysAsync($"{each} at "));
+        }
+        await app.SaysAsync("tables there");
+        await Flow.StepAsync("a heading pressed sorts the list, and a row is chosen and opened", async () =>
+        {
+            await PressAsync(hands, at["list"].Left + 40, at["list"].Top + 14);
+            await app.SaysAsync("list sorted Apple,Lemon,Pear");
+            await PressAsync(hands, at["list"].Left + 40, at["list"].Top + Heading + Row + 8);
+            await app.SaysAsync("list has [Lemon]");
+            await hands.HeldAsync("Down", "-", "Shift");
+            await app.SaysAsync("list has [Lemon,Pear]");
+            await hands.HeldAsync("Enter", "-", "None");
+            await app.SaysAsync("list opens Pear");
+        });
+        await Flow.StepAsync("the keys go through the tree and open a node, and its label is written in its place", async () =>
+        {
+            await PressAsync(hands, at["tree"].Left + 40, at["tree"].Top + 10);
+            await hands.HeldAsync("Right", "-", "None");
+            await app.SaysAsync("tree opened Fruit");
+            await hands.HeldAsync("Right", "-", "None");
+            await app.SaysAsync("tree at Pear");
+            await hands.HeldAsync("F2", "-", "None");
+            await hands.HeldAsync("F", "f", "None");
+            await hands.HeldAsync("I", "i", "None");
+            await hands.HeldAsync("Enter", "-", "None");
+            await app.SaysAsync("tree wrote [fi]");
+        });
+        await Flow.StepAsync("a cell takes what is typed as the keys go on to the next", async () =>
+        {
+            await PressAsync(hands, at["grid"].Left + 30, at["grid"].Top + 34);
+            await hands.HeldAsync("N", "n", "None");
+            await hands.HeldAsync("O", "o", "None");
+            await hands.HeldAsync("Tab", "-", "None");
+            await app.SaysAsync("grid 0:0 is [no]");
+            await app.SaysAsync("grid at 0:1");
+        });
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>What a person types in a program's boxes, copies to and from other programs, and composes with an input method, by the keys of the system
     /// it runs on.</summary>
     [Fact]
