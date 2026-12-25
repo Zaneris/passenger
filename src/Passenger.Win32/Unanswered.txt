@@ -1,8 +1,8 @@
 # The functions Windows Forms' assemblies call that nobody answers yet, after what they are for, as a program's author reads it:
 # "FormsApp.MainForm.Save calls GetSaveFileNameW, which is Windows' for asking for a file". The build holds this list to what
 # those assemblies call (Passenger.WinFormsPatch): one that is answered goes from here, and a new one comes.
-asking for a file or a folder: GetOpenFileNameW GetSaveFileNameW SHBrowseForFolderW CommDlgExtendedError
-asking for a color or a font: ChooseColorW ChooseFontW
+asking for a file or a folder: GetOpenFileNameW GetSaveFileNameW SHBrowseForFolderW
+asking for a font: ChooseFontW
 asking for a printer or a page's settings: PageSetupDlgW PrintDlgExW PrintDlgW
 asking with a dialog of tasks (TaskDialog): TaskDialogIndirect
 printing: AbortDoc EndDoc EndPage ExtEscape ResetDCW StartDocW StartPage ClosePrinter DeviceCapabilitiesW DocumentPropertiesW EnumPrintersW

@@ -16,6 +16,9 @@ internal static class BoxWords
     public const string Copy = nameof(Copy), Move = nameof(Move), Delete = nameof(Delete), Replace = nameof(Replace), ReplaceOrKeep = nameof(ReplaceOrKeep), SecondOfAName = nameof(SecondOfAName), ReplaceMany = nameof(ReplaceMany), DeleteForGood = nameof(DeleteForGood),
         DeleteManyForGood = nameof(DeleteManyForGood), CopyFailed = nameof(CopyFailed), MoveFailed = nameof(MoveFailed), DeleteFailed = nameof(DeleteFailed), TrashFailed = nameof(TrashFailed);
 
+    /// <summary>What the dialog for a color says.</summary>
+    public const string Color = nameof(Color), BasicColors = nameof(BasicColors), CustomColors = nameof(CustomColors), DefineColors = nameof(DefineColors), AddColor = nameof(AddColor), Hue = nameof(Hue), Saturation = nameof(Saturation), Light = nameof(Light), Red = nameof(Red), Green = nameof(Green), Blue = nameof(Blue);
+
     private static readonly ResourceManager Held = new("Passenger.Win32.Controls.BoxWords", typeof(BoxWords).Assembly);
     private static readonly Lazy<CultureInfo> Language = new(() => Of(SystemLanguages.Read()));
 

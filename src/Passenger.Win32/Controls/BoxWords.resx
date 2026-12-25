@@ -108,4 +108,48 @@
     <value>“{name}” couldn’t be put in the Trash, so it stays where it is.</value>
     <comment>Said where a file could not be put in the Trash, the reason below it. {name} is its name.</comment>
   </data>
+  <data name="Color" xml:space="preserve">
+    <value>Color</value>
+    <comment>A dialog's title, in which a person picks a color, and the word under the color picked.</comment>
+  </data>
+  <data name="BasicColors" xml:space="preserve">
+    <value>&amp;Basic colors:</value>
+    <comment>In the dialog for a color: over the forty-eight always there. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="CustomColors" xml:space="preserve">
+    <value>&amp;Custom colors:</value>
+    <comment>In the dialog for a color: over the sixteen a person mixed. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="DefineColors" xml:space="preserve">
+    <value>&amp;Define custom colors &gt;&gt;</value>
+    <comment>In the dialog for a color: a button that opens its other half, where any color can be mixed. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="AddColor" xml:space="preserve">
+    <value>&amp;Add to custom colors</value>
+    <comment>In the dialog for a color: a button that keeps the color mixed among the custom ones. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Hue" xml:space="preserve">
+    <value>Hu&amp;e:</value>
+    <comment>In the dialog for a color: a number, where on the circle of colors it lies. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Saturation" xml:space="preserve">
+    <value>&amp;Sat:</value>
+    <comment>In the dialog for a color: a number, how far it is from gray; saturation. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>&amp;Lum:</value>
+    <comment>In the dialog for a color: a number, how light it is; luminance. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Red" xml:space="preserve">
+    <value>&amp;Red:</value>
+    <comment>In the dialog for a color: a number, how much red is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Green" xml:space="preserve">
+    <value>&amp;Green:</value>
+    <comment>In the dialog for a color: a number, how much green is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
+  <data name="Blue" xml:space="preserve">
+    <value>Bl&amp;ue:</value>
+    <comment>In the dialog for a color: a number, how much blue is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</comment>
+  </data>
 </root>

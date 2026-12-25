@@ -122,6 +122,61 @@
         <target state="translated" state-qualifier="leveraged-mt">„{name}“ konnte nicht in den Papierkorb gelegt werden und bleibt, wo es ist.</target>
         <note>Said where a file could not be put in the Trash, the reason below it. {name} is its name.</note>
       </trans-unit>
+      <trans-unit id="Color">
+        <source>Color</source>
+        <target state="translated" state-qualifier="leveraged-mt">Farbe</target>
+        <note>A dialog's title, in which a person picks a color, and the word under the color picked.</note>
+      </trans-unit>
+      <trans-unit id="BasicColors">
+        <source>&amp;Basic colors:</source>
+        <target state="translated" state-qualifier="leveraged-mt">G&amp;rundfarben:</target>
+        <note>In the dialog for a color: over the forty-eight always there. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="CustomColors">
+        <source>&amp;Custom colors:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Eigene Farben:</target>
+        <note>In the dialog for a color: over the sixteen a person mixed. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="DefineColors">
+        <source>&amp;Define custom colors &gt;&gt;</source>
+        <target state="translated" state-qualifier="leveraged-mt">Farben &amp;definieren &gt;&gt;</target>
+        <note>In the dialog for a color: a button that opens its other half, where any color can be mixed. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="AddColor">
+        <source>&amp;Add to custom colors</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zu eigenen Farben h&amp;inzufügen</target>
+        <note>In the dialog for a color: a button that keeps the color mixed among the custom ones. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Hue">
+        <source>Hu&amp;e:</source>
+        <target state="translated" state-qualifier="leveraged-mt">F&amp;arbton:</target>
+        <note>In the dialog for a color: a number, where on the circle of colors it lies. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Saturation">
+        <source>&amp;Sat:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Sätt.:</target>
+        <note>In the dialog for a color: a number, how far it is from gray; saturation. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Light">
+        <source>&amp;Lum:</source>
+        <target state="translated" state-qualifier="leveraged-mt">He&amp;ll.:</target>
+        <note>In the dialog for a color: a number, how light it is; luminance. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Red">
+        <source>&amp;Red:</source>
+        <target state="translated" state-qualifier="leveraged-mt">R&amp;ot:</target>
+        <note>In the dialog for a color: a number, how much red is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Green">
+        <source>&amp;Green:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Grün:</target>
+        <note>In the dialog for a color: a number, how much green is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
+      <trans-unit id="Blue">
+        <source>Bl&amp;ue:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Blau:</target>
+        <note>In the dialog for a color: a number, how much blue is in it. Short. &amp; stands before the letter that, with Alt, goes to it; each in the same dialog has another.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

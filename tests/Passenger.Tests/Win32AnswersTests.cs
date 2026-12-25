@@ -94,6 +94,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("trees")]
     [InlineData("grids")]
     [InlineData("dialogs")]
+    [InlineData("colors")]
     [InlineData(Boxes)]
     [InlineData(Dark)]
     [InlineData("controls")]

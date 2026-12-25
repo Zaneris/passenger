@@ -40,6 +40,7 @@ internal static class Program
         ["grids"] = Grids.Ask,
         ["loads"] = Loads.Ask,
         ["loads-groups"] = Loads.AskGroups,
+        ["colors"] = Choosers.AskColors,
         ["dialogs"] = DialogKeys.Ask,
     };
 
