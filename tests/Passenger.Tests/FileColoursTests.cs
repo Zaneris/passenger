@@ -769,6 +769,15 @@ public sealed class FileColoursTests : FileColoursFolder
                 ("age", TokenKind.Field), ("eat", TokenKind.Method), ("void", TokenKind.Keyword), ("<|--", TokenKind.Keyword),
                 ("Duck", TokenKind.Class));
 
+            // Kinds the carried grammar has no rules of its own for, one after front matter.
+            editor = Open(window, "context.mmd", "---\ntitle: The shop\n---\nC4Context\n  Person(buyer, \"Buyer\")\n");
+            Expect(editor, ("title", TokenKind.YamlKey), ("C4Context", TokenKind.Keyword), ("Person", TokenKind.Keyword), ("\"Buyer\"", TokenKind.String));
+            editor = Open(window, "history.mmd", "timeline\n  title Releases\n  %% The first.\n  2025 : Preview\n");
+            Expect(editor, ("timeline", TokenKind.Keyword), ("title", TokenKind.Keyword), ("Releases", TokenKind.String),
+                ("%% The first.", TokenKind.Comment), ("2025", TokenKind.Number));
+            editor = Open(window, "blocks.mmd", "block-beta\n  columns 2\n  a[\"Front\"] --> b\n");
+            Expect(editor, ("block-beta", TokenKind.Keyword), ("columns", TokenKind.Keyword), ("\"Front\"", TokenKind.String), ("-->", TokenKind.Keyword));
+
             const string MarkdownDoc = """
                 # Architecture
 

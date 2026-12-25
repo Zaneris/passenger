@@ -1680,8 +1680,8 @@ or flow mapping's keys, so a key such as a workflow's `on` is read as a key, end
 its delimiter alone, as bash does, a C# raw string only at as many quotes as it opened with, as C# does, reads a
 Python f-string's format spec as text up to its field's closing brace, a comment in a triple-quoted f-string's field as a
 comment, and a statement's opening string past a backslash ending its line, as Python does, and reads Mermaid's
-`%%{...}%%` directives and leading `%%` comments and embeds Mermaid in Markdown's `mermaid` and `mmd` fenced code
-blocks. Where Markdown embeds JSON with comments or JSON Lines, or HTML inside its text, it reads them by the JSON and HTML grammars
+`%%{...}%%` directives, front matter and leading `%%` comments and the kinds of diagram its grammar has no rules for, and
+embeds Mermaid in Markdown's `mermaid` and `mmd` fenced code blocks. Where Markdown embeds JSON with comments or JSON Lines, or HTML inside its text, it reads them by the JSON and HTML grammars
 here.
 
 ```

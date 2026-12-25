@@ -18,6 +18,27 @@ internal sealed class Grammar
     /// <summary>The theme every registry shares: each rule's foreground is the kind it colours, as #0000NN.</summary>
     private static readonly string Theme = ThemeText();
 
+    /// <summary>What the kinds of Mermaid diagram the carried grammar has no rules for share: the kind's word, a title, a
+    /// section, strings, lines and numbers.</summary>
+    private const string OtherMermaidDiagrams = """
+        {
+          "begin": "^\\s*((?:agentflow|cynefin|ishikawa|railroad(?:-(?:abnf|ebnf|peg))?|swimlane|treeView|usecase|venn|wardley)-beta|(?:block|packet|radar|sankey|treemap)(?:-beta)?|eventmodeling|info|kanban|timeline|zenuml)\\b",
+          "beginCaptures": { "1": { "name": "keyword.control.mermaid" } },
+          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
+          "patterns": [
+            { "match": "%%.*", "name": "comment" },
+            {
+              "match": "^\\s*(title|accTitle|accDescr|section)\\b\\s*(:)?\\s*(.*)",
+              "captures": { "1": { "name": "keyword.control.mermaid" }, "2": { "name": "keyword.control.mermaid" }, "3": { "name": "string" } }
+            },
+            { "match": "^\\s*(?:axis|classDef|class|columns|curve|end|set|style|union)\\b", "name": "keyword.control.mermaid" },
+            { "match": "\"(?:\\\\.|[^\"\\\\])*\"", "name": "string.quoted.double.mermaid" },
+            { "match": "<?(?:-{2,}|={2,}|-\\.{1,3}-)>?", "name": "keyword.control.mermaid" },
+            { "match": "\\b\\d+(?:\\.\\d+)?\\b", "name": "constant.numeric.mermaid" }
+          ]
+        }
+        """;
+
     private readonly Lazy<(GrammarRegistry Registry, Tint.Theme Theme)> compiled;
     private readonly Lazy<(Tokenizer Rules, StateStack FirstLineEnd)> rules;
     private readonly Lazy<Tokenizer> longRules;
@@ -272,8 +293,9 @@ internal sealed class Grammar
         blocks.Insert(0, new JsonObject { ["include"] = "#fenced_code_block_mermaid" });
     }
 
-    /// <summary>Mermaid starts directly in its diagram rules, with <c>%%{...}%%</c> directives and leading <c>%%</c>
-    /// comments recognized before and inside every diagram.</summary>
+    /// <summary>Mermaid starts directly in its diagram rules: <c>%%{...}%%</c> directives and <c>%%</c> comments before and
+    /// inside every diagram, front matter before one read as YAML, and the kinds of diagram the grammar has no rules for
+    /// read by the nearest it has (<c>C4Context</c>) or by what all share (<see cref="OtherMermaidDiagrams"/>).</summary>
     private static void MermaidDirectivesAndComments(JsonNode grammar)
     {
         grammar["patterns"] = new JsonArray(new JsonObject { ["include"] = "#mermaid" });
@@ -295,12 +317,27 @@ internal sealed class Grammar
           ]
         }
         """);
+        foreach (JsonObject diagram in diagrams.OfType<JsonObject>())
+        {
+            if (diagram["begin"]?.GetValue<string>() is { } begin)
+            {
+                diagram["begin"] = begin.Replace("(C4Container)", "(C4Container|C4Context)", StringComparison.Ordinal);
+            }
+        }
+        diagrams.Add(JsonNode.Parse(OtherMermaidDiagrams));
         foreach (JsonArray rules in diagrams.OfType<JsonObject>().Select(d => d["patterns"]).OfType<JsonArray>())
         {
             rules.Insert(0, new JsonObject { ["include"] = "#directive" });
         }
         diagrams.Insert(0, new JsonObject { ["match"] = "%%.*", ["name"] = "comment.line.percentage.mermaid" });
         diagrams.Insert(0, new JsonObject { ["include"] = "#directive" });
+        diagrams.Insert(0, JsonNode.Parse("""
+        {
+          "begin": "^\\s*---\\s*$",
+          "end": "^\\s*---\\s*$",
+          "patterns": [{ "begin": "^(?!\\s*---\\s*$)", "while": "^(?!\\s*---\\s*$)", "patterns": [{ "include": "source.yaml" }] }]
+        }
+        """));
     }
 
     /// <summary>Preserves Passenger's handling of malformed captures and open-ended begins. The source assets stay unchanged.</summary>
