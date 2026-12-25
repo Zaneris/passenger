@@ -729,6 +729,9 @@ internal sealed partial class CodeActions
     /// <summary>The questions of the server in flight (<see cref="Flight"/>), a few at most.</summary>
     private readonly List<Flight> flights = [];
 
+    /// <summary>Whether any part of a question's answer is still to come, which the next to ask the same would share.</summary>
+    public bool IsAsking => flights.Any(static f => f.Flying);
+
     /// <summary>The server's answer to what <paramref name="asked"/> asks at its place, with the problems the file shows on
     /// the caret's line: the one already being worked out for the same question of the same text, else a new one.</summary>
     private Task<Served> ServedOnceAsync(LspDocument lsp, IServerDocument current, OffersAsked asked)

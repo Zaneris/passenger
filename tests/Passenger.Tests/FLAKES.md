@@ -3898,3 +3898,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   not wait for. Where they were (a loaded machine), the list took that question over, as it is meant to, its first part
   come already: nothing was sent, so nothing was held, all of the list came at once and nothing was still coming. The
   light bulb is off for the step now, so the list's question is its own.
+  The same race failed its step "Show Fixes and Refactorings pressed again while its list is asked for…" on the Mac at load
+  30 ("Waited 135 s for the server's answer to Show Fixes and Refactorings' question, held"; the flow passed run again by
+  itself): there the bulb must be lit first, so that step and the one at a warning wait until its question has been
+  answered whole (`CodeAssist.IsAskingOffers`).

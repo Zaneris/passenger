@@ -553,6 +553,9 @@ public sealed class CodeAssist
     /// <summary>What the open list of choices (fixes, refactorings, definitions) offers, by its words; empty with none open.</summary>
     public IReadOnlyList<string> Offered => popups.Offered;
 
+    /// <summary>Whether part of what the server offers somewhere is still to come, which the next to ask there shares.</summary>
+    public bool IsAskingOffers => actions.IsAsking;
+
     /// <summary>What the list of choices shown says beside each of <see cref="Offered"/>.</summary>
     public IReadOnlyList<string> OfferedDetails => popups.OfferedDetails;
 

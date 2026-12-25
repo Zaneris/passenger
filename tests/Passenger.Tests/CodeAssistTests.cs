@@ -5282,7 +5282,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     {
         CodeEditor editor = OpenUnfixed(window);
         Ui.PlaceAfter(editor, "StringBui");
-        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unresolved type, its own question answered");
+        // The bulb lights at the first part of its answer; a press before the last shares that question, and sends none.
+        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit && !window.Assist.IsAskingOffers, "the lit bulb beside the unresolved type, its own question answered whole");
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         (int line, int column) = (editor.CaretPosition.Line, editor.CaretPosition.Column);
         bool AtCaret(object asked) => FirstPartAt(asked, line, column);
@@ -5401,7 +5402,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         editor.Focus();
         Ui.WaitFor(() => editor.Markers.Any(m => m.Code == "CS0219"), () => $"the unused variable's warning, not [{string.Join(", ", editor.Markers.Select(m => m.Message))}]");
         Ui.PlaceAfter(editor, "int unu");
-        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unused variable, its own question answered whole");
+        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit && !window.Assist.IsAskingOffers, "the lit bulb beside the unused variable, its own question answered whole");
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task held = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction,
