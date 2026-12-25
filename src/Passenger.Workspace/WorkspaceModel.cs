@@ -18,7 +18,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>The most folders searched for them, so a folder that is really a disk is not walked for minutes.</summary>
     private const int FolderLimit = 5_000;
 
-    /// <summary>The C# project the workspace was opened as: its one project, with no solution, whatever else its folder
+    /// <summary>The project the workspace was opened as: its one project, with no solution, whatever else its folder
     /// holds; named, or the folder's alone (<see cref="LoneProject"/>). Null for a folder or a solution.</summary>
     public string? ProjectFile { get; init; }
 
@@ -139,20 +139,27 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     private static readonly string[] ProjectExtensions = [".csproj", ".fsproj", ".vbproj", ".proj"];
 
     /// <summary>The extensions of a file that opens as the workspace (<see cref="Opens"/>): a solution's, a solution
-    /// filter's and a C# project's.</summary>
+    /// filter's and a project's (<see cref="IsProject"/>).</summary>
     public static IReadOnlyList<string> OpenedExtensions => Opened;
 
-    private static readonly string[] Opened = [.. SolutionExtensions, CSharpProject];
+    /// <summary>The extensions of a project of one of .NET's languages.</summary>
+    private static readonly string[] LanguageProjects = [CSharpProject, ".vbproj", ".fsproj"];
+
+    private static readonly string[] Opened = [.. SolutionExtensions, .. LanguageProjects];
 
     /// <summary>Whether a file opens as the workspace rather than in an editor: a solution (.sln, .slnx), a solution
-    /// filter (.slnf) or a C# project (.csproj).</summary>
+    /// filter (.slnf) or a project (<see cref="IsProject"/>).</summary>
     public static bool Opens(string path) => PathNames.HasExtension(path, Opened);
 
     /// <summary>Whether a file is a solution or a solution filter, either of which opens a solution.</summary>
     public static bool IsSolution(string path) => PathNames.HasExtension(path, SolutionExtensions);
 
-    /// <summary>Whether a file is a C# project, the one kind of project that opens as the workspace.</summary>
-    public static bool IsProject(string path) => Path.GetExtension(path).Equals(CSharpProject, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether a file is a project that opens as the workspace, by itself or by its folder: one of .NET's
+    /// languages, C#, Visual Basic or F#.</summary>
+    public static bool IsProject(string path) => PathNames.HasExtension(path, LanguageProjects);
+
+    /// <summary>Whether a file is a C# project, for what reads C# alone.</summary>
+    public static bool IsCSharpProject(string path) => PathNames.HasExtension(path, [CSharpProject]);
 
     private const string CSharpProject = ".csproj";
 
@@ -183,8 +190,8 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
             .InUnity(folder);
     }
 
-    /// <summary>The C# project a folder opened with no solution or project named is opened as, as a person opening a project's
-    /// folder means: the one .csproj its top lists, where it lists no other; null for none or several. A project under it
+    /// <summary>The project a folder opened with no solution or project named is opened as, as a person opening a project's
+    /// folder means: the one project (<see cref="IsProject"/>) its top lists, where it lists no other; null for none or several. A project under it
     /// makes it a folder again once its walk finds one (<see cref="Read"/>).</summary>
     public static string? LoneProject(IEnumerable<string> top) => top.Where(IsProject).Take(2).ToList() is [{ } alone] ? alone : null;
 

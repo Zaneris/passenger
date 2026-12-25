@@ -57,7 +57,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // Workspace and editor
 
     [McpServerTool(Name = McpTools.Open, Title = "Open a folder, solution, project or file", Destructive = false), Description(
-        "Opens a folder, solution or project (a directory, .sln, .slnx or .csproj) as the workspace, or a file in the editor " +
+        "Opens a folder, solution or project (a directory, .sln, .slnx or project file) as the workspace, or a file in the editor " +
         "(its folder first if none is open; with line, a project or solution file too), its caret at line and column if given, " +
         "before that column's character. Returns the workspace.")]
     public Task<Workspace> Open(string path, int? line = null, int? column = null, CancellationToken cancel = default) => OnUi(cancel, async () =>

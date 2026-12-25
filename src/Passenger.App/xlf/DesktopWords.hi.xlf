@@ -32,6 +32,16 @@
         <target state="translated" state-qualifier="leveraged-mt">C# प्रोजेक्ट</target>
         <note>Linux: the file type a file manager names a .csproj file by (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</note>
       </trans-unit>
+      <trans-unit id="VisualBasicProjectType">
+        <source>Visual Basic project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Basic प्रोजेक्ट</target>
+        <note>Linux: the file type a file manager names a .vbproj file by (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</note>
+      </trans-unit>
+      <trans-unit id="FSharpProjectType">
+        <source>F# project</source>
+        <target state="translated" state-qualifier="leveraged-mt">F# प्रोजेक्ट</target>
+        <note>Linux: the file type a file manager names a .fsproj file by (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</note>
+      </trans-unit>
       <trans-unit id="SolutionKind">
         <source>Solution File</source>
         <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन फ़ाइल</target>
@@ -41,6 +51,16 @@
         <source>C# Project File</source>
         <target state="translated" state-qualifier="leveraged-mt">C# प्रोजेक्ट फ़ाइल</target>
         <note>macOS and Windows: the kind of document Finder, Explorer and Open With name a .csproj file by, as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</note>
+      </trans-unit>
+      <trans-unit id="VisualBasicProjectKind">
+        <source>Visual Basic Project File</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Basic प्रोजेक्ट फ़ाइल</target>
+        <note>macOS and Windows: the kind of document Finder, Explorer and Open With name a .vbproj file by, as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</note>
+      </trans-unit>
+      <trans-unit id="FSharpProjectKind">
+        <source>F# Project File</source>
+        <target state="translated" state-qualifier="leveraged-mt">F# प्रोजेक्ट फ़ाइल</target>
+        <note>macOS and Windows: the kind of document Finder, Explorer and Open With name a .fsproj file by, as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</note>
       </trans-unit>
       <trans-unit id="SolutionFilterKind">
         <source>Solution Filter File</source>

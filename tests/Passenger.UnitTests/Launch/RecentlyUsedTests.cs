@@ -36,7 +36,9 @@ public class RecentlyUsedTests
             ("/home/me/Shop", true, "inode/directory"),
             ("/home/me/Shop/Shop.SLN", false, "application/x-ms-sln"),
             ("/home/me/Shop/Shop.csproj", false, "application/x-ms-csproj"),
-            ("/home/me/Shop/Shop.fsproj", false, "application/xml"),
+            ("/home/me/Shop/Shop.vbproj", false, "application/x-ms-vbproj"),
+            ("/home/me/Shop/Shop.fsproj", false, "application/x-ms-fsproj"),
+            ("/home/me/Shop/Shop.sqlproj", false, "application/xml"),
         ], row => Each_recent_one_has_the_mime_type_Passengers_desktop_entry_opens(row.Item1, row.Item2, row.Item3))));
 
     private void A_folder_opened_in_an_empty_list_is_a_bookmark_naming_Passenger_as_the_program_that_used_it()

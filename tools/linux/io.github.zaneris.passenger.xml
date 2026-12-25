@@ -70,4 +70,38 @@
         <sub-class-of type="application/xml"/>
         <glob pattern="*.csproj"/>
     </mime-type>
+    <mime-type type="application/x-ms-vbproj">
+        <comment>Visual Basic project</comment>
+        <comment xml:lang="de">Visual Basic-Projekt</comment>
+        <comment xml:lang="es">Proyecto de Visual Basic</comment>
+        <comment xml:lang="fr">Projet Visual Basic</comment>
+        <comment xml:lang="hi">Visual Basic प्रोजेक्ट</comment>
+        <comment xml:lang="it">Progetto Visual Basic</comment>
+        <comment xml:lang="ja">Visual Basic プロジェクト</comment>
+        <comment xml:lang="pa">Visual Basic ਪ੍ਰੋਜੈਕਟ</comment>
+        <comment xml:lang="pt">Projeto Visual Basic</comment>
+        <comment xml:lang="ru">Проект Visual Basic</comment>
+        <comment xml:lang="tr">Visual Basic projesi</comment>
+        <comment xml:lang="zh_CN">Visual Basic 项目</comment>
+        <comment xml:lang="zh_SG">Visual Basic 项目</comment>
+        <sub-class-of type="application/xml"/>
+        <glob pattern="*.vbproj"/>
+    </mime-type>
+    <mime-type type="application/x-ms-fsproj">
+        <comment>F# project</comment>
+        <comment xml:lang="de">F#-Projekt</comment>
+        <comment xml:lang="es">Proyecto de F#</comment>
+        <comment xml:lang="fr">Projet F#</comment>
+        <comment xml:lang="hi">F# प्रोजेक्ट</comment>
+        <comment xml:lang="it">Progetto F#</comment>
+        <comment xml:lang="ja">F# プロジェクト</comment>
+        <comment xml:lang="pa">F# ਪ੍ਰੋਜੈਕਟ</comment>
+        <comment xml:lang="pt">Projeto F#</comment>
+        <comment xml:lang="ru">Проект F#</comment>
+        <comment xml:lang="tr">F# projesi</comment>
+        <comment xml:lang="zh_CN">F# 项目</comment>
+        <comment xml:lang="zh_SG">F# 项目</comment>
+        <sub-class-of type="application/xml"/>
+        <glob pattern="*.fsproj"/>
+    </mime-type>
 </mime-info>

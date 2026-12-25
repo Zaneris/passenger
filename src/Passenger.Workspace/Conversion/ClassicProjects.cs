@@ -103,7 +103,7 @@ public sealed class ClassicProjects : ISolutionStep
         {
             return (ProjectPlan.LeftWhole(project, visualStudios.Why, visualStudios.Line), null);
         }
-        if (Directory.EnumerateFiles(model.Folder).FirstOrDefault(f => WorkspaceModel.IsProject(f) && !PathNames.SameFile(f, project)) is { } beside)
+        if (Directory.EnumerateFiles(model.Folder).FirstOrDefault(f => WorkspaceModel.IsCSharpProject(f) && !PathNames.SameFile(f, project)) is { } beside)
         {
             return (ProjectPlan.LeftWhole(project, ConversionWords.LeftShares(Path.GetFileNameWithoutExtension(beside))), null);
         }

@@ -120,7 +120,7 @@ public static class RecentlyUsed
         ([.. now.Where(n => !before.TryGetValue(n.Key, out DateTimeOffset was) || n.Value > was).OrderBy(n => n.Value).Select(n => (n.Key, n.Value))],
          [.. before.Keys.Where(path => !now.ContainsKey(path)).Order(StringComparer.Ordinal)]);
 
-    /// <summary>The mime type a recent folder, solution or project is given: a folder's, or a solution's or C# project's as
+    /// <summary>The mime type a recent folder, solution or project is given: a folder's, or a solution's or project's as
     /// Passenger's shared-mime-info file names them, another project an MSBuild file's.</summary>
     public static string MimeTypeOf(string path, bool folder) => folder ? Folder : Path.GetExtension(path).ToLowerInvariant() switch
     {
@@ -128,6 +128,8 @@ public static class RecentlyUsed
         ".slnx" => "application/x-ms-slnx",
         ".slnf" => "application/x-ms-slnf",
         ".csproj" => "application/x-ms-csproj",
+        ".vbproj" => "application/x-ms-vbproj",
+        ".fsproj" => "application/x-ms-fsproj",
         _ => "application/xml",
     };
 

@@ -662,7 +662,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
             panels.Next = b;
             MenuItem(window, "File", "Open Solution…").Command!.Execute(null);
             Ui.Settle();
-            Assert.Equal(("file", "Open Solution", "Solutions and Projects: *.sln *.slnx *.slnf *.csproj"), panels.Asked[^1]);
+            Assert.Equal(("file", "Open Solution", "Solutions and Projects: *.sln *.slnx *.slnf *.csproj *.vbproj *.fsproj"), panels.Asked[^1]);
             OpenedAs(window, b, "B", ["AppB"]);
 
             panels.Next = beta;
@@ -705,7 +705,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         File.WriteAllText(Path.Combine(alpha, "One.cs"), "class One { }\n");
         (string Tile, string Panel, string Title, string Types, string Picked, Action<MainWindow> Opened)[] tiles =
         [
-            ("Open Solution", "file", "Open Solution", "Solutions and Projects: *.sln *.slnx *.slnf *.csproj", a, w => OpenedAs(w, a, "A", ["AppA"])),
+            ("Open Solution", "file", "Open Solution", "Solutions and Projects: *.sln *.slnx *.slnf *.csproj *.vbproj *.fsproj", a, w => OpenedAs(w, a, "A", ["AppA"])),
             ("Open Folder", "folder", "Open Folder", "", alpha, w => Assert.Equal(PathNames.Canonical(alpha), w.Folder)),
             ("Open File", "file", "Open File", "", tool, w => Assert.True(w.EditorArea.Active?.Path == tool && w.Folder is null,
                 $"Tool.csproj was to open in the editor on its own; the editor shows {w.EditorArea.Active?.Path ?? "nothing"}, the folder open is {w.Folder ?? "none"}")),

@@ -50,8 +50,9 @@ TYPES = os.path.join(ROOT, "tools", "linux", "io.github.zaneris.passenger.xml")
 BUNDLE = os.path.join(ROOT, "tools", "mac")
 ENTRY_KEYS = {"GenericName": "GenericName", "Comment": "Comment"}
 TYPE_KEYS = {"application/x-ms-sln": "SolutionType", "application/x-ms-slnx": "XmlSolutionType",
-             "application/x-ms-slnf": "SolutionFilterType", "application/x-ms-csproj": "ProjectType"}
-KIND_KEYS = ("SolutionKind", "ProjectKind", "FolderKind")
+             "application/x-ms-slnf": "SolutionFilterType", "application/x-ms-csproj": "ProjectType",
+             "application/x-ms-vbproj": "VisualBasicProjectType", "application/x-ms-fsproj": "FSharpProjectType"}
+KIND_KEYS = ("SolutionKind", "ProjectKind", "VisualBasicProjectKind", "FSharpProjectKind", "FolderKind")
 # The descriptions of the themes Passenger carries (Theme/BuiltIn, its index naming each file), each by its name with no
 # spaces (High Contrast's HighContrast), and each theme file's descriptions member written from their translations.
 THEME_WORDS = os.path.join(SOURCE, "Passenger.App", "Theme", "ThemeDescriptions.resx")

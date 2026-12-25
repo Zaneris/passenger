@@ -36,6 +36,14 @@
     <value>C# project</value>
     <comment>Linux: the file type a file manager names a .csproj file by (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</comment>
   </data>
+  <data name="VisualBasicProjectType" xml:space="preserve">
+    <value>Visual Basic project</value>
+    <comment>Linux: the file type a file manager names a .vbproj file by (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</comment>
+  </data>
+  <data name="FSharpProjectType" xml:space="preserve">
+    <value>F# project</value>
+    <comment>Linux: the file type a file manager names a .fsproj file by (the shared MIME database's comment); a noun phrase in sentence case. Written into tools/linux by just words.</comment>
+  </data>
   <data name="SolutionKind" xml:space="preserve">
     <value>Solution File</value>
     <comment>macOS and Windows: the kind of document Finder, Explorer and Open With name a .sln or .slnx file by (on macOS a .slnf too), as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</comment>
@@ -43,6 +51,14 @@
   <data name="ProjectKind" xml:space="preserve">
     <value>C# Project File</value>
     <comment>macOS and Windows: the kind of document Finder, Explorer and Open With name a .csproj file by, as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</comment>
+  </data>
+  <data name="VisualBasicProjectKind" xml:space="preserve">
+    <value>Visual Basic Project File</value>
+    <comment>macOS and Windows: the kind of document Finder, Explorer and Open With name a .vbproj file by, as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</comment>
+  </data>
+  <data name="FSharpProjectKind" xml:space="preserve">
+    <value>F# Project File</value>
+    <comment>macOS and Windows: the kind of document Finder, Explorer and Open With name a .fsproj file by, as Passenger opens it (the app bundle's document type, the file type Passenger's Windows installer registers); a title. Written into tools/mac by just words.</comment>
   </data>
   <data name="SolutionFilterKind" xml:space="preserve">
     <value>Solution Filter File</value>

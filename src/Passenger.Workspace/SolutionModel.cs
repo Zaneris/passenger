@@ -543,7 +543,7 @@ public sealed record ProjectModel(
     public bool IsWeb => Evaluated?.IsWeb == true;
 
     /// <summary>Whether it is a C# project of the format from before .NET's SDK, which <see cref="ClassicProjects"/> converts.</summary>
-    public bool IsClassic => Evaluated?.IsClassic == true && WorkspaceModel.IsProject(Path);
+    public bool IsClassic => Evaluated?.IsClassic == true && WorkspaceModel.IsCSharpProject(Path);
 
     /// <summary>Whether the project host evaluates and builds it with EnableWindowsTargeting (off Windows, for a framework
     /// the SDK marks Windows-only that the project does not enable itself), which Passenger's own builds of it give too.</summary>

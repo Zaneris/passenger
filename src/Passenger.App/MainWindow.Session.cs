@@ -123,7 +123,7 @@ public partial class MainWindow
         PlaysInEditor = () => PlaysInGodotEditor || PlaysInUnityEditor,
     };
 
-    /// <summary>Opens a folder, or a solution (.sln, .slnx) or C# project (.csproj) over its folder, as the workspace (a
+    /// <summary>Opens a folder, or a solution (.sln, .slnx) or project over its folder, as the workspace (a
     /// person's choice through <see cref="Open"/>): the one open only read again, its server and files kept; another's
     /// session left first (the person asked first where that stops a program Hot Reload changed), the new one made once
     /// what it ran has ended. Done once open, given up or taken over by a later open. <paramref name="opener"/>, the agent

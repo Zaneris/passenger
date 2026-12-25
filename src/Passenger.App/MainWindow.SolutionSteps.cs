@@ -79,7 +79,7 @@ public partial class MainWindow
     /// <summary>Whether a project is upgraded by <see cref="FrameworkUpgrade"/>: a classic one, or one of the SDK's on .NET Framework
     /// alone.</summary>
     private bool OnFramework(ProjectModel project) => session.Workspace?.IsUnitys(project) != true
-        && (project.IsClassic || (WorkspaceModel.IsProject(project.Path) && project.TargetFrameworks is [{ } only] && FrameworkNames.IsNetFramework(only)));
+        && (project.IsClassic || (WorkspaceModel.IsCSharpProject(project.Path) && project.TargetFrameworks is [{ } only] && FrameworkNames.IsNetFramework(only)));
 
     /// <summary>The solution's projects of the classic format, but Unity's, which Unity writes.</summary>
     private IEnumerable<ProjectModel> Classic => session.Projects.Where(p => p.IsClassic && session.Workspace?.IsUnitys(p) != true);

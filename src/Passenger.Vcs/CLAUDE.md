@@ -19,6 +19,7 @@ Passenger.Workspace and Passenger.Packages are here too.
   way of a checkout, merge, rebase, cherry-pick, revert or update are asked of by one question,
   `MainWindow.PutBackAfterAsync`; a rollback goes through `MainWindow.RollBackAsync`, which Undo takes back; what is
   checked out is named by `VcsController.BranchNamed`; a project holding a package of a family
-  `ProjectModel.InFamily`. What git may not have is asked only through `GitAnswers.cs` (`Sure`, `EntryAtAsync`), never
+  `ProjectModel.InFamily`. A project that opens as the workspace is `WorkspaceModel.IsProject`
+  (C#'s, Visual Basic's, F#'s); what reads C# alone asks `IsCSharpProject`. What git may not have is asked only through `GitAnswers.cs` (`Sure`, `EntryAtAsync`), never
   read from an exit code or git's "missing" (GitAnswersRulesTests), and an action that asks git first is observed by
   `MainWindow.ObserveGit`, never `IdeErrors.Observe`.

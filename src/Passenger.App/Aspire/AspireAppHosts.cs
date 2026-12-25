@@ -17,7 +17,7 @@ public static class AspireAppHosts
     /// <summary>Whether an AppHost runs through the aspire CLI: one in another language than C#, neither a project nor
     /// apphost.cs, which only aspire run builds and starts.</summary>
     public static bool RunsThroughCli(string path) =>
-        !WorkspaceModel.IsProject(path) && !Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase);
+        !WorkspaceModel.IsCSharpProject(path) && !Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The AppHost an aspire.config.json names (its appHost's path, from the file's folder) where that runs through
     /// the CLI and is there; null for one in C# (found as a project or apphost.cs is), none, or a file that does not read as

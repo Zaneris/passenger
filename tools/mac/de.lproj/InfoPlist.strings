@@ -1,4 +1,6 @@
 /* The bundle's document kinds in de: written by just words (tools/words.py) from src/Passenger.App/DesktopWords.resx. */
 "Solution File" = "Projektmappendatei";
 "C# Project File" = "C#-Projektdatei";
+"Visual Basic Project File" = "Visual Basic-Projektdatei";
+"F# Project File" = "F#-Projektdatei";
 "Folder" = "Ordner";

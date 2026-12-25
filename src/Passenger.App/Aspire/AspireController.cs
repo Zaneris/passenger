@@ -1028,7 +1028,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
         ProjectModel? known = workspace.Projects.FirstOrDefault(project => PathNames.Same(project.Path, path));
         bool referenced = workspace.Projects.Any(project => project.ProjectReferences.Any(reference => PathNames.Same(reference, path)));
-        if (!WorkspaceModel.IsProject(path))
+        if (!WorkspaceModel.IsCSharpProject(path))
         {
             throw new LaunchException(AspireWords.OutsideWorkspace);
         }

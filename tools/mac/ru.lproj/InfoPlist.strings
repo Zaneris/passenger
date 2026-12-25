@@ -1,4 +1,6 @@
 /* The bundle's document kinds in ru: written by just words (tools/words.py) from src/Passenger.App/DesktopWords.resx. */
 "Solution File" = "Файл решения";
 "C# Project File" = "Файл проекта C#";
+"Visual Basic Project File" = "Файл проекта Visual Basic";
+"F# Project File" = "Файл проекта F#";
 "Folder" = "Папка";

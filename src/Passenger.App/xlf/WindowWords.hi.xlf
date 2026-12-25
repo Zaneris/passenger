@@ -601,7 +601,7 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       <trans-unit id="OpenProjectAsked">
         <source>Open Project</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट खोलें</target>
-        <note>The title of the question of where to open a C# project (a .csproj opened alone) while another is open.</note>
+        <note>The title of the question of where to open a project (a .csproj, .vbproj or .fsproj opened alone) while another is open.</note>
       </trans-unit>
       <trans-unit id="WhereToOpenProject">
         <source>Where would you like to open the project ''{name}''?</source>

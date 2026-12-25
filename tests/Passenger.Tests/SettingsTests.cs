@@ -263,7 +263,7 @@ public sealed class SettingsTests : IDisposable
             // What the system shows of Passenger outside its words: Windows' file types and, from the next start, macOS's panels.
             (string Extension, string Name)[] types = [.. Installation.FileTypeNames(LanguageSetting.InForce("de"))];
             (string Extension, string Name)[] english = [.. Installation.FileTypeNames(UiLanguage.English)];
-            Assert.True(types.Length == 4 && types.Zip(english).All(t => t.First.Name.Length > 0 && t.First.Name != t.Second.Name),
+            Assert.True(types.Length == 6 && types.Zip(english).All(t => t.First.Name.Length > 0 && t.First.Name != t.Second.Name),
                 $"Windows names the file types Passenger registers [{string.Join(", ", types)}] in German, as [{string.Join(", ", english)}] in English: a German Explorer reads them in English");
             string note = Declared.DisplayLanguage.Row!.Note!.Shown;
             Assert.True(note.Contains("Passenger", StringComparison.Ordinal) && OperatingSystem.IsMacOS() == note.Contains("macOS", StringComparison.Ordinal),
