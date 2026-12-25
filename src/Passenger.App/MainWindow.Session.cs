@@ -679,6 +679,7 @@ public partial class MainWindow
         if (service is not null)
         {
             service.ReadLayersAgain = ReadLayers;
+            service.ComponentPlaced = (document, mode) => signposts?.Place(document, mode);
             service.Generated.Listed += (_, listed) =>
             {
                 if (service == session.CSharp)

@@ -3308,6 +3308,31 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>The web programs of the session's projects, each with the projects whose code its pages run in the browser; none
+    /// while a project is yet to be evaluated, and without a session.</summary>
+    public Func<IReadOnlyList<Roslyn.Extension.BlazorProgram>>? BlazorPrograms { get; init; }
+
+    /// <summary>A component's reading landed (<see cref="CSharpDocument.BlazorFindingsAsync"/>): where it runs, for the row above it.</summary>
+    internal Action<OpenDocument, Roslyn.Extension.BlazorMode?>? ComponentPlaced { get; set; }
+
+    /// <summary>Where a Razor component runs and the mistakes a run of it would show, asked of Passenger's extension for the
+    /// code as the server holds it; null without the server, and in a folder of no web program.</summary>
+    internal async Task<Roslyn.Extension.BlazorFound?> BlazorAsync(string path, CancellationToken cancel)
+    {
+        if (session is not { } roslyn || BlazorPrograms?.Invoke() is not { Count: > 0 } programs)
+        {
+            return null;
+        }
+        try
+        {
+            return await roslyn.ExtensionAsync<Roslyn.Extension.BlazorFound>(Roslyn.Extension.Handlers.BlazorComponent, new Roslyn.Extension.BlazorAsked(path, programs), cancel);
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The folder of the Godot project a C# file's project builds a game for or runs as a host (the session's
     /// project's <see cref="Passenger.Workspace.ProjectModel.NamedGodotFolder"/>); null for any other file, and without a session.</summary>
     public Func<string, string?>? GodotOf { get; init; }

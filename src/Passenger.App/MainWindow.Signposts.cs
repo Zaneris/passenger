@@ -33,7 +33,8 @@ public partial class MainWindow
 
     /// <summary>A press on a signpost's word: its usages, the places its count counts (the server's and those Passenger finds
     /// beside them, <see cref="LanguageAssists.UsedBesideServerAsync"/>), in Show Usages' popup under its declaration's name; what implements, overrides or derives from it, as Go to Implementation shows them from that name;
-    /// its authors' newest commit, chosen in the Git window's log, or its complexity increments at the ends of lines.</summary>
+    /// its authors' newest commit, chosen in the Git window's log, its complexity increments at the ends of lines, or the
+    /// place that sets where a component runs.</summary>
     private async Task PressSignpostAsync(CodeEditor editor, RowAbovePress press)
     {
         if (press.Context)
@@ -43,6 +44,14 @@ public partial class MainWindow
         if (press.Word.Data is ComplexityWord complexity)
         {
             signposts?.ToggleComplexity(editor.Document, complexity);
+            return;
+        }
+        if (press.Word.Data is ComponentWord component)
+        {
+            if (component.Mode.SetBy is { } by)
+            {
+                NavigateTo(PathNames.Canonical(by.Path), new LspPosition(by.At.Line, by.At.Character));
+            }
             return;
         }
         if (press.Word.Data is not SignpostWord word)

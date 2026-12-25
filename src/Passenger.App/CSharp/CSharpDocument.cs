@@ -507,7 +507,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         IReadOnlyList<Diagnostic> classes = await StylesheetFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> layers = await LayerFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> steps = await StepFindingsAsync(lsp, cancel);
-        return [.. aspire, .. compose, .. configuration, .. localization, .. godot, .. unity, .. classes, .. layers, .. steps];
+        IReadOnlyList<Diagnostic> blazor = await BlazorFindingsAsync(lsp, cancel);
+        return [.. aspire, .. compose, .. configuration, .. localization, .. godot, .. unity, .. classes, .. layers, .. steps, .. blazor];
     }
 
     /// <summary>What the project's whole analysis reports in the file, shown with its <paramref name="own"/> diagnostics once
@@ -537,8 +538,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
     /// <summary>Passenger's own diagnostics of the file for the text as it stands, as its pull marks them, none in a library's
     /// code: Aspire's, its reads of configuration keys nothing gives (<see cref="ConfigurationFindingsAsync"/>), of localized
     /// strings a language lacks (<see cref="LocalizationFindingsAsync"/>), what its Godot scenes say of it, the names its Unity
-    /// project lacks (<see cref="UnityFindingsAsync"/>), its uses breaking the folder's layer rules and its step definitions
-    /// taking more or fewer parameters than their steps give; an agent's <c>diagnostics</c> lists them.</summary>
+    /// project lacks (<see cref="UnityFindingsAsync"/>), its uses breaking the folder's layer rules, its step definitions taking
+    /// more or fewer parameters than their steps give and a Blazor component's mistakes of where it runs; an agent's <c>diagnostics</c> lists them.</summary>
     internal async Task<IReadOnlyList<Diagnostic>> PassengerFindingsAsync(LspDocument lsp, CancellationToken cancel)
     {
         if (lsp.IsLibraryCode)
@@ -547,7 +548,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         }
         IReadOnlyList<Diagnostic> aspire = await AspireFindingsAsync(lsp, cancel);
         return [.. aspire, .. await ConfigurationFindingsAsync(aspire, cancel), .. await LocalizationFindingsAsync(cancel), .. await GodotFindingsAsync(cancel),
-            .. await UnityFindingsAsync(cancel), .. await LayerFindingsAsync(lsp, cancel), .. await StepFindingsAsync(lsp, cancel)];
+            .. await UnityFindingsAsync(cancel), .. await LayerFindingsAsync(lsp, cancel), .. await StepFindingsAsync(lsp, cancel),
+            .. await BlazorFindingsAsync(lsp, cancel)];
     }
 
     /// <summary>The file's diagnostics pulled and shown now, Aspire's with them, as a typing pause's pull shows them: for an

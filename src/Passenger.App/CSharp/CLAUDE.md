@@ -41,4 +41,6 @@ Roslyn's server itself is src/Passenger.Lsp.
   extension's `UnboundRefactorings` and the kept type index's usings (`ImportIndex`, `ImportableNames`), the providers
   found binding kept in `BindingRefactorings`; the projects of files on screen compile first (`AskedFirst.Shown`).
   Search Everywhere's text is `TextGroup`'s, a popup's group heading `SearchPopup.IsHeading`, completion's kind
-  filters `Completion.KindOf`; signposts count what lies beside the server through `Signposts.CountBesideAsync`.
+  filters `Completion.KindOf`; signposts count what lies beside the server through `Signposts.CountBesideAsync`;
+  where a Blazor component runs only through the extension's `BlazorModes`, from the C# Razor's generator makes and the
+  projects `ProjectModel.InBrowser` names, unknown (so nothing said) at any way of showing it that can't be read.

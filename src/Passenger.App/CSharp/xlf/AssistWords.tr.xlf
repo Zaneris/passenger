@@ -3914,6 +3914,101 @@ Satır sonlarındaki artışları açıp kapatmak için tıklayın</target>
         <target state="translated" state-qualifier="leveraged-mt">{place} konumundaki engelleyiciye gidildi</target>
         <note>What Go to Interceptor says once it has gone to the interceptor (a method a source generator writes in a call's place). {place} is the file's name and line, as "Program.g.cs:12".</note>
       </trans-unit>
+      <trans-unit id="ComponentNotSent">
+        <source>{component} runs in the browser here, but it is in {project}, which isn''t sent there. Move it to {client}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} burada tarayıcıda çalışıyor, ancak oraya gönderilmeyen {project} projesinde. Bileşeni {client} projesine taşıyın</target>
+        <note>Problems, on the render mode a Blazor component is given (@rendermode InteractiveWebAssembly), where the component's project is the server's, whose code never reaches the browser: {component} its name, {project} its project, {client} the client project whose code is sent to the browser. It builds, and fails only as the page runs.</note>
+      </trans-unit>
+      <trans-unit id="ServiceNotRegistered">
+        <source>{client}''s {program} doesn''t register {service}, so this {kind, select, page {page} other {component}} fails once it runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">{client} projesindeki {program}, {service} hizmetini kaydetmiyor; bu nedenle bu {kind, select, page {sayfa} other {bileşen}} tarayıcıda çalışınca başarısız olur</target>
+        <note>Problems, on a service a Blazor page or component injects (@inject) that runs in the browser, where the client project's program registers no such service: {client} the client project, {program} its file (Program.cs), {service} the service's type, {kind} page or component, what injects it.</note>
+      </trans-unit>
+      <trans-unit id="NothingInteractiveOn">
+        <source>Nothing makes this interactive on {route}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{route} üzerinde bunu etkileşimli yapan bir şey yok</target>
+        <note>Problems and the faded mark on an event handler (@onclick) of a Blazor component drawn on the server alone, as no render mode is set anywhere: {route} the address of a page that shows it (/baskets). The button is there and does nothing.</note>
+      </trans-unit>
+      <trans-unit id="NothingInteractive">
+        <source>Nothing makes this interactive</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bunu etkileşimli yapan bir şey yok</target>
+        <note>As NothingInteractiveOn, where no page that shows the component is known by its address.</note>
+      </trans-unit>
+      <trans-unit id="MoveComponent">
+        <source>Move {component} to {client}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} Bileşenini {client} Projesine Taşı</target>
+        <note>A fix's title: a Blazor component's file moved into the client project, whose code is sent to the browser.</note>
+      </trans-unit>
+      <trans-unit id="ComponentUnsentDetail">
+        <source>a component not sent to the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">tarayıcıya gönderilmeyen bir bileşen</target>
+        <note>The quiet detail beside MoveComponent in Show Fixes: the problem it fixes.</note>
+      </trans-unit>
+      <trans-unit id="ComponentNotMoved">
+        <source>{file} was not moved</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} taşınmadı</target>
+        <note>Why MoveComponent did nothing, where nothing more is known: {file} the component's file.</note>
+      </trans-unit>
+      <trans-unit id="ComponentMoved">
+        <source>{component} moved to {client}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component}, {client} projesine taşındı</target>
+        <note>What MoveComponent came to, in the status bar.</note>
+      </trans-unit>
+      <trans-unit id="OpenToRegister">
+        <source>Open {program} to register {service}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{service} Hizmetini Kaydetmek İçin {program} Dosyasını Aç</target>
+        <note>A fix's title: opens the client's program (Program.cs) where its services are registered, for the person to register {service} there.</note>
+      </trans-unit>
+      <trans-unit id="ServiceUnregisteredDetail">
+        <source>a service not registered in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">tarayıcıda kaydedilmemiş bir hizmet</target>
+        <note>The quiet detail beside OpenToRegister in Show Fixes: the problem it is for.</note>
+      </trans-unit>
+      <trans-unit id="AddRenderMode">
+        <source>Add {directive}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{directive} Ekle</target>
+        <note>A fix's title: writes a Blazor directive ({directive}, @rendermode InteractiveServer) at the top of the component, so its buttons work.</note>
+      </trans-unit>
+      <trans-unit id="NothingInteractiveDetail">
+        <source>a component nothing makes interactive</source>
+        <target state="translated" state-qualifier="leveraged-mt">hiçbir şeyin etkileşimli yapmadığı bir bileşen</target>
+        <note>The quiet detail beside AddRenderMode in Show Fixes: the problem it fixes.</note>
+      </trans-unit>
+      <trans-unit id="ComponentInBrowser">
+        <source>Runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tarayıcıda çalışır</target>
+        <note>The row above a Blazor component, saying where its code runs; ComponentSetBy or ComponentSetHere goes on with what sets it.</note>
+      </trans-unit>
+      <trans-unit id="ComponentOnServer">
+        <source>Runs on the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sunucuda çalışır</target>
+        <note>As ComponentInBrowser, for a component whose code runs on the server, its page kept up over a connection.</note>
+      </trans-unit>
+      <trans-unit id="ComponentAuto">
+        <source>Runs on the server at first, then in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">Önce sunucuda, sonra tarayıcıda çalışır</target>
+        <note>As ComponentInBrowser, for the automatic render mode (InteractiveAuto): on the server until the browser has fetched the code.</note>
+      </trans-unit>
+      <trans-unit id="ComponentSetBy">
+        <source>{where}, set by {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where}, {file} dosyasında ayarlı</target>
+        <note>The row above a Blazor component: {where} where it runs (ComponentInBrowser and its like), {file} the file whose render mode decides it (App.razor). A press goes there.</note>
+      </trans-unit>
+      <trans-unit id="ComponentSetHere">
+        <source>{where}, set here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where}, burada ayarlı</target>
+        <note>As ComponentSetBy, where the component's own file sets it.</note>
+      </trans-unit>
+      <trans-unit id="ComponentStatic">
+        <source>Drawn on the server, not interactive</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sunucuda çizilir, etkileşimli değil</target>
+        <note>The row above a Blazor component nothing makes interactive: the server draws it as its page is asked for, and its buttons do nothing.</note>
+      </trans-unit>
+      <trans-unit id="ComponentSetTip">
+        <source>Go to where it is set</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ayarlandığı yere git</target>
+        <note>The tip of the row above a Blazor component, whose press goes to the render mode that decides where it runs.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

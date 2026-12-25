@@ -577,6 +577,13 @@
     <Compile Include="../../src/Passenger.Roslyn.Extension/Changes.cs" Link="Roslyn/Changes.cs" />
   </ItemGroup>
 
+  <!-- What the C# of a Blazor app's programs registers and shows, by the compiler's binding over Roslyn's own workspaces. -->
+  <ItemGroup>
+    <Compile Include="../../src/Passenger.Roslyn.Extension/BlazorMessages.cs" Link="Roslyn/BlazorMessages.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/BlazorHosts.cs" Link="Roslyn/BlazorHosts.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/ComponentReading.cs" Link="Roslyn/ComponentReading.cs" />
+  </ItemGroup>
+
   <!-- What C#'s refactorings refuse in the words they are asked, compiled in as Passenger.Languages compiles it, reading
        through the debugger's CodeBrackets; and the words the extension answers, with the window's resources that say them. -->
   <ItemGroup>

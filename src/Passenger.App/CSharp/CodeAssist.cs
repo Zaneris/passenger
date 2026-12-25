@@ -39,9 +39,12 @@ public sealed record EditorFix(Words Title, Words Detail, TextRange Range, strin
     /// command's patience, and saying what it came to.</summary>
     public Func<TextRange, Patience?, Task<RefactorOutcome>>? Elsewhere { get; init; }
 
-    /// <summary>A fix that opens a chooser of its own (a colour's picker), in place of <see cref="Text"/>'s edit, whatever
-    /// is chosen there written as that chooser writes it.</summary>
+    /// <summary>A fix that opens a chooser of its own (a colour's picker) or the place the person writes it at, in place of
+    /// <see cref="Text"/>'s edit: listed last, as no answer to a problem, but where it <see cref="Answers"/> one.</summary>
     public Action? Opens { get; init; }
+
+    /// <summary>Whether what a fix <see cref="Opens"/> is the way out of a problem shown there.</summary>
+    public bool Answers { get; init; }
 
     /// <summary>A fix that asks for a value before it is made (an AppHost parameter's), in place of <see cref="Text"/>'s
     /// edit: what is asked, whether the answer is a secret (masked as it is typed, never said back), and the fix made from it.</summary>
@@ -1313,6 +1316,9 @@ public sealed class CodeAssist
     /// <summary>A fix's changes to files made as one command, once the files not open it wrote have landed
     /// (<see cref="CodeActions.ApplyFileChangesAsync"/>): null once made, else why not.</summary>
     internal Task<Words?> ApplyFileChangesAsync(Words name, IReadOnlyList<XamlFileChange> changes) => actions.ApplyFileChangesAsync(name, changes);
+
+    /// <summary>A fix's changes to files made within a command its caller records (<see cref="CodeActions.ChangeFilesAsync"/>).</summary>
+    internal Task<Words?> ChangeFilesAsync(Words name, IReadOnlyList<XamlFileChange> changes, CommandHistory.Recording recording) => actions.ChangeFilesAsync(name, changes, recording);
 
     /// <summary>A XAML project was read anew: a list made from it as it was is asked again (<see cref="XamlAssist.ProjectRead"/>).</summary>
     internal void XamlProjectRead(XamlProject project) => context.Languages.Xaml.ProjectRead(project);

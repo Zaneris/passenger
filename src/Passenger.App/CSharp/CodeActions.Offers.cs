@@ -531,7 +531,7 @@ internal sealed partial class CodeActions
     }
 
     private Offer OwnOffer(OpenDocument file, EditorFix fix, bool fixes) =>
-        new(new Choice(fix.Title, fix.Detail, fix), fixes && fix.Opens is null, () => ApplyOwnFix(file, fix)) { Last = fix.Opens is not null };
+        new(new Choice(fix.Title, fix.Detail, fix), fixes && (fix.Opens is null || fix.Answers), () => ApplyOwnFix(file, fix)) { Last = fix.Opens is not null && !fix.Answers };
 
     /// <summary>Passenger's own fixes found at a place, each a fix of a problem where one is shown there or over what it
     /// changes, with those of the line's other problems after them, nearest the place first.</summary>

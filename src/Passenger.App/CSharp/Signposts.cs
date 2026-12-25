@@ -9,6 +9,7 @@ using Passenger.Editor;
 using Passenger.Languages;
 using Passenger.Languages.CSharp;
 using Passenger.Lsp;
+using Passenger.Roslyn.Extension;
 using Passenger.Text;
 using Passenger.Vcs;
 
@@ -26,6 +27,9 @@ internal enum SignpostKind
 /// declarations of that name it is (as its counts are kept), for its authors the newest commit among them, and for usages
 /// that could not be counted why not. It holds no place in the text, so a row an edit only moved is kept as it was.</summary>
 internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null, Words? Uncounted = null);
+
+/// <summary>A Blazor component's word: where it runs, and the place that sets it; none for one nothing makes interactive.</summary>
+internal sealed record ComponentWord(BlazorMode Mode);
 
 /// <summary>A complexity word: its function by name and which of the functions of that name it is, and its score.</summary>
 internal sealed record ComplexityWord(string Name, int Nth, int Score);
@@ -176,6 +180,10 @@ internal sealed class Signposts
         {
             return;
         }
+        foreach ((OpenDocument component, BlazorMode? mode) in placed)
+        {
+            PlaceRow(component, mode);
+        }
         foreach ((OpenDocument document, Kept known) in kept)
         {
             vcs.WantBlame(document, IsOn && settings.SignpostAuthors);
@@ -211,6 +219,10 @@ internal sealed class Signposts
     public void FollowLanguage()
     {
         UiThread.Check();
+        foreach ((OpenDocument component, BlazorMode? mode) in placed)
+        {
+            PlaceRow(component, mode);
+        }
         if (!IsOn)
         {
             return;
@@ -252,6 +264,43 @@ internal sealed class Signposts
         await service.FollowWrittenAsync(Recount);
     }
 
+    /// <summary>The Blazor components shown, each with where it runs as last read.</summary>
+    private readonly Dictionary<OpenDocument, BlazorMode?> placed = [];
+
+    /// <summary>The row above a Razor component's first line says where it runs and what sets that; none where nobody can say.</summary>
+    public void Place(OpenDocument document, BlazorMode? mode)
+    {
+        UiThread.Check();
+        placed[document] = mode;
+        PlaceRow(document, mode);
+    }
+
+    private void PlaceRow(OpenDocument document, BlazorMode? mode)
+    {
+        IReadOnlyList<RowAbove> rows = settings.Signposts && mode is not null ? [new RowAbove(0, [new RowAboveWord(RunsWords(document, mode).Shown, new ComponentWord(mode))])] : [];
+        RowAboveList standing = document.Decorations.RowsAbove;
+        if (rows.Count != standing.Count || rows is [var row] && !row.DrawnAlike(standing[0]))
+        {
+            document.Decorations.SetRowsAbove(rows);
+        }
+    }
+
+    /// <summary>Where a component runs, and the file that sets it.</summary>
+    private static Words RunsWords(OpenDocument document, BlazorMode mode)
+    {
+        if (mode.SetBy is not { } by)
+        {
+            return AssistWords.ComponentStatic;
+        }
+        Words where = mode.Runs switch
+        {
+            BlazorRuns.Server => AssistWords.ComponentOnServer,
+            BlazorRuns.Auto => AssistWords.ComponentAuto,
+            _ => AssistWords.ComponentInBrowser,
+        };
+        return PathNames.Same(PathNames.Canonical(by.Path), document.Path) ? AssistWords.ComponentSetHere(where) : AssistWords.ComponentSetBy(where: where, file: Words.Verbatim(Path.GetFileName(by.Path)));
+    }
+
     /// <summary>The counts asked again soon: the text, the scroll or what is shown changed, or the server came to answer for a
     /// file (ready, or a file opened in it), which a count asked before it was could not be.</summary>
     public void Soon()
@@ -269,6 +318,7 @@ internal sealed class Signposts
             Clauses.Below(Words.Verbatim($"{commit.Short} {commit.Summary}"), Clauses.Beside(Words.Verbatim(commit.Author), Moments.Words(commit.Time, MomentParts.Long))),
         ComplexityWord complexity => AssistWords.ComplexityTip(Words.Verbatim(complexity.Name), complexity.Score),
         SignpostWord { Uncounted: not null } uncounted => UncountedWhy(uncounted),
+        ComponentWord { Mode.SetBy: not null } => AssistWords.ComponentSetTip,
         _ => null,
     };
 
@@ -361,6 +411,7 @@ internal sealed class Signposts
     private void Forget(OpenDocument document)
     {
         document.Text.Changed -= OnMarkupChanged;
+        placed.Remove(document);
         if (kept.Remove(document, out Kept? known))
         {
             document.Text.Changed -= known.OnChanged;

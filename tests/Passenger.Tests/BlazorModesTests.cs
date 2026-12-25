@@ -1,0 +1,207 @@
+using Avalonia.Headless.XUnit;
+using Passenger.App;
+using Passenger.App.CSharp;
+using Passenger.App.Workspace;
+using Passenger.Core;
+using Passenger.Editor;
+using Passenger.Text;
+
+namespace Passenger.Tests;
+
+/// <summary>A Blazor Web App's mistakes that build and fail only as a page runs, known as they are written: a component run in
+/// the browser from the server's project, a service the browser's program does not register, and a button on a page
+/// nothing makes interactive, each with the way out of it; the row above a component saying where it runs and what sets
+/// that; and nothing said of a component set some way that cannot be read. The app is the SDK's template, restored from
+/// the package cache tests/BlazorGraphs fills, and never built.</summary>
+public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorModesApp>
+{
+    /// <summary>Each mistake is told where it is written and its fix undoes it, one that works some other way left alone.</summary>
+    [AvaloniaFact]
+    public void A_component_that_would_fail_only_as_its_page_runs_says_so_as_it_is_written()
+    {
+        MainWindow window = Ui.OpenFolder(app.Folder);
+        try
+        {
+            Flow.Step(nameof(A_button_on_a_page_nothing_makes_interactive_is_faded_until_the_page_is_given_a_mode), () => A_button_on_a_page_nothing_makes_interactive_is_faded_until_the_page_is_given_a_mode(window));
+            Flow.Step(nameof(A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back), () => A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back(window));
+            Flow.Step(nameof(A_service_the_browsers_program_lacks_is_told_until_it_registers_it), () => A_service_the_browsers_program_lacks_is_told_until_it_registers_it(window));
+            Flow.Step(nameof(The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it), () => The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it(window));
+            Flow.Step(nameof(Nothing_is_said_of_a_component_set_some_way_nobody_can_read), () => Nothing_is_said_of_a_component_set_some_way_nobody_can_read(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void A_button_on_a_page_nothing_makes_interactive_is_faded_until_the_page_is_given_a_mode(MainWindow window)
+    {
+        OpenDocument page = Open(window, BlazorModesApp.Baskets);
+        Marker dead = Marked(window, page, AssistWords.NothingInteractiveOn(Words.Verbatim("/baskets")));
+        Assert.True(dead.Kind == MarkerKind.Unnecessary && page.Text.Snapshot.GetText(dead.Range.Start, dead.Range.Length) == "Weigh",
+            $"The button's handler is faded, no error as a parent may yet set a mode, where {dead.Kind} marks '{page.Text.Snapshot.GetText(dead.Range.Start, dead.Range.Length)}'");
+        Fix(window, dead, AssistWords.AddRenderMode(Words.Code("@rendermode InteractiveServer")));
+        Ui.WaitFor(() => Findings(window, page).Count == 0, () => $"the button to work once its page has a mode ({Told(window, page)})\n{page.Text.Snapshot}", TimeSpan.FromMinutes(1));
+        Assert.StartsWith("@page \"/baskets\"\n@rendermode InteractiveServer\n", page.Text.Snapshot.ToString(), StringComparison.Ordinal);
+    }
+
+    private void A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back(MainWindow window)
+    {
+        OpenDocument page = Open(window, BlazorModesApp.Picking);
+        Marker unsent = Marked(window, page, AssistWords.ComponentNotSent(component: Words.Code("PickButton"), project: Words.Verbatim("Orchard"), client: Words.Verbatim("Orchard.Client")));
+        Assert.Equal("InteractiveWebAssembly", page.Text.Snapshot.GetText(unsent.Range.Start, unsent.Range.Length));
+        string from = app.PathOf("Orchard/Components/PickButton.razor");
+        string to = app.PathOf("Orchard.Client/PickButton.razor");
+        Fix(window, unsent, AssistWords.MoveComponent(Words.Code("PickButton"), Words.Verbatim("Orchard.Client")));
+        Ui.WaitFor(() => File.Exists(to) && File.Exists(to + ".css") && !File.Exists(from), () => $"the component and its stylesheet in the client ({window.Status})");
+        Ui.WaitFor(() => Findings(window, page).Count == 0, () => $"the component sent to the browser from there ({Told(window, page)})", TimeSpan.FromMinutes(1));
+        // Undo in the editor of a file the command left asks first, naming what it brings back.
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.Exists(from) && File.Exists(from + ".css") && !File.Exists(to), () => $"one Undo to take the move back ({window.Status})");
+    }
+
+    private void A_service_the_browsers_program_lacks_is_told_until_it_registers_it(MainWindow window)
+    {
+        OpenDocument page = Open(window, BlazorModesApp.Apples);
+        Marker lacks = Marked(window, page, AssistWords.ServiceNotRegistered(client: Words.Verbatim("Orchard.Client"), program: Words.Verbatim("Program.cs"), service: Words.Code("IHarvest"), kind: "page"));
+        Fix(window, lacks, AssistWords.OpenToRegister(program: Words.Verbatim("Program.cs"), service: Words.Code("IHarvest")));
+        Ui.WaitFor(() => window.EditorArea.Active is { } shown && PathNames.Same(shown.Path, app.PathOf("Orchard.Client/Program.cs")), () => $"the client's program to open ({window.Status})");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Assert.StartsWith("await builder.Build()", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line), StringComparison.Ordinal);
+        editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.GetLineStart(editor.CaretPosition.Line), 0, "builder.Services.AddScoped<Orchard.Client.IHarvest, Orchard.Client.Harvest>();\n")]);
+        Open(window, BlazorModesApp.Apples);
+        Ui.WaitFor(() => Findings(window, page).Count == 0, () => $"the page to have its service once it is registered ({Told(window, page)})", TimeSpan.FromMinutes(1));
+    }
+
+    private void The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it(MainWindow window)
+    {
+        OpenDocument page = Open(window, BlazorModesApp.Apples);
+        RowSays(page, AssistWords.ComponentSetHere(AssistWords.ComponentInBrowser));
+        OpenDocument shown = Open(window, BlazorModesApp.Crate);
+        RowSays(shown, AssistWords.ComponentSetBy(AssistWords.ComponentInBrowser, Words.Verbatim("Apples.razor")));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.Click(editor, editor.RowAbovePoint(0, 0, 0)!.Value);
+        Ui.WaitFor(() => window.EditorArea.Active == page && page.Text.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line).StartsWith("@rendermode", StringComparison.Ordinal),
+            () => $"a press on the row to go to the mode that sets it, where {window.EditorArea.Active?.Name} is shown");
+    }
+
+    private void Nothing_is_said_of_a_component_set_some_way_nobody_can_read(MainWindow window)
+    {
+        foreach (string file in BlazorModesApp.Working)
+        {
+            OpenDocument document = Open(window, file);
+            Ui.WaitFor(() => window.CSharpService?.For(document)?.Diagnostics is not null && !document.IsChecking, () => $"{file} to be checked", TimeSpan.FromMinutes(1));
+            Assert.True(Findings(window, document).Count == 0, $"{file} works as it is, and is told: {Told(window, document)}");
+        }
+    }
+
+    private OpenDocument Open(MainWindow window, string file)
+    {
+        window.OpenFile(app.PathOf(file));
+        Ui.Settle();
+        return window.EditorArea.Active!;
+    }
+
+    private static IReadOnlyList<Passenger.Lsp.Diagnostic> Findings(MainWindow window, OpenDocument document) =>
+        [.. (window.CSharpService?.For(document)?.Diagnostics ?? []).Where(d => d.Source == CSharpDocument.BlazorDiagnosticSource)];
+
+    private static string Told(MainWindow window, OpenDocument document) => string.Join(" | ", Findings(window, document).Select(d => d.Message));
+
+    private static Marker Marked(MainWindow window, OpenDocument document, Words said)
+    {
+        Ui.WaitFor(() => document.Markers.Any(m => m.Message == said.English),
+            () => $"'{said.English}' among [{string.Join(" | ", document.Markers.Select(m => m.Message))}] ({window.Status})", TimeSpan.FromMinutes(3));
+        return document.Markers.First(m => m.Message == said.English);
+    }
+
+    /// <summary>The fix of a mark, the first Show Fixes lists there with the light bulb lit, chosen.</summary>
+    private static void Fix(MainWindow window, Marker mark, Words title)
+    {
+        window.EditorArea.CodeEditor.Selections = SelectionSet.Single(mark.Range.Start);
+        Ui.ShowFixes(window);
+        Ui.WaitFor(() => window.Assist.Offered.FirstOrDefault() == title.Shown, () => $"'{title.Shown}' first among [{string.Join(", ", window.Assist.Offered)}], as the answer to the mark there");
+        Ui.Press(window, "ENTER");
+    }
+
+    private static void RowSays(OpenDocument document, Words said) =>
+        Ui.WaitFor(() => document.Decorations.RowsAbove is [{ Offset: 0, Words: [{ Text: var text }] }] && text == said.Shown,
+            () => $"the row above {document.Name} to say '{said.Shown}', where it says {string.Join(", ", document.Decorations.RowsAbove.SelectMany(r => r.Words).Select(w => w.Text))}", TimeSpan.FromMinutes(1));
+}
+
+/// <summary>The Blazor Web App <see cref="BlazorModesTests"/> opens: the SDK's template with automatic interactivity a page at a
+/// time, its mistakes and its working oddities written into it, restored once.</summary>
+public sealed class BlazorModesApp : IAsyncLifetime
+{
+    public const string Baskets = "Orchard/Components/Pages/Baskets.razor";
+    public const string Picking = "Orchard/Components/Pages/Picking.razor";
+    public const string Apples = "Orchard.Client/Pages/Apples.razor";
+    public const string Crate = "Orchard.Client/Crate.razor";
+
+    /// <summary>Files nothing is wrong with, or nobody can be sure of.</summary>
+    public static readonly IReadOnlyList<string> Working =
+    [
+        "Orchard/Components/Pages/Ways.razor", "Orchard/Components/Dynamic.razor", "Orchard/Components/Fielded.razor", "Orchard/Components/Pages/Whole.razor",
+        "Orchard/Components/Layout/MainLayout.razor", "Orchard.Client/Pages/Counter.razor", "Orchard.Client/Pages/Clocks.razor",
+    ];
+
+    public string Folder { get; private set; } = string.Empty;
+
+    public string PathOf(string file) => Path.Combine(Folder, Path.Combine(file.Split('/')));
+
+    public async ValueTask InitializeAsync()
+    {
+        string folder = PathNames.Canonical(TestFolders.Unowned("blazor-modes-"));
+        await TestFolders.PrepareAsync(async () =>
+        {
+            ChildResult made = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
+                ["new", "blazor", "--output", folder, "--name", "Orchard", "--framework", TestProjects.Framework, "--interactivity", "Auto", "--no-https", "--no-restore"]), limit: TimeSpan.FromMinutes(3).Scaled());
+            Assert.True(made.Succeeded, $"dotnet new blazor did not make the test's app (exit code {made.ExitCode}):\n{made.Output}{made.Error}");
+            foreach ((string file, string text) in Files)
+            {
+                TestFolders.Write(folder, file, text);
+            }
+            TestFolders.Write(folder, "nuget.config", "<configuration>\n  <packageSources><clear /><add key=\"local\" value=\"feed\" /></packageSources>\n</configuration>\n");
+            Directory.CreateDirectory(Path.Combine(folder, "feed"));
+            await Restore.RunAsync(Path.Combine(folder, "Orchard", "Orchard.csproj"));
+            Folder = folder;
+        }, folder);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        if (Folder.Length > 0)
+        {
+            TestFolders.Delete(Folder);
+        }
+        return ValueTask.CompletedTask;
+    }
+
+    private static readonly (string File, string Text)[] Files =
+    [
+        (Baskets, "@page \"/baskets\"\n\n<p>@weight kg</p>\n<button @onclick=\"Weigh\">Weigh</button>\n\n@code {\n    private int weight;\n\n    private void Weigh() => weight++;\n}\n"),
+        (Picking, "@page \"/picking\"\n\n<PickButton @rendermode=\"InteractiveWebAssembly\" />\n"),
+        ("Orchard/Components/PickButton.razor", "<button @onclick=\"() => picked++\">Picked @picked</button>\n\n@code {\n    private int picked;\n}\n"),
+        ("Orchard/Components/PickButton.razor.css", "button {\n    color: green;\n}\n"),
+        ("Orchard/Components/_Imports.razor", "@using Microsoft.AspNetCore.Components.Forms\n@using Microsoft.AspNetCore.Components.Routing\n@using Microsoft.AspNetCore.Components.Web\n"
+            + "@using static Microsoft.AspNetCore.Components.Web.RenderMode\n@using Orchard\n@using Orchard.Client\n@using Orchard.Components\n@using Orchard.Components.Layout\n"),
+        (Apples, "@page \"/apples\"\n@rendermode InteractiveWebAssembly\n@inject IHarvest Harvest\n\n<p>@Harvest.Apples apples</p>\n<Crate />\n"),
+        (Crate, "<button @onclick=\"() => full = !full\">@full</button>\n\n@code {\n    private bool full;\n}\n"),
+        ("Orchard.Client/Harvest.cs", "namespace Orchard.Client;\n\npublic interface IHarvest\n{\n    int Apples { get; }\n}\n\npublic sealed class Harvest : IHarvest\n{\n    public int Apples => 3;\n}\n\n"
+            + "public interface IClock;\n\npublic sealed class Clock : IClock;\n\npublic interface IMaybe;\n\npublic static class Services\n{\n"
+            + "    public static IServiceCollection AddClocks(this IServiceCollection services) => services.AddSingleton<IClock, Clock>();\n}\n"),
+        ("Orchard.Client/Program.cs", "using Microsoft.AspNetCore.Components.WebAssembly.Hosting;\nusing Orchard.Client;\n\nvar builder = WebAssemblyHostBuilder.CreateDefault(args);\nbuilder.Services.AddClocks();\n\nawait builder.Build().RunAsync();\n"),
+        // Registered through a method of its own, asked for as one that may be missing, or all there are.
+        ("Orchard.Client/Pages/Clocks.razor", "@page \"/clocks\"\n@rendermode InteractiveAuto\n@inject IClock Clock\n@inject IEnumerable<IMaybe> All\n\n<p>@Clock @All.Count()</p>\n"),
+        // A form a static page posts, a script's own handler, a mode a field holds and a component named by its type.
+        ("Orchard/Components/Pages/Ways.razor", "@page \"/ways\"\n\n<Fielded @rendermode=\"mode\" />\n<DynamicComponent Type=\"typeof(Dynamic)\" />\n"
+            + "<form method=\"post\" @onsubmit=\"Save\" @formname=\"save\"><AntiforgeryToken /><button>Save</button></form>\n<button onclick=\"alert('hi')\">Script</button>\n\n"
+            + "@code {\n    private static readonly IComponentRenderMode mode = new InteractiveServerRenderMode();\n\n    private void Save()\n    {\n    }\n}\n"),
+        ("Orchard/Components/Fielded.razor", "<button @onclick=\"() => { }\">Fielded</button>\n"),
+        ("Orchard/Components/Dynamic.razor", "<button @onclick=\"() => { }\">Dynamic</button>\n"),
+        ("Orchard/Components/Pages/Whole.razor", "@page \"/whole\"\n@attribute [Whole]\n\n<button @onclick=\"() => { }\">Whole</button>\n"),
+        ("Orchard/WholeAttribute.cs", "using Microsoft.AspNetCore.Components;\nusing Microsoft.AspNetCore.Components.Web;\n\nnamespace Orchard;\n\npublic sealed class WholeAttribute : RenderModeAttribute\n{\n"
+            + "    public override IComponentRenderMode Mode => RenderMode.InteractiveServer;\n}\n"),
+    ];
+}

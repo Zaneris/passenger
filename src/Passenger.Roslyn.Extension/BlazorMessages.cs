@@ -1,0 +1,82 @@
+using System.Text.Json.Serialization;
+
+namespace Passenger.Roslyn.Extension;
+
+/// <summary>A web program, by its project file, and the projects whose code its pages run in the browser, a client first, as
+/// evaluated.</summary>
+public sealed record BlazorProgram(
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("inBrowser")] IReadOnlyList<string> InBrowser);
+
+/// <summary>A Razor component asked about, by its path, with the solution's web programs.</summary>
+public sealed record BlazorAsked(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("programs")] IReadOnlyList<BlazorProgram> Programs);
+
+/// <summary>A place in a file, by its path.</summary>
+public sealed record BlazorPlace(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("at")] Place At);
+
+/// <summary>Where a component runs (<see cref="BlazorRuns"/>), and where that is set; no place for one nothing makes interactive.</summary>
+public sealed record BlazorMode(
+    [property: JsonPropertyName("runs")] string Runs,
+    [property: JsonPropertyName("setBy")] BlazorPlace? SetBy);
+
+/// <summary>Where a Blazor component runs.</summary>
+public static class BlazorRuns
+{
+    public const string Server = "server";
+    public const string Browser = "browser";
+
+    /// <summary>On the server while the browser fetches its code, then in the browser.</summary>
+    public const string Auto = "auto";
+
+    /// <summary>Drawn on the server as its page is asked for, and never interactive.</summary>
+    public const string Static = "static";
+}
+
+/// <summary>A component given a mode that runs it in the browser from a project whose code is never sent there: the mode's
+/// place, the component, its project's name, its own Razor file (null for one written in C#), the client it would be sent
+/// by and the namespace it would have there, and the files showing it that do not use that namespace, each with the line a
+/// directive goes on.</summary>
+public sealed record BlazorNotSent(
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("component")] string Component,
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("file")] string? File,
+    [property: JsonPropertyName("client")] string Client,
+    [property: JsonPropertyName("namespace")] string Namespace,
+    [property: JsonPropertyName("unseeing")] IReadOnlyList<BlazorPlace> Unseeing);
+
+/// <summary>A service a component run in the browser injects that nothing registers there: where it is injected, its type as
+/// the code names it, the client whose program would register it, and the place in that program to do so.</summary>
+public sealed record BlazorUnregistered(
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("service")] string Service,
+    [property: JsonPropertyName("client")] string Client,
+    [property: JsonPropertyName("program")] BlazorPlace Program);
+
+/// <summary>An event's handler in a component nothing makes interactive: where it is written, and the route of a page that
+/// shows it so; null for one shown on none by name.</summary>
+public sealed record BlazorDeadHandler(
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("route")] string? Route);
+
+/// <summary>What is known of a component, nothing said where it is not sure: where it runs, whether it is a page, the mistakes
+/// found in it, and the mode that would make it interactive as its code would name it (null where none would) with the line
+/// that goes on.</summary>
+public sealed record BlazorFound(
+    [property: JsonPropertyName("mode")] BlazorMode? Mode,
+    [property: JsonPropertyName("page")] bool Page,
+    [property: JsonPropertyName("notSent")] IReadOnlyList<BlazorNotSent> NotSent,
+    [property: JsonPropertyName("unregistered")] IReadOnlyList<BlazorUnregistered> Unregistered,
+    [property: JsonPropertyName("dead")] IReadOnlyList<BlazorDeadHandler> Dead,
+    [property: JsonPropertyName("wouldRun")] string? WouldRun,
+    [property: JsonPropertyName("directives")] int Directives)
+{
+    public static readonly BlazorFound Nothing = new(null, false, [], [], [], null, 0);
+}

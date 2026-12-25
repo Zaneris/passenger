@@ -2967,6 +2967,9 @@ public sealed class ProjectSession : IAsyncDisposable
                 Unseen = document => !setup.Editors.HasTab(document),
                 OnScreen = setup.Editors.OnScreen,
                 GodotOf = BuiltGodotOf,
+                BlazorPrograms = () => Projects.All(p => p.IsEvaluated)
+                    ? [.. Projects.Where(p => !p.IsBrowserClient && !p.IsTestProject && (p.IsWeb || p.RunsInBrowser))
+                        .Select(p => new Passenger.Roslyn.Extension.BlazorProgram(p.Path, [.. p.InBrowser(Projects).Select(b => b.Path)]))] : [],
                 GodotProjects = folder => WorkspaceModel.BuildingGodot(Projects, folder),
                 GodotScenes = GodotScenes,
                 UnityOf = path => CompanionsOf(path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity ? (UnityAssets, unity.Folder) : null,
