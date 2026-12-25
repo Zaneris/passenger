@@ -367,6 +367,15 @@ public sealed unsafe class WindowInputTests
             InputCalls.SetFocus(one);
             Told();
         }
+        // A person takes the window elsewhere by its title bar, which nobody here hears pressed.
+        closed = 0;
+        drop.Show(null, () => closed++);
+        Rect place = system.Windows[top].Place;
+        Heard.Placed(top, place.Offset(40, 30));
+        Told();
+        Assert.True(closed == 1 && !drop.Window.IsVisible, "what is open under a box stays where the box was as its window is moved");
+        Heard.Placed(top, place);
+        Told();
         // One whose window is gone while it is open keeps no press from the others.
         drop.Show(null, () => closed++);
         WindowCalls.DestroyWindow(drop.Window.Handle);

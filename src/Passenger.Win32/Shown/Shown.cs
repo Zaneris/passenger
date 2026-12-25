@@ -94,6 +94,11 @@ internal static class Shown
             return;
         }
         Told[window.Handle] = before with { Place = place };
+        if (Desk.Mine.Input.Dropped is { } open && open.Window.Owner == window.Handle)
+        {
+            // What is open under a box of it would stay where the box was.
+            open.Close();
+        }
         Rect face = FaceOf(window);
         (int left, int top) = (place.Left - face.Left, place.Top - face.Top);
         Rect whole = new(left, top, left + place.Width + window.Bounds.Width - face.Width, top + place.Height + window.Bounds.Height - face.Height);
