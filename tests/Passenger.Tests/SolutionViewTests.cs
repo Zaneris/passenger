@@ -1463,7 +1463,7 @@ public sealed class SolutionViewTests : IDisposable
         Assert.True(File.Exists(Path.Combine(webRoot, "theme.css")) && !File.Exists(Path.Combine(webRoot, "site.css")),
             $"site.css in wwwroot was not renamed theme.css: {window.Status}");
 
-        Ui.Click(window.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Switch Explorer View", StringComparison.Ordinal)));
+        Ui.SwitchExplorerView(window);
         Assert.False(window.ExplorerView.Tree.IsSolutionView, "The view switch left the Solution view shown");
         foreach ((string path, string icon) in drawn)
         {
@@ -2168,8 +2168,7 @@ public sealed class SolutionViewTests : IDisposable
         Assert.True((File.ReadAllText(shared), File.ReadAllText(own)) == (Shared, Own),
             $"Undo of the rename left the launch profiles naming Shop.Domain:\n{File.ReadAllText(shared)}\n{File.ReadAllText(own)}");
 
-        Button views = window.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Switch Explorer View", StringComparison.Ordinal));
-        Ui.Click(views);
+        Ui.SwitchExplorerView(window);
         Ui.ClickRow(window, Show(window, Path.Combine(folder, "Shop.App")));
         Ui.Run(window, EditorActions.Cut);
         Ui.ClickRow(window, Show(window, src));
@@ -2177,7 +2176,7 @@ public sealed class SolutionViewTests : IDisposable
         Assert.Equal("Moved Shop.App to src", window.Status);
         Assert.True(File.ReadAllText(shared) == Shared.Replace("\"Shop.App\\\\Shop.App.csproj\"", "\"src\\\\Shop.App\\\\Shop.App.csproj\"", StringComparison.Ordinal)
             && File.ReadAllText(own) == Own, $"The launch profiles do not follow Shop.App into src:\n{File.ReadAllText(shared)}\n{File.ReadAllText(own)}");
-        Ui.Click(views);
+        Ui.SwitchExplorerView(window);
         Assert.Equal(["Undo"], asked);
     }
 
@@ -2264,15 +2263,14 @@ public sealed class SolutionViewTests : IDisposable
         // Cut and pasted in the File System view, where a project's folder is a row of its own.
         void CutAndPaste(string into)
         {
-            Button views = window.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Switch Explorer View", StringComparison.Ordinal));
-            Ui.Click(views);
+            Ui.SwitchExplorerView(window);
             Ui.ClickRow(window, Show(window, Path.Combine(folder, "Shop.App")));
             Ui.Run(window, EditorActions.Cut);
             Ui.ClickRow(window, Show(window, into));
             Ui.Run(window, EditorActions.Paste);
             Assert.Equal($"Moved Shop.App to {Path.GetFileName(into)}", window.Status);
             Assert.True(File.ReadAllText(filter) == Moved(Path.GetFileName(into)), $"The filter open still names Shop.App where it was, so opened again it leaves it out:\n{File.ReadAllText(filter)}");
-            Ui.Click(views);
+            Ui.SwitchExplorerView(window);
             Ui.WaitFor(() => Loaded(window) == "Shop.App loaded, Shop.Docs unloaded, Shop.Domain loaded, Shop.Tools loaded",
                 () => $"Shop.App moved to stay loaded ({Loaded(window)}): {window.Status}");
         }
@@ -2436,14 +2434,13 @@ public sealed class SolutionViewTests : IDisposable
         // Cut and pasted in the File System view, where a project's folder is a row of its own.
         void MoveIntoSrc()
         {
-            Button views = window.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Switch Explorer View", StringComparison.Ordinal));
-            Ui.Click(views);
+            Ui.SwitchExplorerView(window);
             Ui.ClickRow(window, Show(window, Path.Combine(folder, "Shop.App")));
             Ui.Run(window, EditorActions.Cut);
             Ui.ClickRow(window, Show(window, src));
             Ui.Run(window, EditorActions.Paste);
             Assert.Equal("Moved Shop.App to src", window.Status);
-            Ui.Click(views);
+            Ui.SwitchExplorerView(window);
         }
 
         void Put(string action, string said)
