@@ -125,8 +125,8 @@
     <comment>Over the Properties window's rows while several controls are chosen on a form's design: they are the last chosen one's alone, and so is what is changed there; {component} is its name and type ("button1: Button").</comment>
   </data>
   <data name="TabOrderHow" xml:space="preserve">
-    <value>Click the controls in the order Tab is to take them, then press Escape</value>
-    <comment>Said over a form's design while its controls are being numbered for the Tab key.</comment>
+    <value>Click each control in turn, Escape to end</value>
+    <comment>Said over a form's design while its controls are being numbered for the Tab key: each clicked takes the next number. Short, as the bar cuts it where it has no room.</comment>
   </data>
   <data name="TabPlaceOf" xml:space="preserve">
     <value>{control}, number {place} in the Tab order</value>

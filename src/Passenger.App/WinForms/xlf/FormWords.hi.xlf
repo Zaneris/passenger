@@ -143,9 +143,9 @@
         <note>Over the Properties window's rows while several controls are chosen on a form's design: they are the last chosen one's alone, and so is what is changed there; {component} is its name and type ("button1: Button").</note>
       </trans-unit>
       <trans-unit id="TabOrderHow">
-        <source>Click the controls in the order Tab is to take them, then press Escape</source>
-        <target state="translated" state-qualifier="leveraged-mt">कंट्रोल पर उसी क्रम में क्लिक करें जिसमें Tab को उन पर जाना है, फिर Escape दबाएँ</target>
-        <note>Said over a form's design while its controls are being numbered for the Tab key.</note>
+        <source>Click each control in turn, Escape to end</source>
+        <target state="translated" state-qualifier="leveraged-mt">हर कंट्रोल पर बारी-बारी से क्लिक करें, Escape से समाप्त</target>
+        <note>Said over a form's design while its controls are being numbered for the Tab key: each clicked takes the next number. Short, as the bar cuts it where it has no room.</note>
       </trans-unit>
       <trans-unit id="TabPlaceOf">
         <source>{control}, number {place} in the Tab order</source>
