@@ -113,8 +113,17 @@ public sealed class EditingSessionTests
         // Carried through each edit as the open file carries them, the editor told of them, and kept as the editor folds them.
         CarriedFolds folds = new();
         string? misread = null;
+        // The text before each undo step began and after it was last undone, by the step, as the document keeps it.
+        Dictionary<object, TextSnapshot> beforeStep = new(ReferenceEqualityComparer.Instance);
+        Dictionary<object, TextSnapshot> afterStep = new(ReferenceEqualityComparer.Instance);
+        // The steps the key under way made: a paste makes one more where its lines moved to their level.
+        List<object> made = [];
         rig.Document.Changed += (_, change) =>
         {
+            if (change.Reason == ChangeReason.Edit && rig.Document.NextUndo is { } begun && beforeStep.TryAdd(begun, change.Before))
+            {
+                made.Add(begun);
+            }
             // The editor's own folds, their lines and rows carried through the edit, before it is told of the folds again.
             misread ??= rig.Editor.CarriedRowsMisread();
             if (folds.Regions.Count > 0)
@@ -128,15 +137,13 @@ public sealed class EditingSessionTests
         rig.Window.Activate();
         rig.Editor.Focus();
         Ui.Settle();
-        // The text before each undo step began and after it was last undone, by the step, as the document keeps it.
-        Dictionary<object, TextSnapshot> beforeStep = new(ReferenceEqualityComparer.Instance);
-        Dictionary<object, TextSnapshot> afterStep = new(ReferenceEqualityComparer.Instance);
         string said = ending == "\n" ? "LF" : "CRLF";
         TextSnapshot was = rig.Document.Snapshot;
         for (int step = 0; step < 1500; step++)
         {
             object? undone = rig.Document.NextUndo;
             object? redone = rig.Document.NextRedo;
+            made.Clear();
             string key = AnyKey(random, rig, folds, ending, was);
             string where = $"seed {seed}, {said}, step {step}, after {key}";
             folds.Check(where);
@@ -160,9 +167,15 @@ public sealed class EditingSessionTests
             {
                 Assert.True(redone is null ? SnapshotEquals(text, was) : SnapshotEquals(text, afterStep[redone]), $"Redo did not give back the text the step it redid had made ({where})");
             }
-            else if (rig.Document.NextUndo is { } begun && !ReferenceEquals(begun, undone))
+            else if (made.Count > 0)
             {
-                beforeStep[begun] = was;
+                Assert.True(made.Count == 1 || key.StartsWith("a paste", StringComparison.Ordinal) || key == "Paste", $"One key made {made.Count} steps of Undo ({where})");
+                Assert.True(SnapshotEquals(beforeStep[made[0]], was), $"The first step a key made did not begin at the text before the key ({where})");
+            }
+            else if (rig.Document.NextUndo is { } begun)
+            {
+                // A step that changed nothing.
+                beforeStep.TryAdd(begun, was);
             }
             if (step % 50 == 0)
             {

@@ -74,10 +74,11 @@ public static class PastedBlock
                 LineSpan line = after.GetLine(number);
                 int from = number == first ? start : line.Start;
                 int own = strings?.Own.TryGetValue(number, out int held) == true ? held : -1;
-                int code = own >= 0 ? from + own : TextNavigation.IndentEnd(after, line);
+                // White space past what was pasted is the text's own.
+                int code = Math.Min(start + put.Text.Length, own >= 0 ? from + own : TextNavigation.IndentEnd(after, line));
                 if (own > 0 && code == line.End)
                 {
-                    emptied.Add(new TextEdit(from, own, string.Empty));
+                    emptied.Add(new TextEdit(from, code - from, string.Empty));
                 }
                 else if (code > from && (own > 0 || code < line.End))
                 {
@@ -131,16 +132,31 @@ public static class PastedBlock
     {
         List<TextEdit> moves = [];
         int shift = 0;
-        foreach (TextEdit put in pasted)
+        int ended = -1;
+        for (int i = 0; i < pasted.Count; i++)
         {
+            TextEdit put = pasted[i];
             int start = put.Start + shift;
             shift += put.Text.Length - put.Length;
             (int first, int last) = LinesOf(after, put, start);
             // A piece of one line stands where it was put: the caret said where.
             if (put.Text.Contains('\n', StringComparison.Ordinal) && last - first < MostLines && !string.IsNullOrWhiteSpace(put.Text) && strings?.Own.GetValueOrDefault(first, 1) != 0)
             {
-                Move(new Landing(before, put, wholeLines, indent, reading, markup), after, (first, last), strings, copied, moves);
+                // One put where the one before ended goes on from its last line.
+                Landing at = new(before, put, wholeLines, indent, reading, markup, goesOn: first == ended);
+                int white = put.Text.Length - put.Text.LastIndexOf('\n') - 1;
+                // Of several carets in one line's indentation, the last has the line's code after it.
+                bool codeAfter = at.StartsLine && at.Follows && string.IsNullOrWhiteSpace(put.Text[^white..]) && strings?.Own.ContainsKey(white > 0 ? last : last + 1) != true
+                    && (i + 1 == pasted.Count || before.GetLineFromOffset(pasted[i + 1].Start) != before.GetLineFromOffset(put.Start));
+                int ends = codeAfter && white > 0 ? last - 1 : last;
+                Move(at, after, (first, ends), strings, copied, moves);
+                if (codeAfter && after.GetLine(ends) is var end && after.GetText(end.EndIncludingBreak, white) != at.Before)
+                {
+                    // The code keeps its line and the caret its column: with the whole break, as a caret goes after what replaces text ending at it.
+                    moves.Add(new TextEdit(end.End, end.BreakLength + white, after.GetText(end.End, end.BreakLength) + at.Before));
+                }
             }
+            ended = last;
         }
         return moves;
     }
@@ -213,20 +229,14 @@ public static class PastedBlock
             moves.AddRange(emptied);
             moves.Sort(made, moves.Count - made, Comparer<TextEdit>.Create((a, b) => a.Start.CompareTo(b.Start)));
         }
-        // What stood after the caret goes on a line of its own where the block ends one: at the level it had, the caret before it.
-        if (at.StartsLine && at.Follows && at.Text.EndsWith('\n'))
-        {
-            Stand(last + 1, at.LineColumn, back: 1);
-        }
 
-        // From the line break before, a caret at the line's start goes with its code.
-        void Stand(int number, int column, int back = 0, bool goes = false)
+        void Stand(int number, int column, bool goes = false)
         {
             LineSpan line = after.GetLine(number);
             string stands = after.GetText(line.Start, LeadLength(number));
             if (at.Indent.Columns(stands) != column)
             {
-                moves.Add(new TextEdit(line.Start - back, stands.Length + back, after.GetText(line.Start - back, back) + (goes ? Lead(stands, column) : at.Indent.Whitespace(column))));
+                moves.Add(new TextEdit(line.Start, stands.Length, goes ? Lead(stands, column) : at.Indent.Whitespace(column)));
             }
         }
 
@@ -306,7 +316,7 @@ public static class PastedBlock
         private readonly bool replaces;
         private readonly MarkupKind markup;
 
-        public Landing(TextSnapshot before, TextEdit put, bool wholeLines, IndentOptions indent, LevelReading reading, MarkupKind markup)
+        public Landing(TextSnapshot before, TextEdit put, bool wholeLines, IndentOptions indent, LevelReading reading, MarkupKind markup, bool goesOn)
         {
             this.before = before;
             this.markup = markup;
@@ -321,7 +331,7 @@ public static class PastedBlock
             Reading = reading;
             int code = TextNavigation.IndentEnd(before, line);
             LineColumn = indent.Columns(before.GetText(line.Start, code - line.Start));
-            StartsLine = put.Start <= code;
+            StartsLine = put.Start <= code && !goesOn;
             Follows = code < line.End && !replaces;
         }
 
@@ -330,6 +340,9 @@ public static class PastedBlock
         public bool WholeLines { get; }
         public IndentOptions Indent { get; }
         public LevelReading Reading { get; }
+
+        /// <summary>What stands before it on its line.</summary>
+        public string Before => before.GetText(line.Start, start - line.Start);
 
         /// <summary>The column the line's own code stands at.</summary>
         public int LineColumn { get; }
@@ -346,7 +359,7 @@ public static class PastedBlock
         {
             if (!StartsLine)
             {
-                string opening = before.GetText(line.Start, start - line.Start).TrimEnd();
+                string opening = Before.TrimEnd();
                 return LineColumn + (opening.EndsWith('{') || (Reading == LevelReading.Elements && OpensElement(opening)) ? Indent.Size : 0);
             }
             bool blank = TextNavigation.IndentEnd(before, line) == line.End;

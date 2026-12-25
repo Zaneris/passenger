@@ -472,6 +472,41 @@ public class EditingTests
         Assert.True(left == row.After, $"A block pasted {row.Why} came to\n{left}\nnot\n{row.After}");
     });
 
+    /// <summary>Lines pasted with their last break before a line's code: the code has its line as it was, the caret at its
+    /// column in it, and what is typed next goes in there, never between the halves of a "\r\n"; of several carets in one
+    /// line, each block is moved once.</summary>
+    [Fact]
+    public void Lines_pasted_before_code_leave_it_its_line_and_the_caret_its_place() => Cases.Each<(string Why, string Before, string Clipboard, string After)>(
+    [
+        ("before the code", "{\n    |a();\n}", "b();\nc();\n", "{\n    b();\n    c();\n    z|a();\n}"),
+        ("within its indentation", "{\n  |  a();\n}", "b();\nc();\n", "{\n    b();\n    c();\n  z|  a();\n}"),
+        ("at the line's start", "{\n|    a();\n}", "b();\nc();\n", "{\n    b();\n    c();\nz|    a();\n}"),
+        ("one line", "{\n  |  a();\n}", "b();\n", "{\n    b();\n  z|  a();\n}"),
+        ("at two carets in its indentation", "{\n  | | a();\n}", "b();\nc();\n", "{\n    b();\n    c();\nz|    b();\n    c();\n   z| a();\n}"),
+        ("with no break at its end, at two carets in its indentation", "{\n |  | a();\n}", "b();\nc();\nd();", "{\n    b();\n    c();\n    d();z|  b();\n    c();\n    d();z| a();\n}"),
+        ("ending in white space", "{\n  |  a();\n}", "{\n\tb();\n}\n\t", "{\n    {\n        b();\n    }\n  z|  a();\n}"),
+        ("ending in the white space of the line after it", "{\n    |a();\n}", "b();\n            c();\n            ", "{\n    b();\n    c();\n    z|a();\n}"),
+    ], row =>
+    {
+        foreach (string eol in new[] { "\n", "\r\n" })
+        {
+            (TextSnapshot text, SelectionSet selections) = Marked.Parse(row.Before.Replace("\n", eol, StringComparison.Ordinal));
+            TextDocument document = new(text.ToString());
+            EditPlan pasted = TextEditing.Paste(text, selections, row.Clipboard, wholeLines: false, eol);
+            document.Edit(pasted.Edits, selections, pasted.Selections);
+            TextSnapshot put = document.Snapshot;
+            List<TextEdit> converted = PastedBlock.Conversions(text, pasted.Edits, put, new IndentOptions(), strings: null);
+            document.Edit(converted, selections, selections);
+            SelectionSet carets = TextEditing.MapThrough(pasted.Selections, converted);
+            TextSnapshot after = document.Snapshot;
+            List<TextEdit> moves = PastedBlock.Moves(text, PastedBlock.Rewritten(pasted.Edits, converted, after), after, wholeLines: false, new IndentOptions(), LevelReading.Brackets, MarkupKind.None, strings: null);
+            document.Edit(moves, carets, carets);
+            carets = TextEditing.MapThrough(carets, moves);
+            string? left = Marked.After(document.Snapshot, TextEditing.Type(document.Snapshot, carets, "z"));
+            Assert.True(left == row.After.Replace("\n", eol, StringComparison.Ordinal), $"Lines pasted {row.Why}, then z typed, came to\n{left}\nnot\n{row.After}");
+        }
+    });
+
     [Fact]
     public void A_pasted_block_leaves_the_lines_kept_and_is_flat_with_braces_and_no_indentation()
     {
