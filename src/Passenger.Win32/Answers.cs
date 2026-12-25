@@ -74,6 +74,9 @@ public static unsafe class Answers
 
     public static Action<int> IconMenuChosen { get; set; } = _ => { };
 
+    /// <summary>Hears of what a program's author or the person is to know, in words: something of Windows' that can't be changed here, a file that can't be read.</summary>
+    public static Action<string>? Said { get; set; }
+
     /// <summary>Hears of each function called that nobody answers, once: its name, and what it is for.</summary>
     public static Action<string, string>? Missing { get; set; }
 

@@ -23,6 +23,7 @@ internal static class Program
         ["dates"] = Dates.Ask,
         ["rich"] = Rich.Ask,
         ["drags"] = Drags.Ask,
+        ["registry"] = Keys.Ask,
         ["clips"] = Typing.AskClips,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,

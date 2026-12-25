@@ -17,6 +17,10 @@ internal static unsafe class KernelCalls
     /// <summary>The most a name's number is (MAKEINTRESOURCE); any more is where its text is.</summary>
     private const nint MostNumber = 0xFFFF;
 
+    /// <summary>The system's words for an error's number: none, so .NET names the number.</summary>
+    [Same]
+    public static uint FormatMessageW(uint flags, nint source, uint number, uint language, char* into, uint room, nint given) => 0;
+
     public static uint GetCurrentThreadId() => (uint)Environment.CurrentManagedThreadId;
 
     public static uint GetCurrentProcessId() => (uint)Environment.ProcessId;

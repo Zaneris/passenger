@@ -40,6 +40,7 @@ public sealed partial class Win32AnswersTests
     {
         const string PipeVariable = "PASSENGER_UNSEEN_PIPE", Nobody = "unseen-nobody";
         System.Diagnostics.ProcessStartInfo start = ChildProcesses.FormsCommand(Asks, arguments);
+        Forms.FormsAppRun.AtHome(start, PathNames.Canonical(TestFolders.Create("asks-home-")));
         if (arguments.Intersect(Shown).Any())
         {
             int program = start.ArgumentList.IndexOf(Asks);
@@ -71,6 +72,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("steps")]
     [InlineData("dates")]
     [InlineData("rich")]
+    [InlineData("registry")]
     [InlineData("drags")]
     [InlineData("clips")]
     [InlineData("lists")]

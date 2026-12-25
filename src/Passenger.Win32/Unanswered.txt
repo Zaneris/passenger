@@ -30,7 +30,7 @@ starting another program: CreateProcess FindExecutableW ShellExecuteW
 a system's folders and disks: GetDiskFreeSpaceEx GetShortPathNameW SHGetKnownFolderPath SHGetSpecialFolderLocation
 power and sleep: GetSystemPowerStatus PowerClearRequest PowerCreateRequest PowerSetRequest SetSuspendState
 memory, clocks and waiting: CreateWaitableTimerExW GetGuiResources GlobalMemoryStatusEx LocalFree SetWaitableTimer WaitForSingleObject
-words of the system's own and other languages' letters: FormatMessageW GetLocaleInfoEx
+other languages' letters: GetLocaleInfoEx
 playing a sound: PlaySoundW mmioAscend mmioClose mmioDescend mmioOpenW mmioRead
 a help file (HtmlHelp): HtmlHelpW
 certificates and secrets kept for a person: CertAddCertificateLinkToStore CertCloseStore CertDuplicateCertificateContext CertEnumCertificatesInStore CertFreeCertificateContext CertGetCertificateContextProperty CertOpenStore CryptProtectData CryptUnprotectData CryptUIDlgSelectCertificateW CryptUIDlgViewCertificateW LookupAccountSidW
