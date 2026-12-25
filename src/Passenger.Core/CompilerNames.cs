@@ -34,8 +34,11 @@ public static partial class CompilerNames
         return end > start && method.AsSpan(close + 2, 2).SequenceEqual("__") ? (enclosing, method[start..end]) : null;
     }
 
-    /// <summary>Whether a type is one the compiler keeps closures in, a lambda's or a local function's.</summary>
-    public static bool IsClosure(string type) => Kind(type, out _) == 'c';
+    /// <summary>What the Visual Basic compiler begins the names of its lambdas' closures' classes with (<c>_Closure$__15-0</c>).</summary>
+    public const string VisualBasicClosure = "_Closure$__";
+
+    /// <summary>Whether a type is one the C# or the Visual Basic compiler keeps closures in, a lambda's or a local function's.</summary>
+    public static bool IsClosure(string type) => Kind(type, out _) == 'c' || type.StartsWith(VisualBasicClosure, StringComparison.Ordinal);
 
     /// <summary>The method a state machine the compiler made of an async method or an iterator is of, as the compiler
     /// names that method ("LoadAsync" of <c>&lt;LoadAsync&gt;d__1</c>, a lambda's own name of one made of a lambda); null for

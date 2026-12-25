@@ -38,9 +38,10 @@ public partial class ManagedDebugger
                 .Take(methodArgumentCount)
                 .Select(GetCorDebugTypeFriendlyName)
                 .ToList();
-            Words method = FrameNames.Of(reader, handle, typeArgumentNames, methodArgumentNames);
+            string name = moduleInfo.MetadataReader.MethodName(handle);
+            Words method = FrameNames.Of(reader, handle, typeArgumentNames, methodArgumentNames, name);
             return new FrameNamed($"{Path.GetFileName(module.Name)}!{method.English}", method.IsVerbatim ? null : method,
-                FrameNames.Short(reader, handle, typeArgumentNames, methodArgumentNames));
+                FrameNames.Short(reader, handle, typeArgumentNames, methodArgumentNames, name));
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {

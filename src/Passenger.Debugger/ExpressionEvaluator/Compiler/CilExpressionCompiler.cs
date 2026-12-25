@@ -124,6 +124,13 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
 
     private readonly record struct MetadataBlocksKey(int ModuleVersion, CORDB_ADDRESS PreferredModule);
     private readonly Dictionary<MetadataBlocksKey, ImmutableArray<MetadataBlock>> _metadataBlocksCache = new();
+
+    /// <summary>Each module's metadata as <see cref="SpelledNames"/> spells it, empty for one it leaves as it is.</summary>
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ModuleInfo, byte[]> _spelled = [];
+
+    /// <summary>The metadata an updated module was last read from, held while a compilation may read it.</summary>
+    private readonly Dictionary<ModuleInfo, byte[]> _updated = [];
+
     private DelegateMaterializerAssembly? _delegateMaterializer;
     private int _cachedModuleVersion = -1;
 
@@ -170,15 +177,16 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
 
         ImmutableArray<MetadataBlock> blocks = GetMetadataBlocks(preferredModule);
         NamedTypeSymbol? definition = null;
+        CapturedNames? captured = null;
         EvaluationContext evaluationContext = context.RootValue is null
-            ? CreateMethodContext(blocks, frame)
+            ? CreateMethodContext(blocks, frame, out captured)
             : CreateTypeContext(blocks, context.RootValue, out definition);
 
         DiagnosticBag diagnostics = DiagnosticBag.GetInstance();
         try
         {
             ImmutableArray<Alias> aliases = GetAliases(exception, returnValues, marks);
-            (CompileResult? result, bool atExactType) = CodeBrackets.OnStack(expression, () => Compile(evaluationContext, expression, aliases, diagnostics, exactType, definition));
+            (CompileResult? result, bool atExactType) = CodeBrackets.OnStack(expression, () => Compile(evaluationContext, captured?.Rewritten(expression) ?? expression, aliases, diagnostics, exactType, definition));
             if (result is null || diagnostics.HasAnyErrors())
             {
                 // The compiler's own words, as it writes them.
@@ -346,6 +354,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         _compileCache.Clear();
         _compileLru.Clear();
         _metadataBlocksCache.Clear();
+        _updated.Clear();
     }
 
     /// <summary>The debugger's own names an expression may use: $exception while the thread has one, the values the last
@@ -399,14 +408,24 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
             if (moduleInfo.CurrentMetadata is { } updated)
             {
                 // Hot Reload changed the module: its metadata as the updates made it, each update a generation of its own.
-                pointer = System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(updated, 0);
-                size = updated.Length;
+                byte[] held = SpelledNames.In(System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(updated, 0), updated.Length) ?? updated;
+                _updated[moduleInfo] = held;
+                pointer = System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(held, 0);
+                size = held.Length;
                 generationId = new Guid([.. BitConverter.GetBytes(moduleInfo.MetadataReader.Generations), .. new byte[12]]);
             }
             else
             {
                 IMetaDataTables2 tables = moduleInfo.Module.GetMetaDataInterface<IMetaDataTables2>();
                 (pointer, size) = tables.MetaDataStorage;
+                if (!_spelled.TryGetValue(moduleInfo, out byte[]? spelled))
+                {
+                    _spelled.Add(moduleInfo, spelled = SpelledNames.In(pointer, size) ?? []);
+                }
+                if (spelled.Length > 0)
+                {
+                    pointer = System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(spelled, 0);
+                }
                 MetadataReader reader = moduleInfo.MetadataReader.PeMetadataReader;
                 ModuleDefinition module = reader.GetModuleDefinition();
                 generationId = module.GenerationId.IsNil ? Guid.Empty : reader.GetGuid(module.GenerationId);
@@ -498,7 +517,7 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
             AddRuntimeAccessAttributes(blocks.ToCompilation(moduleId: default, MakeAssemblyReferencesKind.AllAssemblies).AddReferences(Intrinsics)));
     }
 
-    private EvaluationContext CreateMethodContext(ImmutableArray<MetadataBlock> blocks, ICorDebugILFrame frame)
+    private EvaluationContext CreateMethodContext(ImmutableArray<MetadataBlock> blocks, ICorDebugILFrame frame, out CapturedNames? captured)
     {
         (ModuleInfo moduleInfo, ModuleId moduleId, CSharpCompilation compilation) = CompilationIn(blocks, frame.Function.Module);
         mdMethodDef methodToken = frame.Function.Token;
@@ -523,19 +542,23 @@ internal sealed class CilExpressionCompiler(ManagedDebugger debugger)
         MethodDebugInfo<TypeSymbol, LocalSymbol>.GetLocals(
             locals,
             symbolProvider,
-            debugInfo.LocalVariableNames,
+            debugInfo.LocalVariableNames.IsDefault ? debugInfo.LocalVariableNames : [.. debugInfo.LocalVariableNames.Select(name => name is null ? null! : SpelledNames.Of(name))],
             localInfo,
             debugInfo.DynamicLocalMap,
             debugInfo.TupleLocalMap);
         ImmutableSortedSet<int> hoistedLocals = debugInfo.GetInScopeHoistedLocalIndices(ilOffset, ref reuseSpan);
         locals.AddRange(debugInfo.LocalConstants);
+        ImmutableArray<LocalSymbol> named = locals.ToImmutableAndFree();
+        // Never by the look of a name: C#'s state machine of a top-level program's method holds a '$' too.
+        captured = pdbReader is not null && ModuleMetadataReader.IsVisualBasic(pdbReader)
+            ? CapturedNames.Of(moduleInfo.MetadataReader, currentFrame, named, hoistedLocals, type => MemberNames(type).Instance) : null;
 
         return new EvaluationContext(
             new MethodContextReuseConstraints(moduleId, methodToken, methodVersion: version, reuseSpan),
             compilation,
             currentFrame,
             currentSourceMethod,
-            locals.ToImmutableAndFree(),
+            named,
             hoistedLocals,
             debugInfo);
     }

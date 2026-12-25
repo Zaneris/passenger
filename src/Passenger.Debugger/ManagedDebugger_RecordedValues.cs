@@ -51,6 +51,9 @@ public partial class ManagedDebugger
     /// <summary>A type's field by the name it is declared by; null for none.</summary>
     private static RecordedField? FieldNamed(ObjectLayout layout, string declared) => layout.Fields.LastOrDefault(field => (field.Declared ?? field.Name) == declared);
 
+    /// <summary>A type's field by the first of the names given that it declares one by; null for none.</summary>
+    private static RecordedField? FieldNamed(ObjectLayout layout, string[] declared) => declared.Select(name => FieldNamed(layout, name)).FirstOrDefault(field => field is not null);
+
     /// <summary>Each type read, by its method table's address.</summary>
     private readonly Dictionary<ulong, ObjectLayout?> _layouts = [];
 
@@ -772,11 +775,25 @@ public partial class ManagedDebugger
             {
                 continue;
             }
-            string declared = reader.GetString(reader.GetFieldDefinition(MetadataTokens.FieldDefinitionHandle(field.token & 0x00FF_FFFF)).Name);
-            int backing = declared.StartsWith('<') ? declared.IndexOf(">k__BackingField", StringComparison.Ordinal) : -1;
-            string name = backing > 0 ? declared[1..backing] : declared;
-            named.Add(new RecordedField(name, field.offset, field.fieldType, field.id, !declared.StartsWith('<') || backing > 0, declared, (uint)field.token));
+            FieldDefinition definition = reader.GetFieldDefinition(MetadataTokens.FieldDefinitionHandle(field.token & 0x00FF_FFFF));
+            string declared = reader.GetString(definition.Name);
+            string? property = PropertyOf(reader, definition, declared);
+            named.Add(new RecordedField(property ?? declared, field.offset, field.fieldType, field.id, property is not null || !declared.StartsWith('<') && MadeName.Of(declared).Kind is MadeKind.None,
+                declared, (uint)field.token));
         }
         return named;
+    }
+
+    /// <summary>The property a compiler made a field for: C#'s by the field's name, Visual Basic's (<c>_Total</c>) by the
+    /// property of the name after its first sign; null for a field written as one.</summary>
+    private static string? PropertyOf(MetadataReader reader, FieldDefinition field, string declared)
+    {
+        if (declared.StartsWith('<') && declared.IndexOf(">k__BackingField", StringComparison.Ordinal) is > 0 and int end)
+        {
+            return declared[1..end];
+        }
+        return declared.StartsWith('_') && ModuleMetadataReader.HasAttribute(reader, field.GetCustomAttributes(), ModuleMetadataReader.CompilerGenerated)
+            && reader.GetTypeDefinition(field.GetDeclaringType()).GetProperties().Any(property => reader.StringComparer.Equals(reader.GetPropertyDefinition(property).Name, declared[1..]))
+            ? declared[1..] : null;
     }
 }

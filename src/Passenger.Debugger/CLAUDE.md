@@ -25,6 +25,9 @@ Passenger.Dap, Passenger.DebugAdapter, Passenger.DebugRelay and Passenger.Record
   `TerminalStandIn` keeps; it loads only in the program's own processor (`ProgramProcessors.RunsAs`), and refuses what
   is asked of a process before its CreateProcess event. A Windows PDB is read once, into a portable one (`WindowsPdbs`),
   by the Framework's own reader, which knows no ISymUnmanagedReader3.
+- **A name a compiler made**, C#'s or Visual Basic's, is told and read only through `MadeName` (#3719), never by a sign
+  looked for in it. An expression holds no `$` within a name, so Visual Basic's reach the evaluator's compilation as
+  `SpelledNames` spells them, in a copy of the module's metadata; what looks one up there compares it so spelled.
 - **The runtime under the debugger, recorder and profiler.** .NET 9 and 10's debugger reads the bytes before
   Thread.StartCallback's precode, a bus error at times: every program recorded or run with Hot Reload carries
   Passenger's startup hook first (`ThreadStartEntry`, `UpdateHandlerHook.Placing`). The DAC faults uncaught on a

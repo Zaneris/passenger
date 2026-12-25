@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
-using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Passenger.Debugger.Interop;
 
 namespace Passenger.Debugger;
@@ -654,7 +653,7 @@ public partial class ModuleMetadataReader
     /// <summary>Whether a type is a closure the compiler made for a lambda or a local function.</summary>
     internal static bool IsClosure(MetadataReader reader, EntityHandle type) =>
         type.Kind is HandleKind.TypeDefinition && MetadataTokens.GetRowNumber(type) <= reader.GetTableRowCount(TableIndex.TypeDef)
-        && GeneratedNameParser.GetKind(reader.GetString(reader.GetTypeDefinition((TypeDefinitionHandle)type).Name)) is GeneratedNameKind.LambdaDisplayClass;
+        && MadeName.Of(reader.GetString(reader.GetTypeDefinition((TypeDefinitionHandle)type).Name)).Kind is MadeKind.Closure;
 
     /// <summary>A signature's types as the token of the type definition each is, whatever its type arguments, held in place
     /// or by reference; 0 for any other.</summary>

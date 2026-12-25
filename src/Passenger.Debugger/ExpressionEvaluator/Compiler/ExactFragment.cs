@@ -17,23 +17,41 @@ internal static class ExactFragment
     /// a dot or naming an argument or an initialized member is no member of the value.</summary>
     public static string? Of(string expression, string exactType, IReadOnlySet<string> instanceMembers, IReadOnlySet<string> staticMembers)
     {
-        if (CodeBrackets.Expression(expression) is not { ContainsDiagnostics: false } fragment)
+        if (CodeBrackets.Expression(expression) is not { ContainsDiagnostics: false })
         {
             return null;
         }
         string value = $"(({exactType})(object)this)";
-        HashSet<string> declared = [.. fragment.DescendantNodes().Select(Declared).OfType<string>()];
-        SyntaxNode[] reads = [.. fragment.DescendantNodesAndSelf().Where(node => node is ThisExpressionSyntax
-            || (node is SimpleNameSyntax name && !declared.Contains(name.Identifier.ValueText) && ReadsTheValue(name)
-                && (instanceMembers.Contains(name.Identifier.ValueText) || staticMembers.Contains(name.Identifier.ValueText))))];
-        return reads.Length == 0 ? null : fragment.ReplaceNodes(reads, (node, _) => CodeBrackets.Expression(Through(node))?.WithTriviaFrom(node) ?? node).ToFullString();
-
-        string Through(SyntaxNode node) => node is SimpleNameSyntax name
-            ? $"{(instanceMembers.Contains(name.Identifier.ValueText) ? value : exactType)}.{name.WithoutTrivia().ToFullString()}"
-            : value;
+        return Rewritten(expression, name => instanceMembers.Contains(name.Identifier.ValueText) ? $"{value}.{name.WithoutTrivia().ToFullString()}"
+            : staticMembers.Contains(name.Identifier.ValueText) ? $"{exactType}.{name.WithoutTrivia().ToFullString()}" : null, value);
     }
 
-    private static bool ReadsTheValue(SimpleNameSyntax name) => name.FirstAncestorOrSelf<PatternSyntax>() is null && name.Parent switch
+    /// <summary><paramref name="expression"/> with each name it reads by itself written as <paramref name="reached"/> gives it,
+    /// a name it gives null for left, and each <c>this</c> as <paramref name="own"/>, left where that is null; null where
+    /// nothing is written anew. What is no such name is told as <see cref="Of"/> tells it.</summary>
+    public static string? Rewritten(string expression, Func<SimpleNameSyntax, string?> reached, string? own)
+    {
+        if (CodeBrackets.Expression(expression) is not { } fragment)
+        {
+            return null;
+        }
+        HashSet<string> declared = [.. fragment.DescendantNodes().Select(Declared).OfType<string>()];
+        System.Text.StringBuilder written = new();
+        int at = 0;
+        foreach (SyntaxNode node in fragment.DescendantNodesAndSelf())
+        {
+            string? through = node is ThisExpressionSyntax ? own
+                : node is SimpleNameSyntax name && !declared.Contains(name.Identifier.ValueText) && ReadsByItself(name) ? reached(name) : null;
+            if (through is not null && node.SpanStart >= at)
+            {
+                written.Append(expression, at, node.SpanStart - at).Append(through);
+                at = node.Span.End;
+            }
+        }
+        return at == 0 ? null : written.Append(expression, at, expression.Length - at).ToString();
+    }
+
+    private static bool ReadsByItself(SimpleNameSyntax name) => name.FirstAncestorOrSelf<PatternSyntax>() is null && name.Parent switch
     {
         MemberAccessExpressionSyntax access => access.Expression == name,
         MemberBindingExpressionSyntax or NameColonSyntax or NameEqualsSyntax => false,

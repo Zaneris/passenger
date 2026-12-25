@@ -106,10 +106,10 @@ public partial class ModuleMetadataReader : IDisposable
     private bool WrittenByUser(MethodDefinition definition)
     {
         string name = _peMetadataReader.GetString(definition.Name);
-        return Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameParser.GetKind(name)
-                is Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameKind.LocalFunction or Microsoft.CodeAnalysis.CSharp.Symbols.GeneratedNameKind.LambdaMethod
+        string type = _peMetadataReader.GetString(_peMetadataReader.GetTypeDefinition(definition.GetDeclaringType()).Name);
+        return MadeName.Of(name).Kind is MadeKind.LocalFunction or MadeKind.Lambda
             || name == "<Main>$"
-            || (!name.Contains('<', StringComparison.Ordinal) && !_peMetadataReader.GetString(_peMetadataReader.GetTypeDefinition(definition.GetDeclaringType()).Name).Contains('<', StringComparison.Ordinal)
+            || (!name.Contains('<', StringComparison.Ordinal) && !type.Contains('<', StringComparison.Ordinal) && MadeName.Of(type).Kind is MadeKind.None
                 && !HasAttribute(_peMetadataReader, definition.GetCustomAttributes(), CompilerGenerated));
     }
 
@@ -131,14 +131,14 @@ public partial class ModuleMetadataReader : IDisposable
     /// <summary>The state an async method's or an async iterator's state machine is left in once its code has run to its end.</summary>
     internal const int AsyncDone = -2;
 
-    /// <summary>The field an iterator's state machine holds the item it yields in.</summary>
-    internal const string YieldedField = "<>2__current";
+    /// <summary>The field an iterator's state machine holds the item it yields in, by C#'s compiler and by Visual Basic's.</summary>
+    internal static readonly string[] YieldedFields = ["<>2__current", "$Current"];
 
-    /// <summary>The field a state machine holds its state in.</summary>
-    internal const string StateField = "<>1__state";
+    /// <summary>The field a state machine holds its state in, by each compiler.</summary>
+    internal static readonly string[] StateFields = ["<>1__state", "$State"];
 
-    /// <summary>The field an async method's state machine holds its builder in.</summary>
-    internal const string BuilderField = "<>t__builder";
+    /// <summary>The field an async method's state machine holds its builder in, by each compiler.</summary>
+    internal static readonly string[] BuilderFields = ["<>t__builder", "$Builder"];
 
     /// <summary>The field the compiler keeps an auto-property's value in.</summary>
     internal static string BackingField(string property) => $"<{property}>k__BackingField";
@@ -185,7 +185,7 @@ public partial class ModuleMetadataReader : IDisposable
             for (int i = 0; (yields is not null || plain) && i < instructions.Count; i++)
             {
                 // A yield sets the current item, then the state the state machine goes on from.
-                if (instructions[i].Code is ILOpCode.Stfld && FieldName(instructions[i].Token) == YieldedField && YieldState(instructions, i) is int state)
+                if (instructions[i].Code is ILOpCode.Stfld && YieldedFields.Contains(FieldName(instructions[i].Token)) && YieldState(instructions, i) is int state)
                 {
                     yieldedAt[state] = instructions[i].Offset;
                 }
@@ -228,7 +228,7 @@ public partial class ModuleMetadataReader : IDisposable
         {
             if (instructions[i].Code is ILOpCode.Stfld)
             {
-                return FieldName(instructions[i].Token) == StateField ? pushed : null;
+                return StateFields.Contains(FieldName(instructions[i].Token)) ? pushed : null;
             }
             pushed = instructions[i].Int32Constant ?? pushed;
         }
@@ -263,7 +263,7 @@ public partial class ModuleMetadataReader : IDisposable
 
     private static readonly string[] DebuggerHidden = ["System.Diagnostics.DebuggerHiddenAttribute"];
     private static readonly string[] StackTraceHidden = ["System.Diagnostics.StackTraceHiddenAttribute"];
-    private static readonly string[] CompilerGenerated = ["System.Runtime.CompilerServices.CompilerGeneratedAttribute"];
+    internal static readonly string[] CompilerGenerated = ["System.Runtime.CompilerServices.CompilerGeneratedAttribute"];
 
     private HashSet<int>? _nonUserCode;
     private HashSet<int>? _hidden;

@@ -86,7 +86,7 @@ public partial class ManagedDebugger
     private static ICorDebugValue? GetStateMachineTask(ICorDebugValue stateMachine)
     {
         ICorDebugObjectValue? stateMachineObject = stateMachine.UnwrapDebugValueToObjectOrNull();
-        ICorDebugValue? builder = stateMachineObject?.FieldNamed(ModuleMetadataReader.BuilderField) ?? stateMachineObject?.FieldNamed("$Builder");
+        ICorDebugValue? builder = ModuleMetadataReader.BuilderFields.Select(name => stateMachineObject?.FieldNamed(name)).FirstOrDefault(field => field is not null);
         ICorDebugObjectValue? builderObject = builder?.UnwrapDebugValueToObjectOrNull();
         // .NET Framework's builder of an async Task holds its task in the builder it wraps.
         return builderObject?.FieldNamed("m_task") ?? builderObject?.FieldNamed("_task") ?? builderObject?.FieldNamed("m_builder")?.UnwrapDebugValueToObjectOrNull()?.FieldNamed("m_task");

@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Reflection.Metadata;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Passenger.Debugger.ExpressionEvaluator.Cil;
 using Passenger.Debugger.Interop;
 using Passenger.Debugger.Models.Response;
@@ -110,7 +109,7 @@ public partial class ManagedDebugger
             }
             IMetaDataImport import = module.Module.GetMetaDataInterface<IMetaDataImport>();
             if (import.GetMethodProps(token).szMethod == "MoveNext"
-                && GeneratedNameParser.GetKind(import.GetTypeDefProps(frame.Function.Class.Token).szTypeDef) is GeneratedNameKind.StateMachineType
+                && MadeName.Of(import.GetTypeDefProps(frame.Function.Class.Token).szTypeDef).Kind is MadeKind.StateMachine
                 && Argument(0) is { Kind: AheadKind.Reference, Address: not 0 } self)
             {
                 machine = self.Address;
@@ -519,9 +518,7 @@ public partial class ManagedDebugger
         }
 
         /// <summary>The name of the local a state machine's field holds ("total" of &lt;total&gt;5__2); null for another field.</summary>
-        private string? HoistedName(int fieldToken) => module.MetadataReader.FieldName(fieldToken) is { } field
-            && GeneratedNameParser.TryParseGeneratedName(field, out GeneratedNameKind kind, out int open, out int close) && kind is GeneratedNameKind.HoistedLocalField
-            ? field[(open + 1)..close] : null;
+        private string? HoistedName(int fieldToken) => MadeName.Of(module.MetadataReader.FieldName(fieldToken)).Variable;
 
         /// <summary>A value of the program read as the path holds it: a primitive by its bits, a string, null, an enum by its
         /// number, an object by its reference; anything else not known.</summary>

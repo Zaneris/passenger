@@ -139,13 +139,10 @@ internal static class RecorderPlans
         {
             return 0;
         }
-        return reader.GetTypeDefinition(machine).GetFields().FirstOrDefault(field => reader.GetString(reader.GetFieldDefinition(field).Name) == BuilderField) is { IsNil: false } builder
+        return reader.GetTypeDefinition(machine).GetFields().FirstOrDefault(field => ModuleMetadataReader.BuilderFields.Contains(reader.GetString(reader.GetFieldDefinition(field).Name))) is { IsNil: false } builder
             ? MetadataTokens.GetToken(builder)
             : 0;
     }
-
-    /// <summary>The field the compiler keeps an async method's builder in.</summary>
-    private const string BuilderField = "<>t__builder";
 
     /// <summary>Whether a type is a struct or an enum: one deriving from System.ValueType or System.Enum.</summary>
     private static bool IsValueType(MetadataReader reader, TypeDefinitionHandle type)

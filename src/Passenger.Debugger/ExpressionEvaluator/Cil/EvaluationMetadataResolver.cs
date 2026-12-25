@@ -7,6 +7,7 @@ using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
 using Passenger.Core;
+using Passenger.Debugger.ExpressionEvaluator.Compiler;
 using Passenger.Debugger.Interop;
 using System.Diagnostics;
 using Passenger.Dap;
@@ -156,7 +157,7 @@ internal sealed class EvaluationMetadataResolver(ManagedDebugger debugger, Metad
         foreach (FieldDefinitionHandle fieldHandle in type.GetFields())
         {
             FieldDefinition field = reader.GetFieldDefinition(fieldHandle);
-            if (reader.GetString(field.Name) == name)
+            if (SpelledNames.Of(reader.GetString(field.Name)) == name)
             {
                 ResolvedRuntimeField result = new ResolvedRuntimeField(declaringType, fieldHandle, (field.Attributes & FieldAttributes.Static) != 0);
                 _fieldCache[token] = result;

@@ -37,6 +37,13 @@ public sealed class ExactFragmentTests
             Assert.Equal($"{Value}.Twice(Count: 1)", Of("Twice(Count: 1)"));
             Assert.Equal($"new Other {{ Held = {Value}.Count }}", Of("new Other { Held = Count }"));
         }),
+        ("a name kept elsewhere is written as it is reached there, its format specifier kept", () =>
+        {
+            string? Kept(string expression) => ExactFragment.Rewritten(expression, name => name.Identifier.ValueText == "amount" ? "_VB_Closure_0._VB_Local_amount" : null, "this._VB_Me");
+            Assert.Equal("_VB_Closure_0._VB_Local_amount = this._VB_Me.Total + 1", Kept("amount = this.Total + 1"));
+            Assert.Equal("_VB_Closure_0._VB_Local_amount,h", Kept("amount,h"));
+            Assert.Null(Kept("till.amount"));
+        }),
         ("a name the expression declares is its own", () =>
         {
             Assert.Equal($"{Value}.Held.Select(Count => Count + 1)", Of("Held.Select(Count => Count + 1)"));

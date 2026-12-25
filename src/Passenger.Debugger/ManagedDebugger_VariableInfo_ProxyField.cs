@@ -1,4 +1,3 @@
-using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Passenger.Debugger.Interop;
 
 namespace Passenger.Debugger;
@@ -13,8 +12,8 @@ public partial class ManagedDebugger
         {
             (string szField, mdTypeDef pClass, CorFieldAttr pdwAttr, nint ppvSigBlob, int pcbSigBlob, CorElementType pdwCPlusTypeFlag, nint ppValue, int pcchValue) fieldProps = metadataImport.GetFieldProps(field);
             string fieldName = fieldProps.szField;
-            GeneratedNameKind generatedNameKind = GeneratedNameParser.GetKind(fieldName);
-            if (generatedNameKind is GeneratedNameKind.ThisProxyField)
+            MadeKind made = MadeName.Of(fieldName).Kind;
+            if (made is MadeKind.This)
             {
                 ICorDebugValue fieldCorDebugValue = objectValue.GetFieldValue(objectValue.Class, field);
                 // An async lambda's state machine holds its lambda's closure here, whose 'this' is the user's (none capturing nothing).
@@ -26,7 +25,7 @@ public partial class ManagedDebugger
                 }
                 return fieldCorDebugValue;
             }
-            else if (generatedNameKind is GeneratedNameKind.DisplayClassLocalOrField)
+            else if (made is MadeKind.Link)
             {
                 // This field points to a parent closure class - follow the chain to find 'this'
                 ICorDebugValue parentClosureValue = objectValue.GetFieldValue(objectValue.Class, field);
