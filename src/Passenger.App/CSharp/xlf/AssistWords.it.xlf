@@ -1914,6 +1914,11 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
         <target state="translated" state-qualifier="leveraged-mt">segreti utente</target>
         <note>A program's user secrets, as a configuration file a key is given in (Shop's user secrets).</note>
       </trans-unit>
+      <trans-unit id="SettingsAndSecretsFiles">
+        <source>appsettings.json and user secrets</source>
+        <target state="translated" state-qualifier="leveraged-mt">appsettings.json e segreti utente</target>
+        <note>Where a fix adds a configuration section whose names are partly secrets' (Add the section Seed to Shop's appsettings.json and user secrets).</note>
+      </trans-unit>
       <trans-unit id="GivenAs">
         <source>{where} ({key})</source>
         <target state="translated" state-qualifier="leveraged-mt">{where} ({key})</target>
@@ -1937,7 +1942,7 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
       <trans-unit id="AddSectionTo">
         <source>Add the section {section} to {where}</source>
         <target state="translated" state-qualifier="leveraged-mt">Aggiungi la sezione {section} a {where}</target>
-        <note>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json).</note>
+        <note>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json and user secrets).</note>
       </trans-unit>
       <trans-unit id="KeyNothingGives">
         <source>a configuration key nothing gives</source>
@@ -1975,9 +1980,9 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
         <note>The name Undo gives a fix that adds the configuration key {key}.</note>
       </trans-unit>
       <trans-unit id="AddedKeyTo">
-        <source>Added {key} to {project}''s {where, select, secrets {user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} aggiunto {where, select, secrets {ai segreti utente} other {all’appsettings.json}} di {project}{made, select, given {, assegnandogli uno UserSecretsId} other {}}</target>
-        <note>What a configuration fix did: the key {key} is in the project {project}'s user secrets or appsettings.json, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</note>
+        <source>Added {key} to {project}''s {where, select, secrets {user secrets} both {appsettings.json and user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{key} aggiunto {where, select, secrets {ai segreti utente} both {all’appsettings.json e ai segreti utente} other {all’appsettings.json}} di {project}{made, select, given {, assegnandogli uno UserSecretsId} other {}}</target>
+        <note>What a configuration fix did: the key {key} is in the project {project}'s user secrets, its appsettings.json or, for a section, both, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</note>
       </trans-unit>
       <trans-unit id="PageOf">
         <source>{what}: {page}</source>

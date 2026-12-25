@@ -100,14 +100,17 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
         }
     }
 
-    /// <summary>A section GetRequiredSection wants and nothing gives (#3640): its fix adds an object of the options class's own
-    /// names to appsettings.json, asking nothing, after which the warning goes; a .env file above the program gives it too, by
+    /// <summary>A section GetRequiredSection wants and nothing gives (#3640): its fix adds the options class's own names, asking
+    /// nothing, a secret's to the user secrets and the rest to appsettings.json, one undo step; the warning goes then; a .env file above the program gives it too, by
     /// its names' <c>__</c>; and once the code adds a source of its own, or sets an environment variable, nothing is claimed.</summary>
     private void A_section_nothing_gives_is_added_with_its_options_names_and_no_warning_stays_where_code_gives_configuration()
     {
         const string Section = "ADMIN_USER_SEED_OPTIONS";
         string settings = project.PathOf("Seeder/appsettings.json");
         string env = project.PathOf(".env");
+        string projectFile = project.PathOf("Seeder/Seeder.csproj");
+        string writtenProject = File.ReadAllText(projectFile);
+        string? secretsId = null;
         MainWindow window = project.Open(project.PathOf("Seeder/Program.cs"));
         window.Confirm = (_, _, _) => Task.FromResult(true);
         try
@@ -118,17 +121,25 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
             Warned(true, "while nothing gives it");
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "GetRequiredSection(\"ADMIN");
             Ui.Run(window, AppActions.QuickFix);
-            string fix = Passenger.App.CSharp.AssistWords.AddSectionTo(section: Words.Verbatim(Section), where: Words.Verbatim(AppSettingsFiles.Base)).English;
+            string fix = Passenger.App.CSharp.AssistWords.AddSectionTo(section: Words.Verbatim(Section), where: Passenger.App.CSharp.AssistWords.SettingsAndSecretsFiles).English;
             Ui.WaitFor(() => window.Assist.Offered.Contains(fix), () => $"{fix} to be offered: {string.Join("; ", window.Assist.Offered)}");
             Assert.Equal(fix, window.Assist.Offered[0]);
             Ui.Press(window, "ENTER");
             Ui.WaitFor(() => File.Exists(settings), $"the section to be added to a new appsettings.json ({window.Status})");
             Assert.Equal("{\n  \"ADMIN_USER_SEED_OPTIONS\": {\n    \"USER_NAME\": \"\",\n    \"Retries\": 3,\n    \"Mail\": {\n      \"Host\": \"localhost\"\n    }\n  }\n}\n",
                 File.ReadAllText(settings).ReplaceLineEndings("\n"));
-            Warned(false, "once appsettings.json holds it");
+            Ui.WaitFor(() => ProjectEditsPropertyIn(File.ReadAllText(projectFile)) is not null, "the program to be given a UserSecretsId for the password");
+            secretsId = ProjectEditsPropertyIn(File.ReadAllText(projectFile))!;
+            string secrets = Path.Combine(TestRun.UserSecrets, secretsId, "secrets.json");
+            Ui.WaitFor(() => File.Exists(secrets), "the password's name to be kept in the user secrets");
+            Assert.Equal([$"{Section}:Password="], ConfigurationKeys.Of(File.ReadAllText(secrets)).Select(k => $"{k.Key}={k.Value}"));
+            TestRun.OnlyThePersons(secrets, folderToo: true);
+            Assert.Equal(Passenger.App.CSharp.AssistWords.AddedKeyTo(Words.Verbatim(Section), Words.Verbatim("Seeder"), "both", "given").Shown, window.Status);
+            Warned(false, "once appsettings.json and the user secrets hold it");
             Ui.Run(window, AppActions.FocusExplorer);
             Ui.Run(window, EditorActions.Undo);
-            Ui.WaitFor(() => !File.Exists(settings), "undo to take the file it made away");
+            Ui.WaitFor(() => !File.Exists(settings) && !File.Exists(secrets) && File.ReadAllText(projectFile) == writtenProject,
+                "one undo to take away both files it made and the UserSecretsId");
             Warned(true, "once undo took it away");
 
             File.WriteAllText(env, "# kept out of Git\nexport ADMIN_USER_SEED_OPTIONS__USER_NAME='amy'\n");
@@ -151,6 +162,10 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
         {
             window.Close();
             File.Delete(env);
+            if (secretsId is not null && Directory.Exists(Path.Combine(TestRun.UserSecrets, secretsId)))
+            {
+                Directory.Delete(Path.Combine(TestRun.UserSecrets, secretsId), recursive: true);
+            }
         }
     }
 
@@ -780,6 +795,7 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
                 {
                     [ConfigurationKeyName("USER_NAME")]
                     public string UserName { get; set; } = null!;
+                    public string Password { get; set; } = "";
                     public int Retries { get; set; } = 3;
                     public TimeSpan Wait { get; set; } = TimeSpan.FromSeconds(5);
                     public SeedMail Mail { get; set; } = new();

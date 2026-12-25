@@ -1914,6 +1914,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">用户机密</target>
         <note>A program's user secrets, as a configuration file a key is given in (Shop's user secrets).</note>
       </trans-unit>
+      <trans-unit id="SettingsAndSecretsFiles">
+        <source>appsettings.json and user secrets</source>
+        <target state="translated" state-qualifier="leveraged-mt">appsettings.json 和用户机密</target>
+        <note>Where a fix adds a configuration section whose names are partly secrets' (Add the section Seed to Shop's appsettings.json and user secrets).</note>
+      </trans-unit>
       <trans-unit id="GivenAs">
         <source>{where} ({key})</source>
         <target state="translated" state-qualifier="leveraged-mt">{where}（{key}）</target>
@@ -1937,7 +1942,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       <trans-unit id="AddSectionTo">
         <source>Add the section {section} to {where}</source>
         <target state="translated" state-qualifier="leveraged-mt">将节 {section} 添加到 {where}</target>
-        <note>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json).</note>
+        <note>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json and user secrets).</note>
       </trans-unit>
       <trans-unit id="KeyNothingGives">
         <source>a configuration key nothing gives</source>
@@ -1975,9 +1980,9 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>The name Undo gives a fix that adds the configuration key {key}.</note>
       </trans-unit>
       <trans-unit id="AddedKeyTo">
-        <source>Added {key} to {project}''s {where, select, secrets {user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">已将 {key} 添加到 {project} {where, select, secrets {的用户机密} other {的 appsettings.json}}{made, select, given {，并为其添加了 UserSecretsId} other {}}</target>
-        <note>What a configuration fix did: the key {key} is in the project {project}'s user secrets or appsettings.json, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</note>
+        <source>Added {key} to {project}''s {where, select, secrets {user secrets} both {appsettings.json and user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已将 {key} 添加到 {project} {where, select, secrets {的用户机密} both {的 appsettings.json 和用户机密} other {的 appsettings.json}}{made, select, given {，并为其添加了 UserSecretsId} other {}}</target>
+        <note>What a configuration fix did: the key {key} is in the project {project}'s user secrets, its appsettings.json or, for a section, both, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</note>
       </trans-unit>
       <trans-unit id="PageOf">
         <source>{what}: {page}</source>

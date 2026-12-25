@@ -13,8 +13,8 @@ namespace Passenger.App.CSharp;
 
 /// <summary>Configuration known from what the app reads, in its C#: Go to Declaration from a read to where each file the
 /// programs running its code run with gives its key, the hover card's values of it, and the fixes of a read's warning that
-/// nothing gives its key, which set it in a program's appsettings.json (a section as an object of its options class's
-/// names), or in its user secrets for a secret's.</summary>
+/// nothing gives its key, which set it in a program's appsettings.json, or in its user secrets for a secret's, a section as
+/// its options class's names, each where a key of its own would go.</summary>
 internal sealed partial class CSharpAssist
 {
     /// <summary>A C# file's code with the configurations of the programs that run it (the session's <see cref="ProjectSession.ConfiguredCodeOf"/>).</summary>
@@ -105,8 +105,8 @@ internal sealed partial class CSharpAssist
     /// <summary>The fixes of a C# file's warnings, on an offset's line, that nothing gives a configuration key it reads
     /// (<see cref="CSharpDocument.ConfigurationMissingOn"/>), Passenger's own and listed first: for each program running the
     /// code, its value asked for and set in that program's appsettings.json, or for a secret's name in its user secrets (masked
-    /// as it is typed), a section added there with the names the code has for it, asking nothing; one command of global undo
-    /// each, worked out again as it is chosen and refused once something gives the key.</summary>
+    /// as it is typed), a section added with the names the code has for it, asking nothing, those of secrets in the user
+    /// secrets and the rest in the settings (<see cref="Parted"/>); one command of global undo each, worked out again as it is chosen and refused once something gives the key.</summary>
     public IReadOnlyList<EditorFix> ConfigurationFixes(OpenDocument file, int offset)
     {
         if (context.CSharp?.For(file) is not { Lsp: { } lsp } features
@@ -120,91 +120,143 @@ internal sealed partial class CSharpAssist
     private EditorFix KeyFix(OpenDocument file, ConfiguredCode code, ConfigurationProject program, TextRange range, ConfigurationKeyMark mark)
     {
         (string key, bool secret) = (mark.Key, mark.Secret);
-        Words where = code.Of(program, secret ? AssistWords.UserSecretsFile : Words.Verbatim(Passenger.Workspace.AppSettingsFiles.Base));
+        Words Where(bool settings, bool secrets) => code.Of(program, !secrets ? Words.Verbatim(Passenger.Workspace.AppSettingsFiles.Base)
+            : settings ? AssistWords.SettingsAndSecretsFiles : AssistWords.UserSecretsFile);
         Func<TextSnapshot, EditorFix?> again = _ => context.CSharp?.For(file)?.ConfigurationMissingOn(null).FirstOrDefault(m => m.Mark.Key == key) is { Mark: not null } now
             && ConfiguredCodeOf?.Invoke(file.Path) is { } still && still.Programs.FirstOrDefault(p => PathNames.Same(p.Project, program.Project)) is { } running
                 ? KeyFix(file, still, running, now.Range, now.Mark) : null;
         if (mark.Names is { } names)
         {
-            return new EditorFix(AssistWords.AddSectionTo(section: Words.Verbatim(key), where: where), AssistWords.SectionNothingGives, range, string.Empty)
+            (JsonObject settings, IReadOnlyList<(string, JsonNode)> secrets) = Parted(key, (JsonObject)JsonNode.Parse(names)!);
+            return new EditorFix(AssistWords.AddSectionTo(section: Words.Verbatim(key), where: Where(settings.Count > 0, secrets.Count > 0)), AssistWords.SectionNothingGives, range, string.Empty)
             {
                 Again = again,
-                Elsewhere = (_, _) => SetKeyAsync(file, program, key, secret: false, JsonNode.Parse(names)!),
+                Elsewhere = (_, _) => SetKeyAsync(file, program, key, section: true, settings.Count > 0 ? [(key, settings)] : [], secrets),
             };
         }
-        return new EditorFix(AssistWords.AddKeyTo(Words.Verbatim(key), where), AssistWords.KeyNothingGives, range, string.Empty)
+        return new EditorFix(AssistWords.AddKeyTo(Words.Verbatim(key), Where(settings: !secret, secrets: secret)), AssistWords.KeyNothingGives, range, string.Empty)
         {
             Again = again,
             Asks = new ValueAsked(AssistWords.KeyValueKept(key: Words.Verbatim(key), owner: code.Apart(program) ? "apart" : "own", program: Words.Verbatim(program.Name), where: secret ? "secrets" : "settings"),
-                secret, (value, _) => SetKeyAsync(file, program, key, secret, JsonValue.Create(value))),
+                secret, (value, _) => SetKeyAsync(file, program, key, section: false, secret ? [] : [(key, JsonValue.Create(value))], secret ? [(key, JsonValue.Create(value))] : [])),
         };
     }
 
-    /// <summary>A configuration key or section set where its fix keeps it, as one command: the program's appsettings.json (made when it has
-    /// none), or its user secrets as <c>dotnet user-secrets set</c> keeps them, giving the program a UserSecretsId first where it
-    /// has none; the file's text as the editor has it when open, said once a file not open has landed, the read's warning
-    /// pulled again; what it says never holds the value.</summary>
-    private async Task<RefactorOutcome> SetKeyAsync(OpenDocument file, ConfigurationProject project, string key, bool secret, JsonNode written)
+    /// <summary>A section's names as its fix keeps them: the object its appsettings.json takes, and each key that is a
+    /// secret's (<see cref="CSharpDocument.SecretKey"/>, whole as a key read by itself is judged), for the user secrets.</summary>
+    private static (JsonObject Settings, IReadOnlyList<(string Key, JsonNode Value)> Secrets) Parted(string section, JsonObject names)
+    {
+        List<(string, JsonNode)> secrets = [];
+        return (Kept(section, names), secrets);
+
+        JsonObject Kept(string under, JsonObject held)
+        {
+            JsonObject kept = [];
+            foreach ((string name, JsonNode? value) in held)
+            {
+                string key = $"{under}:{name}";
+                if (value is JsonObject { Count: > 0 } inner)
+                {
+                    if (Kept(key, inner) is { Count: > 0 } rest)
+                    {
+                        kept[name] = rest;
+                    }
+                }
+                else if (value is not null && CSharpDocument.SecretKey(key))
+                {
+                    secrets.Add((key, value.DeepClone()));
+                }
+                else
+                {
+                    kept[name] = value?.DeepClone();
+                }
+            }
+            return kept;
+        }
+    }
+
+    /// <summary>A configuration key, or a section's keys, set where the fix keeps each, as one command: the program's
+    /// appsettings.json (made when it has none), and its user secrets as <c>dotnet user-secrets set</c> keeps them, giving the
+    /// program a UserSecretsId first where it has none; a file's text as the editor has it when open, said once one not open
+    /// has landed, the read's warning pulled again; what it says never holds a value.</summary>
+    private async Task<RefactorOutcome> SetKeyAsync(OpenDocument file, ConfigurationProject project, string key, bool section,
+        IReadOnlyList<(string Key, JsonNode Value)> settings, IReadOnlyList<(string Key, JsonNode Value)> secrets)
     {
         Func<string, string?> text = context.Editors.Texts().Text;
-        if (ConfigurationFiles.Gives(ConfigurationFiles.Given(project, text), key, section: written is JsonObject))
+        if (ConfigurationFiles.Gives(ConfigurationFiles.Given(project, text), key, section))
         {
             return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), AssistWords.ConfigurationGivesAlready(Words.Verbatim(project.Name))));
         }
         List<XamlFileChange> changes = [];
-        string path = project.Settings;
+        List<RefactoredFile> files = [];
         bool given = false;
-        if (secret)
+        if (settings.Count > 0 && KeysIn(project.Settings, text(project.Settings), settings, whole: false, changes, files) is { } unset)
         {
-            (UserSecretsFile? secrets, Words? unkept) = UserSecrets.Ensure(project.Project, project.UserSecretsId, text);
-            if (secrets is null)
+            return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), unset));
+        }
+        if (secrets.Count > 0)
+        {
+            (UserSecretsFile? kept, Words? unkept) = UserSecrets.Ensure(project.Project, project.UserSecretsId, text);
+            if (kept is null)
             {
                 return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), unkept ?? Words.Verbatim(string.Empty)));
             }
-            path = secrets.File;
-            if (secrets.Given is { } id)
+            if (kept.Given is { } id)
             {
                 changes.Add(id);
                 given = true;
             }
-        }
-        // User secrets keep a key whole, as dotnet user-secrets writes it, unless the file already nests its first section.
-        IReadOnlyList<string> Where(string now) => secret && !Nests(now, key.Split(':')[0]) ? [key] : key.Split(':');
-        string? was = text(path);
-        bool made = string.IsNullOrWhiteSpace(was);
-        if (made)
-        {
-            if (File.Exists(path))
+            if (KeysIn(kept.File, text(kept.File), secrets, whole: true, changes, files) is { } unwritten)
             {
-                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), AssistWords.FileEmpty(Words.Verbatim(Path.GetFileName(path)))));
+                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), unwritten));
             }
-            (string? created, Words? problem) = JsonText.SetKey("{\n}\n", secret ? [key] : key.Split(':'), written);
-            if (created is null)
-            {
-                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), problem!));
-            }
-            changes.Add(new XamlFileChange(path, null, created));
-        }
-        else
-        {
-            (string? then, Words? problem) = JsonText.SetKey(was!, Where(was!), written);
-            if (then is null)
-            {
-                return RefactorOutcome.Refused(AssistWords.NotSet(Words.Verbatim(key), AssistWords.FileNotChanged(Words.Verbatim(Path.GetFileName(path)), problem!)));
-            }
-            changes.Add(new XamlFileChange(path, now => JsonText.SetKey(now, Where(now), written) is { Text: { } changed } && changed != now ? [TextEdit.Between(now, changed)] : []));
         }
         if (await actions.ApplyFileChangesAsync(AssistWords.AddKey(Words.Verbatim(key)), changes) is { } refused)
         {
             return RefactorOutcome.Refused(refused);
         }
         context.CSharp?.For(file)?.RefreshDiagnostics();
-        List<RefactoredFile> files = [new RefactoredFile(path, made ? RefactoredChange.Created : RefactoredChange.Changed, [])];
         if (given)
         {
             files.Add(new RefactoredFile(project.Project, RefactoredChange.Changed, []));
         }
-        return new RefactorOutcome(AssistWords.AddedKeyTo(Words.Verbatim(key), Words.Verbatim(project.Name), secret ? "secrets" : "settings", given ? "given" : "had"), null, files, []);
+        return new RefactorOutcome(AssistWords.AddedKeyTo(Words.Verbatim(key), Words.Verbatim(project.Name),
+            secrets.Count == 0 ? "settings" : settings.Count == 0 ? "secrets" : "both", given ? "given" : "had"), null, files, []);
+    }
+
+    /// <summary>Adds to a fix's changes a configuration file's with keys set in it, the file made where it is not there; or why
+    /// they cannot be. With <paramref name="whole"/>, as user secrets keep them: each key whole, as dotnet user-secrets writes
+    /// it, unless the file already nests its first section.</summary>
+    private static Words? KeysIn(string path, string? was, IReadOnlyList<(string Key, JsonNode Value)> keys, bool whole, List<XamlFileChange> changes, List<RefactoredFile> files)
+    {
+        bool made = string.IsNullOrWhiteSpace(was);
+        if (made && File.Exists(path))
+        {
+            return AssistWords.FileEmpty(Words.Verbatim(Path.GetFileName(path)));
+        }
+        (string? then, Words? problem) = Set(made ? "{\n}\n" : was!);
+        if (then is null)
+        {
+            return made ? problem : AssistWords.FileNotChanged(Words.Verbatim(Path.GetFileName(path)), problem!);
+        }
+        changes.Add(made ? new XamlFileChange(path, null, then)
+            : new XamlFileChange(path, now => Set(now) is { Text: { } changed } && changed != now ? [TextEdit.Between(now, changed)] : []));
+        files.Add(new RefactoredFile(path, made ? RefactoredChange.Created : RefactoredChange.Changed, []));
+        return null;
+
+        (string? Text, Words? Problem) Set(string now)
+        {
+            foreach ((string key, JsonNode value) in keys)
+            {
+                (string? set, Words? unset) = JsonText.SetKey(now, whole && !Nests(now, key.Split(':')[0]) ? [key] : key.Split(':'), value);
+                if (set is null)
+                {
+                    return (null, unset);
+                }
+                now = set;
+            }
+            return (now, null);
+        }
     }
 
     /// <summary>Whether a configuration file's root holds a section as an object, letter case aside.</summary>

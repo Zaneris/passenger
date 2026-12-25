@@ -1535,6 +1535,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>user secrets</value>
     <comment>A program's user secrets, as a configuration file a key is given in (Shop's user secrets).</comment>
   </data>
+  <data name="SettingsAndSecretsFiles" xml:space="preserve">
+    <value>appsettings.json and user secrets</value>
+    <comment>Where a fix adds a configuration section whose names are partly secrets' (Add the section Seed to Shop's appsettings.json and user secrets).</comment>
+  </data>
   <data name="GivenAs" xml:space="preserve">
     <value>{where} ({key})</value>
     <comment>A line of a configuration key's card: {where} is the file that gives it, {key} the key as written there, in other letter case.</comment>
@@ -1553,7 +1557,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   </data>
   <data name="AddSectionTo" xml:space="preserve">
     <value>Add the section {section} to {where}</value>
-    <comment>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json).</comment>
+    <comment>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json and user secrets).</comment>
   </data>
   <data name="KeyNothingGives" xml:space="preserve">
     <value>a configuration key nothing gives</value>
@@ -1584,8 +1588,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <comment>The name Undo gives a fix that adds the configuration key {key}.</comment>
   </data>
   <data name="AddedKeyTo" xml:space="preserve">
-    <value>Added {key} to {project}''s {where, select, secrets {user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</value>
-    <comment>What a configuration fix did: the key {key} is in the project {project}'s user secrets or appsettings.json, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</comment>
+    <value>Added {key} to {project}''s {where, select, secrets {user secrets} both {appsettings.json and user secrets} other {appsettings.json}}{made, select, given {, giving it a UserSecretsId} other {}}</value>
+    <comment>What a configuration fix did: the key {key} is in the project {project}'s user secrets, its appsettings.json or, for a section, both, and the project was given a UserSecretsId where it had none (UserSecretsId is MSBuild's property, as written).</comment>
   </data>
   <data name="PageOf" xml:space="preserve">
     <value>{what}: {page}</value>
