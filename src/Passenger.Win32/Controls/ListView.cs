@@ -39,6 +39,14 @@ internal sealed unsafe partial class ListView : SystemControl
         public int Group { get; set; } = -1;
 
         public string Text(int cell) => cell < Cells.Count ? Cells[cell] : string.Empty;
+
+        /// <summary>How wide its words are, and how large they are broken into two lines in so much room, once that was looked at.</summary>
+        public int? Wide { get; set; }
+
+        public (int Room, Rect Size)? Broken { get; set; }
+
+        /// <summary>Its words or their font are others: how large they are is looked at again.</summary>
+        public void Measure() => (Wide, Broken) = (null, null);
     }
 
     internal sealed class Column
@@ -54,6 +62,9 @@ internal sealed unsafe partial class ListView : SystemControl
 
     public const uint Focused = 0x1, Selected = 0x2, StateMask = 0xF000;
 
+    /// <summary>A check box's two states, in the place of a picture's number.</summary>
+    private const uint Unchecked = 0x1000, Checked = 0x2000;
+
     private const uint Line = 0xFF828790, White = 0xFFFFFFFF;
 
     private static readonly nint CallBack = -1;
@@ -67,6 +78,12 @@ internal sealed unsafe partial class ListView : SystemControl
     private int shownDown;
     private int shownAcross;
     private ListViewLayout? layout;
+
+    /// <summary>Its headings, a window of their own over its first rows.</summary>
+    private ListHeadings? heads;
+
+    /// <summary>The columns in the order they stand, where a person or the program put them in another than their own.</summary>
+    private int[] stands = [];
 
     public ListView(Window window) : base(window)
     {
@@ -104,14 +121,73 @@ internal sealed unsafe partial class ListView : SystemControl
 
     private ListViewLayout Layout => layout ??= new ListViewLayout(this);
 
-    private bool Holds(nint index) => index >= 0 && index < Items.Count;
+    /// <summary>Its columns in the order they stand.</summary>
+    public int[] Shows => stands.Length == Columns.Count ? stands : [.. Enumerable.Range(0, Columns.Count)];
+
+    public bool DragsHeads => (extended & ListViewStyle.DragsHeads) != 0;
+
+    /// <summary>The items a column is as wide as: those that show, where the program has them.</summary>
+    public IEnumerable<Item> Measured => !IsAsked ? Items : Enumerable.Range(shownDown, Math.Max(0, Math.Min(Count - shownDown, Layout.Down.Page))).Select(At);
+
+    private bool Holds(nint index) => index >= 0 && index < Count;
+
+    /// <summary>Where a column begins, before its left side where it is scrolled across.</summary>
+    public int LeftOf(int column) => -shownAcross + Shows.TakeWhile(each => each != column).Sum(each => Columns[each].Width);
+
+    /// <summary>The columns stand in another order.</summary>
+    public void Stand(int[] order)
+    {
+        stands = order;
+        Changed();
+    }
+
+    /// <summary>A column is of another width or says something else.</summary>
+    public void Resized()
+    {
+        Changed();
+        Head();
+    }
+
+    public void PressHead(int column) => Tell(HeadPressed, -1, column);
+
+    /// <summary>Its headings where they belong, or none.</summary>
+    private void Head()
+    {
+        const nint HeadsId = 0;
+        if (!HasHeader || Window.IsEnding)
+        {
+            if (heads is { } none)
+            {
+                WindowKeeper.Show(none.Window, false);
+            }
+            return;
+        }
+        if (heads is null && Builtin.Part(Window, "SysHeader32", HeadsId, 0) is { } made && Builtin.Of<ListHeadings>(made) is { } strip)
+        {
+            (heads, strip.List) = (strip, this);
+            Desk.Send(made, Wm.SetFont, FontHandle);
+        }
+        if (heads is not { } held)
+        {
+            return;
+        }
+        Rect place = new(0, 0, Client.Width, Layout.Header);
+        if (held.Window.Bounds is var now && (now.Width != place.Width || now.Height != place.Height))
+        {
+            WindowKeeper.Put(held.Window, 0, place, Win32.Place.NoZOrder | Win32.Place.NoActivate);
+        }
+        WindowKeeper.Show(held.Window, true);
+        Painter.Invalidate(held.Window);
+    }
 
     private static string TextAt(char* text) => text == null || (nint)text == CallBack ? string.Empty : new string(text);
 
     private void Changed()
     {
         layout = null;
+        asked.Clear();
         Scroll();
+        Head();
         Repaint();
     }
 
@@ -128,7 +204,15 @@ internal sealed unsafe partial class ListView : SystemControl
         layout = null;
     }
 
-    protected override void FontChanged() => Changed();
+    protected override void FontChanged()
+    {
+        Items.ForEach(item => item.Measure());
+        if (heads is { } held)
+        {
+            Desk.Send(held.Window, Wm.SetFont, FontHandle);
+        }
+        Changed();
+    }
 
     /// <summary>What a program gives of an item (LVITEM), told in a structure of its own: kept apart from a tree view's.</summary>
     private void Take(Item item, Given* given)
@@ -140,6 +224,7 @@ internal sealed unsafe partial class ListView : SystemControl
                 item.Cells.Add(string.Empty);
             }
             item.Cells[given->Cell] = TextAt(given->Text);
+            item.Measure();
         }
         item.Picture = (given->Mask & HasPicture) != 0 ? given->Picture : item.Picture;
         item.Data = (given->Mask & HasData) != 0 ? given->Data : item.Data;
@@ -148,7 +233,7 @@ internal sealed unsafe partial class ListView : SystemControl
         item.State = (given->Mask & HasState) != 0 ? (item.State & ~given->StateMask) | (given->State & given->StateMask) : item.State;
     }
 
-    private void Tell(Item item, Given* into)
+    private void Fill(Item item, uint state, Given* into)
     {
         if ((into->Mask & HasText) != 0 && into->Text != null)
         {
@@ -156,7 +241,7 @@ internal sealed unsafe partial class ListView : SystemControl
         }
         into->Picture = (into->Mask & HasPicture) != 0 ? item.Picture : into->Picture;
         into->Data = (into->Mask & HasData) != 0 ? item.Data : into->Data;
-        into->State = (into->Mask & HasState) != 0 ? item.State & into->StateMask : into->State;
+        into->State = (into->Mask & HasState) != 0 ? state & into->StateMask : into->State;
         into->Group = (into->Mask & HasGroup) != 0 ? item.Group : into->Group;
     }
 
@@ -170,25 +255,38 @@ internal sealed unsafe partial class ListView : SystemControl
 
     protected override bool KeepsShown => true;
 
-    protected override nint? Answer(uint message, nint w, nint l) => message switch
+    protected override nint? Answer(uint message, nint w, nint l) => Used(message, w, l) ?? message switch
     {
+        Wm.Notify when ((Notice*)l)->What == EdgeTwice => Fit(l),
+        Wm.Notify => 0,
         Wm.Size => Done(0),
         >= Lvm.InsertGroup and <= Lvm.HasGroup or Lvm.IsGroupViewEnabled => AnswerGroups(message, w, l),
-        Lvm.SetColumnOrder or Lvm.InsertColumn or Lvm.SetColumn or Lvm.DeleteColumn or Lvm.GetColumnWidth or Lvm.SetColumnWidth => AnswerColumns(message, w, l),
-        Lvm.GetItemCount => Items.Count,
+        Lvm.SetColumnOrder or Lvm.GetColumnOrder or Lvm.InsertColumn or Lvm.SetColumn or Lvm.DeleteColumn or Lvm.GetColumnWidth or Lvm.SetColumnWidth => AnswerColumns(message, w, l),
+        Lvm.GetItemCount => Count,
+        Lvm.SetItemCount when IsAsked => Recount((int)w),
         Lvm.GetNextItem => Next((int)w, (uint)l),
         Lvm.GetItemRect when Holds(w) => Place(Layout.Of((int)w), (Rect*)l, ((Rect*)l)->Left),
         Lvm.GetSubItemRect when Holds(w) => Place(Layout.CellOf((int)w, ((Rect*)l)->Top), (Rect*)l, ((Rect*)l)->Left),
         Lvm.GetItemPosition when Holds(w) => Positioned((int)w, (Point*)l),
-        Lvm.GetTopIndex => Kind == ListViewStyle.Details ? shownDown : 0,
+        Lvm.GetTopIndex => Kind == ListViewStyle.Details && !Layout.IsGrouped ? shownDown : Kind == ListViewStyle.List ? shownAcross * Layout.PerColumn : 0,
+        Lvm.GetCountPerPage => Layout.Down.Page,
         Lvm.FindItem => Find((int)w, l),
-        Lvm.GetSelectedCount => Items.Count(item => (item.State & Selected) != 0),
-        Lvm.GetItemState => Holds(w) ? (nint)(Items[(int)w].State & (uint)l) : 0,
-        Lvm.HitTest or Lvm.SubItemHitTest => Under((int*)l),
+        Lvm.GetSelectedCount => IsAsked ? askedStates.Values.Count(state => (state & Selected) != 0) : Items.Count(item => (item.State & Selected) != 0),
+        Lvm.GetItemState => Holds(w) ? (nint)(StateOf((int)w) & (uint)l) : 0,
+        Lvm.HitTest or Lvm.SubItemHitTest => Under((int*)l, cells: message == Lvm.SubItemHitTest),
+        Lvm.EnsureVisible => Showed((int)w),
+        Lvm.Scroll => Scrolled((int)w, (int)l),
+        Lvm.SortItems => Sort(w, l),
+        Lvm.EditLabel => Write((int)w),
+        Lvm.CancelEditLabel => Unwrite(),
+        Lvm.GetEditControl => writing?.Handle ?? 0,
+        Lvm.GetHeader => heads?.Window.Handle ?? 0,
+        Lvm.GetSelectionMark => anchor,
+        Lvm.SetSelectionMark => anchor = Math.Max(0, (int)l),
         Lvm.GetView => Kind,
         Lvm.GetExtendedStyle => (nint)extended,
-        Lvm.GetHeader or Lvm.GetTooltips or Lvm.SetTooltips or Lvm.GetEditControl or Lvm.GetCallbackMask or Lvm.SetCallbackMask => 0,
-        Lvm.SetItemCount or Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.EnsureVisible or Lvm.Scroll or Lvm.SortItems or Lvm.SetItemPosition or Lvm.SetSelectionMark or Lvm.SetBackImage or Lvm.SetTileViewInfo or Lvm.GetTileViewInfo
+        Lvm.GetTooltips or Lvm.SetTooltips or Lvm.GetCallbackMask or Lvm.SetCallbackMask => 0,
+        Lvm.SetItemCount or Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.SetItemPosition or Lvm.SetBackImage or Lvm.SetTileViewInfo or Lvm.GetTileViewInfo
             or Lvm.SetInsertMark or Lvm.SetInsertMarkColor or Lvm.GetInsertMarkColor => Done(1),
         _ => AnswerItems(message, w, l),
     };
@@ -200,7 +298,66 @@ internal sealed unsafe partial class ListView : SystemControl
     }
 
     /// <summary>The next item after one that has the states asked (LVNI_): selected, or with the keys.</summary>
-    private int Next(int after, uint asked) => Items.FindIndex(after + 1, item => (asked & (Focused | Selected)) == 0 || (item.State & asked & (Focused | Selected)) != 0);
+    private int Next(int after, uint wanted)
+    {
+        if ((wanted & Focused) != 0)
+        {
+            return focused > after && ((wanted & Selected) == 0 || IsChosen(focused)) ? focused : -1;
+        }
+        if ((wanted & Selected) == 0)
+        {
+            return after + 1 < Count ? after + 1 : -1;
+        }
+        return IsAsked ? askedStates.Where(state => state.Key > after && (state.Value & Selected) != 0).Select(state => state.Key).DefaultIfEmpty(-1).Min() : after + 1 > Items.Count ? -1 : Items.FindIndex(after + 1, item => (item.State & Selected) != 0);
+    }
+
+    /// <summary>How many items there are now that its holder has: those chosen past the end are no more.</summary>
+    private nint Recount(int count)
+    {
+        askedCount = Math.Max(0, count);
+        foreach (int gone in askedStates.Keys.Where(index => index >= askedCount).ToArray())
+        {
+            askedStates.Remove(gone);
+        }
+        focused = focused < askedCount ? focused : -1;
+        return Done(1);
+    }
+
+    private nint Showed(int index)
+    {
+        Reveal(index);
+        return Holds(index) ? 1 : 0;
+    }
+
+    /// <summary>Scrolls by so many pixels, or rows as many as they come to.</summary>
+    private nint Scrolled(int x, int y)
+    {
+        ListViewLayout at = Layout;
+        shownDown += Kind == ListViewStyle.Details && !at.IsGrouped ? (int)Math.Round(y / (double)at.Cell.Height, MidpointRounding.AwayFromZero) : y;
+        shownAcross += Kind == ListViewStyle.List ? 0 : x;
+        return Done(1);
+    }
+
+    private nint Unwrite()
+    {
+        writing?.End(taken: false);
+        return 1;
+    }
+
+    /// <summary>What the headings tell of an edge pressed twice (HDN_DIVIDERDBLCLICK): the column is as wide as its cells.</summary>
+    private const int EdgeTwice = -325;
+
+    private nint Fit(nint told)
+    {
+        int column = *(int*)(told + sizeof(Notice));
+        if (column >= 0 && column < Columns.Count)
+        {
+            // Pressed at its edge the first column has less beside its words than one a program asks to be as wide as they are.
+            const int Less = 4;
+            heads?.Size(column, Layout.Needed(column, heading: false) - (column == 0 ? Less : 0));
+        }
+        return 0;
+    }
 
     /// <summary>The item after one by its data or its words (LVFINDINFO: how, the words, the data); none is told as -1.</summary>
     private nint Find(int after, nint asked)
@@ -209,7 +366,7 @@ internal sealed unsafe partial class ListView : SystemControl
         uint how = *(uint*)asked;
         nint data = ((nint*)asked)[2];
         string words = (how & (ByWords | ByStart)) != 0 ? TextAt(((char**)asked)[1]) : string.Empty;
-        return Items.FindIndex(Math.Min(after + 1, Items.Count), item => (how & ByData) != 0 ? item.Data == data
+        return IsAsked ? -1 : Items.FindIndex(Math.Min(after + 1, Items.Count), item => (how & ByData) != 0 ? item.Data == data
             : (how & ByStart) != 0 ? item.Cells[0].StartsWith(words, StringComparison.CurrentCultureIgnoreCase) : string.Equals(item.Cells[0], words, StringComparison.CurrentCultureIgnoreCase));
     }
 
@@ -228,16 +385,6 @@ internal sealed unsafe partial class ListView : SystemControl
         return 1;
     }
 
-    /// <summary>The item under a point, its part told with it (LVHITTESTINFO: the point, the flags, the item).</summary>
-    private nint Under(int* asked)
-    {
-        const int Nowhere = 1, OnLabel = 4;
-        Point point = new(asked[0], asked[1]);
-        int under = Enumerable.Range(0, Items.Count).FirstOrDefault(index => Layout.Of(index).Whole.Holds(point), -1);
-        (asked[2], asked[3]) = (under < 0 ? Nowhere : OnLabel, under);
-        return under;
-    }
-
     private nint? AnswerItems(uint message, nint w, nint l)
     {
         const int LargePictures = 0, StatePictures = 2;
@@ -245,32 +392,49 @@ internal sealed unsafe partial class ListView : SystemControl
         switch (message)
         {
             case Lvm.InsertItem:
-                int at = Math.Clamp(given->Index, 0, Items.Count);
                 Item made = new();
                 Take(made, given);
+                made.State |= HasChecks && (made.State & StateMask) == 0 ? Unchecked : 0;
+                int at = SortedPlace(made) ?? Math.Clamp(given->Index, 0, Items.Count);
                 Items.Insert(at, made);
-                return Done(at);
-            case Lvm.SetItem when Holds(given->Index):
+                (focused, anchor) = ((made.State & Focused) != 0 ? at : focused >= at ? focused + 1 : focused, anchor > at ? anchor + 1 : anchor);
+                made.State &= ~Focused;
+                Done(at);
+                if ((made.State & Selected) != 0)
+                {
+                    Told chosen = new() { Index = at, Now = Selected, Changed = HasState, Data = made.Data };
+                    Send(HasChanged, ref chosen.Header);
+                }
+                return at;
+            case Lvm.SetItem when Holds(given->Index) && !IsAsked:
+                uint mask = given->Mask;
+                given->Mask &= ~HasState;
                 Take(Items[given->Index], given);
+                given->Mask = mask;
+                if ((mask & HasState) != 0)
+                {
+                    Set(given->Index, given->State, given->StateMask);
+                }
                 return Done(1);
             case Lvm.GetItem when Holds(given->Index):
-                Tell(Items[given->Index], given);
+                Fill(At(given->Index), StateOf(given->Index), given);
                 return 1;
-            case Lvm.SetItemText when Holds(w):
+            case Lvm.SetItemText when Holds(w) && !IsAsked:
                 (given->Mask, given->Index) = (HasText, (int)w);
                 Take(Items[(int)w], given);
                 return Done(1);
             case Lvm.SetItemState:
-                foreach (Item item in (int)w < 0 ? Items : Holds(w) ? [Items[(int)w]] : (IEnumerable<Item>)[])
-                {
-                    item.State = (item.State & ~given->StateMask) | (given->State & given->StateMask);
-                }
-                return Done(1);
-            case Lvm.DeleteItem when Holds(w):
+                SetStates((int)w, given->State, given->StateMask);
+                return 1;
+            case Lvm.DeleteItem when Holds(w) && !IsAsked:
+                Set((int)w, 0, Selected | Focused);
                 Items.RemoveAt((int)w);
+                (focused, anchor) = (focused > (int)w ? focused - 1 : focused, anchor > (int)w ? anchor - 1 : anchor);
                 return Done(1);
             case Lvm.DeleteAllItems:
                 Items.Clear();
+                (focused, anchor, askedCount) = (-1, 0, 0);
+                askedStates.Clear();
                 return Done(1);
             case Lvm.SetItem or Lvm.GetItem or Lvm.SetItemText or Lvm.DeleteItem or Lvm.GetItemRect or Lvm.GetSubItemRect or Lvm.GetItemPosition:
                 return 0;
@@ -289,12 +453,51 @@ internal sealed unsafe partial class ListView : SystemControl
             case Lvm.SetExtendedStyle:
                 uint style = extended;
                 extended = w == 0 ? (uint)l : (extended & ~(uint)w) | ((uint)l & (uint)w);
+                foreach (Item item in HasChecks && (style & ListViewStyle.CheckBoxes) == 0 ? Items : [])
+                {
+                    item.State |= (item.State & StateMask) == 0 ? Unchecked : 0;
+                }
                 return Done((nint)style);
             case Lvm.SetView:
                 Kind = (int)w;
                 return Done(1);
             default:
                 return null;
+        }
+    }
+
+    /// <summary>Where an item goes in a list that keeps itself sorted by its words; none in one that doesn't.</summary>
+    private int? SortedPlace(Item made)
+    {
+        bool up = Window.Has(ListViewStyle.SortedUp), down = Window.Has(ListViewStyle.SortedDown);
+        if (!up && !down)
+        {
+            return null;
+        }
+        int found = Items.FindIndex(item => string.Compare(item.Cells[0], made.Cells[0], StringComparison.CurrentCultureIgnoreCase) is var order && (up ? order > 0 : order < 0));
+        return found < 0 ? Items.Count : found;
+    }
+
+    /// <summary>The states of an item, or of all where none is named.</summary>
+    private void SetStates(int index, uint state, uint mask)
+    {
+        if (index >= 0)
+        {
+            if (Holds(index))
+            {
+                Set(index, state, mask);
+            }
+        }
+        else if ((mask & Selected) != 0 && (state & Selected) == 0)
+        {
+            Let();
+        }
+        else
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                Set(i, state, mask);
+            }
         }
     }
 
@@ -321,9 +524,18 @@ internal sealed unsafe partial class ListView : SystemControl
                 // As wide as its cells (LVSCW_AUTOSIZE), or as its heading too where that is wider.
                 const int ByCells = -1, ByHeading = -2;
                 int asked = (short)l;
-                Columns[(int)w].Width = asked is ByCells or ByHeading ? Layout.Needed((int)w, asked == ByHeading) : asked;
+                int width = asked is ByCells or ByHeading ? Layout.Needed((int)w, asked == ByHeading) : asked;
+                if (heads is { } strip)
+                {
+                    strip.Size((int)w, width);
+                }
+                Columns[(int)w].Width = heads is null ? width : Columns[(int)w].Width;
                 return Done(1);
-            case Lvm.SetColumnOrder:
+            case Lvm.SetColumnOrder when w == Columns.Count:
+                Stand([.. new ReadOnlySpan<int>((int*)l, (int)w)]);
+                return 1;
+            case Lvm.GetColumnOrder when w == Columns.Count:
+                Shows.CopyTo(new Span<int>((int*)l, (int)w));
                 return 1;
             default:
                 return 0;

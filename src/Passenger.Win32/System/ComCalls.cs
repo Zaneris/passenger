@@ -103,6 +103,17 @@ internal static unsafe class ComCalls
         return Face(new OlePicture(icon), face, made);
     }
 
+    /// <summary>A library of types by its number: Windows Forms asks for the one of its accessible objects as it makes the first of them, and for nothing in it.</summary>
+    public static int LoadRegTypeLib(Guid* which, ushort major, ushort minor, uint language, nint* made) => Face(new TypeLibrary(), typeof(ITypeLibrary).GUID, made);
+
+    /// <summary>What the system itself says of a window to who reads the screen: nothing here, as Windows Forms says it of its own controls.</summary>
+    [Same]
+    public static int CreateStdAccessibleObject(nint window, int which, Guid* face, nint* made)
+    {
+        *made = 0;
+        return Results.NoInterface;
+    }
+
     public static void SysFreeString(nint text) => Marshal.FreeBSTR(text);
 
     /// <summary>A WinRT class is none here: its name is taken, and no object of it made.</summary>

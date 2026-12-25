@@ -19,7 +19,7 @@ internal static class Builtin
         ("RICHEDIT50W", window => new RichBox(window)), ("RichEdit20W", window => new RichBox(window)), ("ListBox", window => new ListBox(window)), ("ComboLBox", window => new ListBox(window)),
         ("ComboBox", window => new ComboBox(window)), ("SysTabControl32", window => new TabStrip(window)), ("SysListView32", window => new ListView(window)), ("SysTreeView32", window => new TreeView(window)),
         ("msctls_progress32", window => new ProgressBar(window)), ("msctls_trackbar32", window => new TrackBar(window)), ("SysMonthCal32", window => new MonthView(window)), ("SysDateTimePick32", window => new DateBox(window)),
-        ("tooltips_class32", window => new ToolTips(window)), ("msctls_updown32", window => new UpDown(window)), (DropWindow.ClassName, window => new DropWindow(window)), (Completing.ClassName, window => new DropWindow(window)),
+        ("SysHeader32", window => new ListHeadings(window)), ("tooltips_class32", window => new ToolTips(window)), ("msctls_updown32", window => new UpDown(window)), (DropWindow.ClassName, window => new DropWindow(window)), (Completing.ClassName, window => new DropWindow(window)),
     ];
 
     public static IReadOnlyDictionary<string, WindowClass> Classes { get; } = Made();
@@ -31,7 +31,7 @@ internal static class Builtin
         {
             Add(name, make);
         }
-        foreach (string plain in new[] { "MDICLIENT", "SysHeader32", "ToolbarWindow32", "ReBarWindow32", "msctls_statusbar32", "#32770" })
+        foreach (string plain in new[] { "MDICLIENT", "ToolbarWindow32", "ReBarWindow32", "msctls_statusbar32", "#32770" })
         {
             Add(plain, window => new PlainControl(window));
         }

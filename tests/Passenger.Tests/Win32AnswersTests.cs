@@ -70,6 +70,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("combos")]
     [InlineData("tips")]
     [InlineData("completes")]
+    [InlineData("views")]
     [InlineData(Boxes)]
     [InlineData(Dark)]
     [InlineData("controls")]

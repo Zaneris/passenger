@@ -26,6 +26,7 @@ internal static class Program
         ["combos"] = Combos.Ask,
         ["tips"] = Tips.Ask,
         ["completes"] = Completes.Ask,
+        ["views"] = Views.Ask,
     };
 
     /// <summary>What is being done now, for one that never ends to say.</summary>

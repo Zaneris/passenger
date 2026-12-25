@@ -7,18 +7,20 @@ internal sealed unsafe partial class ListView
     /// <summary>The room before a cell's words from its side, a check box's size, and the colors of its lines and a tile's second.</summary>
     private const int CellText = 6, FirstText = 2, CheckSize = 13;
 
-    private const uint HeadingLine = 0xFFE5E5E5, GridColor = 0xFFF0F0F0;
+    private const uint GridColor = 0xFFF0F0F0;
 
     private static readonly SKColor SecondLine = new(0xFF6D6D6D), GroupColor = new(0xFF003399);
 
     protected override void Draw(DeviceContext context)
     {
+        // What the program has may be other than it was.
+        asked.Clear();
         Scroll();
         ListViewLayout at = Layout;
         context.Fill(Client, Window.IsEnabled ? CustomDrawing.ColorOf(back, SystemColor.Window) ?? SystemColors.Of(SystemColor.Window) : SystemColors.Of(SystemColor.ButtonFace));
         CustomDrawing told = new() { Context = context.Handle, Area = Client };
-        nint asked = CustomDrawing.Tell(Window, ref told, CustomDrawing.Before);
-        if ((asked & CustomDrawing.Skips) != 0)
+        nint wants = CustomDrawing.Tell(Window, ref told, CustomDrawing.Before);
+        if ((wants & CustomDrawing.Skips) != 0)
         {
             return;
         }
@@ -28,12 +30,17 @@ internal sealed unsafe partial class ListView
         {
             DrawHeading(context, heading, place);
         }
-        for (int i = 0; i < Items.Count; i++)
+        bool hasRows = Kind == ListViewStyle.Details && !at.IsGrouped;
+        for (int i = hasRows ? shownDown : 0; i < Count; i++)
         {
             Rect whole = at.Of(i).Whole;
+            if (hasRows && whole.Top >= Client.Height)
+            {
+                break;
+            }
             if (whole.Bottom > at.Header && whole.Top < Client.Height && whole.Left < Client.Width)
             {
-                DrawItem(context, i, (asked & CustomDrawing.TellsItems) != 0);
+                DrawItem(context, i, (wants & CustomDrawing.TellsItems) != 0);
             }
         }
         if (Kind == ListViewStyle.Details && (extended & ListViewStyle.GridLines) != 0)
@@ -41,10 +48,6 @@ internal sealed unsafe partial class ListView
             DrawGrid(context, at);
         }
         context.Restore(saved);
-        if (HasHeader)
-        {
-            DrawHeader(context, at.Header);
-        }
     }
 
     private void DrawGrid(DeviceContext context, ListViewLayout at) => context.Draw(canvas =>
@@ -54,28 +57,14 @@ internal sealed unsafe partial class ListView
             Shapes.Box(canvas, new SKRect(0, y - 1, Client.Width, y), GridColor);
         }
         int x = at.Left;
-        foreach (Column column in Columns)
+        foreach (int column in Shows)
         {
-            x += column.Width;
+            x += Columns[column].Width;
             Shapes.Box(canvas, new SKRect(x, at.Header, x + 1, Client.Height), GridColor);
         }
     });
 
     private static uint StandsAs(int format) => (format & 3) switch { 1 => TextFormat.Right, 2 => TextFormat.Center, _ => 0 };
-
-    private void DrawHeader(DeviceContext context, int height)
-    {
-        context.Fill(new Rect(0, 0, Client.Width, height), Window.HasDarkTheme ? new SKColor(DarkParts.Titles) : SKColors.White);
-        int x = Layout.Left;
-        foreach (Column column in Columns)
-        {
-            Rect at = new(x, 0, x + column.Width, height);
-            context.Draw(canvas => Shapes.Box(canvas, new SKRect(at.Right - 1, 0, at.Right, height), Window.HasDarkTheme ? DarkParts.TitlesLine : HeadingLine));
-            Write(context, column.Text, new Rect(at.Left + CellText, 0, Math.Max(at.Left + CellText, at.Right - CellText), height), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis | StandsAs(column.Format),
-                Window.HasDarkTheme ? new SKColor(DarkParts.Ink) : SystemColors.Of(SystemColor.WindowText));
-            x = at.Right;
-        }
-    }
 
     private void DrawHeading(DeviceContext context, string heading, Rect at)
     {
@@ -89,11 +78,13 @@ internal sealed unsafe partial class ListView
     /// <summary>Draws an item as its holder has its colors and font, or not where its holder drew it.</summary>
     private void DrawItem(DeviceContext context, int index, bool tells)
     {
-        Item item = Items[index];
-        bool chosen = (item.State & Selected) != 0 && Desk.Focus == Window.Handle;
+        Item item = At(index);
+        bool hasKeys = Desk.Focus == Window.Handle || writing is not null, isChosen = IsChosen(index), chosen = isChosen && hasKeys;
         uint state = (chosen ? CustomDrawing.Selected : 0) | (Window.IsEnabled ? 0 : CustomDrawing.Disabled);
         int saved = context.Save();
-        CustomDrawing told = new() { Context = context.Handle, Area = Layout.Of(index).Whole, Spec = index, State = state, Data = item.Data, Color = ink, Back = back };
+        // One chosen while the keys are elsewhere is told by a grey ground, where the list keeps it shown.
+        uint ground = isChosen && !hasKeys && Window.Has(ListViewStyle.KeepsChosen) ? Contexts.ReferenceOf(SystemColors.Of(SystemColor.ButtonFace)) : back;
+        CustomDrawing told = new() { Context = context.Handle, Area = Layout.Of(index).Whole, Spec = index, State = state, Data = item.Data, Color = ink, Back = ground };
         nint asked = tells ? CustomDrawing.Tell(Window, ref told, CustomDrawing.Item | CustomDrawing.Before) : 0;
         if ((asked & CustomDrawing.Skips) == 0)
         {
@@ -107,15 +98,20 @@ internal sealed unsafe partial class ListView
                 DrawLabel(context, item, label, told, chosen);
             }
             DrawIcon(context, item, icon, label);
+            if (index == focused && Desk.Focus == Window.Handle)
+            {
+                Rect at = Kind == ListViewStyle.Details && (extended & ListViewStyle.FullRow) != 0 ? Layout.Of(index).Whole with { Left = label.Left } : label;
+                context.Draw(canvas => Shapes.Dotted(canvas, at));
+            }
         }
         context.Restore(saved);
     }
 
     private void DrawCells(DeviceContext context, int index, CustomDrawing told, bool tells, bool chosen)
     {
-        int x = Layout.Left;
-        for (int cell = 0; cell < Columns.Count; x += Columns[cell++].Width)
+        for (int cell = 0; cell < Columns.Count; cell++)
         {
+            int x = LeftOf(cell);
             (Rect whole, _, Rect label) = Layout.CellOf(index, cell);
             CustomDrawing each = told;
             (each.Place, each.Area) = (cell, whole);
@@ -137,7 +133,7 @@ internal sealed unsafe partial class ListView
             }
             uint stands = StandsAs(cell == 0 ? 0 : Columns[cell].Format);
             Rect words = new(cell == 0 ? label.Left + FirstText : whole.Left + CellText, whole.Top, Math.Max(whole.Left, x + Columns[cell].Width - (stands == 0 ? FirstText : CellText)), whole.Bottom);
-            new Lines(context.Font.Face, Items[index].Text(cell), words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis | stands).Draw(InInk(context, each.Color, lit));
+            new Lines(context.Font.Face, At(index).Text(cell), words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis | stands).Draw(InInk(context, each.Color, lit));
             context.Restore(saved);
         }
     }

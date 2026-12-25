@@ -96,6 +96,9 @@ internal static unsafe class Lists
 
     internal static void Step(string asked, params ushort[] keys) => Step(asked, () => Array.ForEach(keys, key => Typing.Key(key)));
 
+    /// <summary>What is taken out of what was heard before it is told, as it comes at one time and not at another.</summary>
+    internal static Action Tidies { get; set; } = () => { };
+
     internal static void Step(string asked, Action does)
     {
         Typing.Pump();
@@ -103,6 +106,7 @@ internal static unsafe class Lists
         Program.At = $"{about}: {asked}";
         does();
         Typing.Pump();
+        Tidies();
         Program.Tell($"{about}: {asked}", $"{stands()}: {string.Join(' ', Log)}");
     }
 
