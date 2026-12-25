@@ -24,6 +24,8 @@ internal static partial class Dates
         Boxed(form);
         Moves(form);
         Arrows(form);
+        Off(form);
+        Beyond(form);
     }
 
     private static MonthCalendar Shown(Form form, string name, int days, int months, DateTime day, DateTime? least = null, DateTime? most = null)
@@ -173,6 +175,64 @@ internal static partial class Dates
         shown.SelectionRange = new SelectionRange(new DateTime(2024, 1, 3), new DateTime(2024, 1, 5));
         Step("the arrow on from three days", () => Press(shown, shown.Width - 16, 16));
         Step("the arrow back", () => Press(shown, 16, 16));
+    }
+
+    /// <summary>A date box whose check box is off, as a form has it for no date yet: its calendar opened and what is done there, and its parts pressed and typed in.</summary>
+    private static void Off(Form form)
+    {
+        Shown(form, "none", 1, 1, Today).Dispose();
+        DateTimePicker box = new() { Name = "off", Bounds = new Rectangle(10, 10, 170, 23), Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy-MM-dd", ShowCheckBox = true, Value = Today };
+        box.ValueChanged += (_, _) => Log.Add($"value:{Whole(box.Value)} {IsOn()}");
+        box.DropDown += (_, _) => Log.Add($"opens {IsOn()}");
+        box.CloseUp += (_, _) => Log.Add($"closes {IsOn()}");
+        form.Controls.Add(box);
+        On(box, () => $"{Whole(box.Value)} {IsOn()} {(Native.SendMessageW(box.Handle, 0x1008, 0, 0) != 0 ? "open" : "closed")}");
+        Again("opened by F4", F4);
+        Step("a day pressed", () => At(box, size => new Point(size.Width / 2, size.Height / 2)));
+        box.Checked = false;
+        Step("opened by its arrow", () => Press(box, box.Width - 10, 11));
+        Step("a day pressed there", () => At(box, size => new Point(size.Width / 2, size.Height / 2)));
+        Again("opened to be left", F4);
+        Step("Escape", Escape);
+        Again("opened for the same day", F4);
+        Step("Enter", Enter);
+        Again("opened for a key", F4);
+        Step("Left", Left);
+        Step("Escape after that", Escape);
+        box.Checked = false;
+        Step("a press on its month", () => Press(box, 60, 11));
+        Step("a digit typed then", () => Typing.Type("5"));
+        Step("Up then", Up);
+        box.Checked = false;
+        Step("Space", Space);
+        Step("Right and a digit", () => { Typing.Key(Right); Typing.Type("3"); Typing.Key(Right); });
+        box.Checked = false;
+        Step("Right and a digit while it is off", () => { Typing.Key(Right); Typing.Type("3"); Typing.Key(Right); });
+        Step("a press beside its check box", () => Press(box, 10, 11));
+        foreach (string year in new[] { "0", "7", "29", "30", "49", "50", "99", "100", "123", "1752", "1753", "9999" })
+        {
+            (box.Checked, box.Value) = (true, Today);
+            Step($"a year of {year}", () => { Press(box, 30, 11); Typing.Type(year); Typing.Key(Right); });
+        }
+        box.Dispose();
+
+        string IsOn() => box.Checked ? "on" : "off";
+
+        void Again(string asked, ushort key)
+        {
+            box.Value = Today;
+            box.Checked = false;
+            Step(asked, key);
+        }
+    }
+
+    /// <summary>Whether the line that tells today is drawn, and does anything, where today can't be chosen.</summary>
+    private static void Beyond(Form form)
+    {
+        MonthCalendar shown = Shown(form, "before today", 1, 1, new DateTime(2024, 1, 5), Least, new DateTime(2024, 1, 20));
+        Step("whether its line is drawn", () => Log.Add($"{Ink(shown, 75, shown.Height - 12)} {Ink(shown, shown.Width / 2, shown.Height - 12)}"));
+        Step("a press on it", () => Press(shown, 75, shown.Height - 12));
+        Step("whether its arrows are drawn", () => Log.Add($"{Ink(shown, 13, 18)} {Ink(shown, shown.Width - 13, 18)}"));
     }
 
     /// <summary>How far its arrows and its title reach, by what is under each place along its title.</summary>

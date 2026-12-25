@@ -183,7 +183,7 @@ internal sealed unsafe partial class DateBox
 
     private (int Least, int Most, int Room) RangeOf(string form) => form[0] switch
     {
-        'y' => form.Length > 2 ? (1, 9999, 4) : (0, 99, 2), 'M' => (1, 12, 2), 'd' => (1, DateTime.DaysInMonth(value.Year, value.Month), 2), 'h' => (1, 12, 2), 'H' => (0, 23, 2), _ => (0, 59, 2),
+        'y' => form.Length > 2 ? (0, 9999, 4) : (0, 99, 2), 'M' => (1, 12, 2), 'd' => (1, DateTime.DaysInMonth(value.Year, value.Month), 2), 'h' => (1, 12, 2), 'H' => (0, 23, 2), _ => (0, 59, 2),
     };
 
     /// <summary>What was typed is the part's value from now on, where it can be one.</summary>
@@ -195,13 +195,15 @@ internal sealed unsafe partial class DateBox
         }
         int number = int.Parse(typed, CultureInfo.InvariantCulture);
         typed = string.Empty;
-        if (number < RangeOf(form).Least)
+        // A year of up to two digits is one of the hundred round now; there is none before the first or after the last it can be.
+        number = form[0] == 'y' && number < 100 ? Names.Calendar.ToFourDigitYear(number) : number;
+        if (number < RangeOf(form).Least || (form[0] == 'y' && (number < MonthView.Earliest.Year || number > MonthView.Latest.Year)))
         {
             return;
         }
         Take(form[0] switch
         {
-            'y' => value.AddYears((form.Length > 2 ? number : Names.Calendar.ToFourDigitYear(number)) - value.Year), 'M' => InMonth(number), 'd' => value.AddDays(number - value.Day), 'h' => AtHour((number % 12) + (value.Hour >= 12 ? 12 : 0)), 'H' => AtHour(number),
+            'y' => value.AddYears(number - value.Year), 'M' => InMonth(number), 'd' => value.AddDays(number - value.Day), 'h' => AtHour((number % 12) + (value.Hour >= 12 ? 12 : 0)), 'H' => AtHour(number),
             'm' => value.AddMinutes(number - value.Minute), _ => value.AddSeconds(number - value.Second),
         });
     }
@@ -250,6 +252,13 @@ internal sealed unsafe partial class DateBox
                 Turn();
                 return;
             }
+        }
+        if (!isSet)
+        {
+            // Its parts are nobody's while it is off.
+            part = Check;
+            Repaint();
+            return;
         }
         part = Nowhere;
         foreach ((int index, (string Text, int Width, uint Stands, string? Form) field) in Fields().Index())

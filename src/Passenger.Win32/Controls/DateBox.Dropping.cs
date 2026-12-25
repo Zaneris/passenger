@@ -57,6 +57,11 @@ internal sealed unsafe partial class DateBox
             (drop, month) = (null, null);
             Notice.Tell(Window, Closes);
         });
+        // One that is off is on from here, whatever is done in the calendar.
+        if (!isSet)
+        {
+            Turn();
+        }
         Notice.Tell(Window, Opens);
     }
 }

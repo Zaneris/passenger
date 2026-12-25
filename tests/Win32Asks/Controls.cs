@@ -515,6 +515,7 @@ internal static class Shown
         ("tree-plain", () => Filled(new TreeView { Size = new Size(160, 80), ShowLines = false, ShowRootLines = false, ShowPlusMinus = false }, tree => { tree.Nodes.Add(new TreeNode("Root", [new TreeNode("Child")])); tree.Nodes[0].Expand(); })),
         ("tree-colored", () => Filled(new TreeView { Size = new Size(160, 80), BackColor = Color.AliceBlue, LineColor = Color.Red, FullRowSelect = true }, tree => { tree.Nodes.Add(new TreeNode("Root", [new TreeNode("Child") { ForeColor = Color.Blue }]) { BackColor = Color.Yellow }); tree.Nodes[0].Expand(); })),
         ("tree-off", () => Filled(new TreeView { Size = new Size(160, 80), Enabled = false }, tree => tree.Nodes.Add("Root"))),
+        ("month-two", () => new MonthCalendar { CalendarDimensions = new Size(2, 2), SelectionStart = new DateTime(2024, 2, 14), SelectionEnd = new DateTime(2024, 2, 14), TodayDate = new DateTime(2024, 3, 10) }),
         ("month-year", () => Viewed(1)),
         ("month-years", () => Viewed(2)),
         ("month-decades", () => Viewed(3)),

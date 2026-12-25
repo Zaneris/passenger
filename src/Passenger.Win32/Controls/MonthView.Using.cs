@@ -52,8 +52,8 @@ internal sealed unsafe partial class MonthView
     private int mostDays = Days;
 
     /// <summary>The days that can be chosen: all there are, or as the program says.</summary>
-    private static readonly DateTime Earliest = new(1753, 1, 1);
-    private static readonly DateTime Latest = new(9998, 12, 31);
+    internal static readonly DateTime Earliest = new(1753, 1, 1);
+    internal static readonly DateTime Latest = new(9998, 12, 31);
     private DateTime least = Earliest;
     private DateTime most = Latest;
 
@@ -224,7 +224,7 @@ internal sealed unsafe partial class MonthView
         {
             Turn(by);
         }
-        else if (point.Y < NamesTop && point.Y >= 0)
+        else if (IsOnTitle(point.Y) && IsOnMonth(point.X))
         {
             Look(view + 1, chooses: true);
         }
@@ -244,16 +244,16 @@ internal sealed unsafe partial class MonthView
             Desk.CaptureBy(Window.Handle);
             Choose(day, InputCalls.GetKeyState(VirtualKey.Shift) < 0);
         }
-        else if (IsToday(point) && IsWithin(today))
+        else if (IsToday(point))
         {
-            Choose(today.Date, extends: false);
+            Choose(IsWithin(today) ? today.Date : at, extends: false);
             Say(Settled);
         }
     }
 
     private nint Under(Asked* asked)
     {
-        const uint Title = 0x10000, Arrow = 0x10003, OfDays = 0x20001, Names = 0x20002, Today = 0x30000, Next = 0x01000000, Before = 0x02000000;
+        const uint Title = 0x10000, Arrow = 0x10003, OfDays = 0x20001, Names = 0x20002, Today = 0x30000, Beside = 0x20000, Next = 0x01000000, Before = 0x02000000;
         Point point = asked->At;
         DateTime? day = view == 0 ? DayAt(point) : null;
         asked->Hit = ArrowAt(point) switch { 1 => Arrow | Next, -1 => Arrow | Before, _ => 0 };
@@ -264,18 +264,31 @@ internal sealed unsafe partial class MonthView
         }
         else if (asked->Hit == 0)
         {
-            asked->Hit = point.Y < 0 || point.X < 0 || point.X >= Client.Width || point.Y >= Client.Height ? 0 : point.Y < NamesTop ? Title : point.Y < WeeksTop ? Names : IsToday(point) ? Today : 0;
+            asked->Hit = point.Y < 0 || point.X < Origin.Left + Margin || point.X >= Origin.Left + Margin + (Origin.Across * Step) - Between || point.Y >= Client.Height ? 0 : !IsOnMonth(point.X) ? Beside : IsOnTitle(point.Y) ? Title : point.Y < Origin.Top + WeeksTop ? Names : IsToday(point) ? Today : 0;
         }
         return (nint)asked->Hit;
     }
 
-    private bool IsToday(Point point) => !Window.Has(NoToday) && point.Y >= WeeksTop + (Weeks * Week) && point.Y < Least.Height && point.X >= Origin.Left + TodayAt.From && point.X < Origin.Left + TodayAt.To;
+    /// <summary>Whether a place across is on what a month shows, and not between two or at the side.</summary>
+    private bool IsOnMonth(int x) => x - Origin.Left - Margin is >= 0 and int across && across < (Origin.Across * Step) - Between && across % Step < Step - Between;
+
+    private bool IsToday(Point point)
+    {
+        (_, int down, int left, int top) = Origin;
+        int from = top + ((down - 1) * StepDown) + WeeksTop + (Weeks * Week);
+        return !Window.Has(NoToday) && point.Y >= from && point.Y < from + Week && point.X >= left + TodayAt.From && point.X < left + TodayAt.To;
+    }
+
+    /// <summary>Whether a point is on the row of a month's title.</summary>
+    private bool IsOnTitle(int y) => y - Origin.Top is >= 0 and int down && down < Origin.Down * StepDown && down % StepDown < NamesTop;
 
     /// <summary>Which way the arrow at a point goes: -1, 1, or 0 for none.</summary>
     private int ArrowAt(Point point)
     {
-        const int Room = 30;
-        return point.Y >= NamesTop ? 0 : point.X < Origin.Left + Room ? -1 : point.X >= Origin.Left + (Origin.Across * Least.Width) - Room ? 1 : 0;
+        const int Wide = 16;
+        (int across, _, int left, int top) = Origin;
+        int from = left + Margin, to = from + (across * Step) - Between;
+        return point.Y < top || point.Y >= top + NamesTop || point.X < from || point.X >= to ? 0 : point.X < from + Wide ? -1 : point.X >= to - Wide ? 1 : 0;
     }
 
     /// <summary>A month, a year or more on or back, where there is a day to choose: its first is chosen, or the last of its first cell where cells are
@@ -339,9 +352,9 @@ internal sealed unsafe partial class MonthView
 
     private DateTime? DayAt(Point point)
     {
-        (int across, int left) = Origin;
-        int month = Math.Clamp((point.X - left) / Least.Width, 0, across - 1) + (Math.Max(0, point.Y / Least.Height) * across);
-        (int x, int y) = (point.X - left - (month % across * Least.Width) - Side - (NumbersWeeks ? WeekRoom : 0) - Aside, point.Y - (month / across * Least.Height) - WeeksTop);
+        (int across, int down, int left, int top) = Origin;
+        int month = Math.Clamp((point.X - left) / Step, 0, across - 1) + (Math.Clamp((point.Y - top) / StepDown, 0, down - 1) * across);
+        (int x, int y) = (point.X - left - (month % across * Step) - Margin - (NumbersWeeks ? WeekRoom : 0), point.Y - top - (month / across * StepDown) - WeeksTop);
         return x < 0 || y < 0 || x >= Days * Column || y >= Weeks * Week || FirstIn(month).AddDays((y / Week * Days) + (x / Column)) is var day && !IsWithin(day) ? null : day;
     }
 
