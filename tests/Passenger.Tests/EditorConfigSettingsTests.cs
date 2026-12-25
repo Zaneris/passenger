@@ -81,7 +81,7 @@ public sealed class EditorConfigSettingsTests
             Ui.Click(Assert.Single(RowOf(settings, "Trailing comma in multi-line arrays, dictionaries and enums").SaidOver!.Links));
             Ui.WaitFor(() => !settings.IsVisible, "the line to close Settings");
             CodeEditor editor = window.EditorArea.CodeEditor;
-            Assert.Equal((Path.Combine("scripts", ".editorconfig"), 1), (PathNames.Relative(window.EditorArea.Active!.Path, PathNames.Canonical(folder))?.Replace('/', Path.DirectorySeparatorChar), editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)));
+            Assert.Equal(("scripts/.editorconfig", 1), (PathNames.Relative(window.EditorArea.Active!.Path, PathNames.Canonical(folder)), editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)));
         }
         finally
         {
