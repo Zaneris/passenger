@@ -38,6 +38,10 @@ public enum NodeKind
     /// <summary>Under a project's Dependencies, the code its build wrote for it to compile of no file the project shows
     /// (its global usings, its assembly's attributes), each a file's row under it.</summary>
     BuildsCode,
+
+    /// <summary>Under the Dependencies of a project in a folder not trusted, what offers to trust it, as they are read only
+    /// then.</summary>
+    TrustOffer,
 }
 
 /// <summary>A folder at a project's top that the .NET SDK reads by its name, in the order the Explorer lists them before
@@ -1029,12 +1033,12 @@ public sealed class ExplorerTree
         ? new(NodeKind.Project, given.Name, given.Path, depth, dimmed: true, null, ExplorerWords.Unloaded)
         : new(NodeKind.Project, given.Name, given.Path, depth, !given.Exists, node =>
         {
-            // A Docker Compose project and a shared project reference nothing: they hold files alone.
-            List<ExplorerNode> children = Containers.ContainerConfigurations.IsComposeProject(given.Path) || SharedProjects.Is(given.Path) ? []
+            // A Docker Compose project and a shared project reference nothing, nor does one that is not there: files alone.
+            List<ExplorerNode> children = Containers.ContainerConfigurations.IsComposeProject(given.Path) || SharedProjects.Is(given.Path) || !Current(given).Exists ? []
                 : [Dependencies(given, node.Depth + 1)];
             children.AddRange(HeldIn(given, string.Empty, node.Depth + 1));
             return children;
-        }, DetailOf(Current(given))) { Tip = TipOf(Current(given)), ProjectKind = KindOf(Current(given)) };
+        }, DetailOf(Current(given))) { Tip = TipOf(Current(given)), ProjectKind = KindOf(Current(given)), IsMissing = !given.Exists };
 
     /// <summary>What a project builds as its evaluation says; <see cref="ProjectKind.Other"/> while it is unloaded.</summary>
     private ProjectKind KindOf(ProjectModel project) => Unloaded.Contains(project.Path) ? ProjectKind.Other : ProjectKinds.Of(project);
@@ -1043,13 +1047,17 @@ public sealed class ExplorerTree
     private ProjectKind KindOf(string project) => KindOf(projects.TryGetValue(project, out ProjectModel? known) ? known : ProjectModel.Unevaluated(project));
 
     /// <summary>What a project's row says beside its name: its frameworks, and off Windows those that run only on
-    /// Windows (a WPF or Windows Forms app's); or that the folder has no SDK to evaluate it with, or MSBuild could
-    /// not.</summary>
+    /// Windows (a WPF or Windows Forms app's); or that its file is not there, the folder has no SDK to evaluate it with,
+    /// or MSBuild could not.</summary>
     private Words? DetailOf(ProjectModel project)
     {
         if (SharedProjects.Is(project.Path))
         {
             return ExplorerWords.Shared;
+        }
+        if (!project.Exists)
+        {
+            return ExplorerWords.NotFound;
         }
         if (noSdk is not null)
         {
@@ -1071,9 +1079,10 @@ public sealed class ExplorerTree
             : ExplorerWords.SomeWindowsOnly(frameworks, Words.Verbatim(string.Join(", ", windowsOnly.Select(w => w.Framework))));
     }
 
-    /// <summary>What hovering a project's row says: why the folder has no SDK; else, for a Windows-only one, why, and
-    /// what Passenger still does with it here.</summary>
+    /// <summary>What hovering a project's row says: where its file was looked for, for one not there; why the folder has no
+    /// SDK; else, for a Windows-only one, why, and what Passenger still does with it here.</summary>
     private Words? TipOf(ProjectModel project) => SharedProjects.Is(project.Path) ? SharedTip(project)
+        : !project.Exists ? ExplorerWords.NotFoundTip(Words.Verbatim(project.Path))
         : noSdk ?? (project.WindowsOnly is [(string framework, _), ..] && project.RunsOnlyOnWindows(framework) is { } why
             ? ExplorerWords.WindowsOnlyTip(why, Words.Verbatim(project.Name))
             : null);
@@ -1125,12 +1134,16 @@ public sealed class ExplorerTree
 
     /// <summary>A project's dependencies as MSBuild evaluates them: for a project of one framework, it with the
     /// projects and packages it references; for a multi-targeted one, each framework with its own; then the shared
-    /// projects it imports the items of.</summary>
+    /// projects it imports the items of. In a folder not trusted nothing evaluates it, which one row says.</summary>
     private ExplorerNode Dependencies(ProjectModel given, int depth) =>
         new(NodeKind.Dependencies, DependenciesName, null, depth, false, node =>
         {
             ProjectModel project = Current(given);
             int below = node.Depth + 1;
+            if (Untrusted && project.Evaluated is null)
+            {
+                return [new ExplorerNode(NodeKind.TrustOffer, ExplorerWords.TrustToRead.English, null, below, false, null) { Owner = given.Path, Shown = ExplorerWords.TrustToRead, Tip = Refusals.Untrusted }];
+            }
             List<ExplorerNode> children = [];
             IReadOnlyList<FrameworkDependencies> frameworks = project.Evaluated?.Dependencies ?? [];
             if (frameworks is [{ Framework: not null }, ..])
@@ -1170,6 +1183,23 @@ public sealed class ExplorerTree
             }
             return children;
         }) { Owner = given.Path, Shown = ExplorerWords.Dependencies };
+
+    /// <summary>Whether the folder is not trusted, so none of its projects is evaluated.</summary>
+    public bool Untrusted { get; private set; }
+
+    /// <summary>The folder came to be trusted, or no longer is: what stands for the dependencies nothing read goes or comes.</summary>
+    public void ShowTrust(bool untrusted)
+    {
+        if (untrusted == Untrusted)
+        {
+            return;
+        }
+        Untrusted = untrusted;
+        if (Root is not null)
+        {
+            ShowAgain([.. Loaded(Root, n => n.Kind == NodeKind.Dependencies).Where(n => n.Reload())]);
+        }
+    }
 
     /// <summary>The Dependencies row's name, which its words show in the person's language.</summary>
     public const string DependenciesName = "Dependencies";
@@ -1501,6 +1531,10 @@ public sealed class ExplorerTree
         {
             return new DirectoryInfo(folder).EnumerateFileSystemInfos().Any(ShownEntry);
         }
+        catch (DirectoryNotFoundException)
+        {
+            return false;
+        }
         catch (Exception error) when (error is UnauthorizedAccessException or IOException)
         {
             return true;
@@ -1741,6 +1775,12 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>Whether <see cref="Holds"/> was found on the disk, so a change there finds it again.</summary>
     private bool probed;
 
+    /// <summary>A project the solution names whose file is not there, which has under it only what its folder holds, if anything.</summary>
+    public bool IsMissing { get; init; }
+
+    /// <summary>The folder on disk whose files are what the row has under it.</summary>
+    private string? OnDisk => Kind == NodeKind.Folder ? Path : IsMissing ? System.IO.Path.GetDirectoryName(Path) : null;
+
     /// <summary>Whether the row has rows under it to open: those read, else a folder that holds anything shown, or may.</summary>
     public bool HasChildren => load is not null && (children is { } read ? read.Count > 0 : holds != false);
 
@@ -1749,7 +1789,7 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// project's files said, are passed over.</summary>
     internal static void Probe(IEnumerable<ExplorerNode> rows)
     {
-        ExplorerNode[] folders = [.. rows.Where(r => r is { Kind: NodeKind.Folder, Path: not null, children: null, holds: null })];
+        ExplorerNode[] folders = [.. rows.Where(r => r is { OnDisk: not null, children: null, holds: null })];
         if (folders.Length > 0)
         {
             IdeErrors.Observe(ProbeAsync(folders));
@@ -1767,7 +1807,7 @@ public sealed class ExplorerNode : Observable, ITreeRow
 
     private static async Task ProbeAsync(ExplorerNode[] folders, string? only = null)
     {
-        string[] paths = [.. folders.Select(f => only ?? f.Path!)];
+        string[] paths = [.. folders.Select(f => only ?? f.OnDisk!)];
         bool[] found = await BackgroundWork.Run(() => paths.Select(ExplorerTree.HoldsListed).ToArray());
         for (int i = 0; i < folders.Length; i++)
         {

@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Explorer;
 using Passenger.App.ToolWindows;
 using Passenger.App.Vcs;
 using Passenger.App.Settings;
@@ -45,6 +46,7 @@ public sealed class WorkspaceTrustTests
     {
         Flow.StepApart<WorkspaceTrustTests>("the trust question is asked once and kept and a parent folder trusted covers the folders in it", t => t.The_trust_question_is_asked_once_and_kept_and_a_parent_folder_trusted_covers_the_folders_in_it());
         Flow.StepApart<WorkspaceTrustTests>("a folder in a Git repository is trusted with the repository whose build files its project then evaluates with", t => t.A_folder_in_a_Git_repository_is_trusted_with_the_repository_whose_build_files_its_project_then_evaluates_with());
+        Flow.StepApart<WorkspaceTrustTests>("a project of a folder not trusted offers under its Dependencies to trust it and one not there says so and has none", t => t.A_project_of_a_folder_not_trusted_offers_under_its_Dependencies_to_trust_it_and_one_not_there_says_so_and_has_none());
         Flow.StepApart<WorkspaceTrustTests>("a trust kept of a folder below its repository's top is asked again naming the repository", t => t.A_trust_kept_of_a_folder_below_its_repositorys_top_is_asked_again_naming_the_repository());
         Flow.StepApart<WorkspaceTrustTests>("a no kept of a folder below its worktree's top is the worktree's", t => t.A_no_kept_of_a_folder_below_its_worktrees_top_is_the_worktrees());
         Flow.StepApart<WorkspaceTrustTests>("a no said of a folder in one trusted before stands", t => t.A_no_said_of_a_folder_in_one_trusted_before_stands());
@@ -452,6 +454,41 @@ public sealed class WorkspaceTrustTests
         using System.Text.Json.JsonDocument kept = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(state, "trust.json")));
         Assert.Equal([repository], kept.RootElement.GetProperty("trusted").EnumerateArray().Select(f => f.GetString()));
         Assert.Empty(kept.RootElement.GetProperty("untrusted").EnumerateArray());
+    }
+
+    /// <summary>In a folder not trusted, whose projects nothing evaluates, a project's Dependencies open on one row, which asks
+    /// whether to trust the folder though the person said no as it opened, and lists the dependencies once they say yes. A
+    /// project the solution names whose file is not there says so, its tip where it was looked for, and opens to nothing.</summary>
+    private void A_project_of_a_folder_not_trusted_offers_under_its_Dependencies_to_trust_it_and_one_not_there_says_so_and_has_none()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("untrusted-dependencies-"));
+        TestFolders.Write(folder, "Shop/Shop.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Gone/Gone.csproj\" />\n  <Project Path=\"Shop/Shop.csproj\" />\n</Solution>\n");
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
+            Ui.Settle();
+            ExplorerTree tree = window.ExplorerView.Tree;
+            ExplorerNode gone = tree.Rows.Single(r => r is { Kind: NodeKind.Project, Name: "Gone" });
+            Assert.True(gone.Detail?.Shown == ExplorerWords.NotFound.Shown && gone.Hover?.Shown.Contains(Path.Combine(folder, "Gone", "Gone.csproj"), StringComparison.Ordinal) == true && !gone.HasChildren,
+                $"The project whose file is not there says '{gone.Detail?.Shown}', its tip '{gone.Hover?.Shown}', {(gone.HasChildren ? "with an arrow onto nothing" : "with no arrow")}");
+
+            Ui.ClickRow(window, tree.Rows.Single(r => r.Kind == NodeKind.Dependencies));
+            Ui.Press(window, "RIGHT");
+            ExplorerNode offer = Assert.Single(tree.Rows, r => r.Kind == NodeKind.TrustOffer);
+            Ui.ClickRow(window, offer);
+            WorkspaceTrustDialog question = Asked(window);
+            Assert.False(window.Session.Trusted, "A click on a row of the Explorer trusted the folder, unasked");
+            Ui.ClickButton(question, WorkspaceTrustDialog.Trust);
+            Ui.WaitFor(() => tree.Rows.Any(r => r.Kind == NodeKind.Framework), () => $"the dependencies once the folder is trusted: {string.Join(", ", tree.Rows.Select(r => r.Name))}", TimeSpan.FromMinutes(2));
+            Assert.DoesNotContain(tree.Rows, r => r.Kind == NodeKind.TrustOffer);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A trust kept from before of a folder below the top of its Git repository, given before trusting it named the

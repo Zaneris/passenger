@@ -62,6 +62,21 @@
         <target state="translated" state-qualifier="leveraged-mt">(読み込み失敗)</target>
         <note>Beside a project's name in the Explorer where MSBuild could not read it.</note>
       </trans-unit>
+      <trans-unit id="NotFound">
+        <source>(not found)</source>
+        <target state="translated" state-qualifier="leveraged-mt">(見つかりません)</target>
+        <note>Beside a project's name in the Explorer where the solution names it and its file isn't on disk.</note>
+      </trans-unit>
+      <trans-unit id="NotFoundTip">
+        <source>The solution names this project, and there is no file at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ソリューションにはこのプロジェクトがありますが、{path} にファイルがありません</target>
+        <note>What hovering a project whose file isn't on disk says; {path} is where the solution says it is.</note>
+      </trans-unit>
+      <trans-unit id="TrustToRead">
+        <source>Trust folder to read them…</source>
+        <target state="translated" state-qualifier="leveraged-mt">信頼して読み取る…</target>
+        <note>The one row under a project's Dependencies in the Explorer while the folder isn't trusted ("them" is the dependencies): a click asks whether to trust it. The row is narrow: at most about 26 letters, its tip says why.</note>
+      </trans-unit>
       <trans-unit id="Shared">
         <source>shared</source>
         <target state="translated" state-qualifier="leveraged-mt">共有</target>

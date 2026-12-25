@@ -60,6 +60,18 @@
     <value>(load failed)</value>
     <comment>Beside a project's name in the Explorer where MSBuild could not read it.</comment>
   </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>(not found)</value>
+    <comment>Beside a project's name in the Explorer where the solution names it and its file isn't on disk.</comment>
+  </data>
+  <data name="NotFoundTip" xml:space="preserve">
+    <value>The solution names this project, and there is no file at {path}</value>
+    <comment>What hovering a project whose file isn't on disk says; {path} is where the solution says it is.</comment>
+  </data>
+  <data name="TrustToRead" xml:space="preserve">
+    <value>Trust folder to read them…</value>
+    <comment>The one row under a project's Dependencies in the Explorer while the folder isn't trusted ("them" is the dependencies): a click asks whether to trust it. The row is narrow: at most about 26 letters, its tip says why.</comment>
+  </data>
   <data name="Shared" xml:space="preserve">
     <value>shared</value>
     <comment>Beside a shared project's name in the Explorer.</comment>

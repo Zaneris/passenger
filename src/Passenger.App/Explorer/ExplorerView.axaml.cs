@@ -128,8 +128,11 @@ public partial class ExplorerView : UserControl
     /// cref="OpensOnClick"/>, by the URI the C# language server names it by.</summary>
     public event EventHandler<string>? GeneratedOpened;
 
-    /// <summary>Opens a row that opens: a file on disk, a document a source generator makes, or a project's file where
-    /// <see cref="OpensProjectFiles"/>; false for any other.</summary>
+    /// <summary>The offer to trust the folder clicked, or opened by a key.</summary>
+    public event EventHandler? TrustAsked;
+
+    /// <summary>Opens a row that opens: a file on disk, a document a source generator makes, a project's file where
+    /// <see cref="OpensProjectFiles"/>, or the offer to trust the folder; false for any other.</summary>
     private bool Open(ExplorerNode node)
     {
         if (OpensProjectFiles && node is { Kind: NodeKind.Project, Path: { } project } && File.Exists(project))
@@ -140,6 +143,11 @@ public partial class ExplorerView : UserControl
         if (node is { Kind: NodeKind.GeneratedFile, Referenced: { } made })
         {
             GeneratedOpened?.Invoke(this, made);
+            return true;
+        }
+        if (node.Kind == NodeKind.TrustOffer)
+        {
+            TrustAsked?.Invoke(this, EventArgs.Empty);
             return true;
         }
         if (!node.IsFile || node.Path is not { } path)
@@ -749,7 +757,7 @@ public partial class ExplorerView : UserControl
             glyphs.IconKey = node.IconKey;
             glyphs.IconBrushKey = node.IconBrushKey;
             ShownWords.Set(name, TextBlock.TextProperty, node.Shown);
-            name.Classes.Set(StyleClasses.Muted, node.MadeBy is not null);
+            name.Classes.Set(StyleClasses.Muted, node.MadeBy is not null || node.Kind == NodeKind.TrustOffer);
             generated.IsVisible = node.MadeBy is not null;
             name.HasErrors = node.HasErrors;
             ShownWords.Set(name, AutomationProperties.HelpTextProperty, node.HasErrors ? ExplorerWords.HasErrors : null);
@@ -769,14 +777,15 @@ public partial class ExplorerView : UserControl
     }
 
     /// <summary>A left press on a file or folder on disk may begin a drag of it, or of the rows chosen with it, and a plain
-    /// one on a file a click that opens it (<see cref="OpensOnClick"/>). The row is the one pressed on, never one the
+    /// one on a file a click that opens it (<see cref="OpensOnClick"/>), or on the offer to trust the folder one that asks. The row is the one pressed on, never one the
     /// scrollbar lies over, so a drag of the bar's thumb stays the bar's.</summary>
     private void OnRowsPressed(object? sender, PointerPressedEventArgs e)
     {
         ExplorerNode? pressed = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as ExplorerNode;
         PointerPoint point = e.GetCurrentPoint(Rows);
         // Shift and Cmd (Ctrl) choose rows, and a second press is a double-click's.
-        clicked = OpensOnClick && pressed is { IsFile: true, Path: not null } or { Kind: NodeKind.GeneratedFile } && point.Properties.IsLeftButtonPressed
+        clicked = (OpensOnClick && pressed is { IsFile: true, Path: not null } or { Kind: NodeKind.GeneratedFile } || pressed is { Kind: NodeKind.TrustOffer })
+            && point.Properties.IsLeftButtonPressed
             && e.KeyModifiers == KeyModifiers.None && e.ClickCount == 1 ? (pressed, point.Position) : null;
         if (pressed is { IsMovable: true } row)
         {
@@ -830,6 +839,10 @@ public partial class ExplorerView : UserControl
                 else if (press.Row.Referenced is { } made)
                 {
                     GeneratedOpened?.Invoke(this, made);
+                }
+                else
+                {
+                    TrustAsked?.Invoke(this, EventArgs.Empty);
                 }
             }
         }

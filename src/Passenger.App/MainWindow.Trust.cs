@@ -27,6 +27,7 @@ public partial class MainWindow
             Words = ["Workspace Trust", "Restricted", "Safe Mode"],
             Works = AppActions.TrustFolder,
         });
+        Explorer.TrustAsked += (_, _) => AskTrustAgain();
         TrustBanner.Link(actions[AppActions.TrustFolder]!.Title, () => Request(AppActions.TrustFolder));
         EventHandler changed = (_, _) => UiThread.Post(FollowTrust);
         WorkspaceTrust.Changed += changed;
@@ -113,7 +114,17 @@ public partial class MainWindow
             : session.StillRunning() is { Count: > 0 } running ? Refusals.UntrustedRunsOn(running)
             : WorkspaceTrust.FolderToTrust(folder) is { } trusting && !PathNames.Same(trusting, folder) ? Refusals.UntrustedInRepository(trusting)
             : Refusals.Untrusted);
+        Explorer.Tree.ShowTrust(session.Folder is not null && !session.Trusted);
         FollowActionButtons();
+    }
+
+    /// <summary>The trust question for the open folder, asked by the person in the Explorer whatever they answered before.</summary>
+    private void AskTrustAgain()
+    {
+        if (session is { Folder: { } folder, Trusted: false } && !AgentsOwn && AskingTrust is null)
+        {
+            IdeErrors.Observe(AnswersTrustAsync(folder));
+        }
     }
 
     /// <summary>Settings' Trusted Folders put in force: each folder trusted there trusted, one in a Git repository with the
