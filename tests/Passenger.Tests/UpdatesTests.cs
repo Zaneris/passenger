@@ -2078,6 +2078,9 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Assert.True(Ui.Shared(copy.Relayed).Split('\n').Contains($"relayed {newer} {relay.Id}"),
                 $"The relay {relay.Id} did not start again from Passenger {newer} in its own process: the new version's relays say '{Ui.Shared(copy.Relayed)}'");
         }
+        // Asked about the other worktree again, the relay from the new version has another Passenger answer.
+        Unasked(restarted, joined, McpTools.EditorText, new() { ["path"] = Path.Combine(worktree, "Notes.txt") });
+        Assert.True(Assert.Single(Started(joinedRelay)) != answering, "After the update what answers about another worktree is the process of before it");
         string[] log = Ui.IdeLog().Split('\n');
         foreach ((string folder, Process relay) in (ReadOnlySpan<(string, Process)>)[(joining, joinedRelay), (idle, idleRelay)])
         {
@@ -2724,8 +2727,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         }
 
         /// <summary>The installed app made the build's own Passenger, its executable beside the build's assemblies and what
-        /// draws its windows, signed again as each file of Contents/MacOS is: an agent's relay runs from it, and what answers
-        /// for it about another worktree.</summary>
+        /// draws its windows, Roslyn's compiler in roslyn/ as the app carries it, signed again as each file of Contents/MacOS
+        /// is: an agent's relay runs from it, and what answers for it about another worktree.</summary>
         public void Relaying()
         {
             string macOS = Path.Combine(Bundle, "Contents", "MacOS");
@@ -2738,7 +2741,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             {
                 Tool("/bin/cp", [.. build, macOS]);
             }
-            Tool("/usr/bin/codesign", ["--force", "--sign", "-", .. Directory.EnumerateFiles(macOS).Where(file => file != Executable)]);
+            // The compiler beside the tests is theirs alone: the app takes it from roslyn/, and no window opens without it.
+            string roslyn = Directory.CreateDirectory(Path.Combine(macOS, Path.GetFileName(Passenger.Lsp.RoslynServerFolder.Carried))).FullName;
+            foreach (string assembly in (string[])["Microsoft.CodeAnalysis.dll", "Microsoft.CodeAnalysis.CSharp.dll"])
+            {
+                File.Copy(Path.Combine(Passenger.Lsp.RoslynServerFolder.Carried, assembly), Path.Combine(roslyn, assembly), overwrite: true);
+            }
+            Tool("/usr/bin/codesign", ["--force", "--sign", "-", .. Directory.EnumerateFiles(macOS, "*", SearchOption.AllDirectories).Where(file => file != Executable)]);
             Tool("/usr/bin/codesign", "--force", "--sign", "-", Bundle);
         }
 
