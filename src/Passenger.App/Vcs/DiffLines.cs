@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 
 namespace Passenger.App.Vcs;
 
@@ -65,6 +66,73 @@ public static class DiffLines
     /// <summary>Scrolls a pane so that a line (fractional) stands at its top, across as far as another pane is.</summary>
     public static void ScrollTo(CodeEditor pane, double line, CodeEditor across) =>
         pane.ScrollTo(new Vector(across.ScrollOffset.X, pane.HeightOf(line)));
+
+    /// <summary>Brings the first words a change's lines differ by into view across, the panes together as they follow one
+    /// another: the first marked in any pane (<see cref="CodeEditor.InlineChanges"/>), nearest the change's top, then its
+    /// left; with none marked, where the first of its lines that differ part. Nothing moves where they are in sight.</summary>
+    public static void BringAcross(IReadOnlyList<(CodeEditor Pane, int Start, int Count)> sides)
+    {
+        (CodeEditor Pane, TextRange Word, int Down, int Across)? first = null;
+        foreach ((CodeEditor pane, int start, int count) in sides)
+        {
+            if (count > 0 && FirstMarked(pane, start, count) is { } word && pane.Document.Snapshot.GetPosition(word.Start) is var at
+                && (first is not { } best || (at.Line - start, at.Column).CompareTo((best.Down, best.Across)) < 0))
+            {
+                first = (pane, word, at.Line - start, at.Column);
+            }
+        }
+        if ((first ?? FirstParted(sides)) is not { } found)
+        {
+            return;
+        }
+        // Each pane scrolls as far as its own line there runs, so none is held back from the place the others go to.
+        foreach ((CodeEditor pane, int start, int count) in sides)
+        {
+            if (found.Down < count && start + found.Down < pane.Document.Snapshot.LineCount)
+            {
+                pane.ReachAcross(start + found.Down);
+            }
+        }
+        found.Pane.BringAcross(found.Word);
+    }
+
+    private static TextRange? FirstMarked(CodeEditor pane, int start, int count)
+    {
+        TextSnapshot text = pane.Document.Snapshot;
+        if (start >= text.LineCount)
+        {
+            return null;
+        }
+        int from = text.GetLineStart(start);
+        int to = start + count < text.LineCount ? text.GetLineStart(start + count) : text.Length;
+        foreach (InlineChange change in pane.InlineChanges)
+        {
+            if (change.Range.Length > 0 && change.Range.Start >= from && change.Range.Start < to)
+            {
+                return change.Range;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Where the first pair of a change's lines that differ part, in the pane whose line runs on from there.</summary>
+    private static (CodeEditor Pane, TextRange Word, int Down, int Across)? FirstParted(IReadOnlyList<(CodeEditor Pane, int Start, int Count)> sides)
+    {
+        (CodeEditor one, int first, int ones) = sides[0];
+        (CodeEditor other, int second, int others) = sides[^1];
+        for (int down = 0; down < Math.Min(ones, others) && first + down < one.Document.Snapshot.LineCount && second + down < other.Document.Snapshot.LineCount; down++)
+        {
+            string here = one.Document.Snapshot.GetLineText(first + down);
+            string there = other.Document.Snapshot.GetLineText(second + down);
+            int alike = here.AsSpan().CommonPrefixLength(there);
+            if (alike < Math.Max(here.Length, there.Length))
+            {
+                (CodeEditor pane, int line) = alike < there.Length ? (other, second + down) : (one, first + down);
+                return (pane, new TextRange(pane.Document.Snapshot.GetLineStart(line) + alike, 1), down, alike);
+            }
+        }
+        return null;
+    }
 
     /// <summary>Where a change's lines stand in a pane's view: its first line's top and its last's bottom, a wrapped line
     /// as tall as its rows.</summary>

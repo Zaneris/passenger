@@ -128,6 +128,7 @@ public sealed class MergeView : DockPanel
         Left.ScrollChanged += (_, _) => Follow(Left);
         Result.ScrollChanged += (_, _) => Follow(Result);
         Right.ScrollChanged += (_, _) => Follow(Right);
+        Result.SizeChanged += (_, _) => BringWords();
         result.Changed += OnResultChanged;
         // Closed, the editors let go of their documents and colours.
         DetachedFromVisualTree += (_, _) =>
@@ -355,6 +356,30 @@ public sealed class MergeView : DockPanel
     {
         Result.GoTo(new TextPosition(Math.Min(state[index].Start, result.Snapshot.LineCount - 1), 0));
         Result.Focus();
+        going = (index, Result.CaretPosition, Result.ScrollOffset.X);
+        BringWords();
+    }
+
+    /// <summary>The change last gone to while its words are still to be brought into view across, with where the caret and the
+    /// view then stood; null once they are, or for none.</summary>
+    private (int Index, TextPosition Caret, double Across)? going;
+
+    /// <summary>Brings the words of the change last gone to into view in the three panes, once they are laid out and its words
+    /// worked out; never where the person has moved on since.</summary>
+    private void BringWords()
+    {
+        if (going is not { } gone || Result.Bounds.Width <= 0 || words.Length != chunks.Count)
+        {
+            return;
+        }
+        going = null;
+        if (Result.CaretPosition == gone.Caret && Result.ScrollOffset.X == gone.Across)
+        {
+            MergeChunk chunk = chunks[gone.Index];
+            Resolution now = state[gone.Index];
+            DiffLines.BringAcross([(Left, chunk.Start(MergeSide.Left), chunk.End(MergeSide.Left) - chunk.Start(MergeSide.Left)), (Result, now.Start, now.End - now.Start),
+                (Right, chunk.Start(MergeSide.Right), chunk.End(MergeSide.Right) - chunk.Start(MergeSide.Right))]);
+        }
     }
 
     /// <summary>Where a change's arrow (or its X, with <paramref name="ignore"/>) is drawn on one side, in this view's
@@ -549,6 +574,7 @@ public sealed class MergeView : DockPanel
         Left.SetInlineChanges(left);
         Right.SetInlineChanges(right);
         Result.SetInlineChanges(Union(middle));
+        BringWords();
     }
 
     /// <summary>Whether the result has a change's lines as the base has them, where its words can be marked.</summary>
@@ -649,7 +675,7 @@ public sealed class MergeView : DockPanel
         : chunk.Start(side) == chunk.End(side) ? ChangeMarkKind.Deleted
         : ChangeMarkKind.Modified;
 
-    /// <summary>Keeps the three sides level as any of them scrolls: a line maps through the changes above it.</summary>
+    /// <summary>Keeps the three sides level as any of them scrolls, and as far across: a line maps through the changes above it.</summary>
     private void Follow(CodeEditor from)
     {
         leftStrip.Refresh();
@@ -664,15 +690,15 @@ public sealed class MergeView : DockPanel
         double middle = from == Result ? top : Map(top, from == Left ? MergeSide.Left : MergeSide.Right, toResult: true);
         if (from != Result)
         {
-            DiffLines.ScrollTo(Result, middle, Result);
+            DiffLines.ScrollTo(Result, middle, from);
         }
         if (from != Left)
         {
-            DiffLines.ScrollTo(Left, Map(middle, MergeSide.Left, toResult: false), Left);
+            DiffLines.ScrollTo(Left, Map(middle, MergeSide.Left, toResult: false), from);
         }
         if (from != Right)
         {
-            DiffLines.ScrollTo(Right, Map(middle, MergeSide.Right, toResult: false), Right);
+            DiffLines.ScrollTo(Right, Map(middle, MergeSide.Right, toResult: false), from);
         }
         following = false;
     }

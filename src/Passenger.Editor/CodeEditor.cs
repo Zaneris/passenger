@@ -677,7 +677,7 @@ public sealed partial class CodeEditor : Control
 
     /// <summary>Scrolls a range that would end past the view's right edge across, to stand <see cref="LeadIn"/> characters in
     /// from its left, or as far as its line's end lets it; one in sight stays where it is.</summary>
-    private void BringAcross(TextRange range)
+    public void BringAcross(TextRange range)
     {
         TextSnapshot text = document.Snapshot;
         double width = Viewport.Width - TextPadLeft - RightRoom;
@@ -685,13 +685,19 @@ public sealed partial class CodeEditor : Control
         {
             return;
         }
-        int line = text.GetLineFromOffset(range.End);
-        int lineEnd = text.GetLineStart(line) + text.GetLine(line).Length;
-        double last = Place(text, lineEnd, LeansBack(lineEnd)).X;
-        // The view's scroll reaches as far as the line it is brought to runs.
-        widestLine = Math.Max(widestLine, last);
+        double last = ReachAcross(text.GetLineFromOffset(range.End));
         double start = Place(text, range.Start, LeansBack(range.Start)).X;
         ScrollTo(new Vector(Math.Max(0, Math.Min(start - (LeadIn * metrics.CharWidth), last + (metrics.CharWidth * 4) - width)), scroll.Y));
+    }
+
+    /// <summary>Has the view scroll across as far as a line runs, drawn yet or not: where the line ends, across.</summary>
+    public double ReachAcross(int line)
+    {
+        TextSnapshot text = document.Snapshot;
+        int end = text.GetLineStart(line) + text.GetLine(line).Length;
+        double last = Place(text, end, LeansBack(end)).X;
+        widestLine = Math.Max(widestLine, last);
+        return last;
     }
 
     /// <summary>Raised as <see cref="GoTo(TextPosition)"/> takes the caret to a place, with its offset, for a view laid over the text to

@@ -43,6 +43,8 @@ public sealed class DiffWordsTests : IDisposable
         Flow.StepApart<DiffWordsTests>("a line with one word changed marks only that word on both sides of the diff and in the change popup", t => t.A_line_with_one_word_changed_marks_only_that_word_on_both_sides_of_the_diff_and_in_the_change_popup());
         Flow.StepApart<DiffWordsTests>("a word added and punctuation changed are marked as themselves and the diffs settings choose lines characters or nothing", t => t.A_word_added_and_punctuation_changed_are_marked_as_themselves_and_the_diffs_settings_choose_lines_characters_or_nothing());
         Flow.StepApart<DiffWordsTests>("the merge window marks the words each side changed in a conflict and in the base it shows as the result", t => t.The_merge_window_marks_the_words_each_side_changed_in_a_conflict_and_in_the_base_it_shows_as_the_result());
+        Flow.StepApart<DiffWordsTests>("going to a difference brings its first differing words into view on both sides, however far along the line", t => t.Going_to_a_difference_brings_its_first_differing_words_into_view_on_both_sides());
+        Flow.StepApart<DiffWordsTests>("the merge window opens with what a conflict is about in view in its three panes", t => t.The_merge_window_opens_with_what_a_conflict_is_about_in_view_in_its_three_panes());
         Flow.StepApart<DiffWordsTests>("a 20000 line file changed on every twelfth line opens its diff with every word marked", t => t.A_20000_line_file_changed_on_every_twelfth_line_opens_its_diff_with_every_word_marked());
     }
 
@@ -165,6 +167,89 @@ public sealed class DiffWordsTests : IDisposable
         ((MergeWindow)window.Frontmost).Close();
         Ui.Landed(() => merging.IsCompleted, "the merge window closed");
         window.Close();
+    }
+
+    /// <summary>A line whose difference is far past a pane's right edge, as a price at the end of a long list.</summary>
+    private static string Far(string price) => $"    Sell(\"{string.Concat(Enumerable.Repeat("apples and pears, ", 14))}\", {price});";
+
+    private static string Prices(string first, string last) =>
+        string.Join('\n', Enumerable.Range(0, 60).Select(i => i switch { 10 => Far(first), 30 => "    Close(false);", 50 => Far(last), _ => $"    Row({i});" })) + "\n";
+
+    /// <summary>A change going to which leaves what differs out of sight reads as two lines alike (#3603): the diff opened, and
+    /// Next Difference after it, bring the first differing words into view in both panes at once, whatever is highlighted; a
+    /// difference at the line's start brings the panes back.</summary>
+    private void Going_to_a_difference_brings_its_first_differing_words_into_view_on_both_sides()
+    {
+        string file = Path.Combine(folder, "Prices.txt");
+        File.WriteAllText(file, Prices("0.75m", "1.20m"));
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Prices");
+        File.WriteAllText(file, Prices("0.9m", "1.35m").Replace("Close(false)", "Close(true)", StringComparison.Ordinal));
+        MainWindow window = Open();
+        window.OpenFile(file);
+        Ui.Landed(() => Marks(window).Count == 3, "a bar for each line changed");
+        Task<IDiffHost?> opening = window.ShowDiffAsync(window.EditorArea.Active!.Path);
+        IDiffHost shown = Ui.Landed(opening, "the diff open")!;
+        DiffView view = OpenDiffs.ViewOf(shown);
+        view.Right.GoTo(new TextPosition(0, 0));
+        view.Right.Focus();
+        Ui.Settle();
+
+        Next("0.75m", "0.9m");
+        Next("false", "true");
+        Assert.True(view.Left.ScrollOffset.X == 0 && view.Right.ScrollOffset.X == 0, $"A difference that fits the panes left them scrolled {view.Left.ScrollOffset.X:0} and {view.Right.ScrollOffset.X:0} across");
+        Ui.ChooseFromMenu(view.SettingsButton, "Lines");
+        view.Right.Focus();
+        Next("1.20m", "1.35m");
+        shown.Close();
+        window.Close();
+
+        void Next(string was, string now)
+        {
+            Ui.Press(OpenDiffs.KeysOf(shown), "F7");
+            InSight(view.Left, was);
+            InSight(view.Right, now);
+        }
+    }
+
+    /// <summary>The merge window opened on a conflict in one price at the end of a long line shows the three prices, one a pane.</summary>
+    private void The_merge_window_opens_with_what_a_conflict_is_about_in_view_in_its_three_panes()
+    {
+        string file = Path.Combine(folder, "Prices.txt");
+        File.WriteAllText(file, Prices("0.75m", "1.20m"));
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Prices");
+        Git("switch", "-q", "-c", "cheaper");
+        File.WriteAllText(file, Prices("0.60m", "1.20m"));
+        Git("commit", "-q", "-am", "Cheaper");
+        Git("switch", "-q", "main");
+        File.WriteAllText(file, Prices("0.90m", "1.20m"));
+        Git("commit", "-q", "-am", "Dearer");
+        ChildResult merged = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.Command("git", ["merge", "cheaper"], folder), limit: TimeSpan.FromMinutes(1))),
+            "git merge cheaper");
+        Assert.False(merged.Succeeded, "The merge was to stop for its conflict");
+        MainWindow window = Open();
+        Task<bool> merging = window.MergeAsync(Path.Combine(window.Folder!, "Prices.txt"));
+        Ui.Landed(() => window.Frontmost is MergeWindow, "the merge window");
+        MergeWindow merge = (MergeWindow)window.Frontmost;
+        Ui.Settle();
+        InSight(merge.View.Left, "0.90m");
+        InSight(merge.View.Result, "0.75m");
+        InSight(merge.View.Right, "0.60m");
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        merge.Close();
+        Ui.Landed(() => merging.IsCompleted, "the merge window closed");
+        window.Close();
+    }
+
+    /// <summary>Holds that words of a pane's text stand whole between its gutter and its right edge, on a row it shows.</summary>
+    private static void InSight(CodeEditor pane, string words)
+    {
+        int at = pane.Document.Snapshot.ToString().IndexOf(words, StringComparison.Ordinal);
+        Point from = pane.PointOf(at);
+        Point to = pane.PointOf(at + words.Length);
+        Assert.True(from.X > pane.PointOf(0).X + pane.ScrollOffset.X - 1 && to.X <= pane.Bounds.Width && from.Y >= 0 && from.Y < pane.Bounds.Height,
+            $"What differs, {words}, stands from {from.X:0} to {to.X:0} across and {from.Y:0} down in a pane {pane.Bounds.Width:0} by {pane.Bounds.Height:0}, so its line reads as the other pane's");
     }
 
     /// <summary>A 20,000-line file changed on every twelfth line opens its diff with every word changed marked; and a rewrite

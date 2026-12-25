@@ -139,6 +139,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
         Left.ScrollChanged += (_, _) => Follow(Left);
         Right.ScrollChanged += (_, _) => Follow(Right);
+        Right.SizeChanged += (_, _) => BringWords();
         rediff = new Debounce(RediffDelay, CompareAsync);
         mine.Changed += OnMineChanged;
         // Out of its window, the diff lets go of the file's text, which may outlive it by far, and drops a late comparison.
@@ -729,7 +730,34 @@ public sealed class DiffView : DockPanel, IOwnKeys
         if (end != 0 && Hunks.Count > 0)
         {
             DiffHunk hunk = end > 0 ? Hunks[0] : Hunks[^1];
-            Right.GoTo(new TextPosition(Math.Min(hunk.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
+            GoTo(hunk);
+        }
+    }
+
+    /// <summary>The difference last gone to while its words are still to be brought into view across, with where the caret and
+    /// the view then stood; null once they are, or for none.</summary>
+    private (DiffHunk Hunk, TextPosition Caret, double Across)? going;
+
+    /// <summary>The caret at a difference on the file's side, its first differing words in view across on both.</summary>
+    private void GoTo(DiffHunk hunk)
+    {
+        Right.GoTo(new TextPosition(Math.Min(hunk.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
+        going = (hunk, Right.CaretPosition, Right.ScrollOffset.X);
+        BringWords();
+    }
+
+    /// <summary>Brings the words of the difference last gone to into view, once the panes are laid out and its words worked
+    /// out; never where the person has moved on since.</summary>
+    private void BringWords()
+    {
+        if (going is not { } gone || Right.Bounds.Width <= 0 || !ReferenceEquals(worded, shown))
+        {
+            return;
+        }
+        going = null;
+        if (Right.CaretPosition == gone.Caret && Right.ScrollOffset.X == gone.Across && ReferenceEquals(Right.Document.Snapshot, shown.Text))
+        {
+            DiffLines.BringAcross([(Left, gone.Hunk.OldStart, gone.Hunk.OldCount), (Right, gone.Hunk.NewStart, gone.Hunk.NewCount)]);
         }
     }
 
@@ -750,7 +778,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         DiffHunk target = step > 0
             ? Hunks.FirstOrDefault(h => h.NewStart > line, Hunks[0])
             : Hunks.LastOrDefault(h => h.NewStart + Math.Max(1, h.NewCount) <= line, Hunks[^1]);
-        Right.GoTo(new TextPosition(Math.Min(target.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
+        GoTo(target);
     }
 
     private void OnMineChanged(object? sender, DocumentChangedEventArgs e)
@@ -886,6 +914,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
         {
             Left.SetInlineChanges([]);
             Right.SetInlineChanges([]);
+            worded = diff;
+            BringWords();
             return;
         }
         InlineChanges changes = await BackgroundWork.Run(() => diff.InnerChanges(how));
@@ -898,7 +928,12 @@ public sealed class DiffView : DockPanel, IOwnKeys
         {
             Right.SetInlineChanges(changes.Right);
         }
+        worded = diff;
+        BringWords();
     }
+
+    /// <summary>The comparison whose words the panes mark, or were asked to mark none of.</summary>
+    private FileDiff? worded;
 
     /// <summary>Highlighting Differences' ways, as the diff's Settings and Settings' Version Control page name them.</summary>
     public static readonly IReadOnlyList<(DiffHighlighting Value, Words Name)> HighlightingWays =
