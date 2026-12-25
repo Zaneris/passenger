@@ -17,6 +17,9 @@ public static class Program
     /// <summary>The variable naming a file what the answers cannot do is written to; none where it names none.</summary>
     private const string LogVariable = "PASSENGER_FORMS_LOG";
 
+    /// <summary>What .NET keeps a program's folder under (AppContext.BaseDirectory).</summary>
+    private const string FolderData = "APP_CONTEXT_BASE_DIRECTORY";
+
     /// <summary>The argument before the assembly that shows the windows, and the type of its own namespace there whose Start does.</summary>
     private const string WindowsArgument = "--windows", WindowsType = "Starting";
 
@@ -45,6 +48,8 @@ public static class Program
         AssemblyLoadContext.Default.ResolvingUnmanagedDll += (_, library) => resolver.ResolveUnmanagedDllToPath(library) is { } path ? NativeLibrary.Load(path) : Answered(library);
         Assembly run = AssemblyLoadContext.Default.LoadFromAssemblyPath(program);
         Assembly.SetEntryAssembly(run);
+        // An app looks beside itself for its files by this, which .NET reads anew each time.
+        AppContext.SetData(FolderData, Path.GetDirectoryName(Path.GetFullPath(program)) + Path.DirectorySeparatorChar);
         if (Environment.ProcessPath is { } self)
         {
             // Started by its own program or by dotnet, whose first argument is this one's assembly.

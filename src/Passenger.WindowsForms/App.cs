@@ -36,6 +36,7 @@ public static class App
     [DebuggerNonUserCode]
     internal static int Run(Func<int> program)
     {
+        MakeFolders();
         if (AppContext.GetData(ServesData) is not Action<Thread> serves)
         {
             Threads.Main = Thread.CurrentThread;
@@ -49,6 +50,31 @@ public static class App
         Threads.Main = runs;
         serves(runs);
         return code;
+    }
+
+    /// <summary>Makes the person's two folders for apps' data where they aren't there yet, as in a new account on Linux: .NET gives no path to one that isn't, and on
+    /// Windows they always are. For the person alone, as the desktops' own rule for them has it.</summary>
+    private static void MakeFolders()
+    {
+        const UnixFileMode Persons = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        foreach (Environment.SpecialFolder each in new[] { Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.LocalApplicationData })
+        {
+            try
+            {
+                if (Environment.GetFolderPath(each, Environment.SpecialFolderOption.DoNotVerify) is { Length: > 0 } folder && !Directory.Exists(folder))
+                {
+                    Directory.CreateDirectory(folder, Persons);
+                }
+            }
+            catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+            {
+                // An account with no home of its own has none, and the program goes on as .NET has it.
+            }
+        }
     }
 
     [DebuggerNonUserCode]

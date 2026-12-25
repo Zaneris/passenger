@@ -71,5 +71,8 @@ internal static class Unanswered
         method is not null && (method.Attributes & MethodAttributes.PinvokeImpl) == 0 && method.DeclaringType?.Assembly is { IsDynamic: false, Location: { Length: > 0 } from } && Path.GetDirectoryName(from) is { } folder && !Provided.Contains(folder);
 
     /// <summary>The folders of .NET itself, of Microsoft's Windows Forms and of this host.</summary>
-    private static readonly HashSet<string> Provided = [Path.GetDirectoryName(typeof(object).Assembly.Location)!, Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), Path.Combine(AppContext.BaseDirectory, "winforms")];
+    private static readonly HashSet<string> Provided = [Path.GetDirectoryName(typeof(object).Assembly.Location)!, Own, Path.Combine(Own, "winforms")];
+
+    /// <summary>This host's folder; .NET's word for it is the program's once that runs.</summary>
+    private static string Own => Path.GetDirectoryName(typeof(Unanswered).Assembly.Location)!;
 }

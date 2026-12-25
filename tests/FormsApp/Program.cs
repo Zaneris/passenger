@@ -149,6 +149,8 @@ internal static class Program
             return box.Text;
         });
         Told("My.Computer", () => new Microsoft.VisualBasic.Devices.Computer().FileSystem.GetFileInfo(Folder + @"\one.PNG").FullName);
+        Told("beside", () => string.Join(' ', new[] { AppContext.BaseDirectory, AppDomain.CurrentDomain.BaseDirectory, Application.StartupPath }.Select(folder => File.Exists(Path.Combine(folder, "FormsApp.dll")))));
+        Told("app data", () => string.Join(' ', new[] { Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.LocalApplicationData }.Select(folder => Directory.Exists(Environment.GetFolderPath(folder)))));
         Say("paths end");
 
         static void Told(string what, Func<object?> does)

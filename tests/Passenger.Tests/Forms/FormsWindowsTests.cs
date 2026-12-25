@@ -281,7 +281,7 @@ public sealed class FormsWindowsTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "This would write on the machine's own drive");
         await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home: PathNames.Canonical(TestFolders.Create("forms-paths-")), ["paths"]))!;
-        foreach (string told in new[] { "a bitmap: 7", "a picture: 5", "an icon: True", "a picture box: 7", "rich text: kept", @"My.Computer: C:\Pictures\" })
+        foreach (string told in new[] { "a bitmap: 7", "a picture: 5", "an icon: True", "a picture box: 7", "rich text: kept", @"My.Computer: C:\Pictures\", "beside: True True True", "app data: True True" })
         {
             await app.SaysAsync(told);
         }
