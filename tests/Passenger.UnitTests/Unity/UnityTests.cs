@@ -70,7 +70,7 @@ public sealed class UnityTests : IDisposable
                 "com.example.kit": "1.2.0",
                 "com.example.tools.physics": "file:../Physics",
                 "com.example.art": "file:../art-1.0.0.tgz",
-                "com.example.net": "https://github.com/example/net.git?path=/Package#v2.0.0",
+                "com.example.net": "https://git.example.com/net.git?path=/Package#v2.0.0",
                 "com.unity.modules.ui": "1.0.0",
                 "net.passenger-ide.unity": "1.0.0"
               },
@@ -85,7 +85,7 @@ public sealed class UnityTests : IDisposable
               "dependencies": {
                 "com.example.kit": { "version": "1.2.3", "depth": 0, "source": "registry", "dependencies": { "com.example.core": "1.0.0" }, "url": "https://example.com/registry" },
                 "com.example.core": { "version": "1.0.4", "depth": 1, "source": "registry", "dependencies": {}, "url": "https://example.com/registry" },
-                "com.example.net": { "version": "https://github.com/example/net.git?path=/Package#v2.0.0", "depth": 0, "source": "git", "dependencies": {}, "hash": "1a2b3c" },
+                "com.example.net": { "version": "https://git.example.com/net.git?path=/Package#v2.0.0", "depth": 0, "source": "git", "dependencies": {}, "hash": "1a2b3c" },
                 "com.unity.modules.ui": { "version": "1.0.0", "depth": 0, "source": "builtin", "dependencies": {} }
               }
             }
@@ -98,7 +98,7 @@ public sealed class UnityTests : IDisposable
             ("com.example.art", "file:../art-1.0.0.tgz", UnityPackageSource.LocalTarball, true, ""),
             ("com.example.core", "1.0.4", UnityPackageSource.Registry, false, "com.example.kit"),
             ("com.example.kit", "1.2.0", UnityPackageSource.Registry, true, ""),
-            ("com.example.net", "https://github.com/example/net.git?path=/Package#v2.0.0", UnityPackageSource.Git, true, ""),
+            ("com.example.net", "https://git.example.com/net.git?path=/Package#v2.0.0", UnityPackageSource.Git, true, ""),
             ("com.example.tools.physics", "file:../Physics", UnityPackageSource.Local, true, ""),
             ("com.unity.modules.ui", "1.0.0", UnityPackageSource.Builtin, true, ""),
             ("net.passenger-ide.unity", "1.0.0", UnityPackageSource.Embedded, false, ""),
