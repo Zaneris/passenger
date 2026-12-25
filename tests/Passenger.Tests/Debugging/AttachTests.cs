@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
+using Passenger.App;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Tests.Debugging.Helpers;
@@ -217,33 +219,35 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
     /// busy machine starts late does: the end waits for the port and lets the program go once it is there.</summary>
     private async Task A_program_held_at_its_start_whose_runtime_starts_after_its_attach_ended_runs_on()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no exec: a program a shell starts late has an id of its own, not the shell's attached to");
-        // The shell becomes the program a second after it starts, keeping its id, so the attach ends before the runtime is there.
-        ProcessStartInfo start = Passenger.Core.ChildProcesses.Command("/bin/sh", ["-c", "sleep 1 && exec \"$0\" child", Debuggees.Apphost("PassengerCases")]);
-        start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
-        start.RedirectStandardOutput = true;
-        using Process program = Passenger.Core.ChildProcesses.Start(start);
-        Task<string> written = program.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-        await using DebugSession host = DebugSession.ForAttach(testOutputHelper, program);
-        await host
-            .InitializeAsync()
-            .AttachAsync(program.Id)
-            .WaitForInitializedEvent();
+        // A second after it starts, so the attach ends before the runtime is there.
+        (Process program, StreamReader output) = StartedLate(TimeSpan.FromSeconds(1));
+        using Process ends = program;
+        try
+        {
+            Task<string> written = output.ReadToEndAsync(TestContext.Current.CancellationToken);
+            await using DebugSession host = DebugSession.ForAttach(testOutputHelper, program);
+            await host
+                .InitializeAsync()
+                .AttachAsync(program.Id)
+                .WaitForInitializedEvent();
 
-        Assert.True(await host.DisconnectAsync(DebugSession.RequestLimit), "The disconnect was not answered");
-        Assert.True(program.WaitForExit(TimeSpan.FromSeconds(30).Scaled()), "The program whose runtime started after its attach ended was left held at its start");
-        Assert.Equal("child ran", Debuggees.HeldWrote(await written));
+            Assert.True(await host.DisconnectAsync(DebugSession.RequestLimit), "The disconnect was not answered");
+            Assert.True(program.WaitForExit(TimeSpan.FromSeconds(30).Scaled()), "The program whose runtime started after its attach ended was left held at its start");
+            Assert.Equal("child ran", Debuggees.HeldWrote(await written));
+        }
+        finally
+        {
+            ChildProcesses.Kill(program);
+        }
     }
 
     /// <summary>A program held at its start whose runtime has not opened its diagnostic port by the time its let-go gives up
-    /// (here a shell that becomes it half a minute on, the adapter's waits a tenth as long) is told in the console as left
+    /// (here as long as the test lasts, the adapter's waits a tenth as long) is told in the console as left
     /// waiting, with what ends the wait, rather than left held unsaid.</summary>
     private async Task A_program_held_at_its_start_that_its_attachs_end_could_not_let_go_is_told_as_still_waiting()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no exec: a program a shell starts late has an id of its own, not the shell's attached to");
-        ProcessStartInfo start = Passenger.Core.ChildProcesses.Command("/bin/sh", ["-c", "sleep 30 && exec \"$0\" child", Debuggees.Apphost("PassengerCases")]);
-        start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
-        using Process program = Passenger.Core.ChildProcesses.Start(start);
+        (Process program, _) = StartedLate(late: null);
+        using Process ends = program;
         try
         {
             await using DebugSession host = DebugSession.ForAttach(testOutputHelper, program, new Dictionary<string, string> { [Passenger.Core.Waits.ScaleVariable] = "0.1" });
@@ -261,6 +265,33 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
         {
             Passenger.Core.ChildProcesses.Kill(program);
         }
+    }
+
+    /// <summary>PassengerCases started to be held at its start, whose runtime starts only after <paramref name="late"/> in the
+    /// process attached to, or not while the test lasts: a shell that becomes it then, and on Windows, which has no exec, its
+    /// own first thread held till then. The caller ends it.</summary>
+    private static (Process Program, StreamReader Output) StartedLate(TimeSpan? late)
+    {
+        string program = Debuggees.Apphost("PassengerCases");
+        ProcessStartInfo start = OperatingSystem.IsWindows() ? ChildProcesses.Command(program, ["child"])
+            : ChildProcesses.Command("/bin/sh", ["-c", string.Create(CultureInfo.InvariantCulture, $"sleep {late?.TotalSeconds ?? 60} && exec \"$0\" child"), program]);
+        start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
+        start.RedirectStandardOutput = true;
+        if (!OperatingSystem.IsWindows())
+        {
+            Process shell = ChildProcesses.Start(start);
+            return (shell, shell.StandardOutput);
+        }
+        PipedProcess held = OwnDesktop.Start(start, suspended: true);
+        if (late is { } until)
+        {
+            IdeErrors.Observe(Waiting.Apart(() =>
+            {
+                Waiting.For(until, "the runtime of the program attached to is to start late");
+                held.Resume();
+            }));
+        }
+        return (held.Process, held.Output!);
     }
 
     private async Task An_attach_to_a_program_that_is_not_dotnet_fails_its_configurationDone_saying_why()
