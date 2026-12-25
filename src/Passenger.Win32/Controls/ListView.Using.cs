@@ -84,9 +84,9 @@ internal sealed unsafe partial class ListView
         public uint Flags;
     }
 
-    /// <summary>How many items there are where its holder has them (LVS_OWNERDATA), the states kept of them, and those asked for since it last changed.</summary>
+    /// <summary>How many items there are where its holder has them (LVS_OWNERDATA), which of them are chosen, all it keeps of them, and those asked for since it last changed.</summary>
     private int askedCount;
-    private readonly Dictionary<int, uint> askedStates = [];
+    private readonly Runs askedChosen = new();
     private readonly Dictionary<int, Item> asked = [];
 
     /// <summary>The item the keys are at, and the one that choosing several goes from.</summary>
@@ -119,7 +119,7 @@ internal sealed unsafe partial class ListView
         {
             asked[index] = held = Ask(index);
         }
-        held.State = askedStates.GetValueOrDefault(index) | (held.State & StateMask);
+        held.State = (askedChosen.Holds(index) ? Selected : 0) | (held.State & StateMask);
         return held;
     }
 
@@ -162,7 +162,7 @@ internal sealed unsafe partial class ListView
         return Send(what, ref told.Header);
     }
 
-    private uint StateOf(int index) => (IsAsked ? askedStates.GetValueOrDefault(index) : Items[index].State & ~Focused) | (index == focused ? Focused : 0);
+    private uint StateOf(int index) => (IsAsked ? askedChosen.Holds(index) ? Selected : 0 : Items[index].State & ~Focused) | (index == focused ? Focused : 0);
 
     private bool IsChosen(int index) => (StateOf(index) & Selected) != 0;
 
@@ -197,15 +197,16 @@ internal sealed unsafe partial class ListView
     {
         if (!IsAsked)
         {
+            chosenCount += ((state & Selected) != 0 ? 1 : 0) - ((Items[index].State & Selected) != 0 ? 1 : 0);
             Items[index].State = state;
         }
-        else if (state == 0)
+        else if ((state & Selected) != 0)
         {
-            askedStates.Remove(index);
+            askedChosen.Add(index, index);
         }
         else
         {
-            askedStates[index] = state;
+            askedChosen.Remove(index, index);
         }
     }
 
@@ -214,9 +215,9 @@ internal sealed unsafe partial class ListView
     {
         if (IsAsked)
         {
-            if (askedStates.Any(state => (state.Value & Selected) != 0 && state.Key != but))
+            if (askedChosen.Count > (askedChosen.Holds(but) ? 1 : 0))
             {
-                askedStates.Clear();
+                askedChosen.Clear();
                 Repaint();
                 Told told = new() { Index = -1, Before = Selected, Changed = HasState };
                 Send(HasChanged, ref told.Header);
@@ -227,8 +228,9 @@ internal sealed unsafe partial class ListView
         {
             Set(focused, 0, Selected);
         }
-        for (int i = 0; i < Items.Count; i++)
+        for (int i = 0; i < Items.Count && chosenCount > (Holds(but) && IsChosen(but) ? 1 : 0); i++)
         {
+            Steps++;
             if (i != but && (Items[i].State & Selected) != 0)
             {
                 Set(i, 0, Selected);
@@ -249,8 +251,8 @@ internal sealed unsafe partial class ListView
     /// <summary>All from where choosing began to an item, and no other unless they are added.</summary>
     private void ChooseTo(int index, bool adds)
     {
-        int[] order = Layout.Order;
-        (int one, int other) = (Array.IndexOf(order, Math.Clamp(anchor, 0, Count - 1)), Array.IndexOf(order, index));
+        ListViewLayout at = Layout;
+        (int one, int other) = (at.PlaceOf(Math.Clamp(anchor, 0, Count - 1)), at.PlaceOf(index));
         (int from, int to) = (Math.Min(one, other), Math.Max(one, other));
         if (IsAsked)
         {
@@ -259,24 +261,23 @@ internal sealed unsafe partial class ListView
                 Let();
             }
             Set(index, Focused, Focused);
-            for (int i = from; i <= to; i++)
-            {
-                Keep(i, askedStates.GetValueOrDefault(i) | Selected);
-            }
+            askedChosen.Add(from, to);
             Repaint();
             Range told = new() { From = from, To = to, Now = Selected };
             Send(RangeChanged, ref told.Header);
             return;
         }
-        HashSet<int> within = [.. order[from..(to + 1)]];
-        for (int i = 0; i < Items.Count && !adds; i++)
+        int[] within = [.. Enumerable.Range(from, to - from + 1).Select(at.At).Order()];
+        HashSet<int> kept = adds || within.Count(IsChosen) == chosenCount ? [] : [.. within];
+        for (int i = 0; i < Items.Count && kept.Count > 0; i++)
         {
-            if (!within.Contains(i) && (Items[i].State & Selected) != 0)
+            Steps++;
+            if (!kept.Contains(i) && (Items[i].State & Selected) != 0)
             {
                 Set(i, 0, Selected);
             }
         }
-        foreach (int i in within.Order())
+        foreach (int i in within)
         {
             uint keys = i == index ? Focused : 0;
             if (Holds(i))
@@ -309,7 +310,7 @@ internal sealed unsafe partial class ListView
             Rect whole = at.Of(index).Whole;
             shownDown += whole.Top < at.Header ? whole.Top - at.Header : Math.Max(0, whole.Bottom - Client.Height);
         }
-        Changed();
+        Moved();
     }
 
     protected override bool HasTips => (extended & ListViewStyle.TellsOfItems) != 0;
@@ -449,17 +450,15 @@ internal sealed unsafe partial class ListView
     private int? Next(int key)
     {
         ListViewLayout at = Layout;
-        int[] order = at.Order;
-        int here = Holds(focused) ? Array.IndexOf(order, focused) : -1, last = order.Length - 1;
+        int here = Holds(focused) ? at.PlaceOf(focused) : -1, last = Count - 1;
         if (key == VirtualKey.End && Kind == ListViewStyle.LargeIcons && here >= 0)
         {
             // Among large pictures the end is the last row, below where the keys are.
-            int foot = at.Of(order[last]).Whole.Top, left = at.Of(focused).Whole.Left;
-            return order.Where(item => at.Of(item).Whole.Top == foot).MinBy(item => Math.Abs(at.Of(item).Whole.Left - left));
+            return Beside(at, at.Rows - 1);
         }
         if (key is VirtualKey.Home or VirtualKey.End)
         {
-            return order[key == VirtualKey.Home ? 0 : last];
+            return at.At(key == VirtualKey.Home ? 0 : last);
         }
         if (key is not (VirtualKey.PageUp or VirtualKey.PageDown or >= VirtualKey.Left and <= VirtualKey.Down))
         {
@@ -467,13 +466,13 @@ internal sealed unsafe partial class ListView
         }
         if (here < 0)
         {
-            return order[0];
+            return at.At(0);
         }
         bool pages = key is VirtualKey.PageUp or VirtualKey.PageDown, upright = key is VirtualKey.Up or VirtualKey.Down;
         int way = key is VirtualKey.PageUp or VirtualKey.Left or VirtualKey.Up ? -1 : 1;
         if (Kind is not (ListViewStyle.Details or ListViewStyle.List))
         {
-            return !pages && !upright ? Ordered(here + way) : InCells(order, way, pages);
+            return !pages && !upright ? Ordered(here + way) : InCells(at, way, pages);
         }
         if (Kind == ListViewStyle.List)
         {
@@ -492,26 +491,28 @@ internal sealed unsafe partial class ListView
         int page = at.Down.Page, lowest = Math.Min(last, shownDown + page - 1);
         return way < 0 ? Ordered(here > shownDown && here <= lowest ? shownDown : here - page + 1) : Ordered(here >= shownDown && here < lowest ? lowest : here + page - 1);
 
-        int Ordered(int place) => order[Math.Clamp(place, 0, last)];
+        int Ordered(int place) => at.At(Math.Clamp(place, 0, last));
     }
 
     /// <summary>In rows of cells: the item nearest across in the next row, or in the row a page away, and the last one where that is past them all.</summary>
-    private int InCells(int[] order, int way, bool pages)
+    private int InCells(ListViewLayout at, int way, bool pages)
     {
-        ListViewLayout at = Layout;
         Rect from = at.Of(focused).Whole;
-        int[] tops = [.. order.Select(item => at.Of(item).Whole.Top).Distinct().Order()];
-        int wanted = from.Top + (way * Client.Height), row = Array.IndexOf(tops, from.Top);
-        int goes = pages ? Enumerable.Range(0, tops.Length).MinBy(each => Math.Abs(tops[each] - wanted)) : row + way;
-        if (goes < 0 || goes >= tops.Length)
+        int row = at.RowOf(at.PlaceOf(focused)), wanted = at.TopOf(row) + (way * Client.Height), goes = pages ? at.Nearest(wanted) : row + way;
+        if (goes < 0 || goes >= at.Rows)
         {
             return focused;
         }
-        if (pages && way > 0 && wanted > at.Of(order[^1]).Whole.Bottom)
-        {
-            return order[^1];
-        }
-        return order.Where(item => at.Of(item).Whole.Top == tops[goes]).MinBy(item => Math.Abs(at.Of(item).Whole.Left - from.Left));
+        int lastItem = at.At(Count - 1);
+        return pages && way > 0 && wanted - at.TopOf(row) + from.Top > at.Of(lastItem).Whole.Bottom ? lastItem : Beside(at, goes);
+    }
+
+    /// <summary>The item of a row of cells nearest across to the one the keys are at.</summary>
+    private int Beside(ListViewLayout at, int row)
+    {
+        int left = at.Of(focused).Whole.Left;
+        (int from, int to) = at.InRow(row);
+        return Enumerable.Range(from, to - from).Select(at.At).MinBy(item => Math.Abs(at.Of(item).Whole.Left - left));
     }
 
     /// <summary>The next item that begins with what is typed, round again from the top; the same letter over and over goes from one to the next.</summary>
@@ -753,7 +754,7 @@ internal sealed unsafe partial class ListView
         {
             shownDown -= notches * (Kind != ListViewStyle.Details ? at.Cell.Height : at.IsGrouped ? RowsEachNotch * at.Cell.Height : RowsEachNotch);
         }
-        Changed();
+        Moved();
         return scrolls;
     }
 
@@ -761,8 +762,8 @@ internal sealed unsafe partial class ListView
     {
         ListViewLayout at = Layout;
         int step = Kind == ListViewStyle.Details && !at.IsGrouped ? 1 : at.Cell.Height, page = at.Down.Page;
-        shownDown = what switch { 0 => shownDown - step, 1 => shownDown + step, 2 => shownDown - page, 3 => shownDown + page, 4 or 5 => where, 6 => 0, 7 => at.Down.Most, _ => shownDown };
-        Changed();
+        shownDown = what switch { 0 => shownDown - step, 1 => shownDown + step, 2 => shownDown - page, 3 => shownDown + page, 4 or 5 => Window.Bars[1].Dragged ?? where, 6 => 0, 7 => at.Down.Most, _ => shownDown };
+        Moved();
     }
 
     private void ScrollAcross(int what, int where)
@@ -770,8 +771,9 @@ internal sealed unsafe partial class ListView
         const int Step = 6;
         ListViewLayout at = Layout;
         int step = Kind == ListViewStyle.List ? 1 : Step, page = at.Across.Page;
-        shownAcross = what switch { 0 => shownAcross - step, 1 => shownAcross + step, 2 => shownAcross - page, 3 => shownAcross + page, 4 or 5 => where, 6 => 0, 7 => at.Across.Most, _ => shownAcross };
-        Changed();
+        shownAcross = what switch { 0 => shownAcross - step, 1 => shownAcross + step, 2 => shownAcross - page, 3 => shownAcross + page, 4 or 5 => Window.Bars[0].Dragged ?? where, 6 => 0, 7 => at.Across.Most, _ => shownAcross };
+        Moved();
+        Head();
     }
 
     /// <summary>Its items in the order a program's own comparison of their data gives (LVM_SORTITEMS); the one the keys are at stays that one.</summary>
@@ -783,11 +785,39 @@ internal sealed unsafe partial class ListView
             return 0;
         }
         (Item? keys, Item? began) = (Holds(focused) ? Items[focused] : null, Holds(anchor) ? Items[anchor] : null);
-        Item[] sorted = [.. Items.Order(Comparer<Item>.Create((one, other) => call(one.Data, other.Data, given)))];
-        Items.Clear();
-        Items.AddRange(sorted);
+        int Compared(Item one, Item other)
+        {
+            Steps++;
+            return call(one.Data, other.Data, given);
+        }
+
+        // Windows Forms has them sorted again for each one added: those that stand so already are only looked through, and the few behind them put in their places.
+        const int Few = 8;
+        int kept = Math.Min(1, Items.Count);
+        while (kept < Items.Count && Compared(Items[kept - 1], Items[kept]) <= 0)
+        {
+            kept++;
+        }
+        if (Items.Count - kept > Few)
+        {
+            Item[] sorted = [.. Items.Order(Comparer<Item>.Create(Compared))];
+            Items.Clear();
+            Items.AddRange(sorted);
+        }
+        for (; kept < Items.Count && Items.Count - kept <= Few; kept++)
+        {
+            Item next = Items[kept];
+            (int low, int high) = (0, kept);
+            while (low < high)
+            {
+                int middle = (low + high) / 2;
+                (low, high) = Compared(Items[middle], next) <= 0 ? (middle + 1, high) : (low, middle);
+            }
+            Items.RemoveAt(kept);
+            Items.Insert(low, next);
+        }
         (focused, anchor) = (keys is null ? -1 : Items.IndexOf(keys), began is null ? 0 : Items.IndexOf(began));
-        Changed();
+        Filled();
         return 1;
     }
 }

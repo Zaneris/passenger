@@ -43,7 +43,7 @@ internal static class Views
         {
             Hears(each);
             each.ItemSelectionChanged += (_, told) => Log.Add($"{(told.IsSelected ? "chosen" : "let go")}:{told.ItemIndex}");
-            each.SelectedIndexChanged += (_, _) => Log.Add($"index:{string.Join(',', each.SelectedIndices.Cast<int>())}");
+            each.SelectedIndexChanged += (_, _) => Log.Add($"index:{Numbered(each)}");
             each.ItemActivate += (_, _) => Log.Add("activated");
             each.ColumnClick += (_, told) => Log.Add($"column:{told.Column}");
             each.ColumnWidthChanged += (_, told) => Log.Add($"width:{told.ColumnIndex}:{each.Columns[told.ColumnIndex].Width}");
@@ -100,7 +100,7 @@ internal static class Views
         string top = view.View is View.Details or View.List ? $" top {SendMessageW(view.Handle, TopIndex, 0, 0)}" : $" down {-view.GetItemRect(0).Y}";
         string marked = view.CheckBoxes ? $" checked {string.Join(',', view.CheckedIndices.Cast<int>())}" : "";
         string writing = view.LabelEdit && SendMessageW(view.Handle, Writing, 0, 0) != 0 ? " writing" : "";
-        return string.Create(CultureInfo.InvariantCulture, $"chosen {string.Join(',', view.SelectedIndices.Cast<int>())} at {view.FocusedItem?.Index ?? -1}{top}{marked}{writing}{(view.ContainsFocus ? "" : " no keys")}");
+        return string.Create(CultureInfo.InvariantCulture, $"chosen {Numbered(view)} at {view.FocusedItem?.Index ?? -1}{top}{marked}{writing}{(view.ContainsFocus ? "" : " no keys")}");
     }
 
     private static void Now(ListView view) => Lists.On(view, () => Stands(view));
@@ -334,6 +334,25 @@ internal static class Views
         return $"{corner.X},{corner.Y} {at.Right - at.Left}x{at.Bottom - at.Top} chosen {first}-{last}";
     }
 
+    /// <summary>Every row of a list chosen at once, or let go of (LVM_SETITEMSTATE).</summary>
+    private static unsafe void ByProgram(ListView list, bool chosen)
+    {
+        const int States = 0x102B, StateAt = 3, MaskAt = 4, Room = 24;
+        const uint Selected = 2;
+        uint* given = stackalloc uint[Room];
+        new Span<uint>(given, Room).Clear();
+        (given[StateAt], given[MaskAt]) = (chosen ? Selected : 0, Selected);
+        SendMessageW(list.Handle, States, -1, (nint)given);
+    }
+
+    /// <summary>Rows by their numbers; many by the first and the last and how many they are.</summary>
+    private static string Numbered(ListView view)
+    {
+        const int Many = 20;
+        int[] all = [.. view.SelectedIndices.Cast<int>()];
+        return all.Length > Many ? $"{all[0]}-{all[^1]} in all {all.Length}" : string.Join(',', all);
+    }
+
     /// <summary>A list that asks its program for each row as it shows it.</summary>
     private static void Asked(ListView asked)
     {
@@ -345,6 +364,14 @@ internal static class Views
         Step("a press on the fourth", () => Click(asked, On(asked, 3)));
         Alone("a press on the sixth with Shift", () => Held(Shift, () => Click(asked, On(asked, 5))));
         Step("a letter", () => Typing.Type("r"));
+        Step("Home once more", Home);
+        Step("End with Shift", () => Typing.Key(End, Shift));
+        Step("Up with Shift", () => Typing.Key(Up, Shift));
+        Step("one in the middle with Control", () => Held(ControlKey, () => Click(asked, On(asked, asked.TopItem!.Index + 1))));
+        Step("Home again", Home);
+        Step("Control+A", () => Typing.Key('A', ControlKey));
+        Step("all chosen by the program", () => ByProgram(asked, chosen: true));
+        Step("none chosen by the program", () => ByProgram(asked, chosen: false));
         Step("brought in sight", () => asked.EnsureVisible(500));
         Step("fewer rows", () => asked.VirtualListSize = 10);
     }

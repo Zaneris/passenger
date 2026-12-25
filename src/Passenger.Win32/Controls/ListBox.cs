@@ -279,7 +279,7 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
                 ScrollTo(first);
                 return 0;
             case Lb.AddString:
-                int at = Window.Has(ListStyle.Sort) && HasStrings && l != 0 ? rows.FindIndex(row => string.Compare(row.Text, new string((char*)l), StringComparison.CurrentCultureIgnoreCase) > 0) : -1;
+                int at = Window.Has(ListStyle.Sort) && HasStrings && l != 0 ? Alphabet.Behind(rows, row => row.Text, new string((char*)l)) : -1;
                 return Insert(at, l);
             case Lb.InsertString:
                 return w > rows.Count ? Lb.Error : Insert((int)w, l);

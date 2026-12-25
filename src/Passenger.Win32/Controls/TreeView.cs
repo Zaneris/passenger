@@ -31,6 +31,12 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
         /// <summary>How wide its words are, once that was looked at.</summary>
         public int? Width { get; set; }
 
+        /// <summary>Its row among those shown, right as far down as they are numbered.</summary>
+        public int Row { get; set; }
+
+        /// <summary>How far to the side it reached as it came to be shown.</summary>
+        public int Reach { get; set; }
+
         public Node? Parent { get; init; }
         public List<Node> Nodes { get; } = [];
         public nint Data { get; set; }
@@ -73,7 +79,16 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
     /// <summary>How far to the side it is scrolled.</summary>
     private int across;
 
+    /// <summary>The nodes shown, once somebody asked for them, and how many of them know their rows.</summary>
     private List<(Node Node, int Depth)>? shownNow;
+    private int numbered;
+
+    /// <summary>How many nodes are shown and how far they reach, which are right whether they are listed or not.</summary>
+    private int shownCount;
+    private readonly Reaches reaches = new();
+
+    /// <summary>How many nodes were looked at to list them, to find one and to see how wide they are, which a test holds to what was asked of it.</summary>
+    internal int Steps { get; private set; }
 
     protected override ControlEdge? Edge => Window.HasExtended(ExtendedStyle.ClientEdge) ? new ControlEdge(Line, Window.HasDarkTheme ? (uint)Contexts.ColorOf(back) : White, Line) : null;
 
@@ -96,22 +111,54 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
             {
                 return held;
             }
-            List<(Node, int)> shown = [];
-            Add(root, 0);
-            return shownNow = shown;
+            numbered = 0;
+            return shownNow = Under(root, 0);
+        }
+    }
 
-            void Add(Node node, int depth)
+    /// <summary>The nodes that show under an open one, however deep, that one so deep itself.</summary>
+    private List<(Node Node, int Depth)> Under(Node node, int depth)
+    {
+        List<(Node, int)> shown = [];
+        Add(node, depth);
+        return shown;
+
+        void Add(Node holder, int deep)
+        {
+            foreach (Node each in holder.Nodes)
             {
-                foreach (Node each in node.Nodes)
+                Steps++;
+                shown.Add((each, deep));
+                if (each.IsOpen)
                 {
-                    shown.Add((each, depth));
-                    if (each.IsOpen)
-                    {
-                        Add(each, depth + 1);
-                    }
+                    Add(each, deep + 1);
                 }
             }
         }
+    }
+
+    /// <summary>How deep a node lies, from none of those at the root.</summary>
+    private int DepthOf(Node node)
+    {
+        int depth = 0;
+        for (Node? at = node.Parent; at is not null && at != root; at = at.Parent)
+        {
+            depth++;
+        }
+        return depth;
+    }
+
+    /// <summary>Whether all a node lies in is open.</summary>
+    private bool IsShown(Node node)
+    {
+        for (Node? at = node.Parent; at is not null; at = at.Parent)
+        {
+            if (!at.IsOpen)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static string TextAt(char* text) => text == null || (nint)text == -1 ? string.Empty : new string(text);
@@ -129,21 +176,83 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
 
     private bool HasCheck(Node node) => (node.State & StateMask) != 0 && (Window.Has(TreeStyle.CheckBoxes) || states != 0);
 
-    /// <summary>How far to the side its nodes reach.</summary>
-    private int Widest => Shown.Select(each => TextPlace(each.Node, each.Depth, 0).Right + across).DefaultIfEmpty().Max();
+    /// <summary>Counts a node in that is shown now, by how far to the side it reaches.</summary>
+    private void Reach(Node node, int depth)
+    {
+        Steps++;
+        node.Reach = TextPlace(node, depth, 0).Right + across;
+        reaches.Add(node.Reach);
+    }
 
+    /// <summary>What its nodes stand by is other for all of them.</summary>
     private void Changed()
     {
         shownNow = null;
+        reaches.Clear();
+        shownCount = Shown.Count;
+        foreach ((Node node, int depth) in Shown)
+        {
+            Reach(node, depth);
+        }
+        Moved();
+    }
+
+    /// <summary>Nodes come to be shown under one, or right after it: their rows and how far they reach are added to the others'.</summary>
+    private void Came(List<(Node Node, int Depth)> some, int row)
+    {
+        shownCount += some.Count;
+        some.ForEach(each => Reach(each.Node, each.Depth));
+        if (shownNow is { } held && row >= 0)
+        {
+            held.InsertRange(row, some);
+            numbered = Math.Min(numbered, row);
+        }
+        else
+        {
+            shownNow = null;
+        }
+        Moved();
+    }
+
+    /// <summary>Some nodes from a row on show no more.</summary>
+    private void Went(List<(Node Node, int Depth)> some, int row)
+    {
+        shownCount -= some.Count;
+        some.ForEach(each => reaches.Remove(each.Node.Reach));
+        if (shownNow is { } held && row >= 0)
+        {
+            held.RemoveRange(row, some.Count);
+            numbered = Math.Min(numbered, row);
+        }
+        else
+        {
+            shownNow = null;
+        }
+        Moved();
+    }
+
+    /// <summary>A node says something else, or has a box before it.</summary>
+    private void Renamed(Node node)
+    {
+        if (IsShown(node))
+        {
+            reaches.Remove(node.Reach);
+            Reach(node, DepthOf(node));
+            Moved();
+        }
+    }
+
+    /// <summary>It is scrolled or of another size, or as many nodes more or fewer are shown as were counted.</summary>
+    private void Moved()
+    {
         if (!Window.Has(TreeStyle.NoScroll))
         {
             // Each bar takes room from the other, so the one down is looked at again once the other is there.
             Down();
             if (!Window.Has(TreeStyle.NoScrollAcross))
             {
-                int widest = Widest;
-                across = Math.Clamp(across, 0, Math.Max(0, widest - Client.Width));
-                Scrolls(upright: false, widest, Client.Width, across);
+                across = Math.Clamp(across, 0, Math.Max(0, reaches.Farthest - Client.Width));
+                Scrolls(upright: false, reaches.Farthest, Client.Width, across);
                 Down();
             }
         }
@@ -151,8 +260,8 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
 
         void Down()
         {
-            position = Math.Clamp(position, 0, Math.Max(0, Shown.Count - Page));
-            Scrolls(upright: true, Shown.Count, Page, position);
+            position = Math.Clamp(position, 0, Math.Max(0, shownCount - Page));
+            Scrolls(upright: true, shownCount, Page, position);
         }
     }
 
@@ -185,18 +294,57 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
         Node made = new() { Handle = ++next << 4, Parent = parent, State = Window.Has(TreeStyle.CheckBoxes) ? Unchecked : 0 };
         Take(made, given);
         int at = after == First ? 0 : after == Last ? parent.Nodes.Count
-            : after == Sorted ? parent.Nodes.FindIndex(each => string.Compare(each.Text, made.Text, StringComparison.CurrentCultureIgnoreCase) > 0) : parent.Nodes.FindIndex(each => each.Handle == after) + 1;
-        parent.Nodes.Insert(at < 0 || (at == 0 && after != First && after != Sorted) ? parent.Nodes.Count : at, made);
+            : after == Sorted ? Alphabet.Behind(parent.Nodes, each => each.Text, made.Text) : parent.Nodes.FindLastIndex(each => each.Handle == after) + 1;
+        at = at == 0 && after != First && after != Sorted ? parent.Nodes.Count : at;
+        int row = shownNow is null || !parent.IsOpen || !IsShown(parent) ? -1 : at > 0 ? EndOf(parent.Nodes[at - 1]) : RowOf(parent) + 1;
+        parent.Nodes.Insert(at, made);
         nodes[made.Handle] = made;
-        Changed();
+        if (parent.IsOpen && IsShown(parent))
+        {
+            Came([(made, DepthOf(made))], row);
+        }
+        else
+        {
+            Repaint();
+        }
         return made.Handle;
+    }
+
+    /// <summary>The row after a node and all that show under it.</summary>
+    private int EndOf(Node node) => RowOf(node) + 1 + (node.IsOpen ? Under(node, 0).Count : 0);
+
+    /// <summary>A node and all under it are no more.</summary>
+    private void Delete(Node gone)
+    {
+        if (Chosen is { } was && (was == gone || Lies(was, gone)))
+        {
+            Choose(Beside(gone), ByProgram);
+        }
+        bool isShown = IsShown(gone);
+        int row = isShown && shownNow is not null ? RowOf(gone) : -1, depth = DepthOf(gone);
+        List<(Node, int)> all = [(gone, depth)];
+        if (gone.IsOpen)
+        {
+            all.AddRange(Under(gone, depth + 1));
+        }
+        Forget(gone);
+        List<Node> siblings = gone.Parent!.Nodes;
+        siblings.RemoveAt(siblings.LastIndexOf(gone));
+        if (isShown)
+        {
+            Went(all, row);
+        }
+        else
+        {
+            Repaint();
+        }
     }
 
     /// <summary>The node chosen in place of one that goes: the next beside it, the one before it, or the one it lies in.</summary>
     private Node? Beside(Node gone)
     {
         List<Node> siblings = gone.Parent!.Nodes;
-        int at = siblings.IndexOf(gone);
+        int at = siblings.LastIndexOf(gone);
         return at + 1 < siblings.Count ? siblings[at + 1] : at > 0 ? siblings[at - 1] : gone.Parent == root ? null : gone.Parent;
     }
 
@@ -212,8 +360,8 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
         const int Root = 0, After = 1, Before = 2, Parent = 3, Child = 4, FirstShown = 5, NextShown = 6, PreviousShown = 7, Chosen = 9;
         Node? node = nodes.GetValueOrDefault(from);
         List<Node> siblings = (node?.Parent ?? root).Nodes;
-        int at = node is null ? -1 : siblings.IndexOf(node);
-        int shown = which is NextShown or PreviousShown ? Shown.FindIndex(each => each.Node == node) : -1;
+        int at = node is null || which is not (After or Before) ? -1 : siblings.IndexOf(node);
+        int shown = which is NextShown or PreviousShown && node is not null ? RowOf(node) : -1;
         return which switch
         {
             Root => root.Nodes.FirstOrDefault()?.Handle ?? 0,
@@ -240,26 +388,21 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
         switch (message)
         {
             case Wm.Size:
-                Changed();
+                Moved();
                 return 0;
             case Tvm.InsertItem:
                 return Insert(l);
             case Tvm.DeleteItem:
                 if (nodes.TryGetValue(l, out Node? gone))
                 {
-                    if (Chosen is { } was && (was == gone || Lies(was, gone)))
-                    {
-                        Choose(Beside(gone), ByProgram);
-                    }
-                    Forget(gone);
-                    gone.Parent!.Nodes.Remove(gone);
+                    Delete(gone);
                 }
                 else
                 {
                     root.Nodes.ForEach(Forget);
                     root.Nodes.Clear();
+                    Changed();
                 }
-                Changed();
                 return 1;
             case Tvm.Expand when nodes.TryGetValue(l, out Node? opened):
                 const int Mask = 3;
@@ -275,19 +418,27 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
                 if (w == FirstOfAll && nodes.TryGetValue(l, out Node? leads))
                 {
                     position = Math.Max(0, RowOf(leads));
-                    Changed();
+                    Moved();
                     return 1;
                 }
                 return w != Caret || Choose(nodes.GetValueOrDefault(l), ByProgram) ? 1 : 0;
             case Tvm.SetItem when nodes.TryGetValue(((Given*)l)->Node, out Node? set):
+                bool wasOpen = set.IsOpen;
                 Take(set, (Given*)l);
-                Changed();
+                if (set.IsOpen != wasOpen)
+                {
+                    Changed();
+                }
+                else
+                {
+                    Renamed(set);
+                }
                 return 1;
             case Tvm.GetItem when nodes.TryGetValue(((Given*)l)->Node, out Node? asked):
                 Tell(asked, (Given*)l);
                 return 1;
             case Tvm.GetItemRect:
-                int row = Shown.FindIndex(each => each.Node.Handle == *(nint*)l);
+                int row = nodes.TryGetValue(*(nint*)l, out Node? placed) ? RowOf(placed) : -1;
                 int top = (row - position) * RowHeight;
                 if (row < 0 || top < 0 || top >= Client.Height)
                 {

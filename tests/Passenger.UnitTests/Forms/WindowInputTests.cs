@@ -7,6 +7,7 @@ namespace Passenger.UnitTests.Forms;
 /// <summary>The windows of a Windows Forms program where a system shows them (src/Passenger.Win32's WindowSystem): what a person does
 /// reaches the window Windows would give it to, as the messages and in the order Windows gives them, and the system shows what the
 /// program made. The system is played here; no window is shown.</summary>
+[Collection(nameof(WindowInputTests))]
 public sealed unsafe class WindowInputTests
 {
     private const uint Popup = 0x80000000, Child = 0x40000000, Visible = 0x10000000, Overlapped = 0x00CF0000, DoubleClicks = 0x8;

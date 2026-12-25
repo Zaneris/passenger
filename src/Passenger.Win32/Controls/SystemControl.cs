@@ -71,8 +71,31 @@ internal abstract unsafe class SystemControl(Window window)
         ToolTips.Anew(Window, part);
     }
 
+    private bool isBehind;
+
+    /// <summary>What changed is seen to only once something is asked of it, or it is drawn: many changes one after another cost as much as one.</summary>
+    protected void Later()
+    {
+        isBehind = true;
+        Repaint();
+    }
+
+    /// <summary>Sees to what changed, before a message that may tell of it or need it.</summary>
+    protected virtual void CatchUp()
+    {
+    }
+
+    /// <summary>Whether a message is one of those that change it one after another, or needs nothing of what they changed.</summary>
+    protected virtual bool Fills(uint message) => false;
+
     public nint Take(uint message, nint w, nint l)
     {
+        if (isBehind && !Fills(message))
+        {
+            isBehind = false;
+            CatchUp();
+            isBehind = false;
+        }
         switch (message)
         {
             case Wm.SetFont:

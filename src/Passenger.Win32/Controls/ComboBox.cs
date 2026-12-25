@@ -168,7 +168,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
                 return 0;
             case Cb.AddString:
                 string added = HasStrings && l != 0 ? new string((char*)l) : string.Empty;
-                return Insert(Window.Has(ComboStyle.Sort) && HasStrings ? rows.FindIndex(row => string.Compare(row.Text, added, StringComparison.CurrentCultureIgnoreCase) > 0) : -1, l);
+                return Insert(Window.Has(ComboStyle.Sort) && HasStrings ? Alphabet.Behind(rows, row => row.Text, added) : -1, l);
             case Cb.InsertString:
                 return w > rows.Count ? Lb.Error : Insert((int)w, l);
             case Cb.DeleteString when Holds(w):

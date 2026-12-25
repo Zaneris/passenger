@@ -375,7 +375,7 @@ internal sealed unsafe partial class ListBox
     private void ScrollBy(int what, int where)
     {
         int page = Math.Max(1, Showing - 1);
-        ScrollTo(what switch { 0 => first - 1, 1 => first + 1, 2 => first - page, 3 => first + page, 4 or 5 => where, 6 => 0, 7 => rows.Count, _ => first });
+        ScrollTo(what switch { 0 => first - 1, 1 => first + 1, 2 => first - page, 3 => first + page, 4 or 5 => Window.Bars[1].Dragged ?? where, 6 => 0, 7 => rows.Count, _ => first });
     }
 
     /// <summary>To the side by columns where it stands in several, else by a letter's width or two thirds of what shows.</summary>
@@ -384,11 +384,11 @@ internal sealed unsafe partial class ListBox
         if (IsMultiColumn)
         {
             int column = first / PerColumn, page = Math.Max(1, Client.Width / ColumnWidth);
-            ScrollTo(PerColumn * what switch { 0 => Math.Max(0, column - 1), 1 => column + 1, 2 => Math.Max(0, column - page), 3 => column + page, 4 or 5 => where, 6 => 0, 7 => rows.Count, _ => column });
+            ScrollTo(PerColumn * what switch { 0 => Math.Max(0, column - 1), 1 => column + 1, 2 => Math.Max(0, column - page), 3 => column + page, 4 or 5 => Window.Bars[0].Dragged ?? where, 6 => 0, 7 => rows.Count, _ => column });
             return;
         }
         int step = Face.MiddleWidth, most = Client.Width * 2 / 3;
-        across = what switch { 0 => across - step, 1 => across + step, 2 => across - most, 3 => across + most, 4 or 5 => where, 6 => 0, 7 => extent, _ => across };
+        across = what switch { 0 => across - step, 1 => across + step, 2 => across - most, 3 => across + most, 4 or 5 => Window.Bars[0].Dragged ?? where, 6 => 0, 7 => extent, _ => across };
         Changed();
     }
 }

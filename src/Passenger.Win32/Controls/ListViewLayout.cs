@@ -14,13 +14,23 @@ internal sealed class ListViewLayout
 
     private readonly ListView list;
 
-    /// <summary>Where each item lies; none for rows that lie one under another, each as it is asked for.</summary>
+    /// <summary>Where each item lies while nothing is scrolled; none where they all stand in one measure, each worked out as it is asked for.</summary>
     private readonly (Rect Whole, Rect Icon, Rect Label)[] places;
+
+    /// <summary>The rows they stand in there from the top down: how far down each is, and the first item in it, by its place among them.</summary>
+    private readonly List<(int Top, int First)> rows = [];
+
+    private readonly List<(string Text, Rect Place)> headings = [];
     private readonly Size picture;
+
+    /// <summary>The items as a person sees them, and the place of each in that; none where that is their own order.</summary>
+    private int[]? order;
+    private int[]? placeOf;
 
     public ListViewLayout(ListView list)
     {
         this.list = list;
+        Room = list.Room;
         picture = list.Pictures is { } held ? new Size(held.Width, held.Height) : default;
         int line = list.Shown.Height;
         // As wide as sixteen letters beside a picture, and where there is none as that is in the system's own font.
@@ -29,29 +39,23 @@ internal sealed class ListViewLayout
         {
             ListViewStyle.LargeIcons => new Size(picture.Width + IconRoom, picture.Height + IconRoom),
             ListViewStyle.SmallIcons => new Size(list.Columns.Count > 0 ? list.Columns[^1].Width : narrow, Math.Max(line + RowEdges, picture.Height + 1)),
-            ListViewStyle.List => new Size(list.Columns.Count > 0 ? list.Columns[0].Width : Enumerable.Range(0, list.Count).Select(index => SmallWidth(index) + ListEdges).Append(narrow).Max(), Math.Max(line + 1, picture.Height + 1)),
+            ListViewStyle.List => new Size(list.Columns.Count > 0 ? list.Columns[0].Width : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
             ListViewStyle.Tiles => new Size(picture.Width + TileEdge + TileWords(line) + TileBeside, Math.Max((2 * line) + LabelEdges, picture.Height + LabelEdges) + TileGap),
             _ => new Size(list.Columns.Sum(column => column.Width), Math.Max(line + RowEdges, picture.Height + 1)),
         };
         Header = list.HasHeader ? Math.Max(LeastHeader, line + HeaderEdges) : 0;
         IsGrouped = list.IsGrouped && list.Groups.Count > 0 && list.Kind != ListViewStyle.List;
-        places = new (Rect, Rect, Rect)[HasRows ? 0 : list.Count];
-        int left = list.Kind == ListViewStyle.List ? 0 : -list.PositionAcross;
+        places = new (Rect, Rect, Rect)[HasRows || list.Kind == ListViewStyle.List ? 0 : list.Count];
         Down = Stand();
         Across = list.Kind switch
         {
-            ListViewStyle.List => ((list.Count + PerColumn - 1) / PerColumn, PerRow), ListViewStyle.Details => (Cell.Width, list.Room.Width),
-            _ => (list.Count > 0 && Cell.Width > list.Room.Width ? Cell.Width : 0, list.Room.Width),
+            ListViewStyle.List => ((list.Count + PerColumn - 1) / PerColumn, PerRow), ListViewStyle.Details => (Cell.Width, Room.Width),
+            _ => (list.Count > 0 && Cell.Width > Room.Width ? Cell.Width : 0, Room.Width),
         };
-        if (left != 0)
-        {
-            Left = left;
-            for (int i = 0; i < places.Length; i++)
-            {
-                places[i] = (places[i].Whole.Offset(left, 0), places[i].Icon.Offset(left, 0), places[i].Label.Offset(left, 0));
-            }
-        }
     }
+
+    /// <summary>The room it was made for; for another one another is made.</summary>
+    public Rect Room { get; }
 
     /// <summary>The cell each item has, or a whole row's.</summary>
     public Size Cell { get; }
@@ -60,7 +64,7 @@ internal sealed class ListViewLayout
     public int Header { get; }
 
     /// <summary>Where its first column begins: before its left side where it is scrolled across.</summary>
-    public int Left { get; }
+    public int Left => list.Kind == ListViewStyle.List ? 0 : -list.PositionAcross;
 
     /// <summary>How far its items run down and across and how much of that shows at once: in rows, in columns of rows, or in
     /// pixels.</summary>
@@ -69,25 +73,61 @@ internal sealed class ListViewLayout
     public (int Most, int Page) Across { get; }
 
     /// <summary>Each group's heading and where it stands.</summary>
-    public List<(string Text, Rect Place)> Headings { get; } = [];
+    public IEnumerable<(string Text, Rect Place)> Headings => headings.Select(each => (each.Text, each.Place.Offset(0, -list.Position)));
 
     /// <summary>Whether its items stand under their groups' headings.</summary>
     public bool IsGrouped { get; }
 
+    /// <summary>Whether each item stands where its number says, and by nothing of those before it.</summary>
+    public bool HasMeasure => HasRows || (list.Kind == ListViewStyle.List && list.Columns.Count > 0);
+
     /// <summary>Whether they are rows one under another, of one height.</summary>
     private bool HasRows => list.Kind == ListViewStyle.Details && !IsGrouped;
 
-    /// <summary>Its items in the order a person sees them.</summary>
-    public int[] Order => !IsGrouped ? [.. Enumerable.Range(0, list.Count)] : [.. Enumerable.Range(0, list.Count).OrderBy(index => list.Groups.FindIndex(group => group.Id == list.At(index).Group) is >= 0 and int at ? at : list.Groups.Count)];
+    /// <summary>How many it stands, and which it stands at a place, counted as a person sees them.</summary>
+    public int Count => list.Count;
+
+    public int At(int place) => order is null ? place : order[place];
+
+    public int PlaceOf(int index) => placeOf is null ? index : placeOf[index];
 
     public (Rect Whole, Rect Icon, Rect Label) Of(int index)
     {
-        if (!HasRows)
+        if (HasRows)
         {
-            return places[index];
+            return Moved(RowAt(index, Header + ((index - list.Position) * Cell.Height)), Left, 0);
         }
-        (Rect whole, Rect icon, Rect label) = RowAt(index, Header + ((index - list.Position) * Cell.Height));
-        return (whole.Offset(Left, 0), icon.Offset(Left, 0), label.Offset(Left, 0));
+        return list.Kind == ListViewStyle.List ? SmallAt(((index / PerColumn) - list.PositionAcross) * Cell.Width, index % PerColumn * Cell.Height, Cell.Width) : Moved(places[index], Left, -list.Position);
+    }
+
+    private static (Rect, Rect, Rect) Moved((Rect Whole, Rect Icon, Rect Label) at, int x, int y) => (at.Whole.Offset(x, y), at.Icon.Offset(x, y), at.Label.Offset(x, y));
+
+    /// <summary>The places of the items that may show between two heights, and a row more on each side; those of a list across it all.</summary>
+    public (int From, int To) Between(int top, int bottom)
+    {
+        if (HasRows)
+        {
+            return (Math.Clamp(list.Position + ((top - Header) / Cell.Height), 0, Count), Math.Clamp(list.Position + ((bottom - Header) / Cell.Height) + 1, 0, Count));
+        }
+        if (list.Kind == ListViewStyle.List)
+        {
+            return (Math.Min(Count, list.PositionAcross * PerColumn), Math.Min(Count, (list.PositionAcross + (Room.Width / Math.Max(1, Cell.Width)) + 1) * PerColumn));
+        }
+        int from = Math.Max(0, RowBefore(top + list.Position) - 1), to = RowBefore(bottom + list.Position) + 1;
+        return rows.Count == 0 ? (0, 0) : (rows[from].First, to < rows.Count ? rows[to].First : Count);
+    }
+
+    /// <summary>The last row that begins no lower than a height.</summary>
+    private int RowBefore(int top)
+    {
+        (int low, int high) = (0, rows.Count);
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            list.Steps++;
+            (low, high) = rows[middle].Top <= top ? (middle + 1, high) : (low, middle);
+        }
+        return Math.Max(0, low - 1);
     }
 
     /// <summary>The item a point is on, anywhere across its row or its cell; none where there is none.</summary>
@@ -96,10 +136,50 @@ internal sealed class ListViewLayout
         if (HasRows)
         {
             int row = list.Position + ((at.Y - Header) / Cell.Height);
-            return at.Y >= Header && row < list.Count ? row : -1;
+            return at.Y >= Header && row < Count ? row : -1;
         }
-        return Enumerable.Range(0, list.Count).FirstOrDefault(index => places[index].Whole is var whole && (IsGrouped && list.Kind == ListViewStyle.Details ? at.Y >= whole.Top && at.Y < whole.Bottom : whole.Holds(at)), -1);
+        if (list.Kind == ListViewStyle.List)
+        {
+            int down = at.Y / Cell.Height, held = ((list.PositionAcross + (at.X / Math.Max(1, Cell.Width))) * PerColumn) + down;
+            return at.X >= 0 && at.Y >= 0 && down < PerColumn && held < Count ? held : -1;
+        }
+        (int from, int to) = Between(at.Y, at.Y);
+        for (int place = from; place < to; place++)
+        {
+            Rect whole = Of(At(place)).Whole;
+            if (list.Kind == ListViewStyle.Details ? at.Y >= whole.Top && at.Y < whole.Bottom : whole.Holds(at))
+            {
+                return At(place);
+            }
+        }
+        return -1;
     }
+
+    /// <summary>How many rows of cells there are, the row a place is in, and the places in one.</summary>
+    public int Rows => rows.Count;
+
+    public int RowOf(int place)
+    {
+        (int low, int high) = (0, rows.Count);
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            list.Steps++;
+            (low, high) = rows[middle].First <= place ? (middle + 1, high) : (low, middle);
+        }
+        return low - 1;
+    }
+
+    public (int From, int To) InRow(int row) => (rows[row].First, row + 1 < rows.Count ? rows[row + 1].First : Count);
+
+    /// <summary>The row nearest to a height, as it lies while nothing is scrolled.</summary>
+    public int Nearest(int top)
+    {
+        int before = RowBefore(top);
+        return before + 1 < rows.Count && rows[before + 1].Top - top < Math.Abs(top - rows[before].Top) ? before + 1 : before;
+    }
+
+    public int TopOf(int row) => rows[row].Top;
 
     /// <summary>How wide a tile's words may be in a font so high: as Windows has it at four sizes, and between them in proportion.</summary>
     private static int TileWords(int line)
@@ -115,9 +195,9 @@ internal sealed class ListViewLayout
     }
 
     /// <summary>How many items stand side by side, and how many under one another, where they fill it in cells.</summary>
-    public int PerRow => Math.Max(1, list.Room.Width / Math.Max(1, Cell.Width));
+    public int PerRow => Math.Max(1, Room.Width / Math.Max(1, Cell.Width));
 
-    public int PerColumn => Math.Max(1, list.Room.Height / Math.Max(1, Cell.Height));
+    public int PerColumn => Math.Max(1, Room.Height / Math.Max(1, Cell.Height));
 
     private (int Most, int Page) Stand()
     {
@@ -127,73 +207,86 @@ internal sealed class ListViewLayout
         }
         if (HasRows)
         {
-            return (list.Count, Math.Max(1, (list.Room.Height - Header) / Cell.Height));
+            return (list.Count, Math.Max(1, (Room.Height - Header) / Cell.Height));
         }
-        int[] all = [.. Enumerable.Range(0, list.Count)];
-        switch (list.Kind)
+        if (list.Kind == ListViewStyle.List)
         {
-            case ListViewStyle.List:
-                for (int i = 0; i < all.Length; i++)
-                {
-                    places[i] = SmallAt(i, (i / PerColumn - list.PositionAcross) * Cell.Width, i % PerColumn * Cell.Height, Cell.Width);
-                }
-                return (0, 1);
-            default:
-                int foot = StandInCells(all, -list.Position);
-                // Large pictures end with the last label, and not with its cell.
-                return ((list.Kind == ListViewStyle.LargeIcons && all.Length > 0 ? places.Max(place => place.Whole.Bottom) + LabelEdges : foot) + list.Position, list.Room.Height);
+            return (0, 1);
         }
+        int foot = StandInCells(0, list.Count, 0);
+        // Large pictures end with the last label, and not with its cell.
+        return (list.Kind == ListViewStyle.LargeIcons && list.Count > 0 ? places.Max(place => place.Whole.Bottom) + LabelEdges : foot, Room.Height);
     }
 
-    /// <summary>Stands items in rows of cells from a place down; where the next would begin.</summary>
-    private int StandInCells(int[] items, int top)
+    /// <summary>Stands the items from one place to another in rows of cells, from a height down; where the next would begin.</summary>
+    private int StandInCells(int from, int to, int top)
     {
         // Tiles under a heading stand two pixels in and close to it.
-        bool grouped = list.Kind == ListViewStyle.Tiles && Headings.Count > 0;
+        bool grouped = list.Kind == ListViewStyle.Tiles && headings.Count > 0;
         (int column, int y) = (0, top - (grouped ? 1 : 0));
-        foreach (int index in items)
+        for (int place = from; place < to; place++)
         {
+            int index = At(place);
+            list.Steps++;
             int taken = list.Kind == ListViewStyle.SmallIcons ? Math.Max(1, (SmallWidth(index) + Cell.Width - 1) / Cell.Width) : 1;
             if (column > 0 && column + taken > PerRow)
             {
                 (column, y) = (0, y + Cell.Height);
             }
+            if (column == 0)
+            {
+                rows.Add((y, place));
+            }
             int x = column * Cell.Width;
-            places[index] = list.Kind switch { ListViewStyle.LargeIcons => LargeAt(index, x, y), ListViewStyle.Tiles => TileAt(x + (grouped ? TileGap : 0), y + TileGap), _ => SmallAt(index, x + (picture.Width == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)) };
+            places[index] = list.Kind switch { ListViewStyle.LargeIcons => LargeAt(index, x, y), ListViewStyle.Tiles => TileAt(x + (grouped ? TileGap : 0), y + TileGap), _ => SmallAt(x + (picture.Width == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)) };
             column += taken;
         }
-        return items.Length == 0 ? top : y + Cell.Height + (grouped ? 1 : 0);
+        return from == to ? top : y + Cell.Height + (grouped ? 1 : 0);
     }
 
     private (int Most, int Page) StandInGroups()
     {
-        int y = Header - list.Position;
-        int[] loose = [.. Enumerable.Range(0, list.Count).Where(index => !list.Groups.Any(group => group.Id == list.At(index).Group))];
-        foreach ((string heading, int[] items) in list.Groups.Select(group => (group.Heading, Enumerable.Range(0, list.Count).Where(index => list.At(index).Group == group.Id).ToArray())).Append((string.Empty, loose)))
+        Dictionary<int, int> known = [];
+        for (int i = 0; i < list.Groups.Count; i++)
         {
-            if (items.Length == 0)
+            known.TryAdd(list.Groups[i].Id, i);
+        }
+        // Those of no group stand last.
+        int[] groupOf = [.. Enumerable.Range(0, list.Count).Select(index => known.GetValueOrDefault(list.At(index).Group, list.Groups.Count))];
+        order = [.. Enumerable.Range(0, list.Count).OrderBy(index => groupOf[index])];
+        placeOf = new int[order.Length];
+        for (int place = 0; place < order.Length; place++)
+        {
+            placeOf[order[place]] = place;
+        }
+        int y = Header;
+        for (int from = 0, to; from < order.Length; from = to)
+        {
+            int group = groupOf[order[from]];
+            for (to = from + 1; to < order.Length && groupOf[order[to]] == group; to++)
             {
-                continue;
             }
             int under = y + list.Shown.Height + HeadingEdges;
-            Headings.Add((heading, new Rect(0, y, list.Room.Width, under)));
+            headings.Add((group < list.Groups.Count ? list.Groups[group].Heading : string.Empty, new Rect(0, y, Room.Width, under)));
             y = under;
             if (list.Kind == ListViewStyle.Details)
             {
-                foreach (int index in items)
+                for (int place = from; place < to; place++)
                 {
                     // Rows in groups stand a pixel apart.
-                    places[index] = RowAt(index, y);
+                    places[order[place]] = RowAt(order[place], y);
+                    rows.Add((y, place));
                     y += Cell.Height + 1;
+                    list.Steps++;
                 }
             }
             else
             {
-                y = StandInCells(items, y);
+                y = StandInCells(from, to, y);
             }
             y += GroupGap;
         }
-        return (y + list.Position + GroupsBelow - Header, list.Room.Height - Header);
+        return (y + GroupsBelow - Header, Room.Height - Header);
     }
 
     private (Rect, Rect, Rect) RowAt(int index, int y)
@@ -207,9 +300,19 @@ internal sealed class ListViewLayout
 
     private int LabelWidth(int index) => (list.At(index).Wide ??= list.Shown.Width(list.At(index).Cells[0], kerned: true)) + IconEdge;
 
+    private int WidestLabel(int least)
+    {
+        for (int index = 0; index < list.Count; index++)
+        {
+            least = Math.Max(least, SmallWidth(index) + ListEdges);
+            list.Steps++;
+        }
+        return least;
+    }
+
     private int SmallWidth(int index) => picture.Width + LabelWidth(index);
 
-    private (Rect, Rect, Rect) SmallAt(int index, int x, int y, int width)
+    private (Rect, Rect, Rect) SmallAt(int x, int y, int width)
     {
         Rect whole = new(x, y, x + width, y + Cell.Height);
         return (whole, new Rect(x, y, x + picture.Width, whole.Bottom), new Rect(x + picture.Width, y, whole.Right, whole.Bottom));

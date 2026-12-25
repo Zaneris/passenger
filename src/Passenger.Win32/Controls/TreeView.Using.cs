@@ -197,7 +197,28 @@ internal sealed unsafe partial class TreeView
         {
             return;
         }
+        if (node.IsOpen == open || !nodes.ContainsKey(node.Handle))
+        {
+            return; // whoever was told did it itself, or took it away
+        }
+        int row = RowOf(node) + 1;
         node.State = open ? node.State | Expanded | OpenedOnce : node.State & ~Expanded;
+        if (row > 0)
+        {
+            List<(Node, int)> under = Under(node, DepthOf(node) + 1);
+            if (open)
+            {
+                Came(under, row);
+            }
+            else
+            {
+                Went(under, row);
+            }
+        }
+        else
+        {
+            Repaint();
+        }
         if (!open && Chosen is { } inside && Lies(inside, node))
         {
             if (tells)
@@ -208,11 +229,9 @@ internal sealed unsafe partial class TreeView
             {
                 // Closed by the program, it goes there with nobody told.
                 chosen = node.Handle;
-                shownNow = null;
                 Reveal(node);
             }
         }
-        Changed();
         if (tells)
         {
             Tell(HasOpened, does, null, node);
@@ -237,7 +256,30 @@ internal sealed unsafe partial class TreeView
 
     private int Page => Math.Max(1, Client.Height / Math.Max(1, RowHeight));
 
-    private int RowOf(Node node) => Shown.FindIndex(each => each.Node == node);
+    /// <summary>The row a node is in; -1 where it is not shown. They are numbered as far down as somebody asked, and anew from where one came or went.</summary>
+    private int RowOf(Node node)
+    {
+        if (node == root || !IsShown(node))
+        {
+            return -1;
+        }
+        List<(Node Node, int Depth)> shown = Shown;
+        if (node.Row < numbered && shown[node.Row].Node == node)
+        {
+            return node.Row;
+        }
+        while (numbered < shown.Count)
+        {
+            Node at = shown[numbered].Node;
+            at.Row = numbered++;
+            Steps++;
+            if (at == node)
+            {
+                return at.Row;
+            }
+        }
+        return -1;
+    }
 
     /// <summary>Scrolls no more than it must for a node to show.</summary>
     private void Reveal(Node node)
@@ -246,21 +288,19 @@ internal sealed unsafe partial class TreeView
         if (row >= 0)
         {
             position = row < position ? row : row >= position + Page ? row - Page + 1 : position;
-            Changed();
+            Moved();
         }
     }
 
     /// <summary>Scrolls for the nodes under one just opened to show, as many as may with that one in sight.</summary>
     private void RevealUnder(Node node)
     {
-        int row = RowOf(node), last = row + Under(node);
+        int row = RowOf(node), last = EndOf(node) - 1;
         if (row >= 0 && last >= position + Page)
         {
             position = Math.Min(row, last - Page + 1);
-            Changed();
+            Moved();
         }
-
-        static int Under(Node node) => node.IsOpen ? node.Nodes.Sum(each => 1 + Under(each)) : 0;
     }
 
     private void Key(int key)
@@ -474,7 +514,7 @@ internal sealed unsafe partial class TreeView
             if (takes && words is not null && node is not null)
             {
                 node.Text = words;
-                Changed();
+                Renamed(node);
             }
         }
     }
@@ -491,21 +531,21 @@ internal sealed unsafe partial class TreeView
             return false;
         }
         position -= rows;
-        Changed();
+        Moved();
         return true;
     }
 
     private void ScrollDown(int what, int where)
     {
         int page = Math.Max(1, Page - 1);
-        position = what switch { 0 => position - 1, 1 => position + 1, 2 => position - page, 3 => position + page, 4 or 5 => where, 6 => 0, 7 => Shown.Count, _ => position };
-        Changed();
+        position = what switch { 0 => position - 1, 1 => position + 1, 2 => position - page, 3 => position + page, 4 or 5 => Window.Bars[1].Dragged ?? where, 6 => 0, 7 => shownCount, _ => position };
+        Moved();
     }
 
     private void ScrollAcross(int what, int where)
     {
         const int Step = 5;
-        across = what switch { 0 => across - Step, 1 => across + Step, 2 => across - Client.Width, 3 => across + Client.Width, 4 or 5 => where, 6 => 0, 7 => Widest, _ => across };
-        Changed();
+        across = what switch { 0 => across - Step, 1 => across + Step, 2 => across - Client.Width, 3 => across + Client.Width, 4 or 5 => Window.Bars[0].Dragged ?? where, 6 => 0, 7 => reaches.Farthest, _ => across };
+        Moved();
     }
 }

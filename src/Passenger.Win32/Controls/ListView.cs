@@ -119,7 +119,13 @@ internal sealed unsafe partial class ListView : SystemControl
 
     protected override ControlEdge? Edge => Window.HasExtended(ExtendedStyle.ClientEdge) ? new ControlEdge(Line, Window.HasDarkTheme ? (uint)Contexts.ColorOf(back) : White, Line) : null;
 
-    private ListViewLayout Layout => layout ??= new ListViewLayout(this);
+    private ListViewLayout Layout => layout is { } held && (held.Room.Width, held.Room.Height) == (Client.Width, Client.Height) ? held : layout = new ListViewLayout(this);
+
+    /// <summary>How many items were looked at to stand them all and to find some among them, which a test holds to what was asked of it.</summary>
+    internal int Steps { get; set; }
+
+    /// <summary>How many of the items it holds are chosen.</summary>
+    private int chosenCount;
 
     /// <summary>Its columns in the order they stand.</summary>
     public int[] Shows => stands.Length == Columns.Count ? stands : [.. Enumerable.Range(0, Columns.Count)];
@@ -182,14 +188,39 @@ internal sealed unsafe partial class ListView : SystemControl
 
     private static string TextAt(char* text) => text == null || (nint)text == CallBack ? string.Empty : new string(text);
 
+    /// <summary>Its items or what they stand by are others.</summary>
     private void Changed()
     {
         layout = null;
+        Moved();
+        Head();
+    }
+
+    /// <summary>It is scrolled, or of another size: its items stand to one another as they did.</summary>
+    private void Moved()
+    {
         asked.Clear();
         Scroll();
-        Head();
         Repaint();
     }
+
+    /// <summary>One of many items came or went. Where each stands by those before it that is looked at once for all, before anything is asked of it or drawn;
+    /// but at once until it has the bar it is gone through by, as that takes room a program may measure itself by.</summary>
+    private void Filled()
+    {
+        if (layout is { HasMeasure: false } && Window.Has(Kind == ListViewStyle.List ? Style.HorizontalScroll : Style.VerticalScroll))
+        {
+            Later();
+            return;
+        }
+        Changed();
+    }
+
+    protected override void CatchUp() => Changed();
+
+    /// <summary>What a program fills it by, each of which finds it as it is.</summary>
+    protected override bool Fills(uint message) => message is Lvm.InsertItem or Lvm.SetItem or Lvm.SetItemText or Lvm.SetItemState or Lvm.GetItemState or Lvm.GetItem or Lvm.DeleteItem or Lvm.GetItemCount or Lvm.GetNextItem or Lvm.GetSelectedCount
+        or Lvm.FindItem or Lvm.SortItems or Lvm.HasGroup or Lvm.IsGroupViewEnabled or Lvm.GetSelectionMark or Lvm.GetView or Lvm.GetExtendedStyle or Lvm.GetTooltips or Lvm.GetCallbackMask or Wm.SetRedraw or Wm.GetFont || (message == Lvm.SetItemCount && !IsAsked);
 
     /// <summary>Its scroll bars there only while its items run past it, the one across first as it takes room from the other.</summary>
     private void Scroll()
@@ -197,11 +228,9 @@ internal sealed unsafe partial class ListView : SystemControl
         (int across, int page) = Layout.Across;
         shownAcross = Math.Clamp(shownAcross, 0, Math.Max(0, across - page));
         Scrolls(upright: false, across, page, shownAcross);
-        layout = null;
         (int down, int pageDown) = Layout.Down;
         shownDown = Math.Clamp(shownDown, 0, Math.Max(0, down - pageDown));
         Scrolls(upright: true, down, pageDown, shownDown);
-        layout = null;
     }
 
     protected override void FontChanged()
@@ -260,7 +289,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Wm.Notify when ((Notice*)l)->What == EdgeTwice => Fit(l),
         Wm.Notify when ((Notice*)l)->What == ToolTips.AsksWords => TellOf(),
         Wm.Notify => 0,
-        Wm.Size => Done(0),
+        Wm.Size => Sized(),
         >= Lvm.InsertGroup and <= Lvm.HasGroup or Lvm.IsGroupViewEnabled => AnswerGroups(message, w, l),
         Lvm.SetColumnOrder or Lvm.GetColumnOrder or Lvm.InsertColumn or Lvm.SetColumn or Lvm.DeleteColumn or Lvm.GetColumnWidth or Lvm.SetColumnWidth => AnswerColumns(message, w, l),
         Lvm.GetItemCount => Count,
@@ -272,7 +301,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.GetTopIndex => Kind == ListViewStyle.Details && !Layout.IsGrouped ? shownDown : Kind == ListViewStyle.List ? shownAcross * Layout.PerColumn : 0,
         Lvm.GetCountPerPage => Layout.Down.Page,
         Lvm.FindItem => Find((int)w, l),
-        Lvm.GetSelectedCount => IsAsked ? askedStates.Values.Count(state => (state & Selected) != 0) : Items.Count(item => (item.State & Selected) != 0),
+        Lvm.GetSelectedCount => IsAsked ? askedChosen.Count : chosenCount,
         Lvm.GetItemState => Holds(w) ? (nint)(StateOf((int)w) & (uint)l) : 0,
         Lvm.HitTest or Lvm.SubItemHitTest => Under((int*)l, cells: message == Lvm.SubItemHitTest),
         Lvm.EnsureVisible => Showed((int)w),
@@ -289,10 +318,18 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.GetTooltips => GivenTips,
         Lvm.SetTooltips => TakeTips(w),
         Lvm.GetCallbackMask or Lvm.SetCallbackMask => 0,
-        Lvm.SetItemCount or Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.SetItemPosition or Lvm.SetBackImage or Lvm.SetTileViewInfo or Lvm.GetTileViewInfo
+        Lvm.SetItemCount => 1, // how many are to come, of which nothing is seen yet
+        Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.SetItemPosition or Lvm.SetBackImage or Lvm.SetTileViewInfo or Lvm.GetTileViewInfo
             or Lvm.SetInsertMark or Lvm.SetInsertMarkColor or Lvm.GetInsertMarkColor => Done(1),
         _ => AnswerItems(message, w, l),
     };
+
+    private nint Sized()
+    {
+        Moved();
+        Head();
+        return 0;
+    }
 
     private nint Done(nint answer)
     {
@@ -311,17 +348,22 @@ internal sealed unsafe partial class ListView : SystemControl
         {
             return after + 1 < Count ? after + 1 : -1;
         }
-        return IsAsked ? askedStates.Where(state => state.Key > after && (state.Value & Selected) != 0).Select(state => state.Key).DefaultIfEmpty(-1).Min() : after + 1 > Items.Count ? -1 : Items.FindIndex(after + 1, item => (item.State & Selected) != 0);
+        if (IsAsked || chosenCount == 0)
+        {
+            return IsAsked ? askedChosen.Next(after) : -1;
+        }
+        if (chosenCount == 1 && Holds(focused) && IsChosen(focused))
+        {
+            return focused > after ? focused : -1;
+        }
+        return after + 1 > Items.Count ? -1 : Items.FindIndex(after + 1, item => (item.State & Selected) != 0);
     }
 
     /// <summary>How many items there are now that its holder has: those chosen past the end are no more.</summary>
     private nint Recount(int count)
     {
         askedCount = Math.Max(0, count);
-        foreach (int gone in askedStates.Keys.Where(index => index >= askedCount).ToArray())
-        {
-            askedStates.Remove(gone);
-        }
+        askedChosen.Remove(askedCount, int.MaxValue - 1);
         focused = focused < askedCount ? focused : -1;
         return Done(1);
     }
@@ -338,7 +380,9 @@ internal sealed unsafe partial class ListView : SystemControl
         ListViewLayout at = Layout;
         shownDown += Kind == ListViewStyle.Details && !at.IsGrouped ? (int)Math.Round(y / (double)at.Cell.Height, MidpointRounding.AwayFromZero) : y;
         shownAcross += Kind == ListViewStyle.List ? 0 : x;
-        return Done(1);
+        Moved();
+        Head();
+        return 1;
     }
 
     private nint Unwrite()
@@ -402,7 +446,8 @@ internal sealed unsafe partial class ListView : SystemControl
                 Items.Insert(at, made);
                 (focused, anchor) = ((made.State & Focused) != 0 ? at : focused >= at ? focused + 1 : focused, anchor > at ? anchor + 1 : anchor);
                 made.State &= ~Focused;
-                Done(at);
+                chosenCount += (made.State & Selected) != 0 ? 1 : 0;
+                Filled();
                 if ((made.State & Selected) != 0)
                 {
                     Told chosen = new() { Index = at, Now = Selected, Changed = HasState, Data = made.Data };
@@ -418,14 +463,16 @@ internal sealed unsafe partial class ListView : SystemControl
                 {
                     Set(given->Index, given->State, given->StateMask);
                 }
-                return Done(1);
+                Filled();
+                return 1;
             case Lvm.GetItem when Holds(given->Index):
                 Fill(At(given->Index), StateOf(given->Index), given);
                 return 1;
             case Lvm.SetItemText when Holds(w) && !IsAsked:
                 (given->Mask, given->Index) = (HasText, (int)w);
                 Take(Items[(int)w], given);
-                return Done(1);
+                Filled();
+                return 1;
             case Lvm.SetItemState:
                 SetStates((int)w, given->State, given->StateMask);
                 return 1;
@@ -433,11 +480,12 @@ internal sealed unsafe partial class ListView : SystemControl
                 Set((int)w, 0, Selected | Focused);
                 Items.RemoveAt((int)w);
                 (focused, anchor) = (focused > (int)w ? focused - 1 : focused, anchor > (int)w ? anchor - 1 : anchor);
-                return Done(1);
+                Filled();
+                return 1;
             case Lvm.DeleteAllItems:
                 Items.Clear();
-                (focused, anchor, askedCount) = (-1, 0, 0);
-                askedStates.Clear();
+                (focused, anchor, askedCount, chosenCount) = (-1, 0, 0, 0);
+                askedChosen.Clear();
                 return Done(1);
             case Lvm.SetItem or Lvm.GetItem or Lvm.SetItemText or Lvm.DeleteItem or Lvm.GetItemRect or Lvm.GetSubItemRect or Lvm.GetItemPosition:
                 return 0;
@@ -477,8 +525,7 @@ internal sealed unsafe partial class ListView : SystemControl
         {
             return null;
         }
-        int found = Items.FindIndex(item => string.Compare(item.Cells[0], made.Cells[0], StringComparison.CurrentCultureIgnoreCase) is var order && (up ? order > 0 : order < 0));
-        return found < 0 ? Items.Count : found;
+        return Alphabet.Behind(Items, item => item.Cells[0], made.Cells[0], backwards: !up);
     }
 
     /// <summary>The states of an item, or of all where none is named.</summary>
@@ -494,6 +541,13 @@ internal sealed unsafe partial class ListView : SystemControl
         else if ((mask & Selected) != 0 && (state & Selected) == 0)
         {
             Let();
+        }
+        else if (IsAsked && Count > 0)
+        {
+            askedChosen.Add(0, Count - 1);
+            Repaint();
+            Told all = new() { Index = -1, Now = Selected, Changed = HasState };
+            Send(HasChanged, ref all.Header);
         }
         else
         {

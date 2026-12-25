@@ -33,6 +33,8 @@ internal static class Program
         ["views"] = Views.Ask,
         ["trees"] = Trees.Ask,
         ["grids"] = Grids.Ask,
+        ["loads"] = Loads.Ask,
+        ["loads-groups"] = Loads.AskGroups,
     };
 
     /// <summary>What is being done now, for one that never ends to say.</summary>

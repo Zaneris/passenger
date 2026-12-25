@@ -30,14 +30,12 @@ internal sealed unsafe partial class ListView
         {
             DrawHeading(context, heading, place);
         }
-        bool hasRows = Kind == ListViewStyle.Details && !at.IsGrouped;
-        for (int i = hasRows ? shownDown : 0; i < Count; i++)
+        (int from, int to) = at.Between(at.Header, Client.Height);
+        for (int place = from; place < to; place++)
         {
+            int i = at.At(place);
             Rect whole = at.Of(i).Whole;
-            if (hasRows && whole.Top >= Client.Height)
-            {
-                break;
-            }
+            Steps++;
             if (whole.Bottom > at.Header && whole.Top < Client.Height && whole.Left < Client.Width)
             {
                 DrawItem(context, i, (wants & CustomDrawing.TellsItems) != 0);
