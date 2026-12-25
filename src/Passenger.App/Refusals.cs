@@ -310,6 +310,10 @@ public static partial class Refusals
     /// the C# language server, which reads the step definitions, holds none of the project's.</summary>
     public static Words StepsUnmatched(string project, string loadError) => StepsUnmatchedLoadFailed(project, loadError);
 
+    /// <summary>A feature's diagnostics where a project compiling it (<paramref name="project"/>) is loaded and references
+    /// neither Reqnroll nor SpecFlow, so it holds no step definitions.</summary>
+    public static Words StepsUnmatched(string project) => StepsUnmatchedNoReqnroll(project);
+
     /// <summary>A service of a run of services (each named as it is shown) that the run has not started, or that has ended.</summary>
     public static Words NotRunning(string service, string run) => ServiceNotRunning(service, run);
 

@@ -26,6 +26,20 @@ internal sealed class BddSource(Func<ProjectSession> session, EditorArea editors
     /// <summary>The bindings as they stand, read first where a read is due.</summary>
     public Task<StepCatalog> StepsAsync(CancellationToken cancel = default) => readSteps(cancel);
 
+    /// <summary>Whether the folder has a project of steps: one whose bindings were read, or, as none is read before a feature is
+    /// open, one that compiles features.</summary>
+    public bool HasProjects => Session.Steps.Projects.Any() || Session.Projects.Any(p => p.FeatureFiles is { Count: > 0 });
+
+    /// <summary><see cref="HasProjects"/> once each project was evaluated, for a question asked as the folder opens.</summary>
+    public async Task<bool> HasProjectsAsync()
+    {
+        if (!HasProjects && Session.Projects.Any(p => p.FeatureFiles is null))
+        {
+            await Session.EvaluatedAsync();
+        }
+        return HasProjects;
+    }
+
     /// <summary>An open feature's reading of its text and the bindings as they stand, a read of the bindings that is due made first.</summary>
     public async Task<FeatureAnalysis?> AnalysisAsync(OpenDocument document)
     {

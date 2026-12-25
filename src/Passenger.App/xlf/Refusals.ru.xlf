@@ -2822,6 +2822,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Сопоставить шаги не с чем: определения шагов не прочитаны (языковой сервер C# не принял ничего из {project}, загрузка которого завершилась ошибкой: {loadError}). Поэтому неопределённые шаги и неподходящие аргументы не отмечены</target>
         <note>A feature's diagnostics where its project's last load failed with an error.</note>
       </trans-unit>
+      <trans-unit id="StepsUnmatchedNoReqnroll">
+        <source>Its steps are matched against no step definitions in {project}, as the C# language server finds neither Reqnroll nor SpecFlow among its references: no step is marked undefined there, nor an argument its definition cannot take</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {project} сопоставить шаги не с чем: языковой сервер C# не нашёл среди ссылок проекта ни Reqnroll, ни SpecFlow. Поэтому неопределённые шаги и неподходящие аргументы для него не отмечены</target>
+        <note>A feature's diagnostics where a project that compiles the feature, {project} its file's path, references neither Reqnroll nor SpecFlow.</note>
+      </trans-unit>
       <trans-unit id="NotRunning">
         <source>{name} is not running</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} не выполняется</target>

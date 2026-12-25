@@ -193,10 +193,10 @@ internal sealed partial class GherkinAssist
     }
 
     /// <summary>An agent's usages of a step or step definition (<see cref="UsesAsync"/>), the bindings read first where the
-    /// solution has a Reqnroll project; null where neither is at the place.</summary>
+    /// solution has a Reqnroll project, known once its projects are evaluated; null where neither is at the place.</summary>
     internal async Task<(string Title, IReadOnlyList<LspLocation> Places)?> AgentUsesAsync(OpenDocument document, int offset)
     {
-        if (Bdd is not { } bdd || (!IsFeature(document) && !bdd.Session.Steps.Projects.Any()))
+        if (Bdd is not { } bdd || (!IsFeature(document) && !await bdd.HasProjectsAsync()))
         {
             return null;
         }

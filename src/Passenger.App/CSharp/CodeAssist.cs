@@ -1104,7 +1104,7 @@ public sealed class CodeAssist
         registry.Add(new IdeAction(AppActions.FindUnusedStepDefinitions, ActionTitles.FindUnusedStepDefinitions, ActionGroups.Code,
             context => IdeErrors.Observe(this.context.Languages.Gherkin.ShowUnusedAsync()))
         {
-            WhyNot = _ => this.context.Languages.Gherkin.Source?.Invoke() is { } bdd && bdd.Session.Steps.Projects.Any() ? null : Refusals.NoReqnrollProject,
+            WhyNot = _ => this.context.Languages.Gherkin.Source?.Invoke() is { HasProjects: true } ? null : Refusals.NoReqnrollProject,
             Menus = [new("Navigate", 2, 10)],
         });
         registry.Add(new IdeAction(AppActions.OrderScriptParts, ActionTitles.OrderScriptParts, ActionGroups.Code, context => IdeErrors.Observe(OrderScriptParts()))

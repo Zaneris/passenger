@@ -2261,6 +2261,10 @@ The databases its files name</value>
     <value>No step definitions were read to match its steps against (the C# language server took in nothing of {project}, whose load failed: {loadError}): no step is marked undefined, nor an argument its definition cannot take</value>
     <comment>A feature's diagnostics where its project's last load failed with an error.</comment>
   </data>
+  <data name="StepsUnmatchedNoReqnroll" xml:space="preserve">
+    <value>Its steps are matched against no step definitions in {project}, as the C# language server finds neither Reqnroll nor SpecFlow among its references: no step is marked undefined there, nor an argument its definition cannot take</value>
+    <comment>A feature's diagnostics where a project that compiles the feature, {project} its file's path, references neither Reqnroll nor SpecFlow.</comment>
+  </data>
   <data name="NotRunning" xml:space="preserve">
     <value>{name} is not running</value>
     <comment>A program, container, resource, game or run, named as it is shown, that has not started, or has ended.</comment>

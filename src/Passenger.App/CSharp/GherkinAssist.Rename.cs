@@ -129,7 +129,7 @@ internal sealed partial class GherkinAssist
             await bdd.AnalysisAsync(document);
             return BindingOfStep(bdd, document, offset);
         }
-        if (!PathNames.HasExtension(document.Path, [".cs"]) || !bdd.Session.Steps.Projects.Any())
+        if (!PathNames.HasExtension(document.Path, [".cs"]) || !await bdd.HasProjectsAsync())
         {
             return null;
         }

@@ -2822,6 +2822,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">ステップを照合するステップ定義が読み込まれていません (C# 言語サーバーは、読み込みに失敗した {project} を何も取り込んでいません: {loadError}): 未定義のステップも、定義が受け取れない引数もマークされていません</target>
         <note>A feature's diagnostics where its project's last load failed with an error.</note>
       </trans-unit>
+      <trans-unit id="StepsUnmatchedNoReqnroll">
+        <source>Its steps are matched against no step definitions in {project}, as the C# language server finds neither Reqnroll nor SpecFlow among its references: no step is marked undefined there, nor an argument its definition cannot take</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# 言語サーバーが {project} の参照に Reqnroll も SpecFlow も見つけられないため、ステップはそこのステップ定義と照合されていません: 未定義のステップも、定義が受け取れない引数もそこではマークされていません</target>
+        <note>A feature's diagnostics where a project that compiles the feature, {project} its file's path, references neither Reqnroll nor SpecFlow.</note>
+      </trans-unit>
       <trans-unit id="NotRunning">
         <source>{name} is not running</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} は実行されていません</target>

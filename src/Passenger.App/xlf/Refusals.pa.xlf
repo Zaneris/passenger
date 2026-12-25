@@ -2822,6 +2822,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੇ ਸਟੈੱਪ ਮਿਲਾਉਣ ਲਈ ਕੋਈ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਨਹੀਂ ਪੜ੍ਹੀ ਗਈ (C# ਲੈਂਗੂਏਜ ਸਰਵਰ ਨੇ {project} ਦਾ ਕੁਝ ਨਹੀਂ ਲਿਆ, ਜਿਸ ਦਾ ਲੋਡ ਅਸਫਲ ਹੋਇਆ: {loadError}): ਕੋਈ ਸਟੈੱਪ ਅਪਰਿਭਾਸ਼ਿਤ ਨਿਸ਼ਾਨਬੱਧ ਨਹੀਂ ਹੈ, ਨਾ ਅਜਿਹਾ ਆਰਗੂਮੈਂਟ ਜਿਸ ਨੂੰ ਉਸ ਦੀ ਡੈਫੀਨੇਸ਼ਨ ਨਹੀਂ ਲੈ ਸਕਦੀ</target>
         <note>A feature's diagnostics where its project's last load failed with an error.</note>
       </trans-unit>
+      <trans-unit id="StepsUnmatchedNoReqnroll">
+        <source>Its steps are matched against no step definitions in {project}, as the C# language server finds neither Reqnroll nor SpecFlow among its references: no step is marked undefined there, nor an argument its definition cannot take</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੇ ਸਟੈੱਪ {project} ਦੀ ਕਿਸੇ ਸਟੈੱਪ ਡੈਫੀਨੇਸ਼ਨ ਨਾਲ ਨਹੀਂ ਮਿਲਾਏ ਜਾਂਦੇ, ਕਿਉਂਕਿ C# ਲੈਂਗੂਏਜ ਸਰਵਰ ਨੂੰ ਉਸ ਦੇ ਰੈਫਰੈਂਸਾਂ ਵਿੱਚ ਨਾ Reqnroll ਮਿਲਦਾ ਹੈ, ਨਾ SpecFlow: ਉੱਥੇ ਕੋਈ ਸਟੈੱਪ ਅਪਰਿਭਾਸ਼ਿਤ ਨਿਸ਼ਾਨਬੱਧ ਨਹੀਂ ਹੈ, ਨਾ ਅਜਿਹਾ ਆਰਗੂਮੈਂਟ ਜਿਸ ਨੂੰ ਉਸ ਦੀ ਡੈਫੀਨੇਸ਼ਨ ਨਹੀਂ ਲੈ ਸਕਦੀ</target>
+        <note>A feature's diagnostics where a project that compiles the feature, {project} its file's path, references neither Reqnroll nor SpecFlow.</note>
+      </trans-unit>
       <trans-unit id="NotRunning">
         <source>{name} is not running</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਨਹੀਂ ਚੱਲ ਰਿਹਾ</target>

@@ -18,6 +18,10 @@ public partial class MainWindow
     private Debounce? stepsLater;
     private Task? stepsRead;
     private CSharpService? stepsFrom;
+
+    /// <summary>The server the bindings were last read from, and where its answers stood as they were asked
+    /// (<see cref="LanguageServer.Changes"/>).</summary>
+    private (RoslynSession Server, long Changes)? stepsReadOf;
     private Bdd.BddSource? bdd;
 
     private void AddSteps()
@@ -109,6 +113,7 @@ public partial class MainWindow
             return;
         }
         int changes = current.Steps.Changes;
+        (RoslynSession, long) asking = (roslyn, roslyn.Server.Changes);
         string[] projects = [.. current.Projects.Where(p => p.Exists).Select(p => p.Path)];
         StepsFound? found = await BackgroundWork.Run(async () =>
         {
@@ -125,6 +130,7 @@ public partial class MainWindow
         {
             return;
         }
+        stepsReadOf = asking;
         current.Steps.Took(found, changes);
         if (current.Steps.Wants)
         {
@@ -132,9 +138,14 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The bindings as read now, read again first where a read is due; the language server is the caller's to wait for.</summary>
+    /// <summary>The bindings as read now, read again first where a read is due, or the server's answers have moved since the
+    /// last: it may have taken in code the folder's watcher has yet to tell of. The language server is the caller's to wait for.</summary>
     internal async Task<Bdd.StepCatalog> StepsAsync(CancellationToken cancel = default)
     {
+        if (stepsReadOf is { } read && session.CSharp?.Session is { } now && read != (now, now.Server.Changes))
+        {
+            session.Steps.Stale();
+        }
         for (int turn = 0; turn < 4 && (session.Steps.Wants || stepsRead is { IsCompleted: false }); turn++)
         {
             await ReadStepsAsync().WaitAsync(cancel);

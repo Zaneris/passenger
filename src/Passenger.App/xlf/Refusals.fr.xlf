@@ -2822,6 +2822,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Aucune définition d’étape n’a été lue pour y faire correspondre ses étapes (le serveur de langage C# n’a rien pris en compte de {project}, dont le chargement a échoué : {loadError}) : aucune étape n’est marquée non définie, ni aucun argument que sa définition ne peut pas prendre</target>
         <note>A feature's diagnostics where its project's last load failed with an error.</note>
       </trans-unit>
+      <trans-unit id="StepsUnmatchedNoReqnroll">
+        <source>Its steps are matched against no step definitions in {project}, as the C# language server finds neither Reqnroll nor SpecFlow among its references: no step is marked undefined there, nor an argument its definition cannot take</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ses étapes ne sont comparées à aucune définition d’étape dans {project}, car le serveur de langage C# ne trouve ni Reqnroll ni SpecFlow parmi ses références : aucune étape n’y est marquée non définie, ni aucun argument que sa définition ne peut pas prendre</target>
+        <note>A feature's diagnostics where a project that compiles the feature, {project} its file's path, references neither Reqnroll nor SpecFlow.</note>
+      </trans-unit>
       <trans-unit id="NotRunning">
         <source>{name} is not running</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ne s’exécute pas</target>

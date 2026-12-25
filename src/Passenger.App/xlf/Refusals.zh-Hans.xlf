@@ -2822,6 +2822,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">未读取任何可与其步骤匹配的步骤定义（C# 语言服务器未接收 {project} 的任何内容，其加载失败：{loadError}）：没有步骤标记为未定义，也没有标记其定义无法接受的实参</target>
         <note>A feature's diagnostics where its project's last load failed with an error.</note>
       </trans-unit>
+      <trans-unit id="StepsUnmatchedNoReqnroll">
+        <source>Its steps are matched against no step definitions in {project}, as the C# language server finds neither Reqnroll nor SpecFlow among its references: no step is marked undefined there, nor an argument its definition cannot take</source>
+        <target state="translated" state-qualifier="leveraged-mt">其步骤未与 {project} 中的任何步骤定义匹配，因为 C# 语言服务器在该项目的引用中既未找到 Reqnroll，也未找到 SpecFlow：那里没有步骤标记为未定义，也没有标记其定义无法接受的实参</target>
+        <note>A feature's diagnostics where a project that compiles the feature, {project} its file's path, references neither Reqnroll nor SpecFlow.</note>
+      </trans-unit>
       <trans-unit id="NotRunning">
         <source>{name} is not running</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 未运行</target>

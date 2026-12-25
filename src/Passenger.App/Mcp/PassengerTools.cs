@@ -554,12 +554,16 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             projects = [.. ProjectModel.CompilingFeature(Session.Projects, path)];
         }
 
-        // An explicit item may already be known while its project's step definitions still await restore.
+        // An explicit item may already be known while its project's step definitions still await restore, or the project's load again.
         if (bindings && Session.CSharp is not null)
         {
             foreach (ProjectModel project in projects)
             {
-                await ServerSettledAsync(project.Path, _ => true, cancel);
+                await CodeSettledAsync(project.Path, cancel);
+            }
+            if (projects.Length > 0)
+            {
+                await window.StepsAsync(cancel);
             }
         }
         return projects;
@@ -577,8 +581,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>Waits until a feature's marks are of its steps matched against the step definitions as the code stands: the
     /// C# language server settled on the folder, as every C# question waits for it (refused saying so while it still loads),
-    /// the bindings read and the file read against them. Null once they are; else why its steps are matched against none,
-    /// its project's failed load among them, the server then holding none of the project's definitions.</summary>
+    /// the bindings read and the file read against them. Null once they are; else why its steps are matched against none of
+    /// a project's that compiles it: its load failed, or the server, holding it as it stands, knows no Reqnroll in it.</summary>
     private async Task<string?> FeatureMatchedAsync(OpenDocument feature, CancellationToken cancel)
     {
         ProjectModel[] projects = await FeatureProjectsAsync(feature.Path, cancel);
@@ -590,7 +594,6 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             return Refusals.StepsUnmatched(serverRuns: false).English;
         }
-        await window.StepsAsync(cancel);
         if (!Session.Steps.HasRead)
         {
             return Refusals.StepsUnmatched(serverRuns: Session.CSharp is { IsReady: true }).English;
@@ -605,6 +608,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 {
                     return Refusals.StepsUnmatched(Relative(project.Path), failed.Message).English;
                 }
+                if (Session.Steps.For(project.Path) is null)
+                {
+                    return (Session.Steps.Wants ? Refusals.StepsUnmatched(serverRuns: true) : Refusals.StepsUnmatched(Relative(project.Path))).English;
+                }
             }
         }
         return null;
@@ -612,7 +619,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>Waits until a XAML file's marks are its check's of its text as it stands, and, where that check asks the C#
     /// language server (a MAUI page's, whose generator the server runs again over it; an x:Code block's), of the server as
-    /// the page's C# questions wait for it (<see cref="PageSettledAsync"/>): asked first in a folder never restored, the
+    /// the page's C# questions wait for it (<see cref="CodeSettledAsync"/>): asked first in a folder never restored, the
     /// page is checked once the server has restored, loaded and generated its project, never answered as if clean before;
     /// refused, as its project's C# files are, where the project met an error loading (<see cref="NotLoadedAsync"/>).</summary>
     private async Task XamlCheckedAsync(global::Passenger.App.Xaml.XamlDocument xaml, CancellationToken cancel)
@@ -620,7 +627,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         await xaml.CheckedAsync().WaitAsync(cancel);
         if (xaml.AsksServer)
         {
-            await PageSettledAsync(xaml.Document.Path, cancel);
+            await CodeSettledAsync(xaml.Document.Path, cancel);
             if (await NotLoadedAsync(xaml.Document.Path, cancel) is { } notLoaded)
             {
                 throw new InvalidOperationException(notLoaded);
@@ -2728,7 +2735,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             try
             {
                 // The bindings the definitions are named from, read from the code as the server has it now.
-                await ServerSettledAsync(feature.Project, _ => true, cancel);
+                await CodeSettledAsync(feature.Project, cancel);
                 await window.StepsAsync(cancel);
             }
             catch (Exception unread) when (unread is TimeoutException or InvalidOperationException)

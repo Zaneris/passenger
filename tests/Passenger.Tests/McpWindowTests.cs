@@ -1272,13 +1272,16 @@ public sealed class McpWindowServerLoadTests(RestoredFolders restored) : McpRig,
     [AvaloniaFact]
     public void An_agents_code_question_names_unloaded_and_still_loading_csharp_files()
     {
-        restored.Expect(2);
+        restored.Expect(3);
         Flow.StepApart("an agent asking of a file come into a project that did not load hears why while the project loads again",
             () => new McpWindowServerLoadTests(restored),
             t => t.An_agent_asking_of_a_file_come_into_a_project_that_did_not_load_hears_why_while_the_project_loads_again());
         Flow.StepApart("reformat code find symbol symbol info and optimize imports on a file still loading share one pre-restored Lib window",
             () => new McpWindowServerLoadTests(restored),
             t => t.Reformat_find_symbol_and_optimize_imports_wait_or_refuse_naming_a_file_still_loading());
+        Flow.StepApart("an agents diagnostics of a feature wait for its projects definitions and say why it has none",
+            () => new McpWindowServerLoadTests(restored),
+            t => t.An_agents_diagnostics_of_a_feature_wait_for_its_projects_definitions_and_say_why_it_has_none());
     }
 
     /// <summary>An agent's code questions waiting for moved MAUI files, starting YAML servers, or slow MAUI reloads.</summary>
@@ -1335,6 +1338,72 @@ public sealed class McpWindowServerLoadTests(RestoredFolders restored) : McpRig,
             building.TrySetResult();
             Gone(client);
             window.Close();
+        }
+    }
+
+    /// <summary>A feature whose project the server first answers the step definitions without, as it knows no Reqnroll in it
+    /// (#3751): an agent's diagnostics say so at once, never an empty list; asked while the server is to load the project again
+    /// with Reqnroll (held), they wait for its definitions, saying so, and list the marks they make; and a project left with no
+    /// definition of its own, unheard by the folder's watcher, has every step marked undefined.</summary>
+    private void An_agents_diagnostics_of_a_feature_wait_for_its_projects_definitions_and_say_why_it_has_none()
+    {
+        string folder = PathNames.Canonical(restored.Take("mcp-steps-", made => ReqnrollProjects.Write(made)));
+        DeleteAtEnd(folder);
+        string specs = Path.Combine(folder, "Calc.Specs", "Calc.Specs.csproj");
+        string broken = Path.Combine("Calc.Specs", "Features", "Broken.feature");
+        TestFolders.Write(folder, broken, "Feature: Broken\n\nScenario: Too much\n  Given the second number is 99999999999\n  And a step nobody wrote\n");
+        TestFolders.Write(folder, "Calc.Specs/Directory.Build.targets", "<Project>\n  <Target Name=\"WithoutReqnroll\" AfterTargets=\"ResolveAssemblyReferences\" Condition=\"'$(WithoutReqnroll)' == 'true'\">\n    <ItemGroup>\n"
+            + "      <ReferencePath Remove=\"%(ReferencePath.Identity)\" Condition=\"$([System.String]::new('%(ReferencePath.Filename)').StartsWith('Reqnroll'))\" />\n    </ItemGroup>\n  </Target>\n</Project>\n");
+        TestFolders.Write(folder, "Calc.Specs/Directory.Build.props", "<Project>\n  <PropertyGroup>\n    <WithoutReqnroll>true</WithoutReqnroll>\n  </PropertyGroup>\n</Project>\n");
+        MainWindow window = AgentsWindow(folder);
+        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, () => $"the language server to load the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
+        TaskCompletionSource building = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            JsonElement without = Assert.Single(Found(Await(Waiting.Apart(() => Diagnosed()), "the agent's diagnostics of a feature whose project knows no Reqnroll")));
+            Assert.True(window.Session.Steps.HasRead && window.Session.Steps.For(specs) is null, "The server's first answer held the project that was to be left out of it");
+            Assert.Equal(("info", Passenger.App.Refusals.StepsUnmatched(Path.Combine("Calc.Specs", "Calc.Specs.csproj")).English),
+                (without.GetProperty("severity").GetString(), without.GetProperty("message").GetString()));
+
+            Task held = window.Session.DesignTimeBuilds.HoldNextAsked(specs, building.Task);
+            TestFolders.Write(folder, "Calc.Specs/Directory.Build.props", "<Project>\n</Project>\n");
+            // Pumped, not settled: the server's load held waits on the window.
+            Ui.PumpUntil(() => held.IsCompleted, "the server's load of Calc.Specs again, with Reqnroll, to be held", AgentLimit);
+            Heard heard = new();
+            Task<CallToolResult> asked = Waiting.Apart(() => Diagnosed(heard));
+            Ui.PumpUntil(() => asked.IsCompleted || heard.Told.Any(t => t.Message?.Contains(Passenger.App.CSharp.AssistWords.ServerToLoadAgain(Path.Combine("Calc.Specs", "Calc.Specs.csproj")).English, StringComparison.Ordinal) == true),
+                "the agent's diagnostics to wait for Calc.Specs to load again", AgentLimit);
+            Assert.False(asked.IsCompleted, $"diagnostics of a feature, asked while its project was still to load again, did not wait for its step definitions: {(asked.IsCompleted ? Text(asked.Result) : null)}");
+            building.SetResult();
+            JsonElement[] found = Found(Ui.AwaitPumped(asked, "the agent's diagnostics once Calc.Specs loaded again", AgentLimit));
+            Assert.True(found.Select(f => (f.GetProperty("code").GetString(), f.GetProperty("line").GetInt32())).Order()
+                .SequenceEqual([(Passenger.App.Bdd.FeatureAnalysis.Argument, 4), (Passenger.App.Bdd.FeatureAnalysis.Undefined, 5)]),
+                $"diagnostics of a feature, its project loaded again, are to list the number too large and the step nobody wrote: {string.Join("; ", found.Select(f => f.GetRawText()))}");
+
+            // Written as an agent's own file tool does, the folder's watcher yet to hear of it.
+            using (window.FolderWatcher!.HoldBack())
+            {
+                TestFolders.Write(folder, "Calc.Specs/StepDefinitions/CalculatorStepDefinitions.cs", "namespace Calc.Specs.StepDefinitions;\n\npublic sealed class CalculatorStepDefinitions\n{\n}\n");
+                found = Found(Await(Waiting.Apart(() => Diagnosed()), "the agent's diagnostics once Calc.Specs declares no step"));
+            }
+            Assert.True(found.Select(f => (f.GetProperty("code").GetString(), f.GetProperty("line").GetInt32())).Order()
+                .SequenceEqual([(Passenger.App.Bdd.FeatureAnalysis.Undefined, 4), (Passenger.App.Bdd.FeatureAnalysis.Undefined, 5)]),
+                $"diagnostics of a feature whose project declares no step are to mark each undefined: {string.Join("; ", found.Select(f => f.GetRawText()))}");
+        }
+        finally
+        {
+            building.TrySetResult();
+            Gone(client);
+            window.Close();
+        }
+
+        Task<CallToolResult> Diagnosed(Heard? heard = null) => Result(client, McpTools.Diagnostics, new() { ["path"] = broken }, heard: heard);
+
+        static JsonElement[] Found(CallToolResult answer)
+        {
+            Assert.True(answer.IsError != true, $"diagnostics of a feature were refused: {Text(answer)}");
+            return [.. JsonDocument.Parse(Text(answer)).RootElement.EnumerateArray()];
         }
     }
 

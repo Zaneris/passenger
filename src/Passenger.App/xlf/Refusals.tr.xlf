@@ -2822,6 +2822,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Adımlarının eşleştirileceği hiçbir adım tanımı okunmadı (C# dil sunucusu, yüklenmesi başarısız olan {project} projesinden hiçbir şey almadı: {loadError}): hiçbir adım tanımsız olarak işaretlenmedi, tanımının alamayacağı bir bağımsız değişken de</target>
         <note>A feature's diagnostics where its project's last load failed with an error.</note>
       </trans-unit>
+      <trans-unit id="StepsUnmatchedNoReqnroll">
+        <source>Its steps are matched against no step definitions in {project}, as the C# language server finds neither Reqnroll nor SpecFlow among its references: no step is marked undefined there, nor an argument its definition cannot take</source>
+        <target state="translated" state-qualifier="leveraged-mt">Adımları {project} içindeki hiçbir adım tanımıyla eşleştirilmiyor, çünkü C# dil sunucusu projenin başvuruları arasında ne Reqnroll ne de SpecFlow buluyor: orada hiçbir adım tanımsız olarak işaretlenmedi, tanımının alamayacağı bir bağımsız değişken de</target>
+        <note>A feature's diagnostics where a project that compiles the feature, {project} its file's path, references neither Reqnroll nor SpecFlow.</note>
+      </trans-unit>
       <trans-unit id="NotRunning">
         <source>{name} is not running</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} çalışmıyor</target>

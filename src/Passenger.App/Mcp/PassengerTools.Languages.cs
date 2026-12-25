@@ -335,20 +335,20 @@ public sealed partial class PassengerTools
     private Task CSharpLoaded(CancellationToken cancel) => When(() => Session.CSharp is not { IsReady: false } || ServerDown() is not null, ServerLimit, cancel, ServerState());
 
     /// <summary>Waits, for a place in a MAUI page's C# expression, as a question of the page's C# waits (<see
-    /// cref="PageSettledAsync"/>); at once anywhere else.</summary>
+    /// cref="CodeSettledAsync"/>); at once anywhere else.</summary>
     private async Task ExpressionSettledAsync(Served served, int offset, CancellationToken cancel)
     {
         if (served is XamlServed xaml && XamlExpressions.At(xaml.File, offset) is ({ } expression, _) && XamlExpressions.Is(xaml.File, expression.Attribute))
         {
-            await PageSettledAsync(xaml.Document.Path, cancel);
+            await CodeSettledAsync(xaml.Document.Path, cancel);
         }
     }
 
-    /// <summary>Waits, for a XAML page whose C# the language server answers for (a MAUI page's expressions, from the code its
-    /// generator makes; an x:Code block's), as a question of a C# file waits (<see cref="Code"/>): until the server holds the
-    /// C# files come under the projects the page sees (<see cref="TakenInAsync"/>), a file a rename moved among them, and
-    /// answers for the code as its projects stand (<see cref="ServerSettledAsync"/>): restored, loaded and generated.</summary>
-    private async Task PageSettledAsync(string path, CancellationToken cancel)
+    /// <summary>Waits, for a XAML page whose C# the language server answers for (a MAUI page's expressions, an x:Code block's)
+    /// or a project whose step definitions it reads, as a question of a C# file waits (<see cref="Code"/>): until the server
+    /// holds the C# files come under the projects it sees, and those projects asked to load again (<see cref="TakenInAsync"/>),
+    /// and answers for the code as they stand (<see cref="ServerSettledAsync"/>): restored, loaded and generated.</summary>
+    private async Task CodeSettledAsync(string path, CancellationToken cancel)
     {
         bool takenIn = await TakenInAsync(path, cancel);
         await ServerSettledAsync(path, _ => true, cancel);
