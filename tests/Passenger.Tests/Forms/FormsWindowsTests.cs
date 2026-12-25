@@ -282,6 +282,73 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
+    /// <summary>A date box's calendar comes up in a window of its own, over the program's and without taking the front from it; a day is chosen in it by the mouse
+    /// and by the keys, none past the program's last. Tabs, a slider and a number box beside it take the same hands.</summary>
+    [Fact]
+    public async Task A_person_chooses_a_date_a_tab_and_a_number()
+    {
+        const int Week = 15, Column = 31;
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows opens its own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("days");
+        Dictionary<string, SKRectI> at = [];
+        foreach (string each in new[] { "date", "tabs", "slider", "number", "beside" })
+        {
+            at[each] = FormsAppRun.Place(await app.SaysAsync($"{each} at "));
+        }
+        await app.SaysAsync("days there");
+        SKRectI date = at["date"];
+        await Flow.StepAsync("a press on the arrow opens the calendar, and a day pressed in it is chosen as it closes", async () =>
+        {
+            await PressAsync(hands, date.Right - 10, date.MidY);
+            await app.SaysAsync("date opens");
+            await PressAsync(hands, date.Left + (3 * Column) + 20, date.Bottom + 50 + (3 * Week));
+            await app.SaysAsync("date is 2024-02-");
+            await app.SaysAsync("date closes");
+        });
+        await Flow.StepAsync("a press beside the open calendar closes it and presses nothing else, and the next one does", async () =>
+        {
+            await PressAsync(hands, date.Right - 10, date.MidY);
+            await app.SaysAsync("date opens");
+            await PressAsync(hands, at["beside"].MidX, at["beside"].MidY);
+            List<string> before = [];
+            await app.SaysAsync("date closes", before);
+            await PressAsync(hands, at["beside"].MidX, at["beside"].MidY);
+            await app.SaysAsync("beside pressed", before);
+            Assert.DoesNotContain("days behind", before);
+        });
+        await Flow.StepAsync("the keys go through the open calendar and no further than the last day", async () =>
+        {
+            await PressAsync(hands, date.Left + 15, date.MidY);
+            await hands.HeldAsync("F4", "-", "None");
+            await app.SaysAsync("date opens");
+            await hands.HeldAsync("PageDown", "-", "None");
+            await app.SaysAsync("date is 2024-03-10");
+            await hands.HeldAsync("PageDown", "-", "None");
+            await hands.HeldAsync("Up", "-", "None");
+            await app.SaysAsync("date is 2024-03-03");
+            await hands.HeldAsync("Escape", "-", "None");
+            await app.SaysAsync("date is 2024-02-");
+            await app.SaysAsync("date closes");
+        });
+        await Flow.StepAsync("a tab, a slider and a number box go by a press and a key", async () =>
+        {
+            await PressAsync(hands, at["tabs"].Left + 50, at["tabs"].Top + 10);
+            await app.SaysAsync("tab Two");
+            await hands.HeldAsync("Right", "-", "None");
+            await app.SaysAsync("tab Three");
+            await PressAsync(hands, at["slider"].MidX, at["slider"].Top + 15);
+            await hands.HeldAsync("Home", "-", "None");
+            await app.SaysAsync("slider at 0");
+            await PressAsync(hands, at["number"].Right - 8, at["number"].Top + 6);
+            await app.SaysAsync("number is 8");
+        });
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>A combo box's list comes up in a window of its own, over the program's and without taking the front from it; a row is chosen in it by the mouse and
     /// by the keys, and a press beside it is nobody's.</summary>
     [Fact]

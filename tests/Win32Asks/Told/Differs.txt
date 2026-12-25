@@ -40,6 +40,9 @@ pictures | box-ok | the same buttons
 pictures | box-stop | the same buttons and icons
 dark | the ground of a box's text there | Windows leaves its box white over an app that is dark by its own word; here it is dark as the app is, which we chose
 dark | the ground of its buttons there | the same
+dates | ends out: Right in the year | Windows tells also of the ten years' last day, which can't be chosen
+dates | near ends: PageDown there | Windows tells also of the month's last day, which can't be chosen
+dates | ends of a box: opened | Windows tells of the last day there is and back again as the calendar opens; nothing has changed
 lists | many: dragged from the second to the fifth, held | the rows dragged over are chosen as the mouse goes, where Windows says so of them only once the button is up
 lists | many: back to the third | the same rows
 combos | typed: a press on its text while it is open | the press that closes the list is wholly nobody's, where Windows still gives the box its going up

@@ -358,8 +358,9 @@ internal static unsafe class Controls
             Control control = make();
             form.Controls.Add(control);
             control.Location = new Point(20, 20);
-            for (int i = 0; i < 6; i++) { Application.DoEvents(); Thread.Sleep(15); }
-            nint taken = name.StartsWith("combo-open", StringComparison.Ordinal) ? Dropped((ComboBox)control) : control.Handle;
+            // A calendar goes over to another view in its time.
+            for (int i = 0; i < (name.StartsWith("month-", StringComparison.Ordinal) ? 60 : 6); i++) { Application.DoEvents(); Thread.Sleep(15); }
+            nint taken = name.StartsWith("combo-open", StringComparison.Ordinal) ? Dropped((ComboBox)control) : name == "date-open" ? Opened(control) : control.Handle;
             RECT place;
             GetWindowRect(taken, &place);
             using Bitmap picture = new(place.Right - place.Left, place.Bottom - place.Top, PixelFormat.Format32bppArgb);
@@ -373,6 +374,20 @@ internal static unsafe class Controls
             form.Controls.Clear();
             control.Dispose();
         }
+    }
+
+    /// <summary>A date box's calendar opened by its key, given to the box itself: the window it is in.</summary>
+    private static nint Opened(Control date)
+    {
+        const uint KeyDown = 0x100, KeyUp = 0x101, CalendarOf = 0x1008, SetToday = 0x100C, Root = 2;
+        const int F4 = 0x73;
+        SendMessageW(date.Handle, KeyDown, F4, 1);
+        SendMessageW(date.Handle, KeyUp, F4, 1);
+        // A day of the program's own as today (SYSTEMTIME), as a picture kept must not tell when it was taken.
+        ushort* today = stackalloc ushort[8] { 2024, 2, 6, 10, 0, 0, 0, 0 };
+        SendMessageW(SendMessageW(date.Handle, CalendarOf, 0, 0), SetToday, 0, (nint)today);
+        for (int i = 0; i < 40; i++) { Application.DoEvents(); Thread.Sleep(15); }
+        return GetAncestor(SendMessageW(date.Handle, CalendarOf, 0, 0), Root);
     }
 
     /// <summary>A combo box's list opened by its program: the window it is in.</summary>
@@ -401,6 +416,16 @@ internal static class Shown
     });
 
     private static TabControl Tabbed(TabAlignment side, TabAppearance look = TabAppearance.Normal) => Filled(new TabControl { Size = new Size(220, 110), Alignment = side, Appearance = look }, tabs => tabs.TabPages.AddRange([new TabPage("First"), new TabPage("Second"), new TabPage("Third")]));
+
+    /// <summary>A calendar gone out to a year (1), ten years (2) or a hundred (3).</summary>
+    private static MonthCalendar Viewed(int view)
+    {
+        const uint SetView = 0x1020;
+        MonthCalendar made = new() { SelectionStart = new DateTime(2024, 2, 14), SelectionEnd = new DateTime(2024, 2, 14), TodayDate = new DateTime(2024, 2, 10) };
+        // Once it has its days, which it is given after its handle.
+        made.HandleCreated += (_, _) => made.BeginInvoke(() => Native.SendMessageW(made.Handle, SetView, 0, view));
+        return made;
+    }
 
     public static readonly (string Name, Func<Control> Make)[] All =
     [
@@ -433,6 +458,7 @@ internal static class Shown
         ("number", () => new NumericUpDown { Width = 100, Value = 42 }),
         ("domain", () => Filled(new DomainUpDown { Width = 100 }, d => { d.Items.Add("One"); d.SelectedIndex = 0; })),
         ("date", () => new DateTimePicker { Value = new DateTime(2024, 2, 14), Width = 200 }),
+        ("date-open", () => new DateTimePicker { Value = new DateTime(2024, 2, 14), Width = 200 }),
         ("date-short", () => new DateTimePicker { Value = new DateTime(2024, 2, 14), Width = 120, Format = DateTimePickerFormat.Short, ShowCheckBox = true }),
         ("time", () => new DateTimePicker { Value = new DateTime(2024, 2, 14, 9, 30, 0), Width = 120, Format = DateTimePickerFormat.Time, ShowUpDown = true }),
         ("month", () => new MonthCalendar { SelectionStart = new DateTime(2024, 2, 14), SelectionEnd = new DateTime(2024, 2, 14), TodayDate = new DateTime(2024, 2, 10) }),
@@ -489,6 +515,9 @@ internal static class Shown
         ("tree-plain", () => Filled(new TreeView { Size = new Size(160, 80), ShowLines = false, ShowRootLines = false, ShowPlusMinus = false }, tree => { tree.Nodes.Add(new TreeNode("Root", [new TreeNode("Child")])); tree.Nodes[0].Expand(); })),
         ("tree-colored", () => Filled(new TreeView { Size = new Size(160, 80), BackColor = Color.AliceBlue, LineColor = Color.Red, FullRowSelect = true }, tree => { tree.Nodes.Add(new TreeNode("Root", [new TreeNode("Child") { ForeColor = Color.Blue }]) { BackColor = Color.Yellow }); tree.Nodes[0].Expand(); })),
         ("tree-off", () => Filled(new TreeView { Size = new Size(160, 80), Enabled = false }, tree => tree.Nodes.Add("Root"))),
+        ("month-year", () => Viewed(1)),
+        ("month-years", () => Viewed(2)),
+        ("month-decades", () => Viewed(3)),
         ("tabs-more", () => Filled(new TabControl { Size = new Size(180, 80) }, tabs => tabs.TabPages.AddRange([.. new[] { "First", "Second", "Third", "Fourth", "Fifth" }.Select(title => new TabPage(title))]))),
         ("tabs-more-buttons", () => Filled(new TabControl { Size = new Size(180, 80), Appearance = TabAppearance.Buttons }, tabs => tabs.TabPages.AddRange([.. new[] { "First", "Second", "Third", "Fourth", "Fifth" }.Select(title => new TabPage(title))]))),
         ("scroll-long", () => new VScrollBar { Size = new Size(17, 120), Maximum = 1000, LargeChange = 1, Value = 500 }),

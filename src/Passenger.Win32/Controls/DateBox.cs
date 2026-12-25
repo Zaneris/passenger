@@ -5,14 +5,14 @@ namespace Passenger.Win32;
 
 /// <summary>A date's or a time's box: its value in the form its style or its holder asks, its check box, and its arrow or its
 /// two.</summary>
-internal sealed unsafe class DateBox(Window window) : SystemControl(window)
+internal sealed unsafe partial class DateBox(Window window) : SystemControl(window)
 {
     /// <summary>Its styles (DTS_).</summary>
-    private const uint UpDown = 0x1, ShowsNone = 0x2, LongDate = 0x4, TimeOfDay = 0x9, FormMask = 0xC;
+    private const uint Spins = 0x1, ShowsNone = 0x2, LongDate = 0x4, TimeOfDay = 0x9, FormMask = 0xC;
 
     private const uint Edging = 0xFF8D8D8D, Arrows = 0xFF606060;
 
-    private const int Pad = 2, CheckSize = 13, CheckRoom = 15, CalendarRoom = 33, ArrowRoom = 17, SpinWidth = 17;
+    private const int Pad = 2, CheckSize = 13, CheckLeft = 5, CheckRoom = 15, CalendarRoom = 33, ArrowRoom = 17, SpinWidth = 17;
 
     /// <summary>DTM_GETSYSTEMTIME's and DTM_SETSYSTEMTIME's word of a date, and of none (GDT_).</summary>
     private const int HasDate = 0, None = 1;
@@ -24,7 +24,7 @@ internal sealed unsafe class DateBox(Window window) : SystemControl(window)
     private static DateTimeFormatInfo Names => CultureInfo.CurrentCulture.DateTimeFormat;
 
     /// <summary>Its form, a narrow space a culture puts in it an ordinary one, as Windows has it.</summary>
-    private string Pattern => (form ?? ((Window.Style & (FormMask | UpDown)) == TimeOfDay ? Names.LongTimePattern : Window.Has(LongDate) ? Names.LongDatePattern : Names.ShortDatePattern)).Replace('\u202F', ' ');
+    private string Pattern => (form ?? ((Window.Style & (FormMask | Spins)) == TimeOfDay ? Names.LongTimePattern : Window.Has(LongDate) ? Names.LongDatePattern : Names.ShortDatePattern)).Replace('\u202F', ' ');
 
     private string Text => In(Pattern, value);
 
@@ -32,9 +32,9 @@ internal sealed unsafe class DateBox(Window window) : SystemControl(window)
 
     /// <summary>Its value's parts, each as wide as the widest of its kind, so one typed over another moves nothing; and whether a
     /// part is a value's or what stands between them.</summary>
-    private List<(string Text, int Width, uint Stands)> Fields()
+    private List<(string Text, int Width, uint Stands, string? Form)> Fields()
     {
-        List<(string, int, uint)> fields = [];
+        List<(string, int, uint, string?)> fields = [];
         string pattern = Pattern;
         for (int i = 0; i < pattern.Length;)
         {
@@ -59,7 +59,7 @@ internal sealed unsafe class DateBox(Window window) : SystemControl(window)
         return fields;
 
         // A number stands at its field's end, a name in its middle.
-        void Add(string text, string? form) => fields.Add((text, form is null ? Wide(text) : Widest(form).Append(text).Max(Wide), form?.Length <= 2 && form[0] != 't' ? TextFormat.Right : form is { Length: > 2 } ? TextFormat.Center : 0));
+        void Add(string text, string? form) => fields.Add((text, form is null ? Wide(text) : Widest(form).Append(text).Max(Wide), form?.Length <= 2 && form[0] != 't' ? TextFormat.Right : form is { Length: > 2 } ? TextFormat.Center : 0, form));
 
         int Wide(string text) => Face.Width(text, kerned: true);
     }
@@ -91,15 +91,22 @@ internal sealed unsafe class DateBox(Window window) : SystemControl(window)
                 form = l == 0 ? null : Net(new string((char*)l));
                 Repaint();
                 return 1;
-            case Common.DateSetRange or Common.DateSetMonthColor or Common.DateSetMonthFont:
+            case Common.DateSetRange:
+                const int HasLeast = 1, HasMost = 2, Fields = 8;
+                (least, most) = ((w & HasLeast) != 0 ? MonthView.Read((ushort*)l) : DateTime.MinValue, (w & HasMost) != 0 ? MonthView.Read((ushort*)l + Fields) : DateTime.MaxValue);
                 return 1;
-            case Common.DateGetMonth or Common.DateCloseMonth:
+            case Common.DateSetMonthColor or Common.DateSetMonthFont:
+                return 1;
+            case Common.DateGetMonth:
+                return month?.Window.Handle ?? 0;
+            case Common.DateCloseMonth:
+                drop?.Close();
                 return 0;
             case Wm.NcCalcSize or Wm.NcPaint:
                 // It draws its own edge, whatever its style asks.
                 return 0;
             default:
-                return null;
+                return Used(message, w, l);
         }
     }
 
@@ -116,38 +123,40 @@ internal sealed unsafe class DateBox(Window window) : SystemControl(window)
         int left = Pad;
         if (Window.Has(ShowsNone))
         {
-            const int CheckPart = 3, Checked = 5, Unchecked = 1, CheckLeft = 5;
+            const int CheckPart = 3, Checked = 5, Unchecked = 1;
             int y = (Client.Height - CheckSize) / 2;
             context.Draw(canvas => PartDrawing.Draw(canvas, "BUTTON", CheckPart, isSet ? Checked : Unchecked, SKRect.Create(CheckLeft, y, CheckSize, CheckSize), Window.HasDarkTheme));
             left += CheckRoom + CheckLeft;
         }
-        int right = DrawEnd(context, left);
+        int right = DrawEnd(context);
         bool lit = Window.IsEnabled && isSet;
         context.ClipTo(new Rect(left, 0, right, Client.Height));
-        foreach ((string text, int width, uint stands) in Fields())
+        foreach ((int index, (string text, int width, uint stands, _)) in Fields().Index())
         {
-            Write(context, text, new Rect(left, 0, left + width, Client.Height), TextFormat.SingleLine | TextFormat.VerticalCenter | stands | TextFormat.NoPrefix | TextFormat.NoClip, SystemColors.Of(lit ? SystemColor.WindowText : SystemColor.GrayText));
+            bool isAt = lit && index == part && HasKeys;
+            if (isAt)
+            {
+                context.Fill(new Rect(left, (Client.Height - Face.Height) / 2, left + width, (Client.Height + Face.Height) / 2), SystemColors.Of(SystemColor.Highlight));
+            }
+            Write(context, isAt && typed.Length > 0 ? typed : text, new Rect(left, 0, left + width, Client.Height), TextFormat.SingleLine | TextFormat.VerticalCenter | stands | TextFormat.NoPrefix | TextFormat.NoClip,
+                SystemColors.Of(isAt ? SystemColor.HighlightText : lit ? SystemColor.WindowText : SystemColor.GrayText));
             left += width;
         }
     }
 
+    /// <summary>How much of its end opens its calendar.</summary>
+    private int EndRoom => Pad + (Window.Has(ShowsNone) ? CheckRoom + CheckLeft : 0) + Fields().Sum(part => part.Width) + CalendarRoom > Client.Width ? ArrowRoom : CalendarRoom;
+
     /// <summary>Its arrow, or its calendar's picture with one where there is room for it beside its words, or its two; where they begin.</summary>
-    private int DrawEnd(DeviceContext context, int left)
+    private int DrawEnd(DeviceContext context)
     {
         uint color = Window.IsEnabled ? Arrows : 0xFFBFBFBF;
-        if (Window.Has(UpDown))
+        if (Window.Has(Spins))
         {
             int x = Client.Width - SpinWidth - 2;
-            int half = (Client.Height - 5) / 2;
-            context.Draw(canvas =>
-            {
-                Shapes.Box(canvas, new SKRect(x, 2, x + SpinWidth, Client.Height - 2), (uint)SystemColors.Of(SystemColor.ButtonFace));
-                PartDrawing.Draw(canvas, "SPIN", 1, 1, new SKRect(x, 2, x + SpinWidth, 2 + half), Window.HasDarkTheme);
-                PartDrawing.Draw(canvas, "SPIN", 2, 1, new SKRect(x, 3 + half, x + SpinWidth, 3 + (2 * half)), Window.HasDarkTheme);
-            });
             return x;
         }
-        if (left + Fields().Sum(field => field.Width) + CalendarRoom > Client.Width)
+        if (EndRoom == ArrowRoom)
         {
             context.Draw(canvas => Shapes.Chevron(canvas, new SKRect(0, 0, Client.Width - 1, Client.Height), color, 1.1f));
             return Client.Width - ArrowRoom;

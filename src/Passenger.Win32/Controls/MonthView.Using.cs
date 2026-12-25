@@ -1,0 +1,382 @@
+using System.Runtime.InteropServices;
+
+namespace Passenger.Win32;
+
+/// <summary>What a person does with a calendar: its keys, a day pressed or several dragged over, and its arrows from month to month. Its holder is told of
+/// each change of the days chosen, and once more as they are settled on.</summary>
+internal sealed unsafe partial class MonthView
+{
+    /// <summary>What its holder is told (NMSELCHANGE): the first day chosen and the last.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Choice
+    {
+        public Notice Told;
+        public fixed ushort From[8];
+        public fixed ushort To[8];
+    }
+
+    public const int Changed = -749, Settled = -746;
+
+    /// <summary>The day chosen.</summary>
+    public DateTime Chosen => at.Date;
+
+    /// <summary>What Enter and Escape are told to where it is open under a date's box, which has no change told of as it goes to another view.</summary>
+    public Action<int>? Typed { get; set; }
+
+    /// <summary>Begins with a day chosen and between which others may be.</summary>
+    public void Begin(DateTime day, DateTime from, DateTime to)
+    {
+        (least, most) = (from < Earliest ? Earliest : from.Date, to > Latest ? Latest : to.Date);
+        Put(day, day);
+    }
+
+    /// <summary>MCHITTESTINFO: a point, what is under it (MCHT_), and the day there.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Asked
+    {
+        public uint Size;
+        public Point At;
+        public uint Hit;
+        public fixed ushort Day[8];
+    }
+
+    /// <summary>Its first style: several days can be chosen.</summary>
+    private const uint Several = 0x2;
+
+    /// <summary>The first month shown.</summary>
+    private DateTime shown = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+    /// <summary>The day the choice began at, and the one the keys are at.</summary>
+    private DateTime anchor = DateTime.Today;
+    private DateTime at = DateTime.Today;
+    private int mostDays = Days;
+
+    /// <summary>The days that can be chosen: all there are, or as the program says.</summary>
+    private static readonly DateTime Earliest = new(1753, 1, 1);
+    private static readonly DateTime Latest = new(9998, 12, 31);
+    private DateTime least = Earliest;
+    private DateTime most = Latest;
+
+    private bool isHeld;
+
+    /// <summary>Its views beyond the month (MCMV_), and how many cells those have.</summary>
+    private const int Year = 1, Century = 3, CellsAcross = 4, CellsDown = 3, Cells = CellsAcross * CellsDown;
+
+    private int view;
+
+    private nint? Used(uint message, nint w, nint l)
+    {
+        const int WantsArrows = 0x1;
+        switch (message)
+        {
+            case Wm.GetDialogCode:
+                return WantsArrows;
+            case Wm.SetFocus or Wm.KillFocus:
+                Repaint();
+                return 0;
+            case Wm.KeyDown when (int)w == VirtualKey.Enter && view > 0 && Typed is null:
+                Look(view - 1, chooses: false);
+                return 0;
+            case Wm.Char when (int)w is VirtualKey.Enter or VirtualKey.Escape && Typed is { } typed:
+                typed((int)w);
+                return 0;
+            case Wm.KeyDown when (int)w == VirtualKey.Enter:
+                Say(Settled);
+                return 0;
+            case Wm.KeyDown when (int)w is VirtualKey.Up or VirtualKey.Down && InputCalls.GetKeyState(VirtualKey.Control) < 0:
+                Look(view + ((int)w == VirtualKey.Up ? 1 : -1), chooses: true);
+                return 0;
+            case Wm.MouseWheel:
+                Turn((short)(w >> 16) > 0 ? -1 : 1);
+                return 0;
+            case Wm.Size:
+                Show(shown);
+                return null;
+            case Common.MonthHitTest:
+                return Under((Asked*)l);
+            case Common.MonthGetView:
+                return view;
+            case Common.MonthSetView:
+                Look((int)l, chooses: false);
+                return 1;
+            case Wm.KeyDown when Gone((int)w) is { } to:
+                Choose(to, InputCalls.GetKeyState(VirtualKey.Shift) < 0);
+                return 0;
+            case Wm.LeftButtonDown or Wm.LeftButtonDoubleClick:
+                Press(new Point((short)l, (short)(l >> 16)));
+                return 0;
+            case Wm.MouseMove when isHeld:
+                if (DayAt(new Point((short)l, (short)(l >> 16))) is { } over)
+                {
+                    Choose(over, extends: true);
+                }
+                return 0;
+            case Wm.LeftButtonUp when isHeld:
+                Desk.CaptureBy(0);
+                Say(Settled);
+                return 0;
+            case Wm.CaptureChanged:
+                isHeld = false;
+                return 0;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>Where a key goes from the day the keys are at, a month or a year of it where those are shown; none for one that goes nowhere.</summary>
+    private DateTime? Gone(int key)
+    {
+        bool control = InputCalls.GetKeyState(VirtualKey.Control) < 0;
+        DateTime month = new(at.Year, at.Month, 1);
+        if (view > 0)
+        {
+            return key switch
+            {
+                VirtualKey.Left => Moved(-1), VirtualKey.Right => Moved(1), VirtualKey.Up when !control => Moved(-CellsAcross), VirtualKey.Down when !control => Moved(CellsAcross), VirtualKey.PageUp => Moved(-Cells),
+                VirtualKey.PageDown => Moved(Cells), _ => null,
+            };
+        }
+        return key switch
+        {
+            VirtualKey.Left => at.AddDays(-1), VirtualKey.Right => at.AddDays(1), VirtualKey.Up when !control => at.AddDays(-Days), VirtualKey.Down when !control => at.AddDays(Days), VirtualKey.PageUp => Paged(-1), VirtualKey.PageDown => Paged(1),
+            VirtualKey.Home => control ? First : month, VirtualKey.End => control ? First.AddDays((Weeks * Days) - 1) : month.AddMonths(1).AddDays(-1), _ => null,
+        };
+    }
+
+    /// <summary>A month on or back; out of a month only some of whose days can be chosen, the first day.</summary>
+    private DateTime Paged(int by)
+    {
+        DateTime there = at.AddMonths(by);
+        bool isOutOfPart = by < 0 ? NumberOf(at) == NumberOf(most) && most.AddDays(1).Day != 1 : NumberOf(at) == NumberOf(least) && least.Day != 1;
+        return isOutOfPart && IsWithin(there) ? Within(MonthOf(NumberOf(there))) : there;
+    }
+
+    /// <summary>What is chosen, some cells of this view on. One on or a row, where not all of that cell can be, stays in the cell it is in; a page goes to
+    /// the nearest there is.</summary>
+    private DateTime Moved(int cells)
+    {
+        int many = view == Year ? 1 : YearsIn(view) * MonthsAYear, month = NumberOf(at) + (cells * many);
+        if (Math.Abs(cells) < Cells && StandsFor(month) is var there && (there < least || there > most))
+        {
+            month = NumberOf(at);
+        }
+        return Within(StandsFor(Math.Clamp(month, NumberOf(least), NumberOf(most))));
+    }
+
+    /// <summary>The day a cell stands for as it is chosen, by a month in it: its last, or under a date's box the day of the month there was.</summary>
+    private DateTime StandsFor(int month)
+    {
+        int many = view == Year ? 1 : YearsIn(view) * MonthsAYear;
+        if (Typed is null)
+        {
+            return EndOf((month / many * many) + many - 1);
+        }
+        DateTime first = MonthOf(Math.Clamp(month, NumberOf(Earliest), NumberOf(Latest)));
+        return first.AddDays(Math.Min(at.Day, DateTime.DaysInMonth(first.Year, first.Month)) - 1);
+    }
+
+    /// <summary>How many years a cell of a view stands for.</summary>
+    private static int YearsIn(int view) => view switch { Century => 10, _ => 1 };
+
+    private const int MonthsAYear = 12;
+
+    /// <summary>A month by its number, as there are cells past the last year a date has.</summary>
+    private static int NumberOf(DateTime day) => (day.Year * MonthsAYear) + day.Month - 1;
+
+    private static DateTime MonthOf(int number) => new(number / MonthsAYear, (number % MonthsAYear) + 1, 1);
+
+    /// <summary>A month's last day, as far as there are any.</summary>
+    private static DateTime EndOf(int number) => MonthOf(Math.Clamp(number, NumberOf(Earliest), NumberOf(Latest))).AddMonths(1).AddDays(-1);
+
+    private bool IsWithin(DateTime day) => day.Date >= least && day.Date <= most;
+
+    private DateTime Within(DateTime day) => day < least ? least : day > most ? most : day;
+
+    /// <summary>The last month shown.</summary>
+    private DateTime LastMonth => shown.AddMonths(MonthsShown - 1);
+
+    /// <summary>Shows a month first, or as near to it as there are days to choose: none of only such as can't be.</summary>
+    private void Show(DateTime month) =>
+        shown = MonthOf(Math.Max(NumberOf(least), Math.Min(NumberOf(month), NumberOf(most) - MonthsShown + 1)));
+
+    /// <summary>Goes out to a wider view, or in again, what is chosen shown in it.</summary>
+    private void Look(int to, bool chooses)
+    {
+        if (to is < 0 or > Century || to == view)
+        {
+            return;
+        }
+        bool isOut = to > view;
+        view = to;
+        if (chooses && isOut && Typed is null)
+        {
+            // Where not all of it can be chosen, what is stays.
+            DateTime last = new DateTime(at.Year, view == Year ? at.Month : MonthsAYear, 1).AddMonths(1).AddDays(-1);
+            Choose(last > most ? at : last, extends: false);
+        }
+        Show(at);
+        Repaint();
+    }
+
+    private void Press(Point point)
+    {
+        if (ArrowAt(point) is int by and not 0)
+        {
+            Turn(by);
+        }
+        else if (point.Y < NamesTop && point.Y >= 0)
+        {
+            Look(view + 1, chooses: true);
+        }
+        else if (view > 0)
+        {
+            if (CellAt(point) is { } cell)
+            {
+                DateTime chosen = Within(StandsFor(CellOf(cell).First));
+                (anchor, at, from, to) = (chosen, chosen, chosen, chosen);
+                Look(view - 1, chooses: false);
+                Say(Changed);
+            }
+        }
+        else if (DayAt(point) is { } day)
+        {
+            isHeld = true;
+            Desk.CaptureBy(Window.Handle);
+            Choose(day, InputCalls.GetKeyState(VirtualKey.Shift) < 0);
+        }
+        else if (IsToday(point) && IsWithin(today))
+        {
+            Choose(today.Date, extends: false);
+            Say(Settled);
+        }
+    }
+
+    private nint Under(Asked* asked)
+    {
+        const uint Title = 0x10000, Arrow = 0x10003, OfDays = 0x20001, Names = 0x20002, Today = 0x30000, Next = 0x01000000, Before = 0x02000000;
+        Point point = asked->At;
+        DateTime? day = view == 0 ? DayAt(point) : null;
+        asked->Hit = ArrowAt(point) switch { 1 => Arrow | Next, -1 => Arrow | Before, _ => 0 };
+        if (day is { } there)
+        {
+            asked->Hit = OfDays | (there < shown ? Before : there >= shown.AddMonths(MonthsShown) ? Next : 0);
+            Write(there, asked->Day);
+        }
+        else if (asked->Hit == 0)
+        {
+            asked->Hit = point.Y < 0 || point.X < 0 || point.X >= Client.Width || point.Y >= Client.Height ? 0 : point.Y < NamesTop ? Title : point.Y < WeeksTop ? Names : IsToday(point) ? Today : 0;
+        }
+        return (nint)asked->Hit;
+    }
+
+    private bool IsToday(Point point) => !Window.Has(NoToday) && point.Y >= WeeksTop + (Weeks * Week) && point.Y < Least.Height && point.X >= Origin.Left + TodayAt.From && point.X < Origin.Left + TodayAt.To;
+
+    /// <summary>Which way the arrow at a point goes: -1, 1, or 0 for none.</summary>
+    private int ArrowAt(Point point)
+    {
+        const int Room = 30;
+        return point.Y >= NamesTop ? 0 : point.X < Origin.Left + Room ? -1 : point.X >= Origin.Left + (Origin.Across * Least.Width) - Room ? 1 : 0;
+    }
+
+    /// <summary>A month, a year or more on or back, where there is a day to choose: its first is chosen, or the last of its first cell where cells are
+    /// shown, unless what is stays in sight.</summary>
+    private void Turn(int by)
+    {
+        DateTime before = shown;
+        if (view == 0)
+        {
+            Show(MonthOf(NumberOf(shown) + by));
+            if (shown != before && (NumberOf(at) < NumberOf(shown) || NumberOf(at) > NumberOf(LastMonth)))
+            {
+                // As many days as were chosen, from the month's first on.
+                int more = (to.Date - from.Date).Days;
+                (anchor, at) = (Within(shown), Within(shown));
+                Choose(at.AddDays(more), extends: more > 0);
+            }
+            Repaint();
+            return;
+        }
+        int first = view == Year ? 0 : 1, last = view == Year ? Cells : Cells - 1, years = view == Year ? 1 : YearsIn(view) * 10;
+        if (shown.Year + (by * years) is var year && (year < 1 || year > DateTime.MaxValue.Year))
+        {
+            return;
+        }
+        shown = new DateTime(year, 1, 1);
+        for (int cell = first; cell < last; cell++)
+        {
+            if (IsWithin(cell))
+            {
+                Choose(StandsFor(CellOf(cell).First), extends: false);
+                Repaint();
+                return;
+            }
+        }
+        shown = before;
+    }
+
+    /// <summary>What a cell of the view stands for, from month to month by their numbers: a month of the year, or a year of the ten, with one before and one
+    /// after them.</summary>
+    private (int First, int Last) CellOf(int cell)
+    {
+        int ten = YearsIn(view) * 10, first = view == Year ? (shown.Year * MonthsAYear) + cell : ((shown.Year / ten * ten) + ((cell - 1) * YearsIn(view))) * MonthsAYear;
+        return (first, view == Year ? first : first + (YearsIn(view) * MonthsAYear) - 1);
+    }
+
+    /// <summary>Whether a cell has a day that can be chosen: one that hasn't isn't there.</summary>
+    private bool IsWithin(int cell) => CellOf(cell) is var (first, last) && last >= NumberOf(least) && first <= NumberOf(most);
+
+    private int? CellAt(Point point)
+    {
+        for (int cell = 0; cell < Cells; cell++)
+        {
+            if (PlaceOf(cell).Holds(point) && IsWithin(cell))
+            {
+                return cell;
+            }
+        }
+        return null;
+    }
+
+    private DateTime? DayAt(Point point)
+    {
+        (int across, int left) = Origin;
+        int month = Math.Clamp((point.X - left) / Least.Width, 0, across - 1) + (Math.Max(0, point.Y / Least.Height) * across);
+        (int x, int y) = (point.X - left - (month % across * Least.Width) - Side - (NumbersWeeks ? WeekRoom : 0) - Aside, point.Y - (month / across * Least.Height) - WeeksTop);
+        return x < 0 || y < 0 || x >= Days * Column || y >= Weeks * Week || FirstIn(month).AddDays((y / Week * Days) + (x / Column)) is var day && !IsWithin(day) ? null : day;
+    }
+
+    /// <summary>Chooses a day alone, or all from where the choice began to it, no more of them than may be.</summary>
+    private void Choose(DateTime day, bool extends)
+    {
+        day = Within(day);
+        if (extends && Window.Has(Several))
+        {
+            int reach = Math.Clamp((day - anchor).Days, 1 - mostDays, mostDays - 1);
+            at = anchor.AddDays(reach);
+        }
+        else
+        {
+            (anchor, at) = (day, day);
+        }
+        (DateTime first, DateTime last) = at < anchor ? (at, anchor) : (anchor, at);
+        if ((first, last) == (from, to))
+        {
+            return;
+        }
+        (from, to) = (first, last);
+        if (NumberOf(at) < NumberOf(shown) || NumberOf(at) > NumberOf(LastMonth))
+        {
+            Show(at < shown ? at : MonthOf(NumberOf(at) + 1 - MonthsShown));
+        }
+        Repaint();
+        Say(Changed);
+    }
+
+    private void Say(int what)
+    {
+        Choice told = new() { Told = new Notice { From = Window.Handle, Id = Window.Id, What = what } };
+        Write(from, told.From);
+        Write(to, told.To);
+        Desk.Tell(Window, Wm.Notify, Window.Id, (nint)(&told));
+    }
+}

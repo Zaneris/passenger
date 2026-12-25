@@ -20,6 +20,7 @@ internal static class Program
         ["bars"] = Bars.Ask,
         ["typing"] = Typing.Ask,
         ["steps"] = Stepping.Ask,
+        ["dates"] = Dates.Ask,
         ["clips"] = Typing.AskClips,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,

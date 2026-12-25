@@ -4,17 +4,17 @@ using SkiaSharp;
 namespace Passenger.Win32;
 
 /// <summary>A month's calendar: its title, its days' names, six weeks, the days chosen and today.</summary>
-internal sealed unsafe class MonthView(Window window) : SystemControl(window)
+internal sealed unsafe partial class MonthView(Window window) : SystemControl(window)
 {
     /// <summary>Its styles (MCS_): several days chosen, week numbers, no ring round today, no line telling today.</summary>
     private const uint WeekNumbers = 0x4, NoRing = 0x8, NoToday = 0x10;
 
-    private const int Weeks = 6, Days = 7, Side = 4, NameRoom = 6, TitleAbove = 12, TitleBelow = 7, NamesBelow = 1, Foot = 5, DayRoom = 8, PerCalendar = 6, WeekRoom = 19, WeekEnds = 3;
+    private const int Weeks = 6, Days = 7, NameRoom = 6, TitleBelow = 7, NamesBelow = 1, DayRoom = 8, PerCalendar = 6, MostMonths = 12, WeekRoom = 19, WeekEnds = 3;
 
     /// <summary>How round the box about today is.</summary>
     private const float Corner = 1.5f;
 
-    private const uint Line = 0xFFE5E5E5, Accent = 0xFF0067C0, ChosenEdge = 0xFF979797, ChosenFill = 0xFFD9D9D9, Around = 0xFF979797, Faint = 0xFF7C7C7C;
+    private const uint Line = 0xFFE5E5E5, Accent = 0xFF0067C0, ChosenEdge = 0xFF979797, ChosenFill = 0xFFD9D9D9, LitEdge = 0xFF0078D4, LitFill = 0xFFCCE8FF, Around = 0xFF979797, Faint = 0xFF7C7C7C;
 
     private DateTime from = DateTime.Today;
     private DateTime to = DateTime.Today;
@@ -38,23 +38,51 @@ internal sealed unsafe class MonthView(Window window) : SystemControl(window)
 
     private int Week => Face.Height;
 
+    /// <summary>Whether it is open under a date's box: with no line of its own, and as much smaller as its room round it was.</summary>
+    public bool IsBare { get; set; }
+
+    /// <summary>The box it is open under keeps them.</summary>
+    protected override bool TakesKeys => !IsBare;
+
+    private int Side => IsBare ? 0 : 4;
+
+    private int TitleAbove => IsBare ? 7 : 12;
+
+    private int Foot => IsBare ? 2 : 5;
+
+    /// <summary>How far right of its column a day's box stands.</summary>
+    private int Aside => IsBare ? 0 : 1;
+
     private int NamesTop => TitleAbove + Face.Height + TitleBelow;
 
     private int WeeksTop => NamesTop + Face.Height + NamesBelow;
 
     /// <summary>The size one month needs, its line round it.</summary>
-    private Size Least => new((Column * Days) + (2 * Side) + (NumbersWeeks ? WeekRoom + WeekEnds : 0), WeeksTop + (Weeks * Week) + (Window.Has(NoToday) ? 0 : Week) + Foot);
+    public Size Least => new((Column * Days) + (2 * Side) + (NumbersWeeks ? WeekRoom + WeekEnds : 0), WeeksTop + (Weeks * Week) + (Window.Has(NoToday) ? 0 : Week) + Foot);
 
     /// <summary>The first day shown: the week the month begins in, or one more where it begins one.</summary>
     private DateTime First
     {
         get
         {
-            DateTime first = new(from.Year, from.Month, 1);
-            int before = ((int)first.DayOfWeek - FirstDay + Days) % Days;
-            return first.AddDays(before == 0 ? -Days : -before);
+            int before = ((int)shown.DayOfWeek - FirstDay + Days) % Days;
+            return shown.AddDays(before == 0 ? -Days : -before);
         }
     }
+
+    private DateTime FirstIn(int month) => month == 0 ? First : FirstOf(shown.AddMonths(month));
+
+    /// <summary>How many months stand side by side, and where the first begins.</summary>
+    private (int Across, int Left) Origin
+    {
+        get
+        {
+            int across = Math.Max(1, (Client.Width + PerCalendar) / (Least.Width + PerCalendar));
+            return (across, (Client.Width - (across * Least.Width)) / 2 / 2);
+        }
+    }
+
+    private int MonthsShown => Math.Min(MostMonths, Origin.Across * Math.Max(1, Client.Height / Least.Height));
 
     /// <summary>SYSTEMTIME: the year, month, weekday and day first.</summary>
     internal static DateTime Read(ushort* time) => new(Math.Max((ushort)1, time[0]), Math.Clamp(time[1], (ushort)1, (ushort)12), Math.Clamp(time[3], (ushort)1, (ushort)31), time[4], time[5], time[6], DateTimeKind.Unspecified);
@@ -84,20 +112,21 @@ internal sealed unsafe class MonthView(Window window) : SystemControl(window)
                 Write(today, (ushort*)l);
                 return 1;
             case Common.MonthSetSel:
-                from = to = Read((ushort*)l);
-                Repaint();
+                Put(Read((ushort*)l), Read((ushort*)l));
                 return 1;
             case Common.MonthSetSelRange:
-                (from, to) = (Read((ushort*)l), Read((ushort*)l + Fields));
-                Repaint();
+                Put(Read((ushort*)l), Read((ushort*)l + Fields));
                 return 1;
             case Common.MonthGetSel:
                 Write(from, (ushort*)l);
                 return 1;
             case Common.MonthGetRangeShown:
-                Write(First, (ushort*)l);
-                Write(First.AddDays((Weeks * Days) - 1), (ushort*)l + Fields);
-                return 3;
+                // Of ten years or a hundred, those before and after them only where it is asked for days beside a month's too.
+                int beside = view > Year && w == 0 ? 1 : 0;
+                (DateTime begins, DateTime ends) = view > 0 ? (MonthOf(Math.Max(CellOf(beside).First, NumberOf(least))), EndOf(CellOf(Cells - 1 - beside).Last)) : w == 0 ? (shown, LastMonth.AddMonths(1).AddDays(-1)) : (First, FirstIn(MonthsShown - 1).AddDays((Weeks * Days) - 1));
+                Write(Within(begins), (ushort*)l);
+                Write(Within(ends), (ushort*)l + Fields);
+                return MonthsShown;
             case Common.MonthSetFirstDay:
                 // Its week begins with Monday at 0.
                 firstDay = ((int)l + 1) % Days;
@@ -108,13 +137,32 @@ internal sealed unsafe class MonthView(Window window) : SystemControl(window)
                 (ink, ground, faint) = (w == Text ? (uint)l : ink, w == MonthBack ? (uint)l : ground, w == Trailing ? (uint)l : faint);
                 Repaint();
                 return 0;
-            case Common.MonthSetMostDays or Common.MonthSetDays or Common.MonthSetRange or Common.MonthSetStep:
+            case Common.MonthSetMostDays:
+                mostDays = Math.Max(1, (int)w);
+                return 1;
+            case Common.MonthSetRange:
+                const int HasLeast = 1, HasMost = 2;
+                (least, most) = ((w & HasLeast) != 0 ? Read((ushort*)l).Date : Earliest, (w & HasMost) != 0 ? Read((ushort*)l + Fields).Date : Latest);
+                Show(shown);
+                return 1;
+            case Common.MonthSetDays or Common.MonthSetStep:
                 return 1;
             case Common.MonthGetGridInfo:
                 return 0;
             default:
-                return null;
+                return Used(message, w, l);
         }
+    }
+
+    /// <summary>The program chooses days, which are brought in sight.</summary>
+    private void Put(DateTime first, DateTime last)
+    {
+        (from, to, anchor, at) = (first, last, first.Date, last.Date);
+        if (NumberOf(first) < NumberOf(shown) || NumberOf(first) > NumberOf(LastMonth))
+        {
+            Show(first);
+        }
+        Repaint();
     }
 
     private string TodayText => $"Today: {today.ToString(Names.ShortDatePattern, CultureInfo.CurrentCulture)}";
@@ -122,13 +170,16 @@ internal sealed unsafe class MonthView(Window window) : SystemControl(window)
     protected override void Draw(DeviceContext context)
     {
         context.Fill(Client, Contexts.ColorOf(ground));
-        (int across, int down) = (Math.Max(1, (Client.Width + PerCalendar) / (Least.Width + PerCalendar)), Math.Max(1, Client.Height / Least.Height));
-        int left = (Client.Width - (across * Least.Width)) / 2 / 2;
-        for (int i = 0; i < across * down && i < 12; i++)
+        (int across, int left) = Origin;
+        if (view > 0)
+        {
+            DrawCells(context, left);
+        }
+        for (int i = 0; view == 0 && i < MonthsShown; i++)
         {
             DrawMonth(context, i, left + (i % across * Least.Width), i / across * Least.Height);
         }
-        if (Client.Width > 2)
+        if (Client.Width > 2 && !IsBare)
         {
             context.Draw(canvas => Shapes.Box(canvas, new SKRect(1, 1, Client.Width - 1, Client.Height - 1), 0, Around));
         }
@@ -137,20 +188,14 @@ internal sealed unsafe class MonthView(Window window) : SystemControl(window)
     private void DrawMonth(DeviceContext context, int months, int left, int top)
     {
         const uint InMiddle = TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.Center;
-        // Today's line stands a little right of the middle, its box with it.
-        const int Gap = 4, Aside = 8, BoxRoom = 2, BoxHeight = 13;
-        DateTime month = new DateTime(from.Year, from.Month, 1).AddMonths(months);
+        DateTime month = shown.AddMonths(months);
         SKColor text = Contexts.ColorOf(ink);
         SKColor pale = faint == 0xFF000000 ? new SKColor(Faint) : Contexts.ColorOf(faint);
         int column = Column;
-        int width = Least.Width;
-        Write(context, month.ToString(Names.YearMonthPattern, CultureInfo.CurrentCulture), new Rect(left, top + TitleAbove, left + width + 2, top + TitleAbove + Face.Height), InMiddle, text);
+        DrawTitle(context, left, top, month.ToString(Names.YearMonthPattern, CultureInfo.CurrentCulture), text);
         int start = left + Side + (NumbersWeeks ? WeekRoom : 0);
-        int middle = top + TitleAbove + (Face.Height / 2);
         context.Draw(canvas =>
         {
-            Triangle(canvas, left + 10, middle, back: true);
-            Triangle(canvas, left + width - 13, middle, back: false);
             Shapes.Box(canvas, new SKRect(start + 3, top + WeeksTop - 1, start + (Days * column) - 3, top + WeeksTop), Line);
             if (NumbersWeeks)
             {
@@ -162,7 +207,7 @@ internal sealed unsafe class MonthView(Window window) : SystemControl(window)
             int x = start + (day * column);
             Write(context, Names.AbbreviatedDayNames[(FirstDay + day) % Days], new Rect(x, top + NamesTop, x + column, top + NamesTop + Face.Height), InMiddle, text);
         }
-        DateTime first = months == 0 ? First : FirstOf(month);
+        DateTime first = FirstIn(months);
         for (int week = 0; NumbersWeeks && week < Weeks; week++)
         {
             int number = CultureInfo.CurrentCulture.Calendar.GetWeekOfYear(first.AddDays(week * Days), Names.CalendarWeekRule, (DayOfWeek)FirstDay);
@@ -172,26 +217,124 @@ internal sealed unsafe class MonthView(Window window) : SystemControl(window)
         for (int i = 0; i < Weeks * Days; i++)
         {
             DateTime day = first.AddDays(i);
+            if (!IsWithin(day))
+            {
+                continue;
+            }
             bool own = day.Month == month.Month && day.Year == month.Year;
             int x = start + (i % Days * column);
             int y = top + WeeksTop + (i / Days * Week);
-            Rect cell = new(x + 1, y, x + column + 1, y + Week);
+            Rect cell = new(x + Aside, y, x + column + Aside, y + Week);
             bool chosen = own && day.Date >= from.Date && day.Date <= to.Date;
             bool now = own && day.Date == today.Date && !Window.Has(NoRing);
-            if (chosen || now)
+            if (chosen)
             {
-                context.Draw(canvas => Shapes.Rounded(canvas, cell, now ? Corner : 0, chosen ? ChosenFill : 0, now ? Accent : ChosenEdge, now ? Accent : ChosenEdge));
+                DrawChosen(context, cell, day.Date == at.Date);
             }
-            Write(context, day.Day.ToString(CultureInfo.CurrentCulture), new Rect(x, y, x + column - DayRoom, y + Week), TextFormat.SingleLine | TextFormat.Right | TextFormat.NoPrefix, now ? new SKColor(Accent) : own ? text : pale);
+            if (now)
+            {
+                context.Draw(canvas => Shapes.Rounded(canvas, cell, Corner, 0, Accent, Accent));
+            }
+            Write(context, day.Day.ToString(CultureInfo.CurrentCulture), new Rect(x, y, x + column - DayRoom - 1 + Aside, y + Week), TextFormat.SingleLine | TextFormat.Right | TextFormat.NoPrefix, now ? new SKColor(Accent) : own ? text : pale);
         }
-        if (!Window.Has(NoToday) && months == 0)
+        if (months == 0)
         {
-            int y = top + WeeksTop + (Weeks * Week);
-            int words = Face.Width(TodayText, kerned: true);
-            int at = left + ((width - words - column - Gap) / 2) + Aside;
-            context.Draw(canvas => Shapes.Rounded(canvas, SKRect.Create(at, y + BoxRoom, column - BoxRoom, BoxHeight), Corner, 0, Accent, Accent));
-            Write(context, TodayText, new Rect(at + column + Gap - BoxRoom + 1, y + 1, left + width, y + Week + 1), TextFormat.SingleLine | TextFormat.NoPrefix, text);
+            DrawToday(context, left, top, text);
         }
+    }
+
+    /// <summary>A cell's place where months or years are shown: four beside each other in the room the days have with their names.</summary>
+    private Rect PlaceOf(int cell)
+    {
+        int inside = Side + 1;
+        (int wide, int high) = (Days * Column / CellsAcross, (Weeks + 1) * Week / CellsDown);
+        (int left, int top) = (Origin.Left + inside + (cell % CellsAcross * wide), NamesTop + (cell / CellsAcross * high));
+        return new Rect(left, top, left + wide, top + high);
+    }
+
+    /// <summary>A year's months, or ten years or a hundred with what lies before and after them pale.</summary>
+    private void DrawCells(DeviceContext context, int left)
+    {
+        const uint Plain = TextFormat.SingleLine | TextFormat.NoPrefix;
+        const int Last = 11, Tens = 10;
+        SKColor text = Contexts.ColorOf(ink), pale = faint == 0xFF000000 ? new SKColor(Faint) : Contexts.ColorOf(faint);
+        DrawTitle(context, left, 0, view == Year ? shown.Year.ToString(CultureInfo.CurrentCulture) : $"{CellOf(1).First / MonthsAYear}-{CellOf(Tens).Last / MonthsAYear}", text);
+        for (int cell = 0; cell <= Last; cell++)
+        {
+            if (!IsWithin(cell))
+            {
+                continue;
+            }
+            (int begins, int ends) = CellOf(cell);
+            int year = begins / MonthsAYear;
+            Rect place = PlaceOf(cell);
+            if (NumberOf(at) >= begins && NumberOf(at) <= ends)
+            {
+                DrawChosen(context, place, isAt: true);
+            }
+            SKColor color = view != Year && cell is 0 or Last ? pale : text;
+            if (view < Century)
+            {
+                Write(context, view == Year ? Names.AbbreviatedMonthNames[cell] : year.ToString(CultureInfo.CurrentCulture), place, Plain | TextFormat.Center | TextFormat.VerticalCenter, color);
+                continue;
+            }
+            // The last of the ten stands under the first, both from where the first begins in the middle.
+            string first = $"{year}-";
+            int x = place.Left + ((place.Width - Face.Width(first, kerned: true)) / 2), y = place.Top + ((place.Height - (2 * Week)) / 2);
+            Write(context, first, new Rect(x, y, place.Right, y + Week), Plain, color);
+            Write(context, (ends / MonthsAYear).ToString(CultureInfo.CurrentCulture), new Rect(x, y + Week, place.Right, y + (2 * Week)), Plain, color);
+        }
+        DrawToday(context, left, 0, text);
+    }
+
+    private bool HasKeys => Desk.Focus == Window.Handle || Desk.Mine.Input.Dropped?.KeysTo == Window;
+
+    /// <summary>What is chosen is grey, and blue while the calendar has the keys, with a dotted line in what they are at.</summary>
+    private void DrawChosen(DeviceContext context, Rect place, bool isAt) => context.Draw(canvas =>
+    {
+        bool isLit = HasKeys;
+        (uint fill, uint edge) = isLit ? (LitFill, LitEdge) : (ChosenFill, ChosenEdge);
+        Shapes.Rounded(canvas, place, isLit ? Corner : 0, fill, edge, edge);
+        if (isLit && isAt)
+        {
+            Shapes.Dotted(canvas, new SKRect(place.Left + 1, place.Top + 1, place.Right - 1, place.Bottom - 1));
+        }
+    });
+
+    /// <summary>What is shown, in words, between the two arrows.</summary>
+    private void DrawTitle(DeviceContext context, int left, int top, string title, SKColor color)
+    {
+        int width = Least.Width, middle = top + TitleAbove + (Face.Height / 2);
+        Write(context, title, new Rect(left, top + TitleAbove, left + width + (2 * Aside), top + TitleAbove + Face.Height), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.Center, color);
+        context.Draw(canvas =>
+        {
+            Triangle(canvas, left + Side + 6, middle, back: true);
+            Triangle(canvas, left + width - Side - 9, middle, back: false);
+        });
+    }
+
+    /// <summary>Where the line that tells today begins and ends in a month's room, its box with it: a little right of the middle.</summary>
+    private (int From, int To) TodayAt
+    {
+        get
+        {
+            const int Gap = 4, RightOfMiddle = 7;
+            int wide = Face.Width(TodayText, kerned: true) + Column + Gap, from = ((Least.Width - wide) / 2) + RightOfMiddle + Aside;
+            return (from, from + wide);
+        }
+    }
+
+    /// <summary>The line that tells today.</summary>
+    private void DrawToday(DeviceContext context, int left, int top, SKColor color)
+    {
+        const int Gap = 4, BoxRoom = 2, BoxHeight = 13;
+        if (Window.Has(NoToday))
+        {
+            return;
+        }
+        (int y, int column, int width, int at) = (top + WeeksTop + (Weeks * Week), Column, Least.Width, left + TodayAt.From);
+        context.Draw(canvas => Shapes.Rounded(canvas, SKRect.Create(at, y + BoxRoom, column - BoxRoom, BoxHeight), Corner, 0, Accent, Accent));
+        Write(context, TodayText, new Rect(at + column + Gap - BoxRoom + 1, y + 1, left + width, y + Week + 1), TextFormat.SingleLine | TextFormat.NoPrefix, color);
     }
 
     private DateTime FirstOf(DateTime month) => month.AddDays(-(((int)month.DayOfWeek - FirstDay + Days) % Days));

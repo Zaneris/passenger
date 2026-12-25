@@ -123,7 +123,7 @@ internal static class Common
         TrackSetPage = 0x415, TrackSetLine = 0x417, TrackGetThumb = 0x419, TrackGetChannel = 0x41A, TrackSetBuddy = 0x420;
 
     public const uint MonthGetSel = 0x1001, MonthSetSel = 0x1002, MonthSetMostDays = 0x1004, MonthGetRangeShown = 0x1007, MonthSetDays = 0x1008, MonthGetLeastSize = 0x1009, MonthSetColor = 0x100A, MonthSetToday = 0x100C, MonthGetToday = 0x100D,
-        MonthHitTest = 0x100E, MonthSetFirstDay = 0x100F, MonthSetRange = 0x1012, MonthSetStep = 0x1014, MonthGetTodayWidth = 0x1015, MonthSetSelRange = 0x1006, MonthGetGridInfo = 0x1018;
+        MonthHitTest = 0x100E, MonthSetFirstDay = 0x100F, MonthSetRange = 0x1012, MonthSetStep = 0x1014, MonthGetTodayWidth = 0x1015, MonthSetSelRange = 0x1006, MonthGetGridInfo = 0x1018, MonthGetView = 0x1016, MonthSetView = 0x1020;
 
     public const uint DateGetTime = 0x1001, DateSetTime = 0x1002, DateSetRange = 0x1004, DateSetMonthColor = 0x1006, DateGetMonth = 0x1008, DateSetMonthFont = 0x1009, DateCloseMonth = 0x100D, DateSetFormat = 0x1032;
 
