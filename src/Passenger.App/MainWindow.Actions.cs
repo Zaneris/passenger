@@ -37,9 +37,10 @@ public partial class MainWindow
     private bool Request(string action, ActionContext? context = null)
     {
         // Tab Order ends the numbering itself, which it would begin again once it was made.
+        int before = lastRefusal.Count;
         if (action != A.FormTabOrder && actions![action] is { InEditor: false } && TakeTyped() is { } making)
         {
-            IdeErrors.Observe(RequestOnceMadeAsync(making, action, context));
+            IdeErrors.Observe(RequestOnceMadeAsync(making, before, action, context));
             return true;
         }
         context ??= actions!.Context();
@@ -52,11 +53,19 @@ public partial class MainWindow
         return false;
     }
 
-    private async Task RequestOnceMadeAsync(Task<bool> making, string action, ActionContext? context)
+    private async Task RequestOnceMadeAsync(Task<bool> making, int before, string action, ActionContext? context)
     {
-        if (await making || action is A.Save or A.SaveAll)
+        bool made = await making;
+        bool saves = action is A.Save or A.SaveAll;
+        (int Count, Words? Why, StatusPlace? More) typed = lastRefusal;
+        if (made || saves)
         {
             Request(action, context);
+        }
+        // Why what was typed was not taken stays said, over a save that found nothing else to write.
+        if (saves && typed.Count != before && typed.Why is { } why)
+        {
+            Refuse(why, typed.More);
         }
     }
 

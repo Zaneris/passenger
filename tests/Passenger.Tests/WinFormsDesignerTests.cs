@@ -1983,6 +1983,11 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Typed("Count", "TabIndex", "many");
         Ui.Press(window, Ui.Shortcut(AppActions.Save));
         Ui.WaitFor(() => File.ReadAllText(file).Contains("Count.Text = \"Rest\";", StringComparison.Ordinal), () => $"Save to write the rest, where the status bar says {window.Status}");
+        string Why(string typed) => Refusals.NoValueFor(Words.Verbatim(typed), Words.Verbatim("TabIndex")).Shown;
+        Ui.WaitFor(() => window.Status == Why("many"), () => $"why the TabIndex typed was not saved to stay said, not {window.Status}");
+        Typed("Count", "TabIndex", "none");
+        Ui.Press(window, Ui.Shortcut(AppActions.Save));
+        Ui.WaitFor(() => window.Status == Why("none"), () => $"a save with nothing else to write to say why the TabIndex typed was not taken, not {window.Status}");
         Typed("Count", "TabIndex", "many");
         Ui.Press(window, Ui.Shortcut(AppActions.CloseTab));
         Ui.WaitFor(() => window.EditorArea.Documents.All(d => !PathNames.Same(d.Path, form)), () => $"the tab to close at one press, where the status bar says {window.Status}");
