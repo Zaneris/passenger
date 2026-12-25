@@ -9,6 +9,28 @@ namespace Passenger.Roslyn.Extension;
 /// whether it lies within another's tag that is given one.</summary>
 internal sealed record ComponentUse(string Type, ExpressionSyntax? Mode, bool Within);
 
+/// <summary>An attribute a tag is given: its name, whether the generator wrote it as a parameter the component's class has, and
+/// what it is given; none for one written as text alone.</summary>
+internal sealed record GivenAttribute(string Name, bool Known, ExpressionSyntax? Value);
+
+/// <summary>A tag of a component's markup: the component's type as metadata names it, or an element's name, what it is given,
+/// whether attributes worked out as the page runs join them, and the name its form's sending has.</summary>
+internal sealed class ComponentTag(string? component, string? element, SyntaxNode call)
+{
+    public string? Component { get; } = component;
+
+    public string? Element { get; } = element;
+
+    /// <summary>The call that opens it.</summary>
+    public SyntaxNode Call { get; } = call;
+
+    public List<GivenAttribute> Attributes { get; } = [];
+
+    public bool Joined { get; set; }
+
+    public ExpressionSyntax? Named { get; set; }
+}
+
 /// <summary>What a file of the C# Razor's generator makes of a component says of it, read by its syntax alone and once a tree:
 /// the names of types are written whole there. A component's markup and its code may be two files, read as one
 /// (<see cref="With"/>). What a person's own C# in it names is read by its last word, so a type merely mentioned counts as
@@ -32,6 +54,9 @@ internal sealed class ComponentReading
     public required ExpressionSyntax? Mode { get; init; }
 
     public required IReadOnlyList<ComponentUse> Uses { get; init; }
+
+    /// <summary>The tags of its markup that C# makes, components' and elements', in order.</summary>
+    public required IReadOnlyList<ComponentTag> Tags { get; init; }
 
     /// <summary>The handlers of its elements' events that only an interactive page runs: every one but a form's submit, which a
     /// static page posts, and a binding's.</summary>
@@ -59,6 +84,7 @@ internal sealed class ComponentReading
         Routes = [.. Routes, .. other.Routes],
         Mode = Mode ?? other.Mode,
         Uses = [.. Uses, .. other.Uses],
+        Tags = [.. Tags, .. other.Tags],
         Handlers = [.. Handlers, .. other.Handlers],
         Injects = [.. Injects, .. other.Injects],
         Mentions = new HashSet<string>(Mentions.Concat(other.Mentions), StringComparer.Ordinal),
@@ -84,11 +110,14 @@ internal sealed class ComponentReading
         HashSet<string> mentions = new(StringComparer.Ordinal);
         HashSet<string> laid = new(StringComparer.Ordinal);
         Stack<Shown?> open = new();
+        List<ComponentTag> tags = [];
+        Stack<ComponentTag> within = new();
         foreach (SyntaxNode node in root.DescendantNodes())
         {
             switch (node)
             {
                 case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name: var called } } call:
+                    ReadTag(called, call, component.Span.Contains(call.SpanStart));
                     ReadCall(called, call, component.Span.Contains(call.SpanStart));
                     break;
                 case TypeOfExpressionSyntax { Type: NameSyntax layout } type when LaysOut(type, open.TryPeek(out Shown? tag) ? tag?.Type : null):
@@ -106,6 +135,7 @@ internal sealed class ComponentReading
                 .Select(static a => (a.ArgumentList?.Arguments.FirstOrDefault()?.Expression as LiteralExpressionSyntax)?.Token.ValueText).OfType<string>()],
             Mode = component.Members.OfType<ClassDeclarationSyntax>().Where(static c => c.Identifier.ValueText.EndsWith("RenderModeAttribute", StringComparison.Ordinal))
                 .SelectMany(static c => c.Members.OfType<PropertyDeclarationSyntax>()).FirstOrDefault(static p => p.Identifier.ValueText == "ModeImpl")?.ExpressionBody?.Expression,
+            Tags = tags,
             Uses = [.. shown.Select(static s => new ComponentUse(s.Type, s.Mode, s.Within?.Moded == true))],
             Handlers = [.. handlers.Where(static h => h.Within?.Moded != true).Select(static h => h.Handler)],
             Injects = [.. component.Members.OfType<PropertyDeclarationSyntax>()
@@ -118,6 +148,36 @@ internal sealed class ComponentReading
         };
 
         static bool IsRoute(AttributeSyntax attribute) => Last(attribute.Name) is "RouteAttribute" or "Route";
+
+        void ReadTag(SimpleNameSyntax called, InvocationExpressionSyntax call, bool inComponent)
+        {
+            SeparatedSyntaxList<ArgumentSyntax> given = call.ArgumentList.Arguments;
+            switch (called.Identifier.ValueText)
+            {
+                case "OpenComponent" or "OpenElement":
+                    within.Push(new ComponentTag((called as GenericNameSyntax)?.TypeArgumentList.Arguments.FirstOrDefault() is { } type ? MetadataName(type) : null,
+                        given is [_, { Expression: LiteralExpressionSyntax element }] ? element.Token.ValueText : null, call));
+                    if (inComponent)
+                    {
+                        tags.Add(within.Peek());
+                    }
+                    break;
+                case "CloseComponent" or "CloseElement":
+                    within.TryPop(out _);
+                    break;
+                case "AddAttribute" or "AddComponentParameter" when within.TryPeek(out ComponentTag? of) && given is [_, { Expression: var name }, ..]:
+                    bool known = name is not LiteralExpressionSyntax;
+                    of.Attributes.Add(new GivenAttribute(name.DescendantTokens().LastOrDefault(static t => t.IsKind(SyntaxKind.IdentifierToken) || t.IsKind(SyntaxKind.StringLiteralToken)).ValueText, known,
+                        given.Count > 2 ? given[2].Expression : null));
+                    break;
+                case "AddMultipleAttributes" when within.TryPeek(out ComponentTag? joined):
+                    joined.Joined = true;
+                    break;
+                case "AddNamedEvent" when within.TryPeek(out ComponentTag? sent) && given is [.., { Expression: var form }]:
+                    sent.Named = form;
+                    break;
+            }
+        }
 
         void ReadCall(SimpleNameSyntax called, InvocationExpressionSyntax call, bool inComponent)
         {

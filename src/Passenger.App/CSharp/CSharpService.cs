@@ -3316,13 +3316,14 @@ public sealed partial class CSharpService : IAsyncDisposable
     internal Action<OpenDocument, Roslyn.Extension.BlazorMode?>? ComponentPlaced { get; set; }
 
     /// <summary>Where a Razor component runs and the mistakes a run of it would show, asked of Passenger's extension for the
-    /// code as the server holds it; null without the server, and in a folder of no web program.</summary>
+    /// code as the server holds it; in a folder of no web program only those that hold in any app. Null without the server.</summary>
     internal async Task<Roslyn.Extension.BlazorFound?> BlazorAsync(string path, CancellationToken cancel)
     {
-        if (session is not { } roslyn || BlazorPrograms?.Invoke() is not { Count: > 0 } programs)
+        if (session is not { } roslyn)
         {
             return null;
         }
+        IReadOnlyList<Roslyn.Extension.BlazorProgram> programs = BlazorPrograms?.Invoke() ?? [];
         try
         {
             return await roslyn.ExtensionAsync<Roslyn.Extension.BlazorFound>(Roslyn.Extension.Handlers.BlazorComponent, new Roslyn.Extension.BlazorAsked(path, programs), cancel);
@@ -3330,6 +3331,21 @@ public sealed partial class CSharpService : IAsyncDisposable
         catch (LanguageServerFailed)
         {
             return null;
+        }
+    }
+
+    /// <summary>What the component whose tag holds a place in a Razor file takes, asked of Passenger's extension; not known where
+    /// it can't say.</summary>
+    internal async Task<Roslyn.Extension.ComponentTaken> ComponentTakesAsync(string path, Roslyn.Extension.Place at, CancellationToken cancel)
+    {
+        try
+        {
+            return session is { } roslyn ? await roslyn.ExtensionAsync<Roslyn.Extension.ComponentTaken>(Roslyn.Extension.Handlers.ComponentTakes, new Roslyn.Extension.ComponentTakesAsked(path, at), cancel)
+                : Roslyn.Extension.ComponentTaken.Unknown;
+        }
+        catch (LanguageServerFailed)
+        {
+            return Roslyn.Extension.ComponentTaken.Unknown;
         }
     }
 

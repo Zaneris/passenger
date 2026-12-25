@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.CSharp;
@@ -27,6 +28,7 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
             Flow.Step(nameof(A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back), () => A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back(window));
             Flow.Step(nameof(A_service_the_browsers_program_lacks_is_told_until_it_registers_it), () => A_service_the_browsers_program_lacks_is_told_until_it_registers_it(window));
             Flow.Step(nameof(The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it), () => The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it(window));
+            Flow.Step(nameof(A_parameter_a_component_lacks_is_told_with_the_one_meant), () => A_parameter_a_component_lacks_is_told_with_the_one_meant(window));
             Flow.Step(nameof(A_component_of_markup_alone_names_no_member_in_its_outline), () => A_component_of_markup_alone_names_no_member_in_its_outline(window));
             Flow.Step(nameof(Nothing_is_said_of_a_component_set_some_way_nobody_can_read), () => Nothing_is_said_of_a_component_set_some_way_nobody_can_read(window));
         }
@@ -99,6 +101,25 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
             () => $"a press on the row to go to the mode that sets it, where {window.EditorArea.Active?.Name} is shown");
     }
 
+    private void A_parameter_a_component_lacks_is_told_with_the_one_meant(MainWindow window)
+    {
+        OpenDocument page = Open(window, BlazorModesApp.Strange);
+        Marker lacks = Marked(window, page, AssistWords.ParameterUnknown(component: Words.Code("Plate"), name: Words.Code("Titel")));
+        Assert.Equal("Titel", page.Text.Snapshot.GetText(lacks.Range.Start, lacks.Range.Length));
+        Fix(window, lacks, AssistWords.ParameterMeant(Words.Code("Title")));
+        Ui.WaitFor(() => Findings(window, page).Count == 0, () => $"the parameter meant to be taken ({Told(window, page)})\n{page.Text.Snapshot}", TimeSpan.FromMinutes(1));
+
+        // Only what the component takes and the tag lacks is offered where another name would go.
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Selections = SelectionSet.Single(page.Text.Snapshot.ToString().IndexOf(" />", StringComparison.Ordinal));
+        window.KeyTextInput(" ");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Depth"), () => $"the parameter left among [{string.Join(", ", window.Assist.CompletionLabels)}]", TimeSpan.FromMinutes(1));
+        Assert.True(!window.Assist.CompletionLabels.Contains("class") && !window.Assist.CompletionLabels.Contains("Title"),
+            $"A component's list offers what it would refuse, or has already: {string.Join(", ", window.Assist.CompletionLabels)}");
+        Ui.Press(window, "ESCAPE");
+    }
+
     private void A_component_of_markup_alone_names_no_member_in_its_outline(MainWindow window)
     {
         Assert.Equal(["open"], Named(BlazorModesApp.Branch));
@@ -161,6 +182,7 @@ public sealed class BlazorModesApp : IAsyncLifetime
     /// <summary>One given the browser's mode within a page that runs whole on the server, where nobody runs it in the browser.</summary>
     public const string Within = "Orchard.Client/Within.razor";
     public const string Season = "Orchard/Components/Layout/Season.razor";
+    public const string Strange = "Orchard/Components/Pages/Strange.razor";
     public const string Twig = "Orchard/Components/Twig.razor";
     public const string Branch = "Orchard/Components/Branch.razor";
     public const string Crate = "Orchard.Client/Crate.razor";
@@ -169,7 +191,7 @@ public sealed class BlazorModesApp : IAsyncLifetime
     public static readonly IReadOnlyList<string> Working =
     [
         "Orchard/Components/Pages/Ways.razor", "Orchard/Components/Dynamic.razor", "Orchard/Components/Fielded.razor", "Orchard/Components/Pages/Whole.razor",
-        "Orchard/Components/Layout/MainLayout.razor", "Orchard.Client/Pages/Counter.razor", "Orchard.Client/Pages/Clocks.razor", Within,
+        "Orchard/Components/Layout/MainLayout.razor", "Orchard.Client/Pages/Counter.razor", "Orchard.Client/Pages/Clocks.razor", Within, "Orchard/Components/Pages/Dishes.razor",
     ];
 
     public string Folder { get; private set; } = string.Empty;
@@ -227,6 +249,14 @@ public sealed class BlazorModesApp : IAsyncLifetime
         ("Orchard/Components/Layout/RowsLayout.razor", "@inherits LayoutComponentBase\n\n<Season />\n@Body\n"),
         (Season, "<button @onclick=\"() => { }\">Season</button>\n"),
         (Branch, "<button @onclick=\"() => open = !open\">Branch</button>\n@if (open)\n{\n    <Twig />\n}\n\n@code {\n    private bool open;\n}\n"),
+        ("Orchard/PlateBase.cs", "using Microsoft.AspNetCore.Components;\n\nnamespace Orchard;\n\npublic class PlateBase : ComponentBase\n{\n    [Parameter]\n    public int Depth { get; set; }\n}\n"),
+        ("Orchard/Components/Plate.razor", "@inherits PlateBase\n\n<p>@Title @Depth</p>\n\n@code {\n    [Parameter]\n    public string? Title { get; set; }\n}\n"),
+        ("Orchard/Components/Bowl.razor", "<p @attributes=\"Others\">Bowl</p>\n\n@code {\n    [Parameter(CaptureUnmatchedValues = true)]\n    public Dictionary<string, object>? Others { get; set; }\n}\n"),
+        ("Orchard/Components/Jug.razor", "<p>Jug</p>\n\n@code {\n    public override Task SetParametersAsync(ParameterView parameters) => base.SetParametersAsync(ParameterView.Empty);\n}\n"),
+        (Strange, "@page \"/strange\"\n\n<Plate Titel=\"Soup\" />\n"),
+        // A parameter of a base class, one with C# and a '>' in it, a class that takes any, one that sets its own and Blazor's.
+        ("Orchard/Components/Pages/Dishes.razor", "@page \"/dishes\"\n\n@* <Plate Titel=\"no\" /> *@\n<Plate Title=\"@($\"a > {1}\")\" Depth=\"2\" />\n<Bowl class=\"wide\" anything=\"1\" />\n<Jug Extra=\"1\" />\n"
+            + "<NavLink class=\"nav\" href=\"/\">Home</NavLink>\n"),
         (Twig, "<Branch />\n"),
         // A form a static page posts, a script's own handler, a mode a field holds and a component named by its type.
         ("Orchard/Components/Pages/Ways.razor", "@page \"/ways\"\n\n<Fielded @rendermode=\"mode\" />\n<DynamicComponent Type=\"typeof(Dynamic)\" />\n"

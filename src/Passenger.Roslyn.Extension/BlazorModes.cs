@@ -70,10 +70,11 @@ internal sealed class BlazorModes
     public static async Task<BlazorFound> OfAsync(Solution solution, BlazorAsked asked, CancellationToken cancel)
     {
         if (!asked.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)
-            || DocumentIdsOf(solution, asked.Path).Select(solution.GetAdditionalDocument).FirstOrDefault(static d => d is not null) is not { FilePath: { } path, Project: { } project })
+            || MarkupAt(solution, asked.Path) is not { FilePath: { } path, Project: { } project } razor)
         {
             return BlazorFound.Nothing;
         }
+        BlazorFound anywhere = BlazorFound.Nothing with { Strangers = await ComponentTags.StrangersAsync(razor, cancel).ConfigureAwait(false) };
         Dictionary<string, Project> projects = new(PathNames.Comparer);
         foreach (Project each in solution.Projects)
         {
@@ -98,12 +99,12 @@ internal sealed class BlazorModes
         }
         if (mine.Count == 0)
         {
-            return BlazorFound.Nothing;
+            return anywhere;
         }
         BlazorModes modes = new(solution, mine, cancel);
         await modes.ReadAsync().ConfigureAwait(false);
         return modes.components.Values.FirstOrDefault(c => c.Path == path) is { } component
-            ? await modes.FoundAsync(component, OutsideShows(solution, project)).ConfigureAwait(false) : BlazorFound.Nothing;
+            ? await modes.FoundAsync(component, OutsideShows(solution, project)).ConfigureAwait(false) with { Strangers = anywhere.Strangers } : anywhere;
     }
 
     /// <summary>Whether a desktop or mobile app of the solution shows the project's components in a web view of its own, where
@@ -190,7 +191,7 @@ internal sealed class BlazorModes
         }
         return new BlazorFound(Said(runs), component.Code.Routes.Count > 0, unsent,
             runs.Runs is Runs.Browser or Runs.Auto ? await UnregisteredAsync(component).ConfigureAwait(false) : [],
-            dead, dead.Count > 0 ? await WouldRunAsync(component).ConfigureAwait(false) : null, DirectivesLine(component));
+            dead, dead.Count > 0 ? await WouldRunAsync(component).ConfigureAwait(false) : null, DirectivesLine(component), []);
     }
 
     /// <summary>The line under a component's own routes and usings; the first where it has none.</summary>
@@ -398,7 +399,7 @@ internal sealed class BlazorModes
         {
             return mapped;
         }
-        if (DocumentIdsOf(solution, component.Path).Select(solution.GetAdditionalDocument).FirstOrDefault(static d => d is not null) is not { } razor)
+        if (MarkupAt(solution, component.Path) is not { } razor)
         {
             return null;
         }

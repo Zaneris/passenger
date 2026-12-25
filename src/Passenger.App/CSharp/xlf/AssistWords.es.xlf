@@ -3949,6 +3949,26 @@ Haga clic para mostrar u ocultar los incrementos al final de las líneas</target
         <target state="translated" state-qualifier="leveraged-mt">No se movió {file}</target>
         <note>Why MoveComponent did nothing, where nothing more is known: {file} the component's file.</note>
       </trans-unit>
+      <trans-unit id="ParameterUnknown">
+        <source>{component} has no parameter {name}, so this fails as the page runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} no tiene ningún parámetro {name}, así que esto falla en cuanto se ejecuta la página</target>
+        <note>A warning on an attribute of a Blazor component's tag that its class has no parameter for, which builds and throws as the page is shown; {component} the component, {name} the attribute as written.</note>
+      </trans-unit>
+      <trans-unit id="ParameterMeant">
+        <source>Change to {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cambiar a {name}</target>
+        <note>The fix of ParameterUnknown: the parameter with the nearest name, {name}, written in place of the one the component doesn't have.</note>
+      </trans-unit>
+      <trans-unit id="ParameterRemoved">
+        <source>Remove {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quitar {name}</target>
+        <note>The other fix of ParameterUnknown: the attribute taken out of the tag, with its value.</note>
+      </trans-unit>
+      <trans-unit id="ParameterUnknownDetail">
+        <source>a parameter the component doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">un parámetro que el componente no tiene</target>
+        <note>What the fixes of ParameterUnknown are for, beside them in Show Fixes, in lower case.</note>
+      </trans-unit>
       <trans-unit id="FindingComponentUses">
         <source>Finding what uses {components}…</source>
         <target state="translated" state-qualifier="leveraged-mt">Buscando qué usa {components}…</target>

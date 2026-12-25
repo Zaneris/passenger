@@ -12,6 +12,10 @@ internal sealed record UnsentMark(string Component, string File, string Client);
 /// <summary>What a warning of a service the browser's program does not register carries: the service, and where to register it.</summary>
 internal sealed record UnregisteredMark(string Service, BlazorPlace Program);
 
+/// <summary>What the mark of a parameter a component doesn't have carries: its name, how many characters all of it is, and the
+/// parameter probably meant, if one is near.</summary>
+internal sealed record StrangerMark(string Name, int Length, string? Meant);
+
 /// <summary>What the mark of a handler nothing runs carries: the mode that would run it, and the line its directive goes on.</summary>
 internal sealed record StaticMark(string Mode, int Line);
 
@@ -63,6 +67,11 @@ public sealed partial class CSharpDocument
                 Tags = [DiagnosticTag.Unnecessary],
                 Data = found.WouldRun is { } mode ? DataOf(new StaticMark(mode, found.Directives)) : null,
             });
+        }
+        foreach (BlazorStranger stranger in found.Strangers)
+        {
+            marks.Add(Own(BlazorDiagnosticSource, AssistWords.ParameterUnknown(component: Words.Code(stranger.Component), name: Words.Code(stranger.Name)), Range(stranger.At, stranger.End),
+                new StrangerMark(stranger.Name, stranger.Length, Spelling.Near(stranger.Name.TrimStart('@'), stranger.Parameters).FirstOrDefault())));
         }
         return marks;
 

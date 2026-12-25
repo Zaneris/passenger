@@ -37,6 +37,19 @@ public partial class MainWindow
                 Opens = () => NavigateTo(program, new LspPosition(lacks.Program.At.Line, lacks.Program.At.Character)),
             });
         }
+        foreach ((TextRange range, StrangerMark stranger) in features.BlazorMarksOn<StrangerMark>(line))
+        {
+            if (stranger.Meant is { } meant)
+            {
+                fixes.Add(new EditorFix(AssistWords.ParameterMeant(Words.Code(meant)), AssistWords.ParameterUnknownDetail, range, meant));
+            }
+            int start = range.Start;
+            while (start > 0 && char.IsWhiteSpace(file.Text.Snapshot[start - 1]))
+            {
+                start--;
+            }
+            fixes.Add(new EditorFix(AssistWords.ParameterRemoved(Words.Code(stranger.Name)), AssistWords.ParameterUnknownDetail, new TextRange(start, range.Start - start + stranger.Length), string.Empty));
+        }
         foreach ((_, StaticMark still) in features.BlazorMarksOn<StaticMark>(line).Take(1))
         {
             fixes.Add(RenderModeFix(file, still));

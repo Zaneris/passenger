@@ -23,7 +23,7 @@ internal static class MadeCode
         SyntaxTree tree = (await generated.GetSyntaxTreeAsync(cancel).ConfigureAwait(false))!;
         FileLinePositionSpan mapped = tree.GetMappedLineSpan(span, cancel);
         if (!mapped.HasMappedPath
-            || DocumentIdsOf(solution, MappedPath(tree, mapped.Path)).Select(solution.GetAdditionalDocument).OfType<AdditionalDocument>().FirstOrDefault() is not { FilePath: { } } file)
+            || MarkupAt(solution, MappedPath(tree, mapped.Path)) is not { FilePath: { } } file)
         {
             return null;
         }
@@ -72,7 +72,7 @@ internal static class MadeCode
         LinePosition start = code.Lines.GetLinePosition(span.Start);
         if (tree.GetLineMappings(cancel).Where(m => !m.IsHidden && m.Span.Start <= start && start <= m.Span.End).Select(m => m.MappedSpan).FirstOrDefault() is not
                 { HasMappedPath: true } mapped
-            || DocumentIdsOf(solution, MappedPath(tree, mapped.Path)).Select(solution.GetAdditionalDocument).OfType<AdditionalDocument>().FirstOrDefault() is not { FilePath: { } } file)
+            || MarkupAt(solution, MappedPath(tree, mapped.Path)) is not { FilePath: { } } file)
         {
             return null;
         }

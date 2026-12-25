@@ -663,6 +663,8 @@ internal sealed partial class CodeCompletion
             TextSnapshot asked = Editor.Document.Snapshot;
             // The server asked first, so it works out its list while the language finds its own items.
             Task<(CompletionList? List, int Version)> listing = lsp.CompletionAsync(caret, trigger, cancel.Token, incomplete);
+            Task<Roslyn.Extension.ComponentTaken>? taking = lsp.IsRazor && RazorCompletion.IsInTag(asked, caret) && context.CSharp is { } service && context.Editors.Active is { } page
+                ? service.ComponentTakesAsync(page.Path, lsp.PlaceOf(caret), cancel.Token) : null;
             Task<OwnItems?> finding = own is null ? Task.FromResult<OwnItems?>(null) : own(asked, caret, cancel.Token);
             TextDocument document = Editor.Document;
             bool waited = !finding.IsCompleted;
@@ -676,6 +678,7 @@ internal sealed partial class CodeCompletion
             }
             (CompletionList? list, _) = await listing;
             IReadOnlyList<CompletionItem> served = await ServedAsync(list?.Items ?? [], named, lsp, cancel.Token);
+            served = taking is null ? served : RazorCompletion.Taken(served, await taking);
             if (cancel.IsCancellationRequested)
             {
                 return;

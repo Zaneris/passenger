@@ -594,6 +594,7 @@
     <Compile Include="../../src/Passenger.Roslyn.Extension/BlazorMessages.cs" Link="Roslyn/BlazorMessages.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/BlazorHosts.cs" Link="Roslyn/BlazorHosts.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/ComponentReading.cs" Link="Roslyn/ComponentReading.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/RazorTags.cs" Link="Roslyn/RazorTags.cs" />
   </ItemGroup>
 
   <!-- What C#'s refactorings refuse in the words they are asked, compiled in as Passenger.Languages compiles it, reading

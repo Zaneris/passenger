@@ -64,6 +64,16 @@ public sealed record BlazorDeadHandler(
     [property: JsonPropertyName("end")] Place End,
     [property: JsonPropertyName("route")] string? Route);
 
+/// <summary>An attribute a component's class has no parameter of, which is refused as the page runs: where its name is and how
+/// many characters all of it is, the component, the name as written and the parameters the class takes.</summary>
+public sealed record BlazorStranger(
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("length")] int Length,
+    [property: JsonPropertyName("component")] string Component,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("parameters")] IReadOnlyList<string> Parameters);
+
 /// <summary>What is known of a component, nothing said where it is not sure: where it runs, whether it is a page, the mistakes
 /// found in it, and the mode that would make it interactive as its code would name it (null where none would) with the line
 /// that goes on.</summary>
@@ -74,9 +84,25 @@ public sealed record BlazorFound(
     [property: JsonPropertyName("unregistered")] IReadOnlyList<BlazorUnregistered> Unregistered,
     [property: JsonPropertyName("dead")] IReadOnlyList<BlazorDeadHandler> Dead,
     [property: JsonPropertyName("wouldRun")] string? WouldRun,
-    [property: JsonPropertyName("directives")] int Directives)
+    [property: JsonPropertyName("directives")] int Directives,
+    [property: JsonPropertyName("strangers")] IReadOnlyList<BlazorStranger> Strangers)
 {
-    public static readonly BlazorFound Nothing = new(null, false, [], [], [], null, 0);
+    public static readonly BlazorFound Nothing = new(null, false, [], [], [], null, 0, []);
+}
+
+/// <summary>A place in a Razor file whose component's parameters are asked for.</summary>
+public sealed record ComponentTakesAsked(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("at")] Place At);
+
+/// <summary>What a component's tag may be given: whether that is known, the parameters its class takes, which are then all, and
+/// the attributes the tag has already.</summary>
+public sealed record ComponentTaken(
+    [property: JsonPropertyName("known")] bool Known,
+    [property: JsonPropertyName("parameters")] IReadOnlyList<string> Parameters,
+    [property: JsonPropertyName("given")] IReadOnlyList<string> Given)
+{
+    public static readonly ComponentTaken Unknown = new(false, [], []);
 }
 
 /// <summary>A file or folder about to move, and where to.</summary>

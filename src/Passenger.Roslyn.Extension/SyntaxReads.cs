@@ -57,6 +57,10 @@ internal static class SyntaxReads
     public static TextDocument? TextDocumentOf(Solution solution, DocumentId id) =>
         (TextDocument?)solution.GetDocument(id) ?? solution.GetAdditionalDocument(id) ?? solution.GetAnalyzerConfigDocument(id);
 
+    /// <summary>A markup file (Razor, XAML) by its path, of the first project a solution holds it in; null for none.</summary>
+    public static AdditionalDocument? MarkupAt(Solution solution, string path) =>
+        DocumentIdsOf(solution, path).Select(solution.GetAdditionalDocument).OfType<AdditionalDocument>().FirstOrDefault();
+
     /// <summary>The string an expression is, when the compiler knows it as a constant.</summary>
     public static string? Constant(ExpressionSyntax? expression, SemanticModel model, CancellationToken cancel) =>
         expression is not null && model.GetConstantValue(expression, cancel) is { HasValue: true, Value: string value } ? value : null;

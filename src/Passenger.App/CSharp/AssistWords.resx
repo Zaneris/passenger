@@ -3160,6 +3160,22 @@ Click to toggle the increments at the ends of lines</value>
     <value>{file} was not moved</value>
     <comment>Why MoveComponent did nothing, where nothing more is known: {file} the component's file.</comment>
   </data>
+  <data name="ParameterUnknown" xml:space="preserve">
+    <value>{component} has no parameter {name}, so this fails as the page runs</value>
+    <comment>A warning on an attribute of a Blazor component's tag that its class has no parameter for, which builds and throws as the page is shown; {component} the component, {name} the attribute as written.</comment>
+  </data>
+  <data name="ParameterMeant" xml:space="preserve">
+    <value>Change to {name}</value>
+    <comment>The fix of ParameterUnknown: the parameter with the nearest name, {name}, written in place of the one the component doesn't have.</comment>
+  </data>
+  <data name="ParameterRemoved" xml:space="preserve">
+    <value>Remove {name}</value>
+    <comment>The other fix of ParameterUnknown: the attribute taken out of the tag, with its value.</comment>
+  </data>
+  <data name="ParameterUnknownDetail" xml:space="preserve">
+    <value>a parameter the component doesn''t have</value>
+    <comment>What the fixes of ParameterUnknown are for, beside them in Show Fixes, in lower case.</comment>
+  </data>
   <data name="FindingComponentUses" xml:space="preserve">
     <value>Finding what uses {components}…</value>
     <comment>The status bar as Razor components are about to move to another folder; {components} their names, two of them and how many more where there are many.</comment>
