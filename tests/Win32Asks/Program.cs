@@ -23,6 +23,7 @@ internal static class Program
         ["clips"] = Typing.AskClips,
         ["lists"] = Lists.Ask,
         ["combos"] = Combos.Ask,
+        ["tips"] = Tips.Ask,
     };
 
     /// <summary>What is being done now, for one that never ends to say.</summary>

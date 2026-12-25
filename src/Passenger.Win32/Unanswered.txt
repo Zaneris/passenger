@@ -12,7 +12,7 @@ what a picture's file says beside the picture, and its colors: GdipGetAllPropert
 saving a picture of several pages, or by a format's own settings: GdipGetEncoderParameterList GdipGetEncoderParameterListSize GdipSaveAdd GdipSaveAddImage
 changing a picture's colors as it is drawn: GdipBitmapApplyEffect GdipBitmapConvertFormat GdipCreateEffect GdipDeleteEffect GdipDrawImageFX GdipSetEffectParameters GdipGetImageAttributesAdjustedPalette GdipSetImageAttributesGamma GdipSetImageAttributesNoOp GdipSetImageAttributesOutputChannel GdipSetImageAttributesOutputChannelColorProfile GdipSetImageAttributesThreshold
 drawing a picture kept for a screen (CachedBitmap) or out of a program's resources: GdipCreateCachedBitmap GdipDeleteCachedBitmap GdipDrawCachedBitmap GdipCreateBitmapFromResource
-bits of a picture as GDI has them: GetBitmapBits StretchDIBits
+bits of a picture as GDI has them: StretchDIBits
 walking and bending a path: GdipClearPathMarkers GdipCreatePathIter GdipDeletePathIter GdipPathIterCopyData GdipPathIterEnumerate GdipPathIterGetCount GdipPathIterGetSubpathCount GdipPathIterHasCurve GdipPathIterIsValid GdipPathIterNextMarker GdipPathIterNextMarkerPath GdipPathIterNextPathType GdipPathIterNextSubpath GdipPathIterNextSubpathPath GdipPathIterRewind GdipSetPathMarker GdipWarpPath
 a region's or a matrix's own numbers: GdipCreateMatrix3I GdipCreateRegionRgnData GdipGetRegionData GdipGetRegionDataSize GetRegionData
 drawing in units of a program's own: GetViewportExtEx SetViewportExtEx SetWindowExtEx

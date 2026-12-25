@@ -93,4 +93,39 @@ internal static unsafe class Bitmaps
         }
         return copied;
     }
+
+    /// <summary>A bitmap's rows as they lie one after another, from the highest, each a whole number of 16 bits long: one bit a pixel (1 white), or 32. How many bytes
+    /// of them were given.</summary>
+    public static int GetBitmapBits(nint bitmap, int room, byte* bits)
+    {
+        const int Byte = 8;
+        if (Handles.Of<GdiBitmap>(bitmap) is not { } held || bits == null)
+        {
+            return 0;
+        }
+        if (held.BitCount is not (1 or 32))
+        {
+            Failures.Once($"GetBitmapBits does not write {held.BitCount} bits a pixel");
+            return 0;
+        }
+        held.Read();
+        (int width, int height, int stride) = (held.Surface.Width, held.Surface.Height, ((held.Surface.Width * held.BitCount) + 15) / 16 * 2);
+        Span<byte> into = new(bits, Math.Max(0, Math.Min(room, stride * height)));
+        into.Clear();
+        for (int at = 0; at < width * height; at++)
+        {
+            (int x, int y) = (at % width, at / width);
+            uint color = (uint)held.Surface.Bitmap.GetPixel((int)(x * held.Surface.Scale), (int)(y * held.Surface.Scale)) & 0xFFFFFF;
+            int place = (y * stride) + (x * held.BitCount / Byte);
+            if (held.BitCount == 1 && place < into.Length)
+            {
+                into[place] |= color == 0 ? (byte)0 : (byte)(0x80 >> (x % Byte));
+            }
+            else if (held.BitCount != 1 && place + sizeof(uint) <= into.Length)
+            {
+                MemoryMarshal.Write(into[place..], color);
+            }
+        }
+        return into.Length;
+    }
 }
