@@ -86,6 +86,10 @@ public static class UiThread
     /// <inheritdoc cref="InvokeAsync{T}(Func{Task{T}})"/>
     public static Task<T> InvokeAsync<T>(Func<T> work) => (owner ?? Dispatcher.UIThread).InvokeAsync(work).GetTask();
 
+    /// <summary>Runs work on the UI thread at a priority of its own, for a caller, on that thread too, that goes on once it
+    /// has run: below input where what follows can wait for a key or a click.</summary>
+    public static Task InvokeAsync(Action work, DispatcherPriority priority) => (owner ?? Dispatcher.UIThread).InvokeAsync(work, priority).GetTask();
+
     /// <summary>Fails, in a Debug build, when called off the UI thread: the guard on what only the UI thread may touch.</summary>
     [System.Diagnostics.Conditional("DEBUG")]
     public static void Check() => (owner ?? Dispatcher.UIThread).VerifyAccess();

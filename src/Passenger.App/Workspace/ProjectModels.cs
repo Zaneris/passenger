@@ -64,6 +64,9 @@ public sealed class ProjectModels
     /// <summary>A project whose next evaluation waits for a task, as a slow MSBuild keeps it (<see cref="HoldEvaluation"/>).</summary>
     private (string Project, Task Until, TaskCompletionSource Reached)? held;
 
+    /// <summary>What the next round's end waits for once the host has answered it (<see cref="HoldRoundEnd"/>).</summary>
+    private (Task Until, TaskCompletionSource Answered)? heldEnd;
+
     /// <summary>Projects evaluated (or evaluated again) landed, by path; raised on the UI thread, a batch at a time.</summary>
     public event EventHandler<IReadOnlyCollection<string>>? Changed;
 
@@ -149,6 +152,16 @@ public sealed class ProjectModels
         TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
         held = (project, until, reached);
         return reached.Task;
+    }
+
+    /// <summary>The next round asked of the host ends only once <paramref name="until"/> has, its evaluations waiting to land
+    /// meanwhile: done once the host has answered. As <paramref name="until"/> is completed off the window's thread the end is
+    /// queued on it, for a test of what goes before it.</summary>
+    public Task HoldRoundEnd(Task until)
+    {
+        TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        heldEnd = (until, answered);
+        return answered.Task;
     }
 
     private static TaskCompletionSource Done()
@@ -618,10 +631,13 @@ public sealed class ProjectModels
                 host = await BackgroundWork.Run(() => ProjectHosts.ForAsync(following));
                 done = await EvaluateAsync(host, left);
             }
+            if (mine == generation && Landing)
+            {
+                // This continuation can come before the last landing posted, which still gives way to input.
+                await UiThread.InvokeAsync(Land, Avalonia.Threading.DispatcherPriority.Background);
+            }
             if (mine == generation)
             {
-                // What the round evaluated may still wait in a posted landing, which this continuation can come before.
-                Land();
                 Keep(projects);
                 IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) evaluated {Numbers.Said(stale.Count)} of the {Numbers.Said(projects.Count)} projects of {following} in {Durations.Said(TimeSpan.FromSeconds(done.Seconds))}, {Durations.Said(Stopwatch.GetElapsedTime(began))} after they were checked"));
             }
@@ -656,7 +672,17 @@ public sealed class ProjectModels
             BackgroundWork.End();
         }
 
-        Task<EvaluateDone> EvaluateAsync(ProjectHost asked, List<string> projects) => asked.EvaluateAsync(projects, properties, project =>
+        Task<EvaluateDone> EvaluateAsync(ProjectHost asked, List<string> projects)
+        {
+            if (heldEnd is not { } end)
+            {
+                return AskAsync(asked, projects);
+            }
+            heldEnd = null;
+            return EndingAsync(() => AskAsync(asked, projects), end.Until, end.Answered);
+        }
+
+        Task<EvaluateDone> AskAsync(ProjectHost asked, List<string> projects) => asked.EvaluateAsync(projects, properties, project =>
         {
             if (project.Complete)
             {
@@ -672,6 +698,15 @@ public sealed class ProjectModels
                 UiThread.Post(Land, Avalonia.Threading.DispatcherPriority.Background);
             }
         }, cancel, each);
+
+        // Asked off the window's thread, which the test holding the end may keep busy until the host has answered.
+        static async Task<EvaluateDone> EndingAsync(Func<Task<EvaluateDone>> ask, Task until, TaskCompletionSource answered)
+        {
+            EvaluateDone done = await BackgroundWork.Unheld(ask).ConfigureAwait(false);
+            answered.TrySetResult();
+            await until.ConfigureAwait(false);
+            return done;
+        }
     }
 
     private void SdkIs(MissingSdk? missing)
