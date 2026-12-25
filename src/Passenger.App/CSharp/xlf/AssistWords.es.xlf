@@ -3949,6 +3949,31 @@ Haga clic para mostrar u ocultar los incrementos al final de las líneas</target
         <target state="translated" state-qualifier="leveraged-mt">No se movió {file}</target>
         <note>Why MoveComponent did nothing, where nothing more is known: {file} the component's file.</note>
       </trans-unit>
+      <trans-unit id="FormNameless">
+        <source>Sent from a static page, this form needs a {attribute}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Al enviarse desde una página estática, este formulario necesita {attribute}</target>
+        <note>A warning on a Blazor form on a page nothing makes interactive: ASP.NET Core answers its sending 400 where it has no name; {attribute} what gives it one, FormName or @formname.</note>
+      </trans-unit>
+      <trans-unit id="FormNameShared">
+        <source>Another form of this page is named {name} too, so neither can be sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Otro formulario de esta página también se llama {name}, así que no se puede enviar ninguno de los dos</target>
+        <note>A warning on the name of a Blazor form on a page nothing makes interactive, where two forms have the one name; {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="FormNameAdded">
+        <source>Add {attribute}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Agregar {attribute}</target>
+        <note>The fix of FormNameless; {attribute} FormName or @formname, given a name taken from the page's.</note>
+      </trans-unit>
+      <trans-unit id="FormNameChanged">
+        <source>Name it {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Llamarlo {name}</target>
+        <note>The fix of FormNameShared: the form given a name no other form of the page has, {name}.</note>
+      </trans-unit>
+      <trans-unit id="FormNameDetail">
+        <source>a form a static page can''t receive</source>
+        <target state="translated" state-qualifier="leveraged-mt">un formulario que una página estática no puede recibir</target>
+        <note>What the fixes of FormNameless and FormNameShared are for, beside them in Show Fixes, in lower case.</note>
+      </trans-unit>
       <trans-unit id="ParameterUnknown">
         <source>{component} has no parameter {name}, so this fails as the page runs</source>
         <target state="translated" state-qualifier="leveraged-mt">{component} no tiene ningún parámetro {name}, así que esto falla en cuanto se ejecuta la página</target>

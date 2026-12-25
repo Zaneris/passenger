@@ -3949,6 +3949,31 @@ Satır sonlarındaki artışları açıp kapatmak için tıklayın</target>
         <target state="translated" state-qualifier="leveraged-mt">{file} taşınmadı</target>
         <note>Why MoveComponent did nothing, where nothing more is known: {file} the component's file.</note>
       </trans-unit>
+      <trans-unit id="FormNameless">
+        <source>Sent from a static page, this form needs a {attribute}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Statik bir sayfadan gönderilen bu formun {attribute} özniteliği olmalı</target>
+        <note>A warning on a Blazor form on a page nothing makes interactive: ASP.NET Core answers its sending 400 where it has no name; {attribute} what gives it one, FormName or @formname.</note>
+      </trans-unit>
+      <trans-unit id="FormNameShared">
+        <source>Another form of this page is named {name} too, so neither can be sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu sayfadaki başka bir formun adı da {name}, bu yüzden ikisi de gönderilemez</target>
+        <note>A warning on the name of a Blazor form on a page nothing makes interactive, where two forms have the one name; {name} the name.</note>
+      </trans-unit>
+      <trans-unit id="FormNameAdded">
+        <source>Add {attribute}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{attribute} ekle</target>
+        <note>The fix of FormNameless; {attribute} FormName or @formname, given a name taken from the page's.</note>
+      </trans-unit>
+      <trans-unit id="FormNameChanged">
+        <source>Name it {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} olarak adlandır</target>
+        <note>The fix of FormNameShared: the form given a name no other form of the page has, {name}.</note>
+      </trans-unit>
+      <trans-unit id="FormNameDetail">
+        <source>a form a static page can''t receive</source>
+        <target state="translated" state-qualifier="leveraged-mt">statik bir sayfanın alamayacağı form</target>
+        <note>What the fixes of FormNameless and FormNameShared are for, beside them in Show Fixes, in lower case.</note>
+      </trans-unit>
       <trans-unit id="ParameterUnknown">
         <source>{component} has no parameter {name}, so this fails as the page runs</source>
         <target state="translated" state-qualifier="leveraged-mt">{component} bileşeninin {name} parametresi yok, bu yüzden sayfa çalışırken hata oluşur</target>

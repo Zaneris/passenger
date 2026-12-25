@@ -16,6 +16,10 @@ internal sealed record UnregisteredMark(string Service, BlazorPlace Program);
 /// parameter probably meant, if one is near.</summary>
 internal sealed record StrangerMark(string Name, int Length, string? Meant);
 
+/// <summary>What the mark of a form refused as it is sent carries: the attribute that names a form there, whether the form has a
+/// name, another's, and one no form of the page has.</summary>
+internal sealed record FormMark(string Attribute, bool Shared, string Free);
+
 /// <summary>What the mark of a handler nothing runs carries: the mode that would run it, and the line its directive goes on.</summary>
 internal sealed record StaticMark(string Mode, int Line);
 
@@ -72,6 +76,11 @@ public sealed partial class CSharpDocument
         {
             marks.Add(Own(BlazorDiagnosticSource, AssistWords.ParameterUnknown(component: Words.Code(stranger.Component), name: Words.Code(stranger.Name)), Range(stranger.At, stranger.End),
                 new StrangerMark(stranger.Name, stranger.Length, Spelling.Near(stranger.Name.TrimStart('@'), stranger.Parameters).FirstOrDefault())));
+        }
+        foreach (BlazorForm form in found.Forms)
+        {
+            Words said = form.Shared is { } shared ? AssistWords.FormNameShared(Words.Code(shared)) : AssistWords.FormNameless(Words.Code(form.Attribute));
+            marks.Add(Own(BlazorDiagnosticSource, said, Range(form.At, form.End), new FormMark(form.Attribute, form.Shared is not null, form.Free)));
         }
         return marks;
 

@@ -191,8 +191,12 @@ internal sealed class BlazorModes
         }
         return new BlazorFound(Said(runs), component.Code.Routes.Count > 0, unsent,
             runs.Runs is Runs.Browser or Runs.Auto ? await UnregisteredAsync(component).ConfigureAwait(false) : [],
-            dead, dead.Count > 0 ? await WouldRunAsync(component).ConfigureAwait(false) : null, DirectivesLine(component), []);
+            dead, dead.Count > 0 ? await WouldRunAsync(component).ConfigureAwait(false) : null, DirectivesLine(component), [], runs.Runs == Runs.Static && IsPrograms(component.Project) ? await FormsAsync(component).ConfigureAwait(false) : []);
     }
+
+    private async Task<IReadOnlyList<BlazorForm>> FormsAsync(Component component) =>
+        MarkupAt(solution, component.Path) is { } razor
+            ? await StaticForms.OfAsync(razor, cancel).ConfigureAwait(false) : [];
 
     /// <summary>The line under a component's own routes and usings; the first where it has none.</summary>
     private int DirectivesLine(Component component) => component.Code.Directives.Select(d => Written(component, d) is ({ } at, _) ? at.Line + 1 : 0).DefaultIfEmpty(0).Max();

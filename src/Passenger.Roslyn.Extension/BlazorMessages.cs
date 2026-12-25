@@ -74,6 +74,16 @@ public sealed record BlazorStranger(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("parameters")] IReadOnlyList<string> Parameters);
 
+/// <summary>A form of a page nothing makes interactive that is refused as it is sent, for want of a name or for one another form
+/// of the page has: the tag's name in the file, the attribute that names such a form (<c>FormName</c>, an element's
+/// <c>@formname</c>), the name it shares (null for none given), where that name's attribute is, and a name no form has.</summary>
+public sealed record BlazorForm(
+    [property: JsonPropertyName("at")] Place At,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("attribute")] string Attribute,
+    [property: JsonPropertyName("shared")] string? Shared,
+    [property: JsonPropertyName("free")] string Free);
+
 /// <summary>What is known of a component, nothing said where it is not sure: where it runs, whether it is a page, the mistakes
 /// found in it, and the mode that would make it interactive as its code would name it (null where none would) with the line
 /// that goes on.</summary>
@@ -85,9 +95,10 @@ public sealed record BlazorFound(
     [property: JsonPropertyName("dead")] IReadOnlyList<BlazorDeadHandler> Dead,
     [property: JsonPropertyName("wouldRun")] string? WouldRun,
     [property: JsonPropertyName("directives")] int Directives,
-    [property: JsonPropertyName("strangers")] IReadOnlyList<BlazorStranger> Strangers)
+    [property: JsonPropertyName("strangers")] IReadOnlyList<BlazorStranger> Strangers,
+    [property: JsonPropertyName("forms")] IReadOnlyList<BlazorForm> Forms)
 {
-    public static readonly BlazorFound Nothing = new(null, false, [], [], [], null, 0, []);
+    public static readonly BlazorFound Nothing = new(null, false, [], [], [], null, 0, [], []);
 }
 
 /// <summary>A place in a Razor file whose component's parameters are asked for.</summary>

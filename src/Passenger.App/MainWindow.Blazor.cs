@@ -50,6 +50,13 @@ public partial class MainWindow
             }
             fixes.Add(new EditorFix(AssistWords.ParameterRemoved(Words.Code(stranger.Name)), AssistWords.ParameterUnknownDetail, new TextRange(start, range.Start - start + stranger.Length), string.Empty));
         }
+        foreach ((TextRange range, FormMark form) in features.BlazorMarksOn<FormMark>(line))
+        {
+            string written = $"{form.Attribute}=\"{form.Free}\"";
+            // A name shared is the attribute marked; a form with none has the tag's name marked, which it goes after.
+            fixes.Add(form.Shared ? new EditorFix(AssistWords.FormNameChanged(Words.Code(form.Free)), AssistWords.FormNameDetail, range, written)
+                : new EditorFix(AssistWords.FormNameAdded(Words.Code(form.Attribute)), AssistWords.FormNameDetail, new TextRange(range.End, 0), " " + written));
+        }
         foreach ((_, StaticMark still) in features.BlazorMarksOn<StaticMark>(line).Take(1))
         {
             fixes.Add(RenderModeFix(file, still));

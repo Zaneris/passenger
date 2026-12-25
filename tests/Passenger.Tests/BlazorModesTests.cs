@@ -29,6 +29,7 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
             Flow.Step(nameof(A_service_the_browsers_program_lacks_is_told_until_it_registers_it), () => A_service_the_browsers_program_lacks_is_told_until_it_registers_it(window));
             Flow.Step(nameof(The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it), () => The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it(window));
             Flow.Step(nameof(A_parameter_a_component_lacks_is_told_with_the_one_meant), () => A_parameter_a_component_lacks_is_told_with_the_one_meant(window));
+            Flow.Step(nameof(A_form_a_static_page_cannot_receive_is_given_a_name), () => A_form_a_static_page_cannot_receive_is_given_a_name(window));
             Flow.Step(nameof(A_component_of_markup_alone_names_no_member_in_its_outline), () => A_component_of_markup_alone_names_no_member_in_its_outline(window));
             Flow.Step(nameof(Nothing_is_said_of_a_component_set_some_way_nobody_can_read), () => Nothing_is_said_of_a_component_set_some_way_nobody_can_read(window));
         }
@@ -120,6 +121,23 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
         Ui.Press(window, "ESCAPE");
     }
 
+    private void A_form_a_static_page_cannot_receive_is_given_a_name(MainWindow window)
+    {
+        OpenDocument page = Open(window, BlazorModesApp.Sending);
+        Fix(window, Marked(window, page, AssistWords.FormNameless(Words.Code("FormName"))), AssistWords.FormNameAdded(Words.Code("FormName")));
+        Ui.WaitFor(() => Findings(window, page).Count == 1, () => $"the form named, and the plain one left ({Told(window, page)})\n{page.Text.Snapshot}", TimeSpan.FromMinutes(1));
+        Fix(window, Marked(window, page, AssistWords.FormNameless(Words.Code("@formname"))), AssistWords.FormNameAdded(Words.Code("@formname")));
+        Ui.WaitFor(() => Findings(window, page).Count == 0, () => $"both forms to have names ({Told(window, page)})\n{page.Text.Snapshot}", TimeSpan.FromMinutes(1));
+        string text = page.Text.Snapshot.ToString();
+        Assert.True(text.Contains("<EditForm FormName=\"sending\" Model", StringComparison.Ordinal) && text.Contains("<form @formname=\"sending-2\" method", StringComparison.Ordinal), $"Each form takes a name of its own from the page's:\n{text}");
+
+        OpenDocument twice = Open(window, BlazorModesApp.Twice);
+        Marker shared = Marked(window, twice, AssistWords.FormNameShared(Words.Code("both")));
+        Assert.Equal(2, Findings(window, twice).Count);
+        Fix(window, shared, AssistWords.FormNameChanged(Words.Code("both-2")));
+        Ui.WaitFor(() => Findings(window, twice).Count == 0, () => $"two forms of two names ({Told(window, twice)})\n{twice.Text.Snapshot}", TimeSpan.FromMinutes(1));
+    }
+
     private void A_component_of_markup_alone_names_no_member_in_its_outline(MainWindow window)
     {
         Assert.Equal(["open"], Named(BlazorModesApp.Branch));
@@ -183,6 +201,8 @@ public sealed class BlazorModesApp : IAsyncLifetime
     public const string Within = "Orchard.Client/Within.razor";
     public const string Season = "Orchard/Components/Layout/Season.razor";
     public const string Strange = "Orchard/Components/Pages/Strange.razor";
+    public const string Sending = "Orchard/Components/Pages/Sending.razor";
+    public const string Twice = "Orchard/Components/Pages/Twice.razor";
     public const string Twig = "Orchard/Components/Twig.razor";
     public const string Branch = "Orchard/Components/Branch.razor";
     public const string Crate = "Orchard.Client/Crate.razor";
@@ -192,6 +212,7 @@ public sealed class BlazorModesApp : IAsyncLifetime
     [
         "Orchard/Components/Pages/Ways.razor", "Orchard/Components/Dynamic.razor", "Orchard/Components/Fielded.razor", "Orchard/Components/Pages/Whole.razor",
         "Orchard/Components/Layout/MainLayout.razor", "Orchard.Client/Pages/Counter.razor", "Orchard.Client/Pages/Clocks.razor", Within, "Orchard/Components/Pages/Dishes.razor",
+        "Orchard/Components/Pages/Quiet.razor", "Orchard/Components/Pages/Either.razor",
     ];
 
     public string Folder { get; private set; } = string.Empty;
@@ -257,6 +278,16 @@ public sealed class BlazorModesApp : IAsyncLifetime
         // A parameter of a base class, one with C# and a '>' in it, a class that takes any, one that sets its own and Blazor's.
         ("Orchard/Components/Pages/Dishes.razor", "@page \"/dishes\"\n\n@* <Plate Titel=\"no\" /> *@\n<Plate Title=\"@($\"a > {1}\")\" Depth=\"2\" />\n<Bowl class=\"wide\" anything=\"1\" />\n<Jug Extra=\"1\" />\n"
             + "<NavLink class=\"nav\" href=\"/\">Home</NavLink>\n"),
+        (Sending, "@page \"/sending\"\n\n<EditForm Model=\"this\" OnValidSubmit=\"Save\"><button>Save</button></EditForm>\n<form method=\"post\" @onsubmit=\"Save\"><AntiforgeryToken /></form>\n\n"
+            + "@code {\n    private void Save()\n    {\n    }\n}\n"),
+        (Twice, "@page \"/twice\"\n\n<EditForm Model=\"this\" OnSubmit=\"Save\" FormName=\"both\"></EditForm>\n<EditForm Model=\"this\" OnSubmit=\"Save\" FormName=\"both\"></EditForm>\n\n"
+            + "@code {\n    private void Save()\n    {\n    }\n}\n"),
+        // Forms that need no name, or have one: on an interactive page, sent elsewhere, got, or one of two shown at a time.
+        ("Orchard/Components/Pages/Quiet.razor", "@page \"/quiet\"\n@rendermode InteractiveServer\n\n<EditForm Model=\"this\" OnValidSubmit=\"Save\"></EditForm>\n\n@code {\n    private void Save()\n    {\n    }\n}\n"),
+        ("Orchard/Components/Pages/Either.razor", "@page \"/either\"\n\n@if (first)\n{\n    <EditForm Model=\"this\" OnSubmit=\"Save\" FormName=\"one\"></EditForm>\n}\nelse\n{\n"
+            + "    <EditForm Model=\"this\" OnSubmit=\"Save\" FormName=\"one\"></EditForm>\n}\n<form method=\"post\" action=\"/elsewhere\"><button>Go</button></form>\n<form method=\"get\"><input name=\"q\" /></form>\n"
+            + "<EditForm Model=\"this\" OnValidSubmit=\"Save\" @attributes=\"given\"></EditForm>\n\n@code {\n    private bool first = true;\n    private readonly Dictionary<string, object> given = [];\n\n"
+            + "    private void Save()\n    {\n    }\n}\n"),
         (Twig, "<Branch />\n"),
         // A form a static page posts, a script's own handler, a mode a field holds and a component named by its type.
         ("Orchard/Components/Pages/Ways.razor", "@page \"/ways\"\n\n<Fielded @rendermode=\"mode\" />\n<DynamicComponent Type=\"typeof(Dynamic)\" />\n"
