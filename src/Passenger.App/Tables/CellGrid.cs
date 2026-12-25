@@ -337,15 +337,15 @@ public sealed partial class CellGrid : Control, IOwnKeys
         get => table;
         set
         {
-            // The same rows in another order keep the columns as they were sized.
-            bool resorted = value is not null && table is not null && ReferenceEquals(value.Unsorted, table.Unsorted);
+            // The same rows in another order, or fewer or more of them, keep the columns as they were sized.
+            bool sameColumns = value is not null && table is not null && ReferenceEquals(value.Unsorted.NarrowedFrom, table.Unsorted.NarrowedFrom);
             object? kept = rowChosen && table is { RowCount: > 0 } was && caret.Row < was.RowCount ? was.StandsFor(caret.Row) : null;
             object? under = hovered >= 0 && table is not null && hovered < table.RowCount ? table.StandsFor(hovered) : null;
             int keptAt = caret.Row;
             table = value;
             texts.Clear();
             ForgetRowTexts();
-            if (!resorted)
+            if (!sameColumns)
             {
                 Fit();
             }

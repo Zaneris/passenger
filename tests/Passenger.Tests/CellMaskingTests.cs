@@ -12,6 +12,7 @@ public sealed class CellMaskingTests
     [Fact]
     public void One_pass_over_many_cells_masks_what_each_cell_masks_and_knows_the_secrets_marked_before_it()
     {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
         string known = $"orchard{Guid.NewGuid():N}";
         string later = $"harvest{Guid.NewGuid():N}";
         ContainerSecrets.Mark(known);
@@ -38,15 +39,15 @@ public sealed class CellMaskingTests
         }
 
         // What is masked isn't found by its text, which would tell that it is there.
-        Assert.Equal(0, set.Holding(known).RowCount);
-        Assert.Equal(0, set.Holding("winter-apples").RowCount);
-        Assert.Empty(TableSearch.Find(set, new SearchQuery(known), TestContext.Current.CancellationToken).Matches);
-        Assert.Equal(["Elm"], set.Holding("ELM").Rows.Select(r => r[0]));
+        Assert.Equal(0, set.Holding(known, cancel).RowCount);
+        Assert.Equal(0, set.Holding("winter-apples", cancel).RowCount);
+        Assert.Empty(TableSearch.Find(set, new SearchQuery(known), cancel).Matches);
+        Assert.Equal(["Elm"], set.Holding("ELM", cancel).Rows.Select(r => r[0]));
 
         // Each pass begins with the secrets as they are then.
-        Assert.Equal(1, set.Holding(later).RowCount);
+        Assert.Equal(1, set.Holding(later, cancel).RowCount);
         ContainerSecrets.Mark(later);
-        Assert.Equal(0, set.Holding(later).RowCount);
+        Assert.Equal(0, set.Holding(later, cancel).RowCount);
         Assert.Equal(ContainerSecrets.Masked, set.Cells()(2, 0));
     }
 }

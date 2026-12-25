@@ -98,5 +98,8 @@ public static class TypingPauses
     /// <summary>Before Find in Files, or Search Everywhere's Text group, searches the folder's files for what was typed.</summary>
     public static TimeSpan TextSearch => Of(TimeSpan.FromMilliseconds(250));
 
+    /// <summary>Before a query result's rows are searched for what was typed over them.</summary>
+    public static TimeSpan RowFilter => Of(TimeSpan.FromMilliseconds(200));
+
     private static TimeSpan Of(TimeSpan own) => EnvironmentValues.Milliseconds(Variable, own);
 }

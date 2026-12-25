@@ -77,6 +77,9 @@ public abstract class Table
     /// <summary>The table as its file has it, whatever order it is shown in.</summary>
     public virtual Table Unsorted => this;
 
+    /// <summary>The table a filter narrowed its rows from, of the same columns, which a grid leaves as wide: itself where none did.</summary>
+    public virtual Table NarrowedFrom => this;
+
     /// <summary>Whether a cell stands for a field its row lacks (a document's), drawn muted apart from any value, null too.</summary>
     public virtual bool IsAbsent(int row, int column) => false;
 

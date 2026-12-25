@@ -2545,7 +2545,7 @@ public sealed partial class DatabaseTests
     }
 
     /// <summary>The console's text replaced by what is typed, a line at a time with Enter between, the caret after it.</summary>
-    private static void Replace(MainWindow window, string statement)
+    internal static void Replace(MainWindow window, string statement)
     {
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Select(new TextRange(0, editor.Document.Snapshot.Length));

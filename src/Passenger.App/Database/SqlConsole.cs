@@ -1,9 +1,11 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Containers;
+using Passenger.App.Editors;
 using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -281,7 +283,16 @@ public sealed class SqlConsoleView : DockPanel
         outputPlace = new Panel { Children = { new ScrollViewer { Content = output }, noOutput } };
         tabs.Chosen += (_, _) => ShowTab();
         filter.Name = "ConsoleFilter";
-        TypedText.Hear(filter, ShowTab);
+        narrowing = new Debounce(TypingPauses.RowFilter, SearchAsync);
+        TypedText.Hear(filter, Typed);
+        filter.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter && SetShown is not null)
+            {
+                IdeErrors.Observe(SearchAsync());
+                e.Handled = true;
+            }
+        };
         grid.SortRequested += (_, wanted) => IdeErrors.Observe(SortAsync(wanted));
         export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, ActionTitles.DatabaseExport, request);
         export.Name = "ConsoleExport";
@@ -571,7 +582,6 @@ public sealed class SqlConsoleView : DockPanel
 
     private void ShowTab()
     {
-        IReadOnlyList<DatabaseRows> sets = [.. (shown?.Results ?? []).SelectMany(r => r.Sets)];
         int chosen = tabs.Choice;
         results.IsVisible = chosen > 0;
         outputPlace.IsVisible = chosen == OutputTab;
@@ -592,13 +602,105 @@ public sealed class SqlConsoleView : DockPanel
             noHistory.Say(all.Count == 0 ? DatabaseWords.NoHistory : DatabaseWords.NoHistoryMatch);
             noHistory.IsVisible = listed.Length == 0;
         }
-        DatabaseRows? set = chosen > 0 && chosen <= sets.Count ? sets[chosen - 1] : null;
+        DatabaseRows? set = SetShown;
         ShownWords.Set(grid, Avalonia.Automation.AutomationProperties.NameProperty, set is null ? null : DatabaseWords.ResultTab(chosen));
         results.Second = set is { Documents.Length: > 0 } ? document : null;
-        Table? table = set is not null && filter.Text?.Trim() is { Length: > 0 } words ? set.Holding(words) : set;
-        if (!ReferenceEquals(grid.Table?.Unsorted, table) && !(table is DatabaseRows a && grid.Table?.Unsorted is DatabaseRows b && a.Same(b)))
+        ShowRows(set);
+    }
+
+    /// <summary>The words typed over the rows, or the history.</summary>
+    private string Sought => filter.Text?.Trim() ?? string.Empty;
+
+    /// <summary>The result set whose tab is chosen, whole; null on another tab.</summary>
+    private DatabaseRows? SetShown => tabs.Choice > 0 ? (shown?.Results ?? []).SelectMany(r => r.Sets).ElementAtOrDefault(tabs.Choice - 1) : null;
+
+    /// <summary>The rows are searched once typing pauses, or at once on Enter.</summary>
+    private readonly Debounce narrowing;
+
+    /// <summary>The search under way; let go by any key, another set or none shown, and the next one.</summary>
+    private CancellationTokenSource? searching;
+
+    /// <summary>What the next search waits for before it lands, for a test of one coming late (<see cref="HoldSearch"/>).</summary>
+    private Task? searchHeld;
+
+    /// <summary>Holds the next search's rows back until <paramref name="until"/> ends, for a test.</summary>
+    public void HoldSearch(Task until) => searchHeld = until;
+
+    /// <summary>The pause after a key over the rows held open, for a test of what doesn't wait for it.</summary>
+    public IDisposable HoldTyping() => narrowing.HoldOpen();
+
+    private void LetGoOfSearch()
+    {
+        narrowing.Stop();
+        searching?.Cancel();
+        searching = null;
+    }
+
+    private void Typed()
+    {
+        if (SetShown is null || Sought.Length == 0)
         {
-            grid.Table = table;
+            LetGoOfSearch();
+            ShowTab();
+            return;
+        }
+        searching?.Cancel();
+        searching = null;
+        narrowing.Restart();
+    }
+
+    /// <summary>A result set shown: one not shown yet whole, then searched at once for what is typed; one shown already left
+    /// as it is where a search of it is to come.</summary>
+    private void ShowRows(DatabaseRows? set)
+    {
+        if (!ReferenceEquals((grid.Table?.Unsorted as DatabaseRows)?.NarrowedFrom, set))
+        {
+            LetGoOfSearch();
+            grid.Table = set;
+        }
+        if (set is null || (grid.Table?.Unsorted as DatabaseRows)?.Holds == Sought)
+        {
+            return;
+        }
+        if (Sought.Length == 0)
+        {
+            LetGoOfSearch();
+            grid.Table = set;
+        }
+        else if (!narrowing.IsWaiting && searching is null)
+        {
+            IdeErrors.Observe(SearchAsync());
+        }
+    }
+
+    /// <summary>The rows shown narrowed to those that hold the words typed, searched off the window's thread; dropped where the
+    /// words, the set or its tab have changed by then.</summary>
+    private async Task SearchAsync()
+    {
+        LetGoOfSearch();
+        if (SetShown is not { } set || Sought is not { Length: > 0 } words || grid.Table?.Unsorted is DatabaseRows now && ReferenceEquals(now.NarrowedFrom, set) && now.Holds == words)
+        {
+            return;
+        }
+        CancellationTokenSource mine = searching = new CancellationTokenSource();
+        Task? held = searchHeld;
+        searchHeld = null;
+        try
+        {
+            DatabaseRows found = await BackgroundWork.Run(() => set.Holding(words, mine.Token), mine.Token);
+            if (held is not null)
+            {
+                await held;
+            }
+            if (!mine.IsCancellationRequested)
+            {
+                searching = null;
+                grid.Table = found;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Let go: what let it go shows its own.
         }
     }
 
