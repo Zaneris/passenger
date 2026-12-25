@@ -317,7 +317,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     }
 
     /// <summary>A view model's property that only XAML binds counts its binding as a usage in its signpost, as Show Usages'
-    /// title does, and a press on the signpost lists it (#2964); a binding written in the XAML alone is counted too (#3116).</summary>
+    /// title does, and a press on the signpost lists it (#2964); a binding written in the XAML alone is counted too (#3116), and an
+    /// element making a type is a usage of its constructor, listed from there (#3562).</summary>
     private void A_property_bound_from_xaml_counts_its_binding_in_its_signpost_as_show_usages_does_and_the_signposts_press_lists_it()
     {
         MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
@@ -348,6 +349,24 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Typing.Replace(window, "<TextBlock Text=\"{Binding #Go.Content}\" />", "<TextBlock Text=\"{Binding Greeting}\" />");
         window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
         Ui.WaitFor(() => Counted() == "2 usages", () => $"Greeting's signpost counting the binding just written in MainWindow.axaml: it says '{Counted()}'");
+
+        // Owner's own new() is the constructor's first use, the element its second; the type named in a value alone is none.
+        const string Unwritten = "    public string Name { get; set; } = \"Ada\";";
+        const string Written = "    public Person() { }\n" + Unwritten;
+        Typing.Replace(window, Unwritten, Written);
+        window.OpenFile(app.PathOf("MainWindow.axaml"));
+        Typing.Replace(window, "<TextBlock Text=\"{Binding Greeting}\" />", "<ContentControl Tag=\"{x:Type vm:Person}\"><vm:Person Age=\"1\"></vm:Person></ContentControl>");
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        string Made() => SaidAbove(window, "public Person()");
+        Ui.WaitFor(() => Made() == "2 usages", () => $"the signpost over Person's constructor counting the element that makes one: it says '{Made()}'");
+        Ui.PlaceAfter(editor, "public Pers");
+        Ui.Run(window, AppActions.ShowUsages);
+        Ui.WaitFor(() => window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Person's constructor ({window.Status})");
+        IReadOnlyList<Passenger.App.ToolWindows.Usage> making = ((Passenger.App.Navigation.UsagesPopup)window.Assist.AtLine!).Rows;
+        Assert.True(making.Count(r => Path.GetFileName(r.Path) == "MainWindow.axaml") == 1,
+            $"Show Usages of Person's constructor lists {string.Join("; ", making.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
+        Ui.Press(window, "ESCAPE");
+        Typing.Replace(window, Written, Unwritten);
         window.Close();
     }
 

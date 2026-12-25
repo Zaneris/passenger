@@ -802,7 +802,7 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     /// <summary>Where the XAML of the projects that can use it (<see cref="UsedAs"/>) uses a C# symbol the server named, as
     /// places for the Find window (<see cref="XamlService.UsesAsync"/>): a binding's path, a handler, a type in a tag or a
-    /// value, <c>x:Static</c>'s member, an attribute's property or event; a field generated for an element, that element's
+    /// value, <c>x:Static</c>'s member, an attribute's property or event, an element making one by its constructor; a field generated for an element, that element's
     /// name and reads (<see cref="ElementFieldUsesAsync"/>), its class's XAML found from <paramref name="near"/>, a file of
     /// its project, <paramref name="reading"/> told as it is read. None for a symbol XAML never names, or no XAML read.</summary>
     internal async Task<IReadOnlyList<LspLocation>> CodeUsesAsync(Roslyn.Extension.NamedSymbol? named, string near, Action<Words>? reading = null)
@@ -839,13 +839,13 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// <paramref name="name"/> (<see cref="XamlService.RenamesAsync"/>, its read said through <paramref name="patience"/>), a
     /// MAUI page's C# expressions reading it among them (<see cref="XamlService.ExpressionUsesAsync"/>), each open file's in
     /// its text as the rename's request found it (<paramref name="asked"/>), by path; or why the rename cannot follow its
-    /// uses. None for a symbol XAML never names, or with no XAML Passenger reads.</summary>
+    /// uses. None for a symbol XAML never names, a constructor, or with no XAML Passenger reads.</summary>
     internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, Words? Problem)> CodeRenameAsync(Roslyn.Extension.NamedSymbol? named,
         string name, Asked asked, Patience? patience = null)
     {
         // Only what the folder's code declares is renamed: a library's symbol is the library's.
         if (named is not { Path: not null } || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp
-            || UsedAs(named, csharp) is not ({ } symbol, { Count: > 0 } projects, { } id))
+            || UsedAs(named, csharp) is not ({ IsConstructor: false } symbol, { Count: > 0 } projects, { } id))
         {
             return ([], null);
         }

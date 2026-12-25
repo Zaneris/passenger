@@ -442,6 +442,26 @@ public static class XamlNavigation
         return [.. uses.Values];
     }
 
+    /// <summary>Those of a type's uses in a file (<see cref="Uses"/>) that make one by its constructor without parameters: an
+    /// element's name, but a root's whose <c>x:Class</c> derives from it and one given <c>x:Arguments</c> or a factory method,
+    /// and a markup extension's given no positional argument. A type named in a value alone makes nothing.</summary>
+    public static IReadOnlyList<TextRange> Creations(XamlFile file, IReadOnlyList<TextRange> uses) => [.. uses.Where(use =>
+    {
+        if (file.Tree.ElementAt(use.Start) is not { } element)
+        {
+            return false;
+        }
+        if (use.Start >= element.NameStart && use.End <= element.NameEnd)
+        {
+            return !element.IsPropertyElement && !(element.Parent is null && file.ClassName is not null)
+                && XamlFile.Directive(element, "Arguments") is null && XamlFile.Directive(element, "FactoryMethod") is null
+                && !element.Children.Any(c => c.LocalName == "Arguments" && c.Prefix.Length > 0 && XamlDialect.IsLanguageUri(file.UriOf(c, c.Prefix)));
+        }
+        return element.Attributes.FirstOrDefault(a => a.HasValue && a.ValueStart <= use.Start && use.End <= a.ValueEnd) is { } attribute
+            && MarkupExtension.Parse(file.Text, attribute.ValueStart, attribute.ValueEnd)?.InnermostAt(use.Start) is { } extension
+            && use.Start >= extension.NameStart && use.End <= extension.NameEnd && extension.Argument(null) is null;
+    })];
+
     private static bool IsWordPart(string text, int at) => at >= 0 && at < text.Length && Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsIdentifierPartCharacter(text[at]);
 
     /// <summary>Where a file names an element: its <c>x:Name</c> (or <c>Name</c>) value, a binding's

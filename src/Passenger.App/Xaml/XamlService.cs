@@ -984,7 +984,8 @@ public sealed class XamlService : IDisposable
                 }
                 string written = text.ToString();
                 if (names.Any(n => written.Contains(n, StringComparison.OrdinalIgnoreCase))
-                    && XamlDocument.Read(path, written, project, null) is var file && XamlNavigation.Uses(file, names, symbol.Is) is var uses
+                    && XamlDocument.Read(path, written, project, null) is var file && XamlNavigation.Uses(file, names, symbol.Is) is var named
+                    && (symbol.IsConstructor ? XamlNavigation.Creations(file, named) : named) is var uses
                     && (uses.Count > 0 || file.Tree.Stopped is not null))
                 {
                     found.Add((path, text, file, uses));
