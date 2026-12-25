@@ -28,6 +28,13 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-25
+
+- `FormsWindowsTests.A_windows_function_nobody_answers_is_named_once_…` on the Ubuntu VM at 20fcc6bce ("the app never said "asked, ", but: ;
+  Connection reset by peer; it has ended with 0"): **test waited wrong**. `FormsAppRun.SaysAsync` found nothing said yet, then the app gone, and
+  gave up while the app's last words were still on their way from its output's reader; the reset is the unseen desktop's pipe, asked of the
+  pointer once the app was gone. It now hears the output to its end first where the app has ended (#3595).
+
 ## 2026-12-24
 
 - `McpWorkspaceTests`' `An_agents_workspace_names_what_each_project_builds_as_written_and_finds_what_the_watcher_did_not_hear`,

@@ -79,25 +79,35 @@ internal sealed class FormsAppRun : IAsyncDisposable
     {
         before ??= [];
         string? found = null;
-        bool came = await Waiting.UntilAsync(() =>
+        await Waiting.UntilAsync(() => Found() || !DotnetProcesses.Runs(process.Id), Most, TestContext.Current.CancellationToken);
+        if (found is null && !DotnetProcesses.Runs(process.Id))
         {
-            while (said.TryDequeue(out string? line))
-            {
-                if (line.StartsWith(begins, StringComparison.Ordinal))
-                {
-                    found = line;
-                    return true;
-                }
-                before.Add(line);
-            }
-            return !DotnetProcesses.Runs(process.Id);
-        }, Most, TestContext.Current.CancellationToken);
-        if (came && found is not null)
+            // What it said last may come once it is gone.
+            await heard.WaitAsync(Most.Scaled(), TestContext.Current.CancellationToken);
+            Found();
+        }
+        if (found is not null)
         {
             return found;
         }
         string hands = await Hands.PointerAsync();
         throw new InvalidOperationException($"the app never said \"{begins}\", but: {string.Join(" | ", before)}; {hands}; it {await StandsAsync()}\n{string.Join('\n', errors)}");
+
+        bool Found()
+        {
+            while (found is null && said.TryDequeue(out string? line))
+            {
+                if (line.StartsWith(begins, StringComparison.Ordinal))
+                {
+                    found = line;
+                }
+                else
+                {
+                    before.Add(line);
+                }
+            }
+            return found is not null;
+        }
     }
 
     /// <summary>Whether it still runs, or what it ended with: a crash below .NET says nothing itself.</summary>
