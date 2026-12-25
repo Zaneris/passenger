@@ -72,7 +72,7 @@ public sealed record PendingEdits
         : new[] { (Changed.Count, (Func<string, double, Words>)DatabaseWords.RowsChanged), (Deleted.Count, DatabaseWords.RowsDeleted), (Added.Count, DatabaseWords.RowsAdded) }
             .Where(c => c.Item1 > 0).Select(c => c.Item2(noun, c.Item1)).Aggregate(Clauses.Beside);
 
-    /// <summary>How many it changes, deletes and adds, said in a line of what a row is: 2 rows changed pending.</summary>
+    /// <summary>How many it changes, deletes and adds, said in a line of what a row is: Not submitted: 2 rows changed.</summary>
     public Words Pending(string noun) => IsEmpty ? DatabaseWords.NoChangesPending : DatabaseWords.ChangesPending(Counted(noun));
 
     /// <summary>How many it changed, deleted and added once written, said in a line of what a row is.</summary>

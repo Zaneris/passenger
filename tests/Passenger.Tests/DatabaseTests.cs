@@ -488,7 +488,7 @@ public sealed partial class DatabaseTests
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 Assert.True(data.Edits.IsEmpty);
                 Assert.True(window.Perform(Passenger.Editor.EditorActions.Undo), "Undo did not take back the revert");
-                Assert.Equal("2 rows changed, 1 row deleted, 1 row added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 rows changed, 1 row deleted, 1 row added")).English, data.EditsSaid.English);
                 Assert.Equal("Product 1", Scalar(folder, "SELECT Name FROM Products WHERE Id=1"));
                 // A cell shown with a secret masked is written as shown, what the mask hid kept where the mask still stands.
                 int masked = Enumerable.Range(0, data.Shown.RowCount).First(r => data.Shown.Cell(r, 0) == "5");

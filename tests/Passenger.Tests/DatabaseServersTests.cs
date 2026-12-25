@@ -1673,7 +1673,7 @@ public sealed class DatabaseServersTests
                 grid.Choose((Row("milk"), named), (Row("milk"), named));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Rows did not run");
                 Write(window, grid, (data.Shown!.RowCount - 1, named), "water");
-                Assert.Equal("2 documents changed, 1 document deleted, 1 document added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 documents changed, 1 document deleted, 1 document added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal(MongoDB.Bson.BsonType.Int32, Order("tea")!["qty"].BsonType);
@@ -1704,10 +1704,10 @@ public sealed class DatabaseServersTests
                     new MongoDB.Driver.CreateIndexOptions { Unique = true, Name = "one_name" }));
                 Write(window, grid, (data.Shown!.RowCount - 1, named), "juice");
                 Write(window, grid, (data.Shown!.RowCount - 1, named), "tea");
-                Assert.Equal("2 documents added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 documents added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("Written before it: 1 document added", StringComparison.Ordinal), () => data.Said.English);
-                Assert.Equal("1 document added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("1 document added")).English, data.EditsSaid.English);
                 Assert.NotNull(Order("juice"));
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 orders.DeleteOne(new MongoDB.Bson.BsonDocument("name", "juice"));
@@ -1868,7 +1868,7 @@ public sealed class DatabaseServersTests
                 // Tea and toast share an id in two partitions: each is its own row and its own change.
                 Write(window, grid, (Row("tea"), qty), "7");
                 Write(window, grid, (Row("toast"), qty), "0");
-                Assert.Equal("2 documents changed pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 documents changed")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal((7, 0), (Qty("1", "drink"), Qty("1", "food")));
@@ -1892,10 +1892,10 @@ public sealed class DatabaseServersTests
                     Write(window, grid, (data.Shown.RowCount - 2, categoryAt), "drink");
                     Write(window, grid, (data.Shown.RowCount - 2, named), item);
                 }
-                Assert.Equal("2 documents added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 documents added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => !data.Reading && data.Said.English.Contains("Written before it: 1 document added", StringComparison.Ordinal), () => data.Said.English);
-                Assert.Equal("1 document added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("1 document added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseRevert), "Revert did not run");
                 Ui.Await(orders.DeleteItemAsync<Dictionary<string, object>>("9", new Microsoft.Azure.Cosmos.PartitionKey("drink")), "juice taken out");
 
@@ -2287,7 +2287,7 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, grid, (data.Shown.RowCount - 1, Array.IndexOf(data.Rows.Columns, "id")), "0004");
                 Write(window, grid, (data.Shown.RowCount - 2, named), "water");
-                Assert.Equal("2 items changed, 1 item deleted, 1 item added pending", data.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("2 items changed, 1 item deleted, 1 item added")).English, data.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => data.Edits.IsEmpty && !data.Reading, () => data.Said.English);
                 Assert.Equal("7", Order("1")!["qty"].N);
@@ -2344,7 +2344,7 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, blobbed, (blobs.Shown!.RowCount - 1, b), "0x0708");
                 Write(window, blobbed, (blobs.Shown.RowCount - 2, v), "c");
-                Assert.Equal("1 item changed, 1 item deleted, 1 item added pending", blobs.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("1 item changed, 1 item deleted, 1 item added")).English, blobs.EditsSaid.English);
                 Submitted(blobs);
                 Amazon.DynamoDBv2.Model.AttributeValue Bytes(params byte[] bytes) => new() { B = new MemoryStream(bytes) };
                 Assert.Equal("z", Ui.Await(dynamo.GetItemAsync("blobs", new() { ["b"] = Bytes(1, 2, 3) }), "the first blob").Item["v"].S);
@@ -2358,7 +2358,7 @@ public sealed class DatabaseServersTests
                 bulked.Choose((0, k), (99, k));
                 Assert.True(window.Perform(AppActions.DatabaseDeleteRows), "Delete Items did not run");
                 Write(window, bulked, (bulk.Shown!.RowCount - 1, k), "extra");
-                Assert.Equal("100 items deleted, 1 item added pending", bulk.EditsSaid.English);
+                Assert.Equal(DatabaseWords.ChangesPending(Words.Verbatim("100 items deleted, 1 item added")).English, bulk.EditsSaid.English);
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => !bulk.Reading && bulk.Said.English == Refusals.TooManyItemChanges(101, 100).English, () => bulk.Said.English);
                 Assert.Equal((true, false), (Held("bulk", "k", new() { S = first }), Held("bulk", "k", new() { S = "extra" })));

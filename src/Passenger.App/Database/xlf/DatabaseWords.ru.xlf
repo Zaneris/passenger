@@ -43,9 +43,9 @@
         <note>A table's rows (a collection's documents, DynamoDB's items) added and not yet written; {noun} is row, document or item.</note>
       </trans-unit>
       <trans-unit id="ChangesPending">
-        <source>{changes} pending</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ожидают записи: {changes}</target>
-        <note>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted).</note>
+        <source>Not submitted: {changes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не применено: {changes}</target>
+        <note>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted); Submit writes them.</note>
       </trans-unit>
       <trans-unit id="ChangesWritten">
         <source>{changes} written</source>
@@ -225,7 +225,7 @@
       <trans-unit id="PartlyWritten">
         <source>{failure} Written before it: {written}; {left}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{failure} Записано до ошибки: {written}. {left}.</target>
-        <note>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (2 rows changed pending).</note>
+        <note>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (Not submitted: 2 rows changed).</note>
       </trans-unit>
       <trans-unit id="Written">
         <source>{written}.</source>
@@ -255,7 +255,7 @@
       <trans-unit id="StatusWithChanges">
         <source>{said} · {changes}</source>
         <target state="translated" state-qualifier="leveraged-mt">{said} · {changes}</target>
-        <note>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</note>
+        <note>Over a table tab's rows: the page shown, then its changes not yet written (Not submitted: 2 rows changed).</note>
       </trans-unit>
       <trans-unit id="FilterMode">
         <source>Filter mode</source>

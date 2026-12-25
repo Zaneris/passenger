@@ -45,8 +45,8 @@
     <comment>A table's rows (a collection's documents, DynamoDB's items) added and not yet written; {noun} is row, document or item.</comment>
   </data>
   <data name="ChangesPending" xml:space="preserve">
-    <value>{changes} pending</value>
-    <comment>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted).</comment>
+    <value>Not submitted: {changes}</value>
+    <comment>A table's changes not yet written: {changes} lists them (2 rows changed, 1 row deleted); Submit writes them.</comment>
   </data>
   <data name="ChangesWritten" xml:space="preserve">
     <value>{changes} written</value>
@@ -190,7 +190,7 @@
   </data>
   <data name="PartlyWritten" xml:space="preserve">
     <value>{failure} Written before it: {written}; {left}.</value>
-    <comment>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (2 rows changed pending).</comment>
+    <comment>A submission ended partway, as no transaction held it: {failure} is what ended it, {written} what was written, {left} what still waits (Not submitted: 2 rows changed).</comment>
   </data>
   <data name="Written" xml:space="preserve">
     <value>{written}.</value>
@@ -214,7 +214,7 @@
   </data>
   <data name="StatusWithChanges" xml:space="preserve">
     <value>{said} · {changes}</value>
-    <comment>Over a table tab's rows: the page shown, then its changes not yet written (2 rows changed pending).</comment>
+    <comment>Over a table tab's rows: the page shown, then its changes not yet written (Not submitted: 2 rows changed).</comment>
   </data>
   <data name="FilterMode" xml:space="preserve">
     <value>Filter mode</value>
