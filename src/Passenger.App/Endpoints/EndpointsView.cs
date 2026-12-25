@@ -38,9 +38,10 @@ public enum EndpointSent
     Withheld,
 }
 
-/// <summary>The Endpoints window: every request of the open folder's .http and .rest files, under its file, with its
-/// method; Test sends one as written and Interactive Test opens it in a dialog to change before sending. The answer of
-/// the last test shows under the list. The environment chosen gives the requests' <c>{{variables}}</c> their values.</summary>
+/// <summary>The Endpoints window: the routes the web projects' code declares, then every request of the open folder's .http
+/// and .rest files, under its file, each with its method and what its last send came to; Test sends one as written, a
+/// route's as made up for it, and Edit and Send opens it in a dialog to change first. The answer of the last test shows
+/// under the list. The environment chosen gives the requests' <c>{{variables}}</c> their values.</summary>
 public sealed class EndpointsView : DockPanel
 {
     /// <summary>A file's heading in the list.</summary>
@@ -92,7 +93,12 @@ public sealed class EndpointsView : DockPanel
         });
         ListMenus.Attach(list, () => list.SelectedItem is WebRoute route ?
         [
-            .. RouteRequests.Sendable(route) ? (IEnumerable<MenuItem>)[ListMenus.Open(EndpointWords.SendRequest, () => RouteSendRequested?.Invoke(this, route))] : [],
+            .. RouteRequests.Sendable(route) ? (IEnumerable<MenuItem>)
+            [
+                ListMenus.Open(SendWords(route), () => RouteSendRequested?.Invoke(this, route)),
+                ListMenus.Item(EndpointWords.InteractiveTest, () => RouteEditRequested?.Invoke(this, route)),
+                SaveItem(route),
+            ] : [],
             ListMenus.Source(() => RouteGoToRequested?.Invoke(this, route)),
             new Separator(),
             parts.Item(AppActions.GenerateOpenApiRequests),
@@ -139,13 +145,19 @@ public sealed class EndpointsView : DockPanel
     /// <summary>A route whose request is to be sent, from its row.</summary>
     public event EventHandler<WebRoute>? RouteSendRequested;
 
+    /// <summary>A route whose request is to be opened to change before it is sent.</summary>
+    public event EventHandler<WebRoute>? RouteEditRequested;
+
+    /// <summary>A route whose request is to be written in its project's .http file.</summary>
+    public event EventHandler<WebRoute>? RouteSaveRequested;
+
     /// <summary>A route to open in the editor where its code declares it.</summary>
     public event EventHandler<WebRoute>? RouteGoToRequested;
 
     /// <summary>The web projects' routes listed, as their code declares them.</summary>
     public IReadOnlyList<WebRoute> Routes => routes;
 
-    /// <summary>Lists the web projects' routes under the .http files' requests.</summary>
+    /// <summary>Lists the web projects' routes, over the .http files' requests.</summary>
     public void ShowRoutes(IReadOnlyList<WebRoute> found)
     {
         UiThread.Check();
@@ -153,7 +165,7 @@ public sealed class EndpointsView : DockPanel
         Refresh();
     }
 
-    /// <summary>A request to test in the Interactive Test dialog.</summary>
+    /// <summary>A request to open in the Edit and Send dialog.</summary>
     public event EventHandler<EndpointRequest>? InteractiveRequested;
 
     public event EventHandler? EnvironmentChanged;
@@ -166,6 +178,9 @@ public sealed class EndpointsView : DockPanel
 
     /// <summary>Whether a request's last test passed, failed (false) or has not run (null).</summary>
     public bool? Outcome(EndpointRequest request) => outcomes.TryGetValue(OutcomeKey(request), out bool passed) ? passed : null;
+
+    /// <summary>Whether a route's last send passed, failed (false) or has not run (null).</summary>
+    public bool? Outcome(WebRoute route) => outcomes.TryGetValue(OutcomeKey(route), out bool passed) ? passed : null;
 
     /// <summary>Chooses an environment by name, as the person would.</summary>
     public void ChooseEnvironment(string name) => environments.SelectedItem = name;
@@ -245,18 +260,19 @@ public sealed class EndpointsView : DockPanel
 
     private void Refresh()
     {
+        // The routes first: a request saved in a file comes under them, so no route moves.
         List<object> rows = [];
-        foreach (HttpFile file in files.Where(f => f.Requests.Count > 0))
-        {
-            rows.Add(new FileRow(file.Path, Core.PathNames.Shown(file.Path, root)));
-            rows.AddRange(file.Requests);
-        }
         foreach (IGrouping<string, WebRoute> project in routes
             .GroupBy(r => r.Project, PathNames.Comparer)
             .OrderBy(g => Path.GetFileNameWithoutExtension(g.Key), Collation.Shown))
         {
             rows.Add(new ProjectRow(project.Key, Path.GetFileNameWithoutExtension(project.Key)));
             rows.AddRange(project);
+        }
+        foreach (HttpFile file in files.Where(f => f.Requests.Count > 0))
+        {
+            rows.Add(new FileRow(file.Path, Core.PathNames.Shown(file.Path, root)));
+            rows.AddRange(file.Requests);
         }
         allRows = rows;
         searchText = null;
@@ -368,23 +384,29 @@ public sealed class EndpointsView : DockPanel
 
     /// <summary>Test: the request sent as written, on a client of its own, its answer held to its criteria (an answer
     /// below 400 when it has none); to <paramref name="address"/> in place of the host it names when given (the running
-    /// app's), its variables from <paramref name="file"/> as given (one just written) rather than as the list last read it.</summary>
-    public async Task<EndpointSent> TestAsync(EndpointRequest request, string? address = null, HttpFile? file = null)
+    /// app's), its variables from <paramref name="file"/> as given (one just written) rather than as the list last read it;
+    /// <paramref name="route"/>'s when given, whose row says what it came to.</summary>
+    public async Task<EndpointSent> TestAsync(EndpointRequest request, string? address = null, HttpFile? file = null, WebRoute? route = null)
     {
         UiThread.Check();
-        list.SelectedItem = Listed().FirstOrDefault(r => r.File == request.File && r.Line == request.Line);
+        Choose(request, route);
         IReadOnlyList<Expectation> criteria = request.Expectations.Count > 0 ? request.Expectations : [Expectation.Answered];
         // Sent to the address given (the running app's), whatever host the file names.
         EndpointDraft draft = new(request.Method, address is null ? request.Url : RouteRequests.WithHost(request.Url, address), request.Headers, request.Body);
         EndpointSent sent = await SendAsync(request, draft, new SendOptions(), criteria, Response, TopLevel.GetTopLevel(this) as Window, file,
-            () => TestAsync(request, address, file));
-        Took(request, sent, Response);
+            () => TestAsync(request, address, file, route));
+        Took(request, sent, Response, route);
         return sent;
     }
 
-    /// <summary>What a request's send came to, on its row; one sent from its dialog has its answer (<paramref name="answer"/>)
-    /// here too, its row chosen, where the person looks for it once the dialog has closed.</summary>
-    internal void Took(EndpointRequest request, EndpointSent sent, ResponseView answer)
+    /// <summary>Chooses what a send was asked of: the route's row, else the request's, where the list shows it.</summary>
+    private void Choose(EndpointRequest request, WebRoute? route) => list.SelectedItem = route is not null
+        ? visible.OfType<WebRoute>().FirstOrDefault(r => OutcomeKey(r) == OutcomeKey(route))
+        : Listed().FirstOrDefault(r => r.File == request.File && r.Line == request.Line);
+
+    /// <summary>What a request's send came to, on its row and on its route's; one sent from its dialog has its answer
+    /// (<paramref name="answer"/>) here too, its row chosen, where the person looks for it once the dialog has closed.</summary>
+    internal void Took(EndpointRequest request, EndpointSent sent, ResponseView answer, WebRoute? route = null)
     {
         if (sent == EndpointSent.Withheld)
         {
@@ -392,10 +414,16 @@ public sealed class EndpointsView : DockPanel
         }
         if (answer != Response)
         {
-            list.SelectedItem = Listed().FirstOrDefault(r => r.File == request.File && r.Line == request.Line);
+            Choose(request, route);
             Response.ShowAs(answer);
         }
-        Record(request, sent == EndpointSent.Answered && answer.Passed);
+        bool passed = sent == EndpointSent.Answered && answer.Passed;
+        if (route is not null)
+        {
+            outcomes[OutcomeKey(route)] = passed;
+        }
+        outcomes[OutcomeKey(request)] = passed;
+        OutcomesChanged?.Invoke();
     }
 
     /// <summary>A request's method or URL changed in its file: its last outcome goes with it.</summary>
@@ -595,10 +623,18 @@ public sealed class EndpointsView : DockPanel
     private static (string File, string Request) OutcomeKey(EndpointRequest request) =>
         (request.File, request.Name.Length > 0 ? "# @name " + request.Name : $"{request.Method} {request.Url}");
 
-    private void Record(EndpointRequest request, bool passed)
+    /// <summary>A route's, by its project and title, as its request may be in no file.</summary>
+    private static (string File, string Request) OutcomeKey(WebRoute route) => (route.Project, RouteRequests.Title(route));
+
+    /// <summary>What a route's arrow does: it sends at once, or asks for its values first.</summary>
+    private static Words SendWords(WebRoute route) => RouteRequests.Asks(route) ? EndpointWords.SendRequestAsks : EndpointWords.SendRequest;
+
+    /// <summary>The menu item that writes a route's request in its project's .http file, greyed where a file has one.</summary>
+    private MenuItem SaveItem(WebRoute route)
     {
-        outcomes[OutcomeKey(request)] = passed;
-        OutcomesChanged?.Invoke();
+        HttpFile? has = files.FirstOrDefault(f => PathNames.IsUnder(f.Path, Path.GetDirectoryName(route.Project)!) && f.Requests.Any(r => RouteRequests.Calls(r, route)));
+        return ListMenus.Item(EndpointWords.SaveRequestIn(Words.Verbatim(Path.GetFileName(RouteRequests.FileFor(route.Project)))), () => RouteSaveRequested?.Invoke(this, route),
+            has is null ? null : EndpointWords.RouteHasRequest(Words.Verbatim(Path.GetFileName(has.Path))));
     }
 
     /// <summary>Goes to the chosen request in its file, or the chosen route in its code; a heading goes nowhere.</summary>
@@ -628,8 +664,9 @@ public sealed class EndpointsView : DockPanel
     }
 
     /// <summary>A row for whichever heading, request or route the list hands its container: a file's or project's icon and
-    /// name; a request's Test and Interactive Test, its last outcome, its method and title (a named one's URL after it,
-    /// muted); a route's method, template, what declares it (muted) and Send where a request can reach it.</summary>
+    /// name; a request's Test and Edit and Send, its last outcome, its method and title (a named one's URL after it,
+    /// muted); a route's last outcome, method, template, what declares it (muted), and both buttons where a request can reach
+    /// it.</summary>
     private Control Row()
     {
         RowIcon headingIcon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0) };
@@ -689,8 +726,7 @@ public sealed class EndpointsView : DockPanel
         interactive.Name = "endpointInteractive";
         ShrinkingRow buttons = new() { Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, Children = { test, interactive } };
         DockPanel.SetDock(buttons, Dock.Right);
-        RowIcon outcome = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
-        DockPanel.SetDock(outcome, Dock.Left);
+        RowIcon outcome = OutcomeIcon(() => row.DataContext is EndpointRequest request ? Outcome(request) : null, out Action showOutcome);
         Border method = MethodTag(string.Empty);
         DockPanel.SetDock(method, Dock.Left);
         // A request is heard by its title, after its method.
@@ -701,20 +737,9 @@ public sealed class EndpointsView : DockPanel
         // The title takes what the row leaves, so a narrow window ends it in an ellipsis and keeps the buttons.
         DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Indent + Gaps.Small, 0, Gaps.Tight, 0), Children = { buttons, outcome, method, title, url } };
         string? methodColour = MethodColour(string.Empty);
-
-        // Recording an answer leaves the request and its row in place. Only visible icons need to hear it.
-        void ShowOutcome()
-        {
-            bool? passed = row.DataContext is EndpointRequest request ? Outcome(request) : null;
-            outcome.DataKey = passed is not { } done ? null : done ? IconKeys.TestPassed : IconKeys.TestFailed;
-            outcome.ForegroundKey = passed is not { } ran ? null : ran ? TokenKeys.Test_Passed : TokenKeys.Test_Failed;
-        }
-
-        outcome.AttachedToVisualTree += (_, _) => OutcomesChanged += ShowOutcome;
-        outcome.DetachedFromVisualTree += (_, _) => OutcomesChanged -= ShowOutcome;
         return (line, request =>
         {
-            ShowOutcome();
+            showOutcome();
             ShowMethod(method, ref methodColour, request.Method);
             (string lead, string after) = request.Shown;
             title.Text = lead;
@@ -725,8 +750,27 @@ public sealed class EndpointsView : DockPanel
         });
     }
 
-    /// <summary>A route's line in a row, and what shows a route in it: its method, its template, what declares it (muted),
-    /// and Send where a request can reach it, which sends the route the row shows.</summary>
+    /// <summary>A row's icon of what its last send came to, its room kept while there is none, so nothing moves as one comes;
+    /// and what shows it.</summary>
+    private RowIcon OutcomeIcon(Func<bool?> last, out Action show)
+    {
+        RowIcon outcome = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(outcome, Dock.Left);
+        // Recording an answer leaves the request and its row in place. Only visible icons need to hear it.
+        Action showing = () =>
+        {
+            bool? passed = last();
+            outcome.DataKey = passed is not { } done ? null : done ? IconKeys.TestPassed : IconKeys.TestFailed;
+            outcome.ForegroundKey = passed is not { } ran ? null : ran ? TokenKeys.Test_Passed : TokenKeys.Test_Failed;
+        };
+        outcome.AttachedToVisualTree += (_, _) => OutcomesChanged += showing;
+        outcome.DetachedFromVisualTree += (_, _) => OutcomesChanged -= showing;
+        show = showing;
+        return outcome;
+    }
+
+    /// <summary>A route's line in a row, and what shows a route in it: its last outcome, its method, its template, what declares
+    /// it (muted), and Send and Edit and Send where a request can reach it, which act on the route the row shows.</summary>
     private (DockPanel Line, Action<WebRoute> Show) RouteRow(Control row)
     {
         Button send = ToolButtons.Coloured(IconKeys.Run, TokenKeys.Run, EndpointWords.SendRequest, () =>
@@ -736,8 +780,18 @@ public sealed class EndpointsView : DockPanel
                 RouteSendRequested?.Invoke(this, route);
             }
         });
+        Button edit = ToolButtons.Of(IconKeys.Edit, EndpointWords.InteractiveTest, () =>
+        {
+            if (row.DataContext is WebRoute route)
+            {
+                RouteEditRequested?.Invoke(this, route);
+            }
+        });
         send.Name = "routeSend";
-        DockPanel.SetDock(send, Dock.Right);
+        edit.Name = "routeEdit";
+        ShrinkingRow buttons = new() { Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, Children = { send, edit } };
+        DockPanel.SetDock(buttons, Dock.Right);
+        RowIcon outcome = OutcomeIcon(() => row.DataContext is WebRoute shown ? Outcome(shown) : null, out Action showOutcome);
         Border method = MethodTag(string.Empty);
         DockPanel.SetDock(method, Dock.Left);
         // The template first: what declares it takes the room it leaves, and goes before the template ends in an ellipsis.
@@ -745,11 +799,13 @@ public sealed class EndpointsView : DockPanel
         DockPanel.SetDock(template, Dock.Left);
         TextBlock kind = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, Gaps.Tight, 0), TextAlignment = TextAlignment.Right, TextTrimming = TextTrimming.CharacterEllipsis };
         kind.Classes.Add(StyleClasses.Muted);
-        DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Indent + Gaps.Small, 0, Gaps.Tight, 0), Children = { send, method, template, kind } };
+        DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Indent + Gaps.Small, 0, Gaps.Tight, 0), Children = { buttons, outcome, method, template, kind } };
         string? methodColour = MethodColour(string.Empty);
         return (line, route =>
         {
-            send.IsVisible = RouteRequests.Sendable(route);
+            showOutcome();
+            buttons.IsVisible = RouteRequests.Sendable(route);
+            ToolButtons.Tip(send, SendWords(route));
             ShowMethod(method, ref methodColour, route.Kind == RouteKinds.SignalR ? "HUB" : route.Methods.Count == 0 ? "ANY" : route.Methods[0]);
             template.Text = route.Template + (route.Query is { } query ? "?" + query : string.Empty);
             kind.Text = route.Kind;

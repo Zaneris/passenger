@@ -7,5 +7,6 @@
   passes `MigrationsController.AgreedAsync`; a context's migrations in several projects are `EfMigrationSet`s, no
   command running on one the app doesn't use (`MigrationsController.Elsewhere`), and Undo takes a migration's files only
   past `WhyKeptAsync`; Endpoints sends nothing but on Test or Send, asking first where it takes the person's
-  environment; an .http variable `RequestVariables`, from the session's memory, never disk; an app's OpenAPI document
+  environment, and a route that takes a body or a value (`RouteRequests.Asks`) opens its window first; trying a route
+  writes nothing (`RouteDrafts`), only Save does; an .http variable `RequestVariables`, from the session's memory, never disk; an app's OpenAPI document
   `OpenApiAddresses`; `.resx` and `.xlf` only through `ResourceFiles`.

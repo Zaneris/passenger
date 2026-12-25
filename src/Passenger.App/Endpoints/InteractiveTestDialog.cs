@@ -9,14 +9,18 @@ using Passenger.Editor;
 
 namespace Passenger.App.Endpoints;
 
-/// <summary>Interactive Test: a request of an .http file opened to change before it goes (method, URL, headers, body),
-/// the criteria its answer is held to, and how it is sent (timeout, redirects, untrusted certificates). Send sends it on
-/// a client of its own, as many times as asked, each answer shown beside it, the last in the Endpoints window too. What was
-/// changed of the request is kept in its file as the dialog closes (<see cref="Change"/>),
-/// which stays open once where it can't be (<see cref="WhyNotKept"/>).</summary>
+/// <summary>Edit and Send: a request of an .http file, or of a route none has one for (<see cref="RouteWindow"/>), opened to
+/// change before it goes (method, URL, headers, body), the criteria its answer is held to, and how it is sent (timeout,
+/// redirects, untrusted certificates). Send sends it on a client of its own, as many times as asked, each answer shown beside
+/// it, the last in the Endpoints window too. What was changed of a file's request is kept there as the dialog closes
+/// (<see cref="Change"/>), which stays open once where it can't be (<see cref="WhyNotKept"/>); a route's is written only by
+/// Save, else left for the route's window to open on again (<see cref="Unsaved"/>).</summary>
 public sealed class InteractiveTestDialog : IdeWindow
 {
-    private readonly EndpointRequest request;
+    private EndpointRequest request;
+    private RouteWindow? route;
+    private readonly RequestDraft opened;
+    private string host;
     private readonly EndpointsView endpoints;
     private readonly TextBlock problem = new WrappingWords { MaxWidth = 520 };
     private static readonly Words[] TabNames = [EndpointWords.Params, EndpointWords.Headers, EndpointWords.Body, EndpointWords.Expected];
@@ -27,14 +31,17 @@ public sealed class InteractiveTestDialog : IdeWindow
     private readonly ToolWindows.ToolTabs.Strip<int> tabs = new();
     private readonly Control[] pages;
 
-    /// <summary>The request opened, sent through the Endpoints window in the variables of the environment chosen
-    /// there.</summary>
-    public InteractiveTestDialog(EndpointRequest request, EndpointsView endpoints)
+    /// <summary>The request opened, or <paramref name="route"/>'s, sent through the Endpoints window in the variables of the
+    /// environment chosen there.</summary>
+    public InteractiveTestDialog(EndpointRequest request, EndpointsView endpoints, RouteWindow? route = null)
     {
         this.request = request;
+        this.route = route;
+        opened = route?.Draft ?? RequestDraft.Of(request);
+        host = opened.Host;
         this.endpoints = endpoints;
         string? environment = endpoints.Environment;
-        this[ShownWords.TitleProperty] = EndpointWords.InteractiveTitle(request.Title);
+        this[ShownWords.TitleProperty] = EndpointWords.InteractiveTitle(route is { IsSaved: false } ? RouteRequests.Title(route.Route) : request.Title);
         Width = DialogWidths.Workspace;
         Height = 640;
         MinWidth = 640;
@@ -45,9 +52,9 @@ public sealed class InteractiveTestDialog : IdeWindow
         Method = new ComboBox { ItemsSource = HttpFile.Methods.Contains(request.Method) ? HttpFile.Methods : [.. HttpFile.Methods, request.Method], SelectedItem = request.Method, Width = 110 };
         Url = Mono(request.Url, multiline: false);
         Params = new KeyValueGrid(EndpointWords.Key, EndpointWords.Value);
-        Params.Set(SplitQuery(request.Url).Pairs.Select(p => (true, p.Key, p.Value)));
+        Params.Set(opened.Query);
         Headers = new KeyValueGrid(EndpointWords.Header, EndpointWords.Value);
-        Headers.Set(request.Headers.Select(h => (true, h.Key, h.Value)));
+        Headers.Set(opened.Headers);
         Body = Mono(request.Body, multiline: true);
         Body[ShownWords.PlaceholderTextProperty] = EndpointWords.BodyPlaceholder;
         Criteria = Mono(string.Join("\n", request.Expectations.Select(e => e.ToString())), multiline: true);
@@ -108,8 +115,9 @@ public sealed class InteractiveTestDialog : IdeWindow
             },
         };
         Add(fields, options, 4);
-        // A request with a body and no query opens on its body, as that is what there is to change.
-        ShowPage((Body.Text ?? string.Empty).Length > 0 && SplitQuery(request.Url).Pairs.Count == 0 ? 2 : 0);
+        // A route's with a body, and any with a body and no query, opens on its body, as that is what there is to change.
+        ShowPage((Body.Text ?? string.Empty).Length > 0 && (route is not null || opened.Query.Count == 0) ? 2 : 0);
+        FirstKeys = route is not null && opened.PathValue is null && PageShown == 2 ? Body : null;
         Count();
 
         Response = new ResponseView(EndpointWords.SendToSee);
@@ -127,7 +135,9 @@ public sealed class InteractiveTestDialog : IdeWindow
         // A send under way is the window's test, which ends with the dialog.
         Closed += (_, _) => endpoints.Stop();
         Closing += StayWithWhatIsLost;
-        Content = DialogFooter.Page(panes, DialogFooter.Bar(DialogFooter.Of(Send, close), problem));
+        Save = new Button { [ShownWords.ContentProperty] = EndpointWords.SaveRequestIn(Words.Verbatim(Path.GetFileName(request.File))), IsVisible = route is { IsSaved: false } };
+        Save.Click += (_, _) => IdeErrors.Observe(SaveAsync());
+        Content = DialogFooter.Page(panes, DialogFooter.Bar(DialogFooter.Of(Send, close, Save), problem));
         Paint(problem, TokenKeys.Error);
         if (request.Body.Length == 0)
         {
@@ -138,12 +148,42 @@ public sealed class InteractiveTestDialog : IdeWindow
     /// <summary>The body put in the box for a request written with none, which is nobody's change until it is typed in.</summary>
     private string given = string.Empty;
 
-    /// <summary>What the person changed of the request, each part as it stands in the dialog; empty for one opened, or sent, as
-    /// it is written.</summary>
+    /// <summary>The request the dialog is on: the one opened, or, once a route's is saved, as its file has it.</summary>
+    public EndpointRequest Request => request;
+
+    /// <summary>The request as it stands in the dialog, its rows turned off among it.</summary>
+    private RequestDraft Stands => new(
+        request with
+        {
+            Method = Method.SelectedItem as string ?? request.Method,
+            Url = (Url.Text ?? string.Empty).Trim(),
+            Headers = [.. Headers.Enabled.Where(h => h.Key.Length > 0)],
+            Body = (Body.Text ?? string.Empty).Replace("\r\n", "\n"),
+            Expectations = [.. Lines(Criteria.Text).Select(Expectation.Read)],
+        }, host, Params.Pairs, Headers.Pairs);
+
+    /// <summary>A route's request the person changed and saved in no file, as it stands; null for one as it was made up, and
+    /// for any of a file.</summary>
+    public RequestDraft? Unsaved
+    {
+        get
+        {
+            RequestDraft stands = Stands;
+            bool made = given.Length > 0 && stands.Request.Body == given;
+            return route is not { IsSaved: false } || (made ? stands with { Request = stands.Request with { Body = opened.Request.Body } } : stands).Same(opened) ? null : stands;
+        }
+    }
+
+    /// <summary>What the person changed of a file's request, each part as it stands in the dialog; empty for one opened, or sent,
+    /// as it is written, and for one in no file.</summary>
     public RequestChange Change
     {
         get
         {
+            if (route is { IsSaved: false })
+            {
+                return new RequestChange(null, null, null, null, null);
+            }
             string method = Method.SelectedItem as string ?? request.Method;
             string body = (Body.Text ?? string.Empty).Replace("\r\n", "\n");
             string[] criteria = [.. Lines(Criteria.Text)];
@@ -194,6 +234,9 @@ public sealed class InteractiveTestDialog : IdeWindow
     public CheckBox FollowRedirects { get; }
     public CheckBox AcceptAnyCertificate { get; }
     public Button Send { get; }
+
+    /// <summary>Writes a route's request in its project's .http file; hidden for one a file has.</summary>
+    public Button Save { get; }
     public ResponseView Response { get; }
 
     /// <summary>A body left empty, completed from the request schema of the document the app the request goes to gave a test
@@ -205,11 +248,38 @@ public sealed class InteractiveTestDialog : IdeWindow
         {
             Body.Text = completed;
             given = completed.Replace("\r\n", "\n");
-            if (PageShown == 0 && SplitQuery(request.Url).Pairs.Count == 0)
+            if (PageShown == 0 && RequestQuery.Split(request.Url).Pairs.Count == 0)
             {
                 ShowPage(2);
             }
         }
+    }
+
+    /// <summary>The first value made up for the path is chosen as the address takes the keys, ready to be typed over.</summary>
+    protected override void KeysTaken(Control taken)
+    {
+        if (taken == Url && opened.PathValue is { } value && Url.Text == opened.Request.Url)
+        {
+            int at = RouteRequests.HostLength(opened.Request.Url) + value.Start;
+            Url.SelectionStart = at;
+            Url.SelectionEnd = at + value.Length;
+        }
+    }
+
+    /// <summary>Save: a route's request as it stands written in its file, which the dialog is on from then: what is changed
+    /// after goes there as it closes.</summary>
+    private async Task SaveAsync()
+    {
+        if (route is not { IsSaved: false } unsaved || await unsaved.Save(Stands) is not { } saved || !IsVisible)
+        {
+            return;
+        }
+        request = saved.Request;
+        route = unsaved with { Draft = RequestDraft.Of(request), File = saved.File };
+        host = request.Url;
+        Save.IsVisible = false;
+        TypedText.Set(Url, request.Url);
+        this[ShownWords.TitleProperty] = EndpointWords.InteractiveTitle(request.Title);
     }
 
     /// <summary>Why the request as it stands cannot go, empty when it can.</summary>
@@ -251,8 +321,22 @@ public sealed class InteractiveTestDialog : IdeWindow
             ShownWords.Set(problem, TextBlock.TextProperty, ActionWork.Busy(under));
             return;
         }
-        endpoints.Took(request, await endpoints.SendAsync(request, draft, options, criteria.Count > 0 ? criteria : [Expectation.Answered], Response, this, again: SendAsync), Response);
+        string? running = route is null ? null : await route.Address();
+        RequestDraft stands = Stands;
+        if (running is not null)
+        {
+            draft = draft with { Url = stands.At(running).Request.Url };
+        }
+        EndpointSent sent = await endpoints.SendAsync(request, draft, options, criteria.Count > 0 ? criteria : [Expectation.Answered], Response, this, route?.File, SendAgainAsync);
+        endpoints.Took(request, sent, Response, route?.Route);
+        if (sent == EndpointSent.Answered)
+        {
+            route?.Sent(Response, stands, running, SendAgainAsync);
+        }
     }
+
+    /// <summary>Send again once what stood in its way is mended, while the dialog is still open.</summary>
+    private Task SendAgainAsync() => IsVisible ? SendAsync() : Task.CompletedTask;
 
     /// <summary>Shows a tab's page: 0 Params, 1 Headers, 2 Body, 3 Expected.</summary>
     public void ShowPage(int page)
@@ -283,7 +367,7 @@ public sealed class InteractiveTestDialog : IdeWindow
     /// the table's rows on (?a=1&amp;) leaves the table as it is.</summary>
     private void FollowUrl()
     {
-        List<(string Key, string Value)> query = SplitQuery(Url.Text ?? string.Empty).Pairs;
+        List<(string Key, string Value)> query = RequestQuery.Split(Url.Text ?? string.Empty).Pairs;
         if (query.SequenceEqual(Params.Enabled.Select(p => (p.Key, p.Value))))
         {
             return;
@@ -296,37 +380,11 @@ public sealed class InteractiveTestDialog : IdeWindow
     /// <summary>The table changed: the URL's query is its rows turned on, the rest of the URL as it was.</summary>
     private void FollowParams()
     {
-        string url = JoinQuery(SplitQuery(Url.Text ?? string.Empty).Base, Params.Enabled);
+        string url = RequestQuery.Join(RequestQuery.Split(Url.Text ?? string.Empty).Base, Params.Enabled);
         if (url != Url.Text)
         {
             TypedText.Set(Url, url);
         }
-    }
-
-    /// <summary>A URL's part before its query, and the query's pairs as written, {{variables}} and escapes kept.</summary>
-    internal static (string Base, List<(string Key, string Value)> Pairs) SplitQuery(string url)
-    {
-        int mark = url.IndexOf('?');
-        if (mark < 0)
-        {
-            return (url, []);
-        }
-        List<(string, string)> pairs = [];
-        foreach (string part in url[(mark + 1)..].Split('&'))
-        {
-            if (part.Length > 0)
-            {
-                int equals = part.IndexOf('=');
-                pairs.Add(equals < 0 ? (part, string.Empty) : (part[..equals], part[(equals + 1)..]));
-            }
-        }
-        return (url[..mark], pairs);
-    }
-
-    internal static string JoinQuery(string head, IEnumerable<KeyValuePair<string, string>> pairs)
-    {
-        string query = string.Join("&", pairs.Select(p => p.Value.Length == 0 ? p.Key : $"{p.Key}={p.Value}"));
-        return query.Length == 0 ? head : $"{head}?{query}";
     }
 
     private static Control Page(Control content, Words? caption)

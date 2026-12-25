@@ -322,19 +322,31 @@
   </data>
   <data name="SendToSee" xml:space="preserve">
     <value>Send to see the response</value>
-    <comment>Interactive Test's answer pane before any send.</comment>
+    <comment>Edit and Send's answer pane before any send.</comment>
   </data>
   <data name="SendRequest" xml:space="preserve">
     <value>Send Request</value>
     <comment>A route's row menu item and button sending it a request.</comment>
+  </data>
+  <data name="SendRequestAsks" xml:space="preserve">
+    <value>Send Request…</value>
+    <comment>A route's row menu item and button where the route takes a body or a value: its request opens to be filled in, and is sent from there.</comment>
+  </data>
+  <data name="SaveRequestIn" xml:space="preserve">
+    <value>Save Request in {file}</value>
+    <comment>A route's row menu item, and the button of the window its request is changed in, which write that request into a file; {file} is the .http file's name.</comment>
+  </data>
+  <data name="RouteHasRequest" xml:space="preserve">
+    <value>{file} has a request for this route already</value>
+    <comment>Why Save Request is greyed for a route; {file} is the .http file's name.</comment>
   </data>
   <data name="Test" xml:space="preserve">
     <value>Test</value>
     <comment>A request's row menu item and button sending it as written.</comment>
   </data>
   <data name="InteractiveTest" xml:space="preserve">
-    <value>Interactive Test…</value>
-    <comment>A request's row menu item and button opening it in Interactive Test.</comment>
+    <value>Edit and Send…</value>
+    <comment>A request's or a route's row menu item and button, which opens the request in a window to be changed before it is sent.</comment>
   </data>
   <data name="NoRequests" xml:space="preserve">
     <value>No requests: add an .http file (GET https://…)</value>
@@ -434,7 +446,7 @@
   </data>
   <data name="Body" xml:space="preserve">
     <value>Body</value>
-    <comment>A response pane's part and Interactive Test's tab: the body.</comment>
+    <comment>A response pane's part and Edit and Send's tab: the body.</comment>
   </data>
   <data name="MethodName" xml:space="preserve">
     <value>Method</value>
@@ -450,23 +462,23 @@
   </data>
   <data name="Headers" xml:space="preserve">
     <value>Headers</value>
-    <comment>A response pane's part and Interactive Test's tab: the headers.</comment>
+    <comment>A response pane's part and Edit and Send's tab: the headers.</comment>
   </data>
   <data name="InteractiveTitle" xml:space="preserve">
-    <value>Interactive Test: {request}</value>
-    <comment>Interactive Test's title; {request} is the request's name or method and URL.</comment>
+    <value>Edit and Send: {request}</value>
+    <comment>The title of the window a request is changed in before it is sent; {request} is the request's name or method and URL.</comment>
   </data>
   <data name="BodyPlaceholder" xml:space="preserve">
     <value>The request's body; &lt; ./file.json sends that file</value>
-    <comment>Interactive Test's body field while empty; '&lt; ./file.json' is the .http file's way to send a file.</comment>
+    <comment>Edit and Send's body field while empty; '&lt; ./file.json' is the .http file's way to send a file.</comment>
   </data>
   <data name="FollowRedirects" xml:space="preserve">
     <value>Follow redirects</value>
-    <comment>Interactive Test's check box.</comment>
+    <comment>Edit and Send's check box.</comment>
   </data>
   <data name="AcceptAnyCertificate" xml:space="preserve">
     <value>Accept any certificate</value>
-    <comment>Interactive Test's check box.</comment>
+    <comment>Edit and Send's check box.</comment>
   </data>
   <data name="AcceptAnyTip" xml:space="preserve">
     <value>Take a certificate the system does not trust, as a development server's own</value>
@@ -474,43 +486,43 @@
   </data>
   <data name="ParamsNote" xml:space="preserve">
     <value>The URL's query: '{{'variables'}}' are resolved as it is sent, a row turned off is left out</value>
-    <comment>Interactive Test's words under its Params table; '{{variables}}' are the .http file's variables.</comment>
+    <comment>Edit and Send's words under its Params table; '{{variables}}' are the .http file's variables.</comment>
   </data>
   <data name="CriteriaNote" xml:space="preserve">
     <value>One criterion a line; with none, an answer below 400 passes</value>
-    <comment>Interactive Test's words under its Expected page.</comment>
+    <comment>Edit and Send's words under its Expected page.</comment>
   </data>
   <data name="FileValues" xml:space="preserve">
     <value>No environment: '{{'variables'}}' take the file's values</value>
-    <comment>Interactive Test's words over its tabs where no environment is chosen.</comment>
+    <comment>Edit and Send's words over its tabs where no environment is chosen.</comment>
   </data>
   <data name="EnvironmentValues" xml:space="preserve">
     <value>Variables from the {environment} environment and the file</value>
-    <comment>Interactive Test's words over its tabs; {environment} is the environment chosen.</comment>
+    <comment>Edit and Send's words over its tabs; {environment} is the environment chosen.</comment>
   </data>
   <data name="Timeout" xml:space="preserve">
     <value>Timeout (s)</value>
-    <comment>Interactive Test's timeout label, in seconds.</comment>
+    <comment>Edit and Send's timeout label, in seconds.</comment>
   </data>
   <data name="Send" xml:space="preserve">
     <value>Send</value>
-    <comment>Interactive Test's button sending the request.</comment>
+    <comment>Edit and Send's button sending the request.</comment>
   </data>
   <data name="Params" xml:space="preserve">
     <value>Params</value>
-    <comment>Interactive Test's tab: the URL's query.</comment>
+    <comment>Edit and Send's tab: the URL's query.</comment>
   </data>
   <data name="Expected" xml:space="preserve">
     <value>Expected</value>
-    <comment>Interactive Test's tab: the criteria.</comment>
+    <comment>Edit and Send's tab: the criteria.</comment>
   </data>
   <data name="TabCounted" xml:space="preserve">
     <value>{tab} ({count, number})</value>
-    <comment>Interactive Test's tab with how many rows it holds: Headers (2).</comment>
+    <comment>Edit and Send's tab with how many rows it holds: Headers (2).</comment>
   </data>
   <data name="HeaderUnnamed" xml:space="preserve">
     <value>The header with the value "{value}" has no name</value>
-    <comment>Why Interactive Test does not send.</comment>
+    <comment>Why Edit and Send does not send.</comment>
   </data>
   <data name="Key" xml:space="preserve">
     <value>Key</value>

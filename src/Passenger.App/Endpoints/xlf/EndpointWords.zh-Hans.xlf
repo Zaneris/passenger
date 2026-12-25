@@ -390,12 +390,27 @@
       <trans-unit id="SendToSee">
         <source>Send to see the response</source>
         <target state="translated" state-qualifier="leveraged-mt">发送以查看响应</target>
-        <note>Interactive Test's answer pane before any send.</note>
+        <note>Edit and Send's answer pane before any send.</note>
       </trans-unit>
       <trans-unit id="SendRequest">
         <source>Send Request</source>
         <target state="translated" state-qualifier="leveraged-mt">发送请求</target>
         <note>A route's row menu item and button sending it a request.</note>
+      </trans-unit>
+      <trans-unit id="SendRequestAsks">
+        <source>Send Request…</source>
+        <target state="new">Send Request…</target>
+        <note>A route's row menu item and button where the route takes a body or a value: its request opens to be filled in, and is sent from there.</note>
+      </trans-unit>
+      <trans-unit id="SaveRequestIn">
+        <source>Save Request in {file}</source>
+        <target state="new">Save Request in {file}</target>
+        <note>A route's row menu item, and the button of the window its request is changed in, which write that request into a file; {file} is the .http file's name.</note>
+      </trans-unit>
+      <trans-unit id="RouteHasRequest">
+        <source>{file} has a request for this route already</source>
+        <target state="new">{file} has a request for this route already</target>
+        <note>Why Save Request is greyed for a route; {file} is the .http file's name.</note>
       </trans-unit>
       <trans-unit id="Test">
         <source>Test</source>
@@ -403,9 +418,9 @@
         <note>A request's row menu item and button sending it as written.</note>
       </trans-unit>
       <trans-unit id="InteractiveTest">
-        <source>Interactive Test…</source>
-        <target state="translated" state-qualifier="leveraged-mt">交互式测试…</target>
-        <note>A request's row menu item and button opening it in Interactive Test.</note>
+        <source>Edit and Send…</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">交互式测试…</target>
+        <note>A request's or a route's row menu item and button, which opens the request in a window to be changed before it is sent.</note>
       </trans-unit>
       <trans-unit id="NoRequests">
         <source>No requests: add an .http file (GET https://…)</source>
@@ -530,7 +545,7 @@
       <trans-unit id="Body">
         <source>Body</source>
         <target state="translated" state-qualifier="leveraged-mt">正文</target>
-        <note>A response pane's part and Interactive Test's tab: the body.</note>
+        <note>A response pane's part and Edit and Send's tab: the body.</note>
       </trans-unit>
       <trans-unit id="MethodName">
         <source>Method</source>
@@ -550,27 +565,27 @@
       <trans-unit id="Headers">
         <source>Headers</source>
         <target state="translated" state-qualifier="leveraged-mt">标头</target>
-        <note>A response pane's part and Interactive Test's tab: the headers.</note>
+        <note>A response pane's part and Edit and Send's tab: the headers.</note>
       </trans-unit>
       <trans-unit id="InteractiveTitle">
-        <source>Interactive Test: {request}</source>
-        <target state="translated" state-qualifier="leveraged-mt">交互式测试：{request}</target>
-        <note>Interactive Test's title; {request} is the request's name or method and URL.</note>
+        <source>Edit and Send: {request}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">交互式测试：{request}</target>
+        <note>The title of the window a request is changed in before it is sent; {request} is the request's name or method and URL.</note>
       </trans-unit>
       <trans-unit id="BodyPlaceholder">
         <source>The request's body; &lt; ./file.json sends that file</source>
         <target state="translated" state-qualifier="leveraged-mt">请求正文；&lt; ./file.json 会发送该文件</target>
-        <note>Interactive Test's body field while empty; '&lt; ./file.json' is the .http file's way to send a file.</note>
+        <note>Edit and Send's body field while empty; '&lt; ./file.json' is the .http file's way to send a file.</note>
       </trans-unit>
       <trans-unit id="FollowRedirects">
         <source>Follow redirects</source>
         <target state="translated" state-qualifier="leveraged-mt">跟随重定向</target>
-        <note>Interactive Test's check box.</note>
+        <note>Edit and Send's check box.</note>
       </trans-unit>
       <trans-unit id="AcceptAnyCertificate">
         <source>Accept any certificate</source>
         <target state="translated" state-qualifier="leveraged-mt">接受任何证书</target>
-        <note>Interactive Test's check box.</note>
+        <note>Edit and Send's check box.</note>
       </trans-unit>
       <trans-unit id="AcceptAnyTip">
         <source>Take a certificate the system does not trust, as a development server's own</source>
@@ -580,52 +595,52 @@
       <trans-unit id="ParamsNote">
         <source>The URL's query: '{{'variables'}}' are resolved as it is sent, a row turned off is left out</source>
         <target state="translated" state-qualifier="leveraged-mt">URL 的查询字符串：'{{'变量'}}' 在发送时解析，已关闭的行会被省略</target>
-        <note>Interactive Test's words under its Params table; '{{variables}}' are the .http file's variables.</note>
+        <note>Edit and Send's words under its Params table; '{{variables}}' are the .http file's variables.</note>
       </trans-unit>
       <trans-unit id="CriteriaNote">
         <source>One criterion a line; with none, an answer below 400 passes</source>
         <target state="translated" state-qualifier="leveraged-mt">每行一个条件；没有条件时，低于 400 的响应即为通过</target>
-        <note>Interactive Test's words under its Expected page.</note>
+        <note>Edit and Send's words under its Expected page.</note>
       </trans-unit>
       <trans-unit id="FileValues">
         <source>No environment: '{{'variables'}}' take the file's values</source>
         <target state="translated" state-qualifier="leveraged-mt">无环境：'{{'变量'}}' 使用文件中的值</target>
-        <note>Interactive Test's words over its tabs where no environment is chosen.</note>
+        <note>Edit and Send's words over its tabs where no environment is chosen.</note>
       </trans-unit>
       <trans-unit id="EnvironmentValues">
         <source>Variables from the {environment} environment and the file</source>
         <target state="translated" state-qualifier="leveraged-mt">来自 {environment} 环境和文件的变量</target>
-        <note>Interactive Test's words over its tabs; {environment} is the environment chosen.</note>
+        <note>Edit and Send's words over its tabs; {environment} is the environment chosen.</note>
       </trans-unit>
       <trans-unit id="Timeout">
         <source>Timeout (s)</source>
         <target state="translated" state-qualifier="leveraged-mt">超时（秒）</target>
-        <note>Interactive Test's timeout label, in seconds.</note>
+        <note>Edit and Send's timeout label, in seconds.</note>
       </trans-unit>
       <trans-unit id="Send">
         <source>Send</source>
         <target state="translated" state-qualifier="leveraged-mt">发送</target>
-        <note>Interactive Test's button sending the request.</note>
+        <note>Edit and Send's button sending the request.</note>
       </trans-unit>
       <trans-unit id="Params">
         <source>Params</source>
         <target state="translated" state-qualifier="leveraged-mt">参数</target>
-        <note>Interactive Test's tab: the URL's query.</note>
+        <note>Edit and Send's tab: the URL's query.</note>
       </trans-unit>
       <trans-unit id="Expected">
         <source>Expected</source>
         <target state="translated" state-qualifier="leveraged-mt">预期</target>
-        <note>Interactive Test's tab: the criteria.</note>
+        <note>Edit and Send's tab: the criteria.</note>
       </trans-unit>
       <trans-unit id="TabCounted">
         <source>{tab} ({count, number})</source>
         <target state="translated" state-qualifier="leveraged-mt">{tab}（{count, number}）</target>
-        <note>Interactive Test's tab with how many rows it holds: Headers (2).</note>
+        <note>Edit and Send's tab with how many rows it holds: Headers (2).</note>
       </trans-unit>
       <trans-unit id="HeaderUnnamed">
         <source>The header with the value "{value}" has no name</source>
         <target state="translated" state-qualifier="leveraged-mt">值为“{value}”的标头没有名称</target>
-        <note>Why Interactive Test does not send.</note>
+        <note>Why Edit and Send does not send.</note>
       </trans-unit>
       <trans-unit id="Key">
         <source>Key</source>

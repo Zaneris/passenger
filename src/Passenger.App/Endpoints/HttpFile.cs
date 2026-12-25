@@ -84,6 +84,9 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
 
     public static HttpFile Read(string path) => Parse(path, File.ReadAllText(path));
 
+    /// <summary>Where an ASP.NET Core app answers when nothing says otherwise.</summary>
+    public const string DefaultAddress = "http://localhost:5000";
+
     /// <summary>What goes before requests added to a file whose text is <paramref name="existing"/>: a separator after its own,
     /// and the address variable <paramref name="host"/> where it sets none, at <paramref name="address"/>, then a blank line.
     /// The variables the file sets, the address's among them, for the requests to add to.</summary>
@@ -96,7 +99,7 @@ public sealed record HttpFile(string Path, IReadOnlyDictionary<string, string> V
         }
         if (set.Add(host))
         {
-            written.Append('@').Append(host).Append(" = ").Append(address ?? "http://localhost:5000").Append("\n\n");
+            written.Append('@').Append(host).Append(" = ").Append(address ?? DefaultAddress).Append("\n\n");
         }
         return set;
     }

@@ -111,10 +111,12 @@ public static class HttpFileEdit
         return after.Count == before.Count && Same(after[at], wanted) ? changed : null;
     }
 
-    private static bool Same(EndpointRequest one, EndpointRequest other) => one.Name == other.Name && one.Method == other.Method && one.Url == other.Url
+    /// <summary>Whether two requests are written alike, wherever each stands.</summary>
+    internal static bool Same(EndpointRequest one, EndpointRequest other) => one.Name == other.Name && one.Method == other.Method && one.Url == other.Url
         && one.Body == other.Body && one.Headers.SequenceEqual(other.Headers) && one.Expectations.Select(e => e.ToString()).SequenceEqual(other.Expectations.Select(e => e.ToString()));
 
-    private static EndpointRequest Wanted(EndpointRequest now, RequestChange change) => now with
+    /// <summary>A request with a change made to it, as its file would read back.</summary>
+    internal static EndpointRequest Wanted(EndpointRequest now, RequestChange change) => now with
     {
         Method = change.Method ?? now.Method,
         Url = change.Url?.Trim() ?? now.Url,
@@ -131,20 +133,27 @@ public static class HttpFileEdit
         {
             written.Append(text.EndsWith('\n') ? string.Empty : end).Append(text.TrimEnd().EndsWith("###", StringComparison.Ordinal) ? string.Empty : $"{end}###{end}");
         }
-        if (was.Name.Length > 0)
+        return written.Append(Written(was, end)).ToString();
+    }
+
+    /// <summary>A request as a file holds it: its name, its criteria, its request line, its headers and its body.</summary>
+    internal static string Written(EndpointRequest request, string end)
+    {
+        StringBuilder written = new();
+        if (request.Name.Length > 0)
         {
-            written.Append("# @name ").Append(was.Name).Append(end);
+            written.Append("# @name ").Append(request.Name).Append(end);
         }
-        foreach (Expectation criterion in was.Expectations)
+        foreach (Expectation criterion in request.Expectations)
         {
             written.Append("# @expect ").Append(criterion).Append(end);
         }
-        written.Append(was.Method).Append(' ').Append(was.Url).Append(end);
-        foreach ((string key, string value) in was.Headers)
+        written.Append(request.Method).Append(' ').Append(request.Url).Append(end);
+        foreach ((string key, string value) in request.Headers)
         {
             written.Append(key).Append(": ").Append(value).Append(end);
         }
-        return (was.Body.Length > 0 ? written.Append(end).Append(was.Body.Replace("\n", end, StringComparison.Ordinal)).Append(end) : written).ToString();
+        return (request.Body.Length > 0 ? written.Append(end).Append(request.Body.Replace("\n", end, StringComparison.Ordinal)).Append(end) : written).ToString();
     }
 
     private static List<string> With(string[] lines, EndpointRequest now, RequestChange change)

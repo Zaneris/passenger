@@ -268,6 +268,14 @@ Click to {place}</value>
     <value>Send {route} to {app}</value>
     <comment>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which sends a request to it in one of them; {route} is the route as its method and path (GET /v1/orders), {app} the name of the app's project (Web).</comment>
   </data>
+  <data name="EditAndSendRoute" xml:space="preserve">
+    <value>Edit and Send {route}…</value>
+    <comment>An item of the menu of a route's icon in the editor's gutter, which opens a request to it to be changed before it is sent; {route} is the route as its method and path (POST /weather).</comment>
+  </data>
+  <data name="EditAndSendRouteTo" xml:space="preserve">
+    <value>Edit and Send {route} to {app}…</value>
+    <comment>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which opens a request to it in one of them to be changed before it is sent; {route} is the route as its method and path (POST /v1/orders), {app} the name of the app's project (Web).</comment>
+  </data>
   <data name="SolutionNotClosed" xml:space="preserve">
     <value>The solution was not closed: an open file could not be saved</value>
     <comment>The status bar as Close Solution stops: a file open with changes could not be saved first.</comment>

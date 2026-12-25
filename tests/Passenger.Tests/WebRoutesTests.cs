@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Endpoints;
+using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.CSharp;
 using Passenger.Editor;
@@ -19,8 +20,8 @@ namespace Passenger.Tests;
 
 /// <summary>A web app's routes, read from its code with no build and no running app: the Endpoints window lists each kind
 /// under its project with its methods, template and parameters; the icon on a route's line sends its request to the
-/// running app, from an entry its project's .http file gains for it; Go to Declaration goes from that request to the route,
-/// and Find Usages from the route to the request.</summary>
+/// running app, opened first where it takes a value, and its project's .http file gains it only as it is saved; Go to
+/// Declaration goes from that request to the route, and Find Usages from the route to the request.</summary>
 public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFixture<WebRoutesTests.Prepared>
 {
     /// <summary>Each route the shop declares, as the Endpoints window and an agent's workspace (McpLanguagesTests) title it,
@@ -77,13 +78,13 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             A_call_the_request_delegate_generator_intercepts_is_marked_its_card_names_the_interceptor_and_a_click_goes_there);
     }
 
-    /// <summary>A route's icon sends its request to the running app through an entry written into its http
-    /// file.</summary>
+    /// <summary>A route's icon sends its request to the running app, one with values from its window first, and writes it in the
+    /// app's .http file only as it is saved.</summary>
     [AvaloniaFact]
-    public void A_routes_request_is_sent_to_the_running_app_from_its_http_file()
+    public void A_routes_request_is_sent_to_the_running_app_and_saved_when_asked()
     {
-        Flow.Step(nameof(A_routes_icon_sends_its_request_to_the_running_app_from_an_entry_written_into_its_http_file_and_each_goes_to_the_other),
-            A_routes_icon_sends_its_request_to_the_running_app_from_an_entry_written_into_its_http_file_and_each_goes_to_the_other);
+        Flow.Step(nameof(A_routes_icon_sends_to_the_running_app_what_takes_values_opens_first_and_only_a_saved_request_is_written),
+            A_routes_icon_sends_to_the_running_app_what_takes_values_opens_first_and_only_a_saved_request_is_written);
     }
 
     private void The_endpoints_window_lists_each_kind_of_route_the_apps_code_declares_with_its_parameters(MainWindow window, string folder)
@@ -220,7 +221,8 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
         int line = Line(document, "items.MapGet(\"/{id:int}");
         Ui.WaitFor(() => document.RouteMarks.Any(m => m.Line == line), "the module's send icon");
         string[] sends = [.. GutterMenu(window, line).Select(item => Ui.WordsOf(item)).Order(StringComparer.Ordinal)];
-        Assert.True(sends.SequenceEqual(["Send GET /api/items/{id:int} to Web", "Send GET /other/items/{id:int} to Other", "Send GET /v2/items/{id:int} to Web"]),
+        string[] each = [.. new[] { ("/api", "Web"), ("/other", "Other"), ("/v2", "Web") }.Select(to => WindowWords.EditAndSendRouteTo(route: $"GET {to.Item1}/items/{{id:int}}", app: to.Item2).Shown).Order(StringComparer.Ordinal)];
+        Assert.True(sends.SequenceEqual(each),
             $"The shared route's icon offers [{string.Join("; ", sends)}], where it sends to each app and prefix that serves it, naming the app");
         window.RouteMarkMenu!.Hide();
 
@@ -338,7 +340,7 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
         }
     }
 
-    private void A_routes_icon_sends_its_request_to_the_running_app_from_an_entry_written_into_its_http_file_and_each_goes_to_the_other()
+    private void A_routes_icon_sends_to_the_running_app_what_takes_values_opens_first_and_only_a_saved_request_is_written()
     {
         using HeldPort port = new();
         string folder = prepared.RunShop;
@@ -366,35 +368,59 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             Ui.WaitFor(() => window.BottomPanel.Run.Document.Snapshot.ToString().Contains("Now listening on:", StringComparison.Ordinal), "the shop to listen",
                 TimeSpan.FromMinutes(2));
 
-            MenuItem send = Assert.Single(GutterMenu(window, line));
-            Assert.Equal("Send GET /api/todos/{id:int}", Ui.WordsOf(send));
-            Ui.Choose(window.RouteMarkMenu!, "Send GET /api/todos/{id:int}");
-            Ui.WaitFor(() => window.Endpoints.Response.Response is not null, "the running shop's answer", TimeSpan.FromMinutes(1));
-            Assert.True(window.Endpoints.Response.Passed, $"The route's request failed: {window.Endpoints.Response.Summary}");
-            Assert.Contains("Write tests", window.Endpoints.Response.Shown, StringComparison.Ordinal);
-
             string http = Path.Combine(folder, "Shop.http");
-            Ui.WaitFor(() => File.Exists(http), "Shop.http, written for the request");
+            string address = $"http://127.0.0.1:{port.Port}";
+            // A route with nothing to fill in is sent at once, its row saying what it came to where it stood.
+            int health = Line(program, "app.MapGet(\"/health\"");
+            GutterMenu(window, health);
+            Ui.Choose(window.RouteMarkMenu!, WindowWords.SendRoute("GET /health").Shown);
+            Ui.WaitFor(() => window.Endpoints.Response.Response is not null && window.Endpoints.Busy is null, "the running shop's answer", TimeSpan.FromMinutes(1));
+            Assert.True(window.Endpoints.Response.Passed && window.Endpoints.Outcome(Route(window, "GET /health")) == true, $"The route's request failed: {window.Endpoints.Response.Summary}");
+            ListBox list = window.Endpoints.GetVisualDescendants().OfType<ListBox>().Single(l => l.Items.OfType<WebRoute>().Any());
+            string[] routes = Leading();
+
+            // One with a value in its path opens first, the value chosen to be typed over.
+            string todo = "GET /api/todos/{id:int}";
+            Assert.Equal([WindowWords.EditAndSendRoute(todo).Shown], GutterMenu(window, line).Select(item => Ui.WordsOf(item)));
+            InteractiveTestDialog dialog = OpenFrom(todo);
+            Assert.Equal((address + "/api/todos/1", "1"), (dialog.Url.Text, dialog.Url.SelectedText));
+            Send(dialog);
+            Assert.Contains("Write tests", dialog.Response.Shown, StringComparison.Ordinal);
+            Assert.False(File.Exists(http), "Trying a route wrote a file in the project");
+            Assert.True(window.Endpoints.Outcome(Route(window, todo)) == true, "The route's row does not say what its send came to");
+            Ui.Click(dialog.Save);
+            Ui.WaitFor(() => !dialog.Save.IsVisible, () => $"the request saved: {window.Status}");
+            Assert.Equal(BuildWords.OpenFile("Shop.http").Shown, window.StatusPlace?.Name.Shown);
+            dialog.Close();
+            Ui.Settle();
             string written = File.ReadAllText(http);
-            Assert.Contains($"@Shop_HostAddress = http://127.0.0.1:{port.Port}\n", written, StringComparison.Ordinal);
-            Assert.Contains("@id = 1\nGET {{Shop_HostAddress}}/api/todos/{{id}}\nAccept: application/json\n", written, StringComparison.Ordinal);
+            Assert.Equal($"@Shop_HostAddress = {address}\n\n# GET /api/todos/1\nGET {{{{Shop_HostAddress}}}}/api/todos/1\nAccept: application/json\n\n###\n", written);
+            Ui.WaitFor(() => window.Endpoints.Requests.Count == 1, "the saved request listed");
+            Assert.True(routes.SequenceEqual(Leading()), $"A saved request moved the routes, which stood [{string.Join(", ", routes)}] first and now [{string.Join(", ", Leading())}]");
 
-            int post = Line(program, "todos.MapPost(");
-            Ui.WaitFor(() => program.RouteMarks.Any(m => m.Line == post), "the send icon beside the todo's POST");
-            GutterMenu(window, post);
-            Ui.Choose(window.RouteMarkMenu!, "Send POST /api/todos");
-            Ui.WaitFor(() => window.Endpoints.Response.Response is not null && window.Endpoints.Response.Summary.StartsWith("201", StringComparison.Ordinal),
-                "the shop's answer to the POST", TimeSpan.FromMinutes(1));
-            written = File.ReadAllText(http);
-            Assert.Contains("POST {{Shop_HostAddress}}/api/todos\nAccept: application/json\nContent-Type: application/json\n\n{\n  \"id\": 0,\n  \"title\": \"\",\n  \"done\": false\n}\n",
-                written, StringComparison.Ordinal);
-            Assert.Equal(1, written.Split("GET {{Shop_HostAddress}}/api/todos/{{id}}").Length - 1);
-
-            GutterMenu(window, line);
-            Ui.Choose(window.RouteMarkMenu!, "Send GET /api/todos/{id:int}");
-            Ui.WaitFor(() => window.Endpoints.Response.Response is not null && window.Endpoints.Response.Shown.Contains("Write tests", StringComparison.Ordinal),
-                "the second answer", TimeSpan.FromMinutes(1));
+            // One with a body sends nothing as it opens, and what was typed is there again, in no file, until it is saved.
+            string post = "POST /api/todos";
+            GutterMenu(window, Line(program, "todos.MapPost("));
+            dialog = OpenFrom(post);
+            Assert.Equal("{\n  \"id\": 0,\n  \"title\": \"\",\n  \"done\": false\n}", dialog.Body.Text);
+            Assert.True(dialog.Body.IsFocused, "The window of a route with a body does not open on its body");
+            Assert.Null(window.Endpoints.Outcome(Route(window, post)));
+            dialog.Body.Text = "{ \"id\": 7, \"title\": \"Ship it\", \"done\": false }";
+            dialog.Close();
+            Ui.Settle();
             Assert.Equal(written, File.ReadAllText(http));
+            Ui.Click(EndpointsTests.RowButton(window, Route(window, post), "routeEdit"));
+            dialog = Opened();
+            Assert.Contains("Ship it", dialog.Body.Text, StringComparison.Ordinal);
+            Send(dialog);
+            Assert.Equal(201, dialog.Response.Response!.Status);
+            Ui.Click(dialog.Save);
+            Ui.WaitFor(() => !dialog.Save.IsVisible, () => $"the POST saved: {window.Status}");
+            dialog.Close();
+            Ui.Settle();
+            written = File.ReadAllText(http);
+            Assert.EndsWith("\n###\n# POST /api/todos\nPOST {{Shop_HostAddress}}/api/todos\nAccept: application/json\nContent-Type: application/json\n\n{ \"id\": 7, \"title\": \"Ship it\", \"done\": false }\n\n###\n",
+                written, StringComparison.Ordinal);
 
             // Open with CRLF line ends, the file takes the controller's request in them.
             File.WriteAllText(http, written.Replace("\n", "\r\n", StringComparison.Ordinal));
@@ -405,13 +431,39 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             int action = Line(products, "[HttpGet(\"{id}\")]");
             Ui.WaitFor(() => products.RouteMarks.Any(m => m.Line == action), "the send icon beside the controller's action");
             GutterMenu(window, action);
-            Ui.Choose(window.RouteMarkMenu!, "Send GET /api/Products/{id}");
-            Ui.WaitFor(() => window.Endpoints.Response.Response is not null && window.Endpoints.Response.Shown.Contains("Tea", StringComparison.Ordinal),
-                "the controller's answer", TimeSpan.FromMinutes(1));
+            dialog = OpenFrom("GET /api/Products/{id}");
+            Send(dialog);
+            Assert.Contains("Tea", dialog.Response.Shown, StringComparison.Ordinal);
+            Ui.Click(dialog.Save);
+            Ui.WaitFor(() => !dialog.Save.IsVisible, () => $"the controller's request saved: {window.Status}");
+            dialog.Close();
+            Ui.Settle();
             written = window.EditorArea.Find(http)!.Text.Snapshot.ToString();
             Assert.False(written.Replace("\r\n", string.Empty, StringComparison.Ordinal).Contains('\n', StringComparison.Ordinal),
                 $"The request written into the open Shop.http, whose line ends are CRLF, ends a line with LF alone: {written}");
-            Assert.Contains("# Controller: ProductsController.Get\r\n@details = true\r\nGET {{Shop_HostAddress}}/api/Products/{{id}}?details={{details}}\r\n", written, StringComparison.Ordinal);
+            Assert.Contains("GET {{Shop_HostAddress}}/api/Products/1?details=true\r\n", written, StringComparison.Ordinal);
+
+            // The routes over every file's requests, by their titles.
+            string[] Leading() => [.. list.Items.TakeWhile(row => row is not EndpointsView.FileRow).OfType<WebRoute>().Select(RouteRequests.Title)];
+
+            InteractiveTestDialog OpenFrom(string title)
+            {
+                Ui.Choose(window.RouteMarkMenu!, WindowWords.EditAndSendRoute(title).Shown);
+                return Opened();
+            }
+
+            InteractiveTestDialog Opened()
+            {
+                Ui.WaitFor(() => window.InteractiveTest is { IsVisible: true }, "the route's request opened to change");
+                Ui.Settle();
+                return window.InteractiveTest!;
+            }
+
+            static void Send(InteractiveTestDialog dialog)
+            {
+                Ui.Click(dialog.Send);
+                Ui.WaitFor(() => dialog.Response.Response is not null, "the shop's answer", TimeSpan.FromMinutes(1));
+            }
 
             window.OpenFile(Path.Combine(folder, "Program.cs"));
             Ui.Settle();

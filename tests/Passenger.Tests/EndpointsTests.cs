@@ -15,7 +15,7 @@ using Passenger.App.ToolWindows;
 namespace Passenger.Tests;
 
 /// <summary>The Endpoints window, an HTTP client: the requests of a folder's .http files listed with their methods,
-/// Test sending one as written and holding its answer to the file's criteria, Interactive Test sending it as changed in
+/// Test sending one as written and holding its answer to the file's criteria, Edit and Send sending it as changed in
 /// its dialog, what reads the person's environment or a file outside the folder asking first and a redirect taking
 /// nothing to another host or port.</summary>
 public sealed class EndpointsTests : IDisposable
@@ -52,7 +52,7 @@ public sealed class EndpointsTests : IDisposable
             test => test.Save_body_writes_a_binary_answers_bytes_as_they_came_under_the_name_its_server_gives());
     }
 
-    /// <summary>Interactive Test sends a request as changed, what reads the person's environment or a file outside the
+    /// <summary>Edit and Send sends a request as changed, what reads the person's environment or a file outside the
     /// folder asks first, variables naming each other send nothing, a long answer is cut, and a redirect takes nothing
     /// to another host or port.</summary>
     [AvaloniaFact]
@@ -372,7 +372,7 @@ public sealed class EndpointsTests : IDisposable
         written.Close();
         Ui.Settle();
         Ui.Click(RowButton(window, add, "endpointInteractive"));
-        InteractiveTestDialog dialog = DialogButtonsTests.Check(window.InteractiveTest ?? throw new Xunit.Sdk.XunitException("Interactive Test opened no dialog"));
+        InteractiveTestDialog dialog = DialogButtonsTests.Check(window.InteractiveTest ?? throw new Xunit.Sdk.XunitException("Edit and Send opened no dialog"));
         Ui.Settle();
         Assert.Equal("POST", dialog.Method.SelectedItem);
         Assert.Equal("status 201", dialog.Criteria.Text);
@@ -806,11 +806,11 @@ public sealed class EndpointsTests : IDisposable
         return window;
     }
 
-    internal static Button RowButton(MainWindow window, EndpointRequest request, string name)
+    internal static Button RowButton(MainWindow window, object request, string name)
     {
         Button? found = null;
         Ui.WaitFor(() => (found = window.Endpoints.GetVisualDescendants().OfType<Button>()
-            .FirstOrDefault(b => b.Name == name && Ancestors(b).Any(a => ReferenceEquals(a.DataContext, request)))) is not null, $"{request.Title}'s {name} button");
+            .FirstOrDefault(b => b.Name == name && Ancestors(b).Any(a => ReferenceEquals(a.DataContext, request)))) is not null, $"the {name} button of {request}");
         return found!;
 
         static IEnumerable<Visual> Ancestors(Visual visual) => visual.GetVisualAncestors();

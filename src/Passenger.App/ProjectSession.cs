@@ -1967,6 +1967,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The last exchange of each named .http request the session sent, in its memory alone, which request variables read.</summary>
     public Endpoints.SentRequests SentRequests { get; } = new();
 
+    /// <summary>The requests the person changed in a route's window and saved in no .http file, in the session's memory alone.</summary>
+    public Endpoints.RouteDrafts RouteDrafts { get; } = new();
+
     /// <summary>The OpenAPI documents the person named for the folder's web projects whose code names none.</summary>
     public Endpoints.OpenApiNames OpenApiNames { get; } = new();
 

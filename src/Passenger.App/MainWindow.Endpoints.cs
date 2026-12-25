@@ -8,7 +8,7 @@ using Passenger.Text;
 namespace Passenger.App;
 
 /// <summary>The window's Endpoints: its tool window over the open folder's .http and .rest files, read again as one of
-/// them or an environment file changes on disk, the Interactive Test dialog its rows open, and the requests a web
+/// them or an environment file changes on disk, the Edit and Send dialog its rows open, and the requests a web
 /// project's OpenAPI document makes (<see cref="GenerateFromOpenApiAsync"/>), and an answer's body saved where the person
 /// names (<see cref="SaveResponseBodyAsync"/>).</summary>
 public partial class MainWindow
@@ -18,7 +18,7 @@ public partial class MainWindow
     /// <summary>The Endpoints tool window, built as it is first shown or asked for.</summary>
     public EndpointsView Endpoints => endpoints ?? (EndpointsView)Dock[ToolWindowIds.Endpoints].Content;
 
-    /// <summary>The Interactive Test dialog open last.</summary>
+    /// <summary>The Edit and Send dialog open last.</summary>
     public InteractiveTestDialog? InteractiveTest { get; private set; }
 
     /// <summary>Asks the person where to save an answer's body, in the system's own panel over the window or dialog
@@ -108,13 +108,16 @@ public partial class MainWindow
         StepFilesChanged(changes);
     }
 
-    /// <summary>Opens a request in the Interactive Test dialog, its variables those of the environment chosen as it sends; what is
-    /// changed there is kept in its file as it closes, but a secret written out (<see cref="RequestSecrets"/>).</summary>
-    public InteractiveTestDialog OpenInteractiveTest(EndpointRequest request)
+    /// <summary>Opens a request in the Edit and Send dialog, its variables those of the environment chosen as it sends; what is
+    /// changed there is kept in its file as it closes, but a secret written out (<see cref="RequestSecrets"/>), and a
+    /// <paramref name="route"/>'s that no file has in the session's memory.</summary>
+    public InteractiveTestDialog OpenInteractiveTest(EndpointRequest request, RouteWindow? route = null)
     {
-        InteractiveTestDialog dialog = new(request, endpoints!)
+        ProjectSession current = session;
+        InteractiveTestDialog dialog = null!;
+        dialog = new InteractiveTestDialog(request, Endpoints, route)
         {
-            WhyNotKept = change => change.WithoutSecrets(request, RequestSecrets.WrittenOut, out _) is { IsEmpty: false } kept ? Rewritten(request, kept, out _).WhyNot : null,
+            WhyNotKept = change => change.WithoutSecrets(dialog.Request, RequestSecrets.WrittenOut, out _) is { IsEmpty: false } kept ? Rewritten(dialog.Request, kept, out _).WhyNot : null,
         };
         dialog.Response.SaveRequested += (_, _) => IdeErrors.Observe(SaveResponseBodyAsync(dialog.Response));
         InteractiveTest = dialog;
@@ -122,7 +125,11 @@ public partial class MainWindow
         {
             if (dialog.Change is { IsEmpty: false } change)
             {
-                IdeErrors.Observe(KeepRequestAsync(request, change));
+                IdeErrors.Observe(KeepRequestAsync(dialog.Request, change));
+            }
+            else if (route is not null && dialog.Unsaved is { } unsaved)
+            {
+                current.RouteDrafts.Keep(route.Route, unsaved);
             }
         };
         IdeErrors.Observe(dialog.ShowDialog(this));
