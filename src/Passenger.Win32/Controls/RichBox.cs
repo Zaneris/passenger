@@ -1,99 +1,573 @@
+using System.Runtime.InteropServices;
 using SkiaSharp;
 
 namespace Passenger.Win32;
 
-/// <summary>A rich edit box as far as a design shows one: its words without their marks, in its own color on its own ground.</summary>
-internal sealed unsafe class RichBox(Window window) : EditBox(window)
+/// <summary>A rich edit box: a text box whose letters have looks of their own and whose paragraphs stand as they are told, which takes back more than one
+/// change, reads and writes rich text (RTF), and shows addresses a person can press.</summary>
+internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
 {
-    private const char Break = '\r';
+    /// <summary>CHARFORMAT2.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CharFormat
+    {
+        public const uint Bold = 0x1, Italic = 0x2, Underlined = 0x4, Struck = 0x8, Protected = 0x10, Link = 0x20, Back = 0x04000000, CharSetMask = 0x08000000, OffsetMask = 0x10000000, Face = 0x20000000, ColorMask = 0x40000000, SizeMask = 0x80000000, WeightMask = 0x00400000;
+
+        public uint Size, Mask, Effects;
+        public int Height, Offset;
+        public uint Color;
+        public byte CharSet, Pitch;
+        public fixed char Name[32];
+        public ushort Weight;
+        public short Spacing;
+        public uint BackColor;
+        public uint Language, Reserved;
+        public short Style;
+        public ushort Kerning;
+        public byte Underline, Animation, Author, Unused;
+    }
+
+    /// <summary>PARAFORMAT.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ParagraphFormat
+    {
+        public const uint StartMask = 0x1, EndMask = 0x2, OffsetMask = 0x4, SideMask = 0x8, TabsMask = 0x10, BulletMask = 0x20, MoreMask = 0x80000000;
+        public const int MostTabs = 32;
+
+        public uint Size, Mask;
+        public ushort Numbering, Effects;
+        public int Start, End, Offset;
+        public ushort Side;
+        public short Tabs;
+        public fixed int Tab[MostTabs];
+    }
+
+    /// <summary>What its holder is told, or asked: of the choice (SELCHANGE), of what is protected (ENPROTECTED) and of a link (ENLINK).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Choosing
+    {
+        public Notice Told;
+        public int First, Last;
+        public ushort Kind;
+    }
+
+    /// <summary>Its header packs what comes after the notice (richedit.h).</summary>
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    private struct Asking
+    {
+        public Notice Told;
+        public uint Message;
+        public nint W, L;
+        public int First, Last;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Needing
+    {
+        public Notice Told;
+        public Rect Room;
+    }
+
+    private const int Needs = 0x701, Chooses = 0x702, Protects = 0x704, LinkUsed = 0x70B;
 
     private SKColor? ground;
-    private SKColor? ink;
-    private int events;
+    private uint events;
     private int options;
+    private bool hidesSelection = !window.Has(EditStyle.KeepsChosen);
+    private bool detectsLinks;
+    private IReadOnlyList<(int From, int To)> links = [];
+
+    /// <summary>What it last told of: the choice, the room it needs and the line it began at.</summary>
+    private (int, int) toldChoice;
+    private (int, int) toldNeed;
+    private int toldFirst;
+
+    private string? Composing => Composed;
 
     protected override ControlEdge? Edge => null;
 
     /// <summary>They go where it needs none, unless its style keeps them (ES_DISABLENOSCROLL).</summary>
     protected override bool KeepsBars => Window.Has(0x2000);
 
-    protected override Point Origin => new(1, 1);
-
     protected override GdiBrush Ground(DeviceContext context)
     {
-        context.State.TextColor = ink ?? SystemColors.Of(SystemColor.WindowText);
+        context.State.TextColor = SystemColors.Of(SystemColor.WindowText);
         return new GdiBrush(ground ?? SystemColors.Of(SystemColor.Window));
+    }
+
+    /// <summary>The font it is given is all its text's, in no color of its own.</summary>
+    protected override void FontChanged()
+    {
+        const int TwipsAnInch = 1440, Dots = 96;
+        if (Handles.Of<GdiFont>(FontHandle) is { } font)
+        {
+            FontDescribed asked = font.Described;
+            int height = asked.Height < 0 ? -asked.Height : Math.Max(1, asked.Height == 0 ? font.Face.Height : asked.Height);
+            own = new Look(new string(asked.Name), height * TwipsAnInch / Dots) { IsBold = asked.Weight >= Face.Bold, IsItalic = asked.Italic != 0, IsUnderlined = asked.Underline != 0, IsStruck = asked.StrikeOut != 0 };
+        }
+        looks.Change(0, Text.Length + 1, look => own with { Back = look.Back, IsProtected = look.IsProtected });
+        base.FontChanged();
+    }
+
+    /// <summary>A change is done: its holder is told what room it needs now, whether it was scrolled and what is chosen, before of the change itself.</summary>
+    protected override void Telling()
+    {
+        const uint HearsNeeds = 0x40000;
+        if (settles is var (from, to))
+        {
+            (anchor, caret, settles) = (from, to, null);
+        }
+        if ((events & HearsNeeds) != 0 && Needed() is var need && need != toldNeed)
+        {
+            toldNeed = need;
+            Needing told = new() { Told = new Notice { From = Window.Handle, Id = Window.Id, What = Needs }, Room = new Rect(0, 0, Client.Width, need.High) };
+            Desk.Tell(Window, Wm.Notify, Window.Id, (nint)(&told));
+        }
+        TellChoice();
+    }
+
+    /// <summary>Tells whether it was scrolled, and then what is chosen, where either is another than it told last.</summary>
+    private void TellChoice()
+    {
+        const uint HearsScrolling = 0x4, HearsChoice = 0x80000;
+        if (first != toldFirst)
+        {
+            toldFirst = first;
+            if ((events & HearsScrolling) != 0)
+            {
+                Tell(EditStyle.ScrolledDown);
+            }
+        }
+        if ((start, end) == toldChoice)
+        {
+            return;
+        }
+        (toldChoice, next) = ((start, end), null);
+        if ((events & HearsChoice) != 0)
+        {
+            Choosing told = new() { Told = new Notice { From = Window.Handle, Id = Window.Id, What = Chooses }, First = start, Last = end, Kind = end > start ? (ushort)1 : (ushort)0 };
+            Desk.Tell(Window, Wm.Notify, Window.Id, (nint)(&told));
+        }
+    }
+
+    protected override void Moved()
+    {
+        base.Moved();
+        TellChoice();
+    }
+
+    protected override void Select(int from, int to)
+    {
+        base.Select(from, to);
+        Reveal();
+        TellChoice();
+    }
+
+    /// <summary>What a program writes where the box has not the keys scrolls it only where it shows what is chosen all the same, or as it is asked to.</summary>
+    protected override void Reveal()
+    {
+        if (isAsked || Desk.Focus == Window.Handle || !hidesSelection)
+        {
+            base.Reveal();
+        }
+    }
+
+    private bool isAsked;
+
+    /// <summary>All of its text is another, nothing of it chosen or to be taken back.</summary>
+    private void SetAll(Piece all, bool told = true)
+    {
+        int before = Text.Length;
+        (first, across, anchor, caret, goesOn, settles, next) = (0, 0, 0, 0, false, null, null);
+        done.Clear();
+        undone.Clear();
+        Telling(needs: false);
+        Window.Text = all.Text;
+        brought = (all.Looks, all.Stances);
+        Edited(0, before, all.Text.Length);
+        // The text's end is what an empty paragraph there, or all of an empty text, goes by.
+        (Look look, Stance stance) = (all.Looks is [.., var run] ? run.Has : own, ParagraphOf(Text.Length) < Text.Length ? stances.At(Text.Length - 1) : all.Stances is [.., var stand] ? stand.Has : new Stance());
+        looks.Change(Text.Length, Text.Length + 1, _ => look);
+        stances.Change(Text.Length, Text.Length + 1, _ => stance);
+        modified = false;
+        Changed(told);
+    }
+
+    private void Telling(bool needs)
+    {
+        (int, int) kept = toldNeed;
+        toldNeed = needs ? kept : Needed();
+        Telling();
+        toldNeed = kept;
+    }
+
+    private Piece PlainOf(string text)
+    {
+        text = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').TrimEnd('\0');
+        return new Piece(text, [(text.Length, own)], [(text.Length, new Stance())]);
     }
 
     protected override nint? Answer(uint message, nint w, nint l)
     {
-        // A text's range (CHARRANGE), its characters counted; a format's (CHARFORMAT) mask and color.
-        const int MaskAt = 4, ColorAt = 20;
-        const uint HasColor = 0x40000000, AutomaticColor = 0x40000000;
         switch (message)
         {
             case Em.StreamIn:
-                string text = RichStream.Read(l, (int)w);
-                fixed (char* given = text)
+                const int Chosen = 0x8000;
+                (string given, bool isRich) = RichStream.Read(l, (int)w);
+                Piece read = isRich ? OfRich(RichText.Read(given, own)) : PlainOf(given);
+                if ((w & Chosen) != 0)
                 {
-                    base.Answer(Wm.SetText, 0, (nint)given);
+                    brought = isRich ? (read.Looks, Standing(read)) : null;
+                    Put(read.Text, Unknown);
                 }
-                return Window.Text.Length;
+                else
+                {
+                    SetAll(read);
+                    modified = isRich;
+                }
+                return Text.Length;
             case Em.StreamOut:
-                return RichStream.Write(l, (int)w, Window.Text);
+                const int AsRich = 2;
+                (int from, int to) = (w & 0x8000) != 0 ? (start, end) : (0, Text.Length);
+                return RichStream.Write(l, (int)w, (w & AsRich) != 0 ? RichText.Write(Text[from..to], [.. looks.Between(from, to)], [.. stances.Between(from, to + 1)], from, isWhole: (w & 0x8000) == 0) : Text[from..to].Replace("\n", "\r\n", StringComparison.Ordinal));
+            case Wm.Create when Text.Length > 0:
+                // The name it is made with is its first text, whose looks nobody has told it yet.
+                string named = Text;
+                Window.Text = string.Empty;
+                SetAll(PlainOf(named), told: false);
+                return 0;
+            case Wm.SetText:
+                SetAll(PlainOf(l == 0 ? string.Empty : new string((char*)l)));
+                return 1;
+            case Em.ReplaceSel:
+                isSilent = w == 0;
+                Put(l == 0 ? string.Empty : new string((char*)l), Unknown);
+                (isSilent, goesOn) = (false, false);
+                return 0;
             case Wm.GetTextLength or Em.GetTextLengthEx:
-                return Window.Text.Length;
+                return Text.Length;
             case Em.GetTextEx:
-                return Strings.Put(Window.Text.Replace('\n', Break), (char*)l, *(int*)w / sizeof(char));
+                const int WithLineFeeds = 1, OfChoice = 2;
+                (int room, int which) = (((int*)w)[0] / sizeof(char), ((int*)w)[1]);
+                string wanted = (which & OfChoice) != 0 ? Text[start..end] : Text;
+                return Strings.Put(wanted.Replace("\n", (which & WithLineFeeds) != 0 ? "\r\n" : "\r", StringComparison.Ordinal), (char*)l, room);
             case Em.GetTextRange:
-                (int from, int to) = (((int*)l)[0], ((int*)l)[1]);
-                to = to < 0 ? Window.Text.Length : Math.Min(to, Window.Text.Length);
-                return Strings.Put(Window.Text[Math.Min(from, to)..to], *(char**)(l + 8), to - from + 1);
+                (int begins, int ends) = (((int*)l)[0], ((int*)l)[1]);
+                ends = ends < 0 ? Text.Length : Math.Min(ends, Text.Length);
+                return Strings.Put(Text[Math.Min(begins, ends)..ends], *(char**)(l + 8), ends - begins + 1);
+            case Em.FindText or Em.FindTextWide:
+                return Find(*(char**)(l + 8) is var sought && sought != null ? new string(sought) : string.Empty, ((int*)l)[0], ((int*)l)[1], (int)w);
+            case Em.GetSel when end > ushort.MaxValue:
+                _ = base.Answer(message, w, l);
+                return -1;
             case Em.ExGetSel:
-                int start, end;
-                base.Answer(Em.GetSel, (nint)(&start), (nint)(&end));
                 (((int*)l)[0], ((int*)l)[1]) = (start, end);
                 return 0;
             case Em.ExSetSel:
-                base.Answer(Em.SetSel, ((int*)l)[0], ((int*)l)[1]);
-                return Math.Min(((int*)l)[1], Window.Text.Length);
+                Select(((int*)l)[0], ((int*)l)[1]);
+                return Math.Min(((int*)l)[1], Text.Length);
             case Em.ExLineFromChar:
                 return base.Answer(Em.LineFromChar, l, 0);
             case Em.ExLimitText:
                 return base.Answer(Em.LimitText, l, 0);
             case Em.PosFromChar:
-                // The place asked for first, the character after it, as a rich edit box takes it.
-                nint place = base.Answer(message, l, 0) ?? -1;
-                *(Point*)w = place == -1 ? default : new Point((short)place, (short)(place >> 16));
+                // The place asked for first, the character after it, as a rich edit box takes it; the end of the text has one too.
+                int asked = (int)Math.Clamp(l, 0, Text.Length), line = LineOf(asked);
+                *(Point*)w = new Point(LeftOf(Lines[line]) + Along(Lines[line], asked - Lines[line].Start), TopOf(line));
                 return 0;
             case Em.CharFromPos:
-                Point asked = *(Point*)l;
-                return base.Answer(message, 0, WindowKeeper.Pair(asked.X, asked.Y)) & 0xFFFF;
+                return CharacterAt(*(Point*)l).Character;
             case Em.SetBackColor:
                 uint before = Contexts.ReferenceOf(ground ?? SystemColors.Of(SystemColor.Window));
                 ground = w != 0 ? null : Contexts.ColorOf((uint)l);
                 Repaint();
                 return (nint)before;
             case Em.SetCharFormat:
-                if ((*(uint*)(l + MaskAt) & HasColor) != 0)
-                {
-                    ink = (*(uint*)(l + (2 * MaskAt)) & AutomaticColor) != 0 ? null : Contexts.ColorOf(*(uint*)(l + ColorAt));
-                    Repaint();
-                }
+                return Set((int)w, (CharFormat*)l);
+            case Em.GetCharFormat:
+                Tell((int)w, (CharFormat*)l);
+                return 1;
+            case Em.SetParaFormat:
+                Set((ParagraphFormat*)l);
+                return 1;
+            case Em.GetParaFormat:
+                Tell((ParagraphFormat*)l);
                 return 1;
             case Em.SetEventMask:
-                int heard = events;
-                events = (int)l;
-                return heard;
+                uint heard = events;
+                events = (uint)l;
+                return (nint)heard;
+            case Em.GetEventMask:
+                return (nint)events;
             case Em.SetOptions:
-                options = (int)l;
+                options = (int)w switch { 2 => options | (int)l, 3 => options & (int)l, 4 => options ^ (int)l, _ => (int)l };
                 return options;
-            case Em.SetLangOptions or Em.SetParaFormat or Em.SetOleCallback or Em.SetTargetDevice or Em.SetZoom or Em.HideSelection or Em.GetCharFormat or Em.GetParaFormat:
+            case Em.ScrollCaret:
+                isAsked = true;
+                Reveal();
+                isAsked = false;
+                TellChoice();
                 return 1;
-            case Em.GetLangOptions or Em.AutoUrlDetect or Em.SelectionType or Em.CanRedo or Em.CanPaste or Em.GetUndoName or Em.GetRedoName or Em.GetZoom or Em.GetOleInterface:
+            case Em.HideSelection:
+                hidesSelection = w != 0;
+                Repaint();
                 return 0;
+            case Em.AutoUrlDetect:
+                detectsLinks = w != 0;
+                links = detectsLinks ? RichLinks.In(Text) : [];
+                Repaint();
+                return 0;
+            case Em.CanUndo:
+                return done.Count > 0 ? 1 : 0;
+            case Em.CanRedo:
+                return undone.Count > 0 ? 1 : 0;
+            case Em.GetUndoName:
+                return done.TryPeek(out Step? last) ? last.Name : 0;
+            case Em.GetRedoName:
+                return undone.TryPeek(out Step? following) ? following.Name : 0;
+            case Em.Redo:
+                return Redo() ? 1 : 0;
+            case Em.EmptyUndoBuffer:
+                done.Clear();
+                undone.Clear();
+                return 0;
+            case Em.StopGroupTyping:
+                goesOn = false;
+                return 0;
+            case Em.CanPaste:
+                return Clip.Text is { Length: > 0 } ? 1 : 0;
+            case Em.SelectionType:
+                return end > start ? 1 : 0;
+            case Em.SetLangOptions or Em.SetOleCallback or Em.SetTargetDevice or Em.SetZoom:
+                return 1;
+            case Em.GetLangOptions or Em.GetZoom or Em.GetOleInterface:
+                return 0;
+            case Wm.KeyDown when IsTaken((int)w):
+                return 0;
+            case Wm.Char when w < ' ' && w != Tab:
+                // Its key did it already, or it does nothing.
+                return 0;
+            case Wm.Paste:
+                name = Pasting;
+                nint? pasted = base.Answer(message, w, l);
+                name = Unknown;
+                return pasted;
+            case Wm.Clear:
+                name = Cutting;
+                nint? cut = base.Answer(message, w, l);
+                name = Unknown;
+                return cut;
+            case Wm.LeftButtonDown when Uses(message, w, l, new Point((short)l, (short)(l >> 16))):
+                return 0;
+            case Wm.LeftButtonDown when IsThird(new Point((short)l, (short)(l >> 16))):
+                return 0;
+            case Wm.LeftButtonDoubleClick:
+                doubled = Ticks.Now;
+                return base.Answer(message, w, l);
+            case Wm.SetCursor when (short)l == Hit.Client && Uses(message, w, l, new Point(KeysNow.At.X - Window.ClientCorner.X, KeysNow.At.Y - Window.ClientCorner.Y)):
+                return 1;
             default:
                 return base.Answer(message, w, l);
+        }
+    }
+
+    /// <summary>Where words stand between two places, sought forward or, from the later one, backward; -1 where nowhere.</summary>
+    private int Find(string words, int from, int to, int how)
+    {
+        const int Down = 1, WholeWord = 2, MatchCase = 4;
+        bool isForward = (how & Down) != 0;
+        (from, to) = (from < 0 || from > Text.Length ? Text.Length : from, to < 0 || to > Text.Length ? Text.Length : to);
+        (int low, int high) = (Math.Min(from, to), Math.Max(from, to));
+        StringComparison compares = (how & MatchCase) != 0 ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        for (int at = isForward ? low : high - words.Length; words.Length > 0 && at >= low && at + words.Length <= high; at += isForward ? 1 : -1)
+        {
+            bool isWhole = (how & WholeWord) == 0 || ((at == 0 || !char.IsLetterOrDigit(Text[at - 1])) && (at + words.Length == Text.Length || !char.IsLetterOrDigit(Text[at + words.Length])));
+            if (isWhole && Text.AsSpan(at, words.Length).Equals(words, compares))
+            {
+                return at;
+            }
+        }
+        return -1;
+    }
+
+    /// <summary>How the paragraphs of a piece stand where it is put: each by its own end, so what comes after its last goes as the paragraph it is put in.</summary>
+    private List<(int Length, Stance Has)> Standing(Piece piece)
+    {
+        List<(int, Stance)> kept = [];
+        int ends = piece.Text.LastIndexOf('\n') + 1, at = 0;
+        foreach ((int length, Stance has) in piece.Stances)
+        {
+            int own = Math.Min(length, ends - at);
+            if (own <= 0)
+            {
+                break;
+            }
+            kept.Add((own, has));
+            at += own;
+        }
+        kept.Add((piece.Text.Length - at, StanceAt(ParagraphOf(end))));
+        return kept;
+    }
+
+    private static Piece OfRich(RichText.Of read) => new(read.Text, read.Looks, read.Stances);
+
+    /// <summary>The keys a rich edit box does its work at before what they type comes, which then does nothing more.</summary>
+    private bool IsTaken(int key)
+    {
+        const int Y = 'Y', Z = 'Z', C = 'C', V = 'V', X = 'X';
+        bool control = InputCalls.GetKeyState(VirtualKey.Control) < 0;
+        switch (key)
+        {
+            case Z when control:
+                Undo();
+                return true;
+            case Y when control:
+                Redo();
+                return true;
+            case C when control:
+                Desk.Send(Window, Wm.Copy);
+                return true;
+            case V when control && !ReadOnly:
+                Desk.Send(Window, Wm.Paste);
+                return true;
+            case X when control && !ReadOnly && end > start:
+                Desk.Send(Window, Wm.Cut);
+                return true;
+            case VirtualKey.Enter when IsMultiline:
+                base.Answer(Wm.Char, VirtualKey.Enter, 0);
+                return true;
+            case VirtualKey.Backspace:
+                name = Typing;
+                base.Answer(Wm.Char, VirtualKey.Backspace, 0);
+                name = Unknown;
+                return true;
+            case VirtualKey.Delete:
+                name = Deleting;
+                base.Answer(Wm.KeyDown, key, 0);
+                name = Unknown;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private uint doubled;
+
+    /// <summary>A third press soon after a double click chooses the paragraph with its end.</summary>
+    private bool IsThird(Point at)
+    {
+        if (doubled == 0 || Ticks.Now - doubled > ThreadInput.DoubleClickTime)
+        {
+            return false;
+        }
+        doubled = 0;
+        InputCalls.SetFocus(Window.Handle);
+        int from = ParagraphOf(NearestAt(at)), ends = Text.IndexOf('\n', from);
+        Select(from, ends < 0 ? Text.Length : ends + 1);
+        return true;
+    }
+
+    private int NearestAt(Point at) => CharacterAt(at).Character;
+
+    /// <summary>Whether the mouse is on a link and its program does something with that (EN_LINK).</summary>
+    private bool Uses(uint message, nint w, nint l, Point at)
+    {
+        const uint HearsLinks = 0x04000000;
+        if ((events & HearsLinks) == 0 || links.Count == 0)
+        {
+            return false;
+        }
+        int under = NearestAt(at);
+        foreach ((int from, int to) in links)
+        {
+            if (under >= from && under < to)
+            {
+                Asking told = new() { Told = new Notice { From = Window.Handle, Id = Window.Id, What = LinkUsed }, Message = message, W = w, L = l, First = from, Last = to };
+                return Desk.Tell(Window, Wm.Notify, Window.Id, (nint)(&told)) != 0;
+            }
+        }
+        return false;
+    }
+
+    private nint Set(int which, CharFormat* asked)
+    {
+        const int OfAll = 4, OfChosen = 1;
+        CharFormat format = *asked;
+        string font = new(asked->Name);
+        Look Into(Look look)
+        {
+            bool Has(uint effect, bool before) => (format.Mask & effect) != 0 ? (format.Effects & effect) != 0 : before;
+            bool weighs = format.Size > 92 && (format.Mask & CharFormat.WeightMask) != 0;
+            return look with
+            {
+                Font = (format.Mask & CharFormat.Face) != 0 ? font : look.Font, Size = (format.Mask & CharFormat.SizeMask) != 0 ? format.Height : look.Size,
+                IsBold = weighs ? format.Weight >= Face.Bold : Has(CharFormat.Bold, look.IsBold), IsItalic = Has(CharFormat.Italic, look.IsItalic), IsUnderlined = Has(CharFormat.Underlined, look.IsUnderlined), IsStruck = Has(CharFormat.Struck, look.IsStruck),
+                IsProtected = Has(CharFormat.Protected, look.IsProtected), IsLink = Has(CharFormat.Link, look.IsLink), Raised = (format.Mask & CharFormat.OffsetMask) != 0 ? format.Offset : look.Raised,
+                Color = (format.Mask & CharFormat.ColorMask) == 0 ? look.Color : (format.Effects & CharFormat.ColorMask) != 0 ? null : format.Color,
+                Back = format.Size <= 92 || (format.Mask & CharFormat.Back) == 0 ? look.Back : (format.Effects & CharFormat.Back) != 0 ? null : format.BackColor,
+            };
+        }
+        if ((which & OfChosen) != 0)
+        {
+            Dress(Into);
+            return 1;
+        }
+        own = Into(own);
+        if ((which & OfAll) != 0 || Text.Length == 0)
+        {
+            looks.Change(0, Text.Length + 1, Into);
+            Changed(told: Text.Length > 0);
+        }
+        return 1;
+    }
+
+    /// <summary>What all that is chosen has alike, by its mask, or what is typed next has.</summary>
+    private void Tell(int which, CharFormat* into)
+    {
+        const uint Always = 0xF8000000 | CharFormat.Bold | CharFormat.Italic | CharFormat.Underlined | CharFormat.Struck | CharFormat.Protected | CharFormat.Link;
+        List<Look> all = which == 0 ? [own] : start == end ? [TypingLook] : [.. looks.Between(start, end).Select(run => run.Has)];
+        Look look = all[0];
+        uint size = into->Size;
+        bool isLong = size > 92;
+        uint mask = Always | (isLong ? CharFormat.Back | CharFormat.WeightMask : 0);
+        foreach (Look other in all)
+        {
+            mask &= ~((other.Font != look.Font ? CharFormat.Face : 0) | (other.Size != look.Size ? CharFormat.SizeMask : 0) | (other.Color != look.Color ? CharFormat.ColorMask : 0) | (other.Back != look.Back ? CharFormat.Back : 0) | (other.IsBold != look.IsBold ? CharFormat.Bold | CharFormat.WeightMask : 0)
+                | (other.IsItalic != look.IsItalic ? CharFormat.Italic : 0) | (other.IsUnderlined != look.IsUnderlined ? CharFormat.Underlined : 0) | (other.IsStruck != look.IsStruck ? CharFormat.Struck : 0) | (other.IsProtected != look.IsProtected ? CharFormat.Protected : 0) | (other.Raised != look.Raised ? CharFormat.OffsetMask : 0));
+        }
+        (into->Mask, into->Height, into->Offset, into->Color, into->CharSet) = (mask, look.Size, look.Raised, look.Color ?? Contexts.ReferenceOf(SystemColors.Of(SystemColor.WindowText)), 1);
+        into->Effects = (look.IsBold ? CharFormat.Bold : 0) | (look.IsItalic ? CharFormat.Italic : 0) | (look.IsUnderlined ? CharFormat.Underlined : 0) | (look.IsStruck ? CharFormat.Struck : 0) | (look.IsProtected ? CharFormat.Protected : 0) | (look.IsLink ? CharFormat.Link : 0)
+            | (look.Color is null ? CharFormat.ColorMask : 0) | (look.Back is null && (mask & CharFormat.Back) != 0 ? CharFormat.Back : 0);
+        Strings.Put(look.Font, into->Name, 32);
+        if (isLong)
+        {
+            (into->Weight, into->BackColor) = ((ushort)(look.IsBold ? BoldWeight : PlainWeight), look.Back ?? Contexts.ReferenceOf(ground ?? SystemColors.Of(SystemColor.Window)));
+        }
+    }
+
+    private void Set(ParagraphFormat* asked)
+    {
+        ParagraphFormat format = *asked;
+        bool Has(uint mask) => (format.Mask & mask) != 0;
+        int[] tabs = [.. new ReadOnlySpan<int>(asked->Tab, Has(ParagraphFormat.TabsMask) ? Math.Clamp((int)format.Tabs, 0, ParagraphFormat.MostTabs) : 0)];
+        Stand(stance => stance with
+        {
+            Side = Has(ParagraphFormat.SideMask) ? format.Side : stance.Side, HasBullet = Has(ParagraphFormat.BulletMask) ? format.Numbering != 0 : stance.HasBullet,
+            Start = Has(ParagraphFormat.MoreMask) ? Math.Max(0, stance.Start + format.Start) : Has(ParagraphFormat.StartMask) ? format.Start : stance.Start, Hanging = Has(ParagraphFormat.OffsetMask) ? format.Offset : stance.Hanging,
+            End = Has(ParagraphFormat.EndMask) ? format.End : stance.End, Tabs = Has(ParagraphFormat.TabsMask) ? tabs : stance.Tabs,
+        });
+    }
+
+    private void Tell(ParagraphFormat* into)
+    {
+        List<Stance> all = [.. stances.Between(ParagraphOf(start), Math.Max(end, ParagraphOf(start) + 1)).Select(run => run.Has)];
+        Stance stance = all[0];
+        into->Mask = (all.TrueForAll(other => other.Side == stance.Side) ? ParagraphFormat.SideMask : 0) | (all.TrueForAll(other => other.HasBullet == stance.HasBullet) ? ParagraphFormat.BulletMask : 0) | (all.TrueForAll(other => other.Start == stance.Start) ? ParagraphFormat.StartMask : 0)
+            | (all.TrueForAll(other => other.End == stance.End) ? ParagraphFormat.EndMask : 0) | (all.TrueForAll(other => other.Hanging == stance.Hanging) ? ParagraphFormat.OffsetMask : 0) | (all.TrueForAll(other => other.Tabs.SequenceEqual(stance.Tabs)) ? ParagraphFormat.TabsMask : 0);
+        (into->Numbering, into->Side, into->Start, into->End, into->Offset, into->Tabs) = (stance.HasBullet ? (ushort)1 : (ushort)0, (ushort)stance.Side, stance.Start, stance.End, stance.Hanging, (short)stance.Tabs.Count);
+        for (int i = 0; i < Math.Min(stance.Tabs.Count, ParagraphFormat.MostTabs); i++)
+        {
+            into->Tab[i] = stance.Tabs[i];
         }
     }
 }

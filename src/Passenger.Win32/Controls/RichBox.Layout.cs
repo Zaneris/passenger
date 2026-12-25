@@ -1,0 +1,267 @@
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>How a rich text box lays out its text and draws it: each line as high as its largest letters, its words in the looks they have, wrapped in the
+/// room its paragraph leaves.</summary>
+internal sealed unsafe partial class RichBox
+{
+    /// <summary>So many twips are a pixel.</summary>
+    private const int Pixel = 15;
+
+    private const char Tab = '\t', Bullet = '\u2022';
+
+    private static Face FaceOf(Look look) => Face.Of(look.Font, -Math.Max(1, (look.Size + (Pixel / 2)) / Pixel), look.IsBold ? BoldWeight : PlainWeight, look.IsItalic);
+
+    private const int PlainWeight = 400, BoldWeight = 700;
+
+    protected override Point Origin => new(1, 1);
+
+    protected override string Break => "\n";
+
+    private Stance StanceAt(int character) => stances.At(character);
+
+    private int ParagraphOf(int character) => character <= 0 ? 0 : Text.LastIndexOf('\n', character - 1) + 1;
+
+    /// <summary>How far in a line begins: its paragraph's first as that says, the others by so much more.</summary>
+    private int IndentOf((int Start, int Length) line)
+    {
+        Stance stance = StanceAt(line.Start);
+        bool isFirst = line.Start == ParagraphOf(line.Start);
+        return (stance.Start + (stance.HasBullet || !isFirst ? Math.Max(stance.Hanging, stance.HasBullet ? BulletRoom * Pixel : 0) : 0)) / Pixel;
+    }
+
+    /// <summary>The room a bullet takes where its paragraph says none.</summary>
+    private const int BulletRoom = 12;
+
+    protected override void Fold(int from, int until, List<(int Start, int Length)> made)
+    {
+        while (true)
+        {
+            int ends = Text.AsSpan(from).IndexOf('\n');
+            int to = ends < 0 ? Text.Length : from + ends;
+            if (from == to || !Wraps)
+            {
+                made.Add((from, to - from));
+            }
+            for (int at = from; Wraps && at < to;)
+            {
+                int fits = Fitting(at, to, Math.Max(1, Client.Width - (2 * Origin.X) - IndentOf((at, 0)) - (StanceAt(at).End / Pixel)));
+                made.Add((at, fits));
+                at += fits;
+            }
+            from = to + 1;
+            if (ends < 0 || from == until)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>How many characters fit in a line: whole words, or as much of one as there is room for.</summary>
+    private int Fitting(int from, int to, int room)
+    {
+        (int width, int word) = (0, from);
+        foreach ((int begins, int ends, Look look) in looks.Between(from, to))
+        {
+            Face face = FaceOf(look);
+            for (int at = begins; at < ends; at++)
+            {
+                width = Text[at] == Tab ? NextTab(width, StanceAt(from)) : width + face.Advance(Text[at]);
+                if (width > room && Text[at] != ' ')
+                {
+                    return Math.Max(1, (word > from ? word : at) - from);
+                }
+                word = Text[at] is ' ' or Tab ? at + 1 : word;
+            }
+        }
+        return to - from;
+    }
+
+    /// <summary>Where a tab goes to: the paragraph's next, or every half an inch.</summary>
+    private static int NextTab(int from, Stance stance)
+    {
+        const int Half = 48;
+        foreach (int tab in stance.Tabs)
+        {
+            if (tab / Pixel > from)
+            {
+                return tab / Pixel;
+            }
+        }
+        return ((from / Half) + 1) * Half;
+    }
+
+    /// <summary>The pieces of a line of one look each, tabs apart, and where each begins and ends across from the line's beginning.</summary>
+    private IEnumerable<(int From, int To, Look Look, int Left, int Right)> Pieces((int Start, int Length) line, int count)
+    {
+        int left = 0;
+        Stance stance = StanceAt(line.Start);
+        foreach ((int begins, int ends, Look look) in looks.Between(line.Start, line.Start + Math.Clamp(count, 0, line.Length)))
+        {
+            for (int at = begins; at < ends;)
+            {
+                int tab = Text.AsSpan(at, ends - at).IndexOf(Tab), to = tab == 0 ? at + 1 : tab > 0 ? at + tab : ends;
+                int right = tab == 0 ? NextTab(left, stance) : left + FaceOf(look).Width(Text.AsSpan(at, to - at), kerned: true);
+                yield return (at, to, look, left, right);
+                (at, left) = (to, right);
+            }
+        }
+    }
+
+    protected override int Along((int Start, int Length) line, int count) => Pieces(line, count).Select(piece => piece.Right).LastOrDefault();
+
+    protected override int LeftOf((int Start, int Length) line)
+    {
+        Stance stance = StanceAt(line.Start);
+        int indent = IndentOf(line), spare = Client.Width - (2 * Origin.X) - indent - (stance.End / Pixel) - Along(line, Text.AsSpan(line.Start, line.Length).TrimEnd(' ').Length);
+        return Origin.X - across + indent + (stance.Side switch { Stance.Center => Math.Max(0, spare / 2), Stance.Right => Math.Max(0, spare), _ => 0 });
+    }
+
+    /// <summary>How high a line is, how far down in it its letters stand, as its largest need, or where it is empty as one typed there would, and how far across
+    /// it reaches.</summary>
+    protected override (int High, int Ascent, int Wide) Measured((int Start, int Length) line)
+    {
+        (int start, int length) = line;
+        (int ascent, int descent) = (0, 0);
+        foreach ((_, _, Look look) in looks.Between(start, start + Math.Max(1, length)))
+        {
+            Face face = FaceOf(look);
+            (ascent, descent) = (Math.Max(ascent, face.Ascent), Math.Max(descent, face.Height - face.Ascent));
+        }
+        int text = Along(line, Text.AsSpan(start, length).TrimEnd(' ').Length);
+        return (ascent + descent, ascent, StanceAt(start).Side == Stance.Left ? text : LeftOf(line) + across + text);
+    }
+
+    protected override int HeightOf(int line) => SizeOf(line).High;
+
+    protected override int TopOf(int line)
+    {
+        int top = Origin.Y;
+        for (int i = Math.Min(first, line); i < Math.Max(first, line); i++)
+        {
+            top += line > first ? HeightOf(i) : -HeightOf(i);
+        }
+        return top;
+    }
+
+    protected override int LineAt(int y)
+    {
+        int line = first;
+        for (int top = Origin.Y; line < Lines.Count - 1 && y >= top + HeightOf(line); line++)
+        {
+            top += HeightOf(line);
+        }
+        return line;
+    }
+
+    /// <summary>How many whole lines there is room for from the first that shows.</summary>
+    protected override int Rows
+    {
+        get
+        {
+            int rows = 0;
+            for (int room = Client.Height - Origin.Y; first + rows < Lines.Count && (room -= HeightOf(first + rows)) >= 0;)
+            {
+                rows++;
+            }
+            return first + rows < Lines.Count || rows == 0 ? Math.Max(1, rows) : Math.Max(rows, Client.Height / Math.Max(1, FaceOf(own).Height));
+        }
+    }
+
+    protected override int LastFirst
+    {
+        get
+        {
+            int line = Lines.Count - 1;
+            for (int room = Client.Height - Origin.Y - HeightOf(line); line > 0 && (room -= HeightOf(line - 1)) >= 0;)
+            {
+                line--;
+            }
+            return line;
+        }
+    }
+
+    /// <summary>The room all of it needs: as wide as its widest line, and as high as they all are.</summary>
+    private (int Wide, int High) Needed()
+    {
+        (int wide, int high) = (0, 0);
+        for (int i = 0; i < Lines.Count; i++)
+        {
+            (int line, _, int across) = SizeOf(i);
+            (wide, high) = (Math.Max(wide, across), high + line);
+        }
+        return (wide, high);
+    }
+
+    protected override void Draw(DeviceContext context)
+    {
+        context.Fill(Client, Ground(context));
+        bool shows = end > start && (Desk.Focus == Window.Handle || !hidesSelection);
+        // Those that begin or end in what shows: a log may have thousands.
+        (int shownFrom, int shownTo) = (Lines[first].Start, Lines[Math.Min(Lines.Count - 1, first + Client.Height)] is var (last, reach) ? last + reach : 0);
+        List<(int From, int To)> near = [.. links.Where(link => link.To > shownFrom && link.From < shownTo)];
+        (SKColor lit, SKColor litInk) = (SystemColors.Of(SystemColor.Highlight), SystemColors.Of(SystemColor.HighlightText));
+        for (int i = first, y = TopOf(first); i < Lines.Count && y < Client.Height; i++)
+        {
+            (int high, int ascent, _) = SizeOf(i);
+            (int Start, int Length) line = Lines[i];
+            int left = LeftOf(line);
+            if (StanceAt(line.Start).HasBullet && line.Start == ParagraphOf(line.Start))
+            {
+                Look look = looks.At(line.Start);
+                Put(context, Bullet.ToString(), look, left - BulletRoom, y + ascent, ColorOf(look));
+            }
+            foreach ((int from, int to, Look look, int begins, int ends) in Pieces(line, line.Length))
+            {
+                for (int at = from; at < to;)
+                {
+                    // Cut where the choice begins or ends, and where a link does.
+                    int next = new[] { start, end }.Concat(near.SelectMany(link => new[] { link.From, link.To })).Where(cut => cut > at && cut < to).DefaultIfEmpty(to).Min();
+                    Face face = FaceOf(look);
+                    int x = left + begins + (at == from ? 0 : face.Width(Text.AsSpan(from, at - from), kerned: true)), x2 = left + (next == to ? ends : begins + face.Width(Text.AsSpan(from, next - from), kerned: true));
+                    bool isLit = shows && at >= start && at < end, isLink = near.Any(link => at >= link.From && at < link.To);
+                    if (isLit || look.Back is not null)
+                    {
+                        context.Fill(new Rect(x, y, x2, y + high), isLit ? lit : Contexts.ColorOf(look.Back!.Value));
+                    }
+                    if (Text[at] != Tab)
+                    {
+                        Put(context, Text[at..next], isLink ? look with { IsUnderlined = true } : look, x, y + ascent, isLit ? litInk : isLink ? SystemColors.Of(SystemColor.HotTrack) : ColorOf(look));
+                    }
+                    at = next;
+                }
+            }
+            if (Composing is { Length: > 0 } composed && i == CaretLine)
+            {
+                Look look = TypingLook;
+                (int x, int wide) = (left + Along(line, caret - line.Start), FaceOf(look).Width(composed, kerned: true));
+                context.Fill(new Rect(x, y, x + wide, y + high), Ground(context).Color);
+                Put(context, composed, look with { IsUnderlined = true }, x, y + ascent, ColorOf(look));
+            }
+            y += high;
+        }
+    }
+
+    private SKColor ColorOf(Look look) => !Window.IsEnabled ? SystemColors.Of(SystemColor.GrayText) : look.Color is { } color ? Contexts.ColorOf(color) : SystemColors.Of(SystemColor.WindowText);
+
+    /// <summary>Words of one look on their line, with what is drawn under or through them.</summary>
+    private static void Put(DeviceContext context, string words, Look look, int x, int foot, SKColor color)
+    {
+        Face face = FaceOf(look);
+        int top = foot - face.Ascent - (look.Raised / Pixel), wide = face.Width(words, kerned: true);
+        SKColor before = context.State.TextColor;
+        context.State.TextColor = color;
+        new Lines(face, words, new Rect(x, top, x + 1, top + face.Height), TextFormat.SingleLine | TextFormat.NoPrefix | TextFormat.NoClip).Draw(context);
+        context.State.TextColor = before;
+        if (look.IsUnderlined)
+        {
+            context.Fill(new Rect(x, top + face.Ascent + 1, x + wide, top + face.Ascent + 2), color);
+        }
+        if (look.IsStruck)
+        {
+            const int Third = 3;
+            context.Fill(new Rect(x, top + face.Ascent - (face.Ascent / Third), x + wide, top + face.Ascent - (face.Ascent / Third) + 1), color);
+        }
+    }
+}

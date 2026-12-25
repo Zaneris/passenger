@@ -75,6 +75,6 @@ internal static class OwnerDrawn
 /// <summary>System colors (COLOR_).</summary>
 internal static class SystemColor
 {
-    public const int Menu = 4, Window = 5, WindowFrame = 6, WindowText = 8, Highlight = 13, HighlightText = 14, ButtonFace = 15, ButtonShadow = 16, GrayText = 17, ButtonText = 18, ButtonHighlight = 20,
+    public const int Menu = 4, Window = 5, WindowFrame = 6, WindowText = 8, Highlight = 13, HighlightText = 14, ButtonFace = 15, ButtonShadow = 16, GrayText = 17, ButtonText = 18, ButtonHighlight = 20, HotTrack = 26,
         DarkShadow = 21, Light = 22, InfoBackground = 24;
 }

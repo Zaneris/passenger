@@ -26,9 +26,14 @@ public sealed partial class Win32AnswersTests
 
     private static readonly string[] Shown = [Boxes, Dark, Common, DarkCommon];
 
-    /// <summary>An area's differences allowed: the start of each question told otherwise.</summary>
-    private static List<string> Allowed(string area) =>
-        [.. File.ReadLines(Told("Differs.txt")).Where(line => !line.StartsWith('#')).Select(line => line.Split(" | ")).Where(parts => parts[0] == area).Select(parts => parts[1])];
+    /// <summary>An area's differences allowed: the start of each question told otherwise. A line that is neither one nor a remark fails.</summary>
+    private static List<string> Allowed(string area)
+    {
+        string[][] all = [.. File.ReadLines(Told("Differs.txt")).Where(line => !line.StartsWith('#')).Select(line => line.Split(" | "))];
+        string[]? other = Array.Find(all, parts => parts.Length != 3 || Array.Exists(parts, string.IsNullOrWhiteSpace));
+        Assert.True(other is null, $"Told/Differs.txt has a line that is no area, question and reason: {string.Join(" | ", other ?? [])}");
+        return [.. all.Where(parts => parts[0] == area).Select(parts => parts[1])];
+    }
 
     /// <summary>Asks the questions over the answers, as the designer runs; what the program said.</summary>
     private static async Task AskAsync(params string[] arguments)
@@ -65,6 +70,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("typing")]
     [InlineData("steps")]
     [InlineData("dates")]
+    [InlineData("rich")]
     [InlineData("clips")]
     [InlineData("lists")]
     [InlineData("combos")]

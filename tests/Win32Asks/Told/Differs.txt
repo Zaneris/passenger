@@ -43,6 +43,12 @@ dark | the ground of its buttons there | the same
 dates | ends out: Right in the year | Windows tells also of the ten years' last day, which can't be chosen
 dates | near ends: PageDown there | Windows tells also of the month's last day, which can't be chosen
 dates | ends of a box: opened | Windows tells of the last day there is and back again as the calendar opens; nothing has changed
+rich | many lines, scrolled to the last | the last line shows whole, where Windows leaves most of it cut off
+rich | where its lines are | the same: a line further on
+rich | as rich text | written in other words, each font once and with no name of the program that wrote it; it reads the same
+rich | chosen, as rich text | the same
+rich | those as rich text | the same: letters of other languages by their numbers and not by a font's code page
+rich | words of other languages | Windows takes the Chinese letters from a font of higher lines
 lists | many: dragged from the second to the fifth, held | the rows dragged over are chosen as the mouse goes, where Windows says so of them only once the button is up
 lists | many: back to the third | the same rows
 combos | typed: a press on its text while it is open | the press that closes the list is wholly nobody's, where Windows still gives the box its going up

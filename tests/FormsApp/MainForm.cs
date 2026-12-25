@@ -172,6 +172,10 @@ internal sealed class MainForm : Form
                 }
                 Program.Say("note ends");
                 break;
+            case "notes":
+                Notes notes = new();
+                notes.Show(this);
+                break;
             case "days":
                 Days days = new();
                 days.Show(this);

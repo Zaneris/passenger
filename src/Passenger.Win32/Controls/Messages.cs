@@ -11,7 +11,7 @@ internal static class Em
 
     public const uint CanPaste = 0x432, ExGetSel = 0x434, ExLimitText = 0x435, ExLineFromChar = 0x436, ExSetSel = 0x437, GetCharFormat = 0x43A, GetOleInterface = 0x43C, GetParaFormat = 0x43D, HideSelection = 0x43F,
         SelectionType = 0x442, SetBackColor = 0x443, SetCharFormat = 0x444, SetEventMask = 0x445, SetOleCallback = 0x446, SetParaFormat = 0x447, SetTargetDevice = 0x448, StreamIn = 0x449, StreamOut = 0x44A,
-        GetTextRange = 0x44B, SetOptions = 0x44D, CanRedo = 0x455, GetUndoName = 0x456, GetRedoName = 0x457, AutoUrlDetect = 0x45B, GetTextEx = 0x45E, GetTextLengthEx = 0x45F, SetLangOptions = 0x478,
+        GetTextRange = 0x44B, FindText = 0x438, FindTextWide = 0x47B, SetOptions = 0x44D, CanRedo = 0x455, Redo = 0x454, StopGroupTyping = 0x458, GetEventMask = 0x43B, GetUndoName = 0x456, GetRedoName = 0x457, AutoUrlDetect = 0x45B, GetTextEx = 0x45E, GetTextLengthEx = 0x45F, SetLangOptions = 0x478,
         GetLangOptions = 0x479, GetZoom = 0x4E0, SetZoom = 0x4E1;
 }
 

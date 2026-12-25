@@ -17,10 +17,12 @@ internal unsafe partial class EditBox
     private (int At, int Added, string Removed)? change;
 
     /// <summary>Whether what is typed next still belongs to it.</summary>
-    private bool goesOn;
+    protected bool goesOn;
 
     /// <summary>What an input method composes, shown where one types; it is no part of the text until it is done.</summary>
     private (string Text, int At) composed = (string.Empty, 0);
+
+    protected string Composed => composed.Text;
 
     /// <summary>The word a drag began in by a double click, by which it goes on.</summary>
     private (int From, int To)? word;
@@ -106,10 +108,11 @@ internal unsafe partial class EditBox
             case Wm.MouseWheel when IsMultiline && !IsHeld(VirtualKey.Control):
                 return Turn((short)(w >> 16)) ? 0 : null;
             case Wm.VerticalScroll:
-                Scroll((int)w & 0xFFFF, (int)(w >> 16) & 0xFFFF);
+                // The bar's own place is whole, where the message has 16 bits of it.
+                Scroll((int)w & 0xFFFF, Window.Bars[1].Dragged ?? ((int)(w >> 16) & 0xFFFF));
                 return 0;
             case Wm.HorizontalScroll:
-                ScrollAcross((int)w & 0xFFFF, (int)(w >> 16) & 0xFFFF);
+                ScrollAcross((int)w & 0xFFFF, Window.Bars[0].Dragged ?? ((int)(w >> 16) & 0xFFFF));
                 return 0;
             case Wm.Copy:
                 Copy();
@@ -227,7 +230,7 @@ internal unsafe partial class EditBox
                 Delete(Previous(start), start);
                 break;
             case Entered or EnteredWithControl when IsMultiline:
-                Insert("\r\n");
+                Insert(Break);
                 break;
             case Tabbed when IsMultiline:
                 Insert("\t");
@@ -242,7 +245,7 @@ internal unsafe partial class EditBox
     }
 
     /// <summary>What a key types: as much of it as there is room for, in the case its style asks for.</summary>
-    private void Insert(string typed)
+    protected virtual void Insert(string typed)
     {
         const uint Upper = 0x8, Lower = 0x10, Number = 0x2000;
         if (Window.Has(Number) && !typed.All(char.IsAsciiDigit))
@@ -251,7 +254,7 @@ internal unsafe partial class EditBox
         }
         typed = Window.Has(Upper) ? typed.ToUpper(CultureInfo.CurrentCulture) : Window.Has(Lower) ? typed.ToLower(CultureInfo.CurrentCulture) : typed;
         int room = most - (Text.Length - (end - start));
-        if (room <= 0 || (room < typed.Length && typed == "\r\n"))
+        if (room <= 0 || (room < typed.Length && typed == Break))
         {
             Tell(EditStyle.Full);
             return;
@@ -260,7 +263,7 @@ internal unsafe partial class EditBox
     }
 
     /// <summary>Puts text in place of what is chosen as a person does, to be taken back; one that is only read is left as it is.</summary>
-    private void Change(string text, bool typesOn = false)
+    protected virtual void Change(string text, bool typesOn = false)
     {
         if (ReadOnly || (text.Length == 0 && start == end))
         {
@@ -307,7 +310,7 @@ internal unsafe partial class EditBox
     }
 
     /// <summary>Puts back what was there before the last change, chosen, which can be taken back itself.</summary>
-    private bool Undo()
+    protected virtual bool Undo()
     {
         if (change is not { } last || ReadOnly)
         {
@@ -367,7 +370,7 @@ internal unsafe partial class EditBox
     }
 
     /// <summary>The caret went somewhere: it is brought in sight, and what is chosen drawn.</summary>
-    private void Moved()
+    protected virtual void Moved()
     {
         Reveal();
         Repaint();
@@ -441,7 +444,7 @@ internal unsafe partial class EditBox
     }
 
     /// <summary>The line the caret stands on: where one wraps, the character at the break is the next line's, but for End.</summary>
-    private int CaretLine
+    protected int CaretLine
     {
         get
         {
@@ -484,7 +487,7 @@ internal unsafe partial class EditBox
         GoIn(Math.Clamp(first + row, 0, Lines.Count - 1), x, chooses);
     }
 
-    private void Press(Point at, bool twice)
+    protected virtual void Press(Point at, bool twice)
     {
         (int pressed, int line) = CharacterAt(at);
         Desk.CaptureBy(Window.Handle);
@@ -500,7 +503,7 @@ internal unsafe partial class EditBox
     }
 
     /// <summary>A word with the spaces behind it.</summary>
-    private (int From, int To) WordAt(int at)
+    protected (int From, int To) WordAt(int at)
     {
         if (IsSecret)
         {
@@ -574,7 +577,7 @@ internal unsafe partial class EditBox
     private void ScrollAcross(int what, int where)
     {
         int widest = MostAcross;
-        int to = Math.Clamp(what switch { 0 => across - Average, 1 => across + Average, 2 => across - RoomAcross, 3 => across + RoomAcross, 4 or 5 => where, 6 => 0, 7 => widest, _ => across }, 0, widest);
+        int to = Math.Clamp(what switch { 0 => across - Face.MiddleWidth, 1 => across + Face.MiddleWidth, 2 => across - RoomAcross, 3 => across + RoomAcross, 4 or 5 => where, 6 => 0, 7 => widest, _ => across }, 0, widest);
         if (to != across)
         {
             across = to;
@@ -587,7 +590,7 @@ internal unsafe partial class EditBox
 
     /// <summary>Scrolls no more than it must for the caret to show: down by lines; across to the box's side, but for one that lies before what shows, which
     /// comes a quarter in, and one behind it a quarter from the end, as far as there is text.</summary>
-    private void Reveal()
+    protected virtual void Reveal()
     {
         const int Quarter = 4;
         int most = MostAcross;
@@ -613,7 +616,7 @@ internal unsafe partial class EditBox
     }
 
     /// <summary>Puts the caret where one types, and out of sight where that has been scrolled away.</summary>
-    private void PutCaret()
+    protected void PutCaret()
     {
         const int OutOfSight = -20000;
         if (Desk.Focus != Window.Handle)
@@ -635,6 +638,6 @@ internal unsafe partial class EditBox
     {
         int line = CaretLine;
         (int Start, int Length) held = Lines[line];
-        return new Point(LeftOf(held) + Along(held, caret - held.Start), Origin.Y + Lowered + ((line - first) * Face.Height));
+        return new Point(LeftOf(held) + Along(held, caret - held.Start), TopOf(line));
     }
 }

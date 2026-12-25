@@ -14,35 +14,38 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     private const uint FootColor = 0xFF838383, SideColor = 0xFFECECEC, InnerColor = 0xFFFEFEFE;
 
     /// <summary>Where the choosing began, and where the caret is, which is its other end.</summary>
-    private int anchor;
-    private int caret;
+    protected int anchor;
+    protected int caret;
 
     private int left;
     private int right;
-    private int first;
+    protected int first;
 
     /// <summary>How far what it shows is scrolled to the side.</summary>
-    private int across;
+    protected int across;
+
+    /// <summary>The scroll bars its style gives it, there or not at the moment.</summary>
+    private readonly bool barDown = window.Has(Style.VerticalScroll);
+    private readonly bool barAcross = window.Has(Style.HorizontalScroll);
 
     private char password = window.Has(EditStyle.Password) ? Face.Dot : default;
     private int most = 30000;
-    private bool modified;
+    protected bool modified;
     private string cue = string.Empty;
-    private List<(int Start, int Length)>? lines;
 
-    private int start => Math.Min(anchor, caret);
+    protected int start => Math.Min(anchor, caret);
 
-    private int end => Math.Max(anchor, caret);
+    protected int end => Math.Max(anchor, caret);
 
     /// <summary>How many whole lines show, and the last that can be the first of them.</summary>
-    private int Rows => Math.Max(1, (Client.Height - Origin.Y) / Math.Max(1, Face.Height));
+    protected virtual int Rows => Math.Max(1, (Client.Height - Origin.Y) / Math.Max(1, Face.Height));
 
-    private int LastFirst => IsMultiline ? Math.Max(0, Lines.Count - Rows) : 0;
+    protected virtual int LastFirst => IsMultiline ? Math.Max(0, Lines.Count - Rows) : 0;
 
     /// <summary>Whether a line may go on past its side.</summary>
     private bool ScrollsAcross => !IsMultiline || !Wraps;
 
-    private bool Wraps => IsMultiline && !Window.Has(EditStyle.AutoScrollAcross) && !Window.Has(Style.HorizontalScroll);
+    protected bool Wraps => IsMultiline && !Window.Has(EditStyle.AutoScrollAcross) && !barAcross;
 
     /// <summary>The room for a line's text, within which the caret stays.</summary>
     private int RoomAcross => Math.Max(1, Client.Width - (2 * Origin.X) - 1 - left - right);
@@ -52,18 +55,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
 
     private int MostAcross => Math.Max(0, Widest - RoomAcross - Beyond);
 
-    /// <summary>A letter's middle width as Windows reckons a dialog's units: over the alphabet, large and small.</summary>
-    private int Average
-    {
-        get
-        {
-            const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-            const int Half = 26;
-            return Math.Max(1, ((Face.Width(Letters, kerned: false) / Half) + 1) / 2);
-        }
-    }
-
-    private int Widest => Lines.Max(line => Along(line, line.Length));
+    private int Widest => Enumerable.Range(0, Lines.Count).Max(line => SizeOf(line).Wide);
 
     protected bool ReadOnly { get; private set; } = window.Has(EditStyle.ReadOnly);
 
@@ -77,17 +69,16 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>A single line in a box of its own lies one row lower than it says.</summary>
     private int Lowered => !IsMultiline && (Window.HasExtended(ExtendedStyle.ClientEdge) || Window.Has(Style.Border)) ? 1 : 0;
 
-    private string Text => Window.Text;
+    protected string Text => Window.Text;
 
-    /// <summary>Its text's lines as it shows them: broken at each line break, and where several lines wrap, at words.</summary>
-    private List<(int Start, int Length)> Lines => lines ??= Broken();
+    /// <summary>What a line break is in its text.</summary>
+    protected virtual string Break => "\r\n";
 
-    private List<(int Start, int Length)> Broken()
+    /// <summary>Breaks its text into lines from a paragraph's beginning until another's, or to its end: at each line break, and where several lines wrap, at words.</summary>
+    protected virtual void Fold(int from, int until, List<(int Start, int Length)> made)
     {
-        List<(int, int)> made = [];
         bool wraps = Wraps;
         int room = Math.Max(1, Client.Width - Origin.X - Math.Max(Origin.X, right));
-        int from = 0;
         while (true)
         {
             int ends = IsMultiline ? Text.AsSpan(from).IndexOfAny('\r', '\n') : -1;
@@ -106,11 +97,11 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
             {
                 made.Add((from, length));
             }
-            if (ends < 0)
+            from += length + (ends < 0 ? 0 : Text.AsSpan(from + length).StartsWith("\r\n") ? 2 : 1);
+            if (ends < 0 || from == until)
             {
-                return made;
+                return;
             }
-            from += length + (Text.AsSpan(from + length).StartsWith("\r\n") ? 2 : 1);
         }
     }
 
@@ -131,13 +122,21 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         return to - from;
     }
 
-    private void Changed(bool told)
+    /// <summary>What more it has to tell of a change, before of the change itself.</summary>
+    protected virtual void Telling()
     {
-        (lines, anchor, caret) = (null, Math.Min(anchor, Text.Length), Math.Min(caret, Text.Length));
+    }
+
+    /// <param name="isLaid">Whether its lines are laid out as they are now, by <see cref="Lay"/>; else all of them are again.</param>
+    protected void Changed(bool told, bool isLaid = false)
+    {
+        lines = isLaid ? lines : null;
+        (anchor, caret) = (Math.Min(anchor, Text.Length), Math.Min(caret, Text.Length));
         (first, across) = (Math.Min(first, LastFirst), ScrollsAcross ? Math.Min(across, MostAcross) : 0);
         Bars();
         PutCaret();
         Repaint();
+        Telling();
         if (told)
         {
             Tell(EditStyle.Updated);
@@ -151,11 +150,11 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>The scroll bars its style gives it.</summary>
     private void Bars()
     {
-        if (IsMultiline && Window.Has(Style.VerticalScroll))
+        if (IsMultiline && barDown)
         {
             Scrolls(upright: true, Lines.Count, Rows, first, KeepsBars);
         }
-        if (IsMultiline && Window.Has(Style.HorizontalScroll))
+        if (IsMultiline && barAcross)
         {
             Scrolls(upright: false, Widest, RoomAcross, across, KeepsBars);
         }
@@ -163,14 +162,15 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
 
     protected override void FontChanged() => Changed(told: false);
 
-    private int LineOf(int character)
-    {
-        int found = Lines.FindLastIndex(line => line.Start <= character);
-        return Math.Max(0, found);
-    }
+    /// <summary>Where a line is drawn from above, how high it is, and the line at a place down the box.</summary>
+    protected virtual int TopOf(int line) => Origin.Y + Lowered + ((line - first) * Face.Height);
+
+    protected virtual int HeightOf(int line) => Face.Height;
+
+    protected virtual int LineAt(int y) => Math.Clamp(first + ((y - Origin.Y) / Math.Max(1, Face.Height)), 0, Lines.Count - 1);
 
     /// <summary>Where a line's text begins across, as its alignment has it.</summary>
-    private int LeftOf((int Start, int Length) line)
+    protected virtual int LeftOf((int Start, int Length) line)
     {
         int room = Client.Width - Origin.X - Before - left - right;
         int width = Along(line, line.Length);
@@ -180,14 +180,14 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     private string Shown => password == 0 ? Text : new string(password, Text.Length);
 
     /// <summary>How far into a line so many of its characters reach, tabs at every eighth column of the face's middle width.</summary>
-    private int Along((int Start, int Length) line, int count)
+    protected virtual int Along((int Start, int Length) line, int count)
     {
         const int Columns = 8;
         ReadOnlySpan<char> text = Shown.AsSpan(line.Start, Math.Clamp(count, 0, line.Length));
         int at = 0;
         while (text.IndexOf('\t') is >= 0 and int tab)
         {
-            int stop = Columns * Average;
+            int stop = Columns * Face.MiddleWidth;
             at = (((at + Face.Width(text[..tab], kerned: true)) / stop) + 1) * stop;
             text = text[(tab + 1)..];
         }
@@ -215,7 +215,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         return (at, at == ends && line + 1 < Lines.Count && Lines[line + 1].Start == ends);
     }
 
-    private void Select(int from, int to)
+    protected virtual void Select(int from, int to)
     {
         if (from < 0)
         {
@@ -236,15 +236,21 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     }
 
     /// <summary>Text put in place of what is chosen, the caret after it.</summary>
-    private void Replace(string text)
+    protected void Replace(string text)
     {
-        int at = start;
+        int at = start, gone = end - start;
         Window.Text = Text[..at] + text + Text[end..];
+        Edited(at, gone, text.Length);
+        Lay(at, gone, text.Length);
         // What is deleted at a wrapped line's end leaves the caret there.
         (anchor, caret, atEnd) = (at + text.Length, at + text.Length, text.Length == 0);
-        lines = null;
         Reveal();
-        Changed(told: true);
+        Changed(told: true, isLaid: true);
+    }
+
+    /// <summary>Its text has changed at a place, so much of it gone and so much come, and nothing is laid out by it yet.</summary>
+    protected virtual void Edited(int at, int removed, int added)
+    {
     }
 
     protected override nint? Answer(uint message, nint w, nint l)
@@ -256,7 +262,9 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         switch (message)
         {
             case Wm.SetText:
+                int before = Text.Length;
                 DefaultProcedure.Answer(Window, message, w, l);
+                Edited(0, before, Text.Length);
                 (anchor, caret, first, across, change, goesOn, atEnd, modified, composed) = (0, 0, 0, 0, null, false, false, false, (string.Empty, 0));
                 Changed(told: true);
                 return 1;
@@ -275,7 +283,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
                 {
                     *(int*)l = end;
                 }
-                return WindowKeeper.Pair(start, end);
+                return (int)WindowKeeper.Pair(start, end);
             case Em.SetSel:
                 Select((int)w, (int)l);
                 return 1;
@@ -356,12 +364,13 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         }
         int line = LineOf(character);
         (int Start, int Length) held = Lines[line];
-        return new Point(LeftOf(held) + Along(held, character - held.Start), Origin.Y + ((line - first) * Face.Height));
+        return new Point(LeftOf(held) + Along(held, character - held.Start), TopOf(line) - Lowered);
     }
 
-    private (int Character, int Line) CharacterAt(Point point)
+    /// <summary>The character nearest to a point and its line, whole: what a program is told of a plain box is cut to 16 bits each.</summary>
+    protected (int Character, int Line) CharacterAt(Point point)
     {
-        int line = Math.Clamp(first + ((point.Y - Origin.Y) / Math.Max(1, Face.Height)), 0, Lines.Count - 1);
+        int line = LineAt(point.Y);
         return (NearestIn(line, point.X).At, line);
     }
 
@@ -378,7 +387,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
         for (int i = first; i < (isCue ? 1 : Lines.Count); i++)
         {
             (int Start, int Length) line = isCue ? (0, cue.Length) : Lines[i];
-            (int x, int y) = (isCue ? Origin.X + left : LeftOf(line), Origin.Y + Lowered + ((i - first) * Face.Height));
+            (int x, int y) = (isCue ? Origin.X + left : LeftOf(line), TopOf(i));
             if (y >= Client.Height)
             {
                 break;

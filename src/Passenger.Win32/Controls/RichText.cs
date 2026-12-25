@@ -1,0 +1,484 @@
+using System.Globalization;
+using System.Text;
+
+namespace Passenger.Win32;
+
+/// <summary>Rich text as programs keep it and hand it on (RTF): read into words with their looks and paragraphs, and written from them. What a rich text box
+/// doesn't show, as pictures, tables and a page's head, is passed over.</summary>
+internal static class RichText
+{
+    /// <summary>A text read, with what its characters and paragraphs have, one run after the other.</summary>
+    public sealed record Of(string Text, IReadOnlyList<(int Length, Look Has)> Looks, IReadOnlyList<(int Length, Stance Has)> Stances);
+
+    /// <summary>What holds until its group ends.</summary>
+    private sealed record State(Look Look, Stance Stance, int Font, bool IsPassedOver, int Stands);
+
+    /// <summary>Of the system's old sets of letters, each by its number (a font's \fcharset), the page it is.</summary>
+    private static readonly Dictionary<int, int> Pages = new()
+    {
+        [0] = 1252, [77] = 10000, [128] = 932, [129] = 949, [134] = 936, [136] = 950, [161] = 1253, [162] = 1254, [163] = 1258, [177] = 1255, [178] = 1256, [186] = 1257, [204] = 1251, [222] = 874, [238] = 1250,
+    };
+
+    /// <summary>Reads rich text; what says nothing of its look has the one given.</summary>
+    public static Of Read(string rich, Look plain)
+    {
+        Reader reader = new(rich, plain);
+        return reader.All();
+    }
+
+    private sealed class Reader(string rich, Look plain)
+    {
+        private readonly StringBuilder text = new();
+        private readonly List<(int Length, Look Has)> looks = [];
+        private readonly List<(int Length, Stance Has)> stances = [];
+        private readonly Stack<State> groups = new();
+        private readonly Dictionary<int, (string Name, int CharSet)> fonts = [];
+        private readonly List<uint?> colors = [];
+        private readonly List<byte> bytes = [];
+        private State now = new(plain, new Stance(), 0, false, 1);
+        private int page = LetterCalls.Western;
+        private int passing;
+        private int paragraph;
+        private int at;
+
+        public Of All()
+        {
+            while (at < rich.Length)
+            {
+                char c = rich[at++];
+                switch (c)
+                {
+                    case '{':
+                        groups.Push(now);
+                        Open();
+                        break;
+                    case '}':
+                        Written();
+                        now = groups.Count > 0 ? groups.Pop() : now;
+                        break;
+                    case '\\':
+                        Mark();
+                        break;
+                    case '\r' or '\n' or '\0':
+                        break;
+                    default:
+                        Add(c.ToString());
+                        break;
+                }
+            }
+            Written();
+            // The last paragraph's end is the text's.
+            if (text.Length > 0 && text[^1] == '\n')
+            {
+                text.Length--;
+                looks[^1] = (looks[^1].Length - 1, looks[^1].Has);
+            }
+            Ends(now.Stance);
+            return new Of(text.ToString(), looks, stances);
+        }
+
+        /// <summary>A group that is a table of fonts or colors is read as that; one that is none of the text is passed over.</summary>
+        private void Open()
+        {
+            ReadOnlySpan<char> group = rich.AsSpan(at);
+            if (group.StartsWith("\\fonttbl"))
+            {
+                Fonts(Whole());
+            }
+            else if (group.StartsWith("\\colortbl"))
+            {
+                Colors(Whole());
+            }
+            else
+            {
+                foreach (string none in new[] { "\\*", "\\stylesheet", "\\info", "\\pict", "\\header", "\\footer", "\\object", "\\fldinst", "\\pntext", "\\nonshppict" })
+                {
+                    if (group.StartsWith(none, StringComparison.Ordinal))
+                    {
+                        // A paragraph's bullet is said in one that is.
+                        now = now with { IsPassedOver = true, Stance = none == "\\*" && group.StartsWith("\\*\\pn") ? now.Stance with { HasBullet = true } : now.Stance };
+                        if (now.Stance.HasBullet && groups.TryPop(out State? around))
+                        {
+                            groups.Push(around with { Stance = around.Stance with { HasBullet = true } });
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>The rest of the group that has begun, its end left to come.</summary>
+        private string Whole()
+        {
+            int from = at, deep = 1;
+            for (; at < rich.Length; at++)
+            {
+                if (rich[at] == '\\')
+                {
+                    at++;
+                }
+                else if (rich[at] == '{')
+                {
+                    deep++;
+                }
+                else if (rich[at] == '}' && --deep == 0)
+                {
+                    break;
+                }
+            }
+            return rich[from..Math.Min(at, rich.Length)];
+        }
+
+        /// <summary>Each font by its number, its set of letters and its name, which stands beside those and not in a group of its own, as another name does.</summary>
+        private void Fonts(string table)
+        {
+            (int deep, int level, int number, int charSet) = (0, 0, 0, 0);
+            StringBuilder name = new();
+            for (int i = 0; i < table.Length; i++)
+            {
+                switch (table[i])
+                {
+                    case '{':
+                        deep++;
+                        break;
+                    case '}':
+                        deep--;
+                        break;
+                    case '\\' when i + 1 < table.Length && char.IsAsciiLetter(table[i + 1]):
+                        int from = i + 1;
+                        for (i = from; i < table.Length && char.IsAsciiLetter(table[i]); i++)
+                        {
+                        }
+                        string mark = table[from..i];
+                        int digits = i;
+                        for (; i < table.Length && (char.IsAsciiDigit(table[i]) || (table[i] == '-' && i == digits)); i++)
+                        {
+                        }
+                        _ = int.TryParse(table.AsSpan(digits, i - digits), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int said);
+                        i -= i < table.Length && table[i] == ' ' ? 0 : 1;
+                        if (mark == "f")
+                        {
+                            (number, charSet, level) = (said, 0, deep);
+                            name.Clear();
+                        }
+                        else if (mark == "fcharset")
+                        {
+                            charSet = said;
+                        }
+                        else if (mark == "u" && deep == level)
+                        {
+                            name.Append((char)(ushort)said);
+                            i += i + 1 < table.Length && table[i + 1] == '?' ? 1 : 0;
+                        }
+                        break;
+                    case '\\' when i + 1 < table.Length:
+                        i++;
+                        _ = deep == level && table[i] is '\\' or '{' or '}' ? name.Append(table[i]) : name;
+                        break;
+                    case ';' when deep == level:
+                        if (name.ToString().Trim() is { Length: > 0 } clean)
+                        {
+                            fonts[number] = (clean, charSet);
+                        }
+                        name.Clear();
+                        break;
+                    case '\r' or '\n':
+                        break;
+                    default:
+                        _ = deep == level ? name.Append(table[i]) : name;
+                        break;
+                }
+            }
+        }
+
+        private void Colors(string table)
+        {
+            foreach (string color in table["\\colortbl".Length..].Split(';')[..^1])
+            {
+                colors.Add(color.Contains("\\red", StringComparison.Ordinal) ? (uint)(NumberAfter(color, "\\red", 0) | (NumberAfter(color, "\\green", 0) << 8) | (NumberAfter(color, "\\blue", 0) << 16)) : null);
+            }
+        }
+
+        private static int NumberAfter(string text, string mark, int otherwise)
+        {
+            for (int found = text.IndexOf(mark, StringComparison.Ordinal); found >= 0; found = text.IndexOf(mark, found + 1, StringComparison.Ordinal))
+            {
+                int from = found + mark.Length, to = from;
+                while (to < text.Length && char.IsAsciiDigit(text[to]))
+                {
+                    to++;
+                }
+                if (to > from)
+                {
+                    return int.TryParse(text.AsSpan(from, to - from), CultureInfo.InvariantCulture, out int number) ? number : otherwise;
+                }
+            }
+            return otherwise;
+        }
+
+        private void Mark()
+        {
+            const int Hexadecimal = 16;
+            if (at >= rich.Length)
+            {
+                return;
+            }
+            if (!char.IsAsciiLetter(rich[at]))
+            {
+                char sign = rich[at++];
+                if (sign == '\'' && at + 2 <= rich.Length && char.IsAsciiHexDigit(rich[at]) && char.IsAsciiHexDigit(rich[at + 1]))
+                {
+                    byte value = Convert.ToByte(rich.Substring(at, 2), Hexadecimal);
+                    at += 2;
+                    if (passing > 0)
+                    {
+                        passing--;
+                    }
+                    else if (!now.IsPassedOver)
+                    {
+                        bytes.Add(value);
+                    }
+                }
+                else if (sign is '\r' or '\n')
+                {
+                    Paragraph();
+                }
+                else if (sign is '~' or '_' or '\\' or '{' or '}')
+                {
+                    Add(sign switch { '~' => "\u00A0", '_' => "\u2011", _ => sign.ToString() });
+                }
+                return;
+            }
+            int from = at;
+            while (at < rich.Length && char.IsAsciiLetter(rich[at]))
+            {
+                at++;
+            }
+            string mark = rich[from..at];
+            int digits = at;
+            for (; at < rich.Length && (char.IsAsciiDigit(rich[at]) || (rich[at] == '-' && at == digits)); at++)
+            {
+            }
+            int? number = int.TryParse(rich.AsSpan(digits, at - digits), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int said) ? said : null;
+            at += at < rich.Length && rich[at] == ' ' ? 1 : 0;
+            Written();
+            Marked(mark, number);
+        }
+
+        private void Marked(string mark, int? number)
+        {
+            const int HalfPoint = 10;
+            bool isOn = number != 0;
+            Look look = now.Look;
+            Stance stance = now.Stance;
+            switch (mark)
+            {
+                case "par" or "sect" or "row":
+                    Paragraph();
+                    return;
+                case "line":
+                    Add("\v");
+                    return;
+                case "tab" or "cell":
+                    Add("\t");
+                    return;
+                case "u" when number is { } letter:
+                    Add(((char)(ushort)letter).ToString());
+                    passing = now.IsPassedOver ? 0 : now.Stands;
+                    return;
+                case "bullet" or "endash" or "emdash" or "lquote" or "rquote" or "ldblquote" or "rdblquote" or "enspace" or "emspace":
+                    Add(mark switch { "bullet" => "\u2022", "endash" => "\u2013", "emdash" => "\u2014", "lquote" => "\u2018", "rquote" => "\u2019", "ldblquote" => "\u201C", "rdblquote" => "\u201D", "enspace" => "\u2002", _ => "\u2003" });
+                    return;
+                case "uc":
+                    now = now with { Stands = number ?? 1 };
+                    return;
+                case "ansicpg":
+                    page = number ?? page;
+                    return;
+                case "deff" or "f":
+                    now = now with { Font = number ?? 0, Look = fonts.TryGetValue(number ?? 0, out (string Name, int CharSet) font) ? look with { Font = font.Name } : look };
+                    return;
+                case "pard":
+                    now = now with { Stance = new Stance() };
+                    return;
+                case "plain":
+                    now = now with { Look = plain with { Font = look.Font } };
+                    return;
+            }
+            now = now with
+            {
+                Look = mark switch
+                {
+                    "b" => look with { IsBold = isOn }, "i" => look with { IsItalic = isOn }, "ul" => look with { IsUnderlined = isOn }, "ulnone" => look with { IsUnderlined = false }, "strike" => look with { IsStruck = isOn }, "protect" => look with { IsProtected = isOn },
+                    "fs" => look with { Size = Math.Max(1, number ?? 24) * HalfPoint }, "cf" => look with { Color = ColorOf(number) }, "highlight" or "cb" or "chcbpat" => look with { Back = ColorOf(number) },
+                    "up" => look with { Raised = (number ?? 6) * HalfPoint }, "dn" => look with { Raised = -(number ?? 6) * HalfPoint }, _ => look,
+                },
+                Stance = mark switch
+                {
+                    "ql" => stance with { Side = Stance.Left }, "qr" => stance with { Side = Stance.Right }, "qc" => stance with { Side = Stance.Center }, "ri" => stance with { End = number ?? 0 }, "tx" => stance with { Tabs = [.. stance.Tabs, number ?? 0] },
+                    // The first line's place is told from the others', a box's the other way round.
+                    "li" => stance with { Start = (number ?? 0) - stance.Hanging }, "fi" => stance with { Start = stance.Start + stance.Hanging + (number ?? 0), Hanging = -(number ?? 0) }, _ => stance,
+                },
+            };
+        }
+
+        private uint? ColorOf(int? number) => number is { } index && index >= 0 && index < colors.Count ? colors[index] : null;
+
+        private void Paragraph()
+        {
+            Add("\n");
+            if (!now.IsPassedOver)
+            {
+                Ends(now.Stance);
+            }
+        }
+
+        private void Ends(Stance stance)
+        {
+            stances.Add((text.Length - paragraph, stance));
+            paragraph = text.Length;
+        }
+
+        /// <summary>What was given as numbers of an old set of letters, its font's, is read once all of a letter is there.</summary>
+        private void Written()
+        {
+            if (bytes.Count == 0)
+            {
+                return;
+            }
+            byte[] given = [.. bytes];
+            bytes.Clear();
+            int set = fonts.TryGetValue(now.Font, out (string Name, int CharSet) font) ? font.CharSet : 0;
+            Put(LetterCalls.PageOf(set == 0 ? page : Pages.GetValueOrDefault(set, page)).GetString(given));
+        }
+
+        private void Add(string words)
+        {
+            Written();
+            if (passing > 0)
+            {
+                // What stands in for a letter for a reader that can't show it.
+                passing--;
+                return;
+            }
+            Put(words);
+        }
+
+        private void Put(string words)
+        {
+            if (now.IsPassedOver)
+            {
+                return;
+            }
+            text.Append(words);
+            if (looks.Count > 0 && looks[^1].Has == now.Look)
+            {
+                looks[^1] = (looks[^1].Length + words.Length, now.Look);
+                return;
+            }
+            looks.Add((words.Length, now.Look));
+        }
+    }
+
+    /// <summary>Writes a text as rich text. The runs tell their places in the text it is a part of, which begins at <paramref name="from"/>.</summary>
+    public static string Write(string text, IReadOnlyList<(int From, int To, Look Has)> looks, IReadOnlyList<(int From, int To, Stance Has)> stances, int from, bool isWhole)
+    {
+        List<string> fonts = [.. looks.Select(run => run.Has.Font).Distinct(StringComparer.Ordinal).DefaultIfEmpty("Segoe UI")];
+        List<uint> colors = [.. looks.SelectMany(run => new[] { run.Has.Color, run.Has.Back }).OfType<uint>().Distinct()];
+        StringBuilder rich = new("{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat{\\fonttbl");
+        foreach ((int number, string font) in fonts.Index())
+        {
+            rich.Append(CultureInfo.InvariantCulture, $"{{\\f{number}\\fnil ");
+            Words(rich, font);
+            rich.Append(";}");
+        }
+        rich.Append("}\r\n");
+        if (colors.Count > 0)
+        {
+            rich.Append("{\\colortbl ;");
+            foreach (uint color in colors)
+            {
+                rich.Append(CultureInfo.InvariantCulture, $"\\red{color & 0xFF}\\green{(color >> 8) & 0xFF}\\blue{(color >> 16) & 0xFF};");
+            }
+            rich.Append("}\r\n");
+        }
+        rich.Append("\\viewkind4\\uc1 \r\n");
+        Look? before = null;
+        int at = 0;
+        while (true)
+        {
+            Stance stance = stances.Where(run => run.From - from <= at && at < run.To - from).Select(run => run.Has).FirstOrDefault() ?? new Stance();
+            Stand(rich, stance);
+            int ends = text.IndexOf('\n', at), to = ends < 0 ? text.Length : ends;
+            foreach ((int begins, int stops, Look look) in looks)
+            {
+                (int first, int last) = (Math.Max(at, begins - from), Math.Min(to, stops - from));
+                if (first < last)
+                {
+                    Dress(rich, before, look, fonts, colors);
+                    Words(rich, text.AsSpan(first, last - first));
+                    before = look;
+                }
+            }
+            if (ends < 0)
+            {
+                return rich.Append(isWhole ? "\\par\r\n}\r\n" : "}\r\n").ToString();
+            }
+            rich.Append("\\par\r\n");
+            at = ends + 1;
+        }
+    }
+
+    private static void Stand(StringBuilder rich, Stance stance)
+    {
+        rich.Append("\\pard");
+        if (stance.HasBullet)
+        {
+            rich.Append("{\\pntext\\'B7\\tab}{\\*\\pn\\pnlvlblt\\pnindent0{\\pntxtb\\'B7}}");
+        }
+        foreach ((string mark, int number) in new[] { ("fi", -stance.Hanging), ("li", stance.Start + stance.Hanging), ("ri", stance.End) })
+        {
+            rich.Append(number == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"\\{mark}{number}"));
+        }
+        rich.Append(stance.Side switch { Stance.Center => "\\qc", Stance.Right => "\\qr", _ => string.Empty });
+        foreach (int tab in stance.Tabs)
+        {
+            rich.Append(CultureInfo.InvariantCulture, $"\\tx{tab}");
+        }
+        // It ends a word; after a group it would be one of the text's.
+        rich.Append(rich[^1] == '}' ? string.Empty : " ");
+    }
+
+    private static void Dress(StringBuilder rich, Look? before, Look look, List<string> fonts, List<uint> colors)
+    {
+        const int HalfPoint = 10;
+        StringBuilder marks = new();
+        On("b", before?.IsBold ?? false, look.IsBold);
+        On("i", before?.IsItalic ?? false, look.IsItalic);
+        On("ul", before?.IsUnderlined ?? false, look.IsUnderlined);
+        On("strike", before?.IsStruck ?? false, look.IsStruck);
+        On("protect", before?.IsProtected ?? false, look.IsProtected);
+        Numbered("cf", before?.Color is { } color ? colors.IndexOf(color) + 1 : 0, look.Color is { } its ? colors.IndexOf(its) + 1 : 0);
+        Numbered("highlight", before?.Back is { } back ? colors.IndexOf(back) + 1 : 0, look.Back is { } behind ? colors.IndexOf(behind) + 1 : 0);
+        Numbered("f", before is null ? -1 : fonts.IndexOf(before.Font), fonts.IndexOf(look.Font));
+        Numbered("fs", before is null ? -1 : before.Size / HalfPoint, look.Size / HalfPoint);
+        if (marks.Length > 0)
+        {
+            rich.Append(marks).Append(' ');
+        }
+
+        void On(string mark, bool was, bool isOn) => marks.Append(was == isOn ? string.Empty : isOn ? "\\" + mark : $"\\{mark}0");
+
+        void Numbered(string mark, int was, int number) => marks.Append(was == number ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"\\{mark}{number}"));
+    }
+
+    private static void Words(StringBuilder rich, ReadOnlySpan<char> text)
+    {
+        foreach (char c in text)
+        {
+            _ = c switch
+            {
+                '\\' or '{' or '}' => rich.Append('\\').Append(c), '\t' => rich.Append("\\tab "), '\v' => rich.Append("\\line "), > '\x7F' => rich.Append(CultureInfo.InvariantCulture, $"\\u{(short)c}?"), _ => rich.Append(c),
+            };
+        }
+    }
+}

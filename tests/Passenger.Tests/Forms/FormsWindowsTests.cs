@@ -607,6 +607,52 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>A person writes in a rich text box, has a word made red, takes that back and does it again, and presses the address written there.</summary>
+    [Fact]
+    public async Task A_person_writes_in_a_rich_text_box()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows writes in its own");
+        string command = OperatingSystem.IsMacOS() ? "Meta" : "Control";
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+        await app.AskAsync("notes");
+        SKRectI rich = FormsAppRun.Place(await app.SaysAsync("rich at ")), red = FormsAppRun.Place(await app.SaysAsync("red at "));
+        await app.SaysAsync("notes there");
+        await PressAsync(hands, rich.MidX, rich.MidY);
+        foreach (char each in "www.example.org or not")
+        {
+            await hands.HeldAsync(each switch { ' ' => "Space", '.' => "OemPeriod", _ => char.ToUpperInvariant(each).ToString() }, each == ' ' ? "␣" : each.ToString(), "None");
+        }
+        await app.SaysAsync("rich holds [www.example.org or not]");
+        SKRectI address = FormsAppRun.Place(await app.SaysAsync("address at "));
+        await Flow.StepAsync("a word is chosen and made red, which is taken back and done again", async () =>
+        {
+            await hands.HeldAsync("Home", "-", "None");
+            await hands.HeldAsync("End", "-", "None");
+            for (int i = 0; i < "not".Length; i++)
+            {
+                await hands.HeldAsync("Left", "-", "Shift");
+            }
+            await app.SaysAsync("rich has 19+3 plain");
+            await PressAsync(hands, red.MidX, red.MidY);
+            await app.SaysAsync("rich has 19+3 red");
+            await hands.HeldAsync("Z", "-", command);
+            await app.SaysAsync("rich holds");
+            await PressAsync(hands, rich.Right - 40, rich.Bottom - 30);
+            await app.SaysAsync("rich has 22+0 plain");
+            await hands.HeldAsync("Y", "-", command);
+            await app.SaysAsync("rich has 19+3 red");
+        });
+        await Flow.StepAsync("the address is pressed, and its program hears which", async () =>
+        {
+            await PressAsync(hands, address.Left + 20, address.MidY);
+            await app.SaysAsync("pressed www.example.org");
+        });
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
     /// <summary>A program that lives by its icon in the notification area: it hears each press, its own menu comes up there and closes by a press
     /// elsewhere, and where a desktop shows no icons the window it hides stays in reach.</summary>
     [Fact]

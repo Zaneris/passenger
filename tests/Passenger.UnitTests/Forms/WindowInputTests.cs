@@ -10,7 +10,7 @@ namespace Passenger.UnitTests.Forms;
 public sealed unsafe class WindowInputTests
 {
     private const uint Popup = 0x80000000, Child = 0x40000000, Visible = 0x10000000, Overlapped = 0x00CF0000, DoubleClicks = 0x8;
-    private const int Show = 5;
+    private const int Show = 5, LinkUsed = 0x70B;
 
     private static readonly Dictionary<uint, string> Names = new()
     {
@@ -47,6 +47,10 @@ public sealed unsafe class WindowInputTests
         ("What is open under a box takes the keys it asks for and a press beside it closes it and is nobodys", () => Alone(What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_closes_it_and_is_nobodys)),
         ("A scroll bar holds the mouse and tells its window what is asked of it", () => Alone(A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it)),
         ("The system shows what the program made and a place it gives is not asked back of it", () => Alone(The_system_shows_what_the_program_made_and_a_place_it_gives_is_not_asked_back_of_it)),
+        ("A text whose changes are laid out by themselves stands as one laid out whole", () => Alone(A_text_whose_changes_are_laid_out_by_themselves_stands_as_one_laid_out_whole)),
+        ("A rich text box has its scroll bar where its text needs one, however often that changes", () => Alone(A_rich_text_box_has_its_scroll_bar_where_its_text_needs_one_however_often_that_changes)),
+        ("In a text past what 16 bits count each place is the character it is", () => Alone(In_a_text_past_what_16_bits_count_each_place_is_the_character_it_is)),
+        ("A line added to a long text costs what one added to a short text does", () => Alone(A_line_added_to_a_long_text_costs_what_one_added_to_a_short_text_does)),
         ("A window made large fills what its screen leaves free and goes back to where it stood", () => Alone(A_window_made_large_fills_what_its_screen_leaves_free_and_goes_back_to_where_it_stood)));
 
     /// <summary>Runs a case with windows and a system of its own.</summary>
@@ -124,6 +128,11 @@ public sealed unsafe class WindowInputTests
     private static nint Procedure(nint window, uint message, nint w, nint l)
     {
         const int ActivateAndEat = 2;
+        if (message == Wm.Notify && ((Notice*)l)->What == LinkUsed)
+        {
+            // ENLINK, packed: what was done, and the first and the last of the address.
+            Log.Add($"link {*(uint*)(l + 24):X} {*(int*)(l + 44)}-{*(int*)(l + 48)}");
+        }
         if (Known.TryGetValue(window, out string? name) && Names.TryGetValue(message, out string? said))
         {
             string told = message switch
@@ -420,6 +429,155 @@ public sealed unsafe class WindowInputTests
         {
             const string Mark = "long scrolls ";
             return string.Join(" | ", Told().Split(" | ").Where(told => told.StartsWith(Mark, StringComparison.Ordinal)).Select(told => told[Mark.Length..]));
+        }
+    }
+
+    private void A_text_whose_changes_are_laid_out_by_themselves_stands_as_one_laid_out_whole()
+    {
+        const uint Several = EditStyle.Multiline | Style.VerticalScroll;
+        string[] words = ["one ", "two, ", "\r\n", "\r\n", "a longer word ", "unbreakablyandunreasonablylongword", " ", "\t", "x", "www.example.org "];
+        nint top = Make("top", Overlapped | Visible, 0, 0, 600, 400);
+        foreach (string type in new[] { "Edit", "RICHEDIT50W" })
+        {
+            (nint kept, nint whole) = (Make("kept", Child | Visible | Several, 0, 0, 150, 100, top, type), Make("whole", Child | Visible | Several, 200, 0, 150, 100, top, type));
+            Random random = new(20);
+            for (int round = 0; round < 400; round++)
+            {
+                int length = Desk.Of(kept)!.Text.Length, at = random.Next(length + 1), gone = random.Next(3) == 0 ? random.Next(Math.Min(60, length - at + 1)) : 0;
+                string put = string.Concat(Enumerable.Range(0, random.Next(4)).Select(_ => words[random.Next(words.Length)]));
+                MessageCalls.SendMessageW(kept, Em.SetSel, at, at + gone);
+                fixed (char* text = put)
+                {
+                    MessageCalls.SendMessageW(kept, Em.ReplaceSel, 1, (nint)text);
+                }
+                fixed (char* text = Desk.Of(kept)!.Text)
+                {
+                    MessageCalls.SendMessageW(whole, Wm.SetText, 0, (nint)text);
+                }
+                Assert.True(Lines(kept) == Lines(whole), $"after change {round} of a {type}, {gone} characters gone at {at} and '{put}' put there, its lines are\n{Lines(kept)}\nand would be\n{Lines(whole)}");
+            }
+        }
+
+        static string Lines(nint box) => string.Join(' ', Enumerable.Range(0, (int)MessageCalls.SendMessageW(box, Em.GetLineCount, 0, 0)).Select(line => (int)MessageCalls.SendMessageW(box, Em.LineIndex, line, 0)).Select(from => $"{from}+{MessageCalls.SendMessageW(box, Em.LineLength, from, 0)}"));
+    }
+
+    private void A_rich_text_box_has_its_scroll_bar_where_its_text_needs_one_however_often_that_changes()
+    {
+        const int Width = 200;
+        nint top = Make("top", Overlapped | Visible, 0, 0, 600, 400);
+        nint made = Make("log", Child | Visible | EditStyle.Multiline | Style.VerticalScroll, 0, 0, Width, 100, top, "RICHEDIT50W");
+        Window box = Desk.Of(made)!;
+        string few = "a word", many = string.Concat(Enumerable.Repeat("a line\n", 50));
+        foreach (string text in new[] { few, many, few, many })
+        {
+            fixed (char* words = text)
+            {
+                MessageCalls.SendMessageW(made, Wm.SetText, 0, (nint)words);
+            }
+            Assert.True(box.Has(Style.VerticalScroll) == (text == many), $"a text of {text.Length} characters has {(text == many ? "no" : "a")} scroll bar");
+            Assert.True(box.Client.Width < Width == (text == many), $"a text of {text.Length} characters has {box.Client.Width} of {Width} for its lines");
+        }
+    }
+
+    private void In_a_text_past_what_16_bits_count_each_place_is_the_character_it_is()
+    {
+        const uint Several = EditStyle.Multiline | Style.VerticalScroll, HearsLinks = 0x04000000;
+        const int Lines = 2500, Within = 5, Beside = 400;
+        const string Address = "https://example.org/there";
+        string text = string.Concat(Enumerable.Range(0, Lines).Select(line => $"line {line:0000} of a log, as long as this one is\n")) + $"see {Address} for more\nthe last line";
+        Assert.True(text.Length > 100_000);
+        nint top = Make("top", Overlapped | Visible, 0, 0, 600, 400);
+        nint made = Make("log", Child | Visible | Several, 0, 0, 400, 200, top, "RICHEDIT50W");
+        MessageCalls.SendMessageW(made, Em.SetEventMask, 0, (nint)HearsLinks);
+        MessageCalls.SendMessageW(made, Em.AutoUrlDetect, 1, 0);
+        fixed (char* words = text)
+        {
+            MessageCalls.SendMessageW(made, Wm.SetText, 0, (nint)words);
+        }
+        MessageCalls.SendMessageW(made, Em.SetSel, text.Length, text.Length);
+        MessageCalls.SendMessageW(made, Em.ScrollCaret, 0, 0);
+        int address = text.IndexOf(Address, StringComparison.Ordinal);
+        foreach (int character in new[] { address, address + Within, text.Length - Within, text.Length - 200 })
+        {
+            Point at = PlaceOf(character);
+            Assert.Equal(character, (int)MessageCalls.SendMessageW(made, Em.CharFromPos, 0, (nint)(&at)));
+        }
+        Assert.Equal(-1, MessageCalls.SendMessageW(made, Em.GetSel, 0, 0));
+
+        // The address pressed, and the paragraph under it by a third press.
+        Point pressed = PlaceOf(address + Within);
+        (int x, int y) = (pressed.X + 1, pressed.Y + Within);
+        Told();
+        Press(top, x, y, down: true);
+        Assert.Contains($"link {Wm.LeftButtonDown:X} {address}-{address + Address.Length}", Told(), StringComparison.Ordinal);
+        Press(top, x, y, down: false);
+        Press(top, x, y, down: true);
+        Press(top, x, y, down: false);
+        Press(top, x, y, down: true);
+        Press(top, x, y, down: false);
+        Told();
+        int* chosen = stackalloc int[2];
+        MessageCalls.SendMessageW(made, Em.ExGetSel, 0, (nint)chosen);
+        int from = text.LastIndexOf('\n', address) + 1;
+        Assert.Equal((from, text.IndexOf('\n', address) + 1), (chosen[0], chosen[1]));
+
+        // A plain box chooses by a press as far in, though it can't tell a program of it.
+        nint plain = Make("plain", Child | Visible | Several, Beside, 0, 180, 200, top, "Edit");
+        string lines = text.Replace("\n", "\r\n", StringComparison.Ordinal);
+        fixed (char* words = lines)
+        {
+            MessageCalls.SendMessageW(plain, Wm.SetText, 0, (nint)words);
+        }
+        MessageCalls.SendMessageW(plain, Em.SetSel, lines.Length, lines.Length);
+        MessageCalls.SendMessageW(plain, Em.ScrollCaret, 0, 0);
+        nint place = MessageCalls.SendMessageW(plain, Em.PosFromChar, lines.Length - Within, 0);
+        Press(top, Beside + (short)place, (short)(place >> 16) + Within, down: true);
+        Press(top, Beside + (short)place, (short)(place >> 16) + Within, down: false);
+        Told();
+        MessageCalls.SendMessageW(plain, Em.GetSel, (nint)chosen, (nint)(chosen + 1));
+        Assert.Equal((lines.Length - Within, lines.Length - Within), (chosen[0], chosen[1]));
+
+        Point PlaceOf(int character)
+        {
+            Point at;
+            MessageCalls.SendMessageW(made, Em.PosFromChar, (nint)(&at), character);
+            return at;
+        }
+    }
+
+    private void A_line_added_to_a_long_text_costs_what_one_added_to_a_short_text_does()
+    {
+        const uint Several = EditStyle.Multiline | Style.VerticalScroll;
+        const int Short = 30, Long = 3000, Added = 20;
+        nint top = Make("top", Overlapped | Visible, 0, 0, 600, 400);
+        foreach (string type in new[] { "Edit", "RICHEDIT50W" })
+        {
+            Assert.Equal(Steps(type, Short), Steps(type, Long));
+        }
+
+        // What so many lines cost as a program writes a log, each at the end, in the box's steps.
+        int Steps(string type, int before)
+        {
+            nint made = Make("log", Child | Visible | Several, 0, 0, 300, 100, top, type);
+            EditBox box = Builtin.Of<EditBox>(Desk.Of(made))!;
+            Say(string.Concat(Enumerable.Range(1000, before).Select(line => $"12:34 line {line} of a log\r\n")));
+            _ = MessageCalls.SendMessageW(made, Em.GetLineCount, 0, 0);
+            int steps = box.Steps;
+            for (int i = 0; i < Added; i++)
+            {
+                Say($"12:35 line {1000 + i} more\r\n");
+            }
+            return box.Steps - steps;
+
+            void Say(string words)
+            {
+                int length = Desk.Of(made)!.Text.Length;
+                MessageCalls.SendMessageW(made, Em.SetSel, length, length);
+                fixed (char* text = words)
+                {
+                    MessageCalls.SendMessageW(made, Em.ReplaceSel, 0, (nint)text);
+                }
+            }
         }
     }
 
