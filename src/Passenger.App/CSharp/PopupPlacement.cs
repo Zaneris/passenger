@@ -884,6 +884,21 @@ internal sealed class PopupPlacement
                 own.Tell(() => ChoiceSaid(popup), Urgency.Assertive);
             }
         };
+        popup.Narrowing += (_, _) =>
+        {
+            if (popup.Parent is Visual onto && StandsAt(popup, onto) is var (stands, lineTop, _) && stands.Y < lineTop)
+            {
+                popup.KeepHeight();
+            }
+        };
+        popup.Narrowed += (_, _) =>
+        {
+            own.Typed();
+            if (popup.ChosenAt < 0)
+            {
+                Tell(popup.FoundSaid, Urgency.Assertive, popup);
+            }
+        };
     }
 
     /// <summary>What a screen reader hears of the list of choices last opened.</summary>
@@ -1002,13 +1017,17 @@ internal sealed class PopupPlacement
         presses = TopLevel.GetTopLevel(layer)?.AddDisposableHandler(InputElement.PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
-    /// <summary>Answers the modal open in a window as dismissed, as Escape there does, wherever the keys are in it; false
-    /// with none open there.</summary>
+    /// <summary>Answers the modal open in a window as dismissed, as Escape there does, wherever the keys are in it, the letters
+    /// typed on a list of choices taken back first; false with none open there.</summary>
     public bool Dismiss(TopLevel window)
     {
         if (modal is null || dismissed is not { } dismiss || TopLevel.GetTopLevel(modal) != window)
         {
             return false;
+        }
+        if (modal is ChoicePopup { } list && list.Widen())
+        {
+            return true;
         }
         dismiss();
         return true;

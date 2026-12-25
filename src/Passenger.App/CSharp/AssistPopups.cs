@@ -1282,21 +1282,31 @@ internal sealed class CompletionRowView : Decorator
 }
 
 /// <summary>A titled list to choose from (fixes, definitions, usages, surround templates): Up and Down, Enter or a double
-/// click to choose, a choice's digit to choose it at once. Choices found after it opened join at its end
-/// (<see cref="Add"/>).</summary>
+/// click to choose, a choice's digit to choose it at once; letters typed narrow it to the choices whose words hold them,
+/// said beside its title (<see cref="LettersTyped"/>). Choices found after it opened join at its end (<see cref="Add"/>).</summary>
 public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
 {
     private readonly ListBox list;
 
+    /// <summary>Every choice, in its order, and those shown: all of them, or those that hold the letters typed.</summary>
+    private readonly List<Choice> all;
     private readonly Avalonia.Collections.AvaloniaList<Choice> choices;
+
+    private readonly LettersTyped letters;
+
+    /// <summary>What is typed and how many choices hold it, beside the title while anything is.</summary>
+    private readonly TextBlock found = ListRow.BesideText();
 
     /// <summary>What the list says under its rows is still to come (<see cref="Coming"/>).</summary>
     private readonly TextBlock comes = MutedText.CaptionWrapped(Words.Verbatim(string.Empty));
 
     private Words? coming;
 
-    /// <summary>What is offered, by its words in the language in force.</summary>
+    /// <summary>What is offered, or left of it by the letters typed, by its words in the language in force.</summary>
     public IReadOnlyList<string> Titles => [.. choices.Select(c => c.Text.Shown)];
+
+    /// <summary>Whether it has no choice at all, whatever the letters typed leave.</summary>
+    public bool IsEmpty => all.Count == 0;
 
     /// <summary>What each choice says beside its words.</summary>
     public IReadOnlyList<string> Details => [.. choices.Select(c => c.Detail.Shown)];
@@ -1313,6 +1323,7 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     public ChoicePopup(Words title, IReadOnlyList<Choice> choices)
     {
         Title = title;
+        all = [.. choices];
         this.choices = [.. choices];
         bool numbered = choices.Any(c => c.Mnemonic is not null);
         Padding = ListRow.PopupList;
@@ -1331,7 +1342,11 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
             Spacing = Gaps.Tight,
             Children =
             {
-                new TextBlock { [ShownWords.TextProperty] = title, Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Hair) },
+                new ShrinkingRow
+                {
+                    Margin = new Thickness(Gaps.Wide, Gaps.Hair),
+                    Children = { new TextBlock { [ShownWords.TextProperty] = title, Classes = { StyleClasses.PaneTitle } }, found },
+                },
                 list,
                 comes,
             },
@@ -1340,6 +1355,8 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
         comes.IsVisible = false;
         ListKeys.Act(list, new ListActs { Open = Choose, Keys = TakeDigit });
         list.SelectionChanged += (_, _) => Moved?.Invoke(this, list.SelectedItem as Choice);
+        letters = new LettersTyped(this, Narrow);
+        found.IsVisible = false;
         Dispatcher.UIThread.Post(() => ListKeys.Hold(list, chooseFirst: true), DispatcherPriority.Loaded);
     }
 
@@ -1380,29 +1397,98 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// stands, the rest scrolled to; the choice selected stays the one selected, but a last one the list opened on alone.</summary>
     public void Add(IReadOnlyList<Choice> more, double high)
     {
+        KeepWidth();
         if (Bounds.Width > 0)
         {
-            Width = Bounds.Width;
             list.MaxHeight = Math.Min(list.MaxHeight, Math.Max(list.Bounds.Height, high - (Bounds.Height - list.Bounds.Height)));
         }
-        int at = choices.Count;
-        while (at > 0 && Last.Contains(choices[at - 1]))
-        {
-            at--;
-        }
+        all.InsertRange(EndOf(all), more);
+        Choice[] shown = [.. more.Where(Holds)];
+        int at = EndOf(choices);
         bool onLast = at == 0 && list.SelectedIndex == 0;
-        choices.InsertRange(at, more);
-        if (onLast && more.Count > 0)
+        if (list.IsFocused)
+        {
+            // None held the letters typed until now.
+            ListKeys.Change(list, () => choices.InsertRange(at, shown));
+        }
+        else
+        {
+            choices.InsertRange(at, shown);
+        }
+        if (onLast && shown.Length > 0)
         {
             list.SelectedIndex = 0;
         }
+        Found();
+
+        int EndOf(IReadOnlyList<Choice> listed)
+        {
+            int end = listed.Count;
+            while (end > 0 && Last.Contains(listed[end - 1]))
+            {
+                end--;
+            }
+            return end;
+        }
     }
+
+    /// <summary>As wide as it stands from now on, whatever its rows come to be.</summary>
+    private void KeepWidth()
+    {
+        if (Bounds.Width > 0)
+        {
+            Width = Bounds.Width;
+        }
+    }
+
+    /// <summary>Whether a choice's words or its detail hold the letters typed, in the language shown or in English.</summary>
+    private bool Holds(Choice choice) => letters.Typed.Length == 0 || WordsMatch.Finds(choice.Text.Shown, letters.Typed)
+        || WordsMatch.Finds(choice.Detail.Shown, letters.Typed) || WordsMatch.Finds(choice.Text.English, letters.Typed);
+
+    /// <summary>The list narrowed to the choices that hold the letters typed, the first of them selected with the keys, the list
+    /// itself holding the keys while there are none.</summary>
+    private void Narrow(string typed)
+    {
+        Narrowing?.Invoke(this, EventArgs.Empty);
+        KeepWidth();
+        ListKeys.Change(list, () =>
+        {
+            choices.Clear();
+            choices.AddRange(all.Where(Holds));
+        });
+        Found();
+        Narrowed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>What was typed and how many choices hold it, said beside the title.</summary>
+    private void Found()
+    {
+        found.IsVisible = letters.Typed.Length > 0;
+        ShownWords.Set(found, TextBlock.TextProperty, FoundSaid);
+    }
+
+    /// <summary>What the letters typed find; empty with none typed.</summary>
+    public Words FoundSaid => letters.Typed.Length == 0 ? Words.Verbatim(string.Empty) : DropDownSearch.Said(letters.Typed, choices.Count);
+
+    /// <summary>Takes back the letters typed, every choice shown again; false with none typed.</summary>
+    public bool Widen() => letters.Clear();
+
+    /// <summary>The list is about to be narrowed, or widened, by what is typed.</summary>
+    public event EventHandler? Narrowing;
+
+    /// <summary>The list was narrowed, or widened, by what is typed.</summary>
+    public event EventHandler? Narrowed;
+
+    /// <summary>Its list as tall as it is now, or taller, from now on: for one standing over its line, whose foot stays at it.</summary>
+    public void KeepHeight() => list.MinHeight = Math.Max(list.MinHeight, list.Bounds.Height);
 
     /// <summary>Takes out the choices that stand for what is <paramref name="gone"/>, the choice selected kept where it stays.</summary>
     public void Remove(IReadOnlyCollection<object> gone)
     {
         Choice? chosen = list.SelectedItem as Choice;
+        all.RemoveAll(c => gone.Contains(c.Value));
         choices.RemoveAll([.. choices.Where(c => gone.Contains(c.Value))]);
+        Found();
         list.SelectedIndex = chosen is not null && choices.IndexOf(chosen) is >= 0 and int at ? at : choices.Count > 0 ? 0 : -1;
     }
 
@@ -1418,10 +1504,10 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// <summary>The choice the list has selected now, as Up and Down move it.</summary>
     public event EventHandler<Choice?>? Moved;
 
-    /// <summary>A choice's digit chooses it at once.</summary>
+    /// <summary>A choice's digit chooses it at once, until letters are typed, which it then goes on.</summary>
     private bool TakeDigit(KeyEventArgs e)
     {
-        if (Digit(e.Key) is not { } digit || list.ItemsSource is not IEnumerable<Choice> choices || choices.FirstOrDefault(c => c.Mnemonic == digit) is not { } marked)
+        if (letters.Typed.Length > 0 || Digit(e.Key) is not { } digit || list.ItemsSource is not IEnumerable<Choice> choices || choices.FirstOrDefault(c => c.Mnemonic == digit) is not { } marked)
         {
             return false;
         }

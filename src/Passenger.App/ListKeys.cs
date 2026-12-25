@@ -126,6 +126,19 @@ public static class ListKeys
     /// from where the person was, a Shift range's end rather than its start.</summary>
     public static bool Hold(RowWithKeys had, NavigationMethod method = NavigationMethod.Unspecified) => Hold(had.List, had, chooseFirst: false, method);
 
+    /// <summary>Gives a list that has the keys other rows (<paramref name="change"/>), as letters typed on it narrow it: the
+    /// first of them chosen with the keys, the list itself holding them for as long as it shows none, so what is typed next
+    /// is still heard on it.</summary>
+    public static void Change(ListBox list, Action change)
+    {
+        // A list takes no keys itself but here, its rows holding them.
+        list.Focusable = true;
+        list.Focus();
+        change();
+        list.SelectedIndex = -1;
+        list.Focusable = !Hold(list, chooseFirst: true);
+    }
+
     /// <summary>A row out of sight has no container to take the keys until it is brought into view; given them as by Tab
     /// (<paramref name="method"/>), the row draws the ring round it.</summary>
     private static bool Hold(ListBox list, RowWithKeys? had, bool chooseFirst, NavigationMethod method)

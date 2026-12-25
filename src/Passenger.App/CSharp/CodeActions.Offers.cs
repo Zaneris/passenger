@@ -273,14 +273,14 @@ internal sealed partial class CodeActions
                 popups.Join(popup, [.. joined.Listed.Select(o => o.Row with { Value = o })]);
             }
             compiled |= joined.Compiled;
-            if (compiled && popup.Titles.Count > 0)
+            if (compiled && !popup.IsEmpty)
             {
                 popup.Coming = null;
             }
             later = joined.Later;
         }
         popup.Coming = null;
-        if (popup.Titles.Count == 0 && popups.Modal == popup)
+        if (popup.IsEmpty && popups.Modal == popup)
         {
             popups.CloseModal();
             context.Say(none);

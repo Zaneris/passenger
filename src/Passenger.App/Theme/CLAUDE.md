@@ -37,7 +37,8 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   StackPanel; a part's least `ShrinkingRow.Least`, never `MinWidth`; what stands where one has gone `StandsInFor`; `KeptLeast`, `Readable`), `ReusedRows`, `RowIcon`
   and `RowGlyphs` (never `PathIcon`), `ChangedFileRow`, `ChangedFileList`, `RunRows`, `MarkedCode`, `FilePlace.Of`,
   `SymbolBadge`, `Tags`, `FilterChip`, `ChosenMark`; a bar's or popup's search with its replacement `ReplaceBoxes`
-  (`Lead`, Tab's way through them, as a part docked at the right is made, and met by Tab, before the field); lists `ListKeys` (`Move`, `Act`, `Removes`), `ListFilter.Over`,
+  (`Lead`, Tab's way through them, as a part docked at the right is made, and met by Tab, before the field); lists `ListKeys` (`Move`, `Act`, `Removes`, `Change`), `LettersTyped`
+  (letters typed on a list or menu with no field narrow it), `ListFilter.Over`,
   `ColumnTitles`, a tool window's table `CellGrid.Under` its titles over a `ListedTable` of `TableColumn`s, never a
   ListBox under titles (`ListsKeptUnderTitles` says why one keeps its own), `EditableTable`, `ListTable`,
   `DetailsTables`, `MeasuredTree`, `TablePage` in a `GridPlace`; a chart a `ValueChart` on a `ValueScale` (Charts/), a
