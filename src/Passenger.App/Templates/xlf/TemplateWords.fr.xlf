@@ -867,6 +867,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Unity {editor} crée {name}, un projet vide, avec le package de Passenger dans son Packages</target>
         <note>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</note>
       </trans-unit>
+      <trans-unit id="UnityDrawsNothing">
+        <source>An empty project has no render pipeline: its cameras draw nothing until you add one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un projet vide n’a pas de pipeline de rendu : ses caméras ne dessinent rien tant que vous n’en ajoutez pas un</target>
+        <note>Under the Unity project's description in New Project, where its Template is Empty. A render pipeline is the part of Unity that draws, a package the person adds.</note>
+      </trans-unit>
       <trans-unit id="UnityMakesFrom">
         <source>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</source>
         <target state="translated" state-qualifier="leveraged-mt">Unity {editor} crée {name} à partir de {template}, avec le package de Passenger dans son Packages</target>

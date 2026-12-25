@@ -867,6 +867,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Unity {editor} 创建空项目 {name}，并在其 Packages 中放入 Passenger 的包</target>
         <note>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</note>
       </trans-unit>
+      <trans-unit id="UnityDrawsNothing">
+        <source>An empty project has no render pipeline: its cameras draw nothing until you add one</source>
+        <target state="translated" state-qualifier="leveraged-mt">空项目没有渲染管线：在你添加之前，其相机不会绘制任何内容</target>
+        <note>Under the Unity project's description in New Project, where its Template is Empty. A render pipeline is the part of Unity that draws, a package the person adds.</note>
+      </trans-unit>
       <trans-unit id="UnityMakesFrom">
         <source>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</source>
         <target state="translated" state-qualifier="leveraged-mt">Unity {editor} 从 {template} 创建 {name}，并在其 Packages 中放入 Passenger 的包</target>

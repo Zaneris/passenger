@@ -65,8 +65,8 @@ public sealed partial class PassengerTools
         + "its file; symbol_info says what a built-in, mode, hint or declaration is; usages lists a uniform's uses, the scenes and C# naming it; "
         + "outline gives its declarations; diagnostics Godot's compiler's errors";
 
-    private const string ShaderLabHas = "symbol_info says how a command is written and the blocks it goes in; outline gives its Shader, Properties, "
-        + "SubShaders and Passes; diagnostics gives its marks";
+    private const string ShaderLabHas = "definition goes from a property's use to its Properties line; usages lists its uses in the shader and the "
+        + "files it includes; symbol_info says how a command is written; outline gives its blocks; diagnostics its marks";
 
     private const string FeatureHas = "definition goes from a step to its step definition and from a header to its hooks; usages lists a step's "
         + "definition's steps; rename renames a step; code_actions defines a missing step; format lays the file out; outline gives its scenarios";

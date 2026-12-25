@@ -361,6 +361,7 @@ public sealed class NewProjectDialog : IdeWindow
             Children = { Rule(), frameworkRow, languageRow, options.Panel, setupRow, Row(null, new StackPanel { Spacing = Gaps.Tight, Children = { setupNote, installSetup } }), options.Folded, Row(null, command) },
         };
         options.Changed += ShowCommand;
+        options.Changed += ShowNote;
         install.Click += (_, _) => IdeErrors.Observe(InstallAsync());
         installSetup.Click += (_, _) =>
         {
@@ -1831,10 +1832,6 @@ public sealed class NewProjectDialog : IdeWindow
         GreyCreate();
         ShownWords.Set(heading, TextBlock.TextProperty, Words.Verbatim(template.Shown));
         ShownWords.Set(description, TextBlock.TextProperty, Variant().Description);
-        Words? windows = template.WindowsOnly is { } desktop ? TemplateWords.WindowsOnlyNote(desktop)
-            : GodotWhyNot() ?? UnityWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null);
-        ShownWords.Set(windowsNote, TextBlock.TextProperty, windows);
-        windowsNote.IsVisible = windows is not null;
         Words? frameworkSaid = GodotDotnetSaid();
         ShownWords.Set(frameworkNote, TextBlock.TextProperty, frameworkSaid);
         frameworkNote.IsVisible = frameworkSaid is not null;
@@ -1843,8 +1840,24 @@ public sealed class NewProjectDialog : IdeWindow
         sameRow.IsVisible = target is null && !template.IsSolution && !FolderAlone;
         formatRow?.IsVisible = !template.IsSolution && !FolderAlone;
         options.Show(Variant());
+        ShowNote();
         ShowSetup();
         ShowWhere();
+    }
+
+    /// <summary>What a person is to know of the template before Create, under its description: the system it runs on alone, what
+    /// it lacks here, or that an empty Unity project draws nothing.</summary>
+    private void ShowNote()
+    {
+        if (template is null)
+        {
+            return;
+        }
+        Words? note = template.WindowsOnly is { } desktop ? TemplateWords.WindowsOnlyNote(desktop)
+            : GodotWhyNot() ?? UnityWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null)
+                ?? (template.UnityProject && unityFound.IsCompletedSuccessfully && UnityArchive() is null ? TemplateWords.UnityDrawsNothing : null);
+        ShownWords.Set(windowsNote, TextBlock.TextProperty, note);
+        windowsNote.IsVisible = note is not null;
     }
 
     /// <summary>The set-up offered for the template chosen: the one chosen last for a service, none and greyed with why for

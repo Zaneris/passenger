@@ -178,6 +178,8 @@ internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, Http
 
     public GodotShaderAssist Shaders => shaders;
 
+    public ShaderLabAssist ShaderLab => shaderLab;
+
     public GodotAssist Godot => godot;
 
     public GDScriptAssist GDScript => gdscript;

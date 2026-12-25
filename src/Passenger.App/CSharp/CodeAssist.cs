@@ -114,7 +114,7 @@ public sealed class CodeAssist
             new GitAttributesAssist(context, completion), new GitIgnoreAssist(context, completion), new MSBuildAssist(context, popups, completion), xaml,
             new ComposeAssist(context, popups, completion, navigation, actions), new SettingsAssist(context, completion, navigation),
             new CssClassAssist(context, popups, completion, navigation, actions), gdscript, new AppHostAssist(context, popups, completion, navigation, actions), new WebAssist(context, popups, completion, parameterInfo, actions),
-            new GodotShaderAssist(context, completion, navigation, csharp), new ShaderLabAssist(context, completion), new GodotAssist(context, popups, completion, navigation, actions, csharp),
+            new GodotShaderAssist(context, completion, navigation, csharp), new ShaderLabAssist(context, completion, navigation), new GodotAssist(context, popups, completion, navigation, actions, csharp),
             new GherkinAssist(context, popups, completion, navigation, actions), new UnityAssetAssist(context, navigation), new SqlAssist(context, completion),
             new MigrationAssist(context, navigation), csharp);
         // Every editor a split makes is wired the same; what it asks is answered for the active one, which it is.
@@ -1144,14 +1144,14 @@ public sealed class CodeAssist
             Menus = [new("Refactor", 4, 1)],
         });
         Code(AppActions.GoToDeclaration, ActionTitles.GoToDeclaration, context => IdeErrors.Observe(navigation.GoToDefinition(Caret)), new("Navigate", 2, 0), xaml: true, msbuild: true, http: true,
-            godot: true, shader: true, gherkin: true, link: true, config: true, unity: true, generated: true);
+            godot: true, shader: true, gherkin: true, link: true, config: true, unity: true, shaderLab: true, generated: true);
         Code(AppActions.DerivedSymbols, ActionTitles.DerivedSymbols, context => IdeErrors.Observe(navigation.GoToDerivedSymbols(Caret)), new("Navigate", 2, 1));
         Code(AppActions.GoToImplementation, ActionTitles.GoToImplementation, context => IdeErrors.Observe(navigation.GoToImplementation(Caret)), new("Navigate", 2, 2));
         Code(AppActions.GoToInterceptor, ActionTitles.GoToInterceptor, _ => IdeErrors.Observe(context.Languages.CSharp.GoToInterceptorAsync(Caret)), new("Navigate", 2, 3), csharp: true);
         Code(AppActions.GoToTypeDeclaration, ActionTitles.GoToTypeDeclaration, context => IdeErrors.Observe(navigation.GoToTypeDeclaration(Caret)), new("Navigate", 2, 4));
         Code(AppActions.BaseSymbols, ActionTitles.BaseSymbols, context => IdeErrors.Observe(navigation.GoToBaseSymbols(Caret)), new("Navigate", 2, 5));
-        Code(AppActions.FindUsages, ActionTitles.FindUsages, context => IdeErrors.Observe(navigation.FindUsages(Caret)), new("Navigate", 2, 6), xaml: true, shader: true, gherkin: true);
-        Code(AppActions.ShowUsages, ActionTitles.ShowUsages, context => IdeErrors.Observe(navigation.FindUsages(Caret, inPopup: true)), new("Navigate", 2, 9), xaml: true, shader: true, gherkin: true);
+        Code(AppActions.FindUsages, ActionTitles.FindUsages, context => IdeErrors.Observe(navigation.FindUsages(Caret)), new("Navigate", 2, 6), xaml: true, shader: true, gherkin: true, shaderLab: true);
+        Code(AppActions.ShowUsages, ActionTitles.ShowUsages, context => IdeErrors.Observe(navigation.FindUsages(Caret, inPopup: true)), new("Navigate", 2, 9), xaml: true, shader: true, gherkin: true, shaderLab: true);
         Code(AppActions.ParameterInfo, ActionTitles.ParameterInfo, context => IdeErrors.Observe(parameterInfo.Show()), new("View", 1, 2), xaml: true);
         Code(AppActions.NextError, ActionTitles.NextError, _ => navigation.StepToMarker(forward: true), new("Navigate", 3, 0), server: false);
         Code(AppActions.PreviousError, ActionTitles.PreviousError, _ => navigation.StepToMarker(forward: false), new("Navigate", 3, 1), server: false);
@@ -1210,7 +1210,7 @@ public sealed class CodeAssist
                 WhyNot = action => (http && this.context.Languages.Http.IsHttpFile(action.File) || godot && IsGodotScene(action.File) || unity && IsUnityAsset(action.File)
                     || config && action.File is { } own && IsConfigFile(own)
                     || shader && action.File is { } file && GodotFileKinds.IsShader(file.Path)
-                    || shaderLab && action.File?.Language == Passenger.Languages.Language.ShaderLab
+                    || shaderLab && (action.File?.Language == Passenger.Languages.Language.ShaderLab || id != AppActions.Complete && ShaderLabAssist.NamesProperties(this.context, action.File))
                     || query && action.File is { } asks && Database.SqlConsole.Speaks(asks.Language)
                     || gherkin && action.File is { } feature && Passenger.App.Bdd.FeatureChecks.IsFeature(feature.Path)
                     || id == AppActions.GoToDeclaration && action.File is { } sql && Sql.SourceOf(sql) is not null

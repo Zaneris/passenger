@@ -823,8 +823,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 script.Web.AskServer?.Invoke();
                 throw new InvalidOperationException($"No member or local of a script is at {place} as Passenger reads the project's scripts, and no Godot server serves "
                     + $"{Path.GetFileName(script.Document.Path)} yet to be asked: one is starting for it");
-            case ShaderLabServed:
-                throw Lacks(served, "Find Usages", ShaderLabHas);
+            case ShaderLabServed shaderLab:
+                return await window.Assist.Languages.ShaderLab.UsesAsync(shaderLab.Document, offset) is (_, { } propertyUses)
+                    ? ByFile(inside, from, null, await Places(propertyUses, cancel))
+                    : throw new InvalidOperationException($"No property the shader declares is named at {place}");
             case ShaderServed shader:
                 return await window.Assist.Languages.Shaders.UsesAsync(shader.Document, offset) is (_, { } shaderUses)
                     ? ByFile(inside, from, null, await Places(shaderUses, cancel))

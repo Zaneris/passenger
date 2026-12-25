@@ -22,13 +22,17 @@ internal sealed class ShaderLabChecks() : OpenFileChecks<ShaderLabChecks.Kept>(T
     {
         Reading reading = Begin(document);
         TextSnapshot text = document.Text.Snapshot;
-        IReadOnlyList<Marker> marks = await BackgroundWork.Run(() => MarksOf(ShaderLabFile.Read(text.ToString())));
+        IReadOnlyList<Marker> marks = await BackgroundWork.Run(() => MarksOf(ShaderLabFile.Read(text.ToString()), InSurfacelessUnity(document.Path)));
         Show(document, reading, marks);
     }
 
-    /// <summary>A reading's problems as the editor marks them.</summary>
-    internal static IReadOnlyList<Marker> MarksOf(ShaderLabFile file) =>
-        [.. file.Problems.Select(p => new Marker(TextRange.FromBounds(p.Start, Math.Max(p.Start, p.End)), MarkerKind.Error, p.Said.English) { Worded = p.Said })];
+    /// <summary>Whether a shader is of a project whose Unity compiles no surface shaders, by the version it was last opened with.</summary>
+    private static bool InSurfacelessUnity(string path) =>
+        UnityProject.Of(Path.GetDirectoryName(path)!) is { } project && UnityProject.EditorVersion(project) is { } version && UnityEditors.LacksSurfaceShaders(version);
+
+    /// <summary>A reading's problems as the editor marks them, its surface shaders among them where <paramref name="surfaceless"/>.</summary>
+    internal static IReadOnlyList<Marker> MarksOf(ShaderLabFile file, bool surfaceless) =>
+        [.. file.Problems.Concat(surfaceless ? file.SurfaceShaders : []).Select(p => new Marker(TextRange.FromBounds(p.Start, Math.Max(p.Start, p.End)), MarkerKind.Error, p.Said.English) { Worded = p.Said })];
 
     /// <summary>What is kept of an open shader: nothing beyond its marks, which the editor holds.</summary>
     internal sealed class Kept;

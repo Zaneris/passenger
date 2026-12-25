@@ -50,6 +50,10 @@ public sealed record ShaderLabCommand(string Name, ShaderLabPlace Places, Shader
 
     public ShaderLabPlace Inner { get; init; }
 
+    /// <summary>Whether only the Built-in Render Pipeline or its fixed-function drawing went by it, neither of which Unity 7
+    /// has: Unity still reads it, and completion leaves it out.</summary>
+    public bool Legacy { get; init; }
+
     /// <summary>How many values each group between its commas holds, where that is checked (Blend's two factors); 0 for none.</summary>
     public int PerGroup { get; init; }
 
@@ -124,7 +128,7 @@ public static class ShaderLabCommands
         new("Dependency", ShaderLabPlace.Shader, ShaderLabShape.Dependency, "Dependency \"Name\" = \"Shader name\""),
         new("Pass", ShaderLabPlace.SubShader, ShaderLabShape.Block, "Pass { Name \"…\" Tags { … } … }") { Inner = ShaderLabPlace.Pass },
         new("UsePass", ShaderLabPlace.SubShader | ShaderLabPlace.Category, ShaderLabShape.Strings, "UsePass \"Shader name/PASS NAME\""),
-        new("GrabPass", ShaderLabPlace.SubShader | ShaderLabPlace.Category, ShaderLabShape.Unread, "GrabPass { \"_TextureName\" }"),
+        new("GrabPass", ShaderLabPlace.SubShader | ShaderLabPlace.Category, ShaderLabShape.Unread, "GrabPass { \"_TextureName\" }") { Legacy = true },
         new("Tags", Passes, ShaderLabShape.Block, "Tags { \"Key\" = \"Value\" … }") { Inner = ShaderLabPlace.Tags },
         new("LOD", Passes, ShaderLabShape.Number, "LOD 300"),
         new("Name", ShaderLabPlace.SubShader | ShaderLabPlace.Pass, ShaderLabShape.Strings, "Name \"Pass name\""),
@@ -146,15 +150,15 @@ public static class ShaderLabCommands
         new("ColorMask", Passes, ShaderLabShape.Fitting, "ColorMask RGBA | RGB | A | 0 [target]") { Values = ["RGBA", "RGB", "R", "G", "B", "A", "0"] },
         new("Offset", Passes, ShaderLabShape.Fitting, "Offset factor, units") { PerGroup = 1, LeastGroups = 2, MostGroups = 2, GroupsSaid = ShaderLabWords.TakesNumbers },
         new("Stencil", Passes, ShaderLabShape.Block, "Stencil { Ref 1 Comp Always Pass Replace }") { Inner = ShaderLabPlace.Stencil },
-        new("Lighting", Passes, ShaderLabShape.Values, "Lighting On | Off") { Values = OnOff },
-        new("SeparateSpecular", Passes, ShaderLabShape.Values, "SeparateSpecular On | Off") { Values = OnOff },
-        new("ColorMaterial", Passes, ShaderLabShape.Values, "ColorMaterial AmbientAndDiffuse | Emission") { Values = ["AmbientAndDiffuse", "Emission"] },
-        new("AlphaTest", Passes, ShaderLabShape.Fitting, "AlphaTest Off | Comparison value") { Values = [.. Comparisons, "Off"] },
-        new("Material", Passes, ShaderLabShape.Unread, "Material { Diffuse [_Color] … }"),
-        new("Fog", Passes, ShaderLabShape.Unread, "Fog { Mode Off }"),
-        new("SetTexture", Passes, ShaderLabShape.Unread, "SetTexture [_MainTex] { combine texture * primary }"),
-        new("BindChannels", Passes, ShaderLabShape.Unread, "BindChannels { Bind \"vertex\", vertex … }"),
-        new("Color", Passes, ShaderLabShape.Unread, "Color (r, g, b, a) | [_Color]"),
+        new("Lighting", Passes, ShaderLabShape.Values, "Lighting On | Off") { Values = OnOff, Legacy = true },
+        new("SeparateSpecular", Passes, ShaderLabShape.Values, "SeparateSpecular On | Off") { Values = OnOff, Legacy = true },
+        new("ColorMaterial", Passes, ShaderLabShape.Values, "ColorMaterial AmbientAndDiffuse | Emission") { Values = ["AmbientAndDiffuse", "Emission"], Legacy = true },
+        new("AlphaTest", Passes, ShaderLabShape.Fitting, "AlphaTest Off | Comparison value") { Values = [.. Comparisons, "Off"], Legacy = true },
+        new("Material", Passes, ShaderLabShape.Unread, "Material { Diffuse [_Color] … }") { Legacy = true },
+        new("Fog", Passes, ShaderLabShape.Unread, "Fog { Mode Off }") { Legacy = true },
+        new("SetTexture", ShaderLabPlace.Pass, ShaderLabShape.Unread, "SetTexture [_MainTex] { combine texture * primary }") { Legacy = true },
+        new("BindChannels", Passes, ShaderLabShape.Unread, "BindChannels { Bind \"vertex\", vertex … }") { Legacy = true },
+        new("Color", Passes, ShaderLabShape.Unread, "Color (r, g, b, a) | [_Color]") { Legacy = true },
         new("Ref", ShaderLabPlace.Stencil, ShaderLabShape.Number, "Ref 0…255"),
         new("ReadMask", ShaderLabPlace.Stencil, ShaderLabShape.Number, "ReadMask 0…255"),
         new("WriteMask", ShaderLabPlace.Stencil, ShaderLabShape.Number, "WriteMask 0…255"),

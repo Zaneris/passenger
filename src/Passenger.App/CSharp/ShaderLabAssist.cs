@@ -14,7 +14,7 @@ namespace Passenger.App.CSharp;
 /// and the tags and their values inside a Tags block's quotes. The card beside each item and the hover card over each word
 /// are one card (<see cref="Card"/>): how it is written as code and, for a command, the blocks it goes in. A block's kind is
 /// the outline's (<see cref="ShaderLabOutline.KindOf"/>). Its programs' HLSL is left to HLSL's colours.</summary>
-internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion completion) : LanguageAssist
+internal sealed partial class ShaderLabAssist(AssistContext context, CodeCompletion completion, CodeNavigation navigation) : LanguageAssist
 {
     /// <summary>How a property is written, its type in place of <c>{0}</c> and its default in place of <c>{1}</c>.</summary>
     private const string PropertyForm = "_Name (\"Shown name\", {0}) = {1}";
@@ -68,7 +68,7 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
         switch (spot.Kind)
         {
             case ShaderLabSpotKind.Command:
-                foreach (ShaderLabCommand command in ShaderLabCommands.All.Where(c => (c.Places & spot.Place) != 0))
+                foreach (ShaderLabCommand command in ShaderLabCommands.All.Where(c => (c.Places & spot.Place) != 0 && !c.Legacy))
                 {
                     Add(command.Name, KindOf(command), command.Shape switch
                     {
@@ -141,9 +141,16 @@ internal sealed class ShaderLabAssist(AssistContext context, CodeCompletion comp
         }
     }
 
-    /// <summary>The item written over what was typed from <paramref name="start"/> and the rest of its word after the caret.</summary>
-    public override void Commit(CompletionItem item, int start) =>
-        WriteOver(context, item.Label, start, WordEnd(context.Editor.Document.Snapshot, context.Caret));
+    /// <summary>The item written over what was typed from <paramref name="start"/> and the rest of its word after the caret, a
+    /// block's or a program's with what closes it (<see cref="WriteBlock"/>).</summary>
+    public override void Commit(CompletionItem item, int start)
+    {
+        int end = WordEnd(context.Editor.Document.Snapshot, context.Caret);
+        if (!(described.TryGet(item, out Said? said) && said.Command is { } command && command.Name == item.Label && WriteBlock(command, start, end)))
+        {
+            WriteOver(context, item.Label, start, end);
+        }
+    }
 
     public override bool Describe(CompletionItem item, IHoverCard card)
     {

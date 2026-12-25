@@ -105,6 +105,12 @@ public static class UnityEditors
         return ([major, minor, patch, kind, number], last[end..]);
     }
 
+    /// <summary>The first Unity whose shader compiler takes no surface shader.</summary>
+    private const string NoSurfaceShaders = "7000.0.0b1";
+
+    /// <summary>Whether an editor of a version compiles no surface shaders.</summary>
+    public static bool LacksSurfaceShaders(string version) => IsVersion(version) && Newer.Compare(version, NoSurfaceShaders) >= 0;
+
     private static bool Whole(string text, out long value) =>
         long.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out value);
 

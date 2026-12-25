@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Unity;
@@ -58,6 +59,8 @@ public sealed class ShaderLabTests
     public void ShaderLab_is_read_as_Unity_reads_it() => Cases.All(
         ("a URP shader is read whole with nothing marked", A_URP_shader_is_read_whole_with_nothing_marked),
         ("each kind of mistake is marked where it stands", Each_kind_of_mistake_is_marked_where_it_stands),
+        ("a property is told from every place that names it and nothing else is", A_property_is_told_from_every_place_that_names_it_and_nothing_else_is),
+        ("a surface shader is told and only a Unity that compiles none refuses it", A_surface_shader_is_told_and_only_a_Unity_that_compiles_none_refuses_it),
         ("one mistake is marked once where it stands and the reading goes on past its line", One_mistake_is_marked_once_where_it_stands_and_the_reading_goes_on_past_its_line),
         ("completion offers what each place takes", Completion_offers_what_each_place_takes));
 
@@ -142,5 +145,68 @@ public sealed class ShaderLabTests
         Assert.True(file.SpotAt(tagValue) is { Kind: ShaderLabSpotKind.TagValue, Tag: "Queue" }, "A tag's value was not offered the values of its key");
         int code = text.IndexOf("float4 frag", StringComparison.Ordinal) + 3;
         Assert.True(file.SpotAt(code) is { Kind: ShaderLabSpotKind.None }, "HLSL inside a program was offered ShaderLab's commands");
+    }
+
+    /// <summary>A shader naming its properties in a command's brackets and in HLSL, a texture's tiling, size and sampler by the
+    /// names Unity gives them, beside a comment, a string and an attribute saying the same words.</summary>
+    private static void A_property_is_told_from_every_place_that_names_it_and_nothing_else_is()
+    {
+        const string Named = """
+            Shader "Custom/_Cull"
+            {
+                Properties
+                {
+                    [_Cull] _BaseMap ("_Cull", 2D) = "white" {}
+                    _Cull ("Cull", Float) = 2 // _Cull again
+                }
+                SubShader
+                {
+                    Pass
+                    {
+                        Cull [_Cull]
+                        HLSLPROGRAM
+                        #include "Tint.hlsl"
+                        float4 _BaseMap_ST; // _BaseMap
+                        SamplerState sampler_BaseMap;
+                        #define NAME "_BaseMap"
+                        float4 frag() : SV_Target { return _BaseMap.Sample(sampler_BaseMap, _BaseMap_ST.xy * 1.0f) * _BaseMapTwo; }
+                        ENDHLSL
+                    }
+                }
+            }
+            """;
+        ShaderLabFile file = ShaderLabFile.Read(Named);
+        Assert.Empty(file.Problems);
+        Cases.Each<(string Property, string[] Uses)>(
+        [
+            ("_Cull", ["_Cull", "_Cull"]),
+            ("_BaseMap", ["_BaseMap", "_BaseMap_ST", "sampler_BaseMap", "_BaseMap", "sampler_BaseMap", "_BaseMap_ST"]),
+        ], row =>
+        {
+            ShaderLabProperty property = file.Properties.Single(p => p.Name == row.Property);
+            string[] uses = [.. file.UsesOf(property).Select(u => Named[u.Start..u.End])];
+            Assert.True(uses.SequenceEqual(row.Uses) && file.UsesOf(property)[0].Start == property.Start, $"{row.Property} is named at {string.Join(", ", uses)}");
+            Assert.All(file.UsesOf(property), use => Assert.Equal(row.Property, file.PropertyAt(use.Start + 1)?.Name));
+        }, row => row.Property);
+        Cases.Each<string>(["\"Custom/_Cull", "[_Cull] _BaseMap", "(\"_Cull\"", "// _Cull again", "NAME \"_BaseMap", "_BaseMapTwo", "HLSLPROGRAM"], place =>
+            Assert.True(file.PropertyAt(Named.IndexOf(place, StringComparison.Ordinal) + place.Length - 2) is not { } told || told.Name == "_BaseMap" && place == "[_Cull] _BaseMap",
+                $"The word at {place} was told as a property"));
+        Assert.True(file.Hlsl.Single().Includes.Single().Path == "Tint.hlsl", "The shader's include was not read");
+        Assert.True(file.BracesBelow && !ShaderLabFile.Read("Shader \"A\" {\n  SubShader {\n  }\n}\n").BracesBelow && ShaderLabFile.Read(string.Empty).BracesBelow,
+            "Where a file's blocks have their braces was read wrongly, so completion writes a block unlike its others");
+    }
+
+    /// <summary>A surface shader told by its pragma alone, never by the word elsewhere; what else Unity 7 only passes over
+    /// (its fixed-function commands) marked no more than before, but SetTexture outside a Pass, which it takes in none.</summary>
+    private static void A_surface_shader_is_told_and_only_a_Unity_that_compiles_none_refuses_it()
+    {
+        const string Surface = "Shader \"A\"\n{\n  SubShader\n  {\n    Lighting Off\n    CGPROGRAM\n    // #pragma surface surf\n    #pragma surface surf Lambert\n    float surface;\n    ENDCG\n  }\n}\n";
+        ShaderLabFile file = ShaderLabFile.Read(Surface);
+        ShaderLabProblem told = Assert.Single(file.SurfaceShaders);
+        Assert.True(told.Start == Surface.LastIndexOf("#pragma ", StringComparison.Ordinal) + 8 && Surface[told.Start..told.End] == "surface" && file.Problems.Count == 0,
+            $"The surface shader was told at {told.Start} with {file.Problems.Count} problems beside it");
+        Assert.True(UnityEditors.LacksSurfaceShaders(SupportedVersions.Unity.Tested) && !UnityEditors.LacksSurfaceShaders(SupportedVersions.Unity.Least) && !UnityEditors.LacksSurfaceShaders("Hub"),
+            "A surface shader is refused in a Unity that compiles it, or taken in one that doesn't");
+        Assert.Single(ShaderLabFile.Read("Shader \"A\"\n{\n  SubShader\n  {\n    SetTexture [_MainTex] { combine texture }\n    Pass { SetTexture [_MainTex] { combine texture } }\n  }\n}\n").Problems);
     }
 }

@@ -704,6 +704,10 @@
     <value>Unity {editor} makes {name}, an empty project, with Passenger's package in its Packages</value>
     <comment>The line saying what Create does for a Unity project of no template; {editor} the editor's version, {name} the project's.</comment>
   </data>
+  <data name="UnityDrawsNothing" xml:space="preserve">
+    <value>An empty project has no render pipeline: its cameras draw nothing until you add one</value>
+    <comment>Under the Unity project's description in New Project, where its Template is Empty. A render pipeline is the part of Unity that draws, a package the person adds.</comment>
+  </data>
   <data name="UnityMakesFrom" xml:space="preserve">
     <value>Unity {editor} makes {name} from {template}, with Passenger's package in its Packages</value>
     <comment>The line saying what Create does for a Unity project; {editor} the editor's version, {template} the template's archive.</comment>

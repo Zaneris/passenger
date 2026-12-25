@@ -248,7 +248,8 @@ public sealed class NewSolutionTests : IDisposable
     }
 
     /// <summary>A Unity project from New Solution where no Unity editor makes one (Settings names an editor that is not there)
-    /// says before Create the Unity version it needs and where an editor is named, links nowhere, and makes nothing.</summary>
+    /// says before Create the Unity version it needs and where an editor is named, links nowhere, and makes nothing; with an
+    /// editor that carries no template, whose project is empty, it says before Create that such a project draws nothing.</summary>
     private void A_Unity_project_with_no_Unity_editor_says_the_version_it_needs_and_makes_nothing()
     {
         MainWindow window = Started();
@@ -265,6 +266,14 @@ public sealed class NewSolutionTests : IDisposable
         Ui.WaitFor(() => dialog.Problem is not null, "Create to refuse a Unity project with no Unity editor");
         Assert.Equal(needed, dialog.Problem);
         Assert.False(Directory.Exists(Path.Combine(place, "Orbit")), "Create made the Unity project's folder with no Unity editor to make it");
+        dialog.Close();
+
+        string editor = TestFolders.StandIn(Path.GetDirectoryName(UnityEditors.ExecutableIn(Path.Combine(place, "Hub", SupportedVersions.Unity.Least)))!, UnityPrograms.EditorExecutable, "exit /b 0", "exit 0");
+        window.ApplySettings(window.Settings with { UnityEditor = editor });
+        Ui.Click(window.Welcome.NewSolutionButton);
+        dialog = Templates(window);
+        Ui.Click(dialog.FamilyRow("Unity 7 Project") ?? throw new InvalidOperationException($"New Solution lists no Unity 7 Project: [{string.Join(", ", dialog.Families.Select(f => f.Name))}]"));
+        Ui.WaitFor(() => dialog.WindowsNote == TemplateWords.UnityDrawsNothing.Shown, () => $"the dialog to say an empty project draws nothing: {dialog.WindowsNote}");
         dialog.Close();
         window.Close();
     }

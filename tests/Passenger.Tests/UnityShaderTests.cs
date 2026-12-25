@@ -2,8 +2,10 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -81,6 +83,7 @@ public sealed class UnityShaderTests : FileColoursFolder
                 () => A_URP_shader_and_its_HLSL_include_open_in_their_colours_the_shader_folding_by_its_blocks_and_program(window));
             Flow.Step("A ShaderLab mistake is marked in words that say what is wrong", () => A_ShaderLab_mistake_is_marked_in_words_that_say_what_is_wrong(window));
             Flow.Step("Completion offers a Passs commands a commands values and a propertys types", () => Completion_offers_a_Passs_commands_a_commands_values_and_a_propertys_types(window));
+            Flow.Step("A blocks word is completed with its braces as the files blocks stand", () => A_blocks_word_is_completed_with_its_braces_as_the_files_blocks_stand(window));
             Flow.Step("A commands a tags and a property types hover card says what their list card says",
                 () => A_commands_a_tags_and_a_property_types_hover_card_says_what_their_list_card_says(window));
             Flow.Step("Structure shows the Shaders properties SubShader and Pass", () => Structure_shows_the_Shaders_properties_SubShader_and_Pass(window));
@@ -158,6 +161,75 @@ public sealed class UnityShaderTests : FileColoursFolder
             () => $"the property types to be offered: {string.Join(", ", window.Assist.CompletionLabels)}");
         (string first, string card) = Ui.FirstItemsCard(window);
         Assert.True(card.Contains($"_Name (\"Shown name\", {first}) = ", StringComparison.Ordinal), $"{first}'s card was to say how a property of it is written; it says {card}");
+        Ui.Press(window, "ESCAPE");
+    }
+
+    /// <summary>In a Unity project: Go to Declaration from a property's use in the shader's HLSL to its line in Properties,
+    /// from an include's line to its file, and from the include's HLSL to the shader's line; Find Usages from that line
+    /// lists both files' uses; and a surface shader, which the project's Unity compiles none of, is marked.</summary>
+    [AvaloniaFact]
+    public void A_propertys_uses_in_a_shader_and_its_include_lead_to_its_line_and_are_listed_from_it()
+    {
+        string project = PathNames.Canonical(folder);
+        TestFolders.Write(project, UnityProject.VersionFile, $"m_EditorVersion: {SupportedVersions.Unity.Tested}\n");
+        string shader = TestFolders.Write(project, "Assets/Shaders/Ripple.shader", Shader);
+        string include = TestFolders.Write(project, "Assets/Shaders/Ripple.hlsl", Include);
+        string surface = TestFolders.Write(project, "Assets/Shaders/Old.shader", "Shader \"Old\"\n{\n    SubShader\n    {\n        CGPROGRAM\n        #pragma surface surf Lambert\n        ENDCG\n    }\n}\n");
+        MainWindow window = Ui.OpenFolder(project, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Session.Workspace?.Unity is not null, () => $"the folder to be read as a Unity project: {Ui.Said(window)}");
+            GoesTo(shader, "Ripple(input.uv) * _Ti", shader, "_Tint (\"Tint\"");
+            GoesTo(shader, "#include \"Rip", include, "#include \"Packages");
+            GoesTo(include, "sin(_Sp", shader, "_Speed (\"Speed\"");
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "[MainTexture] _Base");
+            Ui.Run(window, AppActions.FindUsages);
+            string[] expected = ["Ripple.hlsl:15", "Ripple.hlsl:3", "Ripple.hlsl:4", "Ripple.shader:5"];
+            string[] Listed() => [.. window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Select(u => $"{Path.GetFileName(u.Path)}:{u.Line + 1}").Distinct().Order(StringComparer.Ordinal)];
+            Ui.WaitFor(() => Listed().SequenceEqual(expected),
+                () => $"Find Usages of _BaseMap to list its uses, its sampler's among them: {string.Join(", ", Listed())}; {Ui.Said(window)}");
+            window.OpenFile(surface);
+            Ui.WaitFor(() => window.EditorArea.Active?.Path == surface && window.EditorArea.Active.Markers.Any(m => m.Message == ShaderLabWords.SurfaceShader.English),
+                () => $"the surface shader to be marked: {Said(window)}");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void GoesTo(string from, string place, string to, string line)
+        {
+            window.OpenFile(from);
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path == from, () => $"{from} to open: {Ui.Said(window)}");
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, place);
+            window.EditorArea.CodeEditor.Focus();
+            Assert.Null(window.Actions.Run(AppActions.GoToDeclaration)?.Shown);
+            string text = File.ReadAllText(to);
+            int declared = text[..text.IndexOf(line, StringComparison.Ordinal)].Count(c => c == '\n');
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path == to && LineOf(window.EditorArea.CodeEditor) == declared,
+                () => $"Go to Declaration to lead from {place} to {Path.GetFileName(to)}:{declared + 1}: at {window.EditorArea.ActiveFile?.Path}:{LineOf(window.EditorArea.CodeEditor) + 1}; {Ui.Said(window)}");
+        }
+    }
+
+    private static int LineOf(CodeEditor editor) => editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret);
+
+    private void A_blocks_word_is_completed_with_its_braces_as_the_files_blocks_stand(MainWindow window)
+    {
+        CodeEditor shader = Open(window, "Ripple.shader", Shader);
+        Ui.PlaceAfter(shader, "Cull Back");
+        shader.Focus();
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("S");
+        window.KeyTextInput("tenci");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Stencil"), () => $"Stencil to be offered: {string.Join(", ", window.Assist.CompletionLabels)}");
+        Assert.DoesNotContain("SetTexture", window.Assist.CompletionLabels);
+        Ui.Press(window, "ENTER");
+        const string At = "            ";
+        Ui.WaitFor(() => shader.Document.Snapshot.ToString().Contains($"{At}Cull Back\n{At}Stencil\n{At}{{\n{At}    \n{At}}}\n", StringComparison.Ordinal),
+            () => $"Stencil to be written with its braces on lines of their own, as the shader's blocks have them:\n{shader.Document.Snapshot}");
+        window.KeyTextInput("Ref 1");
+        Ui.WaitFor(() => shader.Document.Snapshot.ToString().Contains($"{At}{{\n{At}    Ref 1\n{At}}}", StringComparison.Ordinal), () => $"what is typed next to go inside them:\n{shader.Document.Snapshot}");
+        Ui.Press(window, "ESCAPE");
         Ui.Press(window, "ESCAPE");
     }
 

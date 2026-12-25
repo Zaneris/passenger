@@ -108,4 +108,8 @@
     <value>{command} takes two numbers with a comma between them, a factor and units</value>
     <comment>A mark on a ShaderLab Offset command of a Unity shader written with another count of numbers; {command} the command (Offset), kept as written.</comment>
   </data>
+  <data name="SurfaceShader" xml:space="preserve">
+    <value>Unity 7 compiles no surface shaders: write a vertex and a fragment program in their place</value>
+    <comment>A mark on the word surface of a Unity shader's #pragma surface, which declares a surface shader; Unity 7 is the first Unity that refuses one. Vertex and fragment programs are the two parts a shader is written as.</comment>
+  </data>
 </root>
