@@ -432,19 +432,29 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
         <note>An SVG file's preview's name for a screen reader.</note>
       </trans-unit>
       <trans-unit id="MermaidUnread">
-        <source>The Mermaid diagram does not read ({line, number}:{column, number}): {why}</source>
-        <target state="new">The Mermaid diagram does not read ({line, number}:{column, number}): {why}</target>
-        <note>Why a Mermaid diagram in Markdown preview shows its code instead; {line} and {column} are 1-based, {why} is the parser's words.</note>
+        <source>This diagram doesn't read. Line {line, number}, column {column, number}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">この図は読み取れません。{line, number} 行、{column, number} 列: {why}</target>
+        <note>Why a Mermaid diagram in a Markdown preview shows its code, or its last picture, instead; {line} and {column} count from 1 in the diagram's own text, {why} is the Mermaid reader's words, in English.</note>
       </trans-unit>
       <trans-unit id="MermaidUndrawn">
-        <source>The Mermaid diagram could not be drawn: {why}</source>
-        <target state="new">The Mermaid diagram could not be drawn: {why}</target>
-        <note>Why a Mermaid diagram in Markdown preview shows its code instead; {why} is the renderer's words.</note>
+        <source>This diagram isn't drawn: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">この図は描画されていません: {why}</target>
+        <note>Why a Mermaid diagram in a Markdown preview shows its code, or its last picture, instead; {why} is the failure's words.</note>
+      </trans-unit>
+      <trans-unit id="MermaidTooLarge">
+        <source>This diagram is too large to draw here</source>
+        <target state="translated" state-qualifier="leveraged-mt">この図は大きすぎるため、ここでは描画できません</target>
+        <note>Why a Mermaid diagram in a Markdown preview shows its code instead of its picture.</note>
       </trans-unit>
       <trans-unit id="MermaidDiagramName">
         <source>Mermaid diagram</source>
-        <target state="new">Mermaid diagram</target>
-        <note>A Mermaid diagram's name in Markdown preview, for a screen reader.</note>
+        <target state="translated" state-qualifier="leveraged-mt">Mermaid の図</target>
+        <note>A Mermaid diagram's name in a Markdown preview, for a screen reader.</note>
+      </trans-unit>
+      <trans-unit id="MermaidDiagramOf">
+        <source>Mermaid diagram: {words}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mermaid の図: {words}</target>
+        <note>A Mermaid diagram's name in a Markdown preview, for a screen reader; {words} are the words drawn in it, a comma between them.</note>
       </trans-unit>
       <trans-unit id="NavigationBar">
         <source>Navigation bar</source>

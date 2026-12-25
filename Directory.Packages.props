@@ -220,8 +220,8 @@
     <PackageVersion Include="NLayer" Version="3.1.1" />
     <!-- An SVG file's picture. -->
     <PackageVersion Include="Svg.Skia" Version="6.0.0" />
-    <!-- Mermaid diagrams rendered to SVG in Markdown preview (pure .NET, MIT). -->
-    <PackageVersion Include="Meziantou.Framework.Mermaid" Version="1.0.16" />
+    <!-- A Markdown preview's Mermaid diagrams, laid out and written as SVG. -->
+    <PackageVersion Include="Meziantou.Framework.Mermaid" Version="1.0.18" />
     <!-- TextMate grammars' tokenizer, with GregsEx's managed regular expressions: colour for every
          language but C#. -->
     <PackageVersion Include="Tint" Version="0.3.0" />

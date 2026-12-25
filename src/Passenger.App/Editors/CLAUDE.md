@@ -22,4 +22,7 @@ The editor itself is src/Passenger.Editor.
   itself (`HtmlPreview.Leaving`), its white the web view's own (`DrawGround`), never CSS; a Markdown preview leads the
   editor only after the person's own input in it, a block's words past `LongMarkdownText.Longest` drawn as
   `MarkdownLines` parts from `MarkdownWords`, its selection and accessible text whole across them, and a changed
-  block's control takes its new version through `Markdown.Retake`.
+  block's control takes its new version through `Markdown.Retake`. A Mermaid block is a
+  `MarkdownDiagram`, its text a repository's: drawn only by `MermaidDrawings` off the window's thread, what its layout
+  measures bounded by `MermaidMeasurer`, its colours the theme's through `MermaidTheme`, its words held to AA on what is
+  under them by `MermaidContrast`.

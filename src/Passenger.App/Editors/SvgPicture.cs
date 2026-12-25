@@ -10,6 +10,7 @@ using SkiaSharp;
 using Svg;
 using Svg.Model;
 using Svg.Skia;
+using Svg.Skia.TypefaceProviders;
 
 namespace Passenger.App.Editors;
 
@@ -20,7 +21,7 @@ namespace Passenger.App.Editors;
 public sealed class SvgPicture : IImage
 {
     /// <summary>The most units a side of a drawing may measure, beyond which it is no picture to show.</summary>
-    private const float Largest = 1 << 16;
+    internal const float Largest = 1 << 16;
 
     /// <summary>How deep elements are drawn inside one another, past what any drawing is made of: Svg.Skia recurses as deep as
     /// they go, and a stack that runs out ends the process.</summary>
@@ -51,9 +52,25 @@ public sealed class SvgPicture : IImage
 
     /// <summary>An SVG's text drawn, what it names read from <paramref name="file"/>'s folder, or why it cannot be: XML that
     /// does not read, another root than <c>&lt;svg&gt;</c>, nesting past what is drawn, or nothing of a size to draw.</summary>
-    public static (SvgPicture? Picture, Words? Problem) Read(string text, string? file) => DeepText.Read(text.Length, () => Reading(text, file));
+    public static (SvgPicture? Picture, Words? Problem) Read(string text, string? file) => Read(text, file, null);
 
-    private static (SvgPicture? Picture, Words? Problem) Reading(string text, string? file)
+    /// <summary>An SVG's text drawn (<see cref="Read(string, string)"/>), its families asked of <paramref name="faces"/> before the platform.</summary>
+    internal static (SvgPicture? Picture, Words? Problem) Read(string text, string? file, ITypefaceProvider? faces) =>
+        DeepText.Read(text.Length, () => Reading(text, file, faces));
+
+    /// <summary>The renderer's settings with families asked of <paramref name="faces"/> before the platform.</summary>
+    internal static SKSvgSettings SettingsWith(ITypefaceProvider? faces) => With(new SKSvgSettings(), faces);
+
+    private static SKSvgSettings With(SKSvgSettings settings, ITypefaceProvider? faces)
+    {
+        if (faces is not null)
+        {
+            settings.TypefaceProviders?.Insert(0, faces);
+        }
+        return settings;
+    }
+
+    private static (SvgPicture? Picture, Words? Problem) Reading(string text, string? file, ITypefaceProvider? faces)
     {
         SKSvg svg;
         try
@@ -67,6 +84,7 @@ public sealed class SvgPicture : IImage
                 return (null, EditorWords.SvgTooDeep);
             }
             svg = new SKSvg();
+            With(svg.Settings, faces);
             using MemoryStream bytes = new(Encoding.UTF8.GetBytes(text));
             SvgDocumentLoadOptions under = new() { ExternalResources = SvgExternalResourcePolicy.SameOrigin };
             svg.Load(bytes, new SvgParameters(null, null, null, under), file is not null && Path.IsPathFullyQualified(file) ? new Uri(file) : null);

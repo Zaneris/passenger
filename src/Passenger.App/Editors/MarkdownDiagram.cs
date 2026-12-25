@@ -1,117 +1,98 @@
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Meziantou.Framework.Diagrams;
-using Meziantou.Framework.Mermaid;
 using Meziantou.Framework.VectorGraphics;
 using Passenger.Core;
 using Passenger.Editor;
-using SkiaSharp;
 
 namespace Passenger.App.Editors;
 
-/// <summary>The outcome of rendering a Mermaid block: a vector picture, or why its code is shown instead.</summary>
-internal sealed record MermaidRender(SvgPicture? Picture, Words? Problem);
-
-/// <summary>A diagram theme with value equality across its palette.</summary>
-internal sealed record MermaidTheme(DiagramTheme Value)
-{
-    public bool Equals(MermaidTheme? other) =>
-        other is not null && Value.Palette.SequenceEqual(other.Value.Palette) && (Value with { Palette = other.Value.Palette }) == other.Value;
-
-    public override int GetHashCode() =>
-        HashCode.Combine(Value.IsDark, Value.PrimaryColor, Value.TextColor, Value.LineColor);
-}
-
-/// <summary>Parses and renders Mermaid blocks into <see cref="SvgPicture"/>s in the window's theme, with no network
-/// access and bounded size.</summary>
-internal static class Mermaid
-{
-    private static readonly SkiaTextMeasurer Measurer = new();
-
-    /// <summary>Whether a fenced code block's info string names Mermaid.</summary>
-    public static bool IsMermaid(string info) =>
-        info.Trim('{', '}', '.').Equals("mermaid", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Parses and renders <paramref name="source"/> to an <see cref="SvgPicture"/> off the UI thread.</summary>
-    public static MermaidRender Render(string source, MermaidTheme theme)
-    {
-        if (!MermaidDocument.TryParse(source, new MermaidParseOptions { DefaultTheme = theme.Value }, out MermaidDocument? document, out MermaidParseError error))
-        {
-            return new MermaidRender(null, EditorWords.MermaidUnread(error.Line, error.Column, Words.Verbatim(error.Message)));
-        }
-        try
-        {
-            Scene scene = document.Content.CreateScene(Measurer);
-            string svg = SvgSceneRenderer.Render(scene);
-            (SvgPicture? picture, Words? problem) = SvgPicture.Read(svg, file: null);
-            return picture is not null
-                ? new MermaidRender(picture, null)
-                : new MermaidRender(null, EditorWords.MermaidUndrawn(problem ?? Words.Verbatim(string.Empty)));
-        }
-        catch (Exception ex) when (ex is MermaidParseException or ArgumentException or InvalidOperationException or NotSupportedException)
-        {
-            return new MermaidRender(null, EditorWords.MermaidUndrawn(RefusedException.Of(ex)));
-        }
-    }
-
-    private sealed class SkiaTextMeasurer : ITextMeasurer
-    {
-        public string FontFamily => "sans-serif";
-
-        public TextMetrics Measure(string text, SceneFont font)
-        {
-            using SKTypeface? typeface = font.IsBold || font.Italic
-                ? SKTypeface.FromFamilyName(null, font.IsBold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, font.Italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright)
-                : null;
-            using SKFont skFont = new(typeface ?? SKTypeface.Default, (float)font.Size);
-            float width = skFont.MeasureText(text);
-            SKFontMetrics metrics = skFont.Metrics;
-            return new TextMetrics(width, Math.Max(0, -metrics.Ascent), Math.Max(0, metrics.Descent));
-        }
-    }
-}
-
-/// <summary>A Mermaid diagram in a Markdown page, rendered in the theme's colours off the UI thread, falling back to its
-/// source code with the reason when it cannot be read or drawn.</summary>
+/// <summary>A Mermaid block of a Markdown page, drawn in the page's look off the window's thread, one drawing at a time, at
+/// the size of the page's words: shrunk to a narrower page as far as its words stay readable (<see cref="Smallest"/>) and
+/// scrolled across past that. A text that is not drawn shows its code with why; one that was drawn before it changed (half
+/// typed) keeps that picture, why over its foot, so the page under it stays where it is.</summary>
 public sealed class MarkdownDiagram : StackPanel
 {
-    private readonly string source;
-    private readonly Func<string, MermaidTheme, Task<MermaidRender>> render;
-    private readonly Image image;
-    private TextBlock? reason;
-    private ColouredCode? fallbackCode;
-    private MermaidTheme? renderedTheme;
-    private bool onScreen;
-    private int asked;
+    /// <summary>The size of the page's words, which the diagram's follow.</summary>
+    public static readonly StyledProperty<double> WordsSizeProperty = AvaloniaProperty.Register<MarkdownDiagram, double>(nameof(WordsSize), MermaidTheme.WordsSize);
 
-    internal MarkdownDiagram(string source, Func<string, MermaidTheme, Task<MermaidRender>> render)
+    /// <summary>The size a diagram's smallest words are shrunk to at the least, in its own units.</summary>
+    private const double Smallest = 8;
+
+    private readonly Func<string, MermaidTheme, Task<MermaidRender>> render;
+    private readonly Image image = new() { Stretch = Stretch.Fill };
+    private readonly WrappingWords whyKept = new() { Classes = { StyleClasses.Caption, StyleClasses.Error } };
+    private readonly WrappingWords why = new() { Classes = { StyleClasses.Caption, StyleClasses.Error }, IsVisible = false };
+    private readonly Border keptFoot;
+    private readonly Panel picture;
+    private Control? code;
+    private Markdown.Code block;
+    private (string Source, MermaidTheme Theme)? drawn;
+    private MermaidTheme? pictured;
+    private double smallestWords = MermaidTheme.WordsSize;
+    private bool drawing;
+    private bool onScreen;
+
+    static MarkdownDiagram() => AffectsMeasure<MarkdownDiagram>(WordsSizeProperty);
+
+    internal MarkdownDiagram(Markdown.Code block, Func<string, MermaidTheme, Task<MermaidRender>> render)
     {
-        this.source = source;
+        this.block = block;
         this.render = render;
         Spacing = Gaps.Small;
-        ShownWords.Set(this, AutomationProperties.NameProperty, EditorWords.MermaidDiagramName);
-        image = new Image
+        // The room it is thought to take until it is drawn, so the page under it moves the least.
+        MinHeight = MermaidDrawings.Estimate(block.Text);
+        keptFoot = new Border { Padding = new Thickness(0, Gaps.Tight), VerticalAlignment = VerticalAlignment.Bottom, IsVisible = false, Child = whyKept };
+        keptFoot.Bind(Border.BackgroundProperty, keptFoot.GetResourceObservable(TokenKeys.Editor_Background));
+        picture = new Panel
         {
-            Stretch = Stretch.Uniform,
-            StretchDirection = StretchDirection.DownOnly,
-            HorizontalAlignment = HorizontalAlignment.Left,
             IsVisible = false,
+            Children =
+            {
+                new ScrollViewer
+                {
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Content = image,
+                },
+                keptFoot,
+            },
         };
-        Children.Add(image);
+        Children.Add(picture);
+        Children.Add(why);
         Tokens.Follow(this, Request);
+        ShownWords.Follow(this, Request);
     }
 
-    /// <summary>The rendered diagram picture, null until rendered or when it failed.</summary>
+    public double WordsSize
+    {
+        get => GetValue(WordsSizeProperty);
+        set => SetValue(WordsSizeProperty, value);
+    }
+
+    /// <summary>The picture shown, the last one drawn while the text as it stands is not; null while it shows its code.</summary>
     public SvgPicture? Picture => image.Source as SvgPicture;
 
-    /// <summary>Why the diagram fell back to its source code, null when drawn.</summary>
-    public string? Problem => reason is { IsVisible: true } ? reason.Text : null;
+    /// <summary>The size the picture is drawn at on the page.</summary>
+    public Size DrawnSize => new(image.Width, image.Height);
 
-    protected override Type StyleKeyOverride => typeof(StackPanel);
+    /// <summary>Why the text as it stands is not drawn, null while it is.</summary>
+    public Words? Problem { get; private set; }
+
+    /// <summary>The picture's words, as a screen reader is told them.</summary>
+    public string Said { get; private set; } = string.Empty;
+
+    /// <summary>Takes the block as it was changed, the picture shown kept until the new one is drawn.</summary>
+    internal void Take(Markdown.Code changed)
+    {
+        block = changed;
+        Request();
+    }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -124,119 +105,92 @@ public sealed class MarkdownDiagram : StackPanel
     {
         base.OnDetachedFromVisualTree(e);
         onScreen = false;
-        asked++;
-        renderedTheme = null;
     }
 
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (Picture is { } shown)
+        {
+            double scale = WordsSize / MermaidTheme.WordsSize;
+            double whole = shown.Size.Width * scale;
+            double across = Math.Min(whole, Math.Max(availableSize.Width, whole * Math.Min(1, Smallest / smallestWords)));
+            image.Width = across;
+            image.Height = shown.Size.Height * across / shown.Size.Width;
+        }
+        return base.MeasureOverride(availableSize);
+    }
+
+    /// <summary>Draws the block again where its text or its look is not what was drawn last.</summary>
     private void Request()
     {
-        if (!onScreen || (VisualRoot is IThemeVariantHost root && ActualThemeVariant != root.ActualThemeVariant))
+        if (onScreen && !drawing && (VisualRoot is not IThemeVariantHost root || ActualThemeVariant == root.ActualThemeVariant)
+            && drawn != (block.Text, Look()))
         {
-            return;
+            IdeErrors.Observe(DrawAsync());
         }
-        MermaidTheme theme = ThemeOf(ActualThemeVariant != ThemeVariant.Light);
-        if (theme == renderedTheme)
-        {
-            return;
-        }
-        renderedTheme = theme;
-        int current = ++asked;
-        IdeErrors.Observe(ShowAsync(current, render(source, theme)));
     }
 
-    private MermaidTheme ThemeOf(bool isDark)
+    /// <summary>Draws the block until what it draws is the block as it stands: a change made meanwhile is drawn after it,
+    /// never beside it.</summary>
+    private async Task DrawAsync()
     {
-        DiagramTheme baseTheme = isDark ? DiagramTheme.Dark : DiagramTheme.Default;
-        SceneColor surface = ColorOf(TokenKeys.Button, baseTheme.NodeBackground);
-        SceneColor border = ColorOf(TokenKeys.FieldBorder, baseTheme.NodeBorderColor);
-        SceneColor text = ColorOf(TokenKeys.Text, baseTheme.TextColor);
-        SceneColor muted = ColorOf(TokenKeys.TextMuted, baseTheme.TertiaryTextColor);
-        SceneColor icon = ColorOf(TokenKeys.Icon, baseTheme.LineColor);
-        SceneColor field = ColorOf(TokenKeys.Field, baseTheme.ClusterBackground);
-        SceneColor list = ColorOf(TokenKeys.List, baseTheme.SecondaryColor);
-        SceneColor separator = ColorOf(TokenKeys.Separator, baseTheme.SecondaryBorderColor);
-        SceneColor ground = ColorOf(TokenKeys.Editor_Background, baseTheme.EdgeLabelBackground);
-        return new(baseTheme with
+        drawing = true;
+        try
         {
-            IsDark = isDark,
-            Background = null,
-            FontSize = TypeRamp.Body,
-            TitleFontSize = TypeRamp.Page,
-            PrimaryColor = surface,
-            PrimaryBorderColor = border,
-            PrimaryTextColor = text,
-            SecondaryColor = list,
-            SecondaryBorderColor = separator,
-            SecondaryTextColor = text,
-            TertiaryColor = field,
-            TertiaryBorderColor = separator,
-            TertiaryTextColor = muted,
-            NodeBackground = surface,
-            NodeBorderColor = border,
-            NodeTextColor = text,
-            LineColor = icon,
-            ArrowheadColor = icon,
-            TextColor = text,
-            TitleColor = text,
-            EdgeLabelBackground = ground,
-            ClusterBackground = field,
-            ClusterBorderColor = border,
-            NoteBackground = ColorOf(TokenKeys.Banner, baseTheme.NoteBackground),
-            NoteBorderColor = ColorOf(TokenKeys.Accent, baseTheme.NoteBorderColor),
-            NoteTextColor = text,
-            RowOddBackground = field,
-            RowEvenBackground = list,
-            SpecialStateColor = text,
-            InnerEndBackground = ground,
-            CompositeBackground = field,
-            CompositeTitleBackground = surface,
-            AlternateBackground = list,
-            Palette =
-            [
-                ColorOf(TokenKeys.Graph_0, baseTheme.Palette[0]),
-                ColorOf(TokenKeys.Graph_1, baseTheme.Palette[1]),
-                ColorOf(TokenKeys.Graph_2, baseTheme.Palette[2]),
-                ColorOf(TokenKeys.Graph_3, baseTheme.Palette[3]),
-                ColorOf(TokenKeys.Graph_4, baseTheme.Palette[4]),
-                ColorOf(TokenKeys.Graph_5, baseTheme.Palette[5]),
-            ],
-        });
-    }
-
-    private SceneColor ColorOf(string key, SceneColor fallback) =>
-        Tokens.Find(this, key) is ISolidColorBrush brush
-            ? new SceneColor(brush.Color.R, brush.Color.G, brush.Color.B, (byte)Math.Round(brush.Color.A * brush.Opacity))
-            : fallback;
-
-    private async Task ShowAsync(int current, Task<MermaidRender> loading)
-    {
-        MermaidRender result = await loading;
-        if (!onScreen || current != asked)
-        {
-            return;
-        }
-        if (result.Picture is { } picture)
-        {
-            image.Source = picture;
-            image.IsVisible = true;
-            if (reason is not null)
+            while (onScreen && (Source: block.Text, Theme: Look()) is var asked && drawn != asked)
             {
-                reason.IsVisible = false;
-                fallbackCode!.IsVisible = false;
+                MermaidRender result = await render(asked.Source, asked.Theme);
+                drawn = asked;
+                if (block.Text == asked.Source)
+                {
+                    Show(result, asked.Theme);
+                }
             }
-            return;
         }
-        image.Source = null;
-        image.IsVisible = false;
-        if (reason is null)
+        finally
         {
-            reason = new WrappingWords { Classes = { StyleClasses.Caption, StyleClasses.Error } };
-            fallbackCode = ColouredCode.Plain(source);
-            Children.Add(reason);
-            Children.Add(fallbackCode);
+            drawing = false;
         }
-        ShownWords.Set(reason, TextBlock.TextProperty, result.Problem!);
-        reason.IsVisible = true;
-        fallbackCode!.IsVisible = true;
+    }
+
+    /// <summary>The look the page shows now.</summary>
+    private MermaidTheme Look() => MermaidTheme.Of(ActualThemeVariant != ThemeVariant.Light, TextElement.GetFontFamily(this).Name, (key, otherwise) =>
+        Tokens.Find(this, key) is ISolidColorBrush { Color: var colour } brush
+            ? new SceneColor(colour.R, colour.G, colour.B, (byte)Math.Round(colour.A * brush.Opacity))
+            : otherwise);
+
+    private void Show(MermaidRender result, MermaidTheme look)
+    {
+        MinHeight = 0;
+        Problem = result.Problem;
+        if (result.Picture is { } read)
+        {
+            image.Source = read;
+            pictured = look;
+            smallestWords = result.SmallestWords;
+            Said = result.Said;
+            ShownWords.SetName(image, Said.Length == 0 ? EditorWords.MermaidDiagramName : EditorWords.MermaidDiagramOf(Said));
+        }
+        else if (pictured != look)
+        {
+            // The last picture is in the colours of a look the page no longer shows.
+            image.Source = null;
+        }
+        bool shown = Picture is not null;
+        picture.IsVisible = shown;
+        keptFoot.IsVisible = shown && result.Problem is not null;
+        ShownWords.SetText(whyKept, shown ? result.Problem : null);
+        ShownWords.SetText(why, shown ? null : result.Problem);
+        why.IsVisible = !shown;
+        if (code is not null)
+        {
+            Children.Remove(code);
+        }
+        code = shown ? null : Markdown.CodeOf(block);
+        if (code is not null)
+        {
+            Children.Add(code);
+        }
+        InvalidateMeasure();
     }
 }

@@ -61,7 +61,8 @@
   <Import Project="../CarriedFolders.targets" />
 
   <!-- Precompiled (ReadyToRun) in a publish but for these, which only a feature a person turns to loads and no start does:
-       DB Deck's drivers and clouds, the profiler's readers, VSTest's client, Aspire's gRPC, Gherkin and the sounds' decoders.
+       DB Deck's drivers and clouds, the profiler's readers, VSTest's client, Aspire's gRPC, Gherkin, the sounds' decoders and
+       Mermaid's diagrams.
        Precompiled, each was about three times its size; compiled as it first runs, a first use is at most a tenth of a second
        slower (a SQLite file read, Postgres and MongoDB connects, DynamoDB's client, a trace read, a test discovery). The
        decompiler, half a second to a second and a half slower to decompile its first type, stays precompiled. -->
@@ -93,7 +94,10 @@
                                Microsoft.TestPlatform.PlatformAbstractions.dll;Microsoft.TestPlatform.VsTestConsole.TranslationLayer.dll;
                                Microsoft.VisualStudio.TestPlatform.Common.dll;Microsoft.VisualStudio.TestPlatform.ObjectModel.dll;
                                Google.Protobuf.dll;Grpc.Core.Api.dll;Grpc.Net.Client.dll;Grpc.Net.Common.dll;
-                               Cucumber.Messages.dll;CucumberExpressions.dll;Gherkin.dll;NLayer.dll;NVorbis.dll" />
+                               Cucumber.Messages.dll;CucumberExpressions.dll;Gherkin.dll;NLayer.dll;NVorbis.dll;
+                               Meziantou.Framework.Charts.dll;Meziantou.Framework.Diagrams.dll;Meziantou.Framework.Fonts.dll;
+                               Meziantou.Framework.Geo.dll;Meziantou.Framework.Hashing.dll;Meziantou.Framework.Mermaid.dll;
+                               Meziantou.Framework.Unicode.dll;Meziantou.Framework.VectorGraphics.dll;Meziantou.Framework.Yaml.dll" />
   </ItemGroup>
 
   <!-- Roslyn's compiler, the server's own (RoslynServer.targets), which the app's process takes from roslyn/: compiled
@@ -173,7 +177,7 @@
     <PackageReference Include="NLayer" />
     <!-- An SVG file's picture beside its text (Editors/SvgPreview.cs). -->
     <PackageReference Include="Svg.Skia" />
-    <!-- Mermaid diagrams in Markdown preview (Editors/MarkdownDiagram.cs). -->
+    <!-- A Markdown preview's Mermaid diagrams (Editors/MermaidDrawings.cs). -->
     <PackageReference Include="Meziantou.Framework.Mermaid" />
     <!-- The Windows install's hooks: what its installer and uninstaller ask of Passenger.exe (Installation.cs). -->
     <PackageReference Include="Velopack" />

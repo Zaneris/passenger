@@ -37,6 +37,9 @@ public sealed class MarkdownPreview : ScrollViewer
     /// <summary>Each picture's decode by its file, kept while the preview is shown and let go as it goes.</summary>
     private Dictionary<string, Task<AssetPreview?>> pictures = new(PathNames.Comparer);
 
+    /// <summary>How many diagrams' drawings are kept, for the blocks a scroll brings back.</summary>
+    private const int MostDiagramsKept = 64;
+
     /// <summary>Each Mermaid diagram's render by its source and theme, kept while the preview is shown.</summary>
     private Dictionary<(string Source, MermaidTheme Theme), Task<MermaidRender>> diagrams = [];
 
@@ -607,17 +610,18 @@ public sealed class MarkdownPreview : ScrollViewer
         return picture?.Bitmap;
     }
 
+    /// <summary>A diagram's drawing off the window's thread, once for a text and a look while the preview is shown.</summary>
     private Task<MermaidRender> RenderDiagramAsync(string source, MermaidTheme theme)
     {
         (string Source, MermaidTheme Theme) key = (source, theme);
         if (!diagrams.TryGetValue(key, out Task<MermaidRender>? rendering))
         {
-            if (diagrams.Count >= 64)
+            if (diagrams.Count >= MostDiagramsKept)
             {
                 diagrams.Clear();
             }
             DiagramsRendered++;
-            rendering = BackgroundWork.Run(() => Mermaid.Render(source, theme));
+            rendering = BackgroundWork.Run(() => MermaidDrawings.Render(source, theme));
             diagrams[key] = rendering;
         }
         return rendering;

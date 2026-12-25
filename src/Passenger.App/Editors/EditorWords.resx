@@ -355,16 +355,24 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <comment>An SVG file's preview's name for a screen reader.</comment>
   </data>
   <data name="MermaidUnread" xml:space="preserve">
-    <value>The Mermaid diagram does not read ({line, number}:{column, number}): {why}</value>
-    <comment>Why a Mermaid diagram in Markdown preview shows its code instead; {line} and {column} are 1-based, {why} is the parser's words.</comment>
+    <value>This diagram doesn't read. Line {line, number}, column {column, number}: {why}</value>
+    <comment>Why a Mermaid diagram in a Markdown preview shows its code, or its last picture, instead; {line} and {column} count from 1 in the diagram's own text, {why} is the Mermaid reader's words, in English.</comment>
   </data>
   <data name="MermaidUndrawn" xml:space="preserve">
-    <value>The Mermaid diagram could not be drawn: {why}</value>
-    <comment>Why a Mermaid diagram in Markdown preview shows its code instead; {why} is the renderer's words.</comment>
+    <value>This diagram isn't drawn: {why}</value>
+    <comment>Why a Mermaid diagram in a Markdown preview shows its code, or its last picture, instead; {why} is the failure's words.</comment>
+  </data>
+  <data name="MermaidTooLarge" xml:space="preserve">
+    <value>This diagram is too large to draw here</value>
+    <comment>Why a Mermaid diagram in a Markdown preview shows its code instead of its picture.</comment>
   </data>
   <data name="MermaidDiagramName" xml:space="preserve">
     <value>Mermaid diagram</value>
-    <comment>A Mermaid diagram's name in Markdown preview, for a screen reader.</comment>
+    <comment>A Mermaid diagram's name in a Markdown preview, for a screen reader.</comment>
+  </data>
+  <data name="MermaidDiagramOf" xml:space="preserve">
+    <value>Mermaid diagram: {words}</value>
+    <comment>A Mermaid diagram's name in a Markdown preview, for a screen reader; {words} are the words drawn in it, a comma between them.</comment>
   </data>
   <data name="NavigationBar" xml:space="preserve">
     <value>Navigation bar</value>

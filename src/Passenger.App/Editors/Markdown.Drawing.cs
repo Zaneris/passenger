@@ -39,7 +39,7 @@ internal static partial class Markdown
         Division division => DivisionOf(division, page, depth),
         Details details => DetailsOf(details, page, depth),
         Listing listing => List(listing, page, depth),
-        Code code when page.RenderDiagram is { } render && Mermaid.IsMermaid(code.Info) => new MarkdownDiagram(code.Text, render),
+        Code code when page.RenderDiagram is { } render && MermaidDrawings.IsMermaid(code.Info) => new MarkdownDiagram(code, render),
         Code code => CodeOf(code),
         Quote quote => QuoteOf(quote, page, depth),
         Table table => TableOf(table, page),
@@ -47,7 +47,7 @@ internal static partial class Markdown
     };
 
     /// <summary>A fenced block of code, coloured by its language, at the page's own step for code.</summary>
-    private static ColouredCode CodeOf(Code code)
+    internal static ColouredCode CodeOf(Code code)
     {
         ColouredCode drawn = ColouredCode.Of(code.Text, ColouredCode.LanguageOf(code.Info));
         drawn.Classes.Add(StyleClasses.MdCode);
@@ -108,7 +108,8 @@ internal static partial class Markdown
     }
 
     /// <summary>Has a block's control take the block it became, keeping what did not change: a long paragraph's parts, a
-    /// list's or a quote's blocks alike; whether it did, where it did not the block is drawn anew.</summary>
+    /// list's or a quote's blocks alike, a diagram's picture until the next is drawn; whether it did, where it did not the
+    /// block is drawn anew.</summary>
     public static bool Retake(Control control, Block before, Block after, MarkdownPage page, int depth = 0)
     {
         switch (before, after, control)
@@ -125,6 +126,9 @@ internal static partial class Markdown
                     return false;
                 }
                 drawn.Take(words);
+                return true;
+            case (Code, Code diagram, MarkdownDiagram drawn) when MermaidDrawings.IsMermaid(diagram.Info):
+                drawn.Take(diagram);
                 return true;
             case (Listing was, Listing now, StackPanel list) when was.Ordered == now.Ordered && was.Start == now.Start && was.Items.Count == now.Items.Count
                 && list.Children.Count == now.Items.Count && (was.Checks ?? []).SequenceEqual(now.Checks ?? []):
