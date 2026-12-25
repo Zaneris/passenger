@@ -161,6 +161,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Substituir {what} por “{replacement}”? Os arquivos fechados são gravados; um único Desfazer reverte a alteração de todos os arquivos. Não substituídos: {files}.</target>
         <note>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them, {files} lists each file it leaves with why (Kit.cs (read-only)).</note>
       </trans-unit>
+      <trans-unit id="DeleteMatchesAsked">
+        <source>Delete {what}? A closed file is written; one Undo takes back every file's change.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Excluir {what}? Os arquivos fechados são gravados; um único Desfazer reverte a alteração de todos os arquivos.</target>
+        <note>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files).</note>
+      </trans-unit>
+      <trans-unit id="DeleteMatchesAskedLeaving">
+        <source>Delete {what}? A closed file is written; one Undo takes back every file's change. Not deleted: {files}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Excluir {what}? Os arquivos fechados são gravados; um único Desfazer reverte a alteração de todos os arquivos. Não excluídos: {files}.</target>
+        <note>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files), {files} lists each file it leaves with why (Kit.cs (read-only)).</note>
+      </trans-unit>
       <trans-unit id="Replaced">
         <source>Replaced {what}</source>
         <target state="translated" state-qualifier="leveraged-mt">Substituição concluída: {what}</target>

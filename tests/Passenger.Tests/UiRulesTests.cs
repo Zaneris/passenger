@@ -4842,11 +4842,14 @@ public sealed class UiRulesTestsSource
     }
 
     /// <summary>How Tab goes round a part is set only in PopupFrame (<see cref="PopupFrame.HoldKeys"/>), a popup or page that
-    /// set its own keeping the keys some other way, and in PartsRow, which has Tab pass over what a part out of sight holds.</summary>
+    /// set its own keeping the keys some other way, in PartsRow, which has Tab pass over what a part out of sight holds, and in
+    /// ReplaceBoxes, whose bar stands in the window among all else that takes Tab: its fields' order is its own, or Tab past
+    /// its last button would go to the window's first.</summary>
     [Fact]
     public void Nothing_but_PopupFrame_sets_how_Tab_goes_round_a_part()
     {
-        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/PopupFrame.cs", StringComparison.Ordinal) && !f.Path.EndsWith("/PartsRow.cs", StringComparison.Ordinal))
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/PopupFrame.cs", StringComparison.Ordinal) && !f.Path.EndsWith("/PartsRow.cs", StringComparison.Ordinal)
+                && !f.Path.EndsWith("/ReplaceBoxes.cs", StringComparison.Ordinal))
             .SelectMany(f => f.Text.Split('\n').Select((line, at) => (f.Path, Line: at + 1, Text: line)))
             .Where(l => l.Text.Contains("TabNavigation", StringComparison.Ordinal))
             .Select(l => $"{l.Path}:{l.Line}: {l.Text.Trim()}")];

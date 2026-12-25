@@ -50,6 +50,7 @@ public sealed class FindTests : IDisposable
         Flow.StepApart<FindTests>("Replace All says how many it replaced until the text or the search changes and a screen reader hears it", t => t.Replace_all_says_how_many_it_replaced_until_the_text_or_the_search_changes_and_a_screen_reader_hears_it());
         Flow.StepApart<FindTests>("a screen reader hears what a query found once it has stood and each match Enter comes to by its number and line", t => t.A_screen_reader_hears_what_a_query_found_once_it_has_stood_and_each_match_enter_comes_to_by_its_number_and_line());
         Flow.StepApart<FindTests>("Shift+Enter puts a line break in the replacement and a regex reads backslash n each written as the file's own", t => t.Shift_enter_puts_a_line_break_in_the_replacement_and_a_regex_reads_backslash_n_each_written_as_the_files_own());
+        Flow.StepApart<FindTests>("Tab goes from the query to the replacement and on to the buttons that replace and Escape closes the bar from any of them", t => t.Tab_goes_from_the_query_to_the_replacement_and_on_to_the_buttons_that_replace_and_escape_closes_the_bar_from_any_of_them());
         Flow.StepApart<FindTests>("Replace All that would make the text too long is refused before any of it is made", t => t.Replace_all_that_would_make_the_text_too_long_is_refused_before_any_of_it_is_made());
         Flow.StepApart<FindTests>("Find opened at a word's end chooses it Find Word at Caret walks the word's copies In Selection finds and replaces inside the selection alone and Incremental Search opens empty", t => t.Find_word_at_caret_walks_the_words_copies_in_selection_finds_and_replaces_inside_the_selection_alone_and_incremental_search_opens_empty());
         Flow.StepApart<FindTests>("past the matches the bar keeps Find goes on from the caret round the text's ends and In Selection finds its own", t => t.Past_the_matches_the_bar_keeps_find_goes_on_from_the_caret_round_the_texts_ends_and_in_selection_finds_its_own());
@@ -363,6 +364,40 @@ public sealed class FindTests : IDisposable
         bar.FindControl<TextBox>("Query")!.Text = "sum";
         Ui.Settle();
         Assert.True(bar.CountText.EndsWith("/3", StringComparison.Ordinal), $"A query typed after Replace All left the find bar saying '{bar.CountText}', where it counts the new query's 3 matches");
+        window.Close();
+    }
+
+    /// <summary>#3585: Tab takes the keys from the query to the replacement, so what is typed next is what replaces, on to
+    /// Replace and Replace All, and to the options after them; Shift+Tab goes the same way back, and Escape closes the bar
+    /// from its fields and its buttons alike.</summary>
+    private void Tab_goes_from_the_query_to_the_replacement_and_on_to_the_buttons_that_replace_and_escape_closes_the_bar_from_any_of_them()
+    {
+        (MainWindow window, CodeEditor editor) = Open("one two one");
+        FindBar bar = window.EditorArea.FindBar;
+        string[] way = ["Query", "ReplaceWith", "ReplaceButton", "ReplaceAllButton", "MatchCase"];
+        string Keys() => (window.FocusManager?.GetFocusedElement() as Control)?.Name ?? "nothing named";
+        foreach (string from in way)
+        {
+            editor.Focus();
+            Ui.Press(window, Ui.Shortcut(AppActions.Replace));
+            Ui.Settle();
+            foreach (string stop in way.TakeWhile(stop => stop != from))
+            {
+                Assert.True(Keys() == stop, $"Tab through the find bar came to {Keys()}, where {stop} is next");
+                Ui.Press(window, "TAB");
+            }
+            Assert.True(Keys() == from, $"Tab through the find bar came to {Keys()}, where {from} is next");
+            Ui.Press(window, "ESCAPE");
+            Assert.True(!bar.IsVisible && editor.IsKeyboardFocusWithin, $"Escape with the keys on {from} left the find bar {(bar.IsVisible ? "open" : "closed")} and the keys on {Keys()}");
+        }
+        Ui.Press(window, Ui.Shortcut(AppActions.Replace));
+        window.KeyTextInput("one");
+        Ui.Press(window, "TAB");
+        window.KeyTextInput("six");
+        Ui.Press(window, "TAB");
+        Ui.Press(window, "shift TAB");
+        Ui.Press(window, "ENTER");
+        Assert.Equal("six two one", editor.Document.Snapshot.ToString());
         window.Close();
     }
 

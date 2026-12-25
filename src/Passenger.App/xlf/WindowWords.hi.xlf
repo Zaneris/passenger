@@ -161,6 +161,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} को “{replacement}” से बदलें? बंद फ़ाइल डिस्क पर लिखी जाती है; एक बार पूर्ववत करने से हर फ़ाइल का बदलाव वापस हो जाता है। नहीं बदली गईं: {files}।</target>
         <note>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them, {files} lists each file it leaves with why (Kit.cs (read-only)).</note>
       </trans-unit>
+      <trans-unit id="DeleteMatchesAsked">
+        <source>Delete {what}? A closed file is written; one Undo takes back every file's change.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} हटाएँ? बंद फ़ाइल डिस्क पर लिखी जाती है; एक बार पूर्ववत करने से हर फ़ाइल का बदलाव वापस हो जाता है।</target>
+        <note>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files).</note>
+      </trans-unit>
+      <trans-unit id="DeleteMatchesAskedLeaving">
+        <source>Delete {what}? A closed file is written; one Undo takes back every file's change. Not deleted: {files}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} हटाएँ? बंद फ़ाइल डिस्क पर लिखी जाती है; एक बार पूर्ववत करने से हर फ़ाइल का बदलाव वापस हो जाता है। नहीं हटाई गईं: {files}।</target>
+        <note>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files), {files} lists each file it leaves with why (Kit.cs (read-only)).</note>
+      </trans-unit>
       <trans-unit id="Replaced">
         <source>Replaced {what}</source>
         <target state="translated" state-qualifier="leveraged-mt">{what} बदले गए</target>

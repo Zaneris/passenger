@@ -288,8 +288,15 @@ public partial class MainWindow
             return;
         }
         Words what = FilesReplaced.Said(replacing);
-        Words question = left is null ? WindowWords.ReplaceAsked(what, asked.Replacement) : WindowWords.ReplaceAskedLeaving(what, asked.Replacement, left);
-        if (await ConfirmAsync(ActionTitles.ReplaceInFiles.TrimmedEnd('…'), question, Navigation.NavigationWords.ReplaceAll, null, lasting: false))
+        bool deletes = asked.Replacement.Length == 0;
+        Words question = (deletes, left) switch
+        {
+            (true, null) => WindowWords.DeleteMatchesAsked(what),
+            (true, _) => WindowWords.DeleteMatchesAskedLeaving(what, left),
+            (false, null) => WindowWords.ReplaceAsked(what, asked.Replacement),
+            (false, _) => WindowWords.ReplaceAskedLeaving(what, asked.Replacement, left),
+        };
+        if (await ConfirmAsync(ActionTitles.ReplaceInFiles.TrimmedEnd('…'), question, deletes ? Passenger.App.Vcs.VcsWords.DeleteAnswer : Navigation.NavigationWords.ReplaceAll, null, lasting: false))
         {
             FilesReplaced done = await ReplaceInFilesAsync(asked.Query, asked.Replacement, found);
             IReadOnlyList<SearchMatch> replaced = done.Replaced(found.Matches);

@@ -161,6 +161,16 @@
         <target state="translated" state-qualifier="leveraged-mt">将 {what} 替换为“{replacement}”？已关闭的文件会被写入；一次撤消即可撤回所有文件的更改。未替换：{files}。</target>
         <note>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them, {files} lists each file it leaves with why (Kit.cs (read-only)).</note>
       </trans-unit>
+      <trans-unit id="DeleteMatchesAsked">
+        <source>Delete {what}? A closed file is written; one Undo takes back every file's change.</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除 {what}？已关闭的文件会被写入；一次撤消即可撤回所有文件的更改。</target>
+        <note>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files).</note>
+      </trans-unit>
+      <trans-unit id="DeleteMatchesAskedLeaving">
+        <source>Delete {what}? A closed file is written; one Undo takes back every file's change. Not deleted: {files}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除 {what}？已关闭的文件会被写入；一次撤消即可撤回所有文件的更改。未删除：{files}。</target>
+        <note>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files), {files} lists each file it leaves with why (Kit.cs (read-only)).</note>
+      </trans-unit>
       <trans-unit id="Replaced">
         <source>Replaced {what}</source>
         <target state="translated" state-qualifier="leveraged-mt">已替换 {what}</target>

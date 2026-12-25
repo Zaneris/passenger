@@ -138,6 +138,14 @@
     <value>Replace {what} with ''{replacement}''? A closed file is written; one Undo takes back every file's change. Not replaced: {files}.</value>
     <comment>Replace in Files' question before it replaces: {what} counts the matches and files (3 matches in 2 files), {replacement} is the text replacing them, {files} lists each file it leaves with why (Kit.cs (read-only)).</comment>
   </data>
+  <data name="DeleteMatchesAsked" xml:space="preserve">
+    <value>Delete {what}? A closed file is written; one Undo takes back every file's change.</value>
+    <comment>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files).</comment>
+  </data>
+  <data name="DeleteMatchesAskedLeaving" xml:space="preserve">
+    <value>Delete {what}? A closed file is written; one Undo takes back every file's change. Not deleted: {files}.</value>
+    <comment>Replace in Files' question where the replacement is empty: {what} counts the matches and files (3 matches in 2 files), {files} lists each file it leaves with why (Kit.cs (read-only)).</comment>
+  </data>
   <data name="Replaced" xml:space="preserve">
     <value>Replaced {what}</value>
     <comment>The status bar after Replace in Files: {what} counts the matches and files it replaced (3 matches in 2 files).</comment>

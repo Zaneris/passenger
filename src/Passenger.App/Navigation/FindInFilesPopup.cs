@@ -29,7 +29,7 @@ public sealed record FindChoices(SearchScope Start, IReadOnlyList<ProjectModel> 
 /// file mask (Alt+K), the lines with matches as they are found, each once with its file and line and every match on it
 /// bold, the chosen one's file previewed below; Enter or a double-click goes to its first match, Escape closes. Replace
 /// in Files has a replacement and Replace All under the query, a row the open popup takes or gives up in place
-/// (<see cref="Replacing"/>).</summary>
+/// (<see cref="Replacing"/>), Enter in the replacement being Replace All.</summary>
 public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 {
     /// <summary>How often, at most, the count of what a search under way has listed is said anew.</summary>
@@ -245,6 +245,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         directoryBox.PropertyChanged += (_, e) => Retyped(e, ComboBox.TextProperty);
         maskBox.PropertyChanged += (_, e) => Retyped(e, ComboBox.TextProperty);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        Editors.ReplaceBoxes.Lead(this, query, replacement, all);
         Dispatcher.UIThread.Post(TakeKeys, DispatcherPriority.Loaded);
         if (query.Text is { Length: > 0 })
         {
@@ -743,7 +744,15 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
                 Done?.Invoke(this, null);
                 e.Handled = true;
                 break;
-            case Key.Enter when !replacement.IsFocused && !InField():
+            case Key.Enter when replacement.IsFocused:
+                if (!Editors.ReplaceBoxes.Breaks(e))
+                {
+                    RequestReplace();
+                    e.Handled = true;
+                }
+                break;
+            // A button's own Enter presses it; an option's is the popup's, as its field's is.
+            case Key.Enter when !InField() && e.Source is not Button or ToggleButton:
                 Choose();
                 e.Handled = true;
                 break;

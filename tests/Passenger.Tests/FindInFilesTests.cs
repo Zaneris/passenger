@@ -159,6 +159,7 @@ public sealed class FindInFilesTests : IDisposable
         scope.Step("undo of a replace is refused naming a closed file changed while its question was open", t => t.Undo_of_a_replace_is_refused_naming_a_closed_file_changed_while_its_question_was_open(scope));
         scope.Step("undo of a replace refused by its closed file leaves both files as the replace left them with undo offered", t => t.Undo_of_a_replace_refused_by_its_closed_file_leaves_both_files_as_the_replace_left_them_with_undo_offered(scope));
         scope.Step("Replace All and Replace in Files leave a file outside the folder that a link in it leads to", t => t.Replace_all_and_replace_in_files_leave_a_file_outside_the_folder_that_a_link_in_it_leads_to(scope));
+        scope.Step("by the keys Tab goes from the search to the replacement and on to Replace All and Enter in either replaces", t => t.By_the_keys_tab_goes_from_the_search_to_the_replacement_and_on_to_replace_all_and_enter_in_either_replaces(scope));
         scope.Step("a replace across large closed files costs the window thread what one across small ones does", t => t.A_replace_across_large_closed_files_costs_the_window_thread_what_one_across_small_ones_does(scope));
     }
 
@@ -352,6 +353,44 @@ public sealed class FindInFilesTests : IDisposable
         Assert.Equal("Alpha.cs", window.EditorArea.Active?.Name);
         Selection chosen = window.EditorArea.CodeEditor.Selections.Primary;
         Assert.Equal("int total", window.EditorArea.CodeEditor.Document.Snapshot.GetText(chosen.Start, chosen.Length));
+    }
+
+    /// <summary>#3585: Tab takes the keys from the search to the replacement, so what is typed next is what replaces, and on to
+    /// Replace All; Enter there and in the replacement asks and replaces, where it opened the first match; an empty
+    /// replacement is asked about as the delete it is.</summary>
+    private void By_the_keys_tab_goes_from_the_search_to_the_replacement_and_on_to_replace_all_and_enter_in_either_replaces(SharedScope scope)
+    {
+        string alpha = Path.Combine(folder, "Alpha.cs");
+        MainWindow window = OpenOrSwitch(scope);
+        List<string> asked = [];
+        window.Confirm = (_, question, _) =>
+        {
+            asked.Add(question);
+            return Task.FromResult(true);
+        };
+        FindInFilesPopup popup = window.ShowFindInFiles(replace: true)!;
+        popup.Words = true;
+        popup.MatchCase = true;
+        Ui.Settle();
+        Ui.Search(popup, "count");
+        Words counted = FilesReplaced.Said(popup.Matches);
+        Ui.Press(window, "TAB");
+        window.KeyTextInput("total");
+        Assert.True(popup.Text == "count" && popup.Replacement == "total", $"After Tab from the search, 'total' typed left '{popup.Text}' searched for and '{popup.Replacement}' to replace it with");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => File.ReadAllText(alpha).Contains("int total;", StringComparison.Ordinal), "Alpha.cs to be written by Enter in the replacement");
+        Assert.True(window.Popup == popup, "Enter in the replacement closed Replace in Files, as going to a match does");
+
+        Ui.Search(popup, "total");
+        Words totals = FilesReplaced.Said(popup.Matches);
+        popup.Replacement = string.Empty;
+        popup.TakeKeys();
+        Ui.Press(window, "TAB");
+        Ui.Press(window, "TAB");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => File.ReadAllText(alpha).Contains("int ;", StringComparison.Ordinal), "Alpha.cs to be written by Enter on Replace All");
+        Assert.True(asked.SequenceEqual([WindowWords.ReplaceAsked(counted, "total").Shown, WindowWords.DeleteMatchesAsked(totals).Shown]),
+            $"The two replaces asked [{string.Join(" | ", asked)}], where one with nothing to put in is asked about as a delete");
     }
 
     /// <summary>Whether a preview of Gamma.cs draws the guide down its class's lines with Indentation guides by level in

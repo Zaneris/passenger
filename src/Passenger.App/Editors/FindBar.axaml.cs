@@ -188,6 +188,7 @@ public partial class FindBar : UserControl
         // On the way down, so an option's key never types into the field it is pressed in.
         AddHandler(KeyDownEvent, (_, e) => OptionToggles.Hear(e, (OptionToggles.MatchCase, MatchCase), (OptionToggles.Words, WholeWords), (OptionToggles.Regex, UseRegex),
             (OptionToggles.InSelection, InSelection)), RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnBarKeyDown, RoutingStrategies.Tunnel);
         TypedText.Hear(Query, SearchAnew);
         MatchCase.IsCheckedChanged += (_, _) => SearchAnew();
         WholeWords.IsCheckedChanged += (_, _) => SearchAnew();
@@ -198,10 +199,11 @@ public partial class FindBar : UserControl
         CloseButton.Click += (_, _) => Close();
         ReplaceButton.Click += (_, _) => ReplaceCurrent();
         ReplaceAllButton.Click += (_, _) => ReplaceAll();
-        // On the way down, before the text box takes Enter and Escape for itself.
+        // On the way down, before the text box takes Enter for itself.
         Query.AddHandler(KeyDownEvent, OnFieldKeyDown, RoutingStrategies.Tunnel);
         ReplaceBoxes.Take(ReplaceWith);
         ReplaceWith.AddHandler(KeyDownEvent, OnFieldKeyDown, RoutingStrategies.Tunnel);
+        ReplaceBoxes.Lead(this, Query, ReplaceWith, ReplaceButton, ReplaceAllButton);
     }
 
     /// <summary>What the count beside the arrows says: "2/5", "0 results", a bad regex's error, what Replace All came to.</summary>
@@ -1032,10 +1034,16 @@ public partial class FindBar : UserControl
                 Step(forward: !e.KeyModifiers.HasFlag(KeyModifiers.Shift));
                 e.Handled = true;
                 break;
-            case Key.Escape:
-                Close();
-                e.Handled = true;
-                break;
+        }
+    }
+
+    /// <summary>Escape closes the bar from its fields and from its buttons alike.</summary>
+    private void OnBarKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Close();
+            e.Handled = true;
         }
     }
 }
