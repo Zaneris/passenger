@@ -63,7 +63,7 @@ public sealed partial class PassengerTools
         AgentCall.Say($"Reading {named.Name}");
         controller.Hold(named);
         // Not held: the agent's answer, which its call waits for; nothing drawn changes.
-        return sql is not null ? await BackgroundWork.Unheld(() => QueryAsync(reading, sql, Math.Clamp(rows, 1, MostRows), mask, cancel), cancel)
+        return sql is not null ? await BackgroundWork.Unheld(() => QueryAsync(reading, sql, Math.Clamp(rows, 1, MostRows), mask, folder, cancel), cancel)
             : table is not null ? await BackgroundWork.Unheld(() => DescribeAsync(reading, table, mask, cancel), cancel)
             : HeldHolds(await BackgroundWork.Unheld(() => HoldsAsync(reading, cancel), cancel));
     });
@@ -224,7 +224,7 @@ public sealed partial class PassengerTools
     /// <summary>A query's results, each statement's rows to <paramref name="most"/> within what an answer holds, a value in a
     /// column whose name says it holds a secret masked; a statement that is not a read (a setting or a batch's flow too)
     /// refused before any runs, and what reads held to it by its server too (<see cref="HeldReads"/>).</summary>
-    private static async Task<object> QueryAsync(DatabaseSource source, string sql, int most, Func<string, string> mask, CancellationToken cancel)
+    private static async Task<object> QueryAsync(DatabaseSource source, string sql, int most, Func<string, string> mask, string? folder, CancellationToken cancel)
     {
         if (HeldReads.WhyNot(source.Kind) is { } why)
         {
@@ -264,6 +264,8 @@ public sealed partial class PassengerTools
             return true;
         }, source);
         int room = AgentAnswers.MostCharacters / Math.Max(1, results.Count);
+        // The secrets known once the rows are in, as opening the connection may have told more, read once for all of them.
+        mask = ContainerSecrets.Masking(folder);
         return results.Select(r => new DatabaseQueryResult(mask(AgentAnswers.Line(r.Statement.ReplaceLineEndings(" "), 1)), r.Error is { } failed ? mask(failed.English) : null,
             [.. r.Sets.Select(set => Rows(set, room / Math.Max(1, r.Sets.Count), mask))])).ToArray();
     }

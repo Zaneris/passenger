@@ -241,13 +241,16 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     private string? holding;
 
     /// <summary>The rows any of whose cells hold <paramref name="words"/>, case aside, numbered as before.</summary>
-    public DatabaseRows Holding(string words) => new(Columns, [.. Enumerable.Range(0, RowCount).Where(r => Enumerable.Range(0, ColumnCount)
-        .Any(c => Cell(r, c).Contains(words, StringComparison.OrdinalIgnoreCase))).Select(r => Rows[r])], More, Affected)
+    public DatabaseRows Holding(string words)
     {
-        Schema = Schema, Types = Types, Into = Into, from = this, holding = words,
-        Documents = Documents.Length == RowCount ? [.. Enumerable.Range(0, RowCount).Where(r => Enumerable.Range(0, ColumnCount)
-            .Any(c => Cell(r, c).Contains(words, StringComparison.OrdinalIgnoreCase))).Select(r => Documents[r])] : [],
-    };
+        Func<int, int, string> cells = Cells();
+        int[] kept = [.. Enumerable.Range(0, RowCount).Where(r => Enumerable.Range(0, ColumnCount).Any(c => cells(r, c).Contains(words, StringComparison.OrdinalIgnoreCase)))];
+        return new(Columns, [.. kept.Select(r => Rows[r])], More, Affected)
+        {
+            Schema = Schema, Types = Types, Into = Into, from = this, holding = words,
+            Documents = Documents.Length == RowCount ? [.. kept.Select(r => Documents[r])] : [],
+        };
+    }
 
     /// <summary>The places of the rows a filter keeps, in the order a sort by a column gives them, for a store that does
     /// neither itself and so is read whole: a field a row lacks (<see cref="AbsentField"/>) counts as null.</summary>
@@ -334,6 +337,12 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     }
 
     public override string Cell(int row, int column) => ContainerSecrets.InSaid(Text(row, column));
+
+    public override Func<int, int, string> Cells()
+    {
+        Func<string, string> masking = ContainerSecrets.Masking();
+        return (row, column) => masking(row < 0 ? Columns[column] : Text(row, column));
+    }
 
     /// <summary>A cell's text whole, none of it masked: what a write over its masked text puts back what it hid from; a date
     /// or time as the person's language writes it, to the part of a second it holds (<see cref="Moments"/>), a moment kept

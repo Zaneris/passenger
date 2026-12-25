@@ -228,13 +228,14 @@ public sealed partial class CellGrid
             List<int[]> cells = [];
             if (shown is not null)
             {
+                Func<int, int, string> read = shown.Cells();
                 for (int column = 0; column < shown.ColumnCount; column++)
                 {
                     if (column > 0)
                     {
                         text.Append('\t');
                     }
-                    string title = CellGrid.Shown(shown.Header(column));
+                    string title = CellGrid.Shown(read(-1, column));
                     Cut(text, shown.Sort is { } sort && sort.Column == column ? ColumnTitles.SortedSaid(Words.Verbatim(title), sort.Descending).Shown : title);
                 }
                 for (int row = first; row < end; row++)
@@ -250,7 +251,7 @@ public sealed partial class CellGrid
                             text.Append('\t');
                         }
                         at[column] = text.Length - start;
-                        Cut(text, CellGrid.Shown(CellGrid.Shown(shown, row, column)));
+                        Cut(text, CellGrid.Shown(shown.IsAbsent(row, column) ? string.Empty : read(row, column)));
                     }
                     cells.Add(at);
                 }

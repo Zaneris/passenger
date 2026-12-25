@@ -43,9 +43,10 @@ public static class TableSort
         if (!numbers && !dates)
         {
             texts = new string?[count];
+            Func<int, int, string> cells = table.Cells();
             for (int row = 0; row < count; row++)
             {
-                texts[row] = values[row].Kind == CellKind.Empty ? null : table.Cell(row, column);
+                texts[row] = values[row].Kind == CellKind.Empty ? null : cells(row, column);
             }
         }
         StringComparer words = Collation.ShownNumbered;
@@ -78,6 +79,12 @@ public sealed class SortedTable(Table source, int by, bool descending, int[] ord
     public override int ColumnCount => source.ColumnCount;
 
     public override string Cell(int row, int column) => source.Cell(order[row], column);
+
+    public override Func<int, int, string> Cells()
+    {
+        Func<int, int, string> cells = source.Cells();
+        return (row, column) => cells(row < 0 ? row : order[row], column);
+    }
 
     public override bool IsNumber(int row, int column) => source.IsNumber(order[row], column);
 
