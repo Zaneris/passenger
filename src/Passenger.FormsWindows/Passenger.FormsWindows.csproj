@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Passenger.App/SavePanel.cs" Link="SavePanel.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="FormsUnseen" />
   </ItemGroup>
 </Project>

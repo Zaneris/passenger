@@ -56,9 +56,17 @@ public static unsafe class Answers
     /// <summary>Where each answer's failure, each unknown message and each answer that never varies is written, once each.</summary>
     public static Action<string>? Log { get => Failures.Log; set => Failures.Log = value; }
 
-    /// <summary>Where a path lies that the program gives: as it is, unless what runs the program reads Windows' paths (Passenger.WindowsForms'
-    /// Here).</summary>
+    /// <summary>Where a path lies that the program gives, and how one it is answered with is written: as they are, unless what runs the
+    /// program reads Windows' paths (Passenger.WindowsForms' Here).</summary>
     public static Func<string, string> PathAt { get; set; } = path => path;
+
+    public static Func<string, string> PathShown { get; set; } = path => path;
+
+    /// <summary>Where the system's panel for files opens, given the folder the program asks for, if any; and a folder the person chose
+    /// something in, for the next.</summary>
+    public static Func<string?, string?> PanelStart { get; set; } = folder => folder;
+
+    public static Action<string> PanelUsed { get; set; } = _ => { };
 
     /// <summary>Hears of each function called that nobody answers, once: its name, and what it is for.</summary>
     public static Action<string, string>? Missing { get; set; }

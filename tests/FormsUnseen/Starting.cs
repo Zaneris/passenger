@@ -23,6 +23,7 @@ public static class Starting
         // Heard on the windows' own thread: Avalonia's dispatcher is of the first thread that asks for it, never the pipe's.
         Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Hands.Opened(opened));
         Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }), hasPopups: false);
+        AvaloniaWindows.Panels = Panels.Ask;
         string pipe = Environment.GetEnvironmentVariable(PipeVariable) ?? throw new InvalidOperationException($"{PipeVariable} names no pipe");
         new Thread(() => Hands.Follow(pipe)) { IsBackground = true }.Start();
     }
@@ -95,6 +96,10 @@ internal static class Hands
             case "picture":
                 Named(asked[1]).CaptureRenderedFrame()?.Save(asked[2], Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
                 return "done";
+            case "choose":
+                // Paths apart by bars, none to leave the panel; the kind's place first, or a dash.
+                string[] chosen = string.Join(' ', asked[1..]).Split('|');
+                return Panels.Answer(chosen[0] == "-" ? null : Number(chosen[0]), [.. chosen[1..].Where(path => path.Length > 0)]);
             default:
                 return $"no such thing to do: {asked[0]}";
         }

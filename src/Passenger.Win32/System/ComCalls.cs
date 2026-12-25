@@ -11,6 +11,7 @@ internal static unsafe class ComCalls
 {
     private static readonly StrategyBasedComWrappers Wrappers = new();
     private static readonly Guid InterfaceTable = new("00000323-0000-0000-C000-000000000046");
+    private static readonly Guid OpenDialog = new("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"), SaveDialog = new("C0B4E2F3-BA21-4773-8DBA-335EC946EB8B");
     private static readonly KeptInterfaces Kept = new();
     private static readonly Lock Clipping = new();
     private static nint clipped;
@@ -23,6 +24,12 @@ internal static unsafe class ComCalls
         Marshal.Release(unknown);
         return got;
     }
+
+    /// <summary>An object made here as one of its interfaces, for a COM caller to let go of.</summary>
+    internal static int Made(object held, Guid face, nint* into) => Face(held, &face, into);
+
+    /// <summary>The object made here that a COM caller hands back; null for one of another's.</summary>
+    internal static T? Held<T>(nint given) where T : class => ComWrappers.TryGetObject(given, out object? held) ? held as T : null;
 
     public static int OleInitialize(nint reserved) => Results.Ok;
 
@@ -83,12 +90,16 @@ internal static unsafe class ComCalls
 
     public static int OleIsCurrentClipboard(nint data) => data != 0 && data == clipped ? Results.Ok : Results.False;
 
-    /// <summary>The one class made here is the table interfaces are kept in; any other is not registered.</summary>
+    /// <summary>The classes made here are the table interfaces are kept in and the dialogs for files; any other is not registered.</summary>
     public static int CoCreateInstance(Guid* which, nint outer, uint context, Guid* face, nint* made)
     {
         if (*which == InterfaceTable)
         {
             return Face(Kept, face, made);
+        }
+        if (*which == OpenDialog || *which == SaveDialog)
+        {
+            return Face(*which == OpenDialog ? new FileOpenDialog() : new FileSaveDialog(), face, made);
         }
         Failures.Once($"no class {*which} is registered");
         *made = 0;

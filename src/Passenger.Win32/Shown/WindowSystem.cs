@@ -30,6 +30,9 @@ internal abstract class WindowSystem
     public abstract void Cursor(int? cursor);
 
     public abstract void End(nint window);
+
+    /// <summary>Asks the person for files or folders with the system's own panel over a window; the answer comes later, on any thread.</summary>
+    public abstract void Ask(FilesAsked asked, Action<FilesChosen> answered);
 }
 
 /// <summary>One screen in the units windows are placed in, 96 an inch: all of it, what the system's bars leave free, and how many

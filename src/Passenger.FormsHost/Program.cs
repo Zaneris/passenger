@@ -71,7 +71,8 @@ public static class Program
             };
         }
         Unanswered.Follow(Telling.Say);
-        Answers.PathAt = path => Here.At(path);
+        (Answers.PathAt, Answers.PathShown) = (path => Here.At(path), path => Here.Shown(path));
+        (Answers.PanelStart, Answers.PanelUsed) = (PanelFolders.Start, PanelFolders.Used);
         Answers.Start(Path.Combine(own, Answers.FileName));
         // Windows Forms' own calls are answered at once, with no look for a library of that name first.
         AppDomain.CurrentDomain.AssemblyLoad += (_, loaded) => Answer(loaded.LoadedAssembly);

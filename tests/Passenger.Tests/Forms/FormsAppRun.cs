@@ -234,6 +234,16 @@ internal sealed class UnseenHands : IHands
 
     public Task StateAsync(string title, string state) => DoneAsync($"state {Named(title)} {state}");
 
+    /// <summary>Answers the system's panel for files once one is up, with a kind of files by its place and paths, or none to leave it; what it
+    /// was asked with.</summary>
+    public async Task<string> ChooseAsync(int? kind, params string[] paths)
+    {
+        const string None = "no panel is up";
+        string told = None;
+        await FormsWindowsTests.UntilAsync(async () => (told = await DoAsync($"choose {(kind is { } at ? at.ToString(CultureInfo.InvariantCulture) : "-")}|{string.Join('|', paths)}")) != None, "the program asked for no file");
+        return told;
+    }
+
     public Task CloseAsync(string title) => DoneAsync($"close {Named(title)}");
 
     private static string Named(string title) => title.Replace(' ', '_');

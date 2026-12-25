@@ -74,6 +74,8 @@ public sealed unsafe class WindowInputTests
 
         public override IReadOnlyList<ShownScreen> Screens { get; } = [new(new Rect(0, 0, 1600, 1000), new Rect(0, 30, 1600, 1000), 2), new(new Rect(1600, 0, 2600, 800), new Rect(1600, 0, 2600, 800), 1)];
 
+        public override void Ask(FilesAsked asked, Action<FilesChosen> answered) => answered(new FilesChosen([], null));
+
         public override void Put(ShownWindow window)
         {
             Windows[window.Handle] = window;

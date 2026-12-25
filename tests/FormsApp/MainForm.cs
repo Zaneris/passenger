@@ -110,6 +110,30 @@ internal sealed class MainForm : Form
                 Program.Say($"dialogs said {new Asking().ShowDialog(this)}");
                 Program.Say($"dialogs said {new Asking { Name = "next" }.ShowDialog(this)}");
                 break;
+            case "open":
+                using (OpenFileDialog open = new() { Title = "Pick", InitialDirectory = asked[1], Filter = "Text|*.txt;*.md|All|*.*", FilterIndex = 2, Multiselect = true })
+                {
+                    int times = 0;
+                    open.FileOk += (_, answer) => answer.Cancel = times++ == 0;
+                    Program.Say($"open said {open.ShowDialog(this)} {string.Join('|', open.FileNames)} of {open.FilterIndex} at the {times}. time");
+                }
+                break;
+            case "save-as":
+                // save-as FOLDER EXTENSION|- KIND asks|never
+                using (SaveFileDialog save = new() { InitialDirectory = asked[1], DefaultExt = asked[2] == "-" ? null : asked[2], Filter = "Tables|*.csv;*.tsv|All|*.*", FilterIndex = int.Parse(asked[3]), OverwritePrompt = asked[4] == "asks" })
+                {
+                    int times = 0;
+                    save.FileOk += (_, _) => times++;
+                    Program.Say($"save-as said {save.ShowDialog(this)} {Path.GetFileName(save.FileName)} at the {times}. time");
+                }
+                break;
+            case "save":
+                using (SaveFileDialog save = new() { InitialDirectory = asked[1], FileName = asked[2], DefaultExt = "txt" })
+                {
+                    Program.Say($"save said {save.ShowDialog(this)} {save.FileName}");
+                    Program.Say($"saved as {Path.GetFileName(save.FileName)} in {Path.GetDirectoryName(save.FileName)}");
+                }
+                break;
             case "icon":
                 using (MemoryStream saved = new())
                 {
@@ -147,6 +171,12 @@ internal sealed class MainForm : Form
                     {
                         Program.Say($"{what}: left");
                     }
+                }
+                break;
+            case "folder":
+                using (FolderBrowserDialog folder = new() { Description = "Where", UseDescriptionForTitle = true, InitialDirectory = asked[1] })
+                {
+                    Program.Say($"folder said {folder.ShowDialog(this)} {folder.SelectedPath}");
                 }
                 break;
             case "thread":

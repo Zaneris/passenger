@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Passenger.Win32;
 
 /// <summary>What Windows Forms asks of the shell, the desktop's compositor, an input method, a screen reader and the session: none
@@ -64,4 +66,47 @@ internal static unsafe class ShellCalls
 
     [Same]
     public static nint UiaReturnRawElementProvider(nint window, nint w, nint l, nint provider) => 0;
+
+    /// <summary>A file or folder that is there, by its path, as one of the shell's items.</summary>
+    public static int SHCreateItemFromParsingName(char* path, nint context, Guid* face, nint* made)
+    {
+        *made = 0;
+        return There(path) is { } at ? ComCalls.Made(new ShellItem(at), *face, made) : NotFound;
+    }
+
+    /// <summary>The same as an ITEMIDLIST, whose one part here holds the path; what it is given is let go of as any of COM's memory.</summary>
+    public static int SHParseDisplayName(char* path, nint context, nint* list, uint asked, uint* attributes)
+    {
+        const int Length = 2, End = 2;
+        *list = 0;
+        if (There(path) is not { } at)
+        {
+            return NotFound;
+        }
+        int size = Length + (at.Length * sizeof(char));
+        byte* made = (byte*)Marshal.AllocCoTaskMem(size + End);
+        *(ushort*)made = (ushort)size;
+        at.AsSpan().CopyTo(new Span<char>(made + Length, at.Length));
+        *(ushort*)(made + size) = 0;
+        *list = (nint)made;
+        if (attributes != null)
+        {
+            new ShellItem(at).GetAttributes(asked, attributes);
+        }
+        return Results.Ok;
+    }
+
+    public static int SHCreateShellItem(nint parentList, nint parent, nint list, nint* item)
+    {
+        *item = 0;
+        return PathOf(list) is { } path ? ComCalls.Made(new ShellItem(path), typeof(IShellItem).GUID, item) : Results.InvalidArgument;
+    }
+
+    public static int SHGetPathFromIDListEx(nint list, char* into, uint most, int how) => PathOf(list) is { } path && Strings.Put(Answers.PathShown(path), into, (int)most) > 0 ? 1 : 0;
+
+    private const int NotFound = unchecked((int)0x80070002);
+
+    private static string? There(char* path) => Path.TrimEndingDirectorySeparator(Answers.PathAt(new string(path))) is { Length: > 0 } at && Path.Exists(at) ? Path.GetFullPath(at) : null;
+
+    private static string? PathOf(nint list) => list == 0 || *(ushort*)list <= sizeof(ushort) ? null : new string((char*)(list + sizeof(ushort)), 0, (*(ushort*)list - sizeof(ushort)) / sizeof(char));
 }

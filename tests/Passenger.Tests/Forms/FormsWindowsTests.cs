@@ -375,6 +375,138 @@ public sealed class FormsWindowsTests
         Assert.True(lines.Length == 2 && lines[1].Contains("HitTestThemeBackground", StringComparison.Ordinal), $"the file does not hold the last start's two lines: {string.Join('\n', lines)}");
     }
 
+    /// <summary>A program's dialogs for files and folders are the system's own panels, off-screen a stand-in for them; what the program says
+    /// to an answer (FileOk) and adds to it holds as on Windows.</summary>
+    [Fact]
+    public async Task A_person_chooses_files_and_folders_in_the_systems_own_panel()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows its own dialogs");
+        string folder = PathNames.Canonical(TestFolders.Create("forms-files-"));
+        (string one, string two) = (Path.Combine(folder, "one.txt"), Path.Combine(folder, "two.md"));
+        await File.WriteAllTextAsync(one, "one", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(two, "two", TestContext.Current.CancellationToken);
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home: folder, []))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+
+        await app.AskAsync($"open {folder}");
+        Assert.Equal($"Open many;Pick;{folder};;Text=*.txt *.md,All=*.*;1;;over its window", await hands.ChooseAsync(kind: 0, one));
+        await hands.ChooseAsync(kind: 0, one, two);
+        await app.SaysAsync($"open said OK {one}|{two} of 1 at the 2. time");
+
+        await app.AskAsync($"save {folder} new");
+        Assert.StartsWith($"Save one;;{folder};new;", await hands.ChooseAsync(kind: null, Path.Combine(folder, "other")));
+        await app.SaysAsync($"save said OK {Path.Combine(folder, "other.txt")}");
+        await app.SaysAsync($"saved as other.txt in {folder}");
+
+        await app.AskAsync($"folder {folder}");
+        Assert.StartsWith($"Folder one;Where;{folder};", await hands.ChooseAsync(kind: null, folder));
+        await app.SaysAsync($"folder said OK {folder}");
+
+        // A file on the app's own drive is handed back as the app names it.
+        await app.AskAsync(@"save C:\ C:\list.csv");
+        await hands.ChooseAsync(kind: null, Path.Combine(folder, "kept.csv"));
+        await app.SaysAsync($"save said OK {Path.Combine(folder, "kept.csv")}");
+        string drive = Assert.Single(Directory.GetDirectories(folder, "Drive C", SearchOption.AllDirectories));
+        await File.WriteAllTextAsync(Path.Combine(drive, "list.csv"), "a;b", TestContext.Current.CancellationToken);
+        await app.AskAsync(@"open C:\");
+        await hands.ChooseAsync(kind: null, Path.Combine(drive, "list.csv"));
+        await hands.ChooseAsync(kind: null, Path.Combine(drive, "list.csv"));
+        await app.SaysAsync(@"open said OK C:\list.csv of 2");
+
+        await app.AskAsync($"open {folder}");
+        await hands.ChooseAsync(kind: null);
+        await app.SaysAsync("open said Cancel");
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
+    /// <summary>The system's panel asks about the name as it was typed, before it has its extension, and Windows Forms asks no more: a file is
+    /// replaced only once the person agreed to that very name, and a no opens the panel again, before the program hears of any.</summary>
+    [Fact]
+    public async Task A_dialog_replaces_no_file_the_person_was_not_asked_about()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows its own dialogs");
+        string folder = PathNames.Canonical(TestFolders.Create("forms-replace-"));
+        await File.WriteAllTextAsync(Path.Combine(folder, "list.csv"), "kept", TestContext.Current.CancellationToken);
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home: folder, []))!;
+        UnseenHands hands = (UnseenHands)app.Hands;
+        await app.SaysAsync("there");
+
+        foreach (string extension in new[] { "csv", "-" })
+        {
+            await app.AskAsync($"save-as {folder} {extension} 1 asks");
+            await TypeAsync("list");
+            await AnswerAsync("N");
+            Assert.Contains(";list.csv;", await TypeAsync("list"), StringComparison.Ordinal);
+            await AnswerAsync("Y");
+            await app.SaysAsync("save-as said OK list.csv at the 1. time");
+        }
+        await Flow.StepAsync("a name typed whole was asked about by the panel", () => SavesAsync("csv 1 asks", "list.csv", "list.csv"));
+        await Flow.StepAsync("a program that wants no question has none", () => SavesAsync("csv 1 never", "list", "list.csv"));
+        await Flow.StepAsync("a name that is no file's yet is asked about by nobody", () => SavesAsync("csv 1 asks", "other", "other.csv"));
+        await Flow.StepAsync("a name typed bare among files of every kind stays so", () => SavesAsync("- 2 asks", "list", "list"));
+        await app.AskAsync("close");
+        Assert.Equal(0, await app.EndsAsync());
+
+        async Task SavesAsync(string asked, string typed, string saved)
+        {
+            await app.AskAsync($"save-as {folder} {asked}");
+            await TypeAsync(typed);
+            await app.SaysAsync($"save-as said OK {saved} at the 1. time");
+        }
+
+        Task<string> TypeAsync(string name) => hands.ChooseAsync(kind: null, Path.Combine(folder, name));
+
+        async Task AnswerAsync(string letter)
+        {
+            await UntilAsync(async () => (await hands.WindowsAsync()).Count == 2, "the person is not asked before the file is replaced");
+            await app.Hands.KeyAsync(letter, letter.ToLowerInvariant());
+            await UntilAsync(async () => (await hands.WindowsAsync()).Count == 1, "the question stays once it is answered");
+        }
+    }
+
+    /// <summary>A program that asks for C:\, as Windows' own sample does, or for a folder there that holds nothing would have a person look at an
+    /// empty folder deep in a hidden one: its panel opens where they were last in this program, else in their documents.</summary>
+    [Fact]
+    public async Task A_panel_opens_where_a_person_finds_their_files_and_not_in_an_empty_drive()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows its own dialogs");
+        string home = PathNames.Canonical(TestFolders.Create("forms-panels-"));
+        string documents = Directory.CreateDirectory(Path.Combine(home, "Documents")).FullName, sheets = Directory.CreateDirectory(Path.Combine(home, "Sheets")).FullName;
+        await using (FormsAppRun app = await RunAsync())
+        {
+            Assert.Equal(documents, await OpensAsync(app, @"open C:\"));
+            Assert.Equal(documents, await OpensAsync(app, @"save C:\ C:\list.csv", Path.Combine(sheets, "list.csv")));
+            Assert.Equal(sheets, await OpensAsync(app, @"folder C:\Never\Made"));
+            string drive = Assert.Single(Directory.GetDirectories(home, "Drive C", SearchOption.AllDirectories)), made = Directory.CreateDirectory(Path.Combine(drive, "Made")).FullName;
+            Assert.Equal(sheets, await OpensAsync(app, @"open C:\Made"));
+            await File.WriteAllTextAsync(Path.Combine(made, "one.txt"), "one", TestContext.Current.CancellationToken);
+            Assert.Equal(made, await OpensAsync(app, @"open C:\Made"));
+            Assert.Equal(sheets, await OpensAsync(app, @"open C:\"));
+        }
+        await using FormsAppRun again = await RunAsync();
+        Assert.Equal(sheets, await OpensAsync(again, @"open C:\"));
+
+        async Task<FormsAppRun> RunAsync()
+        {
+            FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home, []))!;
+            await app.SaysAsync("there");
+            return app;
+        }
+
+        // The folder a panel was asked to open on, left or answered with a path.
+        static async Task<string> OpensAsync(FormsAppRun app, string asked, params string[] chosen)
+        {
+            const int Folder = 2;
+            await app.AskAsync(asked);
+            string told = await ((UnseenHands)app.Hands).ChooseAsync(kind: null, chosen);
+            await app.SaysAsync($"{asked.Split(' ')[0]} said {(chosen.Length == 0 ? "Cancel" : "OK")}");
+            // macOS names a folder below /private without that.
+            return PathNames.Canonical(told.Split(';')[Folder]);
+        }
+    }
+
     /// <summary>A press as a person makes one on what has just come up: once the mouse is over it and it shows that.</summary>
     private static async Task PressOnceOverAsync(FormsAppRun app, SKRectI part, string says)
     {
@@ -383,7 +515,7 @@ public sealed class FormsWindowsTests
         await PressAsync(app.Hands, part.MidX, part.MidY);
     }
 
-    private static Task UntilAsync(Func<Task<bool>> holds, string consequence) => UntilAsync(holds, () => consequence);
+    internal static Task UntilAsync(Func<Task<bool>> holds, string consequence) => UntilAsync(holds, () => consequence);
 
     private static async Task UntilAsync(Func<Task<bool>> holds, Func<string> consequence)
     {
