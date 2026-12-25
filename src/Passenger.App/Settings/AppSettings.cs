@@ -221,7 +221,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// it scrolls, on at first.</summary>
     public bool StickyLines { get; init; } = true;
 
-    /// <summary>"Maximum sticky lines": the innermost of them, never more than a third of the view.</summary>
+    /// <summary>"Maximum sticky lines": the member's, then the innermost of them, never more than a third of the view.</summary>
     public int StickyLineCount { get; init; } = 3;
 
     /// <summary>"Indentation guides": a line down each block, the caret's stronger, coloured by level at first, each in its

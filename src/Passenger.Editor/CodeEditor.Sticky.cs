@@ -87,7 +87,8 @@ public sealed partial class CodeEditor
         return count;
     }
 
-    /// <summary>The headings of the blocks holding a line, outermost first, as many of the innermost as there is room for.</summary>
+    /// <summary>The headings of the blocks holding a line, outermost first: the member's, then as many of the innermost as
+    /// there is room for.</summary>
     private int HeadingsOver(int line, Span<int> into)
     {
         TextSnapshot text = document.Snapshot;
@@ -102,7 +103,7 @@ public sealed partial class CodeEditor
                 page.ReadParts();
             }
         }
-        return page.Parts[page.PartOf(line)].Blocks.Headings(text, line, page.Tab, into);
+        return page.Parts[page.PartOf(line)].Blocks.Headings(text, line, page.Tab, into, highlighter as IMemberTeller);
     }
 
     /// <summary>How far down the rows the view's top goes to show a row of a line right under what is then pinned, the rows

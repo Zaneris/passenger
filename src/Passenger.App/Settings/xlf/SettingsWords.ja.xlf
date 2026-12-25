@@ -4685,9 +4685,9 @@
         <note>Settings row label: StickyLineCount, the most lines that stay at the editor's top.</note>
       </trans-unit>
       <trans-unit id="StickyLineCountNote">
-        <source>They never take more than a third of the editor. The innermost blocks come first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">エディターの 3 分の 1 を超えることはありません。内側のブロックが優先されます。</target>
-        <note>Settings: the note under Maximum sticky lines; where there are more blocks than that, the outermost are left out.</note>
+        <source>The member you are in always shows, then the innermost blocks. They never take more than a third of the editor.</source>
+        <target state="translated" state-qualifier="leveraged-mt">現在の位置を囲むメンバーは常に表示され、その次に内側のブロックが表示されます。エディターの 3 分の 1 を超えることはありません。</target>
+        <note>Settings: the note under Maximum sticky lines; where there are more than that, the member (a method, a property) keeps its place and the outermost of the rest are left out.</note>
       </trans-unit>
       <trans-unit id="StickyLineCountWords">
         <source>sticky lines scroll limit number pinned headers</source>

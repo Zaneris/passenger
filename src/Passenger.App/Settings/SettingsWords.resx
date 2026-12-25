@@ -3758,8 +3758,8 @@
     <comment>Settings row label: StickyLineCount, the most lines that stay at the editor's top.</comment>
   </data>
   <data name="StickyLineCountNote" xml:space="preserve">
-    <value>They never take more than a third of the editor. The innermost blocks come first.</value>
-    <comment>Settings: the note under Maximum sticky lines; where there are more blocks than that, the outermost are left out.</comment>
+    <value>The member you are in always shows, then the innermost blocks. They never take more than a third of the editor.</value>
+    <comment>Settings: the note under Maximum sticky lines; where there are more than that, the member (a method, a property) keeps its place and the outermost of the rest are left out.</comment>
   </data>
   <data name="StickyLineCountWords" xml:space="preserve">
     <value>sticky lines scroll limit number pinned headers</value>

@@ -4685,9 +4685,9 @@
         <note>Settings row label: StickyLineCount, the most lines that stay at the editor's top.</note>
       </trans-unit>
       <trans-unit id="StickyLineCountNote">
-        <source>They never take more than a third of the editor. The innermost blocks come first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਉਹ ਕਦੇ ਵੀ ਐਡੀਟਰ ਦੇ ਇੱਕ ਤਿਹਾਈ ਤੋਂ ਵੱਧ ਥਾਂ ਨਹੀਂ ਲੈਂਦੀਆਂ। ਸਭ ਤੋਂ ਅੰਦਰਲੇ ਬਲਾਕ ਪਹਿਲਾਂ ਆਉਂਦੇ ਹਨ।</target>
-        <note>Settings: the note under Maximum sticky lines; where there are more blocks than that, the outermost are left out.</note>
+        <source>The member you are in always shows, then the innermost blocks. They never take more than a third of the editor.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਸੀਂ ਜਿਸ ਮੈਂਬਰ ਦੇ ਅੰਦਰ ਹੋ, ਉਹ ਹਮੇਸ਼ਾ ਦਿਖਦਾ ਹੈ, ਉਸ ਤੋਂ ਬਾਅਦ ਸਭ ਤੋਂ ਅੰਦਰਲੇ ਬਲਾਕ। ਉਹ ਕਦੇ ਵੀ ਐਡੀਟਰ ਦੇ ਇੱਕ ਤਿਹਾਈ ਤੋਂ ਵੱਧ ਥਾਂ ਨਹੀਂ ਲੈਂਦੀਆਂ।</target>
+        <note>Settings: the note under Maximum sticky lines; where there are more than that, the member (a method, a property) keeps its place and the outermost of the rest are left out.</note>
       </trans-unit>
       <trans-unit id="StickyLineCountWords">
         <source>sticky lines scroll limit number pinned headers</source>

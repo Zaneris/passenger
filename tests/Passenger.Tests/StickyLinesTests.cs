@@ -6,14 +6,15 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Passenger.App;
 using Passenger.Editor;
+using Passenger.TestTables;
 using Passenger.Text;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
 /// <summary>The sticky lines: the headings of the blocks the first line in sight is inside, pinned at the editor's top. They
 /// stand over rows of the text, so what a person goes to, pages through or presses is held to what is in sight below
 /// them, whichever way they went there.</summary>
-[SameOnEverySystem]
 public sealed class StickyLinesTests
 {
     [AvaloniaFact]
@@ -267,6 +268,85 @@ public sealed class StickyLinesTests
         Assert.Equal(FirstInSight(editor), rig.Document.Snapshot.GetLineFromOffset(heard.Shown.Start));
         Assert.True(heard.BoundsOf(new TextRange(rig.Document.Snapshot.GetLineStart(InSecondLoop), 4)).Count == 0, "A line under the pinned ones is told as shown");
         rig.Window.Close();
+    }
+
+    /// <summary>At the limit the member a person is in keeps its place, the rest going to the innermost blocks, the type's
+    /// back wherever there is room: what each language tells of its members, a local function or a call's lambda none.</summary>
+    [AvaloniaFact]
+    public void The_member_a_person_is_in_is_always_pinned_and_the_innermost_blocks_after_it()
+    {
+        const string Body = "@";
+        string folder = TestFolders.Create("sticky-members-");
+        MainWindow? window = null;
+        try
+        {
+            (string What, string File, string Code, string[] Three, string[] Two, string[] One)[] rows =
+            [
+                ("a method's nested statements", "Deep.cs", "class Shop\n{\n    void Sell()\n    {\n        if (a)\n        {\n            while (b)\n            {\n                lock (c)\n                {\n@                }\n            }\n        }\n    }\n}\n",
+                    ["void Sell()", "while (b)", "lock (c)"], ["void Sell()", "lock (c)"], ["void Sell()"]),
+                ("room for the type", "Shallow.cs", "class Shop\n{\n    void Sell()\n    {\n        if (a)\n        {\n@        }\n    }\n}\n",
+                    ["class Shop", "void Sell()", "if (a)"], ["void Sell()", "if (a)"], ["void Sell()"]),
+                ("a member of a nested type", "Nested.cs", "class Shop\n{\n    class Till\n    {\n        void Open(\n            int count)\n        {\n            if (a)\n            {\n                if (b)\n                {\n@                }\n            }\n        }\n    }\n}\n",
+                    ["void Open(", "if (a)", "if (b)"], ["void Open(", "if (b)"], ["void Open("]),
+                ("a property's accessor", "Property.cs", "class Shop\n{\n    int Total\n    {\n        get\n        {\n            if (a)\n            {\n@            }\n            return 1;\n        }\n    }\n}\n",
+                    ["int Total", "get", "if (a)"], ["int Total", "if (a)"], ["int Total"]),
+                ("a local function and a lambda in a method written as an expression", "Local.cs", "class Shop\n{\n    void Sell() => Run(() =>\n    {\n        void Take()\n        {\n            if (a)\n            {\n                if (b)\n                {\n@                }\n            }\n        }\n    });\n}\n",
+                    ["void Sell() => Run(() =>", "if (a)", "if (b)"], ["void Sell() => Run(() =>", "if (b)"], ["void Sell() => Run(() =>"]),
+                ("a function in TypeScript", "shop.ts", "class Shop {\n  sell(a: boolean) {\n    if (a) {\n      while (a) {\n        if (a) {\n@        }\n      }\n    }\n  }\n}\n",
+                    ["sell(a: boolean) {", "while (a) {", "if (a) {"], ["sell(a: boolean) {", "if (a) {"], ["sell(a: boolean) {"]),
+                ("an arrow function given to a constant, and one a call is given", "page.ts", "export const Page = () => {\n  run(() => {\n    if (a) {\n      while (a) {\n@      }\n    }\n  });\n};\n",
+                    ["export const Page = () => {", "if (a) {", "while (a) {"], ["export const Page = () => {", "while (a) {"], ["export const Page = () => {"]),
+                ("a function in GDScript", "shop.gd", "class Till:\n\tstatic func sell(a):\n\t\tif a:\n\t\t\twhile a:\n\t\t\t\tif a:\n@",
+                    ["static func sell(a):", "while a:", "if a:"], ["static func sell(a):", "if a:"], ["static func sell(a):"]),
+                ("a function within one in Python", "shop.py", "class Shop:\n    def sell(self):\n        def take():\n            if a:\n                while a:\n@",
+                    ["def sell(self):", "if a:", "while a:"], ["def sell(self):", "while a:"], ["def sell(self):"]),
+                ("a language that tells no members", "shop.json", "{\n  \"a\": {\n    \"b\": {\n      \"c\": {\n        \"d\": [\n@        ]\n      }\n    }\n  }\n}\n",
+                    ["\"b\": {", "\"c\": {", "\"d\": ["], ["\"c\": {", "\"d\": ["], ["\"d\": ["]),
+            ];
+            foreach ((_, string file, string code, _, _, _) in rows)
+            {
+                string opening = code[..code.IndexOf(Body, StringComparison.Ordinal)].TrimEnd('\n').Split('\n')[^1];
+                string indent = opening[..(opening.Length - opening.TrimStart().Length)] + (file.EndsWith(GodotFileKinds.Script, StringComparison.Ordinal) ? "\t" : "  ");
+                string line = file.EndsWith(".json", StringComparison.Ordinal) ? $"{indent}1,\n" : $"{indent}work(){(file.EndsWith('s') ? ";" : "")}\n";
+                TestFolders.Write(folder, file, code.Replace(Body, string.Concat(Enumerable.Repeat(line, 80)), StringComparison.Ordinal));
+            }
+            string lines = string.Concat(Enumerable.Repeat("            work();\n", 80));
+            TestFolders.Write(folder, "Folded.cs", $"class Shop\n{{\n    void Sell()\n    {{\n        if (a)\n        {{\n{lines}        }}\n        while (b)\n        {{\n{lines}        }}\n    }}\n}}\n");
+            window = Ui.OpenFolder(folder, languageServer: false);
+            MainWindow opened = window;
+            Cases.Each(rows, row =>
+            {
+                opened.OpenFile(Path.Combine(folder, row.File), null);
+                Ui.Settle();
+                CodeEditor editor = opened.EditorArea.CodeEditor;
+                TextSnapshot text = editor.Document.Snapshot;
+                editor.ScrollTo(new Vector(0, 40 * editor.LineHeight));
+                foreach ((int limit, string[] expected) in new[] { (3, row.Three), (2, row.Two), (1, row.One) })
+                {
+                    editor.StickyLineLimit = limit;
+                    Ui.Settle();
+                    string[] pinned = [.. editor.StickyLines.Select(line => text.GetLineText(line).Trim())];
+                    Assert.True(pinned.SequenceEqual(expected), $"With {limit} at most, [{string.Join(" | ", pinned)}] is pinned, not [{string.Join(" | ", expected)}]");
+                }
+            }, row => row.What);
+
+            opened.OpenFile(Path.Combine(folder, "Folded.cs"), null);
+            Ui.Settle();
+            CodeEditor folded = opened.EditorArea.CodeEditor;
+            folded.StickyLineLimit = 3;
+            folded.GoTo(new TextPosition(4, 8));
+            Ui.Run(opened, EditorActions.Fold);
+            Assert.True(folded.RowsShown < folded.Document.Snapshot.LineCount - 70, "The if's block did not fold");
+            folded.ScrollTo(new Vector(0, 40 * folded.LineHeight));
+            Ui.Settle();
+            string[] left = [.. folded.StickyLines.Select(line => folded.Document.Snapshot.GetLineText(line).Trim())];
+            Assert.True(left is ["class Shop", "void Sell()", "while (b)"], $"Past a folded block, {string.Join(" | ", left)} is pinned, not the class, the method and the loop in sight");
+        }
+        finally
+        {
+            window?.Close();
+            TestFolders.Delete(folder);
+        }
     }
 
     /// <summary>In the window: on by default in a file's editor, three lines, and in neither side of a diff nor a Markdown

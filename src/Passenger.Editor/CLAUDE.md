@@ -31,4 +31,6 @@ Passenger.Text is here too.
   reads a line only as far as it shows it, its reads counted in `CodeEditor.CharactersMeasured` (LongTextTests).
 - **The sticky lines stand over rows of the text** (`CodeEditor.Sticky.cs`, on by default): a place is brought into
   sight only through `GoTo`, `Select`, `Reveal` or `ScrollDownKeeping`, a page turned through `PageRows`, and what is in
-  sight begins at `StickyHeight`, never at `scroll.Y`; StickyLinesTests holds every way there.
+  sight begins at `StickyHeight`, never at `scroll.Y`; StickyLinesTests holds every way there. The member's heading is
+  always kept: what one is the language tells (`IMemberTeller`, a grammar's by its `Members`), else its folds
+  (`FoldKind.Body`).

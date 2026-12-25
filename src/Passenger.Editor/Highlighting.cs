@@ -197,6 +197,16 @@ public interface IBraceMatcher
     bool ClosesWhole(TextSnapshot text, int offset) => false;
 }
 
+/// <summary>A highlighter that knows its language's members, whose heading the sticky lines always keep: a method, a
+/// constructor, a property, a function; never a type, a statement or a lambda.</summary>
+public interface IMemberTeller
+{
+    /// <summary>Whether a member's declaration begins on a line, from what the highlighter has read already; null where it
+    /// cannot say (its language's folds then do, <see cref="FoldKind.Body"/>), or <paramref name="text"/> is not the text it
+    /// reads. A function within a member may be told as one: the outermost is the member.</summary>
+    bool? BeginsMember(TextSnapshot text, int line);
+}
+
 /// <summary>A bracket and the one it pairs with, each as its range in the text.</summary>
 public readonly record struct BracePair(TextRange Touched, TextRange Matching);
 

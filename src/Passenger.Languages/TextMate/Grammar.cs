@@ -23,9 +23,10 @@ internal sealed class Grammar
     private readonly Lazy<Tokenizer> longRules;
     private TokenKind[] kinds = [];
 
-    private Grammar(string scope, Tags tags)
+    private Grammar(string scope, Tags tags, Members members)
     {
         Tags = tags;
+        Members = members;
         compiled = new(() => Load(scope), LazyThreadSafetyMode.ExecutionAndPublication);
         rules = new(() =>
         {
@@ -43,7 +44,7 @@ internal sealed class Grammar
         {
             if (!Loaded.TryGetValue(file.Scope, out Lazy<Grammar>? grammar))
             {
-                Loaded[file.Scope] = grammar = new Lazy<Grammar>(() => new Grammar(file.Scope, file.Tags));
+                Loaded[file.Scope] = grammar = new Lazy<Grammar>(() => new Grammar(file.Scope, file.Tags, file.Members));
             }
             return grammar.Value;
         }
@@ -53,6 +54,8 @@ internal sealed class Grammar
     public object Gate { get; } = new();
 
     public Tags Tags { get; }
+
+    public Members Members { get; }
 
     /// <summary>The compiled rules, loaded on first use (off the UI thread: a grammar is read and its includes with it).</summary>
     public Tokenizer Rules => rules.Value.Rules;
@@ -273,8 +276,9 @@ internal sealed class Grammar
     }
 }
 
-/// <summary>A grammar carried here: the scope it names, its file under <c>TextMate/Grammars</c>, and how its tags pair.</summary>
-internal sealed record GrammarFile(string Scope, string File, Tags Tags = Tags.None);
+/// <summary>A grammar carried here: the scope it names, its file under <c>TextMate/Grammars</c>, how its tags pair and what
+/// tells its members.</summary>
+internal sealed record GrammarFile(string Scope, string File, Tags Tags = Tags.None, Members Members = Members.Untold);
 
 /// <summary>Whether a language's tags pair, and how: HTML's void elements (<c>br</c>, <c>img</c>) never close.</summary>
 internal enum Tags
@@ -282,4 +286,22 @@ internal enum Tags
     None,
     Xml,
     Html,
+}
+
+/// <summary>What of a grammar's reading tells that a member's declaration begins on a line (<see cref="IMemberTeller"/>).</summary>
+internal enum Members
+{
+    /// <summary>Nothing: the language's folds do, where they know.</summary>
+    Untold,
+
+    /// <summary>The scopes the line opens: a function's, a method's, a variable's or field's arrow function's (JavaScript's
+    /// and TypeScript's).</summary>
+    Scopes,
+
+    /// <summary>The words it begins with: <c>def</c>, <c>async def</c>.</summary>
+    Python,
+
+    /// <summary>The words it begins with, after its annotations: <c>func</c>, <c>static func</c>, <c>var</c> (a property's
+    /// with its accessors under it).</summary>
+    GDScript,
 }

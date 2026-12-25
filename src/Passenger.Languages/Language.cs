@@ -262,17 +262,17 @@ public sealed class Language
     /// <summary>JavaScript, folded as its server answers (its blocks, literals, imports and regions), its runs of line comments
     /// as its grammar reads them.</summary>
     public static readonly Language JavaScript = new("javascript", "JavaScript", ["*.js", "*.mjs", "*.cjs", new("*.jsx", "javascriptreact")],
-        line: "//", block: ("/*", "*/"), grammar: new("source.js", "JavaScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript,
+        line: "//", block: ("/*", "*/"), grammar: new("source.js", "JavaScript.tmLanguage.json", Members: Members.Scopes), serverFolds: true, service: LanguageService.TypeScript,
         blocks: BlockReading.Brackets, stops: true);
 
     public static readonly Language TypeScript = new("typescript", "TypeScript", ["*.ts", "*.mts", "*.cts"],
-        line: "//", block: ("/*", "*/"), grammar: new("source.ts", "TypeScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript,
+        line: "//", block: ("/*", "*/"), grammar: new("source.ts", "TypeScript.tmLanguage.json", Members: Members.Scopes), serverFolds: true, service: LanguageService.TypeScript,
         blocks: BlockReading.Brackets, stops: true);
 
     /// <summary>TypeScript with JSX (a .tsx file), coloured by a grammar that reads its elements as markup, and named
     /// TypeScript.</summary>
     public static readonly Language TypeScriptReact = new("typescriptreact", "TypeScript", ["*.tsx"],
-        line: "//", block: ("/*", "*/"), grammar: new("source.tsx", "TypeScriptReact.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript,
+        line: "//", block: ("/*", "*/"), grammar: new("source.tsx", "TypeScriptReact.tmLanguage.json", Members: Members.Scopes), serverFolds: true, service: LanguageService.TypeScript,
         blocks: BlockReading.Brackets, stops: true);
 
     public static readonly Language Shell = new("shellscript", "Shell", ["*.sh", "*.bash", "*.zsh"], line: "#",
@@ -286,7 +286,7 @@ public sealed class Language
     /// <summary>GDScript, Godot's own language, indented with tabs as Godot's editor writes it, answered by the server in
     /// Godot's editor.</summary>
     public static readonly Language GDScript = new("gdscript", "GDScript", ["*.gd"], line: "#", tabs: true,
-        grammar: new("source.gdscript", "GDScript.tmLanguage.json"), service: LanguageService.GDScript, blocks: BlockReading.Colons, stops: true);
+        grammar: new("source.gdscript", "GDScript.tmLanguage.json", Members: Members.GDScript), service: LanguageService.GDScript, blocks: BlockReading.Colons, stops: true);
 
     /// <summary>Godot's text resources: a scene (told to a server as <c>gdscene</c>), a resource, a project's settings and
     /// an import's, whose embedded scripts and shaders are coloured as their own files are.</summary>
@@ -306,7 +306,7 @@ public sealed class Language
         block: ("/*", "*/"), grammar: new("source.hlsl", "hlsl.tmLanguage.json"), folds: FoldScan.Braces, blocks: BlockReading.Brackets);
 
     public static readonly Language Python = new("python", "Python", ["*.py", "*.pyi", "*.pyw"], line: "#",
-        grammar: new("source.python", "MagicPython.tmLanguage.json"),
+        grammar: new("source.python", "MagicPython.tmLanguage.json", Members: Members.Python),
         blockWords: ["async", "case", "class", "def", "elif", "else", "except", "finally", "for", "if", "match", "try", "while", "with"],
         continued: ContinuedLines.Python, blockless: ContinuedLines.PythonBlockless, blocks: BlockReading.Colons);
 
@@ -323,7 +323,7 @@ public sealed class Language
     /// <summary>MongoDB's shell, as a console of a MongoDB connection is written (db.orders.find(…)), coloured by JavaScript's
     /// grammar, which its calls and values are, and served by no language server.</summary>
     public static readonly Language MongoDb = new("mongodb", "MongoDB", ["*.mongodb"], line: "//", block: ("/*", "*/"), indent: 2,
-        grammar: new("source.js", "JavaScript.tmLanguage.json"), blocks: BlockReading.Brackets);
+        grammar: new("source.js", "JavaScript.tmLanguage.json", Members: Members.Scopes), blocks: BlockReading.Brackets);
 
     /// <summary>Redis's commands, as a console of a Redis connection is written (a command a line, a line of # a comment),
     /// coloured by the shell's grammar, whose words, quotes and comments they are, and served by no language server.</summary>
