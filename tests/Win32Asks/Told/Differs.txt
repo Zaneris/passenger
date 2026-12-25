@@ -6,7 +6,6 @@ windows | moved shown | a child moved is drawn anew in its place, where Windows 
 windows | sized shown | what stood beside a child sized is drawn anew whole, where Windows draws what it uncovered
 controls | tabs at the left | upright words measure a pixel more where two letters are drawn closer
 controls | upright tabs | upright words measure a pixel more where two letters are drawn closer
-controls | list view SmallIcon | Windows stands small icons wider until the list has drawn itself; a design shows one that has
 controls | font Arial 16 | Arial's letters drawn closer are not carried; its tiles are measured as drawn
 controls | painted Segoe UI 9 LargeIcon 32 A very | a label cut to two lines moves Windows' first item by a pixel or two
 controls | painted Microsoft Sans Serif 8.25 LargeIcon 0 Item | a label cut to two lines moves Windows' item by a pixel
@@ -63,3 +62,9 @@ combos | several: what no row begins with typed in it, and Escape | no row is to
 trees | rows: a press before them | a press before the words of a whole row opens its node and is told once, where Windows tells it twice
 shown-tips | a balloon | it is a box without its tail, so it stands whole over the mouse, where Windows' tail reaches down to it
 shown-tips | hidden by the program | a tip goes at once, where Windows' fades
+views | written: one chosen in LargeIcon | a label without pictures is held to 38 pixels, where Windows gives it 43 once the list was shown another way
+views | turned: turned to LargeIcon | the same, which moves its item by a pixel or two
+views | turned: its chosen one's ground in LargeIcon | the same
+views | turned: a short one's in LargeIcon | the same
+views | written: one chosen in Tile | the ground of a long name is a pixel lower
+views | turned: its chosen one's ground in Tile | the same

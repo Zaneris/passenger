@@ -85,6 +85,11 @@ internal sealed unsafe partial class ListView : SystemControl
     /// <summary>The columns in the order they stand, where a person or the program put them in another than their own.</summary>
     private int[] stands = [];
 
+    private bool measured;
+
+    /// <summary>Whether its items stood in rows before it showed them as icons, where Windows stands them a pixel or two aside.</summary>
+    public bool IsTurned { get; private set; }
+
     public ListView(Window window) : base(window)
     {
         Kind = (window.Style & ListViewStyle.KindMask) switch { 1 => ListViewStyle.Details, 2 => ListViewStyle.SmallIcons, 3 => ListViewStyle.List, _ => ListViewStyle.LargeIcons };
@@ -95,6 +100,9 @@ internal sealed unsafe partial class ListView : SystemControl
     public List<Item> Items { get; } = [];
 
     public List<Column> Columns { get; } = [];
+
+    /// <summary>Whether its columns say how wide a name's cell is where it shows none of them: only one that came, or was sized, while it stood so.</summary>
+    public bool HasColumnsMeasure => measured && Columns.Count > 0;
 
     /// <summary>Its groups' headings by their numbers, in their order, and whether its items stand in them.</summary>
     public List<(int Id, string Heading)> Groups { get; } = [];
@@ -510,7 +518,7 @@ internal sealed unsafe partial class ListView : SystemControl
                 }
                 return Done((nint)style);
             case Lvm.SetView:
-                Kind = (int)w;
+                (Kind, measured, IsTurned) = ((int)w, false, IsTurned || (Kind is ListViewStyle.Details or ListViewStyle.List && (int)w != Kind));
                 return Done(1);
             default:
                 return null;
@@ -568,6 +576,7 @@ internal sealed unsafe partial class ListView : SystemControl
                 Column made = new();
                 Take(made, (GivenColumn*)l);
                 Columns.Insert(at, made);
+                measured |= Kind is ListViewStyle.List or ListViewStyle.SmallIcons;
                 return Done(at);
             case Lvm.SetColumn when known:
                 Take(Columns[(int)w], (GivenColumn*)l);
@@ -587,6 +596,7 @@ internal sealed unsafe partial class ListView : SystemControl
                     strip.Size((int)w, width);
                 }
                 Columns[(int)w].Width = heads is null ? width : Columns[(int)w].Width;
+                measured |= Kind is ListViewStyle.List or ListViewStyle.SmallIcons;
                 return Done(1);
             case Lvm.SetColumnOrder when w == Columns.Count:
                 Stand([.. new ReadOnlySpan<int>((int*)l, (int)w)]);

@@ -566,19 +566,27 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
         {
             DrawStem(context, node, depth, top);
             DrawPictures(context, node, depth, top, isChosen);
-            Rect words = TextPlace(node, depth, top);
-            if (told.Back != ground)
+            // Nothing of a label shows beside the box it is written in.
+            if (node.Handle != writes)
             {
-                context.Fill(words, Contexts.ColorOf(told.Back));
+                DrawWords(context, node, TextPlace(node, depth, top), !Window.IsEnabled || (isChosen && !lit && Window.Has(TreeStyle.KeepsChosen)) ? SystemColors.Of(SystemColor.ButtonFace) : told.Back != ground ? Contexts.ColorOf(told.Back) : null, Contexts.ColorOf(told.Color));
             }
-            context.State.TextColor = Window.IsEnabled ? Contexts.ColorOf(told.Color) : SystemColors.Of(SystemColor.GrayText);
-            new Lines(context.Font.Face, node.Text, new Rect(words.Left + 2, words.Top, words.Right, words.Bottom), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.NoClip).Draw(context);
             if ((asked & CustomDrawing.TellsAfter) != 0)
             {
                 CustomDrawing.Tell(Window, ref told, CustomDrawing.Item | CustomDrawing.After);
             }
         }
         context.Restore(saved);
+    }
+
+    private void DrawWords(DeviceContext context, Node node, Rect at, SKColor? ground, SKColor color)
+    {
+        if (ground is { } shown)
+        {
+            context.Fill(at, shown);
+        }
+        context.State.TextColor = Window.IsEnabled ? color : SystemColors.Of(SystemColor.GrayText);
+        new Lines(context.Font.Face, node.Text, new Rect(at.Left + 2, at.Top, at.Right, at.Bottom), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.NoClip).Draw(context);
     }
 
     /// <summary>The dotted lines from a node to those round it, and the button that opens it.</summary>

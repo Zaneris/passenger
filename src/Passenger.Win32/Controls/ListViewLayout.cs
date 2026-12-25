@@ -38,8 +38,8 @@ internal sealed class ListViewLayout
         Cell = list.Kind switch
         {
             ListViewStyle.LargeIcons => new Size(picture.Width + IconRoom, picture.Height + IconRoom),
-            ListViewStyle.SmallIcons => new Size(list.Columns.Count > 0 ? list.Columns[^1].Width : narrow, Math.Max(line + RowEdges, picture.Height + 1)),
-            ListViewStyle.List => new Size(list.Columns.Count > 0 ? list.Columns[0].Width : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
+            ListViewStyle.SmallIcons => new Size(list.HasColumnsMeasure ? list.Columns[^1].Width : narrow, Math.Max(line + RowEdges, picture.Height + 1)),
+            ListViewStyle.List => new Size(list.HasColumnsMeasure ? list.Columns[0].Width : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
             ListViewStyle.Tiles => new Size(picture.Width + TileEdge + TileWords(line) + TileBeside, Math.Max((2 * line) + LabelEdges, picture.Height + LabelEdges) + TileGap),
             _ => new Size(list.Columns.Sum(column => column.Width), Math.Max(line + RowEdges, picture.Height + 1)),
         };
@@ -50,6 +50,7 @@ internal sealed class ListViewLayout
         Across = list.Kind switch
         {
             ListViewStyle.List => ((list.Count + PerColumn - 1) / PerColumn, PerRow), ListViewStyle.Details => (Cell.Width, Room.Width),
+            ListViewStyle.SmallIcons when list.Count > 0 && places.Max(place => place.Whole.Right) is var end && end > Room.Width => (end, Room.Width),
             _ => (list.Count > 0 && Cell.Width > Room.Width ? Cell.Width : 0, Room.Width),
         };
     }
@@ -79,7 +80,7 @@ internal sealed class ListViewLayout
     public bool IsGrouped { get; }
 
     /// <summary>Whether each item stands where its number says, and by nothing of those before it.</summary>
-    public bool HasMeasure => HasRows || (list.Kind == ListViewStyle.List && list.Columns.Count > 0);
+    public bool HasMeasure => HasRows || (list.Kind == ListViewStyle.List && list.HasColumnsMeasure);
 
     /// <summary>Whether they are rows one under another, of one height.</summary>
     private bool HasRows => list.Kind == ListViewStyle.Details && !IsGrouped;
@@ -229,7 +230,8 @@ internal sealed class ListViewLayout
             int index = At(place);
             list.Steps++;
             int taken = list.Kind == ListViewStyle.SmallIcons ? Math.Max(1, (SmallWidth(index) + Cell.Width - 1) / Cell.Width) : 1;
-            if (column > 0 && column + taken > PerRow)
+            // One wider than the room left in its row begins there still, and runs past it.
+            if (column >= PerRow)
             {
                 (column, y) = (0, y + Cell.Height);
             }
@@ -238,7 +240,12 @@ internal sealed class ListViewLayout
                 rows.Add((y, place));
             }
             int x = column * Cell.Width;
-            places[index] = list.Kind switch { ListViewStyle.LargeIcons => LargeAt(index, x, y), ListViewStyle.Tiles => TileAt(x + (grouped ? TileGap : 0), y + TileGap), _ => SmallAt(x + (picture.Width == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)) };
+            places[index] = list.Kind switch
+            {
+                ListViewStyle.LargeIcons => LargeAt(index, x, y),
+                ListViewStyle.Tiles => TileAt(x + (grouped || list.IsTurned ? TileGap : 0), y + (list.IsTurned ? 1 : TileGap)),
+                _ => list.IsTurned ? SmallAt(x, y, SmallWidth(index)) : SmallAt(x + (picture.Width == 0 ? LabelEdges : 0), y + LabelEdges, SmallWidth(index)),
+            };
             column += taken;
         }
         return from == to ? top : y + Cell.Height + (grouped ? 1 : 0);
@@ -347,6 +354,24 @@ internal sealed class ListViewLayout
         Rect whole = new(x, y, x + Cell.Width - TileBeside, y + Cell.Height - TileGap);
         return (whole, new Rect(x, y, x + icon, whole.Bottom), new Rect(x + icon, y, whole.Right, whole.Bottom));
     }
+
+    /// <summary>What the ground of one chosen fills: its label, or where that has room for more than its words those and a little beside them.</summary>
+    public Rect Shines(int index)
+    {
+        const int BesideRow = 8, BesideName = 4, TileEnd = 2;
+        Rect label = Of(index).Label;
+        int words = LabelWidth(index) - IconEdge;
+        return list.Kind switch
+        {
+            ListViewStyle.Details => label with { Right = Math.Min(label.Right, label.Left + words + BesideRow) },
+            ListViewStyle.List => label with { Right = Math.Min(label.Right, label.Left + words + BesideName) },
+            ListViewStyle.Tiles => new Rect(label.Left, label.Top + 1, Math.Min(label.Right - TileEnd, label.Left + Math.Max(words, SecondWidth(index))), label.Bottom - 1),
+            _ => label,
+        };
+    }
+
+    /// <summary>How wide a tile's second line is, which its second cell says; none where it has none.</summary>
+    private int SecondWidth(int index) => list.Columns.Count > 1 && list.At(index).Cells is { Count: > 1 } cells ? list.Shown.Width(cells[1], kerned: true) : 0;
 
     /// <summary>A cell of an item's row: the first is the item's own, as wide as its whole.</summary>
     public (Rect Whole, Rect Icon, Rect Label) CellOf(int index, int cell)

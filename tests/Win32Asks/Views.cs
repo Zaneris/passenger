@@ -19,7 +19,7 @@ internal static class Views
 
     public static void Ask()
     {
-        using Form form = new() { Text = "Views", StartPosition = FormStartPosition.Manual, Location = new Point(200, 60), ClientSize = new Size(620, 620), TopMost = true };
+        using Form form = new() { Text = "Views", StartPosition = FormStartPosition.Manual, Location = new Point(200, 60), ClientSize = new Size(620, 760), TopMost = true };
         ListView rows = Made("rows", new Rectangle(10, 10, 290, 130), View.Details);
         ListView whole = Made("whole", new Rectangle(310, 10, 290, 130), View.Details);
         (whole.FullRowSelect, whole.MultiSelect, whole.HideSelection) = (true, false, true);
@@ -37,7 +37,9 @@ internal static class Views
         asked.SearchForVirtualItem += (_, told) => Log.Add($"search:{told.Text}");
         ListView sorted = Made("sorted", new Rectangle(10, 550, 290, 60), View.Details);
         ListView grouped = Made("grouped", new Rectangle(310, 550, 290, 60), View.Details);
-        ListView[] all = [rows, whole, checks, icons, small, listed, written, asked, sorted, grouped];
+        ListView turned = Made("turned", new Rectangle(10, 620, 290, 130), View.Details);
+        turned.Items[1].Text = "A name wider than its column, whatever that is";
+        ListView[] all = [rows, whole, checks, icons, small, listed, written, asked, sorted, grouped, turned];
         form.Controls.AddRange(all);
         foreach (ListView each in all)
         {
@@ -69,7 +71,34 @@ internal static class Views
         Asked(asked);
         Sorted(sorted);
         Grouped(grouped);
+        Turned(turned);
         Tidies = () => { };
+    }
+
+    /// <summary>One list shown in one view after another, as a program's View menu does: where its items stand then, and how far the ground of one chosen reaches.</summary>
+    private static void Turned(ListView turned)
+    {
+        Now(turned);
+        turned.FindForm()!.ActiveControl = null;
+        turned.HideSelection = false;
+        turned.Items[1].Selected = true;
+        foreach (View view in new[] { View.List, View.SmallIcon, View.LargeIcon, View.Tile, View.Details, View.SmallIcon, View.List, View.LargeIcon })
+        {
+            Step($"turned to {view}", () =>
+            {
+                turned.View = view;
+                Log.Add(string.Join(' ', new[] { 0, 1, 2, 5, 11 }.Select(i => $"{i}:{Said(turned.GetItemRect(i))}/{Said(turned.GetItemRect(i, ItemBoundsPortion.Label))}")) + $" client {Said(turned.ClientRectangle)}");
+            });
+            Step($"its chosen one's ground in {view}", () => Log.Add(Reach(turned, turned.Items[1].GetBounds(ItemBoundsPortion.Label))));
+            Step($"a short one's in {view}", () =>
+            {
+                (turned.Items[1].Selected, turned.Items[2].Selected) = (false, true);
+                Log.Add(Reach(turned, turned.Items[2].GetBounds(ItemBoundsPortion.Label)));
+                (turned.Items[2].Selected, turned.Items[1].Selected) = (false, true);
+            });
+        }
+
+        static string Said(Rectangle at) => $"{at.X},{at.Y} {at.Width}x{at.Height}";
     }
 
     /// <summary>Windows lets go of an item pressed again and chooses it anew half a second later, when that has not passed yet as it is asked.</summary>
@@ -311,12 +340,75 @@ internal static class Views
         Step("one refused by the program", () => { refused.BeginEdit(); Typing.Type("no"); Typing.Key(Enter); });
         Step("what they say", () => Log.Add(string.Join(',', written.Items.Cast<ListViewItem>().Take(6).Select(each => each.Text))));
         written.AfterLabelEdit -= refuses;
+        written.Items[2].Text = "A name of many words";
+        Step("one letter in it, and what shows of the name behind it", () => Log.Add(Behind(written, () => written.Items[2].BeginEdit(), written.Items[2].GetBounds(ItemBoundsPortion.Label), 0x1018)));
+        written.HideSelection = false;
+        written.SelectedItems.Clear();
+        written.Items[1].Selected = true;
+        written.FindForm()!.ActiveControl = null;
+        Rectangle row = written.Items[1].GetBounds(ItemBoundsPortion.Label);
+        Step("one chosen shows so while the keys are elsewhere", () => Log.Add(Reach(written, row)));
+        written.Items[1].BackColor = Color.Yellow;
+        Step("one of a color of its own too", () => Log.Add(Reach(written, row)));
+        written.Items[1].BackColor = Color.Empty;
+        written.HideSelection = true;
+        Step("and not where the list hides it", () => Log.Add(Reach(written, row)));
+        written.HideSelection = false;
+        written.Items[1].Text = "A name wider than its column, whatever that is";
+        Step("one wider than its column", () => Log.Add(Reach(written, row)));
+        foreach (View view in new[] { View.List, View.SmallIcon, View.LargeIcon, View.Tile })
+        {
+            written.View = view;
+            Step($"one chosen in {view}", () => Log.Add(Reach(written, written.Items[1].GetBounds(ItemBoundsPortion.Label))));
+        }
+        written.View = View.Details;
     }
 
     private static string Place(ListView written)
     {
         const uint Writing = 0x1018;
         return PlaceOf(written, SendMessageW(written.Handle, Writing, 0, 0));
+    }
+
+    /// <summary>The colors a part of a control shows, each point by where it is in the control.</summary>
+    private static Dictionary<Point, Color> Seen(Control control, Rectangle part)
+    {
+        using Bitmap seen = new(control.Width, control.Height);
+        control.DrawToBitmap(seen, new Rectangle(Point.Empty, control.Size));
+        Size corner = (Size)control.PointToScreen(Point.Empty) - (Size)control.Parent!.PointToScreen(control.Location);
+        part.Intersect(control.ClientRectangle);
+        return Enumerable.Range(part.Top, part.Height).SelectMany(y => Enumerable.Range(part.Left, part.Width).Select(x => new Point(x, y))).ToDictionary(at => at, at => seen.GetPixel(at.X + corner.Width, at.Y + corner.Height));
+    }
+
+    /// <summary>The color that is most of a part of a control besides its white ground, and how far it reaches in that; none where there is none.</summary>
+    internal static string Reach(Control control, Rectangle part)
+    {
+        const int Least = 40;
+        if (Seen(control, part).Where(each => each.Value.ToArgb() != Color.White.ToArgb()).GroupBy(each => each.Value.Name).MaxBy(each => each.Count()) is not { } most || most.Count() < Least)
+        {
+            return "no ground of its own";
+        }
+        (int left, int top, int right, int bottom) = (most.Min(each => each.Key.X), most.Min(each => each.Key.Y), most.Max(each => each.Key.X) + 1, most.Max(each => each.Key.Y) + 1);
+        return $"{most.Key} {left - part.X},{top - part.Y} {right - left}x{bottom - top} in {part.Width}x{part.Height}";
+    }
+
+    /// <summary>What a label shows beside the box one letter is written in: the ground it is chosen by, words, or nothing.</summary>
+    internal static string Behind(Control control, Action begins, Rectangle label, uint box)
+    {
+        // Letters are of many colors at their edges.
+        const int Few = 4;
+        begins();
+        Typing.Type("i");
+        Native.RECT at;
+        unsafe
+        {
+            Native.GetWindowRect(SendMessageW(control.Handle, box, 0, 0), &at);
+        }
+        Point corner = control.PointToClient(new Point(at.Right, at.Top));
+        Rectangle beside = Rectangle.FromLTRB(corner.X + 1, label.Top + 2, label.Right, label.Bottom - 2);
+        Color[] all = [.. Seen(control, beside).Values];
+        Typing.Key(Escape);
+        return $"{all.GroupBy(each => each.Name).MaxBy(each => each.Count())?.Key ?? "no room"}{(all.Distinct().Count() > Few ? " and words" : "")}";
     }
 
     /// <summary>Where the box a label is written in stands in what it is of, and what is chosen in it.</summary>

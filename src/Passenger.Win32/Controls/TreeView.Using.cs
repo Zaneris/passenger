@@ -495,6 +495,7 @@ internal sealed unsafe partial class TreeView
             return 0;
         }
         box.Begin();
+        Repaint();
         return box.Handle;
     }
 
@@ -511,6 +512,7 @@ internal sealed unsafe partial class TreeView
             Asking asks = new() { Item = new Given { Mask = HasHandle | (words is null ? 0 : HasText), Node = writes, Text = text, Room = (words?.Length ?? 0) + 1, Data = node?.Data ?? 0 } };
             bool takes = Send(Wrote, ref asks.Header) != 0;
             (writing, writes) = (null, 0);
+            Repaint();
             if (takes && words is not null && node is not null)
             {
                 node.Text = words;

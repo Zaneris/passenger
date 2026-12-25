@@ -80,20 +80,20 @@ internal sealed unsafe partial class ListView
         bool hasKeys = Desk.Focus == Window.Handle || writing is not null, isChosen = IsChosen(index), chosen = isChosen && hasKeys;
         uint state = (chosen ? CustomDrawing.Selected : 0) | (Window.IsEnabled ? 0 : CustomDrawing.Disabled);
         int saved = context.Save();
-        // One chosen while the keys are elsewhere is told by a grey ground, where the list keeps it shown.
-        uint ground = isChosen && !hasKeys && Window.Has(ListViewStyle.KeepsChosen) ? Contexts.ReferenceOf(SystemColors.Of(SystemColor.ButtonFace)) : back;
-        CustomDrawing told = new() { Context = context.Handle, Area = Layout.Of(index).Whole, Spec = index, State = state, Data = item.Data, Color = ink, Back = ground };
+        // One chosen while the keys are elsewhere has a grey ground, where the list keeps it shown, whatever color the program gives the item.
+        SKColor? lit = chosen ? SystemColors.Of(SystemColor.Highlight) : isChosen && Window.Has(ListViewStyle.KeepsChosen) ? SystemColors.Of(SystemColor.ButtonFace) : null;
+        CustomDrawing told = new() { Context = context.Handle, Area = Layout.Of(index).Whole, Spec = index, State = state, Data = item.Data, Color = ink, Back = back };
         nint asked = tells ? CustomDrawing.Tell(Window, ref told, CustomDrawing.Item | CustomDrawing.Before) : 0;
         if ((asked & CustomDrawing.Skips) == 0)
         {
             (Rect _, Rect icon, Rect label) = Layout.Of(index);
             if (Kind == ListViewStyle.Details)
             {
-                DrawCells(context, index, told, (asked & CustomDrawing.TellsItems) != 0, chosen);
+                DrawCells(context, index, told, (asked & CustomDrawing.TellsItems) != 0, chosen, lit);
             }
             else
             {
-                DrawLabel(context, item, label, told, chosen);
+                DrawLabel(context, index, label, told, chosen, lit);
             }
             DrawIcon(context, item, icon, label);
             if (index == focused && Desk.Focus == Window.Handle)
@@ -105,7 +105,7 @@ internal sealed unsafe partial class ListView
         context.Restore(saved);
     }
 
-    private void DrawCells(DeviceContext context, int index, CustomDrawing told, bool tells, bool chosen)
+    private void DrawCells(DeviceContext context, int index, CustomDrawing told, bool tells, bool chosen, SKColor? shines)
     {
         for (int cell = 0; cell < Columns.Count; cell++)
         {
@@ -119,15 +119,21 @@ internal sealed unsafe partial class ListView
                 context.Restore(saved);
                 continue;
             }
-            bool lit = chosen && (cell == 0 || (extended & ListViewStyle.FullRow) != 0);
+            bool isWhole = (extended & ListViewStyle.FullRow) != 0, isOf = cell == 0 || isWhole, lit = chosen && isOf;
             Rect ground = new(cell == 0 ? label.Left : x, whole.Top, x + Columns[cell].Width, whole.Bottom);
-            if (lit)
+            if (isOf && shines is { } shown)
             {
-                context.Fill(cell == 0 ? label : ground, SystemColors.Of(SystemColor.Highlight));
+                context.Fill(cell != 0 ? ground : isWhole ? label : Layout.Shines(index), shown);
             }
             else if (each.Back != back && CustomDrawing.ColorOf(each.Back, SystemColor.Window) is { } own)
             {
                 context.Fill(ground, own);
+            }
+            // Its words are the box's while they are written there.
+            if (cell == 0 && index == writes)
+            {
+                context.Restore(saved);
+                continue;
             }
             uint stands = StandsAs(cell == 0 ? 0 : Columns[cell].Format);
             Rect words = new(cell == 0 ? label.Left + FirstText : whole.Left + CellText, whole.Top, Math.Max(whole.Left, x + Columns[cell].Width - (stands == 0 ? FirstText : CellText)), whole.Bottom);
@@ -142,18 +148,22 @@ internal sealed unsafe partial class ListView
         return context;
     }
 
-    private void DrawLabel(DeviceContext context, Item item, Rect at, CustomDrawing told, bool chosen)
+    private void DrawLabel(DeviceContext context, int index, Rect at, CustomDrawing told, bool chosen, SKColor? shines)
     {
-        if (chosen)
+        if (shines is { } shown)
         {
-            context.Fill(at, SystemColors.Of(SystemColor.Highlight));
+            context.Fill(Layout.Shines(index), shown);
         }
         else if (told.Back != back && CustomDrawing.ColorOf(told.Back, SystemColor.Window) is { } own)
         {
             context.Fill(at, own);
         }
+        if (index == writes)
+        {
+            return;
+        }
         InInk(context, told.Color, chosen);
-        Face face = context.Font.Face;
+        (Item item, Face face) = (At(index), context.Font.Face);
         Rect words = new(at.Left + FirstText, at.Top, at.Right, at.Bottom);
         switch (Kind)
         {

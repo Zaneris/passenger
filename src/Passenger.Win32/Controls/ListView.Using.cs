@@ -712,6 +712,7 @@ internal sealed unsafe partial class ListView
             return 0;
         }
         box.Begin();
+        Repaint();
         return box.Handle;
     }
 
@@ -728,6 +729,7 @@ internal sealed unsafe partial class ListView
             Asking asks = new() { Item = new Given { Mask = words is null ? 0 : HasText, Index = index, Text = text, Room = (words?.Length ?? 0) + 1 } };
             bool takes = Send(Wrote, ref asks.Header) != 0;
             (writing, writes) = (null, -1);
+            Repaint();
             if (takes && words is not null && !IsAsked && Holds(index))
             {
                 Items[index].Cells[0] = words;

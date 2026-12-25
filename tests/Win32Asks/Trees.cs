@@ -242,6 +242,17 @@ internal static class Trees
         Step("begun once more", () => written.Nodes[3].BeginEdit());
         Step("the keys go elsewhere", () => { Typing.Type("left"); written.FindForm()!.ActiveControl = null; });
         Step("what they say", () => Log.Add(string.Join(',', written.Nodes.Cast<TreeNode>().Select(each => each.Text))));
+        written.Nodes[2].Text = "A name of many words";
+        Step("one letter in it, and what shows of the name behind it", () => Log.Add(Views.Behind(written, () => written.Nodes[2].BeginEdit(), written.Nodes[2].Bounds, 0x110F)));
+        written.HideSelection = false;
+        written.SelectedNode = written.Nodes[1];
+        written.FindForm()!.ActiveControl = null;
+        Step("one chosen shows so while the keys are elsewhere", () => Log.Add(Views.Reach(written, written.Nodes[1].Bounds)));
+        written.Nodes[1].BackColor = Color.Yellow;
+        Step("one of a color of its own too", () => Log.Add(Views.Reach(written, written.Nodes[1].Bounds)));
+        written.Nodes[1].BackColor = Color.Empty;
+        written.HideSelection = true;
+        Step("and not where the tree hides it", () => Log.Add(Views.Reach(written, written.Nodes[1].Bounds)));
     }
 
     private static string Place(TreeView written)
