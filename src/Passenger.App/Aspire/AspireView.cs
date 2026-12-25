@@ -30,7 +30,7 @@ public sealed record AspireRow(AspireResource Resource, int Depth, bool Expands,
 /// merged (<see cref="MergedLog"/>), the dashboard's structured logs and traces (<see cref="TelemetryView"/>'s pages), and the
 /// AppHost's own console, on the frame of a run's windows (<see cref="RunWindowFrame"/>). A view of the session's
 /// <see cref="AspireModel"/>, built as the window is first shown.</summary>
-public sealed class AspireView : DockPanel, IDisposable
+public sealed class AspireView : DockPanel, IDisposable, IRunWindow
 {
     private const string LogTab = AspireModel.LogTab;
     private const string TelemetryTab = AspireModel.TelemetryTab;
@@ -111,6 +111,7 @@ public sealed class AspireView : DockPanel, IDisposable
             {
                 this.model.Choose(ResourceList.SelectedItem as RunItem<AspireRow>);
                 RowChosen?.Invoke(this, EventArgs.Empty);
+                ActionsChanged?.Invoke(this, EventArgs.Empty);
             }
         };
         RunRows.Toggles<AspireRow>(ResourceList, row => this.model.Toggle(row));
@@ -188,6 +189,12 @@ public sealed class AspireView : DockPanel, IDisposable
 
     /// <summary>The window's toolbar buttons, by the actions they run.</summary>
     public IReadOnlyDictionary<string, Button> Tools => tools.ToDictionary(t => t.Action, t => t.Button);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<(Button Button, string Action)> ToolbarActions => tools;
+
+    /// <inheritdoc/>
+    public event EventHandler? ActionsChanged;
 
     /// <summary>Opens an address in the browser (the window's one way to it).</summary>
     public Action<Uri>? Browse { get; set; }
@@ -298,6 +305,7 @@ public sealed class AspireView : DockPanel, IDisposable
             updating = false;
         }
         ShownWords.Set(AppSelector, ToolTip.TipProperty, model.SelectedApp?.Said ?? AspireWords.ChooseAppHost);
+        ActionsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void ShowRows(bool reveal)
@@ -319,6 +327,7 @@ public sealed class AspireView : DockPanel, IDisposable
         Details.Show(model.SelectedResource, model.Chosen?.LeftUnstarted == true, model.ResourceSnapshots);
         Graph.Show(model.ResourceSnapshots);
         UpdateMetrics();
+        ActionsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>What the window says of its AppHost and resources: beside the toolbar, and in the list's place while it is empty.</summary>

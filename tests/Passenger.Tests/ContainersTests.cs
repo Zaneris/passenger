@@ -1975,8 +1975,8 @@ public sealed class ContainersTests
             Ui.Click(view.GetVisualDescendants().OfType<RunRowView>().Single(r => r.Shown?.Label.English == name).GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == name));
             Ui.Settle();
         }
-        Assert.Equal(actions.Order(StringComparer.Ordinal), view.Tools.Where(tool => !tool.Button.IsEnabled).Select(tool => tool.Action).Order(StringComparer.Ordinal));
-        Assert.All(view.Tools.Where(tool => !tool.Button.IsEnabled), tool => Assert.NotNull(ToolButtons.WhyGreyed(tool.Button)));
+        Assert.Equal(actions.Order(StringComparer.Ordinal), view.ToolbarActions.Where(tool => !tool.Button.IsEnabled).Select(tool => tool.Action).Order(StringComparer.Ordinal));
+        Assert.All(view.ToolbarActions.Where(tool => !tool.Button.IsEnabled), tool => Assert.NotNull(ToolButtons.WhyGreyed(tool.Button)));
     }
 
     /// <summary>A container restarted after each crash, and one that exited with an error, show red as failed; one a Stop
@@ -2013,7 +2013,7 @@ public sealed class ContainersTests
             ContainersView view = Shown(window);
             Ui.WaitFor(() => Row(view, "crashy") is not null && Row(view, "halted") is not null, "the stand-in's containers listed");
             // The toolbar offers what the row chosen can take: nothing but Refresh with none, no Start of one that runs, no Stop of one that doesn't.
-            Greyed(view, null, [.. view.Tools.Select(tool => tool.Action).Where(action => action != AppActions.ContainersRefresh)]);
+            Greyed(view, null, [.. view.ToolbarActions.Select(tool => tool.Action).Where(action => action != AppActions.ContainersRefresh)]);
             string[] services = [.. RunWindows.ServiceActions.Select(service => service.Action)];
             Greyed(view, "crashy", [.. services, AppActions.ContainerStart]);
             Greyed(view, "solo", [.. services, AppActions.ContainerStop, AppActions.ContainerPause, AppActions.ContainerShell]);

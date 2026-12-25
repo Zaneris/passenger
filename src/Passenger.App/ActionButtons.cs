@@ -58,7 +58,7 @@ public static class ActionButtons
         Bound.GetOrCreateValue(actions).Add((button, id));
         button.AttachedToVisualTree += (_, _) =>
         {
-            if (!IsWorking(button))
+            if (!IsUnderWay(button, id, actions))
             {
                 Grey(button, id, actions, actions.Context());
             }
@@ -78,12 +78,16 @@ public static class ActionButtons
         ActionContext context = actions.Context();
         foreach ((Button button, string id) in bound)
         {
-            if (!IsWorking(button))
+            if (!IsUnderWay(button, id, actions))
             {
                 Grey(button, id, actions, context);
             }
         }
     }
+
+    /// <summary>Whether a button's action's work is under way, as its ring shows or is about to: a button bound after what
+    /// greys the rest hears of the work later than that does, and greyed by it would take no second asking (a Stop's).</summary>
+    private static bool IsUnderWay(Button button, string id, ActionRegistry actions) => IsWorking(button) || actions.Work.Of(actions[id]?.WorkId ?? id) is not null;
 
     /// <summary>One bound button greyed as its action is now in <paramref name="context"/>, set only where that changed.</summary>
     private static void Grey(Button button, string id, ActionRegistry actions, ActionContext context)

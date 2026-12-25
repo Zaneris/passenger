@@ -35,7 +35,7 @@ public sealed record DotnetLookup(int Process, Profiler.ProfilePlace? Place, Wor
 /// the engine only while shown: its lists once, then again as the engine's events say something changed; a container's
 /// log and stats stream only while their tab is shown. On the frame of a run's windows (<see cref="RunWindowFrame"/>), its
 /// toolbar's buttons and its tabs run the window's actions.</summary>
-public sealed class ContainersView : DockPanel
+public sealed class ContainersView : DockPanel, IRunWindow
 {
     // The tabs' names are those every list of a run's services has, in its order (RunWindows.Tabs).
     private const string LogTab = RunWindows.LogTab;
@@ -175,10 +175,10 @@ public sealed class ContainersView : DockPanel
 
     private readonly List<(Button Button, string Action)> tools = [];
 
-    /// <summary>The toolbar's buttons, each with the action it asks for, which it greys as.</summary>
-    public IReadOnlyList<(Button Button, string Action)> Tools => tools;
+    /// <inheritdoc/>
+    public IReadOnlyList<(Button Button, string Action)> ToolbarActions => tools;
 
-    /// <summary>What the window's actions act on changed: another row chosen, or the rows read again.</summary>
+    /// <inheritdoc/>
     public event EventHandler? ActionsChanged;
 
     /// <summary>A person chose a row (a click, the keys), never the list read again.</summary>

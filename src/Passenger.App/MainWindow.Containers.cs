@@ -154,11 +154,7 @@ public partial class MainWindow
         view.AttachedToVisualTree += (_, _) => IdeErrors.Observe(ForgetUnmaskedCopiesAsync());
         // Added after the window marks its tool windows' buttons (ShowActionWork): its own marked as it is built.
         ActionButtons.ShowMarked(view, actions!);
-        foreach ((Avalonia.Controls.Button button, string action) in view.Tools)
-        {
-            ActionButtons.Greys(button, action, actions!);
-        }
-        view.ActionsChanged += (_, _) => FollowActionButtons();
+        GreyToolbar(view);
         return view;
     }
 

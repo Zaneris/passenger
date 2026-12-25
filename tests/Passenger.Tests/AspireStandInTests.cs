@@ -2668,6 +2668,17 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             string[] services = ["Debug Service", "Attach to Service", "Run Service without Debugger", "Profile Service"];
             Assert.Equal(services, window.AspireWindow.Tools.Keys.Skip(2).Take(4).Select(id => window.Actions[id]!.Title.English));
 
+            // The toolbar greys as its actions do on the resource chosen: a container is no .NET service and gives no address here.
+            window.Aspire.ChooseNamed("cache");
+            Ui.Settle();
+            foreach ((Button button, string action) in window.AspireWindow.ToolbarActions)
+            {
+                Passenger.Core.Words? why = window.Actions.WhyNot(action, window.Actions.Context());
+                Assert.True(button.IsEnabled == why is null && Equals(ToolButtons.WhyGreyed(button), why), $"{action}'s button is {(button.IsEnabled ? "offered" : "greyed")}, where its action {(why is null ? "can run" : $"says {why.English}")}");
+            }
+            string[] none = [.. RunWindows.ServiceActions.Select(service => service.Action), AppActions.AspireOpenLink];
+            Assert.All(none, action => Assert.False(window.AspireWindow.Tools[action].IsEnabled, $"{action} is offered on a container with no address"));
+
             ContextMenu menu = RowMenu(window, "cache");
             MenuItem[] first = [.. menu.Items.OfType<Control>().TakeWhile(item => item is MenuItem).Cast<MenuItem>()];
             Assert.Equal(services, first.Select(item => (string?)item.Header));

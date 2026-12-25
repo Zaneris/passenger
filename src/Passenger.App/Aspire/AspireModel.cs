@@ -218,6 +218,9 @@ public sealed class AspireModel : IDisposable
         return link;
     }
 
+    /// <summary>Whether an address was given to be opened, not yet taken.</summary>
+    public bool HasPendingLink => pendingLink is not null;
+
     /// <summary>The command a menu of a resource's commands gave Run Aspire Resource Command, taken once, while the same
     /// resource of the same generation is chosen.</summary>
     public string? TakePendingCommand()

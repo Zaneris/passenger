@@ -87,6 +87,7 @@ public partial class MainWindow
         AspireView view = aspireView = new AspireView(Bottom.Aspire);
         view.Metrics.Paused = MetricsPaused;
         view.BindActions(Actions, id => Request(id), RowMenuItem);
+        GreyToolbar(view);
         view.RowChosen += (_, _) => lastServiceWindow = ToolWindowIds.Aspire;
         view.Browse = BrowsePage;
         view.LinkClicked += (_, link) => GoToAspireSource(link);

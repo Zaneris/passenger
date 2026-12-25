@@ -88,6 +88,18 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>The toolbar of a window listing a run's services (Containers, Aspire) greyed as its actions are, each tip saying
+    /// why, again as what they act on changes: a frame after, once however much changed, as an AppHost's resources report
+    /// themselves many times a second.</summary>
+    private void GreyToolbar(ToolWindows.IRunWindow window)
+    {
+        foreach ((Avalonia.Controls.Button button, string action) in window.ToolbarActions)
+        {
+            ActionButtons.Greys(button, action, actions!);
+        }
+        window.ActionsChanged += (_, _) => followCaret?.Ask();
+    }
+
     /// <summary>Debug's or Run without Debugger's title on one replica of several the Aspire window chose, saying that what it
     /// keeps for the configuration's next run is every replica's, whose replicas are new; null on any other.</summary>
     private static Words? ReplicaTitle(string id, ServiceAim aim) => aim is { Run: { } run, Start: { } start } && run.ReplicaOf(start) is not null
