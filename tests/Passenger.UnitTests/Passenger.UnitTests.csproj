@@ -506,6 +506,7 @@
        their project carries the servers. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Lsp/TracedStream.cs" Link="Lsp/TracedStream.cs" />
+    <Compile Include="../../src/Passenger.Lsp/ScopeAttributes.cs" Link="Lsp/ScopeAttributes.cs" />
     <Compile Include="../../src/Passenger.Lsp/EnvelopeFormatter.cs" Link="Lsp/EnvelopeFormatter.cs" />
     <Compile Include="../../src/Passenger.Lsp/ContiguousWriter.cs" Link="Lsp/ContiguousWriter.cs" />
     <Compile Include="../../src/Passenger.Lsp/DocumentUris.cs" Link="Lsp/DocumentUris.cs" />

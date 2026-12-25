@@ -20,6 +20,8 @@ Passenger.Roslyn.Extension is here too.
   `SyntaxReads.DocumentIdsOf`.
 - **Roslyn's server is carried patched** (`tools/Passenger.RoslynPatch`): until a carried build holds
   dotnet/roslyn#86130 it starts Visual Studio Telemetry's session even with telemetry off (#234); drop the patch then.
+  Until one holds dotnet/roslyn#86640, a rename and back has its Razor call every component with a scoped stylesheet
+  wrong (RZ10007): `ScopeAttributes` drops those as a report is read; drop it then.
   After moving its version, delete `artifacts/bin/*/debug/roslyn*`, or a mixed server won't start. It writes MEF
   caches beside its DLLs, so in a bundle or read-only folder it runs from a copy (`RoslynServerFolder`): nothing
   Passenger runs may write inside the app (#450); a helper's temporary folder is given by `HelperTemporary.Give`,
