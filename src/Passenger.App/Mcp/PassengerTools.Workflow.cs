@@ -577,11 +577,10 @@ public sealed partial class PassengerTools
     // Packages
 
     [McpServerTool(Name = McpTools.NugetSearch, Title = "Search NuGet", ReadOnly = true), Description(
-        "Packages a query finds on the feeds of the folder's nuget.config files (every enabled one, or feed), each with its " +
-        "newest version, downloads, the feeds that have it, and of that version and those the projects have, each vulnerable " +
-        "or deprecated one with why; where it finds one package alone, that version's license, project page, release notes and " +
-        "dependencies by framework too. A feed that does not answer fails the search only when none does. In a Unity project, " +
-        "the registries its Packages/manifest.json names instead (feed, one by name), Unity's own finding a whole name alone.")]
+        "Packages a query finds on the feeds nuget.config enables (or feed), each with its newest version, downloads, the feeds " +
+        "that have it, and each version, newest or in a project, that is vulnerable or deprecated, with why; one found alone " +
+        "with its license, pages, release notes and dependencies too. Fails only when no feed answers. In a Unity project, the " +
+        "registries of Packages/manifest.json instead (feed, one by name); the Unity registry finds whole names only.")]
     public Task<IReadOnlyList<PackageFound>> NuGetSearch(string query, bool prerelease = false,
         [Description("A feed's name, as the NuGet window lists it")] string? feed = null,
         CancellationToken cancel = default) => OnUi<IReadOnlyList<PackageFound>>(cancel, async () =>
