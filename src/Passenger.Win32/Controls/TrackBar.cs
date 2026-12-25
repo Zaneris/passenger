@@ -3,7 +3,7 @@ using SkiaSharp;
 namespace Passenger.Win32;
 
 /// <summary>A track bar: its channel, its thumb at its value, its ticks.</summary>
-internal sealed unsafe class TrackBar(Window window) : SystemControl(window)
+internal sealed unsafe partial class TrackBar(Window window) : SystemControl(window)
 {
     /// <summary>Its styles (TBS_): a tick every so many, one that stands, ticks at its other side or at both or none.</summary>
     private const uint AutoTicks = 0x1, Upright = 0x2, TicksBefore = 0x4, TicksBoth = 0x8, NoTicks = 0x10;
@@ -17,6 +17,8 @@ internal sealed unsafe class TrackBar(Window window) : SystemControl(window)
     private int most = 100;
     private int at;
     private int every = 1;
+    private int line = 1;
+    private int? page;
 
     private bool IsUpright => Window.Has(Upright);
 
@@ -85,10 +87,17 @@ internal sealed unsafe class TrackBar(Window window) : SystemControl(window)
                 int top = Before + ((ThumbLong - Channel) / 2) - 1;
                 *(Rect*)l = new Rect(Inset, top, Length - Inset, top + Channel);
                 return 0;
-            case Common.TrackSetLine or Common.TrackSetPage or Common.TrackSetBuddy:
+            case Common.TrackSetLine:
+                (int lineBefore, line) = (line, Math.Max(0, (int)l));
+                return lineBefore;
+            case Common.TrackSetPage:
+                int pageBefore = Page;
+                page = Math.Max(0, (int)l);
+                return pageBefore;
+            case Common.TrackSetBuddy:
                 return 0;
             default:
-                return null;
+                return Used(message, w, l);
         }
     }
 

@@ -4,7 +4,7 @@ using SkiaSharp;
 namespace Passenger.Win32;
 
 /// <summary>A tab control: its tabs in a row or several at one of its sides, and the room its pages have.</summary>
-internal sealed unsafe class TabStrip(Window window) : SystemControl(window)
+internal sealed unsafe partial class TabStrip(Window window) : SystemControl(window)
 {
     /// <summary>TCITEM.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -96,6 +96,7 @@ internal sealed unsafe class TabStrip(Window window) : SystemControl(window)
         {
             tab.Row = (tab.Row - chosen - 1 + rows) % rows;
         }
+        Fit();
         Repaint();
     }
 
@@ -116,9 +117,10 @@ internal sealed unsafe class TabStrip(Window window) : SystemControl(window)
 
     private Rect PlaceOf(Tab tab)
     {
+        int at = tab.At - Gone;
         int row = tab.Row * (Depth + (HasButtons ? ButtonGap : 0));
         int across = IsFar ? (IsUpright ? Client.Width : Client.Height) - Beside - row - Depth : (HasButtons ? 0 : Beside) + row;
-        return IsUpright ? new Rect(across, tab.At, across + Depth, tab.At + tab.Length) : new Rect(tab.At, across, tab.At + tab.Length, across + Depth);
+        return IsUpright ? new Rect(across, at, across + Depth, at + tab.Length) : new Rect(at, across, at + tab.Length, across + Depth);
     }
 
     private bool Holds(nint index) => index >= 0 && index < tabs.Count;
@@ -186,8 +188,9 @@ internal sealed unsafe class TabStrip(Window window) : SystemControl(window)
                 return current;
             case Tcm.SetCurSel:
                 int before = current;
-                current = Holds(w) ? (int)w : -1;
+                (current, focused) = Holds(w) ? ((int)w, (int)w) : (-1, -1);
                 LayOut();
+                Reveal(current);
                 return before;
             case Tcm.GetRowCount:
                 return tabs.Count == 0 ? 0 : rows;
@@ -212,7 +215,7 @@ internal sealed unsafe class TabStrip(Window window) : SystemControl(window)
             case Tcm.GetTooltips or Tcm.SetTooltips:
                 return 0;
             default:
-                return null;
+                return Used(message, w, l);
         }
     }
 

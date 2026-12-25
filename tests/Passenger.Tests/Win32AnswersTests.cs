@@ -63,6 +63,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("clicks")]
     [InlineData("bars")]
     [InlineData("typing")]
+    [InlineData("steps")]
     [InlineData("clips")]
     [InlineData(Boxes)]
     [InlineData(Dark)]

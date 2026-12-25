@@ -19,6 +19,7 @@ internal static class Program
         ["dark"] = Boxes.AskDark,
         ["bars"] = Bars.Ask,
         ["typing"] = Typing.Ask,
+        ["steps"] = Stepping.Ask,
         ["clips"] = Typing.AskClips,
     };
 
