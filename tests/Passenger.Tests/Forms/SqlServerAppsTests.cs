@@ -1,6 +1,8 @@
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics;
 using System.Net.Sockets;
+using Passenger.Core;
 using Passenger.WindowsForms.SqlServer;
 using Passenger.WindowsForms.SqlServer.Wire;
 
@@ -19,6 +21,40 @@ public sealed class SqlServerAppsTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), SqlServerRig.OnWindows);
         return new SqlServerRig();
+    }
+
+    /// <summary>tests/ShopApp, as its author on Windows wrote it: its build has turned its connections, and nothing else of it. A published app
+    /// lacks the mark a build puts beside it, and keeps what names no place where an update of it can't reach.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_Windows_Forms_app_makes_its_database_and_finds_it_again_at_its_next_start(bool isPublished)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), SqlServerRig.OnWindows);
+        string home = PathNames.Canonical(TestFolders.Create("shop-home-")), app = PathNames.Canonical(TestFolders.Create("shop-app-"));
+        // As a person's home has them: .NET names no folder that isn't there.
+        Directory.CreateDirectory(Path.Combine(home, "Library", "Application Support"));
+        Directory.CreateDirectory(Path.Combine(home, "config"));
+        string built = Path.GetDirectoryName(FormsAppRun.Built("ShopApp"))!;
+        foreach (string file in Directory.EnumerateFiles(built, "*", SearchOption.AllDirectories).Where(each => !(isPublished && Path.GetFileName(each) == ConnectionText.BuiltMark) && !each.Contains(".mdf", StringComparison.Ordinal)))
+        {
+            string to = Path.Combine(app, Path.GetRelativePath(built, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(file, to);
+        }
+        Assert.Equal(["made", "added 1", "Novák 19.99 2024-05-06", "its own string: True"], await RunAsync("Novák"));
+        Assert.Equal(["added 1", "Adam 19.99 2024-05-06", "Novák 19.99 2024-05-06", "its own string: True"], await RunAsync("Adam"));
+        Assert.Equal(isPublished ? 0 : 1, Directory.GetFiles(app, "master.mdf").Length);
+        Assert.Equal(isPublished ? 1 : 0, Directory.GetFiles(home, "master.mdf", SearchOption.AllDirectories).Length);
+
+        async Task<string[]> RunAsync(string customer)
+        {
+            ProcessStartInfo start = ChildProcesses.FormsCommand(Path.Combine(app, "ShopApp.dll"), [customer]);
+            FormsAppRun.AtHome(start, home);
+            ChildResult ended = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
+            Assert.True(ended.ExitCode == 0, $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
+            return ended.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
     }
 
     [Theory]

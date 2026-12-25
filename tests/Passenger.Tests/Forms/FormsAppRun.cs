@@ -31,7 +31,8 @@ internal sealed class FormsAppRun : IAsyncDisposable
 
     public IHands Hands { get; }
 
-    private static string Built(string name) => Path.Combine(Debuggees.Root, "artifacts", "bin", name, Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), name + ".dll");
+    /// <summary>A test's app by its project's name, as this build made it.</summary>
+    public static string Built(string name) => Path.Combine(Debuggees.Root, "artifacts", "bin", name, Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), name + ".dll");
 
     /// <summary>The app with nothing that shows its windows.</summary>
     public static ProcessStartInfo Command(params string[] arguments) => ChildProcesses.FormsCommand(Built("FormsApp"), arguments);
