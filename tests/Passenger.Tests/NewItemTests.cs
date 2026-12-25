@@ -229,6 +229,8 @@ public sealed class NewItemTests : IDisposable
             Assert.True(dialog.Chosen!.Name != opened, $"Down in New Item's name left {opened} chosen");
             Ui.Press(dialog, "UP");
             Assert.Equal(opened, dialog.Chosen!.Name);
+            // Past the Type, which comes before the name.
+            Ui.Press(dialog, "shift TAB");
             Ui.Press(dialog, "shift TAB");
             dialog.KeyTextInput("rec");
             Assert.Equal("rec", dialog.Query);
