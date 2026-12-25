@@ -90,13 +90,13 @@ internal static class LocalizationSource
         List<(Document, Project)> generated = [];
         foreach (Project project in solution.Projects)
         {
-            if (project.AdditionalDocuments.FirstOrDefault(d => SamePath(d.FilePath, path)) is not { } markup
-                || SymbolNames.HintsOf(project, markup.FilePath!) is not { Count: > 0 } hints)
+            if (project.AdditionalDocuments.FirstOrDefault(d => SamePath(d.FilePath, path)) is not { FilePath: { } markup })
             {
                 continue;
             }
             IEnumerable<SourceGeneratedDocument> made = await project.GetSourceGeneratedDocumentsAsync(cancel).ConfigureAwait(false);
-            List<SourceGeneratedDocument> mine = [.. made.Where(d => hints.Any(hint => d.HintName.EndsWith(hint, StringComparison.Ordinal)))];
+            IReadOnlyDictionary<string, string> files = SymbolNames.RazorFilesOf(project);
+            List<SourceGeneratedDocument> mine = [.. made.Where(d => SymbolNames.RazorFileOf(d, files) == markup)];
             if (mine.Count == 0)
             {
                 foreach (SourceGeneratedDocument candidate in made)
