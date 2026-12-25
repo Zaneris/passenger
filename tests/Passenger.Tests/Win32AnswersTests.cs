@@ -20,6 +20,9 @@ public sealed partial class Win32AnswersTests
 
     private static string Asks => Built("Win32Asks");
 
+    /// <summary>Windows Management is asked by a program compiled against Passenger's, as an app is against .NET's.</summary>
+    private const string Managed = "management";
+
     /// <summary>What is asked of windows somebody sees, over off-screen ones: a message box waits for a person only there, and a window
     /// has the keys.</summary>
     private const string Boxes = "boxes", Dark = "dark", Common = "common", DarkCommon = "dark-common";
@@ -39,13 +42,14 @@ public sealed partial class Win32AnswersTests
     private static async Task AskAsync(params string[] arguments)
     {
         const string PipeVariable = "PASSENGER_UNSEEN_PIPE", Nobody = "unseen-nobody";
-        System.Diagnostics.ProcessStartInfo start = ChildProcesses.FormsCommand(Asks, arguments);
+        string program = arguments[0] == Managed ? Built("FormsApp") : Asks;
+        System.Diagnostics.ProcessStartInfo start = ChildProcesses.FormsCommand(program, arguments);
         Forms.FormsAppRun.AtHome(start, PathNames.Canonical(TestFolders.Create("asks-home-")));
         if (arguments.Intersect(Shown).Any())
         {
-            int program = start.ArgumentList.IndexOf(Asks);
-            start.ArgumentList.Insert(program, Built("FormsUnseen"));
-            start.ArgumentList.Insert(program, "--windows");
+            int at = start.ArgumentList.IndexOf(program);
+            start.ArgumentList.Insert(at, Built("FormsUnseen"));
+            start.ArgumentList.Insert(at, "--windows");
             start.Environment[PipeVariable] = Nobody;
         }
         ChildResult result = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
@@ -74,6 +78,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("rich")]
     [InlineData("registry")]
     [InlineData("counters")]
+    [InlineData(Managed)]
     [InlineData("drags")]
     [InlineData("clips")]
     [InlineData("lists")]

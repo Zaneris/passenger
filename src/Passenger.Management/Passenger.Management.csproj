@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows Management (WMI) as programs ask it through .NET's System.Management, whose own classes need Windows' COM: the questions a Windows Forms app
+       asks of the machine it runs on, answered with what macOS or Linux tells, and the rest refused by its name (Refusals). It stands in the place of
+       the package's assembly, so it has its name, and its public key alone (PublicSign) for the programs built against that to bind to it. The surface is
+       .NET's reference source's (MIT), Questions.txt what a Windows 11 told of its classes. -->
+  <PropertyGroup>
+    <AssemblyName>System.Management</AssemblyName>
+    <RootNamespace>System.Management</RootNamespace>
+    <!-- The oldest .NET whose apps it goes with. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyVersion>11.0.0.0</AssemblyVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SignAssembly>true</SignAssembly>
+    <PublicSign>true</PublicSign>
+    <AssemblyOriginatorKeyFile>public.snk</AssemblyOriginatorKeyFile>
+    <PassengerPlainWords>true</PassengerPlainWords>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Questions.txt" LogicalName="Questions.txt" />
+    <Compile Include="../Passenger.Win32/System/Machine.cs;../Passenger.Win32/System/Machine.Parts.cs" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

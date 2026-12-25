@@ -4,6 +4,7 @@
   <PropertyGroup>
     <PassengerFormsHelpers>$(ArtifactsPath)/bin/Passenger.WindowsForms/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.dll</PassengerFormsHelpers>
     <PassengerFormsAnswers>$(ArtifactsPath)/bin/Passenger.Win32/$(Configuration.ToLowerInvariant())/Passenger.Win32.dll</PassengerFormsAnswers>
+    <PassengerFormsManagement>$(ArtifactsPath)/bin/Passenger.Management/$(Configuration.ToLowerInvariant())/System.Management.dll</PassengerFormsManagement>
     <PassengerFormsBuild>$(ArtifactsPath)/bin/Passenger.WindowsForms.Build/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
   </PropertyGroup>
   <ItemGroup>

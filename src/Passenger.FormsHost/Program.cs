@@ -12,7 +12,7 @@ namespace Passenger.FormsHost;
 /// Windows function they or the program's own assemblies import is Passenger.Win32's answer.</summary>
 public static class Program
 {
-    private const string Forms = "winforms", Helpers = "Passenger.WindowsForms";
+    private const string Forms = "winforms", Helpers = "Passenger.WindowsForms", Management = "System.Management";
 
     /// <summary>The variable naming a file what the answers cannot do is written to; none where it names none.</summary>
     private const string LogVariable = "PASSENGER_FORMS_LOG";
@@ -41,7 +41,7 @@ public static class Program
             answers.LoadFromAssemblyPath(windows).GetType($"{Path.GetFileNameWithoutExtension(windows)}.{WindowsType}", throwOnError: true)!.GetMethod("Start", [])!.CreateDelegate<Action>()();
         }
         AssemblyDependencyResolver resolver = new(program);
-        AssemblyLoadContext.Default.Resolving += (context, wanted) => (wanted.Name == Helpers ? NewestHelpers(own, resolver.ResolveAssemblyToPath(wanted)) : resolver.ResolveAssemblyToPath(wanted)) is { } path ? context.LoadFromAssemblyPath(path) : null;
+        AssemblyLoadContext.Default.Resolving += (context, wanted) => (wanted.Name == Helpers ? NewestHelpers(own, resolver.ResolveAssemblyToPath(wanted)) : wanted.Name == Management ? Path.Combine(own, Forms, Management + ".dll") : resolver.ResolveAssemblyToPath(wanted)) is { } path ? context.LoadFromAssemblyPath(path) : null;
         AssemblyLoadContext.Default.ResolvingUnmanagedDll += (_, library) => resolver.ResolveUnmanagedDllToPath(library) is { } path ? NativeLibrary.Load(path) : Answered(library);
         Assembly run = AssemblyLoadContext.Default.LoadFromAssemblyPath(program);
         Assembly.SetEntryAssembly(run);

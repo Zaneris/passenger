@@ -15,6 +15,7 @@
     <PassengerFormsBuild Condition="'$(PassengerFormsBuild)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
     <!-- What answers Windows' functions, for the names of those the app calls by hand. -->
     <PassengerFormsAnswers Condition="'$(PassengerFormsAnswers)' == ''">$(MSBuildThisFileDirectory)../tools/Passenger.Win32.dll</PassengerFormsAnswers>
+    <PassengerFormsManagement Condition="'$(PassengerFormsManagement)' == ''">$(MSBuildThisFileDirectory)../tools/System.Management.dll</PassengerFormsManagement>
     <!-- Code edited while the app runs may call any of them, where such an edit can be: in a build that is not optimized. -->
     <PassengerWindowsFormsNames Condition="'$(PassengerWindowsFormsNames)' == '' And '$(Optimize)' != 'true'">true</PassengerWindowsFormsNames>
     <PassengerFormsNames Condition="'$(PassengerWindowsFormsNames)' == 'true'">names </PassengerFormsNames>
@@ -53,6 +54,22 @@
     <Touch Files="$(IntermediateOutputPath)$(TargetName).off-windows" AlwaysCreate="true" />
     <ItemGroup>
       <FileWrites Include="$(IntermediateOutputPath)$(TargetName).off-windows" />
+    </ItemGroup>
+  </Target>
+
+  <!-- System.Management answers on Windows alone: an app that has it is given one that answers elsewhere in its place, built and published. -->
+  <Target Name="ManagementOffWindows" AfterTargets="ResolveAssemblyReferences" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <PassengerFormsStub Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'System.Management.dll'" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsStub)" />
+      <ReferenceCopyLocalPaths Include="$(PassengerFormsManagement)" Condition="'@(PassengerFormsStub)' != ''" />
+    </ItemGroup>
+  </Target>
+  <Target Name="PublishManagementOffWindows" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsPublishedStub Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'System.Management.dll'" />
+      <ResolvedFileToPublish Remove="@(PassengerFormsPublishedStub)" />
+      <ResolvedFileToPublish Include="$(PassengerFormsManagement)" RelativePath="System.Management.dll" CopyToPublishDirectory="PreserveNewest" Condition="'@(PassengerFormsPublishedStub)' != ''" />
     </ItemGroup>
   </Target>
 

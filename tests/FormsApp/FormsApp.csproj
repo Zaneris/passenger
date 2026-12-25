@@ -10,5 +10,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Windows Management as a program is compiled against it; what runs it has its own (passenger-forms). -->
+    <ProjectReference Include="../../src/Passenger.Management/Passenger.Management.csproj" />
+  </ItemGroup>
+
   <Import Project="../OffWindows.targets" />
 </Project>
