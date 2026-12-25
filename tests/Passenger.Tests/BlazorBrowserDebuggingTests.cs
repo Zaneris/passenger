@@ -112,6 +112,7 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             Ui.WaitFor(() => window.Debugger.Session is { Engine: DebugEngine.Managed, State: DebugState.Paused } && Stopped(window, layout) == served || BrowserRefused(window),
                 () => $"the server to stop in its layout as the browser asks for the page ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
             Assert.False(BrowserRefused(window), $"No browser asks for the page, as none started: {Ui.Said(window)}");
+            InPass(window, DebuggingWords.PassDrawingPage);
             // The layout renders again for each page the browser asks for (its icon's not-found page too), which would hold the page's own files.
             window.Debugger.Breakpoints.Remove(onServer);
             Ui.Run(window, AppActions.Resume);
@@ -120,6 +121,7 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             Ui.WaitFor(() => window.Debugger.Session is { Engine: DebugEngine.WebAssembly, State: DebugState.Paused } && Stopped(window, counter) == set,
                 () => $"the page's component to stop in the browser ({Sessions(window)}; {Ui.Said(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
             Assert.Contains(window.Debugger.Tabs, t => t.Name == tab && t.Companion?.Name == "Bwa: http");
+            InPass(window, DebuggingWords.PassInBrowser);
             SteppedWithItsField(window, counter, set);
 
             // Stop in the page's tab ends the app whole: its server, the browser and the proxy.
@@ -135,6 +137,11 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             End(window);
         }
     }
+
+    /// <summary>The stop's frame says which run of its component it is in, as the status bar does.</summary>
+    private static void InPass(MainWindow window, Words pass) =>
+        Ui.WaitFor(() => window.BottomPanel.Debug.FrameRows.FirstOrDefault()?.Pass == pass && window.Debugger.Summary?.English.Contains(pass.English, StringComparison.Ordinal) == true,
+            () => $"the stop to say it is {pass.English}, where its frame says {window.BottomPanel.Debug.FrameRows.FirstOrDefault()?.Pass?.English ?? "nothing"} and the status bar {window.Debugger.Summary?.English}");
 
     /// <summary>A Blazor Web App's component stopped in the browser and edited there, a line added over the one stopped at: Apply says the
     /// browser takes it as the page goes on, and the page then does, named as run in it and never as old; the page loaded

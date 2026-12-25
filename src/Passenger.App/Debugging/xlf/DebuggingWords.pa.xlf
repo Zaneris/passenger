@@ -2033,6 +2033,36 @@
         <target state="translated" state-qualifier="leveraged-mt">GDScript ਗਲਤੀਆਂ</target>
         <note>The Breakpoints window's heading over the breakpoint at GDScript errors.</note>
       </trans-unit>
+      <trans-unit id="PausedInPass">
+        <source>{said}, {pass}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}, {pass}</target>
+        <note>The status bar: a debugged Blazor app paused ({said}, PausedFor or the like) in a component, and in which of its runs ({pass}: PassDrawingPage, PassLiveOnServer or PassInBrowser).</note>
+      </trans-unit>
+      <trans-unit id="PassDrawingPage">
+        <source>drawing the page on the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਰਵਰ ਉੱਤੇ ਪੰਨਾ ਬਣਾਉਂਦੇ ਹੋਏ</target>
+        <note>In the status bar and a frame's tip at a stop in a Blazor component: it runs as the server draws the page's HTML (prerendering, for an interactive component), before it is live anywhere.</note>
+      </trans-unit>
+      <trans-unit id="PassDrawingPageShort">
+        <source>drawing the page</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੰਨਾ ਬਣਾਉਂਦੇ ਹੋਏ</target>
+        <note>PassDrawingPage in few words, after a frame's method in the Debug window's list.</note>
+      </trans-unit>
+      <trans-unit id="PassLiveOnServer">
+        <source>live on the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਰਵਰ ਉੱਤੇ ਲਾਈਵ</target>
+        <note>Beside a frame and in the status bar at a stop in a Blazor component: the interactive component runs on the server, connected to the page.</note>
+      </trans-unit>
+      <trans-unit id="PassInBrowser">
+        <source>in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ</target>
+        <note>Beside a frame and in the status bar at a stop in a Blazor component that runs in the browser, on WebAssembly.</note>
+      </trans-unit>
+      <trans-unit id="PassAbout">
+        <source>Blazor runs an interactive component twice: once as the server draws the page, then again where it is live</source>
+        <target state="translated" state-qualifier="leveraged-mt">Blazor ਇੰਟਰਐਕਟਿਵ ਕੰਪੋਨੈਂਟ ਨੂੰ ਦੋ ਵਾਰ ਚਲਾਉਂਦਾ ਹੈ: ਇੱਕ ਵਾਰ ਜਦੋਂ ਸਰਵਰ ਪੰਨਾ ਬਣਾਉਂਦਾ ਹੈ, ਫਿਰ ਉੱਥੇ ਜਿੱਥੇ ਉਹ ਲਾਈਵ ਹੁੰਦਾ ਹੈ</target>
+        <note>In a frame's tip under PassDrawingPage or PassLiveOnServer: why a breakpoint in a component's OnInitialized stops twice.</note>
+      </trans-unit>
       <trans-unit id="TimeToStop">
         <source>+{time}</source>
         <target state="translated" state-qualifier="leveraged-mt">+{time}</target>

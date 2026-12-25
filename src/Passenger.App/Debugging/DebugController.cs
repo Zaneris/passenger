@@ -3482,8 +3482,13 @@ public sealed partial class DebugController : IDisposable
     /// <summary>A session's state in words, at a stop of a recording how many moments it holds.</summary>
     private Words Said(DebugSession session, string name, bool read) =>
         session.State == DebugState.Paused && read && RecordedAtStop(session) is int recorded and > 0
-            ? DebuggingWords.PausedRecorded(SaidStopped(session, name, read), recorded)
-            : SaidStopped(session, name, read);
+            ? DebuggingWords.PausedRecorded(SaidInPass(session, name, read), recorded)
+            : SaidInPass(session, name, read);
+
+    /// <summary>A session's state in words, a stop in a Blazor component with the run of it (<see cref="BlazorPass"/>).</summary>
+    private Words SaidInPass(DebugSession session, string name, bool read) =>
+        session.State == DebugState.Paused && read && passStop is { } come && come.Stop == shown
+            ? DebuggingWords.PausedInPass(SaidStopped(session, name, read), come.Pass) : SaidStopped(session, name, read);
 
     /// <summary>A session's state in words, as <see cref="Said(DebugSession, string, bool)"/> says it but for what a
     /// recording holds.</summary>
@@ -3624,7 +3629,15 @@ public sealed partial class DebugController : IDisposable
         {
             Message?.Invoke(this, DebuggingWords.StopNotShown(error.Why));
         }
+        if (stop == shown && Stop is { } come && await BlazorPass.OfAsync(session, come.Frames) is { } pass && stop == shown)
+        {
+            passStop = (stop, pass);
+            view.ShowPass(come.Top, pass);
+        }
     }
+
+    /// <summary>The stop that said which run of its Blazor component it is in, by its number, and the words.</summary>
+    private (int Stop, Words Pass)? passStop;
 
     /// <summary>The failed binding the program stopped at, as the inspector's call the debugger stopped in has it: the failure
     /// it gives as the protocol writes one, placed in its XAML, and the call's parameter, which Variables shows as

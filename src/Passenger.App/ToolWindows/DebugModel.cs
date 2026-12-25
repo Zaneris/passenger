@@ -591,6 +591,25 @@ public sealed class DebugModel
     {
         frameRowsTop = FrameRow.Of(Frames, SelectedFrame, ShowsAllFrames);
         FrameRows.Show([.. TreeRows<FrameRow>.Shown(frameRowsTop, row => row.Below)]);
+        MarkPass();
+    }
+
+    /// <summary>The frame whose row says which run of a Blazor component the stop is in, and the words; null for a stop in none.</summary>
+    private (DapStackFrame Frame, Words Said)? pass;
+
+    /// <summary>Has a frame's row say which run of its Blazor component the stop is in (<see cref="BlazorPass"/>).</summary>
+    internal void ShowPass(DapStackFrame? frame, Words said)
+    {
+        pass = frame is null ? null : (frame, said);
+        MarkPass();
+    }
+
+    private void MarkPass()
+    {
+        if (pass is { } shown && FrameRows.FirstOrDefault(row => row.Frame == shown.Frame) is { } row)
+        {
+            row.Pass = shown.Said;
+        }
     }
 
     /// <summary>What can be pressed in each state. The panes show what the controller gives them: a stop's frames and

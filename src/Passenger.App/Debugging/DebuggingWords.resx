@@ -1635,6 +1635,30 @@
     <value>GDScript Errors</value>
     <comment>The Breakpoints window's heading over the breakpoint at GDScript errors.</comment>
   </data>
+  <data name="PausedInPass" xml:space="preserve">
+    <value>{said}, {pass}</value>
+    <comment>The status bar: a debugged Blazor app paused ({said}, PausedFor or the like) in a component, and in which of its runs ({pass}: PassDrawingPage, PassLiveOnServer or PassInBrowser).</comment>
+  </data>
+  <data name="PassDrawingPage" xml:space="preserve">
+    <value>drawing the page on the server</value>
+    <comment>In the status bar and a frame's tip at a stop in a Blazor component: it runs as the server draws the page's HTML (prerendering, for an interactive component), before it is live anywhere.</comment>
+  </data>
+  <data name="PassDrawingPageShort" xml:space="preserve">
+    <value>drawing the page</value>
+    <comment>PassDrawingPage in few words, after a frame's method in the Debug window's list.</comment>
+  </data>
+  <data name="PassLiveOnServer" xml:space="preserve">
+    <value>live on the server</value>
+    <comment>Beside a frame and in the status bar at a stop in a Blazor component: the interactive component runs on the server, connected to the page.</comment>
+  </data>
+  <data name="PassInBrowser" xml:space="preserve">
+    <value>in the browser</value>
+    <comment>Beside a frame and in the status bar at a stop in a Blazor component that runs in the browser, on WebAssembly.</comment>
+  </data>
+  <data name="PassAbout" xml:space="preserve">
+    <value>Blazor runs an interactive component twice: once as the server draws the page, then again where it is live</value>
+    <comment>In a frame's tip under PassDrawingPage or PassLiveOnServer: why a breakpoint in a component's OnInitialized stops twice.</comment>
+  </data>
   <data name="TimeToStop" xml:space="preserve">
     <value>+{time}</value>
     <comment>The chip after a stop's line, after its values: how long the program ran from the stop before to this one ({time}: 3.4 ms), whose card says it whole (RanSinceStop and its kind).</comment>

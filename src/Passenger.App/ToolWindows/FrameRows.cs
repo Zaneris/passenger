@@ -14,6 +14,7 @@ namespace Passenger.App.ToolWindows;
 public sealed class FrameRow : Observable, ITreeRow
 {
     private bool expanded;
+    private Words? pass;
 
     private FrameRow(DapStackFrame? frame, IReadOnlyList<DapStackFrame> folded, int depth)
     {
@@ -40,6 +41,14 @@ public sealed class FrameRow : Observable, ITreeRow
     {
         get => expanded;
         internal set => Set(ref expanded, value);
+    }
+
+    /// <summary>Which run of a Blazor component the stop at this frame is in (<see cref="Debugging.BlazorPass"/>), said after its
+    /// method; null for any other.</summary>
+    public Words? Pass
+    {
+        get => pass;
+        internal set => Set(ref pass, value);
     }
 
     /// <summary>A stack's rows: each frame of the person's code a row, and each run of two or more frames outside it
@@ -95,16 +104,20 @@ public sealed class FrameRow : Observable, ITreeRow
     {
         RowExpander chevron = RowExpander.Of(toggle);
         TextBlock method = new() { VerticalAlignment = VerticalAlignment.Center };
+        TextBlock pass = ListRow.BesideText();
         TextBlock where = ListRow.BesideText();
         ShrinkingRow.SetKeepsWidth(method, true);
+        ShrinkingRow.SetGoesWhole(pass, true);
         ShrinkingRow.SetGoesWhole(where, true);
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, method, where } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { chevron, method, pass, where } };
         return row.Showing<FrameRow>(shown =>
         {
             chevron.Expands = shown.Expands;
             chevron.IsOpen = shown.IsExpanded;
             row.Margin = ListRow.Indent(shown.Depth);
             method.Classes.Set(StyleClasses.Muted, shown.Frame is null);
+            ShownWords.Set(pass, TextBlock.TextProperty, shown.Pass == Debugging.DebuggingWords.PassDrawingPage ? Debugging.DebuggingWords.PassDrawingPageShort : shown.Pass);
+            pass.IsVisible = shown.Pass is not null;
             if (shown.Frame is not { } frame)
             {
                 ShownWords.Set(method, TextBlock.TextProperty, folded(shown));
@@ -117,7 +130,7 @@ public sealed class FrameRow : Observable, ITreeRow
             }
             ShownWords.Set(method, TextBlock.TextProperty, NameOf(frame));
             where.Tag = frame;
-            ShowPlace(row, where, frame, place);
+            ShowPlace(row, where, frame, place, shown.Pass);
             ListRow.Dim(row, !IsOwn(frame));
         });
     }
@@ -129,19 +142,20 @@ public sealed class FrameRow : Observable, ITreeRow
         {
             if (where is { Tag: DapStackFrame frame, Parent: ShrinkingRow row })
             {
-                ShowPlace(row, where, frame, place);
+                ShowPlace(row, where, frame, place, (row.DataContext as FrameRow)?.Pass);
             }
         }
     }
 
     /// <summary>A frame's place in its row, and in its tip and what a screen reader hears of it, which hold it where the row
     /// has no room for it.</summary>
-    private static void ShowPlace(ShrinkingRow row, TextBlock where, DapStackFrame frame, Func<DapStackFrame, string?> place)
+    private static void ShowPlace(ShrinkingRow row, TextBlock where, DapStackFrame frame, Func<DapStackFrame, string?> place, Words? pass)
     {
         where.Text = place(frame) ?? ModuleOf(frame) ?? string.Empty;
         Words[] at = where.Text.Length > 0 ? [Words.Verbatim(where.Text)] : [];
-        ShownWords.Set(row, ToolTip.TipProperty, Words.Joined("\n", [WholeNameOf(frame), .. at]));
-        ShownWords.Set(row, AutomationProperties.NameProperty, Words.Joined(", ", [NameOf(frame), .. at]));
+        Words[] about = pass is null ? [] : [pass == Debugging.DebuggingWords.PassInBrowser ? pass.Capitalized() : SharedWords.Explained(pass.Capitalized(), Debugging.DebuggingWords.PassAbout)];
+        ShownWords.Set(row, ToolTip.TipProperty, Words.Joined("\n", [WholeNameOf(frame), .. at, .. about]));
+        ShownWords.Set(row, AutomationProperties.NameProperty, Words.Joined(", ", [NameOf(frame), .. pass is null ? [] : new[] { pass }, .. at]));
     }
 
     /// <summary>What a run folded says it stands for: how many frames, and whose code they are, .NET's or each library's
