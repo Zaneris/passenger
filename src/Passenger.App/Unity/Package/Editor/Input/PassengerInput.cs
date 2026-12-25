@@ -30,6 +30,9 @@ namespace Passenger.Unity
         private static bool listening;
         private static bool hearing;
 
+        /// <summary>The pointer whose press picked and is still down, which the game is told nothing of; null for none.</summary>
+        private static Pointer taken;
+
         [OnCodeInitializing]
         private static void Register()
         {
@@ -63,6 +66,7 @@ namespace Passenger.Unity
                     // The Input System went first, its listeners with it.
                 }
             }
+            taken = null;
             Changes.Clear();
             Listen(false);
         }
@@ -87,6 +91,7 @@ namespace Passenger.Unity
         {
             if (change == PlayModeStateChange.ExitingPlayMode)
             {
+                taken = null;
                 Changes.Clear();
             }
         }
@@ -101,17 +106,41 @@ namespace Passenger.Unity
         }
 
         /// <summary>A press of a pointer in the Game view while Select Element picks: the GameObject drawn at its point picked,
-        /// the press taken from the game, which never reads it.</summary>
+        /// and the press taken out of each event that carries it until it is let go, so neither the pointer's state nor an
+        /// action tells the game of it.</summary>
         private static void Heard(InputEventPtr heard, InputDevice device)
         {
-            if (!PassengerPicks.Picking || device is not Pointer pointer || InputState.currentUpdateType == InputUpdateType.Editor
-                || !(heard.IsA<StateEvent>() || heard.IsA<DeltaStateEvent>())
-                || !pointer.press.ReadValueFromEvent(heard, out float pressed) || pressed < 0.5f || pointer.press.isPressed)
+            if (device is not Pointer pointer || !(heard.IsA<StateEvent>() || heard.IsA<DeltaStateEvent>())
+                || !pointer.press.ReadValueFromEvent(heard, out float pressed))
             {
                 return;
             }
-            heard.handled = true;
-            PassengerPicks.Clicked(pointer.position.ReadValueFromEvent(heard, out Vector2 at) ? at : pointer.position.ReadValue());
+            if (pressed < 0.5f)
+            {
+                // Let go anywhere, over another of the editor's windows too.
+                taken = taken == pointer ? null : taken;
+                return;
+            }
+            if (InputState.currentUpdateType == InputUpdateType.Editor)
+            {
+                return;
+            }
+            if (taken != pointer)
+            {
+                if (!PassengerPicks.Picking || pointer.press.isPressed)
+                {
+                    return;
+                }
+                taken = pointer;
+                PassengerPicks.Clicked(pointer.position.ReadValueFromEvent(heard, out Vector2 at) ? at : pointer.position.ReadValue());
+            }
+            if (pointer is Touchscreen)
+            {
+                // A touch's press is its phase, which no value is written as.
+                heard.handled = true;
+                return;
+            }
+            pointer.press.WriteValueIntoEvent(0f, heard);
         }
 
         /// <summary>The next change, made in the update the game reads its input in.</summary>

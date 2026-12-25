@@ -148,6 +148,49 @@ public sealed class UnityLiveTests
         }
         """;
 
+    /// <summary>Presses the mouse's left button at the scene's middle, moves it and lets go each time the press file comes beside
+    /// the stop file, as events of the mouse's own, the way the Input System hands on what a person does; the game takes them though no
+    /// Game view has the focus.</summary>
+    private const string Presses = """
+        using System;
+        using System.IO;
+        using Unity.Scripting.LifecycleManagement;
+        using UnityEditor;
+        using UnityEngine;
+        using UnityEngine.InputSystem;
+        using UnityEngine.InputSystem.LowLevel;
+
+        public static partial class LivePress
+        {
+            [OnCodeInitializing]
+            private static void Follow()
+            {
+                string stop = Environment.GetEnvironmentVariable("LIVE_KEEP_STOP") ?? "";
+                if (stop.Length == 0)
+                {
+                    return;
+                }
+                string press = Path.Combine(Path.GetDirectoryName(stop), "press");
+                EditorApplication.update += () =>
+                {
+                    if (!EditorApplication.isPlaying || Mouse.current == null || Camera.main == null || !File.Exists(press))
+                    {
+                        return;
+                    }
+                    File.Delete(press);
+                    InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                    InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                    MouseState over = new MouseState { position = Camera.main.WorldToScreenPoint(Vector3.zero) };
+                    InputSystem.QueueStateEvent(Mouse.current, over);
+                    InputSystem.QueueStateEvent(Mouse.current, over.WithButton(MouseButton.Left));
+                    over.position += Vector2.one;
+                    InputSystem.QueueStateEvent(Mouse.current, over.WithButton(MouseButton.Left));
+                    InputSystem.QueueStateEvent(Mouse.current, over);
+                };
+            }
+        }
+        """;
+
     /// <summary>Opens a scene holding a Mover, a Player and a camera, which the Universal Render Pipeline draws.</summary>
     private const string Scene = """
         using System.IO;
@@ -267,6 +310,7 @@ public sealed class UnityLiveTests
         TestFolders.Write(project, "Assets/Scripts/Player.cs", Player + "\n");
         TestFolders.Write(project, "Assets/Editor/LiveScene.cs", Scene + "\n");
         TestFolders.Write(project, "Assets/Editor/LivePackage.cs", CallsPackage + "\n");
+        TestFolders.Write(project, "Assets/Editor/LivePress.cs", Presses + "\n");
         string name = Path.GetFileName(project);
         (MainWindow window, Process started, string stop) = Linked(unity, project);
         using Process editor = started;
@@ -359,6 +403,18 @@ public sealed class UnityLiveTests
                 int marked = drawn.Pixels.Count(p => Math.Abs(p.Red - accent.R) <= 3 && Math.Abs(p.Green - accent.G) <= 3 && Math.Abs(p.Blue - accent.B) <= 3);
                 Assert.True(marked > 100, $"The picture of the Game view shows {marked} pixels of the accent, so no outline marks the Cube picked");
             }
+            // A person's click, the mouse's own events, picks as an agent's does, and the game never reads it.
+            window.LiveTree.Tree.SelectedItem = window.LiveTree.Rows.First(r => r.Element.Name == "Mover");
+            Assert.Null(window.Actions.Run(App.AppActions.SelectElement)?.Shown);
+            Ui.WaitFor(() => window.Session.LiveSource is App.LiveTree.ILiveGame { Picking: true }, () => $"Select Element to have the editor pick again: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            string press = Path.Combine(Path.GetDirectoryName(stop)!, "press");
+            File.WriteAllText(press, "press");
+            Ui.WaitFor(() => !File.Exists(press) && window.LiveTree.Tree.SelectedItem is App.LiveTree.LiveTreeRow { Element.Name: "Cube" } && window.Session.LiveSource is App.LiveTree.ILiveGame { Picking: false },
+                () => $"a person's click to pick the Cube: {(window.LiveTree.Tree.SelectedItem as App.LiveTree.LiveTreeRow)?.Element.Name}; {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            player = (AppElementDetails)Ui.Await(tools.AppDetails("#Player"), "app_details of the Player after the pick", TimeSpan.FromMinutes(1));
+            Assert.True(player.Properties.Any(p => p.Name == "Clicks" && p.Value == "1"),
+                $"The game read the click a person picked with: {string.Join(", ", player.Properties.Select(p => $"{p.Name}={p.Value}"))}");
+            Ui.WaitFor(() => window.LiveDetails.Details?.Name == "Cube", () => $"the picked Cube's properties to show: {window.LiveDetails.Details?.Name}", TimeSpan.FromMinutes(1));
             // Its Active a check box as Unity's SerializedObject says its type, unchecked there and set in the playing editor.
             window.LiveDetails.PropertyList.SelectedItem = window.LiveDetails.PropertyRows.First(p => p.Name == "Active");
             Ui.WaitFor(() => RowEditor<Avalonia.Controls.CheckBox>(window, "Active") is { IsChecked: true },
