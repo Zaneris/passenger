@@ -10,4 +10,8 @@
     <!-- For LibraryImport's own code (FolderNames). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Passenger.UnitTests" />
+  </ItemGroup>
 </Project>

@@ -45,6 +45,12 @@ public static class Program
         AssemblyLoadContext.Default.ResolvingUnmanagedDll += (_, library) => resolver.ResolveUnmanagedDllToPath(library) is { } path ? NativeLibrary.Load(path) : Answered(library);
         Assembly run = AssemblyLoadContext.Default.LoadFromAssemblyPath(program);
         Assembly.SetEntryAssembly(run);
+        if (Environment.ProcessPath is { } self)
+        {
+            // Started by its own program or by dotnet, whose first argument is this one's assembly.
+            string[] starts = Path.GetFileNameWithoutExtension(self) == typeof(Program).Assembly.GetName().Name ? [self] : [self, typeof(Program).Assembly.Location];
+            AppContext.SetData(WindowsForms.App.RunByData, (string[])[.. starts, .. windows is null ? Array.Empty<string>() : [WindowsArgument, windows], Path.GetFullPath(program)]);
+        }
         MethodInfo main = run.EntryPoint ?? throw new InvalidOperationException($"{program} has no entry point");
         object?[]? given = main.GetParameters().Length == 0 ? null : [args[1..]];
         return WindowsForms.App.Run(() => main.Invoke(null, BindingFlags.DoNotWrapExceptions, null, given, null) is int code ? code : Environment.ExitCode);

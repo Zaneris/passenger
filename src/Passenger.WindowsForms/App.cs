@@ -16,6 +16,10 @@ public static class App
     /// have this class.</summary>
     public const string StartedData = "Passenger.Forms.Started";
 
+    /// <summary>AppContext's name for what runs the app where no program of its own does (a string[]): a program and its arguments, the app's assembly last. Set by
+    /// that program, for an app that starts itself again or another of its own (<see cref="ProgramPlaces.RunBy"/>).</summary>
+    public const string RunByData = "Passenger.Forms.RunBy";
+
     /// <summary>The main thread's room for its calls, which the thread the app's Main runs on in its place has too.</summary>
     private const int MainStack = 8 * 1024 * 1024;
 
