@@ -408,6 +408,7 @@ public sealed class MarkdownBlocks : Panel
         Markdown.Phrase phrase => Wrapped(Markdown.Plain(phrase.Parts).Length, width),
         Markdown.Division division => Stacked(division.Blocks, width),
         Markdown.Details details => 28 + (details.Open ? 8 + Stacked(details.Blocks, width) : 0),
+        Markdown.Code code when Mermaid.IsMermaid(code.Info) => Math.Clamp(120 + (12 * code.Text.AsSpan().Count('\n')), 160, 360),
         Markdown.Code code => 14 + (16 * (code.Text.AsSpan().Count('\n') + 1)),
         Markdown.Listing listing => Items(listing, width),
         Markdown.Quote quote => 4 + Stacked(quote.Blocks, width - 15),

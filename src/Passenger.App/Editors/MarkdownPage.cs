@@ -35,6 +35,9 @@ internal sealed class MarkdownPage(Action<Uri> follow)
     /// <summary>A picture's decode, off the window's thread, null when it could not be read.</summary>
     public Func<string, Task<Bitmap?>>? Load { get; init; }
 
+    /// <summary>A Mermaid diagram's render off the window's thread, null on a page that draws no diagrams.</summary>
+    public Func<string, MermaidTheme, Task<MermaidRender>>? RenderDiagram { get; init; }
+
     /// <summary>What a link's target opens: a web address, a symbol on a page of symbol links, or on a page of local links a
     /// relative one (a file beside it or a heading); null for anything else, which is drawn as its words.</summary>
     public Uri? LinkOf(string target)

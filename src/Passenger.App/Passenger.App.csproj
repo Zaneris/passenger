@@ -173,6 +173,8 @@
     <PackageReference Include="NLayer" />
     <!-- An SVG file's picture beside its text (Editors/SvgPreview.cs). -->
     <PackageReference Include="Svg.Skia" />
+    <!-- Mermaid diagrams in Markdown preview (Editors/MarkdownDiagram.cs). -->
+    <PackageReference Include="Meziantou.Framework.Mermaid" />
     <!-- The Windows install's hooks: what its installer and uninstaller ask of Passenger.exe (Installation.cs). -->
     <PackageReference Include="Velopack" />
   </ItemGroup>
