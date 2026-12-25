@@ -85,7 +85,7 @@ public sealed class FormProperties : DockPanel
     /// <summary>What <see cref="typing"/> is typed for and in, what the field held as it opened and what it holds now; none while nothing is typed.</summary>
     private (FormDesign Design, string Component, FormPropertyRow Row, Control Field, string? Was, Func<string?> Now)? held;
 
-    /// <summary>What was typed and is yet to be written, in turn, and the writing of it, whether all of it was.</summary>
+    /// <summary>What was typed and is yet to be written, in turn, and the writing of it, false where some may be written yet.</summary>
     private readonly Queue<FormTyped> typedAhead = [];
     private Task<bool> making = Task.FromResult(true);
     private bool showing;
@@ -167,7 +167,7 @@ public sealed class FormProperties : DockPanel
 
     public event EventHandler<string>? UnhookRequested;
 
-    /// <summary>Writes what was typed in a row: a property's value, an event's handler, or its (Name), a rename of the code; whether it was written.</summary>
+    /// <summary>Writes what was typed in a row: a property's value, an event's handler, or its (Name), a rename of the code; false where it couldn't be yet, and may be.</summary>
     public Func<FormTyped, Task<bool>>? Typed { get; set; }
 
     /// <summary>A list of words given whole, a line an item.</summary>
@@ -435,7 +435,7 @@ public sealed class FormProperties : DockPanel
     }
 
     /// <summary>What is typed in a row written now, as by a press elsewhere, for what is asked next to find it in the code:
-    /// whether all of it was, each reason said; null where nothing waits to be written.</summary>
+    /// false where some of it may be written yet, each reason said; null where nothing waits to be written.</summary>
     public Task<bool>? TakeTyped()
     {
         Leave();

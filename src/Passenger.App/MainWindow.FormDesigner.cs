@@ -377,7 +377,8 @@ public partial class MainWindow
     }
 
     /// <summary>What was typed in a row of Properties or Events written to the component it was typed for, once the edit under
-    /// way has ended, which would have it refused; whether it was, why not said.</summary>
+    /// way has ended, which would have it refused, why not said. False only where it may be written yet: a value that is none
+    /// holds back no save, close or build after it, which would find it no better.</summary>
     private async Task<bool> WriteTypedAsync(ShownDesign shown, FormTyped typed)
     {
         while (shown.Design.Editing)
@@ -387,11 +388,11 @@ public partial class MainWindow
         string named = typed.Text.Trim();
         if (typed.Row.Naming)
         {
-            return await RenameComponentAsync(shown, typed.Component, named);
+            return await RenameComponentAsync(shown, typed.Component, named) || typed.Component.Length == 0 || !CSharpNames.Starts(named.FirstOrDefault()) || !named.All(CSharpNames.Continues);
         }
         if (typed.Row.Event is { } raised)
         {
-            return (await HookAsync(shown, typed.Component, raised.Name, named.Length == 0 ? null : named, goes: typed.Entered)).Refused is null;
+            return !(await HookAsync(shown, typed.Component, raised.Name, named.Length == 0 ? null : named, goes: typed.Entered)).MayPass;
         }
         if (Spoken(typed.Component, typed.Row.Name))
         {
@@ -399,7 +400,7 @@ public partial class MainWindow
             return true;
         }
         DesignEdit edit = new(DesignEditKinds.Set) { Components = [typed.Component], Member = typed.Row.Name, Text = typed.Text };
-        return (await EditDesignAsync(shown, edit, follows: false)).Refused is null;
+        return !(await EditDesignAsync(shown, edit, follows: false)).MayPass;
     }
 
     /// <summary>A localizable form's Language is the language it is designed in, which no code writes: the design is drawn in it.</summary>

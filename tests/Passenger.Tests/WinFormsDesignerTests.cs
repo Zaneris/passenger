@@ -1939,6 +1939,39 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.Press(window, Ui.Shortcut(AppActions.Save));
         Ui.WaitFor(() => File.ReadAllText(file).Contains("Count.Text = \"Saved\";", StringComparison.Ordinal), () => $"Save to write the Text typed, where the status bar says {window.Status}");
 
+        // One press of Undo takes back a value left by a press elsewhere, the control pressed still chosen.
+        Typed("Count", "Text", "Undone");
+        Press("NameBox");
+        Ui.WaitFor(() => Written("Count.Text = \"Undone\";") && !pane.Design.Editing, () => $"the Text left to be written, where the status bar says {window.Status}");
+        Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+        Ui.WaitFor(() => Written("Count.Text = \"Saved\";"), () => $"one Undo to put the Text back, where the status bar says {window.Status}");
+        Assert.Equal(("NameBox", "NameBox"), (pane.Chosen?.Field, pane.Design.Inspected));
+
+        // A value that is none holds back neither a save of the rest nor a close.
+        window.OpenFile(file);
+        window.OpenFile(form);
+        pane = Drawn(window);
+        Typed("Count", "Text", "Rest");
+        Press("NameBox");
+        Ui.WaitFor(() => Written("Count.Text = \"Rest\";"), () => $"the Text left to be in the open designer file, where the status bar says {window.Status}");
+        Typed("Count", "TabIndex", "many");
+        Ui.Press(window, Ui.Shortcut(AppActions.Save));
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("Count.Text = \"Rest\";", StringComparison.Ordinal), () => $"Save to write the rest, where the status bar says {window.Status}");
+        Typed("Count", "TabIndex", "many");
+        Ui.Press(window, Ui.Shortcut(AppActions.CloseTab));
+        Ui.WaitFor(() => window.EditorArea.Documents.All(d => !PathNames.Same(d.Path, form)), () => $"the tab to close at one press, where the status bar says {window.Status}");
+        window.Close();
+        window = app.Open(form, languageServer: false);
+        pane = Drawn(window);
+        window.ShowToolWindow(ToolWindowIds.Structure);
+        Typed("Count", "TabIndex", "many");
+        window.Close();
+        Ui.WaitFor(() => !window.IsVisible, () => $"the window to close at one press, where the status bar says {window.Status}");
+        Assert.True(File.ReadAllText(file).Contains("Count.TabIndex = 1;", StringComparison.Ordinal), "A value that is none was written as its window went");
+        window = app.Open(form, languageServer: false);
+        pane = Drawn(window);
+        window.ShowToolWindow(ToolWindowIds.Structure);
+
         Typed("Count", "Text", "Shut");
         Ui.Press(window, Ui.Shortcut(AppActions.CloseTab));
         Ui.WaitFor(() => window.EditorArea.Active is null, () => $"the form's tab to close, where the status bar says {window.Status}");

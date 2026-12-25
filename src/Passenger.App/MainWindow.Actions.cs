@@ -33,7 +33,7 @@ public partial class MainWindow
     /// <summary>Runs an action a person asked for (its keys, a menu item, Find Action, a tool window's button), in the
     /// context made as they asked: one that cannot run here says why in the status bar, with the way on where there is one
     /// (<see cref="RefusalPlace"/>). What is typed in place is made first (<see cref="TakeTyped"/>), for a save, a build or a
-    /// run to have it; where it can't be, why is said and the action waits to be asked again.</summary>
+    /// run to have it; where it can't be, why is said and the action waits to be asked again, but a save, which writes the rest.</summary>
     private bool Request(string action, ActionContext? context = null)
     {
         // Tab Order ends the numbering itself, which it would begin again once it was made.
@@ -54,7 +54,7 @@ public partial class MainWindow
 
     private async Task RequestOnceMadeAsync(Task<bool> making, string action, ActionContext? context)
     {
-        if (await making)
+        if (await making || action is A.Save or A.SaveAll)
         {
             Request(action, context);
         }

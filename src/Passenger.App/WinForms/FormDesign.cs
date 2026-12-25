@@ -466,11 +466,11 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         UiThread.Check();
         if (disposed || resting || (host is null && starting.IsCompleted))
         {
-            return new DesignEdited(Status, null);
+            return new DesignEdited(Status, null) { MayPass = true };
         }
         if (editing)
         {
-            return new DesignEdited(Refusals.DesignerBusy, null);
+            return new DesignEdited(Refusals.DesignerBusy, null) { MayPass = true };
         }
         if (WhyNotAdded is { } unadded && edit.Kind is DesignEditKinds.Add or DesignEditKinds.Paste or DesignEditKinds.AddItem)
         {
@@ -490,7 +490,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
                 await starting.Ended();
                 if (disposed || resting || host is null)
                 {
-                    return new DesignEdited(Status, null);
+                    return new DesignEdited(Status, null) { MayPass = true };
                 }
                 on = starts;
                 modelled = await ModelEditAsync(edit, name, write);
@@ -681,7 +681,8 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return made.Handler is { } hooked ? new DesignEdited(null, made.Chosen, hooked.Method) : new DesignEdited(Refusals.DesignChangesNothing, null);
         }
-        return new DesignEdited(await write(name, changes), made.Chosen, made.Handler?.Method) { Noted = made.Noted, Together = made.Together };
+        Words? unwritten = await write(name, changes);
+        return new DesignEdited(unwritten, made.Chosen, made.Handler?.Method) { Noted = made.Noted, Together = made.Together, MayPass = unwritten is not null };
     }
 
     /// <summary>A handler an edit hooked that the form's code does not declare yet, declared at the end of its class there.</summary>
@@ -1761,6 +1762,10 @@ public sealed record DesignEdited(Words? Refused, string? Chosen, string? Handle
 {
     /// <summary>The file and line (from 0) that kept it from being made, to go to; none where none did.</summary>
     public (string File, int Line)? Place { get; init; }
+
+    /// <summary>Whether it was refused for what may pass, the designer not running or a file not written, rather than for what
+    /// it asks, which is refused as often as it is asked.</summary>
+    public bool MayPass { get; init; }
 
     /// <summary>What of the edit the form's layout did not take, for one written all the same.</summary>
     public Words? Noted { get; init; }
