@@ -828,9 +828,9 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorInstalled">
-        <source>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, ਜਿਸ ਨਾਲ {project} ਪਿਛਲੀ ਵਾਰ ਖੋਲ੍ਹਿਆ ਗਿਆ ਸੀ, ਉੱਥੇ ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ ਜਿੱਥੇ Unity Hub ਐਡੀਟਰ ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ: ਇਸ ਨੂੰ Unity Hub ਨਾਲ ਇੰਸਟਾਲ ਕਰੋ</target>
-        <note>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</note>
+        <source>Unity Hub knows of no Unity {version}, which {project} was last opened with: install it with Unity Hub, or add it there if you have it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Hub ਨੂੰ Unity {version} ਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਹੈ, ਜਿਸ ਨਾਲ {project} ਪਿਛਲੀ ਵਾਰ ਖੋਲ੍ਹਿਆ ਗਿਆ ਸੀ: ਇਸ ਨੂੰ Unity Hub ਨਾਲ ਇੰਸਟਾਲ ਕਰੋ, ਜਾਂ ਇਹ ਤੁਹਾਡੇ ਕੋਲ ਹੋਵੇ ਤਾਂ ਇਸ ਨੂੰ ਉੱਥੇ ਜੋੜੋ</target>
+        <note>Open in Unity Editor asked where no editor of the project's version is found: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer, whose list an editor installed another way can be added to.</note>
       </trans-unit>
       <trans-unit id="UnityEditorUnseen">
         <source>A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</source>
@@ -3458,8 +3458,8 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorMakes">
-        <source>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ Unity {version} ਜਾਂ ਬਾਅਦ ਵਾਲੇ ਨਾਲ Unity ਪ੍ਰੋਜੈਕਟ ਬਣਾਉਂਦਾ ਹੈ, ਅਤੇ ਅਜਿਹਾ ਕੋਈ ਨਾ ਉੱਥੇ ਇੰਸਟਾਲ ਹੈ ਜਿੱਥੇ Unity Hub ਐਡੀਟਰ ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ, ਨਾ {place} ਵਿੱਚ ਦੱਸਿਆ ਗਿਆ ਹੈ</target>
+        <source>New Project makes a Unity project with Unity {version} or later: Unity Hub knows of none, and {place} names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਪ੍ਰੋਜੈਕਟ Unity {version} ਜਾਂ ਬਾਅਦ ਵਾਲੇ ਨਾਲ Unity ਪ੍ਰੋਜੈਕਟ ਬਣਾਉਂਦਾ ਹੈ: Unity Hub ਨੂੰ ਅਜਿਹੇ ਕਿਸੇ ਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਹੈ, ਅਤੇ {place} ਵਿੱਚ ਵੀ ਕੋਈ ਨਹੀਂ ਦੱਸਿਆ ਗਿਆ ਹੈ</target>
         <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
       </trans-unit>
       <trans-unit id="UnityEditorTooOld">

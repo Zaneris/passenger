@@ -351,6 +351,55 @@ public sealed class UnityEditorLinkTests
             new JsonObject { ["id"] = "4243", ["name"] = other, ["type"] = "GameObject", ["components"] = new JsonArray("Transform"), ["active"] = true, ["children"] = 0 }),
     };
 
+    /// <summary>An editor installed away from Unity Hub's own folders and added to the Hub's list: Settings' Unity page says it
+    /// is the one New Project uses, where it says nothing of it while the list lacks it. Its version is one Unity never
+    /// made, newer than any of this machine's.</summary>
+    [AvaloniaFact]
+    public void An_editor_added_to_Unity_Hub_from_elsewhere_is_the_one_Settings_says_New_Project_uses()
+    {
+        const string version = "7000.99.0f1";
+        string installed = PathNames.Canonical(TestFolders.Create("unity-elsewhere-"));
+        string editor = TestFolders.StandIn(installed, UnityPrograms.EditorExecutable, "exit /b 0", "exit 0");
+        string used = App.Settings.SettingsWords.UnityEditorChosen(version, editor).Shown;
+        string list = Path.Combine(Directory.CreateDirectory(UnityUserFolders.Hub[0]).FullName, UnityHub.ListFile);
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = TestFolders.Create("unity-elsewhere-state-"), Autosaves = false, StartsLanguageServer = false };
+        try
+        {
+            window.Show();
+            Assert.DoesNotContain(used, EditorNote(window, _ => true), StringComparison.Ordinal);
+            File.WriteAllText(list, JsonSerializer.Serialize(new { schema_version = "v2", data = new[] { new { version, location = new[] { editor }, manual = true } } }));
+            string said = EditorNote(window, note => note.Contains(used, StringComparison.Ordinal));
+            Assert.Contains(used, said, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(list);
+            window.Close();
+        }
+    }
+
+    /// <summary>What the Unity editor's row of Settings' Unity page, opened on the window, says under it once it has looked for
+    /// the editors and holds; the dialog closed again.</summary>
+    private static string EditorNote(MainWindow window, Func<string, bool> holds)
+    {
+        App.Settings.SettingsDialog settings = window.ShowSettings();
+        try
+        {
+            settings.Page = App.Settings.SettingsDialog.UnityPage;
+            Ui.Settle();
+            string Said() => string.Join('\n', Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(settings).OfType<App.Settings.OptionRow>()
+                .Where(r => r.Label.Text == App.Settings.SettingsWords.UnityEditorLabel.Shown)
+                .SelectMany(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants).OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text));
+            Ui.WaitFor(() => holds(Said()), () => $"Settings' Unity page to say the editor it found: {Said()}");
+            return Said();
+        }
+        finally
+        {
+            settings.Close();
+            Ui.Settle();
+        }
+    }
+
     /// <summary>A stand-in for the project's player, which says the arguments it was run with.</summary>
     private static string Player(string project)
     {

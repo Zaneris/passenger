@@ -666,8 +666,8 @@ The databases its files name</value>
     <comment>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</comment>
   </data>
   <data name="NoUnityEditorInstalled" xml:space="preserve">
-    <value>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</value>
-    <comment>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</comment>
+    <value>Unity Hub knows of no Unity {version}, which {project} was last opened with: install it with Unity Hub, or add it there if you have it</value>
+    <comment>Open in Unity Editor asked where no editor of the project's version is found: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer, whose list an editor installed another way can be added to.</comment>
   </data>
   <data name="UnityEditorUnseen" xml:space="preserve">
     <value>A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</value>
@@ -2770,7 +2770,7 @@ The databases its files name</value>
     <comment>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</comment>
   </data>
   <data name="NoUnityEditorMakes" xml:space="preserve">
-    <value>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</value>
+    <value>New Project makes a Unity project with Unity {version} or later: Unity Hub knows of none, and {place} names none</value>
     <comment>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</comment>
   </data>
   <data name="UnityEditorTooOld" xml:space="preserve">

@@ -828,9 +828,9 @@ Godot 的无界面编辑器
         <note>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorInstalled">
-        <source>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 上次打开时使用的 Unity {version} 未安装在 Unity Hub 安装编辑器的位置：请使用 Unity Hub 安装它</target>
-        <note>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</note>
+        <source>Unity Hub knows of no Unity {version}, which {project} was last opened with: install it with Unity Hub, or add it there if you have it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Hub 中没有 {project} 上次打开时使用的 Unity {version}：请使用 Unity Hub 安装它；如果你已有该版本，请将其添加到 Unity Hub</target>
+        <note>Open in Unity Editor asked where no editor of the project's version is found: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer, whose list an editor installed another way can be added to.</note>
       </trans-unit>
       <trans-unit id="UnityEditorUnseen">
         <source>A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</source>
@@ -3458,8 +3458,8 @@ Godot 的无界面编辑器
         <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorMakes">
-        <source>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">新建项目使用 Unity {version} 或更高版本创建 Unity 项目，但 Unity Hub 安装编辑器的位置没有安装任何这样的版本，{place} 中也未指定</target>
+        <source>New Project makes a Unity project with Unity {version} or later: Unity Hub knows of none, and {place} names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">新建项目使用 Unity {version} 或更高版本创建 Unity 项目，但 Unity Hub 中没有这样的版本，{place} 中也未指定</target>
         <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
       </trans-unit>
       <trans-unit id="UnityEditorTooOld">

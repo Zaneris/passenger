@@ -591,6 +591,8 @@ public sealed partial class ToolsRulesTests
     private static readonly (string File, string? Line, string Why)[] WrittenApart =
     [
         ("tests/Passenger.UnitTests/Unity/UnityTests.cs", "string[] newest = [", "the order of Unity's versions, whose versions are its subject"),
+        ("tests/Passenger.UnitTests/Unity/UnityTests.cs", "string Gone) unity = (", "the editors of a stand-in machine, whose versions tell them apart"),
+        ("tests/Passenger.Tests/UnityEditorLinkTests.cs", "const string version = ", "a version Unity never made, newer than any installed"),
         ("tests/Passenger.UnitTests/Unity/UnityTests.cs", "string? Newest)[] offered = [", "editors against the least Unity a package's version asks, whose versions are its subject"),
         ("tests/Passenger.UnitTests/Godot/GodotDocsTests.cs", null, "the page of Godot's documentation for a Godot's version, whose version is its subject"),
         ("tests/Passenger.Tests/GodotProjectPageTests.cs", "config/features=PackedStringArray(", "a project.godot's features name the Godot that made it"),

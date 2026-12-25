@@ -4540,8 +4540,8 @@
         <note>Words a search of Settings finds the Unity editor's row by.</note>
       </trans-unit>
       <trans-unit id="UnityEditorNote">
-        <source>Empty for the newest Unity {version} or later installed where Unity Hub installs editors. A project you open runs on the editor of the version it was last opened with.</source>
-        <target state="translated" state-qualifier="leveraged-mt">खाली छोड़ने पर, Unity Hub जहाँ एडिटर इंस्टॉल करता है वहाँ का सबसे नया Unity {version} या बाद वाला। आपका खोला प्रोजेक्ट उस वर्ज़न के एडिटर पर चलता है जिससे वह पिछली बार खोला गया था।</target>
+        <source>Empty for the newest Unity {version} or later that Unity Hub knows of, wherever it is installed. A project you open runs on the editor of the version it was last opened with.</source>
+        <target state="translated" state-qualifier="leveraged-mt">खाली छोड़ने पर, Unity Hub की जानकारी वाला सबसे नया Unity {version} या बाद वाला, चाहे वह कहीं भी इंस्टॉल हो। आपका खोला प्रोजेक्ट उस वर्ज़न के एडिटर पर चलता है जिससे वह पिछली बार खोला गया था।</target>
         <note>Under the Unity editor's row; {version} the least Unity version.</note>
       </trans-unit>
       <trans-unit id="UnityEditorChosen">
@@ -4552,7 +4552,7 @@
       <trans-unit id="UnityEditorsInstalled">
         <source>installed: {editors}</source>
         <target state="translated" state-qualifier="leveraged-mt">इंस्टॉल हैं: {editors}</target>
-        <note>Under the Unity editor's row, after the editor used: every editor Unity Hub installed, each version with its folder.</note>
+        <note>Under the Unity editor's row, after the editor used: every editor Unity Hub installed or was given, each version with its folder.</note>
       </trans-unit>
       <trans-unit id="UnityPackageLabel">
         <source>Passenger's package</source>

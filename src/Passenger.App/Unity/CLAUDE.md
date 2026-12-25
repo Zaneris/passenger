@@ -7,7 +7,9 @@
   changed through `UnityManifest.With`, registries asked through `UnityRegistries`, players exported through
   `BuildRunController.ExportUnityAsync` where `UnityPlatforms.Judge` finds CoreCLR's. Kept Play-mode values, counters
   and property pickers are one mechanism with Godot's (`ITunedGame`, `IMonitoredGame`, `GodotResourcePicker`); a
-  change in the person's editor is one named Undo (`PassengerEditing`).
+  change in the person's editor is one named Undo (`PassengerEditing`). An editor is found only through
+  `UnityEditors.Installed` (Unity Hub's folders, and what the Hub keeps, `UnityHub`), Unity's user folders through
+  `UnityUserFolders`.
 - **Unity** loads script assemblies from memory, a package's PDB named relative to the project (`OwnCode.PathsFrom`,
   `BuiltSources`). From 7000.0.0a23 it compiles through MSBuild, writing its own project files
   (`ProjectFiles.ByUnity`): the folder is read in the configuration Unity last compiled in

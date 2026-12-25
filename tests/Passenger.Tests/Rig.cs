@@ -239,7 +239,7 @@ public sealed class TestRun : IAsyncDisposable
         PersonsFolders.BeginAll();
         Environment.SetEnvironmentVariable(Passenger.App.Godot.GodotUserFolders.HomeVariable, Path.Combine(Root, "godot"));
         // Nor the person's Unity preferences and caches: the editor New Project starts keeps them in the run's (its licence still the person's licensing client's).
-        Environment.SetEnvironmentVariable(Passenger.App.Unity.UnityUserFolders.HomeVariable, Path.Combine(Root, "unity"));
+        Environment.SetEnvironmentVariable(Passenger.Workspace.UnityUserFolders.HomeVariable, Path.Combine(Root, "unity"));
         // Nor the person's Biome: its daemon's socket, cache and logs, under the run's shortest folder, as its socket's path is long.
         Environment.SetEnvironmentVariable(Passenger.App.Web.WebTool.BiomeHomeVariable, Temporary != PersonsTemporary ? Temporary : Path.Combine(Root, "biome"));
         // A repository with no author of its own refuses a commit on every system, where a Mac's git would guess one from the account.

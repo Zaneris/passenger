@@ -828,9 +828,9 @@ Os bancos de dados que os arquivos dela indicam</target>
         <note>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorInstalled">
-        <source>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</source>
-        <target state="translated" state-qualifier="leveraged-mt">O Unity {version}, com o qual {project} foi aberto pela última vez, não está instalado onde o Unity Hub instala os editores: instale-o com o Unity Hub</target>
-        <note>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</note>
+        <source>Unity Hub knows of no Unity {version}, which {project} was last opened with: install it with Unity Hub, or add it there if you have it</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Unity Hub não conhece nenhum Unity {version}, com o qual {project} foi aberto pela última vez: instale-o com o Unity Hub ou adicione-o lá se você já o tem</target>
+        <note>Open in Unity Editor asked where no editor of the project's version is found: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer, whose list an editor installed another way can be added to.</note>
       </trans-unit>
       <trans-unit id="UnityEditorUnseen">
         <source>A Passenger nobody sees opens no Unity Editor, whose window would stand on the person's screen</source>
@@ -3458,8 +3458,8 @@ Os bancos de dados que os arquivos dela indicam</target>
         <note>Move Team Files into .passenger with nothing to move: passenger-runs.json and passenger-layers.json are in the folder's .passenger, or not tracked by Git at its top.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorMakes">
-        <source>New Project makes a Unity project with Unity {version} or later, and none is installed where Unity Hub installs editors or named in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novo Projeto cria um projeto do Unity com o Unity {version} ou posterior, e nenhum está instalado onde o Unity Hub instala os editores nem indicado em {place}</target>
+        <source>New Project makes a Unity project with Unity {version} or later: Unity Hub knows of none, and {place} names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novo Projeto cria um projeto do Unity com o Unity {version} ou posterior: o Unity Hub não conhece nenhum, e {place} não indica nenhum</target>
         <note>No Unity editor makes a project: {version} the least Unity version (7000.0.0a23), {place} the Settings page that names one; Unity Hub is Unity's installer.</note>
       </trans-unit>
       <trans-unit id="UnityEditorTooOld">

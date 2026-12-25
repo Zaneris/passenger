@@ -4540,8 +4540,8 @@
         <note>Words a search of Settings finds the Unity editor's row by.</note>
       </trans-unit>
       <trans-unit id="UnityEditorNote">
-        <source>Empty for the newest Unity {version} or later installed where Unity Hub installs editors. A project you open runs on the editor of the version it was last opened with.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vuoto per il più recente Unity {version} o successivo installato dove Unity Hub installa gli editor. Un progetto che apri gira sull’editor della versione con cui è stato aperto l’ultima volta.</target>
+        <source>Empty for the newest Unity {version} or later that Unity Hub knows of, wherever it is installed. A project you open runs on the editor of the version it was last opened with.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoto per il più recente Unity {version} o successivo che Unity Hub conosce, ovunque sia installato. Un progetto che apri gira sull’editor della versione con cui è stato aperto l’ultima volta.</target>
         <note>Under the Unity editor's row; {version} the least Unity version.</note>
       </trans-unit>
       <trans-unit id="UnityEditorChosen">
@@ -4552,7 +4552,7 @@
       <trans-unit id="UnityEditorsInstalled">
         <source>installed: {editors}</source>
         <target state="translated" state-qualifier="leveraged-mt">installati: {editors}</target>
-        <note>Under the Unity editor's row, after the editor used: every editor Unity Hub installed, each version with its folder.</note>
+        <note>Under the Unity editor's row, after the editor used: every editor Unity Hub installed or was given, each version with its folder.</note>
       </trans-unit>
       <trans-unit id="UnityPackageLabel">
         <source>Passenger's package</source>

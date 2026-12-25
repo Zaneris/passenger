@@ -3642,7 +3642,7 @@
     <comment>Words a search of Settings finds the Unity editor's row by.</comment>
   </data>
   <data name="UnityEditorNote" xml:space="preserve">
-    <value>Empty for the newest Unity {version} or later installed where Unity Hub installs editors. A project you open runs on the editor of the version it was last opened with.</value>
+    <value>Empty for the newest Unity {version} or later that Unity Hub knows of, wherever it is installed. A project you open runs on the editor of the version it was last opened with.</value>
     <comment>Under the Unity editor's row; {version} the least Unity version.</comment>
   </data>
   <data name="UnityEditorChosen" xml:space="preserve">
@@ -3651,7 +3651,7 @@
   </data>
   <data name="UnityEditorsInstalled" xml:space="preserve">
     <value>installed: {editors}</value>
-    <comment>Under the Unity editor's row, after the editor used: every editor Unity Hub installed, each version with its folder.</comment>
+    <comment>Under the Unity editor's row, after the editor used: every editor Unity Hub installed or was given, each version with its folder.</comment>
   </data>
   <data name="UnityPackageLabel" xml:space="preserve">
     <value>Passenger's package</value>

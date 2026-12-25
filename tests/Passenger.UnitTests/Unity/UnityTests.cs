@@ -23,6 +23,7 @@ public sealed class UnityTests : IDisposable
     public Task Unity_is_read_from_its_files_alone() => Cases.AllApartAsync<UnityTests>(
         ("A program is told as Unitys editor on its project or a player by its executables layout", test => test.A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()),
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
+        ("An editor is found wherever Unity Hub says one is and once however many ways lead to it", test => test.An_editor_is_found_wherever_Unity_Hub_says_one_is_and_once_however_many_ways_lead_to_it()),
         ("Unitys versions are ordered as Unity releases them", test => test.Unitys_versions_are_ordered_as_Unity_releases_them()),
         ("The configuration Unity last compiled the editors code in is read from its compilation data with every read of its folder",
             test => test.The_configuration_Unity_last_compiled_the_editors_code_in_is_read_from_its_compilation_data_with_every_read_of_its_folder()),
@@ -471,6 +472,62 @@ public sealed class UnityTests : IDisposable
             Assert.True(told == row.Told, $"{row.Path} {string.Join(' ', row.Words)} was told as {told?.ToString() ?? "no Unity program"}, not "
                 + $"{row.Told?.ToString() ?? "none"}, so Attach to Process names it wrongly and its user code is misjudged");
         }, row => $"{PathNames.Relative(root, row.Path)} {string.Join(' ', row.Words)}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The editors of a machine whose person had Unity Hub install them in a folder of their own and added others from
+    /// elsewhere (by its executable, its folder and, on macOS, its app; in the list an earlier Hub kept too), one of them
+    /// both ways: each found once by the version Unity Hub gives it, the one gone from the disk, the one named by no whole
+    /// path and an item that is no editor passed over. A Hub whose files don't read, or that never wrote any, leaves the
+    /// editors in the usual folder.</summary>
+    private Task An_editor_is_found_wherever_Unity_Hub_says_one_is_and_once_however_many_ways_lead_to_it()
+    {
+        string usual = Path.Combine(root, "Usual"), chosen = Path.Combine(root, "Chosen"), hub = Path.Combine(root, "UnityHub");
+        (string Chosen, string Usual, string Added, string Earlier, string Older, string Gone) unity = ("7000.0.0b2", "7000.0.0b1", "7000.0.0a23", "6000.3.1f1", "6000.0.9f1", "7000.1.0a1");
+        string Installed(string folder)
+        {
+            string editor = Executable(UnityEditors.ExecutableIn(folder));
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(editor, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+            return editor;
+        }
+        Installed($"Usual/{unity.Usual}");
+        string both = Installed($"Chosen/{unity.Chosen}");
+        string byExecutable = Installed("Elsewhere/Unity 7");
+        Installed("Elsewhere/Older");
+        string app = OperatingSystem.IsMacOS() ? Path.Combine(root, "Elsewhere", "Older", "Unity.app") : Path.Combine(root, "Elsewhere", "Older");
+        Installed($"Elsewhere/{unity.Earlier}");
+        Directory.CreateDirectory(hub);
+        File.WriteAllText(Path.Combine(hub, UnityHub.InstallFolderFile), System.Text.Json.JsonSerializer.Serialize(chosen));
+        File.WriteAllText(Path.Combine(hub, UnityHub.ListFile), System.Text.Json.JsonSerializer.Serialize(new
+        {
+            schema_version = "v2",
+            data = new object[]
+            {
+                new { version = unity.Chosen, location = new[] { both }, manual = false },
+                new { version = unity.Added, location = new[] { Path.Combine(root, "Gone", "Unity"), byExecutable }, manual = true },
+                new { version = unity.Older, location = new[] { app }, manual = true },
+                new { version = unity.Gone, location = new[] { Path.Combine(root, "Gone", "Unity") }, manual = true },
+                new { version = unity.Gone, location = new[] { "Elsewhere/Older" }, manual = true },
+                unity.Gone,
+            },
+        }));
+        File.WriteAllText(Path.Combine(hub, UnityHub.EarlierListFile), System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            [unity.Earlier] = new { version = unity.Earlier, location = new[] { Path.Combine(root, "Elsewhere", unity.Earlier) }, manual = true },
+        }));
+        string Found(params string[] hubs) => string.Join(", ", UnityEditors.Installed([usual], hubs).Select(e => e.Version));
+        string found = Found(hub, Path.Combine(root, "NoHub"));
+        Assert.True(found == $"{unity.Chosen}, {unity.Usual}, {unity.Added}, {unity.Earlier}, {unity.Older}",
+            $"The editors Unity Hub installed and was given were read as {found}, so a project opened with one of the others is told its Unity is missing");
+        Assert.True(UnityEditors.Installed([usual], [hub]).First(e => e.Version == unity.Added).Executable == byExecutable,
+            "An editor added to Unity Hub is started by another program than the one the Hub names");
+        File.WriteAllText(Path.Combine(hub, UnityHub.InstallFolderFile), "\"\"");
+        File.WriteAllText(Path.Combine(hub, UnityHub.ListFile), "{ \"data\": [");
+        File.WriteAllText(Path.Combine(hub, UnityHub.EarlierListFile), "[]");
+        Assert.True(Found(hub) == unity.Usual, $"With a list of Unity Hub's that doesn't read, the editors were read as {Found(hub)}, not the one in its usual folder");
         return Task.CompletedTask;
     }
 

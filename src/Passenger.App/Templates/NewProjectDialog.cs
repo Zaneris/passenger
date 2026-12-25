@@ -1146,7 +1146,7 @@ public sealed class NewProjectDialog : IdeWindow
         async Task<Words?> RunUnityAsync(IReadOnlyList<string> arguments)
         {
             System.Diagnostics.ProcessStartInfo start = ChildProcesses.Command(editor.Executable, [.. given, .. arguments], folder);
-            foreach ((string variable, string value) in Unity.UnityUserFolders.OfVariable() ?? new Dictionary<string, string>())
+            foreach ((string variable, string value) in UnityUserFolders.OfVariable() ?? new Dictionary<string, string>())
             {
                 start.Environment[variable] = value;
             }

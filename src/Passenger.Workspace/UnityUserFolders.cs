@@ -1,10 +1,11 @@
 using Passenger.Core;
 
-namespace Passenger.App.Unity;
+namespace Passenger.Workspace;
 
 /// <summary>The user folders a Unity editor Passenger starts keeps its preferences, caches and application support in: the
 /// person's own, unless <see cref="HomeVariable"/> names a folder for them (a test run's), which New Project's editor then
-/// takes: CoreFoundation's home on macOS, HOME and XDG's on Linux, APPDATA and LOCALAPPDATA on Windows.</summary>
+/// takes: CoreFoundation's home on macOS, HOME and XDG's on Linux, APPDATA and LOCALAPPDATA on Windows. Unity Hub keeps its own
+/// folder among them (<see cref="Hub"/>).</summary>
 public static class UnityUserFolders
 {
     /// <summary>The variable naming a folder under which a Unity editor Passenger starts keeps its user folders in place of
@@ -14,6 +15,9 @@ public static class UnityUserFolders
 
     /// <summary>The variable CoreFoundation takes the home from on macOS, whatever HOME says.</summary>
     private const string FixedHome = "CFFIXED_USER_HOME";
+
+    /// <summary>The name of Unity Hub's folder.</summary>
+    private const string HubFolder = "UnityHub";
 
     /// <summary>The variables keeping an editor's user folders under <see cref="HomeVariable"/>'s folder; null where it names none.</summary>
     public static IReadOnlyDictionary<string, string>? OfVariable()
@@ -32,5 +36,27 @@ public static class UnityUserFolders
                 [XdgFolders.DataVariable] = Path.Combine(full, XdgFolders.DataUnderHome),
                 [XdgFolders.CacheVariable] = Path.Combine(full, XdgFolders.CacheUnderHome),
             };
+    }
+
+    /// <summary>Where Unity Hub keeps its settings and its list of editors, whether or not anything is there: UnityHub among
+    /// the person's application support on macOS, roaming application data on Windows and settings on Linux, where it has
+    /// been unityhub too.</summary>
+    public static IReadOnlyList<string> Hub
+    {
+        get
+        {
+            IReadOnlyDictionary<string, string>? own = OfVariable();
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (OperatingSystem.IsMacOS())
+            {
+                return [Path.Combine(own?[FixedHome] ?? home, "Library", "Application Support", HubFolder)];
+            }
+            if (OperatingSystem.IsWindows())
+            {
+                return [Path.Combine(own?["APPDATA"] ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), HubFolder)];
+            }
+            string? settings = XdgFolders.Config(name => own?.GetValueOrDefault(name) ?? XdgFolders.Own(name));
+            return settings is null ? [] : [Path.Combine(settings, HubFolder), Path.Combine(settings, "unityhub")];
+        }
     }
 }
