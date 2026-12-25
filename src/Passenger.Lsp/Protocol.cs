@@ -903,6 +903,13 @@ public sealed class DiagnosticConverter : JsonConverter<Diagnostic>
         return true;
     }
 
+    /// <summary>A report's findings without those known to be false (<see cref="ScopeAttributes"/>); null for a report of none.</summary>
+    internal static List<Diagnostic>? True(List<Diagnostic>? found)
+    {
+        found?.RemoveAll(static d => ScopeAttributes.IsFalse(d.Code, d.Message));
+        return found;
+    }
+
     /// <summary>A code's page, from its href when that is a string.</summary>
     private static CodeDescription? Description(ref Utf8JsonReader reader)
     {
@@ -970,7 +977,7 @@ public sealed class WorkspaceDocumentDiagnosticReport
 {
     public string Kind { get; init; } = "full";
     public string? ResultId { get; init; }
-    public List<Diagnostic>? Items { get; init; }
+    public List<Diagnostic>? Items { get; init => field = DiagnosticConverter.True(value); }
     public string Uri { get; init; } = string.Empty;
     public int? Version { get; init; }
 
@@ -983,7 +990,7 @@ public sealed class DocumentDiagnosticReport
 {
     public string Kind { get; init; } = "full";
     public string? ResultId { get; init; }
-    public List<Diagnostic>? Items { get; init; }
+    public List<Diagnostic>? Items { get; init => field = DiagnosticConverter.True(value); }
 }
 
 public sealed record PublishDiagnosticsParams(string Uri, int? Version, IReadOnlyList<Diagnostic> Diagnostics);
