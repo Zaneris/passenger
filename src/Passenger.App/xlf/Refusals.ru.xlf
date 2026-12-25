@@ -3102,6 +3102,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">она {runs}, и {why}</target>
         <note>Why a program of another processor than Passenger's is not debugged: how it runs ({runs}: as a 32-bit program, as an x64 one), and why the debugger's host for it could not be had ({why}).</note>
       </trans-unit>
+      <trans-unit id="DebuggerNotEmulated">
+        <source>it runs as an x64 program, by Rosetta: Passenger for Apple silicon runs it but can''t debug it</source>
+        <target state="translated" state-qualifier="leveraged-mt">она работает как программа x64 через Rosetta: Passenger для Apple silicon запускает её, но не может отлаживать</target>
+        <note>Why a program built for x64 is not debugged on a Mac with Apple silicon, after the program's name: .NET's debugging library for x64 loads into no Arm64 program.</note>
+      </trans-unit>
       <trans-unit id="DebuggerHostNone">
         <source>it runs as an Arm64 program, and this Passenger is the x64 one: Passenger for Arm64 debugs it</source>
         <target state="translated" state-qualifier="leveraged-mt">она работает как программа Arm64, а этот Passenger — версия для x64: её может отлаживать Passenger для Arm64</target>
@@ -3111,6 +3116,11 @@ dotnet format
         <source>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86</source>
         <target state="translated" state-qualifier="leveraged-mt">она {runs} на x86 .NET в {root}, где нет {named}: установите {named} для x86</target>
         <note>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</note>
+      </trans-unit>
+      <trans-unit id="X64RuntimeLacking">
+        <source>it {runs}, on the x64 .NET in {root}, which has no {named}: install the {named} for x64</source>
+        <target state="translated" state-qualifier="leveraged-mt">она {runs}, на .NET для x64 в {root}, где нет {named}: установите {named} для x64</target>
+        <note>Why an x64 program does not run on Arm64 Windows or Apple silicon: it runs as one ({runs}), by emulation, on an x64 .NET that lacks what it runs on.</note>
       </trans-unit>
       <trans-unit id="RuntimeLacking">
         <source>it runs on the {named}, which no .NET found here has. Looked in {places}</source>

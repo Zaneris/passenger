@@ -26,6 +26,7 @@ namespace Passenger.Tests;
 /// alone. A release, which carries no 32-bit debugger, downloads its own the first time it debugs a 32-bit program. Profile records it as Run starts it, and Run with Hot Reload runs it under dotnet watch. Its packs come from
 /// nuget.org, which the test folder names. Debugged through the window, so run alone.</summary>
 [Collection(ProcessAlone.Name)]
+[AboutMacOS]
 public sealed class X86ProgramTests
 {
     /// <summary>The program: where it was started from and the processor it runs as, each on a line of its own.</summary>
@@ -115,6 +116,17 @@ public sealed class X86ProgramTests
             t => t.A_release_downloads_its_32_bit_debugger_on_a_first_debug_checked_against_its_sha256sums_refusing_a_wrong_sum_and_ending_at_stop());
     }
 
+    /// <summary>A program that runs as another processor's than Passenger is debugged from the debugger's host for that one on
+    /// Windows, and refused before it starts anywhere else, where there is none.</summary>
+    [Fact]
+    public void A_program_of_another_processor_is_debugged_from_its_host_on_windows_and_refused_elsewhere()
+    {
+        Architecture other = RuntimeInformation.ProcessArchitecture is Architecture.X64 ? Architecture.X86 : Architecture.X64;
+        Assert.Null(DebuggerHosts.Wanted(RuntimeInformation.ProcessArchitecture));
+        Assert.Equal(other, DebuggerHosts.Wanted(other));
+        Assert.Equal(OperatingSystem.IsWindows() ? null : nameof(Refusals.DebuggerNotEmulated), DebuggerHosts.WhyNone(other)?.Key);
+    }
+
     /// <summary>On Arm64 Windows a program built for x64, which Windows runs by emulation, is debugged from the debugger's x64
     /// host: stopped at a breakpoint with its locals, stepped, and its calls said not to be recorded.</summary>
     [AvaloniaFact]
@@ -136,6 +148,33 @@ public sealed class X86ProgramTests
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the x64 program to run to its end: {window.Debugger.Output()}");
             Assert.Contains("runs as X64, 64-bit True", window.Debugger.Output().ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>On a Mac with Apple silicon a program built for x64 is planned on the x64 .NET alone: by its apphost where its
+    /// runtime identifier makes that x64 too, else, as the SDK makes the Mac's own for a PlatformTarget by itself, by the x64
+    /// dotnet; and no variable names the x64 .NET to an Arm64 program.</summary>
+    [AvaloniaTheory]
+    [InlineData("<RuntimeIdentifier>osx-x64</RuntimeIdentifier>", true)]
+    [InlineData("<OutputType>Exe</OutputType>", false)]
+    public void An_x64_program_on_Apple_silicon_is_planned_on_the_x64_NET_alone(string property, bool byAppHost)
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS() && RuntimeInformation.OSArchitecture is Architecture.Arm64, "Only a Mac with Apple silicon runs a program of x64's beside its own");
+        MainWindow window = Ui.OpenFolder(Folder("x64-mac-", "<PlatformTarget>x64</PlatformTarget>", property), languageServer: false);
+        try
+        {
+            (LaunchPlan? plan, Words? problem) = Ui.Await(window.Builds.ResolvePlanAsync(window.Session.Configurations.Chosen!, null), "the x64 program's plan", TimeSpan.FromMinutes(2));
+            Assert.True(plan is { Emulated.Processor: Architecture.X64 }, $"The x64 program is not planned on the x64 .NET, and the Mac's own cannot load its assembly: {problem?.English ?? plan?.Program}");
+            string root = plan!.Emulated!.Root;
+            Assert.True(plan.ByAppHost == byAppHost, $"Planned by {plan.Program}");
+            Assert.Equal(byAppHost ? "Hello" : Path.Combine(root, "dotnet"), byAppHost ? Path.GetFileName(plan.Program) : plan.Program);
+            Assert.Equal(byAppHost ? [] : ["Hello.dll"], plan.Arguments.Select(Path.GetFileName));
+            Assert.Equal(byAppHost ? root : null, plan.Environment.GetValueOrDefault("DOTNET_ROOT_X64"));
+            Assert.DoesNotContain("DOTNET_ROOT_ARM64", plan.Environment.Keys);
         }
         finally
         {

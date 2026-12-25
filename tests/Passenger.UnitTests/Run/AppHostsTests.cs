@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Passenger.App.Run;
 using Passenger.Core;
 
@@ -22,6 +23,18 @@ public sealed class AppHostsTests : IDisposable
         [
             "win-x64",
         ], A_win_x86_apphost_under_a_64_bit_windows_sdk_starts_on_the_x86_net)),
+        ("an x64 apphost starts on the x64 net where an arm64 machine runs x64 programs and nowhere else", () => Cases.Each<(string Runtime, string Sdk, Architecture? Emulated)>(
+        [
+            ("win-x64", "win-arm64", Architecture.X64),
+            ("osx-x64", "osx-arm64", Architecture.X64),
+            ("win-x86", "win-arm64", Architecture.X86),
+            ("linux-x64", "linux-arm64", null),
+            ("osx-x64", "win-arm64", null),
+            ("win-x64", "osx-arm64", null),
+            ("win-arm64", "win-x64", null),
+            ("osx-arm64", "osx-x64", null),
+        ], row => An_x64_apphost_starts_on_the_x64_net_where_an_arm64_machine_runs_x64_programs_and_nowhere_else(row.Runtime, row.Sdk, row.Emulated))),
+        ("an x64 assembly beside an apphost of apple silicons own runs under the x64 dotnet", An_x64_assembly_beside_an_apphost_of_Apple_silicons_own_runs_under_the_x64_dotnet),
         ("an assembly named with dots has its apphost beside it and another program or dotnet is none", An_assembly_named_with_dots_has_its_apphost_beside_it_and_another_program_or_dotnet_is_none),
         ("the variable an apphost reads first is its processors from net 6 and the shared one before", () => Cases.Each<(string, string, string)>(
         [
@@ -48,21 +61,46 @@ public sealed class AppHostsTests : IDisposable
 
     private void An_apphost_for_another_processor_or_system_leaves_its_assembly_to_dotnet_saying_which_it_is_built_for()
     {
-        (AppHost? emulated, string? why) = AppHosts.Of(Evaluated("Hello", runtime: "osx-x64", defaultHost: null), Target("Hello"));
+        (AppHost? emulated, string? why) = AppHosts.Of(Evaluated("Hello", runtime: "linux-x64", defaultHost: null), Target("Hello"));
         (AppHost? linux, string? elsewhere) = AppHosts.Of(Evaluated("Hello", runtime: "linux-arm64", defaultHost: null), Target("Hello"));
-        (AppHost? x64, string? onArm) = AppHosts.Of(Evaluated("Hello.exe", runtime: "win-x64", defaultHost: null, sdk: "win-arm64"), Target("Hello"));
-        Assert.True(emulated is null && linux is null && x64 is null, "An apphost for another machine started, which the .NET Passenger builds with does not run");
-        Assert.True(why?.Contains("osx-x64", StringComparison.Ordinal) == true && elsewhere?.Contains("linux-arm64", StringComparison.Ordinal) == true
-            && onArm?.Contains("win-x64", StringComparison.Ordinal) == true, $"The run says nothing of why it is no apphost's: {why} / {elsewhere} / {onArm}");
+        (AppHost? arm, string? onX64) = AppHosts.Of(Evaluated("Hello.exe", runtime: "win-arm64", defaultHost: null, sdk: "win-x64"), Target("Hello"));
+        Assert.True(emulated is null && linux is null && arm is null, "An apphost for another machine started, which the .NET Passenger builds with does not run");
+        Assert.True(why?.Contains("linux-x64", StringComparison.Ordinal) == true && elsewhere?.Contains("linux-arm64", StringComparison.Ordinal) == true
+            && onX64?.Contains("win-arm64", StringComparison.Ordinal) == true, $"The run says nothing of why it is no apphost's: {why} / {elsewhere} / {onX64}");
+    }
+
+    /// <summary>By its RuntimeIdentifier, and by the apphost the SDK makes for a PlatformTarget alone; one the machine does
+    /// not run is left to dotnet, saying why.</summary>
+    private void An_x64_apphost_starts_on_the_x64_net_where_an_arm64_machine_runs_x64_programs_and_nowhere_else(string runtime, string sdk, Architecture? emulated)
+    {
+        string command = runtime.StartsWith("win", StringComparison.Ordinal) ? "Hello.exe" : "Hello";
+        foreach (Dictionary<string, string> evaluated in (Dictionary<string, string>[])[Evaluated(command, runtime, defaultHost: null, sdk: sdk), Evaluated(command, runtime: null, defaultHost: runtime, sdk: sdk)])
+        {
+            (AppHost? host, string? why) = AppHosts.Of(evaluated, Target("Hello"));
+            AppHost? expected = emulated is null ? null : new AppHost(Path.Combine(root, command), RuntimeVariables.RootFor(emulated is Architecture.X86 ? "x86" : "x64"), emulated);
+            Assert.True(host == expected && why is null == emulated is not null,
+                $"A {runtime} apphost under a {sdk} SDK read as {host?.ToString() ?? "none"} ({why}), where it is to be {expected?.ToString() ?? "none"}: the wrong .NET cannot load its assembly");
+        }
+    }
+
+    /// <summary>What a Mac's SDK gives PlatformTarget x64 with no RuntimeIdentifier: its own apphost beside an x64 assembly.</summary>
+    private void An_x64_assembly_beside_an_apphost_of_Apple_silicons_own_runs_under_the_x64_dotnet()
+    {
+        Dictionary<string, string> evaluated = Evaluated("Hello", runtime: null, defaultHost: "osx-arm64");
+        evaluated[MSBuildNames.PlatformTarget] = "x64";
+        (AppHost? host, string? why) = AppHosts.Of(evaluated, Target("Hello"));
+        Assert.True(host is null && why is not null && X64Programs.Builds(evaluated), $"The Arm64 apphost was to start an x64 assembly, {host}, which its .NET cannot load");
+        evaluated[MSBuildNames.PlatformTarget] = "AnyCPU";
+        Assert.True(AppHosts.Of(evaluated, Target("Hello")).Started is not null && !X64Programs.Builds(evaluated), "An assembly for any processor lost its apphost");
     }
 
     private void A_win_x86_apphost_under_a_64_bit_windows_sdk_starts_on_the_x86_net(string sdk)
     {
         (AppHost? x86, string? why) = AppHosts.Of(Evaluated("Plate.exe", runtime: null, defaultHost: "win-x86", sdk: sdk), Target("Plate"));
-        Assert.True(x86 == new AppHost(Path.Combine(root, "Plate.exe"), "DOTNET_ROOT_X86", X86: true) && why is null,
+        Assert.True(x86 == new AppHost(Path.Combine(root, "Plate.exe"), "DOTNET_ROOT_X86", Architecture.X86) && why is null,
             $"A win-x86 apphost under a {sdk} SDK read as {x86?.ToString() ?? "none"} ({why}), so its 32-bit assembly would go to a 64-bit dotnet, which cannot load it");
         (AppHost? own, _) = AppHosts.Of(Evaluated("Plate.exe", runtime: null, defaultHost: "win-x86", sdk: "win-x86"), Target("Plate"));
-        Assert.True(own is { X86: false }, $"The apphost of an x86 SDK's own machine read as {own?.ToString() ?? "none"}, where it starts on that SDK's .NET");
+        Assert.True(own is { Emulated: null }, $"The apphost of an x86 SDK's own machine read as {own?.ToString() ?? "none"}, where it starts on that SDK's .NET");
     }
 
     private void An_assembly_named_with_dots_has_its_apphost_beside_it_and_another_program_or_dotnet_is_none()

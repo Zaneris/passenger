@@ -489,6 +489,11 @@ public static partial class Refusals
     public static Words X86RuntimeMissing(string root, IReadOnlyList<(string Installer, string Version)> lacking) => X86RuntimeLacking(
         DotnetProcesses.RunsAs32Bit, PathNames.Shown(root, null), Plural.Listed(Words.Names(lacking.Select(l => $"{l.Installer} {l.Version}"))));
 
+    /// <summary>An x64 program run by emulation whose x64 .NET installation, in <paramref name="root"/>, lacks what it runs on,
+    /// as <see cref="X86RuntimeMissing"/> says it of an x86 one's.</summary>
+    public static Words X64RuntimeMissing(string root, IReadOnlyList<(string Installer, string Version)> lacking) => X64RuntimeLacking(
+        DotnetProcesses.RunsAsX64, PathNames.Shown(root, null), Plural.Listed(Words.Names(lacking.Select(l => $"{l.Installer} {l.Version}"))));
+
     /// <summary>A program whose runtime none of the .NET installations looked in (<paramref name="looked"/>) has, each framework
     /// lacking by its name and version (<see cref="Run.X86Programs.Installers"/>).</summary>
     public static Words RuntimeMissing(IReadOnlyList<(string Name, string Version)> lacking, IReadOnlyList<string> looked) => RuntimeLacking(

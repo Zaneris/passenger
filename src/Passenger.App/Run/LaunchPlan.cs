@@ -52,9 +52,9 @@ public sealed partial record LaunchPlan
     /// (<see cref="AppHosts"/>).</summary>
     public bool ByAppHost { get; init; }
 
-    /// <summary>The x86 .NET installation its program runs on, where it runs as a 32-bit x86 process (<see cref="X86Programs"/>);
-    /// null for any other.</summary>
-    public string? X86Dotnet { get; init; }
+    /// <summary>The .NET installation of another processor its program runs on by emulation, where it runs as a 32-bit x86
+    /// process (<see cref="X86Programs"/>) or as an x64 one on Arm64 (<see cref="X64Programs"/>); null for any other.</summary>
+    public EmulatedDotnet? Emulated { get; init; }
 
     /// <summary>Whether its project is published with AOT or trimmed, for which .NET's SDK builds it to call no startup hook
     /// where the project does not say (<see cref="MSBuildNames.StartupHookSupport"/>), and dotnet watch applies nothing to it.</summary>
@@ -73,13 +73,12 @@ public sealed partial record LaunchPlan
     /// <summary>Why its program finds no runtime to start on (<see cref="OnItsRuntime"/>); null while one was found.</summary>
     public Words? WithoutRuntime { get; init; }
 
-    /// <summary>The processor its program is known to run as on Windows, by its build (<see cref="X86Dotnet"/>) or by its own
+    /// <summary>The processor its program is known to run as, by its build (<see cref="Emulated"/>) or, on Windows, by its own
     /// header (<see cref="ProgramProcessors.RunsAs(string, System.Runtime.InteropServices.Architecture)"/>): where it is not
     /// Passenger's, the debugger follows it from its host for that one (<see cref="Debugging.DebuggerHosts"/>). Null where it is
-    /// not known, and off Windows.</summary>
-    public System.Runtime.InteropServices.Architecture? RunsAs => !OperatingSystem.IsWindows() ? null
-        : X86Dotnet is not null ? System.Runtime.InteropServices.Architecture.X86
-        : System.IO.Path.IsPathRooted(Program) ? ProgramProcessors.RunsAs(Program, System.Runtime.InteropServices.RuntimeInformation.OSArchitecture) : null;
+    /// not known, or off Windows the machine's own.</summary>
+    public System.Runtime.InteropServices.Architecture? RunsAs => Emulated is { } emulated ? emulated.Processor
+        : OperatingSystem.IsWindows() && System.IO.Path.IsPathRooted(Program) ? ProgramProcessors.RunsAs(Program, System.Runtime.InteropServices.RuntimeInformation.OSArchitecture) : null;
 
     /// <summary>The program's arguments, the assembly first when it runs under <c>dotnet</c>.</summary>
     [VerbatimWords("a command line, as the program takes it")]
@@ -309,7 +308,7 @@ public sealed partial record LaunchPlan
     public string ProgramName => GameName ?? System.IO.Path.GetFileNameWithoutExtension(Built ?? Program);
 
     /// <summary>Null when the plan can launch now, its build done: else that the build made no program or apphost (unless
-    /// what starts it builds it), that the x86 .NET a 32-bit program runs on lacks its frameworks (<see cref="X86Programs.Lacking(string,string,IReadOnlyDictionary{string,string})"/>),
+    /// what starts it builds it), that the x86 or x64 .NET an emulated program runs on lacks its frameworks (<see cref="X86Programs.Lacking(string,string,IReadOnlyDictionary{string,string})"/>),
     /// that no .NET found has its runtime (<see cref="WithoutRuntime"/>), that the working folder is gone ("Could not run Hello: its working folder ... does not exist"), unless what starts it
     /// builds it there (<see cref="WorksWhereBuilt"/>), or that its windows would reach the person's screen from a Passenger
     /// nobody sees (<see cref="UnseenApps.WhyNot"/>).</summary>
@@ -319,9 +318,10 @@ public sealed partial record LaunchPlan
         {
             return LaunchWords.NotBuilt(verb, ProgramName, System.IO.Path.GetFileName(missing));
         }
-        if (X86Dotnet is { } x86 && Built is { } assembly && X86Programs.Lacking(x86, assembly, Environment) is { Count: > 0 } lacking)
+        if (Emulated is { } emulated && Built is { } assembly && X86Programs.Lacking(emulated.Root, assembly, Environment) is { Count: > 0 } lacking)
         {
-            return LaunchWords.CouldNot(verb, ProgramName, Refusals.X86RuntimeMissing(x86, lacking));
+            return LaunchWords.CouldNot(verb, ProgramName, emulated.Processor is System.Runtime.InteropServices.Architecture.X86
+                ? Refusals.X86RuntimeMissing(emulated.Root, lacking) : Refusals.X64RuntimeMissing(emulated.Root, lacking));
         }
         if (built && WithoutRuntime is { } unfound)
         {
@@ -359,7 +359,7 @@ public sealed partial record LaunchPlan
     /// device's. Off the window's thread.</summary>
     public LaunchPlan OnItsRuntime()
     {
-        if (Project is null || X86Dotnet is not null || !(ByAppHost || UnderDotnet) || (Configured() ?? Expected) is not { SelfContained: false } runs)
+        if (Project is null || Emulated is not null || !(ByAppHost || UnderDotnet) || (Configured() ?? Expected) is not { SelfContained: false } runs)
         {
             return this;
         }
@@ -381,7 +381,7 @@ public sealed partial record LaunchPlan
     /// program that carries its runtime, a 32-bit one, one its project's RunCommand names, or a .NET with no dotnet in it.</summary>
     public LaunchPlan? StartedOn(ConfigurationCopy configuration)
     {
-        if (Built is not { } assembly || !(ByAppHost || UnderDotnet) || X86Dotnet is not null || Configured() is not { SelfContained: false })
+        if (Built is not { } assembly || !(ByAppHost || UnderDotnet) || Emulated is not null || Configured() is not { SelfContained: false })
         {
             return null;
         }
@@ -551,7 +551,7 @@ public sealed partial record LaunchPlan
         int leading = 0;
         AppHost? host = null;
         string? underDotnet = null;
-        string? x86 = null;
+        EmulatedDotnet? emulated = null;
         if (configuration.Program is { Length: > 0 } named)
         {
             program = Executable(Expand(named), project.Folder);
@@ -569,10 +569,14 @@ public sealed partial record LaunchPlan
             arguments.AddRange(ofProject);
             bool assembly = target.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
             (host, underDotnet) = assembly ? AppHosts.Of(properties, target) : (null, null);
-            if (assembly && (host is { X86: true } || X86Programs.Builds(properties)))
+            if (assembly && (host is { Emulated: System.Runtime.InteropServices.Architecture.X86 } || X86Programs.Builds(properties)))
             {
                 // A 64-bit .NET loads no x86 assembly: Windows runs it on its x86 .NET, as its apphost or the x86 dotnet finds it.
-                x86 = OperatingSystem.IsWindows() ? X86Programs.Root(Variables()) : throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, Refusals.X86OnWindowsAlone));
+                emulated = OperatingSystem.IsWindows() ? new EmulatedDotnet(X86Programs.Root(Variables()), System.Runtime.InteropServices.Architecture.X86) : throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, Refusals.X86OnWindowsAlone));
+            }
+            else if (assembly && (host is { Emulated: System.Runtime.InteropServices.Architecture.X64 } || X64Programs.Builds(properties)))
+            {
+                emulated = new EmulatedDotnet(X64Programs.Root(Variables()), System.Runtime.InteropServices.Architecture.X64);
             }
             if (host is not null)
             {
@@ -581,7 +585,7 @@ public sealed partial record LaunchPlan
             }
             else if (assembly)
             {
-                program = x86 is null ? Dotnet.Host(project.Folder) : System.IO.Path.Combine(x86, Dotnet.HostName);
+                program = emulated is null ? Dotnet.Host(project.Folder) : System.IO.Path.Combine(emulated.Root, Dotnet.HostName);
                 arguments.Insert(0, target);
                 built = target;
                 leading = 1;
@@ -596,13 +600,13 @@ public sealed partial record LaunchPlan
             ? System.IO.Path.TrimEndingDirectorySeparator(PathNames.Canonical(System.IO.Path.Combine(project.Folder, folder)))
             : System.IO.Path.GetDirectoryName(target)!;
         Dictionary<string, string> environment = Variables();
-        // The apphost takes its runtime from the .NET that builds it (an x86 one's from the x86 .NET) until its build says which it needs (OnItsRuntime), or the one the configuration names, over any the IDE inherited.
+        // The apphost takes its runtime from the .NET that builds it (an emulated one's from its processor's .NET) until its build says which it needs (OnItsRuntime), or the one the configuration names, over any the IDE inherited.
         string? rootVariable = null;
         if (host is not null && !environment.Keys.Any(k => k.Equals(host.RootVariable, StringComparison.OrdinalIgnoreCase)))
         {
             string? theirs = environment.Where(v => v.Key.Equals(RuntimeVariables.Root, StringComparison.OrdinalIgnoreCase)).Select(v => v.Value).FirstOrDefault();
             rootVariable = theirs is null ? host.RootVariable : null;
-            environment[host.RootVariable] = host.X86 && x86 is not null ? x86 : theirs ?? Dotnet.Root(project.Folder);
+            environment[host.RootVariable] = emulated?.Root ?? theirs ?? Dotnet.Root(project.Folder);
         }
         string? other = DesktopPrograms.NamedProject(program, arguments, working) is { } runs && !PathNames.Same(runs, project.Path) && !PathNames.Same(runs, project.Folder) ? runs : null;
         if (SandboxedState(built ?? program, environment, stateFolder) is { } sandbox)
@@ -618,7 +622,7 @@ public sealed partial record LaunchPlan
             AppHostRoot = host is null ? null : environment.First(v => v.Key.Equals(host.RootVariable, StringComparison.OrdinalIgnoreCase)).Value,
             RootVariable = rootVariable,
             Expected = ProgramRuntimes.Expected(properties.GetValueOrDefault(MSBuildNames.TargetFrameworkVersion), project.IsWeb),
-            X86Dotnet = x86,
+            Emulated = emulated,
             Arguments = arguments,
             Leading = leading,
             ArgumentsOfProject = ofProject.Count > 0,

@@ -21,13 +21,13 @@ public sealed record DebuggerHosts(string Carried, ReleaseFeed Releases, string 
     public static DebuggerHosts Default(ReleaseFeed releases) => new(Path.Combine(AppContext.BaseDirectory, "debugger"), releases, State.StateStore.Cache("debugger"));
 
     /// <summary>The processor of the host a program that runs as <paramref name="runsAs"/> is debugged from; null for one of
-    /// Passenger's own processor, whose adapter runs beside it, for one that is not known, and off Windows.</summary>
+    /// Passenger's own processor, whose adapter runs beside it, and for one that is not known.</summary>
     public static Architecture? Wanted(Architecture? runsAs) =>
-        OperatingSystem.IsWindows() && runsAs is { } processor && processor != RuntimeInformation.ProcessArchitecture ? processor : null;
+        runsAs is { } processor && processor != RuntimeInformation.ProcessArchitecture ? processor : null;
 
-    /// <summary>Why no host of a processor is made: a program of Arm64's, where Passenger's x64 build runs on Arm64 Windows;
-    /// null for one there is a host for.</summary>
-    public static Words? WhyNone(Architecture processor) => processor is Architecture.X86 or Architecture.X64 ? null : Refusals.DebuggerHostNone;
+    /// <summary>Why no host of a processor is made: an x64 program on Apple silicon, as the hosts are Windows'; a program of
+    /// Arm64's, where Passenger's x64 build runs on Arm64 Windows. Null for one there is a host for.</summary>
+    public static Words? WhyNone(Architecture processor) => !OperatingSystem.IsWindows() ? Refusals.DebuggerNotEmulated : processor is Architecture.X86 or Architecture.X64 ? null : Refusals.DebuggerHostNone;
 
     /// <summary>The release's file of a processor's host, by the fixed name the release workflow gives it.</summary>
     public static string Asset(Architecture processor) => $"Passenger-debugger-{Platform(processor)}.zip";

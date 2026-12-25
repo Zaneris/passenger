@@ -3102,6 +3102,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ {runs}, ਅਤੇ {why}</target>
         <note>Why a program of another processor than Passenger's is not debugged: how it runs ({runs}: as a 32-bit program, as an x64 one), and why the debugger's host for it could not be had ({why}).</note>
       </trans-unit>
+      <trans-unit id="DebuggerNotEmulated">
+        <source>it runs as an x64 program, by Rosetta: Passenger for Apple silicon runs it but can''t debug it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ Rosetta ਰਾਹੀਂ x64 ਪ੍ਰੋਗਰਾਮ ਵਜੋਂ ਚੱਲਦਾ ਹੈ: Apple Silicon ਲਈ Passenger ਇਸ ਨੂੰ ਚਲਾਉਂਦਾ ਹੈ, ਪਰ ਡੀਬੱਗ ਨਹੀਂ ਕਰ ਸਕਦਾ</target>
+        <note>Why a program built for x64 is not debugged on a Mac with Apple silicon, after the program's name: .NET's debugging library for x64 loads into no Arm64 program.</note>
+      </trans-unit>
       <trans-unit id="DebuggerHostNone">
         <source>it runs as an Arm64 program, and this Passenger is the x64 one: Passenger for Arm64 debugs it</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ Arm64 ਪ੍ਰੋਗਰਾਮ ਵਜੋਂ ਚੱਲਦਾ ਹੈ, ਅਤੇ ਇਹ Passenger x64 ਵਾਲਾ ਹੈ: Arm64 ਲਈ Passenger ਇਸਨੂੰ ਡੀਬੱਗ ਕਰ ਸਕਦਾ ਹੈ</target>
@@ -3111,6 +3116,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <source>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ {runs}, {root} ਦੇ x86 .NET 'ਤੇ, ਜਿਸ ਵਿੱਚ ਕੋਈ {named} ਨਹੀਂ ਹੈ: x86 ਲਈ {named} ਇੰਸਟਾਲ ਕਰੋ</target>
         <note>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</note>
+      </trans-unit>
+      <trans-unit id="X64RuntimeLacking">
+        <source>it {runs}, on the x64 .NET in {root}, which has no {named}: install the {named} for x64</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ {runs}, {root} ਵਿਚਲੇ x64 .NET ਉੱਤੇ, ਜਿਸ ਵਿੱਚ {named} ਨਹੀਂ ਹੈ: x64 ਲਈ {named} ਇੰਸਟਾਲ ਕਰੋ</target>
+        <note>Why an x64 program does not run on Arm64 Windows or Apple silicon: it runs as one ({runs}), by emulation, on an x64 .NET that lacks what it runs on.</note>
       </trans-unit>
       <trans-unit id="RuntimeLacking">
         <source>it runs on the {named}, which no .NET found here has. Looked in {places}</source>

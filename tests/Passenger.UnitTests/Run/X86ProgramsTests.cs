@@ -29,6 +29,7 @@ public sealed class X86ProgramsTests
             (null, false),
         ], row => A_built_assembly_loads_only_into_a_32_bit_process_where_its_header_requires_32_bits(row.Item1, row.Item2))),
         ("the x86 net is where the x86 apphost looks first its own variables over the ides", The_x86_net_is_where_the_x86_apphost_looks_first_its_own_variables_over_the_ides),
+        ("the x64 net an arm64 machine emulates is where its apphost looks as the x86 ones does", The_x64_net_an_arm64_machine_emulates_is_where_its_apphost_looks_as_the_x86_ones_does),
         ("without a variable for x86 the ides dotnet root is passed over for the registered then the default folder", Without_a_variable_for_x86_the_ides_dotnet_root_is_passed_over_for_the_registered_then_the_default_folder),
         ("a wpf app lacking the desktop runtime names it alone as it carries nets own", A_wpf_app_lacking_the_desktop_runtime_names_it_alone_as_it_carries_nets_own),
         ("a later major serves only where the program rolls forward by major", A_later_major_serves_only_where_the_program_rolls_forward_by_major));
@@ -73,6 +74,16 @@ public sealed class X86ProgramsTests
         Dictionary<string, string> inherited = new() { [RuntimeVariables.Root] = @"C:\Program Files\dotnet" };
         Assert.Equal(@"F:\registered", X86Programs.Root(None, inherited.GetValueOrDefault, () => @"F:\registered", @"C:\Program Files (x86)"));
         Assert.Equal(Path.Combine(@"C:\Program Files (x86)", "dotnet"), X86Programs.Root(None, inherited.GetValueOrDefault, () => null, @"C:\Program Files (x86)"));
+    }
+
+    private void The_x64_net_an_arm64_machine_emulates_is_where_its_apphost_looks_as_the_x86_ones_does()
+    {
+        Dictionary<string, string> inherited = new() { ["DOTNET_ROOT_X64"] = "/ide-x64", [RuntimeVariables.Root] = "/arm64" };
+        Assert.Equal("/own", X64Programs.Root(new Dictionary<string, string> { ["DOTNET_ROOT_X64"] = "/own" }, inherited.GetValueOrDefault, "/registered", "/usr/local/share/dotnet"));
+        Assert.Equal("/ide-x64", X64Programs.Root(None, inherited.GetValueOrDefault, "/registered", "/usr/local/share/dotnet"));
+        inherited.Remove("DOTNET_ROOT_X64");
+        Assert.Equal("/registered", X64Programs.Root(None, inherited.GetValueOrDefault, "/registered", "/usr/local/share/dotnet"));
+        Assert.Equal(Path.Combine("/usr/local/share/dotnet", "x64"), X64Programs.Root(None, inherited.GetValueOrDefault, null, "/usr/local/share/dotnet"));
     }
 
     private void A_wpf_app_lacking_the_desktop_runtime_names_it_alone_as_it_carries_nets_own()

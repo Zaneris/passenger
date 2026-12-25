@@ -2485,6 +2485,10 @@ The databases its files name</value>
     <value>it {runs}, and {why}</value>
     <comment>Why a program of another processor than Passenger's is not debugged: how it runs ({runs}: as a 32-bit program, as an x64 one), and why the debugger's host for it could not be had ({why}).</comment>
   </data>
+  <data name="DebuggerNotEmulated" xml:space="preserve">
+    <value>it runs as an x64 program, by Rosetta: Passenger for Apple silicon runs it but can''t debug it</value>
+    <comment>Why a program built for x64 is not debugged on a Mac with Apple silicon, after the program's name: .NET's debugging library for x64 loads into no Arm64 program.</comment>
+  </data>
   <data name="DebuggerHostNone" xml:space="preserve">
     <value>it runs as an Arm64 program, and this Passenger is the x64 one: Passenger for Arm64 debugs it</value>
     <comment>Why a program is not debugged where Passenger's x64 build runs on Arm64 Windows, after the program's name.</comment>
@@ -2492,6 +2496,10 @@ The databases its files name</value>
   <data name="X86RuntimeLacking" xml:space="preserve">
     <value>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86</value>
     <comment>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</comment>
+  </data>
+  <data name="X64RuntimeLacking" xml:space="preserve">
+    <value>it {runs}, on the x64 .NET in {root}, which has no {named}: install the {named} for x64</value>
+    <comment>Why an x64 program does not run on Arm64 Windows or Apple silicon: it runs as one ({runs}), by emulation, on an x64 .NET that lacks what it runs on.</comment>
   </data>
   <data name="RuntimeLacking" xml:space="preserve">
     <value>it runs on the {named}, which no .NET found here has. Looked in {places}</value>

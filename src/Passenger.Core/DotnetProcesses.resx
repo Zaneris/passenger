@@ -18,7 +18,7 @@
   </data>
   <data name="RunsAsX64" xml:space="preserve">
     <value>runs as an x64 program</value>
-    <comment>How an x64 program runs on Arm64 Windows, by emulation, as what Passenger cannot do with one says it, after "it" or the program's name.</comment>
+    <comment>How an x64 program runs on Arm64 Windows or Apple silicon, by emulation, as what Passenger cannot do with one says it, after "it" or the program's name.</comment>
   </data>
   <data name="Unreadable32Bit" xml:space="preserve">
     <value>process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</value>

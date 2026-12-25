@@ -712,6 +712,7 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Run/AppHosts.cs" Link="App/AppHosts.cs" />
     <Compile Include="../../src/Passenger.App/Run/X86Programs.cs" Link="App/X86Programs.cs" />
+    <Compile Include="../../src/Passenger.App/Run/X64Programs.cs" Link="App/X64Programs.cs" />
   </ItemGroup>
 
   <!-- What a publish profile is written with for the Publish dialog's options, from their values alone, compiled in since

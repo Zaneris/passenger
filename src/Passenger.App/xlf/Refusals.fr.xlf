@@ -3102,6 +3102,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">il {runs}, et {why}</target>
         <note>Why a program of another processor than Passenger's is not debugged: how it runs ({runs}: as a 32-bit program, as an x64 one), and why the debugger's host for it could not be had ({why}).</note>
       </trans-unit>
+      <trans-unit id="DebuggerNotEmulated">
+        <source>it runs as an x64 program, by Rosetta: Passenger for Apple silicon runs it but can''t debug it</source>
+        <target state="translated" state-qualifier="leveraged-mt">il s’exécute comme un programme x64, par Rosetta : Passenger pour Apple Silicon l’exécute mais ne peut pas le déboguer</target>
+        <note>Why a program built for x64 is not debugged on a Mac with Apple silicon, after the program's name: .NET's debugging library for x64 loads into no Arm64 program.</note>
+      </trans-unit>
       <trans-unit id="DebuggerHostNone">
         <source>it runs as an Arm64 program, and this Passenger is the x64 one: Passenger for Arm64 debugs it</source>
         <target state="translated" state-qualifier="leveraged-mt">il s’exécute en tant que programme Arm64, et ce Passenger est la version x64 : Passenger pour Arm64 peut le déboguer</target>
@@ -3111,6 +3116,11 @@ Les bases de données que ses fichiers désignent</target>
         <source>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86</source>
         <target state="translated" state-qualifier="leveraged-mt">il {runs}, sur le .NET x86 dans {root}, qui n’a pas {named} : installez {named} pour x86</target>
         <note>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</note>
+      </trans-unit>
+      <trans-unit id="X64RuntimeLacking">
+        <source>it {runs}, on the x64 .NET in {root}, which has no {named}: install the {named} for x64</source>
+        <target state="translated" state-qualifier="leveraged-mt">il {runs}, sur le .NET x64 de {root}, auquel il manque {named} : installez {named} pour x64</target>
+        <note>Why an x64 program does not run on Arm64 Windows or Apple silicon: it runs as one ({runs}), by emulation, on an x64 .NET that lacks what it runs on.</note>
       </trans-unit>
       <trans-unit id="RuntimeLacking">
         <source>it runs on the {named}, which no .NET found here has. Looked in {places}</source>

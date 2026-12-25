@@ -10,7 +10,7 @@
       <trans-unit id="RunsAsX64">
         <source>runs as an x64 program</source>
         <target state="translated" state-qualifier="leveraged-mt">x64 program olarak çalışıyor</target>
-        <note>How an x64 program runs on Arm64 Windows, by emulation, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
+        <note>How an x64 program runs on Arm64 Windows or Apple silicon, by emulation, as what Passenger cannot do with one says it, after "it" or the program's name.</note>
       </trans-unit>
       <trans-unit id="Unreadable32Bit">
         <source>process {id} runs as a 32-bit (x86) program, whose runtime's reader of its memory this 64-bit Passenger cannot load</source>
