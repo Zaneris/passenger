@@ -438,7 +438,8 @@ public static partial class ProjectTemplates
             if (JsonMembers.Scalar(host, "disableHttpsSymbol", AnyCase) is { } https && parameters.TryGetValue(https, out JsonElement noHttps) && options.All(o => o.Name != https)
                 && Option(noHttps, cli, null, strings, picked: true, inverted: true, label: TemplateWords.ConfigureForHttps.In(ide.Language)) is { } configure)
             {
-                options.Add(configure);
+                // The template describes the switch that turns it off.
+                options.Add(configure with { Description = TemplateWords.ConfigureForHttpsNote });
             }
         }
         bool folds = options.Count > 0;

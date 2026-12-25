@@ -822,6 +822,106 @@
         <target state="translated" state-qualifier="leveraged-mt">Windows がアプリを実行する方法</target>
         <note>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</note>
       </trans-unit>
+      <trans-unit id="ComponentTitle">
+        <source>Razor Component</source>
+        <target state="translated" state-qualifier="leveraged-mt">Razor コンポーネント</target>
+        <note>The name of Passenger's Razor component in New Item and Add's New, as dotnet new names its own.</note>
+      </trans-unit>
+      <trans-unit id="ComponentDescription">
+        <source>A component of a Blazor app, or a page of it where it has a route</source>
+        <target state="translated" state-qualifier="leveraged-mt">Blazor アプリのコンポーネント。ルートがあればそのページ</target>
+        <note>New Item's Razor component: what it makes.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRoute">
+        <source>Route</source>
+        <target state="translated" state-qualifier="leveraged-mt">ルート</target>
+        <note>New Item's Razor component: the label of the address the page answers at, such as /orders.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRouteNote">
+        <source>The address it answers at as a page, such as /orders; empty for a component other pages show</source>
+        <target state="translated" state-qualifier="leveraged-mt">ページとして応答するアドレス (/orders など)。他のページが表示するコンポーネントなら空にします</target>
+        <note>New Item's Razor component: the tip of Route. "/orders" is an example address and stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ComponentMode">
+        <source>Render mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">レンダー モード</target>
+        <note>New Item's Razor component: the label of the list of Blazor's render modes the project allows, such as InteractiveServer.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeOwnNone">
+        <source>None of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">独自のモードなし</target>
+        <note>New Item's Razor component: the choice of no render mode, the list's first.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeNone">
+        <source>Runs as the page that shows it does; a page with none is sent whole from the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">表示するページと同じように動きます。モードのないページはサーバーから完成した形で送られます</target>
+        <note>New Item's Razor component: under Render mode on None of its own: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeBrowser">
+        <source>Runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">ブラウザーで動きます</target>
+        <note>New Item's Razor component: under Render mode on InteractiveWebAssembly: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeAuto">
+        <source>Runs on the server at first and in the browser on later visits</source>
+        <target state="translated" state-qualifier="leveraged-mt">最初はサーバーで、次回以降の訪問ではブラウザーで動きます</target>
+        <note>New Item's Razor component: under Render mode on InteractiveAuto: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentCodeBehind">
+        <source>Code in a file of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">コードを別ファイルに置く ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.cs.</note>
+      </trans-unit>
+      <trans-unit id="ComponentStyles">
+        <source>Styles of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">専用のスタイル ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.css.</note>
+      </trans-unit>
+      <trans-unit id="ComponentScript">
+        <source>JavaScript of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">専用の JavaScript ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.js.</note>
+      </trans-unit>
+      <trans-unit id="NeedsServer">
+        <source>Needs a server to answer with it, and this project runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">応答するサーバーが必要ですが、このプロジェクトはブラウザーで動きます</target>
+        <note>Why New Item lists a template greyed (a Razor page, a controller, a view) in a Blazor client's project.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeNone">
+        <source>Pages are sent whole from the server, and nothing on them runs C# as it is clicked</source>
+        <target state="translated" state-qualifier="leveraged-mt">ページはサーバーから完成した形で送られ、クリックしても C# は動きません</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on None: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeServer">
+        <source>Runs on the server, over a connection each open page keeps</source>
+        <target state="translated" state-qualifier="leveraged-mt">開いている各ページが保つ接続を通じて、サーバーで動きます</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on Server: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeWebAssembly">
+        <source>Runs in the browser; adds a second project, {client}, for what runs there</source>
+        <target state="translated" state-qualifier="leveraged-mt">ブラウザーで動きます。そこで動くもののために 2 つ目のプロジェクト {client} を追加します</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on WebAssembly: what it comes to; {client} the second project's name.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeAuto">
+        <source>Runs on the server at first and in the browser on later visits; adds a second project, {client}, for what runs there</source>
+        <target state="translated" state-qualifier="leveraged-mt">最初はサーバーで、次回以降の訪問ではブラウザーで動きます。そこで動くもののために 2 つ目のプロジェクト {client} を追加します</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on Auto: what it comes to; {client} the second project's name.</note>
+      </trans-unit>
+      <trans-unit id="InteractivityPerPage">
+        <source>Each page or component that is to be interactive says so with {directive}</source>
+        <target state="translated" state-qualifier="leveraged-mt">対話型にするページやコンポーネントごとに {directive} で指定します</target>
+        <note>New Solution, under a Blazor Web App's Interactivity location on Per page/component: what it comes to; {directive} Razor's own @rendermode.</note>
+      </trans-unit>
+      <trans-unit id="InteractivityGlobal">
+        <source>Every page is interactive, set once in App.razor</source>
+        <target state="translated" state-qualifier="leveraged-mt">すべてのページが対話型になります。App.razor で一度だけ設定します</target>
+        <note>New Solution, under a Blazor Web App's Interactivity location on Global: what it comes to. "App.razor" is a file and stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ConfigureForHttpsNote">
+        <source>Serves the app over HTTPS as you develop, with .NET's development certificate. With individual accounts it always does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">開発中も .NET の開発証明書を使って HTTPS でアプリを提供します。個別アカウントの場合は常にそうなります。</target>
+        <note>The tip of New Project's Configure for HTTPS, on or off. "Individual accounts" is the choice of authentication with accounts kept in the app.</note>
+      </trans-unit>
       <trans-unit id="ConfigureForHttps">
         <source>Configure for HTTPS</source>
         <target state="translated" state-qualifier="leveraged-mt">HTTPS 用に構成する</target>

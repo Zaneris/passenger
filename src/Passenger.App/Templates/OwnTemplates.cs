@@ -31,6 +31,12 @@ public sealed record OwnTemplate(string Extension, Func<string, OwnStyle, string
     /// <summary>Whether only a project of a kind takes it, which lists it first (<see cref="ItemKinds.FirstOf"/>), and no other.</summary>
     public bool OfKind { get; init; }
 
+    /// <summary>Itself with its options as chosen, each value by the option's name; null for one of none.</summary>
+    public Func<Func<string, string>, OwnTemplate>? Chosen { get; init; }
+
+    /// <summary>Whether its file's name is a type's, though its text declares none (a Razor component's).</summary>
+    public bool NamesType { get; init; }
+
     /// <summary>The name given without the extension, where it was written with it ("notes.txt" for "notes").</summary>
     public string Bare(string name) => name.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) ? name[..^Extension.Length] : name;
 
@@ -218,6 +224,57 @@ public static class OwnTemplates
             OutputType = "WinExe",
         };
         return new ProjectTemplate("WinUI App", ["winui"], "Passenger", ["Desktop", "WinUI"], "App", [csharp]) { OwnProject = true, Systems = ["Windows"] };
+    }
+
+    /// <summary>The short name dotnet new's Razor component goes by, which Passenger's own takes too.</summary>
+    public const string RazorComponentName = "razorcomponent";
+
+    /// <summary>A Razor component New Item makes: its route, where it is a page, one of the render modes its project allows
+    /// (<paramref name="modes"/>, not asked where there is none), and the files beside it that are asked for.</summary>
+    public static ProjectTemplate RazorComponent(IReadOnlyList<string> modes)
+    {
+        List<TemplateOption> options =
+        [
+            Asked(BlazorChoices.Route, TemplateWords.ComponentRoute, TemplateWords.ComponentRouteNote, TemplateOptionKind.Text, string.Empty, []),
+            .. modes.Count == 0 ? [] : new[]
+            {
+                Asked(BlazorChoices.Mode, TemplateWords.ComponentMode, null, TemplateOptionKind.Choice, BlazorChoices.Inherited,
+                    [new(BlazorChoices.Inherited, BlazorChoices.Inherited, null) { Worded = TemplateWords.ComponentModeOwnNone }, .. modes.Select(m => new TemplateChoice(m, m, null))]),
+            },
+            Beside(BlazorChoices.CodeBehind, TemplateWords.ComponentCodeBehind(Words.Code(".razor.cs"))),
+            Beside(BlazorChoices.Styles, TemplateWords.ComponentStyles(Words.Code(".razor.css"))),
+            Beside(BlazorChoices.Script, TemplateWords.ComponentScript(Words.Code(".razor.js"))),
+        ];
+        TemplateVariant variant = new("Razor.Component.CSharp", "C#", 0, TemplateWords.ComponentDescription, null, [], null, options);
+        return new ProjectTemplate("Razor Component", [RazorComponentName], "Passenger", ["Web", "ASP.NET"], "Component1", [variant])
+        {
+            Own = Made(static _ => string.Empty) with { Chosen = Made },
+            Titled = TemplateWords.ComponentTitle,
+        };
+
+        static TemplateOption Beside(string name, Words worded) => Asked(name, worded, null, TemplateOptionKind.Bool, "false", []);
+
+        static TemplateOption Asked(string name, Words worded, Words? note, TemplateOptionKind kind, string value, IReadOnlyList<TemplateChoice> choices) =>
+            new(name, name, name, note, kind, value, choices, Inverted: false, Required: false, EnabledWhen: null) { Picked = true, Worded = worded };
+
+        static OwnTemplate Made(Func<string, string> value) => new(RazorFiles.Component, (name, _) => ComponentText(name, value), DeclaresType: false)
+        {
+            NamesType = true,
+            Beside =
+            [
+                .. value(BlazorChoices.CodeBehind) == "true" ? new (string, Func<string, OwnStyle, string>)[] { (".razor.cs", (name, style) => InNamespace(style, [], $"public partial class {name}\n{{\n}}\n")) } : [],
+                .. value(BlazorChoices.Styles) == "true" ? new (string, Func<string, OwnStyle, string>)[] { (".razor.css", (_, _) => string.Empty) } : [],
+                .. value(BlazorChoices.Script) == "true" ? new (string, Func<string, OwnStyle, string>)[] { (".razor.js", (_, _) => string.Empty) } : [],
+            ],
+        };
+    }
+
+    private static string ComponentText(string name, Func<string, string> value)
+    {
+        string route = value(BlazorChoices.Route).Trim();
+        string mode = value(BlazorChoices.Mode);
+        string directives = (route.Length == 0 ? string.Empty : $"@page \"/{route.TrimStart('/')}\"\n") + (mode is "" or BlazorChoices.Inherited ? string.Empty : $"@rendermode {mode}\n");
+        return (directives.Length == 0 ? string.Empty : directives + "\n") + $"<h3>{name}</h3>\n" + (value(BlazorChoices.CodeBehind) == "true" ? string.Empty : "\n@code {\n\n}\n");
     }
 
     private static ProjectTemplate Type(string kind)

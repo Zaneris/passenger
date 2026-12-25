@@ -36,6 +36,9 @@ public enum ProjectKind
     /// <summary>A Blazor app: a web app of Razor components, or one running in the browser.</summary>
     Blazor,
 
+    /// <summary>The project of a Blazor Web App's code that runs in the browser (<see cref="ProjectModel.IsBrowserClient"/>).</summary>
+    BlazorClient,
+
     /// <summary>An app of Avalonia's (<see cref="ProjectModel.CompilesAvaloniaXaml"/>).</summary>
     Avalonia,
 
@@ -76,7 +79,7 @@ public static class ProjectKinds
         { GodotFolder: not null, IsScriptGame: false } => ProjectKind.GodotGame,
         { IsFunctionsApp: true } => ProjectKind.Functions,
         { IsRunnable: true } => ProgramOf(project),
-        { IsBrowserClient: true } => ProjectKind.Blazor,
+        { IsBrowserClient: true } => ProjectKind.BlazorClient,
         _ when Is(project.OutputType, Library) => ProjectKind.Library,
         _ => ProjectKind.Other,
     };
@@ -94,6 +97,7 @@ public static class ProjectKinds
         ProjectKind.Maui => ProjectWords.KindMaui,
         ProjectKind.Mobile => ProjectWords.KindMobile,
         ProjectKind.Blazor => ProjectWords.KindBlazor,
+        ProjectKind.BlazorClient => ProjectWords.KindBlazorClient,
         ProjectKind.Avalonia => ProjectWords.KindAvalonia,
         ProjectKind.Wpf => ProjectWords.KindWpf,
         ProjectKind.WindowsForms => ProjectWords.KindWindowsForms,

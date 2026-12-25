@@ -76,6 +76,10 @@
     <value>shared</value>
     <comment>Beside a shared project's name in the Explorer.</comment>
   </data>
+  <data name="InBrowser" xml:space="preserve">
+    <value>Browser · {frameworks}</value>
+    <comment>Beside the name of a project whose code runs in the browser (a Blazor Web App's client) in the Solution view, where it runs before its frameworks ({frameworks}, such as "net11.0").</comment>
+  </data>
   <data name="WindowsOnly" xml:space="preserve">
     <value>Windows only · {frameworks}</value>
     <comment>Beside a project's name in the Explorer where every framework it targets runs only on Windows; {frameworks} lists them.</comment>

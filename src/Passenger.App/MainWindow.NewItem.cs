@@ -76,7 +76,11 @@ public partial class MainWindow
         FoundProject found = TemplateConstraints.ProjectFor(full, path => Projects.FirstOrDefault(p => PathNames.Same(p.Path, path))?.Evaluated);
         string? unity = session.CompanionsOf(Path.Combine(full, "_")) is { Engine: GameEngine.Unity } engine ? engine.Folder : null;
         IReadOnlyList<string> first = [.. unity is null ? [] : OwnTemplates.UnityItems, .. ItemKinds.FirstOf(project)];
-        return new ItemTarget(full, PathNames.Shown(full, Folder), language, OwnStyleFor(full), first, found, Folder, unity);
+        return new ItemTarget(full, PathNames.Shown(full, Folder), language, OwnStyleFor(full), first, found, Folder, unity)
+        {
+            InBrowser = project is { RunsInBrowser: true },
+            RenderModes = project is not null && first.Contains(OwnTemplates.RazorComponentName) ? BlazorChoices.ModesOf(project, Projects, path => Editors.TextOf(path)?.ToString()) : [],
+        };
     }
 
     /// <summary>How a folder's C# is written, as Passenger's own templates write it: the namespace its code takes, a namespace
@@ -180,7 +184,7 @@ public partial class MainWindow
         {
             return problem;
         }
-        if (own.DeclaresType && !SyntaxFacts.IsValidIdentifier(bare))
+        if ((own.DeclaresType || own.NamesType) && !SyntaxFacts.IsValidIdentifier(bare))
         {
             return WindowWords.NotACSharpName(bare);
         }

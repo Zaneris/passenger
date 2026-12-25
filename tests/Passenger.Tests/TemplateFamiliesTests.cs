@@ -109,6 +109,14 @@ public sealed class TemplateFamiliesTests : IDisposable
         Assert.True(dialog.Family?.Name == "Web" && dialog.Chosen?.ShortName == "webapp", $"The search for razor pages opened {dialog.Family?.Name} on {dialog.Chosen?.Name}");
         Search(dialog, "mvvm");
         Assert.True(dialog.Family?.Name == "Avalonia" && dialog.Chosen?.ShortName == "avalonia.mvvm", $"The search for mvvm opened {dialog.Family?.Name} on {dialog.Chosen?.Name}");
+        // The one whose own short name is typed, before those that only hold the word; what its choice comes to is said under it.
+        Search(dialog, "blazor");
+        Assert.True(dialog.Chosen?.ShortName == "blazor", $"The search for blazor opened {dialog.Family?.Name} on {dialog.Chosen?.Name}");
+        dialog.ProjectName = "Orchard";
+        TemplateOption mode = dialog.Chosen!.Variant("C#", null).Options.Single(o => o.Name == "InteractivityPlatform");
+        ((ComboBox)dialog.Options.Editor(mode.Label)!).SelectedIndex = mode.Choices.ToList().FindIndex(c => c.Value == "Auto");
+        Ui.Settle();
+        Assert.Equal(TemplateWords.RenderModeAuto("Orchard.Client").Shown, dialog.Options.Said(mode.Label));
         Search(dialog, "test");
         Assert.Equal(["Unit Test", "Aspire"], dialog.Listed.Select(f => f.Name));
         Assert.True(dialog.Family?.Name == "Unit Test" && dialog.Chosen?.ShortName == "nunit", $"Unit Test, found by its name, did not open on the Type chosen in it last: {dialog.Chosen?.Name}");

@@ -569,6 +569,7 @@ public sealed class NewItemTests : IDisposable
         string web = WebProject(controllers: false);
         string pages = PathNames.Canonical(Path.Combine(web, "Components", "Pages"));
         TestFolders.Write(pages, "Home.razor", "@page \"/\"\n\n<h1>Home</h1>\n");
+        TestFolders.Write(web, "Program.cs", "WebApplicationBuilder builder = WebApplication.CreateBuilder(args);\nbuilder.Services.AddRazorComponents().AddInteractiveServerComponents();\nbuilder.Build().Run();\n");
         MainWindow window = Ui.OpenFolder(place, languageServer: false);
         try
         {
@@ -581,13 +582,22 @@ public sealed class NewItemTests : IDisposable
                 $"A Blazor project's New Item does not lead with Razor's templates: [{string.Join(", ", dialog.Listed.Take(6).Select(t => t.ShortName))}]");
             dialog.ItemName = "Counter";
             Ui.Settle();
+            // The one mode its program registers, a route, and styles beside it.
+            ComboBox modes = (ComboBox)dialog.Options.Editor("rendermode")!;
+            Assert.Equal(2, modes.ItemCount);
+            modes.SelectedIndex = 1;
+            ((TextBox)dialog.Options.Editor("route")!).Text = "counter";
+            ((CheckBox)dialog.Options.Editor("styles")!).IsChecked = true;
+            Ui.Settle();
             Created(window, dialog, "the Razor component");
 
             string made = Path.Combine(pages, "Counter.razor");
-            Assert.Contains("<h3>Counter</h3>", File.ReadAllText(made), StringComparison.Ordinal);
+            Assert.Equal("@page \"/counter\"\n@rendermode InteractiveServer\n\n<h3>Counter</h3>\n\n@code {\n\n}\n", File.ReadAllText(made).ReplaceLineEndings("\n"));
+            Assert.True(File.Exists(made + ".css") && !File.Exists(made + ".cs"), "The files beside the component are not those asked for");
             Assert.Equal(made, window.EditorArea.Active?.Path);
 
             Undone(window, made);
+            Assert.False(File.Exists(made + ".css"), "Undo left the component's styles behind");
         }
         finally
         {

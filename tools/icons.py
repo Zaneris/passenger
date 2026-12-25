@@ -247,6 +247,8 @@ CODICONS = [
     ("Preview", "open-preview"),
     # Find's In Selection, the find bar's option looking only inside the stretch it was turned on over.
     ("Selection", "list-selection"),
+    # A Blazor Web App's client, whose code runs in the browser: a page in one, beside its server's globe.
+    ("BlazorClient", "browser"),
 ]
 
 

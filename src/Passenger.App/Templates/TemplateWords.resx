@@ -668,6 +668,86 @@
     <value>How Windows runs the app</value>
     <comment>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</comment>
   </data>
+  <data name="ComponentTitle" xml:space="preserve">
+    <value>Razor Component</value>
+    <comment>The name of Passenger's Razor component in New Item and Add's New, as dotnet new names its own.</comment>
+  </data>
+  <data name="ComponentDescription" xml:space="preserve">
+    <value>A component of a Blazor app, or a page of it where it has a route</value>
+    <comment>New Item's Razor component: what it makes.</comment>
+  </data>
+  <data name="ComponentRoute" xml:space="preserve">
+    <value>Route</value>
+    <comment>New Item's Razor component: the label of the address the page answers at, such as /orders.</comment>
+  </data>
+  <data name="ComponentRouteNote" xml:space="preserve">
+    <value>The address it answers at as a page, such as /orders; empty for a component other pages show</value>
+    <comment>New Item's Razor component: the tip of Route. "/orders" is an example address and stays as written.</comment>
+  </data>
+  <data name="ComponentMode" xml:space="preserve">
+    <value>Render mode</value>
+    <comment>New Item's Razor component: the label of the list of Blazor's render modes the project allows, such as InteractiveServer.</comment>
+  </data>
+  <data name="ComponentModeOwnNone" xml:space="preserve">
+    <value>None of its own</value>
+    <comment>New Item's Razor component: the choice of no render mode, the list's first.</comment>
+  </data>
+  <data name="ComponentModeNone" xml:space="preserve">
+    <value>Runs as the page that shows it does; a page with none is sent whole from the server</value>
+    <comment>New Item's Razor component: under Render mode on None of its own: what it comes to.</comment>
+  </data>
+  <data name="ComponentModeBrowser" xml:space="preserve">
+    <value>Runs in the browser</value>
+    <comment>New Item's Razor component: under Render mode on InteractiveWebAssembly: what it comes to.</comment>
+  </data>
+  <data name="ComponentModeAuto" xml:space="preserve">
+    <value>Runs on the server at first and in the browser on later visits</value>
+    <comment>New Item's Razor component: under Render mode on InteractiveAuto: what it comes to.</comment>
+  </data>
+  <data name="ComponentCodeBehind" xml:space="preserve">
+    <value>Code in a file of its own ({extension})</value>
+    <comment>New Item's Razor component: a box; {extension} is .razor.cs.</comment>
+  </data>
+  <data name="ComponentStyles" xml:space="preserve">
+    <value>Styles of its own ({extension})</value>
+    <comment>New Item's Razor component: a box; {extension} is .razor.css.</comment>
+  </data>
+  <data name="ComponentScript" xml:space="preserve">
+    <value>JavaScript of its own ({extension})</value>
+    <comment>New Item's Razor component: a box; {extension} is .razor.js.</comment>
+  </data>
+  <data name="NeedsServer" xml:space="preserve">
+    <value>Needs a server to answer with it, and this project runs in the browser</value>
+    <comment>Why New Item lists a template greyed (a Razor page, a controller, a view) in a Blazor client's project.</comment>
+  </data>
+  <data name="RenderModeNone" xml:space="preserve">
+    <value>Pages are sent whole from the server, and nothing on them runs C# as it is clicked</value>
+    <comment>New Solution, under a Blazor Web App's Interactive render mode on None: what it comes to.</comment>
+  </data>
+  <data name="RenderModeServer" xml:space="preserve">
+    <value>Runs on the server, over a connection each open page keeps</value>
+    <comment>New Solution, under a Blazor Web App's Interactive render mode on Server: what it comes to.</comment>
+  </data>
+  <data name="RenderModeWebAssembly" xml:space="preserve">
+    <value>Runs in the browser; adds a second project, {client}, for what runs there</value>
+    <comment>New Solution, under a Blazor Web App's Interactive render mode on WebAssembly: what it comes to; {client} the second project's name.</comment>
+  </data>
+  <data name="RenderModeAuto" xml:space="preserve">
+    <value>Runs on the server at first and in the browser on later visits; adds a second project, {client}, for what runs there</value>
+    <comment>New Solution, under a Blazor Web App's Interactive render mode on Auto: what it comes to; {client} the second project's name.</comment>
+  </data>
+  <data name="InteractivityPerPage" xml:space="preserve">
+    <value>Each page or component that is to be interactive says so with {directive}</value>
+    <comment>New Solution, under a Blazor Web App's Interactivity location on Per page/component: what it comes to; {directive} Razor's own @rendermode.</comment>
+  </data>
+  <data name="InteractivityGlobal" xml:space="preserve">
+    <value>Every page is interactive, set once in App.razor</value>
+    <comment>New Solution, under a Blazor Web App's Interactivity location on Global: what it comes to. "App.razor" is a file and stays as written.</comment>
+  </data>
+  <data name="ConfigureForHttpsNote" xml:space="preserve">
+    <value>Serves the app over HTTPS as you develop, with .NET's development certificate. With individual accounts it always does.</value>
+    <comment>The tip of New Project's Configure for HTTPS, on or off. "Individual accounts" is the choice of authentication with accounts kept in the app.</comment>
+  </data>
   <data name="ConfigureForHttps" xml:space="preserve">
     <value>Configure for HTTPS</value>
     <comment>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</comment>

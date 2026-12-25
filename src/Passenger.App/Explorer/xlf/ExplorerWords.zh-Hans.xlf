@@ -82,6 +82,11 @@
         <target state="translated" state-qualifier="leveraged-mt">共享</target>
         <note>Beside a shared project's name in the Explorer.</note>
       </trans-unit>
+      <trans-unit id="InBrowser">
+        <source>Browser · {frameworks}</source>
+        <target state="translated" state-qualifier="leveraged-mt">浏览器 · {frameworks}</target>
+        <note>Beside the name of a project whose code runs in the browser (a Blazor Web App's client) in the Solution view, where it runs before its frameworks ({frameworks}, such as "net11.0").</note>
+      </trans-unit>
       <trans-unit id="WindowsOnly">
         <source>Windows only · {frameworks}</source>
         <target state="translated" state-qualifier="leveraged-mt">仅限 Windows · {frameworks}</target>

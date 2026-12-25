@@ -578,6 +578,9 @@ public sealed class NewProjectDialog : IdeWindow
     /// <summary>The link that opens the template's options waiting under More options.</summary>
     public Button MoreOptions => options.MoreOptions;
 
+    /// <summary>The template's options, as they are shown.</summary>
+    public TemplateOptions Options => options;
+
     /// <summary>How the project made is to run, set up once it is open: none for a template that is no service.</summary>
     public ProjectSetup Setup
     {
@@ -752,11 +755,20 @@ public sealed class NewProjectDialog : IdeWindow
             else
             {
                 Stage(TemplateWords.CreatingFrom(NameGiven, template.Shown, template.ShortName));
+                IReadOnlyList<string> there = SolutionsIn(plan.ProjectFolder);
                 ChildResult made = await writes.During(() => RunAsync(Arguments(plan.ProjectFolder), plan.Root, cancel.Token));
                 if (!made.Succeeded)
                 {
                     await FailedAsync(TemplateWords.NotCreated(NameGiven, made.Worded), writes);
                     return;
+                }
+                if (!template.IsSolution && (target is not null || plan.Solution is not null))
+                {
+                    // A template of two projects brings the command line a solution of its own, a second beside the one they go in.
+                    foreach (string second in SolutionsIn(plan.ProjectFolder).Except(there, PathNames.Comparer).Where(s => plan.Solution is null || !PathNames.Same(s, plan.Solution)))
+                    {
+                        await FileText.WhileHeldAsync(() => File.Delete(second));
+                    }
                 }
             }
             if (madeHold is { } hold)
@@ -1297,9 +1309,13 @@ public sealed class NewProjectDialog : IdeWindow
             : new Plan(root, solution, SameDirectory ? root : Path.Combine(root, ProjectName));
     }
 
+    /// <summary>The solution files at a folder's top; none in one not there yet.</summary>
+    private static IReadOnlyList<string> SolutionsIn(string folder) =>
+        Directory.Exists(folder) ? [.. Directory.EnumerateFiles(folder).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".sln" or ".slnx")] : [];
+
     /// <summary>The solution file a solution template made at its top, the one of the solution's name first.</summary>
     private string? SolutionIn(string root) =>
-        Directory.EnumerateFiles(root).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".sln" or ".slnx")
+        SolutionsIn(root)
             .OrderBy(f => Path.GetFileNameWithoutExtension(f).Equals(SolutionName, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
             .ThenBy(f => f, StringComparer.Ordinal).FirstOrDefault();
 
@@ -1654,8 +1670,9 @@ public sealed class NewProjectDialog : IdeWindow
     }
 
     /// <summary>Lists the families the search finds, under Recent the templates made from lately that it finds. A search
-    /// typed opens the family chosen, or else the first row found, on the Type it names; a read shown keeps the Type
-    /// chosen, else its family, else takes the first row, the newest of Recent where it has any.</summary>
+    /// typed opens the family that answers it best (<see cref="TemplateFamily.Best"/>), the one chosen where none does better, on
+    /// the Type it names; a read shown keeps the Type chosen, else its family, else takes the first row, the newest of Recent
+    /// where it has any.</summary>
     private void Filter(bool searched)
     {
         string[] words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -1668,8 +1685,10 @@ public sealed class NewProjectDialog : IdeWindow
                 found.Add(each);
                 if (types.Count > 0)
                 {
-                    // The Type chosen in it last, if the search names it too, else the first it names.
-                    named[each.Name] = types.FirstOrDefault(t => typeOf.TryGetValue(each.Name, out string? last) && KnownBy(t) == last) ?? types[0];
+                    // The Type whose whole short name is searched for, else the one chosen in it last, if the search names it too, else the one that answers best.
+                    (int rank, ProjectTemplate? best) = each.Best(words);
+                    named[each.Name] = (rank == 0 ? best : null) ?? types.FirstOrDefault(t => typeOf.TryGetValue(each.Name, out string? last) && KnownBy(t) == last)
+                        ?? (best is not null && types.Contains(best) ? best : types[0]);
                 }
             }
         }
@@ -1694,6 +1713,11 @@ public sealed class NewProjectDialog : IdeWindow
             if (at < 0 && lastChosen is not null)
             {
                 at = found.FindIndex(f => f.Name == lastChosen.Family);
+            }
+            if (searched && words.Length > 0 && found.Count > 0)
+            {
+                int best = found.Min(f => f.Best(words).Rank);
+                at = at >= 0 && found[at].Best(words).Rank == best ? at : found.FindIndex(f => f.Best(words).Rank == best);
             }
             at = at >= 0 ? first + at : found.Count > 0 ? shown.FindIndex(r => r.Family is not null) : -1;
         }
@@ -1839,6 +1863,7 @@ public sealed class NewProjectDialog : IdeWindow
         projectRow.IsVisible = !template.IsSolution && !FolderAlone;
         sameRow.IsVisible = target is null && !template.IsSolution && !FolderAlone;
         formatRow?.IsVisible = !template.IsSolution && !FolderAlone;
+        options.ProjectName = ProjectName;
         options.Show(Variant());
         ShowNote();
         ShowSetup();
@@ -1983,6 +2008,7 @@ public sealed class NewProjectDialog : IdeWindow
         {
             Set(projectName, SolutionName);
         }
+        options.ProjectName = ProjectName;
         ShowWhere();
     }
 

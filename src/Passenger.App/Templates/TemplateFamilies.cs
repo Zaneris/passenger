@@ -36,6 +36,25 @@ public sealed record TemplateFamily(string Name, IReadOnlyList<ProjectTemplate> 
         static bool Has(string text, string word) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>How well the family answers a search that finds it, the least the best, and the Type that does where it is one's
+    /// name: a Type's whole short name (dotnet new's "blazor"), a whole name, then the family's name with a word that begins so,
+    /// a Type's name that does, and a word of it.</summary>
+    public (int Rank, ProjectTemplate? Type) Best(IReadOnlyList<string> words)
+    {
+        string query = string.Join(' ', words);
+        int own = Math.Min(RankOf(Name), RankOf(Said.Shown));
+        (int Rank, ProjectTemplate? Type) best = (own is 3 or 4 ? 2 : own, null);
+        foreach (ProjectTemplate type in Types)
+        {
+            int rank = type.ShortNames.Contains(query, StringComparer.OrdinalIgnoreCase) ? 0 : Math.Min(RankOf(type.Name), RankOf(type.TypeName));
+            best = rank < best.Rank ? (rank, type) : best;
+        }
+        return best;
+
+        int RankOf(string name) => name.Equals(query, StringComparison.OrdinalIgnoreCase) ? 1 : name.StartsWith(query, StringComparison.OrdinalIgnoreCase) ? 3
+            : name.Contains(" " + query, StringComparison.OrdinalIgnoreCase) ? 4 : 5;
+    }
+
     /// <summary>The family as New Project lists it: its project templates alone, since only New Solution makes a solution;
     /// null when it has none.</summary>
     public TemplateFamily? Projects() =>

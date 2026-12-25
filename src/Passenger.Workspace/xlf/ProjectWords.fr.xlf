@@ -187,6 +187,11 @@
         <target state="translated" state-qualifier="leveraged-mt">application mobile</target>
         <note>A project's kind, as a clause: said after its name to a screen reader ("Shop, mobile app"), and made a sentence in its row's tip.</note>
       </trans-unit>
+      <trans-unit id="KindBlazorClient">
+        <source>Blazor client, run in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">client Blazor, exécuté dans le navigateur</target>
+        <note>A project's kind, as a clause: said after its name to a screen reader ("Shop.Client, Blazor client, run in the browser"), and made a sentence in its row's tip. The project of a Blazor Web App whose code runs in the browser.</note>
+      </trans-unit>
       <trans-unit id="KindBlazor">
         <source>Blazor app</source>
         <target state="translated" state-qualifier="leveraged-mt">application Blazor</target>

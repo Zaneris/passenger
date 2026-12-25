@@ -61,6 +61,7 @@ public static class FileIcons
         ProjectKind.Maui => IconKeys.MauiApp,
         ProjectKind.Mobile => IconKeys.MobileApp,
         ProjectKind.Blazor => IconKeys.BlazorApp,
+        ProjectKind.BlazorClient => IconKeys.BlazorClient,
         ProjectKind.Avalonia => IconKeys.AvaloniaApp,
         ProjectKind.Wpf => IconKeys.WpfApp,
         ProjectKind.WindowsForms => IconKeys.FormsApp,

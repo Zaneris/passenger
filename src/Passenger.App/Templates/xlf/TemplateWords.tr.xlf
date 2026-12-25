@@ -822,6 +822,106 @@
         <target state="translated" state-qualifier="leveraged-mt">Windows’un uygulamayı nasıl çalıştırdığı</target>
         <note>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</note>
       </trans-unit>
+      <trans-unit id="ComponentTitle">
+        <source>Razor Component</source>
+        <target state="translated" state-qualifier="leveraged-mt">Razor Bileşeni</target>
+        <note>The name of Passenger's Razor component in New Item and Add's New, as dotnet new names its own.</note>
+      </trans-unit>
+      <trans-unit id="ComponentDescription">
+        <source>A component of a Blazor app, or a page of it where it has a route</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir Blazor uygulamasının bileşeni veya yolu varsa bir sayfası</target>
+        <note>New Item's Razor component: what it makes.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRoute">
+        <source>Route</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yol</target>
+        <note>New Item's Razor component: the label of the address the page answers at, such as /orders.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRouteNote">
+        <source>The address it answers at as a page, such as /orders; empty for a component other pages show</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sayfa olarak yanıt verdiği adres, örneğin /orders; başka sayfaların gösterdiği bir bileşen için boş</target>
+        <note>New Item's Razor component: the tip of Route. "/orders" is an example address and stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ComponentMode">
+        <source>Render mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">İşleme modu</target>
+        <note>New Item's Razor component: the label of the list of Blazor's render modes the project allows, such as InteractiveServer.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeOwnNone">
+        <source>None of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kendine ait yok</target>
+        <note>New Item's Razor component: the choice of no render mode, the list's first.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeNone">
+        <source>Runs as the page that shows it does; a page with none is sent whole from the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">Onu gösteren sayfa gibi çalışır; modu olmayan bir sayfa sunucudan bütün olarak gönderilir</target>
+        <note>New Item's Razor component: under Render mode on None of its own: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeBrowser">
+        <source>Runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tarayıcıda çalışır</target>
+        <note>New Item's Razor component: under Render mode on InteractiveWebAssembly: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeAuto">
+        <source>Runs on the server at first and in the browser on later visits</source>
+        <target state="translated" state-qualifier="leveraged-mt">Önce sunucuda, sonraki ziyaretlerde tarayıcıda çalışır</target>
+        <note>New Item's Razor component: under Render mode on InteractiveAuto: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentCodeBehind">
+        <source>Code in a file of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kod kendi dosyasında ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.cs.</note>
+      </trans-unit>
+      <trans-unit id="ComponentStyles">
+        <source>Styles of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kendi stilleri ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.css.</note>
+      </trans-unit>
+      <trans-unit id="ComponentScript">
+        <source>JavaScript of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kendi JavaScript dosyası ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.js.</note>
+      </trans-unit>
+      <trans-unit id="NeedsServer">
+        <source>Needs a server to answer with it, and this project runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bununla yanıt verecek bir sunucu gerekir, bu proje ise tarayıcıda çalışır</target>
+        <note>Why New Item lists a template greyed (a Razor page, a controller, a view) in a Blazor client's project.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeNone">
+        <source>Pages are sent whole from the server, and nothing on them runs C# as it is clicked</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sayfalar sunucudan bütün olarak gönderilir ve tıklandığında C# çalışmaz</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on None: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeServer">
+        <source>Runs on the server, over a connection each open page keeps</source>
+        <target state="translated" state-qualifier="leveraged-mt">Her açık sayfanın sürdürdüğü bir bağlantıyla sunucuda çalışır</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on Server: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeWebAssembly">
+        <source>Runs in the browser; adds a second project, {client}, for what runs there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tarayıcıda çalışır; orada çalışanlar için ikinci bir proje, {client}, ekler</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on WebAssembly: what it comes to; {client} the second project's name.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeAuto">
+        <source>Runs on the server at first and in the browser on later visits; adds a second project, {client}, for what runs there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Önce sunucuda, sonraki ziyaretlerde tarayıcıda çalışır; orada çalışanlar için ikinci bir proje, {client}, ekler</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on Auto: what it comes to; {client} the second project's name.</note>
+      </trans-unit>
+      <trans-unit id="InteractivityPerPage">
+        <source>Each page or component that is to be interactive says so with {directive}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Etkileşimli olacak her sayfa veya bileşen bunu {directive} ile belirtir</target>
+        <note>New Solution, under a Blazor Web App's Interactivity location on Per page/component: what it comes to; {directive} Razor's own @rendermode.</note>
+      </trans-unit>
+      <trans-unit id="InteractivityGlobal">
+        <source>Every page is interactive, set once in App.razor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Her sayfa etkileşimlidir, App.razor içinde bir kez ayarlanır</target>
+        <note>New Solution, under a Blazor Web App's Interactivity location on Global: what it comes to. "App.razor" is a file and stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ConfigureForHttpsNote">
+        <source>Serves the app over HTTPS as you develop, with .NET's development certificate. With individual accounts it always does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geliştirme sırasında da uygulamayı .NET geliştirme sertifikasıyla HTTPS üzerinden sunar. Bireysel hesaplarla bu her zaman böyledir.</target>
+        <note>The tip of New Project's Configure for HTTPS, on or off. "Individual accounts" is the choice of authentication with accounts kept in the app.</note>
+      </trans-unit>
       <trans-unit id="ConfigureForHttps">
         <source>Configure for HTTPS</source>
         <target state="translated" state-qualifier="leveraged-mt">HTTPS için yapılandır</target>

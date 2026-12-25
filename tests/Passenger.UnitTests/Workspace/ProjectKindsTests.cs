@@ -25,7 +25,7 @@ public class ProjectKindsTests
         ("a WPF and Windows Forms app", ProjectKind.Wpf),
         ("a Windows Forms app on .NET Framework", ProjectKind.WindowsForms),
         ("a web app of components and pages", ProjectKind.Blazor),
-        ("a Blazor Web App's client", ProjectKind.Blazor),
+        ("a Blazor Web App's client", ProjectKind.BlazorClient),
         ("a library named like an API", ProjectKind.Library),
         ("a project MSBuild could not evaluate", ProjectKind.Other),
     ];

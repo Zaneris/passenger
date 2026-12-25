@@ -14,15 +14,16 @@ public static partial class ItemKinds
     public const string NamespaceOption = "namespace";
 
     /// <summary>The short names of the item templates a project's kind puts first, in their order: a Blazor project's
-    /// Razor component and page (one whose code runs in the browser, or holding a component), another web project's
+    /// Razor component and page (one holding a component; the component alone where its code runs in the browser), another web project's
     /// controllers, a MAUI project's XAML page and view, an Avalonia project's window and user control, a WPF project's
     /// window, page, user control and resource dictionary, a Windows Forms project's form and user control (both for one of
     /// both), a test project's framework's test class (<see cref="TestFramework.ItemTemplate"/>); none for any other.</summary>
     public static IReadOnlyList<string> FirstOf(ProjectModel? project) => project switch
     {
         null => [],
-        { IsWeb: true } web when web.RunsInBrowser || web.Evaluated?.Items.Any(i => i.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)) == true =>
-            ["razorcomponent", "page"],
+        { RunsInBrowser: true } => [OwnTemplates.RazorComponentName],
+        { IsWeb: true } web when web.Evaluated?.Items.Any(i => i.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)) == true =>
+            [OwnTemplates.RazorComponentName, "page"],
         { IsWeb: true } => ["apicontroller", "mvccontroller"],
         _ when Takes(project, "Microsoft.Maui.Controls") || string.Equals(project.Property(MSBuildNames.UseMaui), "true", StringComparison.OrdinalIgnoreCase) =>
             ["maui-page-xaml", "maui-view-xaml"],
@@ -53,24 +54,33 @@ public static partial class ItemKinds
     }
 
     /// <summary>Passenger's own templates a folder takes: those of its language, a kind's own only where its project's kind
-    /// puts it first, and the scripts of the Unity project it is in (<see cref="OwnTemplates.UnityScriptsIn"/>).</summary>
+    /// puts it first, a Razor component where the kind makes them, and the scripts of the Unity project it is in
+    /// (<see cref="OwnTemplates.UnityScriptsIn"/>).</summary>
     private static List<ProjectTemplate> Own(ItemTarget target) =>
         [.. OwnTemplates.All.Where(t => Fits(t, target.Language) && (!t.Own!.OfKind || FirstPlace(target, t) < int.MaxValue)),
+            .. target.Language == "C#" && target.First.Contains(OwnTemplates.RazorComponentName) ? [OwnTemplates.RazorComponent(target.RenderModes)] : Array.Empty<ProjectTemplate>(),
             .. target.Unity is { } project ? OwnTemplates.UnityScriptsIn(project) : []];
+
+    /// <summary>dotnet new's items a web server answers with, which a project whose code runs in the browser has no use of.</summary>
+    private static readonly string[] Servers = ["page", "view", "viewimports", "viewstart", "apicontroller", "mvccontroller"];
 
     /// <summary>Why New Item and Add's New make no template of dotnet new's in a folder not trusted, whose project dotnet new
     /// evaluates there (its dry run as its Create); null for Passenger's own, which write text alone, and in a folder trusted.</summary>
     public static Words? Untrusted(ItemTarget target, ProjectTemplate template) =>
         template.PassengersOwn || WorkspaceTrust.Trusts(target.Folder) ? null : Refusals.Untrusted;
 
-    /// <summary>Why dotnet new refuses a template in a folder, which is listed greyed saying so: the machine's refusal read with
-    /// the templates, else its project-capability constraints' of the project it finds (<see cref="TemplateConstraints"/>);
+    /// <summary>Why a template is not made in a folder, where it is listed greyed saying so: what it makes needs a server where the
+    /// code runs in the browser, or dotnet new refuses it, by the machine's refusal read with the templates, else its project-capability constraints' of the project it finds (<see cref="TemplateConstraints"/>);
     /// null for one it makes there, and for Passenger's own, which have none.</summary>
     public static Words? WhyNot(ItemTarget target, ProjectTemplate template)
     {
         if (template.PassengersOwn)
         {
             return null;
+        }
+        if (target.InBrowser && template.ShortNames.Any(s => Servers.Contains(s, StringComparer.OrdinalIgnoreCase)))
+        {
+            return TemplateWords.NeedsServer;
         }
         TemplateVariant variant = template.Variant(target.Language, null);
         return variant.Refused ?? TemplateConstraints.InProject(variant.Constraints, target.Project);

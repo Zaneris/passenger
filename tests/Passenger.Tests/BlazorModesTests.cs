@@ -1,11 +1,15 @@
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.CSharp;
+using Passenger.App.Explorer;
+using Passenger.App.Templates;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -28,6 +32,7 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
             Flow.Step(nameof(A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back), () => A_component_run_in_the_browser_from_the_servers_project_moves_to_the_client_and_back(window));
             Flow.Step(nameof(A_service_the_browsers_program_lacks_is_told_until_it_registers_it), () => A_service_the_browsers_program_lacks_is_told_until_it_registers_it(window));
             Flow.Step(nameof(The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it), () => The_row_above_a_component_says_where_it_runs_and_goes_to_what_sets_it(window));
+            Flow.Step(nameof(The_browsers_project_is_told_apart_and_offered_what_works_there), () => The_browsers_project_is_told_apart_and_offered_what_works_there(window));
             Flow.Step(nameof(A_parameter_a_component_lacks_is_told_with_the_one_meant), () => A_parameter_a_component_lacks_is_told_with_the_one_meant(window));
             Flow.Step(nameof(A_form_a_static_page_cannot_receive_is_given_a_name), () => A_form_a_static_page_cannot_receive_is_given_a_name(window));
             Flow.Step(nameof(A_component_of_markup_alone_names_no_member_in_its_outline), () => A_component_of_markup_alone_names_no_member_in_its_outline(window));
@@ -100,6 +105,26 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
         Ui.Click(editor, editor.RowAbovePoint(0, 0, 0)!.Value);
         Ui.WaitFor(() => window.EditorArea.Active == page && page.Text.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line).StartsWith("@rendermode", StringComparison.Ordinal),
             () => $"a press on the row to go to the mode that sets it, where {window.EditorArea.Active?.Name} is shown");
+    }
+
+    private void The_browsers_project_is_told_apart_and_offered_what_works_there(MainWindow window)
+    {
+        window.ExplorerView.Reveal(app.PathOf("Orchard.Client/Orchard.Client.csproj"));
+        Ui.Settle();
+        ExplorerNode client = window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Project && r.Name == "Orchard.Client");
+        Assert.True(client.ProjectKind == ProjectKind.BlazorClient && client.Detail?.Shown == ExplorerWords.InBrowser(Words.Verbatim(TestProjects.Framework)).Shown,
+            $"The project that runs in the browser reads as {client.ProjectKind}, {client.Detail}");
+        Ui.ClickRow(window, client);
+        Ui.Run(window, AppActions.NewItem);
+        Ui.WaitFor(() => window.OwnedWindows.OfType<NewItemDialog>().Any(d => d.IsVisible), "New Item to open");
+        NewItemDialog dialog = window.OwnedWindows.OfType<NewItemDialog>().Single(d => d.IsVisible);
+        Ui.WaitFor(() => dialog.TemplatesRead.IsCompleted, "dotnet new's templates to be read", TimeSpan.FromMinutes(3));
+        Assert.True(dialog.Chosen?.ShortName == "razorcomponent" && dialog.Options.Editor("rendermode") is ComboBox { ItemCount: 3 }, $"A client's New Item opens on {dialog.Chosen?.Name}, not a component of the browser's two modes or none");
+        dialog.Query = "razor page";
+        Ui.Settle();
+        Assert.Equal((TemplateWords.NeedsServer.Shown, false), (dialog.Problem, dialog.CreateButton.IsEnabled));
+        dialog.Cancel();
+        Ui.Settle();
     }
 
     private void A_parameter_a_component_lacks_is_told_with_the_one_meant(MainWindow window)

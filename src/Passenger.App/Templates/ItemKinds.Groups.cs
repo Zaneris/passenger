@@ -69,9 +69,9 @@ public static partial class ItemKinds
         return groups;
     }
 
-    /// <summary>dotnet new's template of the same item as one of Passenger's own C# types, by its short name (its class of
-    /// Class); null for any other.</summary>
-    private static ProjectTemplate? TwinOf(ProjectTemplate own, List<ProjectTemplate> theirs) => IsOwnType(own)
+    /// <summary>dotnet new's template of the same item as one of Passenger's own C# types, or its Razor component, by its short
+    /// name (its class of Class); null for any other.</summary>
+    private static ProjectTemplate? TwinOf(ProjectTemplate own, List<ProjectTemplate> theirs) => IsOwnType(own) || own.ShortNames.Contains(OwnTemplates.RazorComponentName)
         ? theirs.FirstOrDefault(t => t.ShortNames.Intersect(own.ShortNames, StringComparer.OrdinalIgnoreCase).Any())
         : null;
 

@@ -1056,8 +1056,8 @@ public sealed class ExplorerTree
     /// <summary>What a project a row names builds: one shown as last evaluated, else as its file alone says.</summary>
     private ProjectKind KindOf(string project) => KindOf(projects.TryGetValue(project, out ProjectModel? known) ? known : ProjectModel.Unevaluated(project));
 
-    /// <summary>What a project's row says beside its name: its frameworks, and off Windows those that run only on
-    /// Windows (a WPF or Windows Forms app's); or that its file is not there, the folder has no SDK to evaluate it with,
+    /// <summary>What a project's row says beside its name: its frameworks, "Browser" before those of one whose code
+    /// runs there, and off Windows those that run only on Windows (a WPF or Windows Forms app's); or that its file is not there, the folder has no SDK to evaluate it with,
     /// or MSBuild could not.</summary>
     private Words? DetailOf(ProjectModel project)
     {
@@ -1084,7 +1084,8 @@ public sealed class ExplorerTree
         Words frameworks = Words.Verbatim(string.Join(", ", project.TargetFrameworks));
         IReadOnlyList<(string Framework, string Desktop)> windowsOnly = project.WindowsOnly;
         // The mark first, so a narrow Solution view still shows it.
-        return windowsOnly.Count == 0 ? frameworks
+        return project.RunsInBrowser ? ExplorerWords.InBrowser(frameworks)
+            : windowsOnly.Count == 0 ? frameworks
             : windowsOnly.Count >= project.TargetFrameworks.Count ? ExplorerWords.WindowsOnly(frameworks)
             : ExplorerWords.SomeWindowsOnly(frameworks, Words.Verbatim(string.Join(", ", windowsOnly.Select(w => w.Framework))));
     }

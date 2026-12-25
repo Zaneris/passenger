@@ -30,6 +30,35 @@ public sealed class TemplateOptions
 
     public TemplateOptions() => Folded = new StackPanel { Spacing = FormRows.Between, IsVisible = false, Children = { more.Opener, more.Rows } };
 
+    /// <summary>The name of the project the options are for, which a choice's words may use.</summary>
+    public string ProjectName
+    {
+        get;
+        set
+        {
+            field = value;
+            SayChoices();
+        }
+    } = string.Empty;
+
+    /// <summary>Under each list of choices, what the one chosen comes to.</summary>
+    private readonly List<(TemplateOption Option, TextBlock Note)> chosen = [];
+
+    /// <summary>What is said under a list of the choice it stands on, by the option's label; null for none.</summary>
+    public string? Said(string label) => chosen.FirstOrDefault(c => c.Option.Label == label).Note is { IsVisible: true } note ? note.Text : null;
+
+    private void SayChoices()
+    {
+        foreach ((TemplateOption option, TextBlock note) in chosen)
+        {
+            string value = values.GetValueOrDefault(option.Name, option.Default);
+            Words? said = BlazorChoices.Of(option, value, ProjectName)
+                ?? (option.Choices.FirstOrDefault(c => c.Value.Equals(value, StringComparison.OrdinalIgnoreCase))?.Description is { Length: > 0 } own ? Words.Verbatim(own) : null);
+            ShownWords.Set(note, TextBlock.TextProperty, said);
+            note.IsVisible = said is not null;
+        }
+    }
+
     /// <summary>A value changed, or what is enabled with it: what the options come to has changed.</summary>
     public event Action? Changed;
 
@@ -47,6 +76,7 @@ public sealed class TemplateOptions
         Panel.Children.Clear();
         more.Rows.Children.Clear();
         shown.Clear();
+        chosen.Clear();
         values.Clear();
         foreach (TemplateOption option in variant.Options.Where(o => asked?.Contains(o.Name) != true))
         {
@@ -78,6 +108,12 @@ public sealed class TemplateOptions
                         }
                     };
                     editor = choices;
+                    if (option.Picked && option.Choices.Any(c => c.Description is { Length: > 0 } || BlazorChoices.Of(option, c.Value, ProjectName) is not null))
+                    {
+                        TextBlock note = FormRows.Note();
+                        chosen.Add((option, note));
+                        said = [.. said, note];
+                    }
                     row = Row(label, choices, said);
                     break;
                 default:
@@ -87,7 +123,7 @@ public sealed class TemplateOptions
                     row = Row(label, text, said);
                     break;
             }
-            if (said.Length == 0 && option.Description is { IsEmpty: false } tip)
+            if (option.Picked && option.Description is { IsEmpty: false } tip)
             {
                 ShownWords.Set(row, ToolTip.TipProperty, tip);
             }
@@ -115,6 +151,7 @@ public sealed class TemplateOptions
         more.Rows.Children.Clear();
         Folded.IsVisible = false;
         shown.Clear();
+        chosen.Clear();
         values.Clear();
     }
 
@@ -139,6 +176,9 @@ public sealed class TemplateOptions
             }
         }
     }
+
+    /// <summary>The value of an option shown, by its name; empty for one that is not.</summary>
+    public string Value(string name) => values.GetValueOrDefault(name, string.Empty);
 
     /// <summary>An option's value as it stands: what the person chose, else its default.</summary>
     public string ValueOf(TemplateOption option) => values.GetValueOrDefault(option.Name, option.Default);
@@ -207,6 +247,7 @@ public sealed class TemplateOptions
                 setting = was;
             }
         }
+        SayChoices();
         Changed?.Invoke();
     }
 

@@ -24,6 +24,12 @@ public sealed record ItemTarget(string Folder, string Shown, string? Language, O
 
     /// <summary>The namespace the folder's code takes.</summary>
     public string Namespace => Style.Namespace;
+
+    /// <summary>Whether the folder's code runs in the browser, where nothing a server answers with can be made.</summary>
+    public bool InBrowser { get; init; }
+
+    /// <summary>The render modes a Razor component made there may give itself (<see cref="BlazorChoices.ModesOf"/>).</summary>
+    public IReadOnlyList<string> RenderModes { get; init; } = [];
 }
 
 /// <summary>What New Item made, by the name given and its template's name as shown (<see cref="ProjectTemplate.Titled"/>): the
@@ -300,6 +306,9 @@ public sealed class NewItemDialog : IdeWindow
     /// <summary>The link that opens the template's options waiting under More options.</summary>
     public Button MoreOptions => options.MoreOptions;
 
+    /// <summary>The template's options, as they are shown.</summary>
+    public TemplateOptions Options => options;
+
     /// <summary>The list's row holding a template by its short name, for a click on it; null when it is not listed.</summary>
     public Control? Row(string shortName)
     {
@@ -353,7 +362,7 @@ public sealed class NewItemDialog : IdeWindow
             return;
         }
         string name = template.TakesName ? ItemName : template.Name;
-        if (template.Own is { } own)
+        if (Own is { } own)
         {
             name = own.Bare(name);
             string into = own.PlacedIn(target.Folder);
@@ -411,7 +420,7 @@ public sealed class NewItemDialog : IdeWindow
             {
                 return named;
             }
-            if (template.Own is { DeclaresType: true } type && !Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(type.Bare(ItemName)))
+            if (template.Own is { DeclaresType: true } or { NamesType: true } && template.Own is { } type && !Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(type.Bare(ItemName)))
             {
                 return TemplateWords.NotCSharpName(type.Bare(ItemName));
             }
@@ -420,7 +429,7 @@ public sealed class NewItemDialog : IdeWindow
         {
             return TemplateWords.NotNamespace(Namespace);
         }
-        if (template.Own is { } own && own.Files(own.PlacedIn(target.Folder), own.Bare(ItemName), target.Style).FirstOrDefault(f => Path.Exists(f.Path)) is { Path: { } there })
+        if (Own is { } own && own.Files(own.PlacedIn(target.Folder), own.Bare(ItemName), target.Style).FirstOrDefault(f => Path.Exists(f.Path)) is { Path: { } there })
         {
             return TemplateWords.AlreadyThere(Path.GetFileName(there));
         }
@@ -433,6 +442,9 @@ public sealed class NewItemDialog : IdeWindow
         ItemKinds.Arguments(template!, Variant(), ItemName, output ? target.Folder : null, spaceRow.IsVisible ? Namespace : null, options.Arguments());
 
     private TemplateVariant Variant() => template!.Variant(target.Language, null);
+
+    /// <summary>What Passenger's own template chosen makes, with its options as they stand; null for one of dotnet new's.</summary>
+    private OwnTemplate? Own => template?.Own is { Chosen: { } chosen } ? chosen(options.Value) : template?.Own;
 
     /// <summary>Why Create is greyed for the template chosen: none chosen, one dotnet new refuses in the folder
     /// (<see cref="ItemKinds.WhyNot"/>), one of dotnet new's in a folder not trusted (<see cref="ItemKinds.Untrusted"/>), or
@@ -650,7 +662,7 @@ public sealed class NewItemDialog : IdeWindow
             StopAsking();
             return;
         }
-        if (template.Own is { } own)
+        if (Own is { } own)
         {
             StopAsking();
             IReadOnlyList<(string Path, string Text)> files = own.Files(own.PlacedIn(target.Folder), own.Bare(template.TakesName ? ItemName : template.Name), target.Style with { Namespace = Namespace });

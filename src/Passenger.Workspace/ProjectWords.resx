@@ -160,6 +160,10 @@
     <value>mobile app</value>
     <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, mobile app"), and made a sentence in its row's tip.</comment>
   </data>
+  <data name="KindBlazorClient" xml:space="preserve">
+    <value>Blazor client, run in the browser</value>
+    <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop.Client, Blazor client, run in the browser"), and made a sentence in its row's tip. The project of a Blazor Web App whose code runs in the browser.</comment>
+  </data>
   <data name="KindBlazor" xml:space="preserve">
     <value>Blazor app</value>
     <comment>A project's kind, as a clause: said after its name to a screen reader ("Shop, Blazor app"), and made a sentence in its row's tip.</comment>

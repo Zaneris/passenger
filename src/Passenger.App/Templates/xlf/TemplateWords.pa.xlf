@@ -822,6 +822,106 @@
         <target state="translated" state-qualifier="leveraged-mt">Windows ਐਪ ਨੂੰ ਕਿਵੇਂ ਚਲਾਉਂਦਾ ਹੈ</target>
         <note>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</note>
       </trans-unit>
+      <trans-unit id="ComponentTitle">
+        <source>Razor Component</source>
+        <target state="translated" state-qualifier="leveraged-mt">Razor ਕੰਪੋਨੈਂਟ</target>
+        <note>The name of Passenger's Razor component in New Item and Add's New, as dotnet new names its own.</note>
+      </trans-unit>
+      <trans-unit id="ComponentDescription">
+        <source>A component of a Blazor app, or a page of it where it has a route</source>
+        <target state="translated" state-qualifier="leveraged-mt">Blazor ਐਪ ਦਾ ਇੱਕ ਕੰਪੋਨੈਂਟ, ਜਾਂ ਰੂਟ ਹੋਣ ਤੇ ਉਸਦਾ ਇੱਕ ਪੰਨਾ</target>
+        <note>New Item's Razor component: what it makes.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRoute">
+        <source>Route</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੂਟ</target>
+        <note>New Item's Razor component: the label of the address the page answers at, such as /orders.</note>
+      </trans-unit>
+      <trans-unit id="ComponentRouteNote">
+        <source>The address it answers at as a page, such as /orders; empty for a component other pages show</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਹ ਪਤਾ ਜਿਸ ਤੇ ਇਹ ਪੰਨੇ ਵਜੋਂ ਜਵਾਬ ਦਿੰਦਾ ਹੈ, ਜਿਵੇਂ /orders; ਹੋਰ ਪੰਨਿਆਂ ਤੇ ਦਿਖਣ ਵਾਲੇ ਕੰਪੋਨੈਂਟ ਲਈ ਖਾਲੀ</target>
+        <note>New Item's Razor component: the tip of Route. "/orders" is an example address and stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ComponentMode">
+        <source>Render mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੈਂਡਰ ਮੋਡ</target>
+        <note>New Item's Razor component: the label of the list of Blazor's render modes the project allows, such as InteractiveServer.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeOwnNone">
+        <source>None of its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਪਣਾ ਕੋਈ ਨਹੀਂ</target>
+        <note>New Item's Razor component: the choice of no render mode, the list's first.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeNone">
+        <source>Runs as the page that shows it does; a page with none is sent whole from the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸਨੂੰ ਦਿਖਾਉਣ ਵਾਲੇ ਪੰਨੇ ਵਾਂਗ ਚੱਲਦਾ ਹੈ; ਬਿਨਾਂ ਮੋਡ ਵਾਲਾ ਪੰਨਾ ਸਰਵਰ ਤੋਂ ਪੂਰਾ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ</target>
+        <note>New Item's Razor component: under Render mode on None of its own: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeBrowser">
+        <source>Runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦਾ ਹੈ</target>
+        <note>New Item's Razor component: under Render mode on InteractiveWebAssembly: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentModeAuto">
+        <source>Runs on the server at first and in the browser on later visits</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਸਰਵਰ ਤੇ ਅਤੇ ਬਾਅਦ ਦੀਆਂ ਫੇਰੀਆਂ ਵਿੱਚ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦਾ ਹੈ</target>
+        <note>New Item's Razor component: under Render mode on InteractiveAuto: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="ComponentCodeBehind">
+        <source>Code in a file of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਆਪਣੀ ਵੱਖਰੀ ਫਾਈਲ ਵਿੱਚ ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.cs.</note>
+      </trans-unit>
+      <trans-unit id="ComponentStyles">
+        <source>Styles of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਪਣੀਆਂ ਸਟਾਈਲਾਂ ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.css.</note>
+      </trans-unit>
+      <trans-unit id="ComponentScript">
+        <source>JavaScript of its own ({extension})</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਪਣੀ JavaScript ({extension})</target>
+        <note>New Item's Razor component: a box; {extension} is .razor.js.</note>
+      </trans-unit>
+      <trans-unit id="NeedsServer">
+        <source>Needs a server to answer with it, and this project runs in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨਾਲ ਜਵਾਬ ਦੇਣ ਲਈ ਸਰਵਰ ਚਾਹੀਦਾ ਹੈ, ਅਤੇ ਇਹ ਪ੍ਰੋਜੈਕਟ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦਾ ਹੈ</target>
+        <note>Why New Item lists a template greyed (a Razor page, a controller, a view) in a Blazor client's project.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeNone">
+        <source>Pages are sent whole from the server, and nothing on them runs C# as it is clicked</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੰਨੇ ਸਰਵਰ ਤੋਂ ਪੂਰੇ ਭੇਜੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਉਹਨਾਂ ਤੇ ਕਲਿੱਕ ਕਰਨ ਨਾਲ ਕੋਈ C# ਨਹੀਂ ਚੱਲਦਾ</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on None: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeServer">
+        <source>Runs on the server, over a connection each open page keeps</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਰਵਰ ਤੇ ਚੱਲਦਾ ਹੈ, ਉਸ ਕਨੈਕਸ਼ਨ ਰਾਹੀਂ ਜੋ ਹਰ ਖੁੱਲ੍ਹਾ ਪੰਨਾ ਰੱਖਦਾ ਹੈ</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on Server: what it comes to.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeWebAssembly">
+        <source>Runs in the browser; adds a second project, {client}, for what runs there</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦਾ ਹੈ; ਉੱਥੇ ਚੱਲਣ ਵਾਲੀਆਂ ਚੀਜ਼ਾਂ ਲਈ ਦੂਜਾ ਪ੍ਰੋਜੈਕਟ, {client}, ਜੋੜਦਾ ਹੈ</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on WebAssembly: what it comes to; {client} the second project's name.</note>
+      </trans-unit>
+      <trans-unit id="RenderModeAuto">
+        <source>Runs on the server at first and in the browser on later visits; adds a second project, {client}, for what runs there</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਸਰਵਰ ਤੇ ਅਤੇ ਬਾਅਦ ਦੀਆਂ ਫੇਰੀਆਂ ਵਿੱਚ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਚੱਲਦਾ ਹੈ; ਉੱਥੇ ਚੱਲਣ ਵਾਲੀਆਂ ਚੀਜ਼ਾਂ ਲਈ ਦੂਜਾ ਪ੍ਰੋਜੈਕਟ, {client}, ਜੋੜਦਾ ਹੈ</target>
+        <note>New Solution, under a Blazor Web App's Interactive render mode on Auto: what it comes to; {client} the second project's name.</note>
+      </trans-unit>
+      <trans-unit id="InteractivityPerPage">
+        <source>Each page or component that is to be interactive says so with {directive}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਿਸ ਪੰਨੇ ਜਾਂ ਕੰਪੋਨੈਂਟ ਨੇ ਇੰਟਰਐਕਟਿਵ ਹੋਣਾ ਹੈ ਉਹ {directive} ਨਾਲ ਇਹ ਦੱਸਦਾ ਹੈ</target>
+        <note>New Solution, under a Blazor Web App's Interactivity location on Per page/component: what it comes to; {directive} Razor's own @rendermode.</note>
+      </trans-unit>
+      <trans-unit id="InteractivityGlobal">
+        <source>Every page is interactive, set once in App.razor</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਪੰਨਾ ਇੰਟਰਐਕਟਿਵ ਹੈ, App.razor ਵਿੱਚ ਇੱਕ ਵਾਰ ਤੈਅ</target>
+        <note>New Solution, under a Blazor Web App's Interactivity location on Global: what it comes to. "App.razor" is a file and stays as written.</note>
+      </trans-unit>
+      <trans-unit id="ConfigureForHttpsNote">
+        <source>Serves the app over HTTPS as you develop, with .NET's development certificate. With individual accounts it always does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵਿਕਾਸ ਕਰਦੇ ਸਮੇਂ ਵੀ ਐਪ ਨੂੰ .NET ਦੇ ਵਿਕਾਸ ਸਰਟੀਫਿਕੇਟ ਨਾਲ HTTPS ਤੇ ਦਿੰਦਾ ਹੈ। ਵੱਖਰੇ ਖਾਤਿਆਂ ਨਾਲ ਹਮੇਸ਼ਾ ਅਜਿਹਾ ਹੁੰਦਾ ਹੈ।</target>
+        <note>The tip of New Project's Configure for HTTPS, on or off. "Individual accounts" is the choice of authentication with accounts kept in the app.</note>
+      </trans-unit>
       <trans-unit id="ConfigureForHttps">
         <source>Configure for HTTPS</source>
         <target state="translated" state-qualifier="leveraged-mt">HTTPS ਲਈ ਕੌਂਫਿਗਰ ਕਰੋ</target>
