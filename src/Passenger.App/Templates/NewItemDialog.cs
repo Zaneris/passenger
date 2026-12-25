@@ -40,9 +40,10 @@ public sealed record MadeItem(string Name, Words Template, IReadOnlyList<string>
 
 /// <summary>The New Item dialog: the item templates for the folder's project's language and those of none, dotnet new's
 /// beside Passenger's own (<see cref="OwnTemplates"/>), down the left under a search, the project's kind's own first; on
-/// the right the name, the namespace for a template that takes one, the template's options as New Project shows them
-/// (<see cref="TemplateOptions"/>) and the command line. Create runs dotnet new into the folder and closes with what it
-/// made (<see cref="Made"/>), or for one of Passenger's own, with the file to write; else says why, nothing left made.</summary>
+/// the right the family's Type, the name, the namespace for a template that takes one, the template's options as New
+/// Project shows them (<see cref="TemplateOptions"/>) and the command line. Create runs dotnet new into the folder and
+/// closes with what it made (<see cref="Made"/>), or for one of Passenger's own, with the file to write; else says why,
+/// nothing left made.</summary>
 public sealed class NewItemDialog : IdeWindow
 {
     /// <summary>What the dialog asks itself of a template.</summary>
@@ -187,7 +188,7 @@ public sealed class NewItemDialog : IdeWindow
         made = new StackPanel { Spacing = Gaps.Normal, Children = { makes, fileTabs, code, empty, command } };
         detailsShown = new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = saidWhole, IsVisible = false };
         detailsLink.Click += (_, _) => detailsShown.IsVisible = !detailsShown.IsVisible;
-        details = new StackPanel { Spacing = FormRows.Between, Children = { nameRow, typeRow, spaceRow, options.Panel, options.Folded, made, detailsShown } };
+        details = new StackPanel { Spacing = FormRows.Between, Children = { typeRow, nameRow, spaceRow, options.Panel, options.Folded, made, detailsShown } };
         StackPanel right = new()
         {
             [DialogFooter.InsetProperty] = true,

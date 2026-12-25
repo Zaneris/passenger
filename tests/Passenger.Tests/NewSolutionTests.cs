@@ -101,6 +101,8 @@ public sealed class NewSolutionTests : IDisposable
                 {
                     Flow.Step("New Solution reads the templates of the SDK the directory chosen builds with",
                         () => readStep.New_Solution_reads_the_templates_of_the_SDK_the_directory_chosen_builds_with(welcomeWindow));
+                    Flow.Step("New Solution asks the Type first and Git last and says what its files are one way",
+                        () => New_Solution_asks_the_type_first_and_git_last_and_says_what_its_files_are_one_way(welcomeWindow));
                     Flow.Step("New Solution stopped takes away what it made and leaves a file another program wrote into its folder meanwhile",
                         () => stoppedStep.New_Solution_stopped_takes_away_what_it_made_and_leaves_a_file_another_program_wrote_into_its_folder_meanwhile(welcomeWindow));
                     Flow.Step("a WPF app from New Solution is marked where it cannot run and opens built",
@@ -217,6 +219,15 @@ public sealed class NewSolutionTests : IDisposable
         return template;
     }
 
+    /// <summary>The field a form's label names.</summary>
+    private static Control Labelled(NewProjectDialog dialog, Words label) => dialog.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == label.Shown);
+
+    /// <summary>The rows of the files New Solution gives a repository.</summary>
+    private static ToolFlow[] FileRows(NewProjectDialog dialog) => [.. dialog.GetVisualDescendants().OfType<ToolFlow>().Where(f => f.DataContext is ICheckChoice)];
+
+    /// <summary>Whether a row's second part stands under its first.</summary>
+    private static bool Under(ToolFlow row) => row.Children[1].Bounds.Y >= row.Children[0].Bounds.Bottom - 0.5;
+
     /// <summary>A template chosen by its family's row, then the Type chooser where the family holds others; whether its row
     /// is greyed, and its tip.</summary>
     private static (bool Greyed, string Tip) Chosen(NewProjectDialog dialog, string shortName)
@@ -280,6 +291,39 @@ public sealed class NewSolutionTests : IDisposable
         }
         finally
         {
+            dialog.Close();
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>New Solution asks a family's Type first, then the names, then the template's own options, and last the
+    /// solution's format and its Git repository; and says what each file given the repository is one way for all of them,
+    /// beside their names or under, in every language.</summary>
+    private static void New_Solution_asks_the_type_first_and_git_last_and_says_what_its_files_are_one_way(MainWindow window)
+    {
+        Ui.Click(window.Welcome.NewSolutionButton);
+        NewProjectDialog dialog = Templates(window);
+        try
+        {
+            ProjectTemplate api = dialog.Templates.First(t => t.ShortName == "webapi");
+            Ui.Click(dialog.FamilyRow(api.Family)!);
+            dialog.TypeChooser.SelectedItem = api;
+            Ui.Settle();
+            double[] down = [.. ((Control[])[dialog.TypeChooser, Labelled(dialog, TemplateWords.SolutionName), Labelled(dialog, TemplateWords.TargetFramework), Labelled(dialog, TemplateWords.SolutionFormat), FileRows(dialog)[0]])
+                .Select(c => c.TranslatePoint(default, dialog)!.Value.Y)];
+            Assert.True(down.SequenceEqual(down.Order()), $"New Solution asks the Type, the name, the framework, the solution's format and Git's files at {string.Join(", ", down)} down the form, not in that order");
+            dialog.Width = dialog.MinWidth;
+            foreach (string tag in (string[])["en", "de", "ru", "ja"])
+            {
+                UiLanguage.Put(LanguageSetting.InForce(tag));
+                Ui.Settle();
+                bool[] under = [.. FileRows(dialog).Select(Under)];
+                Assert.True(under.Distinct().Count() == 1, $"In {tag} what each of a repository's files is stands under its name for some and beside it for others: {string.Join(", ", under)}");
+            }
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
             dialog.Close();
             Ui.Settle();
         }

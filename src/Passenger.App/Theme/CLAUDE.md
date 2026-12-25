@@ -24,7 +24,8 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   it opens, as by Tab: what it names, its default button where its fields come filled as most people take them, its
   Cancel where Enter must not agree, else its first field, its default button, its first tab stop, never an answer
   that agrees; following the rule until the person acts; never a `Focus` of its own; a popup's the same, `KeysRule`),
-  `ConfirmDialog` (`Lasting`), `FormRows` (`Read`, `Asked`), `CheckRows`; menus `MenuChoice`, `ListMenus`,
+  `ConfirmDialog` (`Lasting`), `FormRows` (`Read`, `Asked`), `CheckRows` (a list's
+  rows broken alike, `FlowsAlike`); menus `MenuChoice`, `ListMenus`,
   `RowMenuItem`, `FilterMenu`, `MenuRows` (a menu's width), `MenuTrimming` (a name in it by `Words.NameIn`, never its
   quotes), `ChoicePopup`; tabs `ToolTabs` (a Strip lays its tabs in `ToolTabs.Row` wherever it stands, a window's
   pages in its header through `ToolWindow.Tools`, never a bar of their own), `Segments`, `TabStrips` (an editor

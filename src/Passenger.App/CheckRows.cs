@@ -68,9 +68,9 @@ public sealed class CheckChoice(string name, Words detail, bool chosen, object v
 
 /// <summary>A row a person checks or clears (Add Reference's projects, Add Docker Compose's services, Add Aspire
 /// Orchestration's, a new repository's files), at least as tall as every list's row (<see cref="ListRow.Height"/>): its box
-/// at its start, centred in it, then what it names (a project or a file by its <see cref="ProjectLabel"/>), and what it is
-/// beside the name where it fits whole, else under it, wrapping (<see cref="WrappingWords"/>), so a longer language loses
-/// none of it.</summary>
+/// at its start, on its name's line, then what it names (a project or a file by its <see cref="ProjectLabel"/>), and what it is
+/// beside the name where every row of its list has room for that, else under it, wrapping (<see cref="WrappingWords"/>), so
+/// a longer language loses none of it.</summary>
 public static class CheckRows
 {
     /// <summary>A list of check rows over its choices, one row a choice: Space checks or clears the chosen row, Enter does
@@ -78,7 +78,8 @@ public static class CheckRows
     public static ListBox List(IEnumerable<ICheckChoice> choices, Action? enter = null)
     {
         RowList list = new() { Classes = { StyleClasses.Tree }, ItemsSource = choices };
-        ReusedRows.Use(list, Of);
+        ToolWindows.FlowsAlike alike = new();
+        ReusedRows.Use(list, () => Of(alike));
         ListKeys.Act(list, new ListActs
         {
             Enter = enter,
@@ -109,19 +110,21 @@ public static class CheckRows
 
     /// <summary>A list's row for whichever choice the list hands its container: its box, which follows the choice while
     /// shown and checks the one it shows, never taking the keys from the list; its name; and what it is, muted. One that
-    /// cannot be chosen is greyed, its box with it.</summary>
-    public static Control Of()
+    /// cannot be chosen is greyed, its box with it. Its name and what it is stand as in every row <paramref name="alike"/>.</summary>
+    private static Control Of(ToolWindows.FlowsAlike alike)
     {
         CheckBox check = Box();
         check.Focusable = false;
+        // On the name's line, whether or not the detail goes under it.
+        check.VerticalAlignment = VerticalAlignment.Top;
         // A row of one line stays as tall as every list's, whatever height the box asks.
         check.MinHeight = 0;
         check.MaxHeight = ListRow.Height;
-        ProjectLabel name = new();
+        ProjectLabel name = new() { MinHeight = ListRow.Height };
         TextBlock detail = new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(check, Dock.Left);
-        // The detail goes under the name, as wide as the row, where it has no room beside it whole.
-        ToolWindows.ToolFlow words = new() { Spacing = ListRow.Beside.Left, VerticalAlignment = VerticalAlignment.Center, Children = { name, detail } };
+        // The detail goes under the name, as wide as the row, where a row of the list has no room for it beside.
+        ToolWindows.ToolFlow words = new() { Alike = alike, Spacing = ListRow.Beside.Left, RowSpacing = 0, RoomUnder = Gaps.Small, VerticalAlignment = VerticalAlignment.Center, Children = { name, detail } };
         DockPanel row = new() { MinHeight = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { check, words } };
         AutomationProperties.SetLabeledBy(row, name);
         RowPeer.Ticks(row, check);

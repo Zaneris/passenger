@@ -66,12 +66,13 @@ public enum ProjectSetup
 public delegate Task<(bool Installed, Words Said, string? ToRun)> WorkloadInstall(IReadOnlyList<string> ids, Action<Words> stages, Action<string> lines, CancellationToken stop);
 
 /// <summary>The New Project dialog, for New Solution and Add, New Project: the template families read ahead down the
-/// left (<see cref="TemplateFamilies"/>) under a search; on the right the names, where it goes, the family's Type, the
-/// framework, the language and the Type's options (a value set kept by a Type that has it), or a Type's package to
-/// install. A later read fills in, the choice kept. Create refuses a name taken or a folder not empty, saying why; else
-/// it runs dotnet new, takes Accelerate's tools out, makes New Solution's folder a Git repository with the files chosen
-/// (<see cref="RepositoryFiles"/>) and closes with it (<see cref="Created"/>), or removes what it made; Passenger's own
-/// Godot game it writes itself, refusing it, saying how to get Godot, where no Godot is found.</summary>
+/// left (<see cref="TemplateFamilies"/>) under a search; on the right the family's Type, or its package to install, the
+/// names, where it goes, the framework, the language and the Type's options (a value set kept by a Type that has it), and
+/// last what most people leave as it is, the solution's format and its Git repository. A later read fills in, the choice
+/// kept. Create refuses a name taken or a folder not empty, saying why; else it runs dotnet new, takes Accelerate's tools
+/// out, makes New Solution's folder a Git repository with the files chosen (<see cref="RepositoryFiles"/>) and closes with
+/// it (<see cref="Created"/>), or removes what it made; Passenger's own Godot game it writes itself, refusing it, saying
+/// how to get Godot, where no Godot is found.</summary>
 public sealed class NewProjectDialog : IdeWindow
 {
     private readonly ProjectTarget? target;
@@ -308,6 +309,7 @@ public sealed class NewProjectDialog : IdeWindow
         language.SelectionChanged += (_, _) => Retarget();
 
         StackPanel fields = new() { Spacing = FormRows.Between };
+        StackPanel last = new() { Spacing = FormRows.Between };
         projectRow = Row(TemplateWords.ProjectName, projectName);
         sameRow = Row(null, sameDirectory);
         if (target is null)
@@ -319,7 +321,8 @@ public sealed class NewProjectDialog : IdeWindow
             fields.Children.Add(projectRow);
             fields.Children.Add(Row(TemplateWords.SolutionDirectory, folderRow, [where]));
             fields.Children.Add(sameRow);
-            fields.Children.Add(formatRow);
+            last.Children.Add(Rule());
+            last.Children.Add(formatRow);
             createRepository.IsChecked = repositoryWanted;
             createRepository.IsCheckedChanged += (_, _) =>
             {
@@ -329,8 +332,8 @@ public sealed class NewProjectDialog : IdeWindow
                     ShowRepository();
                 }
             };
-            fields.Children.Add(Row(null, createRepository));
-            fields.Children.Add(Row(null, new Border { Classes = { StyleClasses.Framed }, Child = repositoryList }, [repositoryNote]));
+            last.Children.Add(Row(null, createRepository));
+            last.Children.Add(Row(null, new Border { Classes = { StyleClasses.Framed }, Child = repositoryList }, [repositoryNote]));
             repositoryNote.IsVisible = false;
         }
         else
@@ -338,6 +341,7 @@ public sealed class NewProjectDialog : IdeWindow
             fields.Children.Add(projectRow);
             fields.Children.Add(Row(TemplateWords.ProjectDirectory, folderRow, [where]));
         }
+        last.IsVisible = target is null;
         languageRow = Row(TemplateWords.LanguageLabel, language);
         setup.ItemsSource = setups;
         setup.SelectionChanged += (_, _) =>
@@ -354,7 +358,7 @@ public sealed class NewProjectDialog : IdeWindow
         details = new StackPanel
         {
             Spacing = FormRows.Between,
-            Children = { frameworkRow, languageRow, options.Panel, setupRow, Row(null, new StackPanel { Spacing = Gaps.Tight, Children = { setupNote, installSetup } }), options.Folded, Row(null, command) },
+            Children = { Rule(), frameworkRow, languageRow, options.Panel, setupRow, Row(null, new StackPanel { Spacing = Gaps.Tight, Children = { setupNote, installSetup } }), options.Folded, Row(null, command) },
         };
         options.Changed += ShowCommand;
         install.Click += (_, _) => IdeErrors.Observe(InstallAsync());
@@ -375,7 +379,7 @@ public sealed class NewProjectDialog : IdeWindow
         {
             [DialogFooter.InsetProperty] = true,
             Spacing = FormRows.Between,
-            Children = { new StackPanel { Children = { heading, description, windowsNote }, Margin = new Thickness(0, 0, 0, Gaps.Normal) }, fields, Rule(), typeRow, details, offer, installOutput },
+            Children = { new StackPanel { Children = { heading, description, windowsNote }, Margin = new Thickness(0, 0, 0, Gaps.Normal) }, typeRow, offer, installOutput, fields, details, last },
         };
         Border rightPane = new() { Child = new ScrollViewer { Content = right } };
 

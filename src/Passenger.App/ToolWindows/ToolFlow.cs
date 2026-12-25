@@ -23,8 +23,19 @@ public sealed class ToolFlow : Panel
     // Words coming to a part that fills may move it to a row of its own, which its measure, held to its row, never tells.
     static ToolFlow() => AffectsParentMeasure<ToolFlow>(FillsProperty, BreaksUnderProperty, TextBlock.TextProperty);
 
-    /// <summary>The space between parts, and between rows.</summary>
+    /// <summary>The space between parts, and between rows unless they have their own.</summary>
     public double Spacing { get; init; } = 2;
+
+    /// <summary>The space between rows, where it is not the parts'.</summary>
+    public double? RowSpacing { get; init; }
+
+    /// <summary>The room left under the last row where there is more than one.</summary>
+    public double RoomUnder { get; init; }
+
+    /// <summary>The flows of one list, which break into rows alike; null for one on its own.</summary>
+    public FlowsAlike? Alike { get; init; }
+
+    private double BetweenRows => RowSpacing ?? Spacing;
 
     public static void SetFills(Control part, ToolLayout.Fills fills) => part.SetValue(FillsProperty, fills);
 
@@ -49,9 +60,10 @@ public sealed class ToolFlow : Panel
             pieces[i] = new ToolLayout.Piece(fills is null ? parts[i].DesiredSize.Width : LeastOf(parts[i], fills), fills, parts[i].GetValue(BreaksUnderProperty));
         }
         double room = double.IsInfinity(availableSize.Width) ? pieces.Sum(p => p.Width + Spacing) : availableSize.Width;
-        IReadOnlyList<int> starts = ToolLayout.RowStarts(pieces, room, Spacing);
+        bool apart = Alike is { } alike && !double.IsInfinity(availableSize.Width) && alike.Breaks(this, pieces.Sum(p => p.Width) + (Spacing * Math.Max(0, pieces.Length - 1)), room);
+        IReadOnlyList<int> starts = apart ? [.. Enumerable.Range(0, parts.Length)] : ToolLayout.RowStarts(pieces, room, Spacing);
         rows.Clear();
-        double height = Math.Max(0, Spacing * (starts.Count - 1));
+        double height = Math.Max(0, BetweenRows * (starts.Count - 1)) + (starts.Count > 1 ? RoomUnder : 0);
         for (int r = 0; r < starts.Count; r++)
         {
             Range row = starts[r]..(r + 1 < starts.Count ? starts[r + 1] : parts.Length);
@@ -90,7 +102,7 @@ public sealed class ToolFlow : Panel
                 parts[i].Arrange(new Rect(x, y, widths[i], tallest));
                 x += widths[i] + Spacing;
             }
-            y += tallest + Spacing;
+            y += tallest + BetweenRows;
         }
         return finalSize;
     }
