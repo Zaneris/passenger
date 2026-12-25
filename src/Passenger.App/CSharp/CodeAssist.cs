@@ -231,8 +231,16 @@ public sealed class CodeAssist
             };
         });
         fixMarks = new FixMarks(context, actions);
-        completion.Opened += (_, _) => fixMarks.Completing(open: true);
-        completion.Closed += (_, _) => fixMarks.Completing(open: false);
+        completion.Opened += (_, _) =>
+        {
+            fixMarks.Completing(open: true);
+            parameterInfo.ListShown(true);
+        };
+        completion.Closed += (_, _) =>
+        {
+            fixMarks.Completing(open: false);
+            parameterInfo.ListShown(false);
+        };
         quickInfo.Actions = actions;
         editors.ActiveChanged += (_, _) =>
         {

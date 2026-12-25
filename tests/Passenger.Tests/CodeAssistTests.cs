@@ -1705,12 +1705,27 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         // Next and Previous Overload step the chosen one, on the keys the keymap in force gives them there.
         string chosen = Chosen();
+        List<string> order = [.. Overloads().Select(o => o.Code)];
+        int OverloadAt(string code) => order.IndexOf(code) + 1;
         Ui.Press(window, Keys(AppActions.NextOverload));
         Ui.WaitFor(() => Chosen() != chosen, () => $"another overload chosen after Next Overload's keys: {window.Assist.SignatureText}");
         Assert.Contains("Overload ", window.Assist.SignatureText, StringComparison.Ordinal);
         Ui.Press(window, Keys(AppActions.PreviousOverload));
         Ui.WaitFor(() => Chosen() == chosen, () => $"the first overload chosen again after Previous Overload's keys: {window.Assist.SignatureText}");
         Assert.Equal("        _ = new System.ArgumentNullException(label, );", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line));
+
+        // While the completion list shows, the one chosen stands alone, saying which of them it is (#3563).
+        window.KeyTextInput("l");
+        window.KeyTextInput("a");
+        Ui.WaitFor(() => window.Assist.IsCompletionOpen && Overloads().Count == 1,
+            () => $"one overload beside the completion list, not {string.Join(" | ", Overloads())}");
+        Assert.True(chosen == Overloads()[0].Code && window.Assist.SignatureText?.Contains(Passenger.App.CSharp.AssistWords.OverloadOf(at: OverloadAt(chosen), count: 4).Shown, StringComparison.Ordinal) == true,
+            $"Beside the completion list Parameter Info says {window.Assist.SignatureText}, where {chosen} was chosen");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => Overloads().Count == 4 && Chosen() == chosen, () => $"every overload again once the list closed, not {string.Join(" | ", Overloads())}");
+        Ui.Press(window, "BACK_SPACE");
+        Ui.Press(window, "BACK_SPACE");
+        Ui.Press(window, "ESCAPE");
 
         window.KeyTextInput("new System.Exception()");
         Ui.Run(window, AppActions.ParameterInfo);

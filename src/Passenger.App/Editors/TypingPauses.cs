@@ -25,6 +25,9 @@ public static class TypingPauses
     /// <summary>Before the uses of what the caret rests on are asked for, or a word chosen is looked for.</summary>
     public static TimeSpan Uses => Of(TimeSpan.FromMilliseconds(300));
 
+    /// <summary>Before Parameter Info shows every overload again, the completion list gone.</summary>
+    public static TimeSpan Overloads => Of(TimeSpan.FromMilliseconds(300));
+
     /// <summary>Before what Show Fixes and Refactorings has at the caret is asked for, for the mark beside its line.</summary>
     public static TimeSpan Fixes => Of(TimeSpan.FromMilliseconds(500));
 
