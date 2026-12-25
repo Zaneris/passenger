@@ -47,6 +47,38 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
         OpenWindows.CloseAll();
         Flow.StepApart(nameof(A_page_whose_browsers_network_service_ends_as_it_fetches_its_dotnet_code_is_loaded_again_and_its_component_stops), () => new BlazorBrowserDebuggingTests(appHost, apps),
             test => test.A_page_whose_browsers_network_service_ends_as_it_fetches_its_dotnet_code_is_loaded_again_and_its_component_stops());
+        OpenWindows.CloseAll();
+        Flow.StepApart(nameof(A_page_that_fails_in_the_browser_marks_its_tab_until_its_console_is_seen_and_says_so_with_the_way_there), () => new BlazorBrowserDebuggingTests(appHost, apps),
+            test => test.A_page_that_fails_in_the_browser_marks_its_tab_until_its_console_is_seen_and_says_so_with_the_way_there());
+    }
+
+    /// <summary>A component that throws as the page runs it: the page's tab, behind the server's, is marked, the status bar says
+    /// it, and a click there shows the error in that tab's console, the mark gone.</summary>
+    private void A_page_that_fails_in_the_browser_marks_its_tab_until_its_console_is_seen_and_says_so_with_the_way_there()
+    {
+        SkipWithoutBrowser();
+        using HeldPort port = new();
+        string gate = HeldPort.GateIn(folder);
+        apps.ProfileBwa(port.Port, gate: gate, launchUrl: "counter?fails");
+        MainWindow window = Ui.OpenFolder(apps.BwaFolder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "Bwa: http"), "Bwa's http configuration", TimeSpan.FromMinutes(2));
+            Assert.True(window.SelectConfiguration("Bwa: http"));
+            Ui.Launched(window, window.DebugAsync(), "Bwa to build and start under the debugger", TimeSpan.FromMinutes(3));
+            port.LetGo(gate);
+            DebugTab? Page() => window.Debugger.Tabs.FirstOrDefault(t => t.Name == DebugController.BrowserTab("Bwa: http"));
+            Ui.WaitFor(() => Page() is { HasUnseenFailure: true } || BrowserRefused(window), () => $"the page's failure to mark its tab ({Sessions(window)}; {Consoles(window)})", TimeSpan.FromMinutes(3));
+            Assert.False(BrowserRefused(window), $"No browser asks for the page, as none started: {Ui.Said(window)}");
+            Assert.True(window.StatusPlace?.Name == DebuggingWords.ShowPageError && !Page()!.IsChosen, $"The status bar says {window.Status} as the page failed behind the server's tab, with {(window.StatusPlace is null ? "no way" : "another way")} to its error");
+            window.StatusPlace!.Go();
+            Ui.WaitFor(() => Page() is { IsChosen: true, HasUnseenFailure: false } && window.BottomPanel.Debug.IsConsoleShown, "the status bar's click to show the page's console, its tab's mark gone");
+            Assert.Contains("no count today", Page()!.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            End(window);
+        }
     }
 
     /// <summary>A standalone WebAssembly app steps, inspects fields and folds library frames, and an AppHost-started
@@ -646,6 +678,7 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
     private const string Counter = """
         @page "/counter"
         @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+        @inject NavigationManager Navigation
 
         <p role="status">Current count: @currentCount</p>
 
@@ -656,6 +689,7 @@ public sealed class BlazorBrowserApps : IAsyncLifetime
 
             protected override void OnInitialized()
             {
+                if (Navigation.Uri.EndsWith("?fails", StringComparison.Ordinal)) throw new InvalidOperationException("no count today");
                 currentCount = 41;
                 currentCount++;
                 greeting = greeting + " world";

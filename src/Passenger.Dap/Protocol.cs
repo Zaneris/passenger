@@ -743,6 +743,10 @@ public sealed record OutputEvent(string Output, string? Category = null)
     /// <summary>Passenger's own: the breakpoint whose log message this is (a tracepoint's), by the debugger's id for it;
     /// null for any other output.</summary>
     public int? LoggedBy { get; init; }
+
+    /// <summary>Passenger's own: a page's own failure in the browser, an exception none of its code took or one .NET logs as
+    /// critical, which leaves the page not working; null for any other output.</summary>
+    public bool? Failed { get; init; }
 }
 
 /// <summary>Passenger's own event: a snapshot point's capture, the program's state where one of its threads took the point's

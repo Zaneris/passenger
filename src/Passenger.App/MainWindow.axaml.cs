@@ -760,6 +760,13 @@ public partial class MainWindow : IdeWindow
         show();
     }
 
+    /// <summary>A debugged program's console shown, its tab chosen: where the status bar's word of its page's failure leads.</summary>
+    private async Task ShowConsoleOfAsync(ToolWindows.DebugTab tab)
+    {
+        await session.Debug.ChooseAsync(tab);
+        ShowDebugTab(actions!.Context(), () => Bottom.Debug.ShowTab(console: true));
+    }
+
     /// <summary>The open folder, canonical, or null before one is opened.</summary>
     public string? Folder => session.Folder;
 

@@ -198,9 +198,41 @@ public static class WebAssemblyValues
         return char.IsAsciiDigit(index[0]) && index.All(c => char.IsAsciiDigit(c) || c is ',' or ' ') ? (member[..open], index) : null;
     }
 
+    /// <summary>How the browser names an exception of .NET's before its message.</summary>
+    private const string ManagedError = "ManagedError: ";
+
+    /// <summary>How an exception that holds another begins its message, the other's in brackets after it: in English, or by its
+    /// resource's name, as a page's .NET carries no messages of its own by default.</summary>
+    private static readonly string[] Holding = ["AggregateException_ctor_DefaultMessage (", "One or more errors occurred. ("];
+
+    /// <summary>Whether what a page wrote as an error says it failed: an exception of .NET's none took, or a log's critical entry.</summary>
+    public static bool Fails(string written) => written.StartsWith(ManagedError, StringComparison.Ordinal) || written.StartsWith("crit: ", StringComparison.Ordinal);
+
+    /// <summary>A failure's words begun with what happened: the browser's name for it and each exception that only holds
+    /// another left out, what follows them (its stack) kept.</summary>
+    public static string Plain(string failure)
+    {
+        string said = failure.StartsWith(ManagedError, StringComparison.Ordinal) ? failure[ManagedError.Length..] : failure;
+        while (Holding.FirstOrDefault(begins => said.StartsWith(begins, StringComparison.Ordinal)) is { } held)
+        {
+            int depth = 1;
+            int end = held.Length;
+            for (; end < said.Length && depth > 0; end++)
+            {
+                depth += said[end] == '(' ? 1 : said[end] == ')' ? -1 : 0;
+            }
+            if (depth > 0)
+            {
+                break;
+            }
+            said = said[held.Length..(end - 1)] + said[end..];
+        }
+        return said;
+    }
+
     /// <summary>The words of an evaluation the proxy refused, or of an exception the program threw.</summary>
     public static Words Failure(JsonElement details) =>
-        (JsonMembers.Text(JsonMembers.Object(details, "exception"), "description") ?? JsonMembers.Text(details, "text")) is { } said ? Words.Verbatim(said)
+        (JsonMembers.Text(JsonMembers.Object(details, "exception"), "description") ?? JsonMembers.Text(details, "text")) is { } said ? Words.Verbatim(Plain(said))
         : DebuggerWords.ExpressionNotEvaluated;
 
     private static string Quoted(string text) => $"\"{text.Replace("\\", @"\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)

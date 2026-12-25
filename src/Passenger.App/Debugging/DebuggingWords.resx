@@ -1635,6 +1635,14 @@
     <value>GDScript Errors</value>
     <comment>The Breakpoints window's heading over the breakpoint at GDScript errors.</comment>
   </data>
+  <data name="PageFailed" xml:space="preserve">
+    <value>The page failed in the browser</value>
+    <comment>The status bar, with a click to its error, and the tip of the red mark on the Debug window's tab of a Blazor page's WebAssembly: an exception none of its code took, written in that tab's console.</comment>
+  </data>
+  <data name="ShowPageError" xml:space="preserve">
+    <value>show its error</value>
+    <comment>What a click on PageFailed in the status bar does, after "Click to": the tab's console shown.</comment>
+  </data>
   <data name="PausedInPass" xml:space="preserve">
     <value>{said}, {pass}</value>
     <comment>The status bar: a debugged Blazor app paused ({said}, PausedFor or the like) in a component, and in which of its runs ({pass}: PassDrawingPage, PassLiveOnServer or PassInBrowser).</comment>

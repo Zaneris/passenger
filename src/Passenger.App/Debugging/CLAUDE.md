@@ -14,7 +14,8 @@ The engine is src/Passenger.Debugger.
   its tip, over the values only where `QuietFrame.Surprises`, its time by `RecorderClock` and `ProgramHolds`; a
   library's types are shown as `DapTypePresentation` says, never by engine code naming a library, a debugger view made
   through the constructor taking the value (`ManagedDebugger.ConstructorTaking`), never the first `.ctor` by name, as
-  the runtime runs a constructor on any object given it; a program's Debug and Trace lines reach its Debug tab only as
+  the runtime runs a constructor on any object given it; which of its runs a Blazor component stopped in only from its
+  renderer's type (`BlazorPass`); a program's Debug and Trace lines reach its Debug tab only as
   `DapOutputCategories.ProgramLog` (`ConsoleSink.ProgramLogged`, a log entry its console has too left out by
   `LoggedCopies`); a decompiled document `DecompiledDocuments`; a symbol server only through `SymbolKey`; an HTTPS dev
   certificate is only read; what launch and attach share `SessionArguments`; the front a stop took goes back only as

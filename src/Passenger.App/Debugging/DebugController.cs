@@ -196,6 +196,8 @@ public sealed partial class DebugController : IDisposable
             watches.Remove(expression);
             IdeErrors.Observe(ShowVariables());
         };
+        EventHandler tabShown = (_, _) => SeeFailure();
+        view.TabShown += tabShown;
         view.ActionRequested += asked;
         view.FrameChosen += framed;
         view.ThreadChosen += threaded;
@@ -239,6 +241,7 @@ public sealed partial class DebugController : IDisposable
             view.TimelineWanted -= timelineAsked;
             view.SessionChosen -= tabChosen;
             view.SessionClosed -= tabClosed;
+            view.TabShown -= tabShown;
             view.ActionRequested -= asked;
             view.FrameChosen -= framed;
             view.ThreadChosen -= threaded;
@@ -1706,6 +1709,10 @@ public sealed partial class DebugController : IDisposable
                 {
                     console.Write(output.Output, into);
                 }
+                if (output.Failed == true)
+                {
+                    UiThread.Post(() => OnPageFailed(tab));
+                }
                 tab.OnProgramOutput(output);
             }, made =>
             {
@@ -2649,6 +2656,30 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>Why the chosen session takes no action now: nothing is being debugged, or the tab chosen is one that ended.</summary>
     private Words? NotLive() => view.NotLive();
+
+    /// <summary>A page debugged in the browser failed, its error in its tab's console, which nobody has in sight: said once,
+    /// until the error is seen.</summary>
+    public event EventHandler<DebugTab>? PageFailed;
+
+    private void OnPageFailed(DebugTab tab)
+    {
+        UiThread.Check();
+        if (disposed || !view.Sessions.Contains(tab) || tab.HasUnseenFailure || tab == chosen && view.ConsoleInSight)
+        {
+            return;
+        }
+        tab.HasUnseenFailure = true;
+        PageFailed?.Invoke(this, tab);
+    }
+
+    /// <summary>A tab's console came in sight, its page's failure with it.</summary>
+    private void SeeFailure()
+    {
+        if (chosen is { HasUnseenFailure: true } seen && view.ConsoleInSight)
+        {
+            seen.HasUnseenFailure = false;
+        }
+    }
 
     /// <summary>The tabs of a session's run: its own, its other half's (a page's in the browser), and those of the programs its
     /// configuration started with it.</summary>

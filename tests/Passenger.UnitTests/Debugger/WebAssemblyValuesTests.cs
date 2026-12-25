@@ -110,6 +110,14 @@ public sealed class WebAssemblyValuesTests
             Assert.True(WebAssemblyValues.Lifted("Items[]") is null && WebAssemblyValues.Lifted("[4]") is null && WebAssemblyValues.Lifted("Name[x]") is null,
                 "A name that is no member's lifted element was read as one");
         }),
+        ("a page's failure begins with what happened, past the exceptions that only hold it", () => Cases.Each(
+        [
+            ("ManagedError: AggregateException_ctor_DefaultMessage (Root component type 'App.Gone' could not be found (in 'App').)\n   at Start()", "Root component type 'App.Gone' could not be found (in 'App').\n   at Start()", true),
+            ("One or more errors occurred. (One or more errors occurred. (No such item))", "No such item", false),
+            ("AggregateException_ctor_DefaultMessage (cut", "AggregateException_ctor_DefaultMessage (cut", false),
+            ("crit: App[0]\n      Unhandled", "crit: App[0]\n      Unhandled", true),
+            ("a page's own words (all of them)", "a page's own words (all of them)", false),
+        ], row => Assert.Equal((row.Item2, row.Item3), (WebAssemblyValues.Plain(row.Item1), WebAssemblyValues.Fails(row.Item1))), row => row.Item1)),
         ("a breakpoint's pattern matches its file whole by either separator and in any case only where asked", () =>
         {
             Regex either = new(WebAssemblyValues.PatternOf("/app/Pages/Counter.razor", ignoreCase: true));

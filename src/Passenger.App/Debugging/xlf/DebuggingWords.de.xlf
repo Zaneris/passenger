@@ -2033,6 +2033,16 @@
         <target state="translated" state-qualifier="leveraged-mt">GDScript-Fehler</target>
         <note>The Breakpoints window's heading over the breakpoint at GDScript errors.</note>
       </trans-unit>
+      <trans-unit id="PageFailed">
+        <source>The page failed in the browser</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Seite ist im Browser fehlgeschlagen</target>
+        <note>The status bar, with a click to its error, and the tip of the red mark on the Debug window's tab of a Blazor page's WebAssembly: an exception none of its code took, written in that tab's console.</note>
+      </trans-unit>
+      <trans-unit id="ShowPageError">
+        <source>show its error</source>
+        <target state="translated" state-qualifier="leveraged-mt">ihren Fehler anzuzeigen</target>
+        <note>What a click on PageFailed in the status bar does, after "Click to": the tab's console shown.</note>
+      </trans-unit>
       <trans-unit id="PausedInPass">
         <source>{said}, {pass}</source>
         <target state="translated" state-qualifier="leveraged-mt">{said}, {pass}</target>

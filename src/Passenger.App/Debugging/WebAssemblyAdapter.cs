@@ -577,7 +577,7 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
                 Console(parameters);
                 break;
             case CdpEvents.ExceptionThrown:
-                Tell(DapEvents.Output, new OutputEvent($"{WebAssemblyValues.Failure(JsonMembers.Object(parameters, "exceptionDetails") ?? default).English}\n", DapOutputCategories.Stderr));
+                Tell(DapEvents.Output, new OutputEvent($"{WebAssemblyValues.Failure(JsonMembers.Object(parameters, "exceptionDetails") ?? default).English}\n", DapOutputCategories.Stderr) { Failed = true });
                 break;
         }
         return Task.CompletedTask;
@@ -720,8 +720,9 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
     {
         string words = string.Join(' ', JsonMembers.Items(parameters, "args").Select(a => JsonMembers.Text(a, "type") == "string"
             ? JsonMembers.Text(a, "value") ?? string.Empty : WebAssemblyValues.Shown(a)));
-        string category = JsonMembers.Text(parameters, "type") is "error" or "warning" or "assert" ? DapOutputCategories.Stderr : DapOutputCategories.Stdout;
-        Tell(DapEvents.Output, new OutputEvent($"{words}\n", category));
+        string? kind = JsonMembers.Text(parameters, "type");
+        string category = kind is "error" or "warning" or "assert" ? DapOutputCategories.Stderr : DapOutputCategories.Stdout;
+        Tell(DapEvents.Output, new OutputEvent($"{WebAssemblyValues.Plain(words)}\n", category) { Failed = kind == "error" && WebAssemblyValues.Fails(words) ? true : null });
     }
 
     private void Stopped(string reason, Words? text, IReadOnlyList<int>? hit) => Stopped(reason, text, hit, PageThread, allThreads: true);

@@ -509,6 +509,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         model.ToolsChanged += (_, _) => ShowTools();
         model.FramesShown += (_, _) => ShowChosen();
         model.TabShown += (_, _) => ShowTab();
+        AttachedToVisualTree += (_, _) => model.SeenInWindow(true);
+        DetachedFromVisualTree += (_, _) => model.SeenInWindow(false);
         model.OfferChanged += (_, _) => ShowOffer();
         model.EvaluateFocused += (_, _) => FocusEvaluate();
         model.PlacesMoved += (_, _) => ShowPlacesAgain();
@@ -943,8 +945,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     {
         TextBlock name = new();
         TextBlock state = new();
+        // Its page failed, its error in a console nobody has seen since.
+        RowIcon failed = new() { DataKey = IconKeys.Error, ForegroundKey = TokenKeys.Error, VerticalAlignment = VerticalAlignment.Center };
+        ShrinkingRow title = ToolTabs.Stated(name, state);
+        title.Children.Insert(0, failed);
         ToggleButton button = null!;
-        button = ToolTabs.Tab(ToolTabs.Stated(name, state), () =>
+        button = ToolTabs.Tab(title, () =>
         {
             if (button.DataContext is DebugTab shown)
             {
@@ -969,6 +975,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 DebugState.Paused => ToolWindowWords.PartPaused,
                 _ => ToolWindowWords.PartEnded,
             });
+            failed.IsVisible = tab.HasUnseenFailure;
+            ShownWords.Set(button, Avalonia.Automation.AutomationProperties.HelpTextProperty, tab.HasUnseenFailure ? DebuggingWords.PageFailed : null);
             button.IsChecked = tab.IsChosen;
         });
     }

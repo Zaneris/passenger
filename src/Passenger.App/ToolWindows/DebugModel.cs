@@ -15,6 +15,7 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
 {
     private bool isChosen;
     private bool hasEnded;
+    private bool hasUnseenFailure;
 
     public string Name { get; } = name;
 
@@ -134,6 +135,13 @@ public sealed class DebugTab(string name, OutputView console) : Observable, IHot
     {
         get => hasEnded;
         set => Set(ref hasEnded, value);
+    }
+
+    /// <summary>Whether its page failed in the browser with its console out of sight since, which its tab marks.</summary>
+    public bool HasUnseenFailure
+    {
+        get => hasUnseenFailure;
+        internal set => Set(ref hasUnseenFailure, value);
     }
 
     /// <summary>Whether its session runs, is paused, or is still starting.</summary>
@@ -864,6 +872,18 @@ public sealed class DebugModel
         ChosePage();
         EvaluateText = text;
         EvaluateFocused?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Whether the chosen program's console is in sight, in the view as it stands in its window.</summary>
+    public bool ConsoleInSight => IsConsoleShown && viewInSight;
+
+    private bool viewInSight;
+
+    /// <summary>The view came into its window, or left it.</summary>
+    internal void SeenInWindow(bool seen)
+    {
+        viewInSight = seen;
+        TabShown?.Invoke(this, EventArgs.Empty);
     }
 
     public void ShowTab(bool console, bool memory = false)

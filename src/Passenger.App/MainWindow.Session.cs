@@ -658,6 +658,8 @@ public partial class MainWindow
                 Dock.Go(ToolWindowIds.Debug);
             }
         });
+        debugger.PageFailed += (_, tab) => WhileBound(next, () => status.Say(Debugging.DebuggingWords.PageFailed, Run.ProblemSeverity.Error,
+            new StatusPlace(Debugging.DebuggingWords.ShowPageError, () => IdeErrors.Observe(ShowConsoleOfAsync(tab)))));
         debugger.Resumed += (_, resumed) => WhileBound(next, () => GiveFrontBack(resumed));
         debugger.Stopped += (_, stopped) =>
         {
