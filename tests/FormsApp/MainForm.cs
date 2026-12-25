@@ -330,11 +330,12 @@ internal sealed class MainForm : Form
                 Program.Say($"hotkey {asked[1]} {ByHand.RegisterHotKey(Handle, int.Parse(asked[1]), uint.Parse(asked[2]), (uint)Enum.Parse<Keys>(asked[3]))}");
                 break;
             case "screen":
+                // screen PATH [LEFT TOP]
                 using (Bitmap taken = new(Screen.PrimaryScreen!.Bounds.Width, Screen.PrimaryScreen.Bounds.Height))
                 {
                     using (Graphics onto = Graphics.FromImage(taken))
                     {
-                        onto.CopyFromScreen(Point.Empty, Point.Empty, taken.Size);
+                        onto.CopyFromScreen(asked.Length > 3 ? new Point(int.Parse(asked[2]), int.Parse(asked[3])) : Point.Empty, Point.Empty, taken.Size);
                     }
                     taken.Save(asked[1]);
                     Program.Say($"screen taken {taken.Width},{taken.Height}");

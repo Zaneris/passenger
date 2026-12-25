@@ -1,3 +1,6 @@
+using Passenger.Core;
+using SkiaSharp;
+
 namespace Passenger.Tests.Forms;
 
 /// <summary>What an app asks of the desktop by hand on an X server with a second app beside it: keys it hears of wherever the person is (RegisterHotKey), the person's eye
@@ -124,6 +127,31 @@ public sealed class HotkeyTests
         await app.AskAsync("close");
         // No window manager runs here, so nothing marks it, which is said.
         Assert.Contains(await app.ErrorsAsync(), line => line.Contains("FlashWindow", StringComparison.Ordinal));
+    }
+
+    /// <summary>An X session gives any program the whole screen; below a Wayland desktop the app has its own windows, black round them, which is said.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_picture_of_the_screen_has_other_programs_windows_in_an_x_session_alone(bool isWayland)
+    {
+        const int Before = 60, Beyond = 180, Wide = 600, High = 500;
+        FormsAppRun.IsWayland.Value = isWayland;
+        (FormsAppRun first, FormsAppRun second) = await TwoAsync();
+        await using FormsAppRun one = first, two = second;
+        await two.Hands.SizeAsync(Other, Wide, High);
+        await two.SaysAsync($"form size {Wide},{High}");
+        SKRectI place = (await one.Hands.WindowsAsync()).Single(each => each.Title == First).Place;
+        string file = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-screen-")), "screen.png");
+        // A part of it lies left of the screen and above it.
+        await one.AskAsync($"screen {file} -{Before} -{Before}");
+        await one.SaysAsync("screen taken");
+        using SKBitmap taken = SKBitmap.Decode(file);
+        Assert.Equal(SKColors.Black, taken.GetPixel(Before / 2, Before / 2));
+        Assert.NotEqual(SKColors.Black, taken.GetPixel(place.Left + Before + 5, place.Bottom + Before - 5));
+        Assert.Equal(isWayland, taken.GetPixel(place.Right + Before + Beyond, place.Bottom + Before - 5) == SKColors.Black);
+        await one.AskAsync("close");
+        Assert.Equal(isWayland ? 1 : 0, (await one.ErrorsAsync()).Count);
     }
 
     /// <summary>There the X server hears of a key in front of its own windows alone, and holds it all the same until it is let go of.</summary>

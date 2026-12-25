@@ -81,6 +81,15 @@ internal sealed class AvaloniaWindows : WindowSystem
         int Unit(int at) => (int)Math.Round(at / PlaceScale);
     }
 
+    /// <summary>Read by the thread that asks: it needs none of the windows' own.</summary>
+    public override (SKBitmap Pixels, float Scale)? Screened(Rect part)
+    {
+        SKRectI pixels = SKRectI.Round(new SKRect(At(part.Left), At(part.Top), At(part.Right), At(part.Bottom)));
+        return ScreenPicture.Of(pixels) is { } picture ? (picture, (float)PlaceScale) : null;
+
+        float At(int unit) => (float)(unit * PlaceScale);
+    }
+
     private static void Do(Action call) => Dispatcher.UIThread.Post(call, DispatcherPriority.Send);
 
     private void With(nint window, Action<ShownForm> call) => Do(() =>

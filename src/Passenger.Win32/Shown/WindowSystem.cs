@@ -69,6 +69,10 @@ internal abstract class WindowSystem
     {
     }
 
+    /// <summary>What a part of the screen shows, every program's windows with it, and how many pixels there are to a unit; null where the system gives that to no program
+    /// unasked.</summary>
+    public virtual (SKBitmap Pixels, float Scale)? Screened(Rect part) => null;
+
     public abstract void End(nint window);
 
     /// <summary>Whether icons of programs are shown now in what is this system's notification area; <see cref="Heard.IconsCame"/> says of each change.</summary>

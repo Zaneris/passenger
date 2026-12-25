@@ -72,9 +72,14 @@ internal static class Painter
         return top.Pixels;
     }
 
-    /// <summary>A part of the screen as the program can know it, in a device context of its own: its windows where they stand, the front one last, over black.</summary>
+    /// <summary>A part of the screen in a device context of its own: all of it where the system gives that to any program, else the program's own windows where they stand,
+    /// the front one last, over black.</summary>
     public static DeviceContext Screened(Rect part)
     {
+        if (WindowSystem.It?.Screened(part) is var (pixels, scale))
+        {
+            return new DeviceContext(new Surface(pixels, scale, opaque: true), 0, 0, null);
+        }
         Failures.Tell("a picture a program takes of the screen has its own windows alone, over black: what other programs show isn't in it");
         Window[] shown = [.. Desk.Tops.Where(top => top is { IsVisible: true, Pixels: not null } && !top.Has(Style.Minimize)).Reverse()];
         // What waits to be painted would be missing from it; another thread's windows are that one's to paint.
