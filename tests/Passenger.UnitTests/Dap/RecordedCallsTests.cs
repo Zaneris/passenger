@@ -126,6 +126,8 @@ public class RecordedCallsTests
             Assert.Equal("Ledger.lambda", RecordedCalls.NameOf("Bank.dll!Bank.Ledger..ctor.lambda(object sender)"));
             Assert.Equal("Total.lambda", RecordedCalls.NameOf("Bank.dll!Bank.Ledger.get_Total.lambda(Bank.Entry entry)"));
             Assert.Equal("lambda", RecordedCalls.NameOf("Bank.dll!lambda(string name) in top-level statements"));
+            Assert.Equal(("+", ">=", "(decimal)"), (RecordedCalls.NameOf("Bank.dll!Bank.Money.operator +(Money a, Money b)"), RecordedCalls.NameOf("Bank.dll!Bank.Box<int>.operator >=(Box<int> a, Box<int> b)"),
+                RecordedCalls.NameOf("Bank.dll!Bank.Money.explicit operator decimal(Money a)")));
             Assert.Equal(("lambda in top-level statements", "Close.lambda"), (RecordedCalls.Said("lambda").English, RecordedCalls.Said("Close.lambda").English));
         }),
         ("a lambda is named alike by its frame and by its moments, as This Method names it: a constructor's by its type", () => Cases.Each(

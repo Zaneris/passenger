@@ -350,7 +350,8 @@ public partial class MainWindow : IdeWindow
         assist.GutterWords = line => Editors.Active is { } beside ? GutterWordsOf(beside, line) : null;
         AddSignposts();
         assist.AnnotationCard = (annotation, card) => Editors.Active is { } annotated
-            && (session.Debug.PinCard(annotated, annotation, card) || godotValues is { } live && live.Card(annotated, annotation, card));
+            && (session.Debug.PinCard(annotated, annotation, card) || session.Debug.ElapsedCard(annotated, annotation, card)
+                || godotValues is { } live && live.Card(annotated, annotation, card));
         // Passenger's own fixes: bindings, compose names, Aspire, configuration and localized keys, layer rules, Godot's checks, colours; each language's own come from its assist.
         assist.EditorFixesAsked = TestDoubleFixesAsync;
         assist.EditorFixes = (file, offset) => [.. Passenger.App.LiveTree.BindingErrors.Fixes(file, offset, buildRun.PlacedBindings),

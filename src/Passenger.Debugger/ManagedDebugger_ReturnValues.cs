@@ -409,11 +409,12 @@ public partial class ManagedDebugger
 
     /// <summary>A call the compiler wrote rather than the user: an await's (GetAwaiter, IsCompleted, GetResult, or a
     /// runtime-async method's AsyncHelpers.Await), an interpolated string's or one of its own helpers' (an inline array's
-    /// element, which a params span's arguments are written to), whose values no one asked for.</summary>
+    /// element, which a params span's arguments are written to), or a conversion the code doesn't write, whose values no one
+    /// asked for.</summary>
     private static bool IsCompilersOwn(ModuleMetadataReader.CalledMethod called)
     {
         string type = CSharpTypeNames.WithoutTypeArguments(called.DeclaringType) ?? "";
-        return called.Name == "GetAwaiter" || type.EndsWith("Awaiter", StringComparison.Ordinal) || type.EndsWith("Awaitable", StringComparison.Ordinal)
+        return called.Name is "GetAwaiter" or "op_Implicit" || type.EndsWith("Awaiter", StringComparison.Ordinal) || type.EndsWith("Awaitable", StringComparison.Ordinal)
             || type.EndsWith("MethodBuilder", StringComparison.Ordinal) || type is "DefaultInterpolatedStringHandler" or "AsyncHelpers" or "<PrivateImplementationDetails>";
     }
 
@@ -422,8 +423,8 @@ public partial class ManagedDebugger
     private bool IsCompilersAccessor(ModuleInfo module, ModuleMetadataReader.CalledMethod called, int token) =>
         called.Name.StartsWith("get_", StringComparison.Ordinal) && ResolveCalledMethod(module, token) is var (owner, method) && owner.MetadataReader.IsCompilerGenerated(method);
 
-    /// <summary>The method a call names as its row names it: a property's accessor by the property, a local function by its
-    /// own name, anything else by its name and "()".</summary>
+    /// <summary>The method a call names as its row names it: a property's accessor by the property, an operator by its sign, a
+    /// local function by its own name, anything else by its name and "()".</summary>
     private static string MethodLabel(ModuleMetadataReader.CalledMethod called)
     {
         string name = called.Name;
@@ -431,7 +432,7 @@ public partial class ManagedDebugger
         {
             return name[4..];
         }
-        return $"{FrameNames.WrittenName(name, called.WrittenIn)}()";
+        return CSharpOperators.SignOf(name, called.ReturnType) ?? $"{FrameNames.WrittenName(name, called.WrittenIn)}()";
     }
 
     /// <summary>The return values' rows, at the top of the frame a step stopped in.</summary>

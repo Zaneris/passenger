@@ -45,6 +45,9 @@ public class FrameNamesTests
             ("namespace Shop;\nclass Item { }\nclass Pricing<T> { decimal Ratio(decimal total, int? count, List<Item> items, (int, string) pair, ref System.Span<T> left) => total; }",
                 "Ratio", "System.Collections.Generic.List<Shop.Item>",
                 "Shop.Pricing<List<Item>>.Ratio(decimal total, int? count, List<Item> items, (int, string) pair, ref Span<List<Item>> left)", "Pricing<List<Item>>.Ratio"),
+            ("namespace Shop;\nstruct Money { public static Money operator +(Money a, Money b) => a; }", "op_Addition", "", "Shop.Money.operator +(Money a, Money b)", "Money.operator +"),
+            ("namespace Shop;\nstruct Money { public static explicit operator decimal(Money a) => 0; }", "op_Explicit", "", "Shop.Money.explicit operator decimal(Money a)",
+                "Money.explicit operator decimal"),
         ], row =>
         {
             (string code, string method, string arguments, string expected, string inSentence) = row;

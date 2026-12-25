@@ -2561,9 +2561,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             () => $"the stop's line to show total now and the 1 it is about to take, where it shows {string.Join(", ", editor.LineAnnotations.Where(a => a.Line == 3).Select(a => a.Text.English))}");
         Assert.DoesNotContain(editor.LineAnnotations, a => a.Line > 3);
         LineAnnotation began = Assert.Single(editor.LineAnnotations, a => a.Look == LineAnnotationLook.Chip);
-        // The debugger's hold is named after the run where it outlasted it, as a loaded machine may.
-        Assert.True(began.Line == 3 && System.Text.RegularExpressions.Regex.IsMatch(began.Text.English, @"^ran [\d.,]+ (ms|s) since debugging began(, held [\d.,]+ (ms|s) by the debugger)?$"),
-            $"The first stop's line said \"{began.Text}\" at line {began.Line + 1}, where it says how long the program ran since debugging began at line 4");
+        // After the line's values, a time alone; the whole of it, from where and what the debugger held, in its card.
+        Assert.True(began.Line == 3 && window.Debugger.Session?.Ran is { SinceStart: true } first && began.Text.English == DebuggingWords.TimeToStop(Durations.Words(first.Time)).English
+            && editor.LineAnnotations.Last(a => a.Line == 3) == began && editor.LineAnnotations.Count(a => a.Line == 3) > 1,
+            $"The first stop's line 4 reads {string.Join(" | ", editor.LineAnnotations.Where(a => a.Line == 3).Select(a => a.Text.English))} of a run of {window.Debugger.Session?.Ran}, "
+            + "where its values come first, then how long the program ran");
+        string whole = DebugController.Elapsed(window.Debugger.Session!.Ran!.Value).Capitalized().Shown;
+        Ui.Hover(editor, editor.AnnotationBox(began.Line, began.Text.Shown)!.Value.Center);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains(whole, StringComparison.Ordinal) == true,
+            () => $"the card of the time beside the line to say \"{whole}\", not \"{window.Assist.HoverText}\"");
+        Ui.Hover(window.DebugWindow);
 
         long resumed = Stopwatch.GetTimestamp();
         Ui.Run(window, AppActions.Resume);
@@ -2573,7 +2580,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         // i changed since the first stop, so its value after its line is drawn as changed.
         Assert.Contains(new LineAnnotation(1, "i: 2", LineAnnotationLook.Changed), editor.LineAnnotations);
         Assert.True(window.Debugger.Session?.Ran is { } ran && !ran.SinceStart && ran.Time > TimeSpan.Zero && ran.Time <= waited
-            && editor.LineAnnotations.Contains(new LineAnnotation(3, DebugController.Elapsed(ran), LineAnnotationLook.Chip)),
+            && editor.LineAnnotations.Contains(new LineAnnotation(3, DebuggingWords.TimeToStop(Durations.Words(ran.Time)), LineAnnotationLook.Chip)),
             $"The second stop's line said {string.Join(" | ", editor.LineAnnotations.Select(a => $"{a.Line + 1}: {a.Text}"))} of a run of {window.Debugger.Session?.Ran}, "
             + $"where it says the time since the last stop, more than none and at most the {Durations.Said(waited)} the test waited");
 
@@ -2582,8 +2589,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         Ui.WaitFor(() => Value(window, "total") == "3", "the values after the step");
         int stepLine = editor.LineMarks.First(m => m.Kind == LineMarkKind.ExecutionPoint).Line;
         Assert.True(editor.LineAnnotations.Count(a => a.Look == LineAnnotationLook.Chip) == 1
-            && editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.Chip && a.Line == stepLine && a.Text.English.EndsWith(" since the last stop", StringComparison.Ordinal)),
-            $"After the step the lines said {string.Join(" | ", editor.LineAnnotations.Select(a => $"{a.Line + 1}: {a.Text}"))}, where the step's line {stepLine + 1} alone says the time since the last stop");
+            && editor.LineAnnotations.Any(a => a.Look == LineAnnotationLook.Chip && a.Line == stepLine && a.Text.English == DebuggingWords.TimeToStop(Durations.Words(window.Debugger.Session!.Ran!.Value.Time)).English),
+            $"After the step the lines said {string.Join(" | ", editor.LineAnnotations.Select(a => $"{a.Line + 1}: {a.Text}"))}, where the step's line {stepLine + 1} alone says how long the program ran since the last stop");
         Assert.True(window.Settings.ShowElapsedAtStops, "A stop's line does not say how long the program ran by default");
         Passenger.App.Settings.SettingsDialog settingsDialog = window.ShowSettings();
         Ui.Settle();
@@ -7806,8 +7813,7 @@ public sealed class DebuggerStepTimingTests : IClassFixture<DebuggerTests.Sum>, 
             Ui.WaitFor(() => code.LineAnnotations.Any(a => a.Line == priceIf && a.Look == LineAnnotationLook.Chip), "the stop's line to say how long the program ran");
             LineAnnotation chip = code.LineAnnotations.First(a => a.Line == priceIf && a.Look == LineAnnotationLook.Chip);
             Assert.True(window.Debugger.Session!.Ran is { Own: true, SinceStart: true, Held: { } condition } run && condition > TimeSpan.Zero
-                && chip.Text.English == DebugController.Elapsed(run).English && chip.Text.English.StartsWith("ran ", StringComparison.Ordinal)
-                && chip.Text.English.Contains(" since debugging began", StringComparison.Ordinal),
+                && chip.Text.English == DebuggingWords.TimeToStop(Durations.Words(run.Time)).English,
                 $"The stop's line says {chip.Text.English} of {window.Debugger.Session.Ran}, where it says how long the program ran of its own since debugging began, "
                 + "the time the debugger held it for the condition left out");
             List<CallRow> Rows() => [.. view.CallsList.Items.OfType<CallRow>().Where(r => r.Call is not null)];

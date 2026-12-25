@@ -4040,6 +4040,22 @@ public sealed partial class DebugController : IDisposable
     /// <summary>The live frame's values a step changed, by name, which its lines show as changed.</summary>
     private IReadOnlySet<string> changedShown = new HashSet<string>();
 
+    /// <summary>The chip on the live stop's line that says how long the program ran to it, in its file, and what its card says;
+    /// null while none is shown.</summary>
+    private (string Path, LineAnnotation Chip, Words Said)? ranShown;
+
+    /// <summary>The hover card of the chip that says how long the program ran to the stop: its time whole; false for any
+    /// other annotation.</summary>
+    internal bool ElapsedCard(OpenDocument document, LineAnnotation chip, CSharp.IHoverCard card)
+    {
+        if (ranShown is not { } ran || ran.Path != document.Path || ran.Chip != chip)
+        {
+            return false;
+        }
+        card.AddText(ran.Said.Capitalized());
+        return true;
+    }
+
     /// <summary>The chosen frame's values after the lines of its method, in its file and no other; a <paramref name="past"/>
     /// stop's without how long the program ran to the live one, a recorded return's value (<paramref name="returned"/>) on
     /// a chip at its line.</summary>
@@ -4052,13 +4068,13 @@ public sealed partial class DebugController : IDisposable
         inlineShown = (current, values);
         string? path = current.Source?.Path is { } source ? PathNames.Canonical(source) : null;
         // How long the program ran to its stop, where the stop came to, whichever frame is chosen.
-        (string Path, LineAnnotation Tip)? ran = !past && showsElapsed && Stop is { Top: { Source.Path: { } stoppedIn } top } && Session?.Ran is { } time
-            ? (PathNames.Canonical(stoppedIn), new LineAnnotation(Current(PathNames.Canonical(stoppedIn), top.Line - 1), Elapsed(time), LineAnnotationLook.Chip))
+        ranShown = !past && showsElapsed && Stop is { Top: { Source.Path: { } stoppedIn } top } && Session?.Ran is { } time
+            ? (PathNames.Canonical(stoppedIn), new LineAnnotation(Current(PathNames.Canonical(stoppedIn), top.Line - 1), DebuggingWords.TimeToStop(Durations.Words(time.Time)), LineAnnotationLook.Chip), Elapsed(time))
             : null;
         ThrownAt? at = null;
         foreach (OpenDocument document in editors.Documents)
         {
-            LineAnnotation[] tip = ran is { } perf && perf.Path == document.Path ? [perf.Tip] : [];
+            LineAnnotation[] tip = ranShown is { } ran && ran.Path == document.Path ? [ran.Chip] : [];
             if (document.Path != path)
             {
                 document.LineAnnotations = tip;
@@ -4081,11 +4097,11 @@ public sealed partial class DebugController : IDisposable
             }
             // The live stop's exception or failed binding is never a past stop's, whose frames are numbered apart.
             document.LineAnnotations = !past && stopException is { } thrown && thrown.FrameId == current.Id
-                ? [new LineAnnotation(line, Thrown(thrown.Info), LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
+                ? [new LineAnnotation(line, Thrown(thrown.Info), LineAnnotationLook.ErrorOnGround), .. inline, .. tip]
                 : !past && bindingStop is { } failed && bindingFrame == current.Id
                     ? [new LineAnnotation(line, (BindingErrors.Where(failed.Problem) is { } where ? DebuggingWords.BindingErrorAt(where, BindingErrors.Stopped(failed.Problem.Failure))
-                        : DebuggingWords.BindingError(BindingErrors.Stopped(failed.Problem.Failure))), LineAnnotationLook.ErrorOnGround), .. tip, .. inline]
-                    : [.. tip, .. inline];
+                        : DebuggingWords.BindingError(BindingErrors.Stopped(failed.Problem.Failure))), LineAnnotationLook.ErrorOnGround), .. inline, .. tip]
+                    : [.. inline, .. tip];
         }
         PlaceException(at);
     }
@@ -4101,7 +4117,7 @@ public sealed partial class DebugController : IDisposable
         ExceptionShown?.Invoke(this, at);
     }
 
-    /// <summary>How long a program ran to its stop, as the stop's line and an agent's answer say it: the program's own time,
+    /// <summary>How long a program ran to its stop, as the card of its line's chip and an agent's answer say it: the program's own time,
     /// with how long the debugger held it beside where that was longer, else the clock's, each said so.</summary>
     public static Words Elapsed(StopRan ran)
     {

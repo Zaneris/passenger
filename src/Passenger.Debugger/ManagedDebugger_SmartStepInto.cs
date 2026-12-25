@@ -292,7 +292,7 @@ public partial class ManagedDebugger
         {
             return $"new {CSharpTypeNames.WithoutTypeArguments(called.DeclaringType)}({parameters})";
         }
-        return $"{FrameNames.WrittenName(called.Name, called.WrittenIn)}({parameters})";
+        return $"{CSharpOperators.Named(called.Name, called.ReturnType) ?? FrameNames.WrittenName(called.Name, called.WrittenIn)}({parameters})";
     }
 
     /// <summary>A lambda's source on one line, cut short when long.</summary>

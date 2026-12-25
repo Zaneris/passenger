@@ -10,7 +10,7 @@ namespace Passenger.Debugger;
 /// <summary>A frame's method as its code names it, with the type arguments it runs with: 'Namespace.Type.Method&lt;T&gt;(
 /// ParamType paramName, ...)', each type in it as a person reads one (<see cref="TypeNames.Short"/>). A lambda the compiler made a method of is named by the method it is written in, then
 /// "lambda" (Type.Method.lambda(int a)), and a local function by that method, then its own name (Type.Method.Add(int a)),
-/// out of the types the compiler keeps their closures in. A program's top-level statements are named as such, by their
+/// out of the types the compiler keeps their closures in, and an operator as its type declares it (Type.operator +). A program's top-level statements are named as such, by their
 /// class (Program (top-level statements)), as is what is written in them (Beat(int beat) in top-level statements). The
 /// compiler's names are read as the profiler reads them (<see cref="CompilerNames"/>).</summary>
 internal static class FrameNames
@@ -61,6 +61,11 @@ internal static class FrameNames
         MethodDefinition method = reader.GetMethodDefinition(handle);
         TypeDefinitionHandle declaring = method.GetDeclaringType();
         string name = reader.GetString(method.Name);
+        if (name.StartsWith("op_", StringComparison.Ordinal))
+        {
+            string returned = method.DecodeSignature(FrameDisplaySignatureTypeProvider.Instance, new FrameDisplayGenericContext(typeArguments, methodArguments)).ReturnType;
+            name = CSharpOperators.Named(name, TypeNames.Short(returned)) ?? name;
+        }
         return Written(reader, declaring, name, [.. typeArguments], [.. methodArguments])?.Whole
             ?? $"{TypeName(reader, declaring, typeArguments)}.{name}{Arguments(methodArguments)}";
     }
