@@ -236,7 +236,12 @@ internal sealed class WindowForm : ShownForm
             GoTo(now.Place);
             return;
         }
-        Tell();
+        if (shell.WindowState != WindowState.Minimized)
+        {
+            // Said where it is where the program put it too: what was said on the way may have reached the program after that.
+            now = now with { Place = actual };
+            Heard.Placed(now.Handle, actual);
+        }
     }
 
     private bool IsBeingFramed => !isFramed && now.State == ShownState.Normal && Stopwatch.GetElapsedTime(shownAt) < ToFrame;
