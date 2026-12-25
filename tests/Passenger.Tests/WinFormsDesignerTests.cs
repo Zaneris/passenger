@@ -1482,6 +1482,20 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => Listed() is { Unbuilt: false } && pane.Design is { Frame: not null, DrawnFrom: not null }, () => $"the control to be in the Toolbox as built, not {Listed()}: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
         AddFromToolbox(window, "OrderLine");
         Ui.WaitFor(() => File.ReadAllText(file).Contains("orderLine1 = new OrderLine();", StringComparison.Ordinal), () => $"the control to be written into the form, where the status bar says {window.Status}");
+
+        // One dropped has the keys with it: the arrows move it, Delete takes it out.
+        ListBox items = tools.GetVisualDescendants().OfType<TreeList>().Single();
+        tools.Choose("CheckBox");
+        Ui.Settle();
+        Control row = items.ContainerFromItem(tools.Rows.First(r => r.Entry?.Name == "CheckBox"))!;
+        Ui.Drag(window, row.TranslatePoint(new Point(60, row.Bounds.Height / 2), window)!.Value, pane.Frame.TranslatePoint(new Point(200, 200), window)!.Value);
+        Ui.WaitFor(() => pane.Chosen is { Field: "checkBox1", Width: > 0 } && !pane.Design.Editing, () => $"the check box dropped to be made and chosen, where the status bar says {window.Status}");
+        Assert.True(pane.IsKeyboardFocusWithin, "The keys stayed in the Toolbox as a control was dropped on the form");
+        double left = pane.Chosen!.X;
+        Ui.Press(window, "RIGHT");
+        Ui.WaitFor(() => pane.Chosen?.X == left + 1 && !pane.Design.Editing, () => $"the arrow to move the check box dropped, where the status bar says {window.Status}");
+        Ui.Press(window, "DELETE");
+        Ui.WaitFor(() => !File.ReadAllText(file).Contains("checkBox1", StringComparison.Ordinal), () => $"Delete to take the check box out, where the status bar says {window.Status}");
         window.Close();
     }
 

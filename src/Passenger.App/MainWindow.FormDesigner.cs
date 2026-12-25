@@ -697,7 +697,7 @@ public partial class MainWindow
     }
 
     /// <summary>A Toolbox item added to the design shown: where it was dropped on one, else into the chosen container of the
-    /// active group's (the chosen component's holder where it holds none), where its container's designer places it.</summary>
+    /// active group's (the chosen component's holder where it holds none), where its container's designer places it. The design has the keys after.</summary>
     private void AddFromToolbox(ToolboxEntry entry, (FormDesignPane Pane, Point At)? dropped)
     {
         if (entry.Unbuilt)
@@ -714,6 +714,8 @@ public partial class MainWindow
         DesignEdit edit = dropped is { At: var at }
             ? new DesignEdit(DesignEditKinds.Add) { Type = entry.Type, X = (int)at.X, Y = (int)at.Y }
             : new DesignEdit(DesignEditKinds.Add) { Type = entry.Type, Parent = pane.Holder };
+        // The keys go with what was added: the arrows move it, Delete and Undo take it back.
+        pane.Focus();
         IdeErrors.Observe(EditDesignAsync(shown, edit));
     }
 
