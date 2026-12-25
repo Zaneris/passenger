@@ -761,10 +761,13 @@ public sealed partial class CodeEditor : Control
     /// line stays, as it does where rows were only said again (a language put in force) in a view resized since the jump.</summary>
     private void KeepPlace()
     {
+        RowMap? before = rowMap;
         int row = placed is { } jumped && ReferenceEquals(jumped.Text, document.Snapshot) && Bounds.Height > 0
             ? RowOfOffset(document.Snapshot, jumped.Caret, LeansBack(jumped.Caret)).Row : -1;
         if (placed is not { } at || row < 0 || row == at.Row || at.Caret != selections.Primary.Caret || at.Top != scroll.Y)
         {
+            // Asking for the caret's row made the rows anew; the top line is the one it was in those before.
+            rowMap = before;
             KeepTopLine(() => { }, onlyMoved: true);
             return;
         }
