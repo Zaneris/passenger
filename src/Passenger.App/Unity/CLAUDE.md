@@ -9,7 +9,11 @@
   and property pickers are one mechanism with Godot's (`ITunedGame`, `IMonitoredGame`, `GodotResourcePicker`); a
   change in the person's editor is one named Undo (`PassengerEditing`). An editor is found only through
   `UnityEditors.Installed` (Unity Hub's folders, and what the Hub keeps, `UnityHub`), Unity's user folders through
-  `UnityUserFolders`.
+  `UnityUserFolders`. A registry's login is Unity's own (`UnityLogins`), given to a request of that registry alone and
+  told to nobody; a Git package's address is `UnityGitAddress`; the manifest's registries, pins and testables are
+  changed only through `FolderPackages.UnityChangeAsync`. A shader's property is found across its includes by
+  `UnityShaderNames`, HLSL's names by `HlslText`; what ShaderLab a Unity takes is asked of its own compiler, in batch
+  mode, never of a page.
 - **Unity** loads script assemblies from memory, a package's PDB named relative to the project (`OwnCode.PathsFrom`,
   `BuiltSources`). From 7000.0.0a23 it compiles through MSBuild, writing its own project files
   (`ProjectFiles.ByUnity`): the folder is read in the configuration Unity last compiled in
