@@ -3807,15 +3807,20 @@
         <target state="translated" state-qualifier="leveraged-mt">{group} {shortcuts} mappatura della tastiera scelta rapida</target>
         <note>Settings' search: the words that find an action's row on the Keymap page beside its title: its group ({group}) and its shortcuts ({shortcuts}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="Warning">
-        <source>Warning</source>
-        <target state="translated" state-qualifier="leveraged-mt">Avviso</target>
-        <note>Settings | Keymap: the title of the question asked where a shortcut given is already another action's.</note>
+      <trans-unit id="TakeItFrom">
+        <source>Take It from {action}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Toglila a {action}</target>
+        <note>The Keyboard and Mouse Shortcut dialogs' button in OK's place where the shortcut pressed already runs another action: it gives the shortcut to the action the dialog is for, taking it from {action}, an action's name (Save).</note>
       </trans-unit>
-      <trans-unit id="ShortcutConflict">
-        <source>This shortcut is already assigned to other actions. Do you want to remove the other assignments?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Questa scelta rapida è già assegnata ad altre azioni. Vuoi rimuovere le altre assegnazioni?</target>
-        <note>Settings | Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</note>
+      <trans-unit id="TakeItFromActions">
+        <source>{count, plural, one {Take It from # Action} other {Take It from # Actions}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Toglila a # azione} many {Toglila a # azioni} other {Toglila a # azioni}}</target>
+        <note>As TakeItFrom, where several actions have the shortcut, listed over the button.</note>
+      </trans-unit>
+      <trans-unit id="PressTheKeys">
+        <source>Press the keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Premi i tasti</target>
+        <note>A keyboard shortcut's field while it is empty: the keys pressed in it are the shortcut.</note>
       </trans-unit>
       <trans-unit id="EditShortcuts">
         <source>Edit Shortcuts</source>

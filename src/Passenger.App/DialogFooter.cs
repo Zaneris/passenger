@@ -32,6 +32,9 @@ public static class DialogFooter
     /// and it wears the accent.</summary>
     public static Button Default(Words? words = null) => new() { [ShownWords.ContentProperty] = words ?? SharedWords.Ok, IsDefault = true, Classes = { StyleClasses.Primary } };
 
+    /// <summary>The default button, its words a control of the dialog's own, which change with what it would do.</summary>
+    public static Button Default(TextBlock words) => new() { Content = words, IsDefault = true, Classes = { StyleClasses.Primary } };
+
     /// <summary>A dialog's Cancel, or the answer that stands for it (No, Close): Escape clicks it too, and a click does what
     /// <paramref name="cancelled"/> does; <paramref name="chosen"/>, a lone Close's, it is the default too.</summary>
     public static Button Cancel(Action cancelled, Words? words = null, bool chosen = false)

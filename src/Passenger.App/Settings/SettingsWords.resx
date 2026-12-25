@@ -3056,13 +3056,17 @@
     <value>{group} {shortcuts} keymap shortcut</value>
     <comment>Settings' search: the words that find an action's row on the Keymap page beside its title: its group ({group}) and its shortcuts ({shortcuts}), apart by spaces; add your language's own words for it.</comment>
   </data>
-  <data name="Warning" xml:space="preserve">
-    <value>Warning</value>
-    <comment>Settings | Keymap: the title of the question asked where a shortcut given is already another action's.</comment>
+  <data name="TakeItFrom" xml:space="preserve">
+    <value>Take It from {action}</value>
+    <comment>The Keyboard and Mouse Shortcut dialogs' button in OK's place where the shortcut pressed already runs another action: it gives the shortcut to the action the dialog is for, taking it from {action}, an action's name (Save).</comment>
   </data>
-  <data name="ShortcutConflict" xml:space="preserve">
-    <value>This shortcut is already assigned to other actions. Do you want to remove the other assignments?</value>
-    <comment>Settings | Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</comment>
+  <data name="TakeItFromActions" xml:space="preserve">
+    <value>{count, plural, one {Take It from # Action} other {Take It from # Actions}}</value>
+    <comment>As TakeItFrom, where several actions have the shortcut, listed over the button.</comment>
+  </data>
+  <data name="PressTheKeys" xml:space="preserve">
+    <value>Press the keys</value>
+    <comment>A keyboard shortcut's field while it is empty: the keys pressed in it are the shortcut.</comment>
   </data>
   <data name="EditShortcuts" xml:space="preserve">
     <value>Edit Shortcuts</value>

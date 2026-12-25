@@ -20,7 +20,6 @@ namespace Passenger.Tests;
 public sealed class KeymapTests : IDisposable
 {
     private const string Source = "class One { }\n";
-    private const string Warning = "This shortcut is already assigned to other actions. Do you want to remove the other assignments?";
 
     /// <summary>The key the platform's chords begin with: Cmd on the Mac, Ctrl elsewhere.</summary>
     private static readonly string Cmd = OperatingSystem.IsMacOS() ? "meta" : "control";
@@ -35,7 +34,7 @@ public sealed class KeymapTests : IDisposable
     }
 
     /// <summary>Keyboard shortcuts, the gate's checks as one flow: a chord recorded shows as written and runs its
-    /// action from the editor, one another action has is listed and warned of and Remove takes it from that action, one
+    /// action from the editor, one another action has is taken from it in one step whose button names it, one
     /// begun by another action's key is a conflict and Cancel keeps the keymap, Find Actions by Shortcut keeps a
     /// keystroke's actions then a chord's, a shortcut set is kept after a restart and Reset gives the action its own
     /// back, and the keypad's slash is its own key.</summary>
@@ -44,7 +43,7 @@ public sealed class KeymapTests : IDisposable
     public void A_shortcut_recorded_or_reset_runs_its_action_and_says_its_conflicts()
     {
         Flow.StepApart<KeymapTests>("a chord recorded in the Keyboard Shortcut dialog shows as Rider shows it and runs its action from the editor", t => t.A_chord_recorded_in_the_Keyboard_Shortcut_dialog_shows_as_Rider_shows_it_and_runs_its_action_from_the_editor());
-        Flow.StepApart<KeymapTests>("a chord another action has is listed and warned of and Remove takes it from that action", t => t.A_chord_another_action_has_is_listed_and_warned_of_and_Remove_takes_it_from_that_action());
+        Flow.StepApart<KeymapTests>("a chord another action has is listed and warned of and Remove takes it from that action", t => t.A_chord_another_action_has_is_taken_from_it_in_one_step_the_button_naming_it());
         Flow.StepApart<KeymapTests>("a chord begun by another action's key is a conflict as in Rider and Cancel keeps the keymap", t => t.A_chord_begun_by_another_actions_key_is_a_conflict_as_in_Rider_and_Cancel_keeps_the_keymap());
         Flow.StepApart<KeymapTests>("Find Actions by Shortcut keeps the actions a keystroke starts and then the one a chord runs", t => t.Find_Actions_by_Shortcut_keeps_the_actions_a_keystroke_starts_and_then_the_one_a_chord_runs());
         Flow.StepApart<KeymapTests>("a shortcut set is kept after a restart and Reset Shortcuts gives an action its own back", t => t.A_shortcut_set_is_kept_after_a_restart_and_Reset_Shortcuts_gives_an_action_its_own_back());
@@ -157,24 +156,32 @@ public sealed class KeymapTests : IDisposable
         }
     }
 
-    private void A_chord_another_action_has_is_listed_and_warned_of_and_Remove_takes_it_from_that_action()
+    private void A_chord_another_action_has_is_taken_from_it_in_one_step_the_button_naming_it()
     {
         MainWindow window = Open();
         try
         {
             SettingsDialog dialog = Settings(window, "split right");
             KeyboardShortcutDialog keys = AddKeyboardShortcut(dialog, AppActions.SplitRight);
+            Assert.True(keys.Keys.First.PlaceholderText == SettingsWords.PressTheKeys.Shown && keys.Keys.First.Text is null or "",
+                $"The empty shortcut field says '{keys.Keys.First.PlaceholderText}', not to press the keys");
+            // Save's own keys, taken, are Save's again where Settings is left by Cancel (#3613).
+            IReadOnlyList<string> saves = dialog.ShortcutsShown(AppActions.Save);
+            Ui.Press(keys, $"{Cmd} S");
+            Assert.Equal(SettingsWords.TakeItFrom(window.Actions[AppActions.Save]!.Title).Shown, keys.OkSaid);
+            TakeIt(dialog, keys);
+            Assert.True(dialog.ShortcutsShown(AppActions.Save).Count < saves.Count, "Save kept the shortcut taken from it");
+            Ui.Click(Button(dialog, "Cancel"));
+            dialog = Settings(window, "split right");
+            Assert.Equal(saves, dialog.ShortcutsShown(AppActions.Save));
+            keys = AddKeyboardShortcut(dialog, AppActions.SplitRight);
             Ui.Click(keys.Keys.SecondStroke);
             Assert.True(keys.Keys.First.IsFocused, "Second stroke checked before any keystroke took the keys from the first field");
             Ui.Press(keys, $"{Cmd} K");
             Assert.True(keys.Keys.Second.IsFocused, "The first keystroke, with Second stroke checked, left the keys in its field");
             Ui.Press(keys, $"{Cmd} C");
             Assert.Equal(["Comment in Editor Actions"], keys.Conflicts);
-            Ui.Click(keys.OkButton);
-
-            ConfirmDialog warning = Asked(dialog);
-            Ui.Click(Button(warning, "Remove"));
-            Ui.WaitFor(() => !warning.IsVisible, "the warning to close");
+            TakeIt(dialog, keys);
             string chord = Shortcut.Parse($"{Cmd} K , {Cmd} C").Display().Shown;
             Assert.Equal([chord], dialog.ShortcutsShown(AppActions.SplitRight));
             Assert.Equal([Shortcut.Parse($"{Cmd} K , C").Display().Shown], dialog.ShortcutsShown(EditorActions.Comment));
@@ -211,10 +218,8 @@ public sealed class KeymapTests : IDisposable
             Ui.Click(keys.Keys.SecondStroke);
             Ui.Press(keys, "control K");
             Assert.Equal([Listed], keys.Conflicts);
-            Ui.Click(keys.OkButton);
-            ConfirmDialog warning = Asked(dialog);
-            Ui.Click(Button(warning, "Cancel"));
-            Ui.WaitFor(() => !warning.IsVisible, "the warning to close");
+            Ui.Click(Button(keys, "Cancel"));
+            Ui.WaitFor(() => !keys.IsVisible, "the Keyboard Shortcut dialog to close");
             Assert.Empty(dialog.ShortcutsShown(AppActions.SplitRight));
             Assert.Contains(completion, dialog.ShortcutsShown(AppActions.Complete));
 
@@ -223,10 +228,7 @@ public sealed class KeymapTests : IDisposable
             Ui.Press(keys, "control J");
             Ui.Click(keys.Keys.SecondStroke);
             Ui.Press(keys, "control K");
-            Ui.Click(keys.OkButton);
-            warning = Asked(dialog);
-            Ui.Click(Button(warning, "Remove"));
-            Ui.WaitFor(() => !warning.IsVisible, "the warning to close");
+            TakeIt(dialog, keys);
             Assert.DoesNotContain(completion, dialog.ShortcutsShown(AppActions.Complete));
             Assert.Equal([Keystroke.Parse("control SPACE").Display().Shown], dialog.ShortcutsShown(AppActions.Complete));
             Ui.Click(Button(dialog, "OK"));
@@ -305,10 +307,7 @@ public sealed class KeymapTests : IDisposable
             Ui.Press(keys, $"{Cmd} K");
             Ui.Click(keys.Keys.SecondStroke);
             Ui.Press(keys, $"{Cmd} C");
-            Ui.Click(keys.OkButton);
-            ConfirmDialog warning = Asked(dialog);
-            Ui.Click(Button(warning, "Remove"));
-            Ui.WaitFor(() => !warning.IsVisible, "the warning to close");
+            TakeIt(dialog, keys);
             Ui.Click(Button(dialog, "OK"));
         }
         finally
@@ -361,10 +360,7 @@ public sealed class KeymapTests : IDisposable
             Assert.Equal(keypad, keys.Keys.First.Text);
             // Comment with Line Comment has the keypad's / beside the main keys' /, as Rider's keymaps give it both.
             Assert.StartsWith("Comment with Line Comment in ", Assert.Single(keys.Conflicts), StringComparison.Ordinal);
-            Ui.Click(keys.OkButton);
-            ConfirmDialog warning = Asked(dialog);
-            Ui.Click(Button(warning, "Remove"));
-            Ui.WaitFor(() => !warning.IsVisible, "the warning to close");
+            TakeIt(dialog, keys);
             Assert.Equal([keypad], dialog.ShortcutsShown(AppActions.SplitRight));
             IReadOnlyList<string> comment = dialog.ShortcutsShown(EditorActions.ToggleLineComment);
             Assert.True(!comment.Contains(keypad) && comment.Contains(Keystroke.Parse($"{Cmd} SLASH").Display().Shown),
@@ -492,16 +488,6 @@ public sealed class KeymapTests : IDisposable
         Ui.WaitFor(() => settings.FindShortcut.First.IsFocused, "Find Shortcut's field to take the keys");
     }
 
-    /// <summary>The warning given before a shortcut is taken from other actions.</summary>
-    private static ConfirmDialog Asked(SettingsDialog settings)
-    {
-        Ui.WaitFor(() => settings.OwnedWindows.OfType<ConfirmDialog>().Any(w => w.IsVisible), "the warning that the shortcut is assigned to other actions");
-        ConfirmDialog warning = settings.OwnedWindows.OfType<ConfirmDialog>().Single(w => w.IsVisible);
-        Assert.Equal("Warning", warning.Title);
-        Assert.Contains(warning.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Warning);
-        return DialogButtonsTests.Check(warning);
-    }
-
     /// <summary>An action's Edit Shortcuts menu, by its items' headers, as a right-click opens it.</summary>
     private static string[] EditShortcuts(SettingsDialog settings, string action)
     {
@@ -531,5 +517,17 @@ public sealed class KeymapTests : IDisposable
         window.OpenFile(Path.Combine(folder, "One.cs"));
         Ui.Settle();
         return window;
+    }
+
+    /// <summary>Takes the shortcut pressed from the action that has it: its button says so by the action's name, and one press
+    /// does it, nothing asked after it.</summary>
+    internal static void TakeIt(SettingsDialog settings, ShortcutDialog dialog)
+    {
+        string only = Assert.Single(dialog.Conflicts);
+        Assert.Equal(SettingsWords.TakeItFrom(Passenger.Core.Words.Verbatim(only[..only.LastIndexOf(" in ", StringComparison.Ordinal)])).Shown, dialog.OkSaid);
+        Ui.Click(dialog.OkButton);
+        Ui.WaitFor(() => !dialog.IsVisible, "the shortcut's dialog to close");
+        Ui.Settle();
+        Assert.True(!settings.OwnedWindows.Any(w => w.IsVisible), "The shortcut's button named what it is taken from, and it was asked again");
     }
 }

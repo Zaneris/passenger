@@ -302,10 +302,7 @@ public sealed class KeymapChoiceTests : IDisposable
             KeyboardShortcutDialog keys = AddKeyboardShortcut(dialog, AppActions.SplitDown);
             Ui.Press(keys, $"{Cmd} P");
             Assert.Equal([$"{goToFile} in {Passenger.Core.PlacePath.Of("Main Menu", "Navigate").English}"], keys.Conflicts);
-            Ui.Click(keys.OkButton);
-            ConfirmDialog warning = Asked(dialog);
-            Ui.Click(Button(warning, "Remove"));
-            Ui.WaitFor(() => !warning.IsVisible, "the warning to close");
+            KeymapTests.TakeIt(dialog, keys);
             Assert.Equal([vsCodes], dialog.ShortcutsShown(AppActions.SplitDown));
             Assert.Empty(dialog.ShortcutsShown(AppActions.GoToFile));
             Assert.True(dialog.ShowsChanged(AppActions.GoToFile), "Go to File, which lost Cmd+P, is not shown as changed");
@@ -1008,12 +1005,6 @@ public sealed class KeymapChoiceTests : IDisposable
         KeyboardShortcutDialog dialog = settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Single(w => w.IsVisible);
         Ui.WaitFor(() => dialog.Keys.First.IsFocused, "the first keystroke's field to take the keys");
         return DialogButtonsTests.Check(dialog);
-    }
-
-    private static ConfirmDialog Asked(SettingsDialog settings)
-    {
-        Ui.WaitFor(() => settings.OwnedWindows.OfType<ConfirmDialog>().Any(w => w.IsVisible), "the warning that the shortcut is assigned to other actions");
-        return DialogButtonsTests.Check(settings.OwnedWindows.OfType<ConfirmDialog>().Single(w => w.IsVisible));
     }
 
     private static Button Button(Window window, string content) =>
