@@ -808,8 +808,23 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Ui.Settle();
         dialog.Folder = clones;
 
-        Ui.Press(dialog, "ENTER");
-        Assert.Equal("A repository URL is needed", dialog.Problem);
+        Button clone = dialog.GetVisualDescendants().OfType<Button>().Single(b => b.IsDefault);
+        Point stood = clone.TranslatePoint(default, dialog)!.Value;
+        Ui.Click(clone);
+        Assert.Equal(VcsWords.UrlNeeded.Shown, dialog.Problem);
+        Assert.True(clone.TranslatePoint(default, dialog) == stood, $"Saying what is missing moved Clone from {stood} to {clone.TranslatePoint(default, dialog)}, from under the pointer that pressed it");
+        Type(dialog, "h");
+        Assert.True(dialog.Url == "h" && dialog.Problem is null, $"The keys typed after the refusal left the URL at \"{dialog.Url}\", the dialog saying {dialog.Problem ?? "nothing"}, where the empty field takes them and the problem goes");
+        dialog.Folder = Path.Combine(clones, string.Join(Path.DirectorySeparatorChar, Enumerable.Repeat("a folder of some length", 8)));
+        dialog.Url = "https://example.com/shared.git";
+        Ui.Settle();
+        TextBlock into = dialog.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == VcsWords.ClonesInto(Words.Verbatim(dialog.Destination!)).Shown);
+        string shown = string.Concat(into.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
+        string before = into.Text![..into.Text!.IndexOf(dialog.Destination!, StringComparison.Ordinal)];
+        Assert.True(shown.StartsWith(before, StringComparison.Ordinal) && shown.EndsWith("shared", StringComparison.Ordinal) && shown.Length < into.Text!.Length,
+            $"Where a long folder's clone goes is said as '{shown}', where its words stay and its path gives way");
+        dialog.Folder = clones;
+        dialog.Url = string.Empty;
 
         string missing = Path.Combine(clones, "missing.git");
         Type(dialog, missing);

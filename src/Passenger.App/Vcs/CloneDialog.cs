@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
@@ -10,8 +11,9 @@ using Passenger.Vcs;
 namespace Passenger.App.Vcs;
 
 /// <summary>Clone Repository: a repository's URL and the folder to clone it into, git's progress while it clones,
-/// and why it could not when it fails, the URL left to correct. Cancel while it clones stops git and removes what it had
-/// made; a clone that succeeds closes the dialog with the folder it made in <see cref="Cloned"/>.</summary>
+/// and why it could not when it fails, beside the buttons until the field it is of, given the keys, changes. Cancel while
+/// it clones stops git and removes what it had made; a clone that succeeds closes the dialog with the folder it made in
+/// <see cref="Cloned"/>.</summary>
 public sealed partial class CloneDialog : IdeWindow
 {
     private readonly TextBox url;
@@ -25,6 +27,9 @@ public sealed partial class CloneDialog : IdeWindow
     private readonly StackPanel working;
     private CancellationTokenSource? cloning;
 
+    /// <summary>The field the problem shown is of; null while either may be what is wrong.</summary>
+    private TextBox? wrong;
+
     /// <param name="folder">The folder offered to clone into.</param>
     public CloneDialog(string folder)
     {
@@ -34,14 +39,14 @@ public sealed partial class CloneDialog : IdeWindow
 
         url = new TextBox { [ShownWords.PlaceholderTextProperty] = VcsWords.CloneUrlHint };
         parent = new TextBox { Text = folder };
-        TypedText.Hear(url, ShowDestination);
-        TypedText.Hear(parent, ShowDestination);
+        TypedText.Hear(url, () => Changed(url));
+        TypedText.Hear(parent, () => Changed(parent));
         folderRow = BrowseRow.Of(parent, BrowseAsync);
         into = FormRows.Note(path: true);
         bar = new ProgressBar { IsIndeterminate = true, Minimum = 0, Maximum = 100 };
         progress = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis };
-        working = new StackPanel { Spacing = Gaps.Small, IsVisible = false, Children = { bar, progress } };
-        problem = new WrappingWords { IsVisible = false };
+        working = new StackPanel { Spacing = Gaps.Small, IsVisible = false, VerticalAlignment = VerticalAlignment.Center, Children = { bar, progress } };
+        problem = new WrappingWords { IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
         problem.Classes.Add(StyleClasses.Error);
 
         clone = DialogFooter.Default(VcsWords.CloneButton);
@@ -58,17 +63,9 @@ public sealed partial class CloneDialog : IdeWindow
             },
         };
 
-        Content = DialogFooter.Page(new StackPanel
-        {
-            [DialogFooter.InsetProperty] = true,
-            Spacing = Gaps.Group,
-            Children =
-            {
-                fields,
-                working,
-                problem,
-            },
-        }, DialogFooter.OkCancel(clone, Cancel));
+        // Beside the buttons, where there is room for either from the start, so neither moves what the pointer is on.
+        Content = DialogFooter.Page(new Border { [DialogFooter.InsetProperty] = true, Child = fields },
+            DialogFooter.OkCancel(clone, Cancel, new Panel { Children = { problem, working } }));
         ShowDestination();
         FirstKeys = url;
     }
@@ -122,13 +119,14 @@ public sealed partial class CloneDialog : IdeWindow
         }
         if (WhyNot() is { } refused)
         {
-            Fail(refused);
+            Fail(refused.Why, refused.Of);
             return;
         }
         string destination = Destination!;
         bool existed = Directory.Exists(destination);
         using CancellationTokenSource cancel = new();
         cloning = cancel;
+        Words? failed = null;
         Fail(null);
         Busy(true, VcsWords.CloningInto(Words.Verbatim(destination)));
         try
@@ -142,7 +140,7 @@ public sealed partial class CloneDialog : IdeWindow
                 Close(Cloned);
                 return;
             }
-            Fail(VcsWords.CouldNotClone(Words.Verbatim(Said(result))));
+            failed = VcsWords.CouldNotClone(Words.Verbatim(Said(result)));
         }
         catch (OperationCanceledException)
         {
@@ -152,13 +150,15 @@ public sealed partial class CloneDialog : IdeWindow
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             // The folder to clone into could not be made.
-            Fail(VcsWords.CouldNotClone(RefusedException.Of(error)));
+            failed = VcsWords.CouldNotClone(RefusedException.Of(error));
         }
         finally
         {
             cloning = null;
             Busy(false, null);
         }
+        // Once its fields take the keys again.
+        Fail(failed);
     }
 
     /// <summary>The question git asked last while it cloned, while the dialog asks it; null once answered.</summary>
@@ -194,31 +194,32 @@ public sealed partial class CloneDialog : IdeWindow
         Close(null);
     }
 
-    private Words? WhyNot()
+    /// <summary>Why nothing can be cloned as the fields stand, and the field to put right, null for either.</summary>
+    private (Words Why, TextBox? Of)? WhyNot()
     {
         if (Url.Trim().Length == 0)
         {
-            return VcsWords.UrlNeeded;
+            return (VcsWords.UrlNeeded, url);
         }
         if (Folder.Trim().Length == 0)
         {
-            return VcsWords.DirectoryNeeded;
+            return (VcsWords.DirectoryNeeded, parent);
         }
         if (Destination is not { } destination)
         {
-            return VcsWords.NamesNoRepository(Words.Verbatim(Url.Trim()));
+            return (VcsWords.NamesNoRepository(Words.Verbatim(Url.Trim())), url);
         }
         // Git on Windows says a missing folder "does not appear to be a git repository", which hides the plain reason.
         if (Path.IsPathFullyQualified(Url.Trim()) && !Directory.Exists(Url.Trim()) && !File.Exists(Url.Trim()))
         {
-            return VcsWords.DoesNotExist(Words.Verbatim(Url.Trim()));
+            return (VcsWords.DoesNotExist(Words.Verbatim(Url.Trim())), url);
         }
         if (File.Exists(destination))
         {
-            return VcsWords.IsAFile(Words.Verbatim(destination));
+            return (VcsWords.IsAFile(Words.Verbatim(destination)), null);
         }
         return Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any()
-            ? VcsWords.ExistsNotEmpty(Words.Verbatim(destination))
+            ? (VcsWords.ExistsNotEmpty(Words.Verbatim(destination)), null)
             : null;
     }
 
@@ -258,15 +259,31 @@ public sealed partial class CloneDialog : IdeWindow
         }
     }
 
+    /// <summary>A field typed in: where the clone goes said again, and the problem gone if it was of this field.</summary>
+    private void Changed(TextBox field)
+    {
+        ShowDestination();
+        if (cloning is null && (wrong is null || wrong == field))
+        {
+            Fail(null);
+        }
+    }
+
     private void ShowDestination()
     {
         into[ShownWords.TextProperty] = Destination is { } destination ? VcsWords.ClonesInto(Words.Verbatim(destination)) : Words.Verbatim(string.Empty);
     }
 
-    private void Fail(Words? why)
+    /// <summary>Says a problem, null for none, and gives the keys to the field it is <paramref name="of"/>, else to the URL's.</summary>
+    private void Fail(Words? why, TextBox? of = null)
     {
         problem[ShownWords.TextProperty] = why;
         problem.IsVisible = why is not null;
+        wrong = of;
+        if (why is not null)
+        {
+            (of ?? url).Focus();
+        }
     }
 
     private void Busy(bool busy, Words? saying)
