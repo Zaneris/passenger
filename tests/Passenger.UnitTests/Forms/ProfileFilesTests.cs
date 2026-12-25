@@ -15,7 +15,7 @@ public sealed class ProfileFilesTests : IDisposable
 
     public void Dispose() => Directory.Delete(folder, recursive: true);
 
-    private bool Set(string key, string value) => ProfileFile.Change(Ini, file => file.Set(Section, key, value), Path.Combine(folder, "held"));
+    private bool Set(string key, string? value) => ProfileFile.Change(Ini, file => file.Set(Section, key, value), Path.Combine(folder, "held"));
 
     [Theory]
     [InlineData(UnixFileMode.UserWrite)]
@@ -38,6 +38,30 @@ public sealed class ProfileFilesTests : IDisposable
         File.SetUnixFileMode(Ini, Persons);
         Assert.Equal(Before, File.ReadAllText(Ini));
         Assert.Single(Directory.GetFiles(folder));
+    }
+
+    [Fact]
+    public void A_file_in_a_folder_that_takes_no_other_is_written_where_it_is()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Rights are a Unix system's");
+            return;
+        }
+        Assert.SkipWhen(Environment.UserName == "root", "Root writes in every folder");
+        File.WriteAllText(Ini, Before);
+        Directory.CreateDirectory(Path.Combine(folder, "held"));
+        File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        try
+        {
+            Assert.True(Set("Till", null), "a file that may be written isn't");
+            Assert.True(Set("Drawer", "1"), "a file that may be written isn't");
+        }
+        finally
+        {
+            File.SetUnixFileMode(folder, Persons | UnixFileMode.UserExecute);
+        }
+        Assert.Equal("; mine\r\n[Shop]\r\nDrawer=1\r\n", File.ReadAllText(Ini));
     }
 
     [Fact]

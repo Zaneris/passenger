@@ -47,7 +47,7 @@ internal static class SharedFiles
     /// <summary>The file itself where one is kept elsewhere and linked to, as with a person's dotfiles.</summary>
     public static string End(string file) => new FileInfo(file) is { LinkTarget: not null } link ? link.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? file : file;
 
-    /// <summary>Writes a file whole, where a link leads if it is one; the rights of one that is there stay.</summary>
+    /// <summary>Writes a file whole, where a link leads if it is one; the rights of one that is there stay. In a folder that takes no new file it is written in place.</summary>
     /// <param name="isPersons">Whether only the person may ever read it, whatever its rights were.</param>
     public static void Write(string file, ReadOnlySpan<byte> bytes, bool isPersons)
     {
@@ -55,9 +55,19 @@ internal static class SharedFiles
         bool isThere = File.Exists(end);
         try
         {
-            using (FileStream writes = isPersons || isThere ? new FileStream(written, Persons(FileMode.CreateNew)) : new FileStream(written, FileMode.CreateNew))
+            FileStream beside;
+            try
             {
-                writes.Write(bytes);
+                beside = isPersons || isThere ? new FileStream(written, Persons(FileMode.CreateNew)) : new FileStream(written, FileMode.CreateNew);
+            }
+            catch (UnauthorizedAccessException) when (isThere)
+            {
+                InPlace(end, bytes);
+                return;
+            }
+            using (beside)
+            {
+                beside.Write(bytes);
             }
             if (isThere && !isPersons && !OperatingSystem.IsWindows())
             {
@@ -73,6 +83,14 @@ internal static class SharedFiles
                 File.Delete(written);
             }
         }
+    }
+
+    /// <summary>Writes a file where it is, as its folder takes no other beside it: what was there would else never change. Cut to its length last, so one that fails has lost the least.</summary>
+    private static void InPlace(string file, ReadOnlySpan<byte> bytes)
+    {
+        using FileStream writes = new(file, FileMode.Open, FileAccess.Write, FileShare.Read);
+        writes.Write(bytes);
+        writes.SetLength(bytes.Length);
     }
 
     /// <summary>How a file only the person may read is opened to write, by this program alone.</summary>
