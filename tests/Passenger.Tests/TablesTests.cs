@@ -272,7 +272,15 @@ public sealed class TablesTests : IDisposable
         Ui.Press(window, "ENTER");
         Assert.Equal(ResourceFiles.WithTarget(Text, "Greeting", "Bonjour", "Hello", "On the first page"), window.EditorArea.Active!.Text.Snapshot.ToString());
         Ui.WaitFor(() => grid.Table?.Cell(0, 3) == "translated", "the unit's state in the table once its target was written");
-        window.Close();
+
+        // A cell still being written as the system ends the session is in the file, nothing held up for it.
+        string before = window.EditorArea.Active!.Text.Snapshot.ToString();
+        Ui.Click(grid, grid.SortArrow(2).Center + new Vector(-20, ListRow.Height));
+        window.KeyTextInput("Salut");
+        Assert.Equal("Salut", grid.Writing?.Text);
+        Ui.CloseAsSessionEnds(window);
+        Assert.False(window.IsVisible, "The window held up the system's end of the session");
+        Assert.Equal(ResourceFiles.WithTarget(before, "Greeting", "Salut", "Hello", "On the first page"), File.ReadAllText(path));
     }
 
     /// <summary>A CSV sorted by a column's title, as a person clicks its arrow: a column of numbers by their values, then

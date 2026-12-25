@@ -75,7 +75,12 @@ public partial class MainWindow
         // Passenger's quit (File, Exit; Restart to Update) and the system's (the application menu's Quit) keep each solution.
         bool quit = PassengerApp.Quitting || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown;
         // What is typed in place and not entered goes into its file first, or the window stays open saying why it can't.
-        if (!system && TakeTyped() is { } making)
+        if (system)
+        {
+            // The system waits for nothing: a form's item, which its designer tries first, is let go of.
+            TakeTypedCell();
+        }
+        else if (TakeTyped() is { } making)
         {
             e.Cancel = true;
             IdeErrors.Observe(CloseAskedAsync(() => making, quit));

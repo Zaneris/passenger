@@ -455,12 +455,15 @@ public partial class MainWindow
     /// Asked for the person alone: an agent's build never ends a word they are typing.</summary>
     private Task<bool>? TakeTyped(OpenDocument? of = null)
     {
-        (actions!.Context().Focused as Visual)?.FindAncestorOfType<Tables.CellGrid>()?.TakeTyped();
+        TakeTypedCell();
         List<Task<bool>> making = [.. designs.Where(d => of is null || d.Key == of).Select(d => d.Value.Pane.TakeTyped()).OfType<Task<bool>>()];
         return making.Count == 0 ? null : AllAsync(making);
 
         static async Task<bool> AllAsync(List<Task<bool>> making) => (await Task.WhenAll(making)).All(made => made);
     }
+
+    /// <summary>The table's cell being typed in written as it stands, which waits for nothing, so the system's end of the session keeps it.</summary>
+    private void TakeTypedCell() => (actions!.Context().Focused as Visual)?.FindAncestorOfType<Tables.CellGrid>()?.TakeTyped();
 
     /// <summary>A tab closed over what is typed on its design closes once that is made, its design gone after it; it stays open
     /// where that can't be, saying why, and closes as it is asked again.</summary>
