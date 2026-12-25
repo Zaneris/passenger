@@ -96,6 +96,16 @@ public sealed partial class CodeEditor
             }
         }
 
+        /// <summary>Lets go of the text read and of the highlighter that told of it, which holds the document.</summary>
+        public void Forget()
+        {
+            (Text, Folds, Code, Count) = (null, null, null, 0);
+            foreach ((int First, int Last, CodeBlocks Blocks) part in Parts)
+            {
+                part.Blocks.Forget();
+            }
+        }
+
         /// <summary>The highlighter's colours moved from an offset on, and with them what it tells of the text there: the
         /// blocks are read again, those found above their lines too where it reached them.</summary>
         public void Recoloured(int offset)
@@ -141,8 +151,7 @@ public sealed partial class CodeEditor
         int tab = Math.Max(1, Indent.TabWidth);
         if (guideStyle == GuideStyle.Off || guideReading == BlockReading.None || shown.Count == 0)
         {
-            page.Count = 0;
-            page.Text = null;
+            page.Forget();
             return;
         }
         IBraceMatcher? code = highlighter as IBraceMatcher;

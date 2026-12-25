@@ -417,7 +417,7 @@ public sealed partial class CodeEditor : Control
     public bool MovesPaste { get; set; } = true;
 
     /// <summary>What strings hold of the white space beginning the lines of what was just pasted from one offset to another, as the
-    /// host tells: it stays as it was copied.</summary>
+    /// host tells of the file shown: it stays as it was copied.</summary>
     public Func<int, int, PastedStrings?>? StringsOfPaste { get; set; }
 
     /// <summary>A block with no indentation of its own was pasted, now at the level it lands on: its range, for the host to lay
@@ -559,7 +559,7 @@ public sealed partial class CodeEditor : Control
         document.Changed -= OnDocumentChanged;
         ForgetSplitBlocks();
         ForgetTypedClosers();
-        guides.Edited(0);
+        guides.Forget();
         document = value;
         document.ChangedFirst += OnChangedFirst;
         document.Changed += OnDocumentChanged;
@@ -613,6 +613,7 @@ public sealed partial class CodeEditor : Control
             }
             toldShowing = null;
             colouring++;
+            guides.Forget();
             codeMap.Forget();
             Redraw();
         }
@@ -802,6 +803,7 @@ public sealed partial class CodeEditor : Control
         blink.Stop();
         hover?.Stop();
         Highlighter = null;
+        StringsOfPaste = null;
         Document = new TextDocument();
         SetHighlights([], -1);
         SetUsageHighlights([]);

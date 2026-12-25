@@ -77,6 +77,9 @@ public sealed class CodeBlocks
     /// them, for the text as it stands next, and are found again where it reached them.</summary>
     public void Edited(int offset) => aboveFor = offset < aboveFor.Start ? aboveFor with { From = -1 } : aboveFor with { Text = null };
 
+    /// <summary>Lets go of the text the blocks above were found in.</summary>
+    public void Forget() => aboveFor = (-1, 0, BlockReading.None, 0, null);
+
     /// <summary>Reads the blocks of lines <paramref name="start"/> to <paramref name="end"/>. Where the highlighter
     /// (<paramref name="matcher"/>) knows them, the lines the reading begins on inside a string are no code, and by
     /// <paramref name="levels"/> a block of brackets takes its opening bracket's depth, so its guide is that bracket's
