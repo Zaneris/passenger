@@ -4,15 +4,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Passenger.Languages.CSharp;
 
-/// <summary>What a usage of a symbol does there, by which usages are grouped.</summary>
+/// <summary>What a usage of a symbol does there, by which usages are grouped, in the order they are listed: what uses it
+/// first, its declaration last.</summary>
 public enum UsageKind
 {
-    Declaration,
     Write,
     Read,
     Invocation,
     Import,
     Other,
+    Declaration,
 }
 
 /// <summary>Tells from a file's syntax what each usage of a symbol is: its declaration, a write (assigned, incremented,
@@ -104,9 +105,7 @@ public static class UsageKinds
         _ => false,
     };
 
-    /// <summary>Whether a name stands for a type where one is written (a declaration's type, a base list, a cast).</summary>
-    private static bool IsInType(ExpressionSyntax expression) => expression.Parent is
-        VariableDeclarationSyntax or ParameterSyntax or BaseTypeSyntax or TypeArgumentListSyntax or ObjectCreationExpressionSyntax
-        or CastExpressionSyntax or PropertyDeclarationSyntax or MethodDeclarationSyntax or TypeOfExpressionSyntax or ArrayTypeSyntax
-        or NullableTypeSyntax or AttributeSyntax or DefaultExpressionSyntax;
+    /// <summary>Whether a name stands for a type where one is written (a declaration's type, a foreach's, a base list, a
+    /// cast), which neither reads nor writes anything.</summary>
+    private static bool IsInType(ExpressionSyntax expression) => SyntaxFacts.IsInTypeOnlyContext(expression) || expression.Parent is DefaultExpressionSyntax or ExplicitInterfaceSpecifierSyntax;
 }

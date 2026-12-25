@@ -403,6 +403,7 @@
   <!-- Where a type name hint shows, read from Roslyn's syntax alone, compiled in since its project's editor brings
        Avalonia. -->
   <ItemGroup>
+    <Compile Include="../../src/Passenger.Languages/CSharp/UsageKinds.cs" Link="Languages/UsageKinds.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/TypeHints.cs" Link="Languages/TypeHints.cs" />
   </ItemGroup>
 

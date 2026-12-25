@@ -168,8 +168,8 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
     }
 }
 
-/// <summary>The Find window: a search's usages grouped by what they do (declaration, write, read, invocation,
-/// import), then project, then file, those in generated code grouped so under a group of their own after them, with the
+/// <summary>The Find window: a search's usages grouped by what they do (write, read, invocation, import, the declaration
+/// last), then project, then file, those in generated code grouped so under a group of their own after them, with the
 /// chosen usage's code beside the tree. Each search is a tab to come back to, in the window's header (<see cref="Tabs"/>);
 /// where it has usages in generated code, a filter for each side with its count shows one side alone. Enter, F4, a
 /// double-click or a usage's menu goes to a usage; Right and Left open and close a group. What a search found in a file
@@ -187,12 +187,12 @@ public sealed class FindView : DockPanel
 
     private static readonly (UsageKind Kind, Words Name)[] Groups =
     [
-        (UsageKind.Declaration, ToolWindowWords.DeclarationGroup),
         (UsageKind.Write, ToolWindowWords.WriteGroup),
         (UsageKind.Read, ToolWindowWords.ReadGroup),
         (UsageKind.Invocation, ToolWindowWords.InvocationGroup),
         (UsageKind.Import, ToolWindowWords.ImportGroup),
         (UsageKind.Other, ToolWindowWords.UsageGroup),
+        (UsageKind.Declaration, ToolWindowWords.DeclarationGroup),
     ];
 
     private readonly List<Search> searches = [];
@@ -521,7 +521,7 @@ public sealed class FindView : DockPanel
     /// <summary>Gives the tree the keys, as a click on a row does: the chosen row's, the first chosen where none is.</summary>
     public void FocusRows() => ListKeys.Hold(list, chooseFirst: true);
 
-    /// <summary>A new search's usages in a tab of their own, every group open and the first usage chosen, with what the
+    /// <summary>A new search's usages in a tab of their own, its groups open but several declarations, and the first usage chosen, with what the
     /// search went without above them (<paramref name="without"/>), when it went without anything. Those in generated
     /// code are grouped alike under <see cref="GeneratedGroup"/>, after the rest.</summary>
     public void Show(Words title, IReadOnlyList<Usage> usages, Words? without = null)
@@ -562,7 +562,8 @@ public sealed class FindView : DockPanel
         ShowSearch(search);
     }
 
-    /// <summary>Usages grouped by what they do, then project, then file, the groups of what they do at a depth.</summary>
+    /// <summary>Usages grouped by what they do, then project, then file, the groups of what they do at a depth; several
+    /// declarations after what uses them stand closed.</summary>
     private static List<FindRow> Kinds(IReadOnlyList<Usage> usages, int depth)
     {
         List<FindRow> roots = [];
@@ -573,7 +574,7 @@ public sealed class FindView : DockPanel
             {
                 continue;
             }
-            roots.Add(new FindRow(name, Counted(ofKind), depth, null, Projects(ofKind, depth + 1, Counted)));
+            roots.Add(new FindRow(name, Counted(ofKind), depth, null, Projects(ofKind, depth + 1, Counted)) { IsExpanded = kind != UsageKind.Declaration || ofKind.Count == 1 || roots.Count == 0 });
         }
         return roots;
     }

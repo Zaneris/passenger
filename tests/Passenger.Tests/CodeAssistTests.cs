@@ -3027,12 +3027,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(find.Tabs.IsEffectivelyVisible && !find.Tabs.GetVisualAncestors().Contains(find) && Rules().Length == 0,
             "A search's tab stands somewhere other than the Find window's header, or a bar of its own stands over the usages");
         Assert.True(window.DockHost.IsShown(ToolWindowIds.Find));
-        Assert.Equal(["Declaration", "Write access", "Read access"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
+        Assert.Equal(["Write access", "Read access", "Declaration"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
         Assert.All(find.Rows.Where(r => r.Depth == 1), r => Assert.Equal("Sample", r.Label));
         Assert.All(find.Rows.Where(r => r.Depth == 2), r => Assert.Equal("Loop.cs", r.Label));
-        Assert.Equal(["int total = 0;", "total += i * 2;", "return total;"], find.Rows.Where(r => r.Usage is not null).Select(r => r.Label));
+        Assert.Equal(["total += i * 2;", "return total;", "int total = 0;"], find.Rows.Where(r => r.Usage is not null).Select(r => r.Label));
 
-        Assert.Equal("int total = 0;", find.Selected?.Label);
+        Assert.Equal("total += i * 2;", find.Selected?.Label);
         Assert.Contains("for (int i = 0", find.Preview.Document.Snapshot.ToString(), StringComparison.Ordinal);
         TextRange marked = Assert.Single(find.Preview.Highlights);
         Assert.Equal("total", find.Preview.Document.Snapshot.GetText(marked.Start, marked.Length));
@@ -3056,11 +3056,20 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Run(window, AppActions.FindUsages);
         Ui.WaitFor(() => find.Shown == "Usages of Twice", "the second search");
         Assert.Equal(["Usages of total", "Usages of Twice"], find.Searches);
-        Assert.Equal(["Declaration", "Invocation"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
+        Assert.Equal(["Invocation", "Declaration"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
+
+        // Declared by an interface and by what implements it: those stand closed under the uses, the first use chosen (#3588).
+        window.OpenFile(project.PathOf("Gauges.cs"));
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "int Rea");
+        Ui.Run(window, AppActions.FindUsages);
+        Ui.WaitFor(() => find.Shown == "Usages of Read", "the usages of an interface's method");
+        FindRow last = find.Rows.Last(r => r.Depth == 0);
+        Assert.True(last is { Label: "Declaration", IsExpanded: false } && last.Children.SelectMany(p => p.Children).Sum(f => f.Children.Count) > 1 && find.Rows[^1] == last && find.Selected?.Usage is { Uses: > 0 },
+            $"Find Usages of IGauge.Read opens on {find.Selected?.Label}: {string.Join("; ", find.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Label} ({r.Detail})"))}");
         find.ShowSearch("Usages of total");
         Assert.Equal(3, find.Rows.Count(r => r.Usage is not null));
 
-        find.Selected = find.Rows.Last(r => r.Usage is not null);
+        find.Selected = find.Rows.Single(r => r.Label == "return total;");
         find.FocusRows();
         Ui.Press(window, "ENTER");
         Assert.Equal("Loop.cs", window.EditorArea.Active?.Name);
@@ -3555,8 +3564,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup { Rows.Count: 3 }, () => $"the usages of total in Show Usages' popup ({window.Status})");
         UsagesPopup usages = (UsagesPopup)window.Assist.AtLine!;
         Assert.Equal("Usages of total  2 usages", usages.Title.English);
-        Assert.Equal([(4, "int total = 0;"), (7, "total += i * 2;"), (9, "return total;")], usages.Rows.Select(u => (u.Line, u.LineText.Trim())));
-        Assert.Equal(Languages.CSharp.UsageKind.Declaration, usages.Rows[0].Kind);
+        Assert.Equal([(7, "total += i * 2;"), (9, "return total;"), (4, "int total = 0;")], usages.Rows.Select(u => (u.Line, u.LineText.Trim())));
+        Assert.Equal(Languages.CSharp.UsageKind.Declaration, usages.Rows[^1].Kind);
         Border frame = PopupFrame.FrameOf(usages)!;
         UiRulesTests.HoldsToPopupRules("Show Usages", frame);
         Point top = frame.TranslatePoint(default, window)!.Value;
@@ -3564,7 +3573,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             $"Show Usages' popup opened at {top}, not under the caret at {caret}");
         Assert.False(window.Find.Searches.Contains("Usages of total"), "Show Usages listed the usages in the Find window as well as its popup");
 
-        Ui.Press(window, "DOWN");
         Ui.Press(window, "DOWN");
         Ui.Press(window, "ENTER");
         Assert.True(window.Assist.AtLine is null, "Show Usages' popup stayed open once a usage was chosen");
@@ -3598,12 +3606,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Run(window, AppActions.ShowUsages);
         Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"Show Usages of Greeter ({window.Status})");
         UsagesPopup shown = (UsagesPopup)window.Assist.AtLine!;
-        Assert.True(shown.Title.English == "Usages of Greeter  3 usages" && Marked(shown.Rows).SequenceEqual(["1: Greeter", "7: Greeter", "9: Greeter new"]) && shown.Rows[0].Uses == 0,
+        Assert.True(shown.Title.English == "Usages of Greeter  3 usages" && Marked(shown.Rows).SequenceEqual(["7: Greeter", "9: Greeter new", "1: Greeter"]) && shown.Rows[^1].Uses == 0,
             $"Show Usages of Greeter, whose signpost counts 3 usages, shows '{shown.Title.English}': {string.Join("; ", Marked(shown.Rows))}");
         Ui.Click(shown.FindWindow);
         Ui.WaitFor(() => window.Find.Shown == "Usages of Greeter", "Open in Find Window to list Greeter's usages there");
-        Assert.Equal([("Declaration", "1 declaration"), ("Usage", "3 usages")], window.Find.Rows.Where(r => r.Depth == 0).Select(r => (r.Label, r.Detail)));
-        Assert.Equal(["1: Greeter", "7: Greeter", "9: Greeter new"], Marked(window.Find.Rows.Select(r => r.Usage).OfType<Usage>()));
+        Assert.Equal([("Usage", "3 usages"), ("Declaration", "1 declaration")], window.Find.Rows.Where(r => r.Depth == 0).Select(r => (r.Label, r.Detail)));
+        Assert.Equal(["7: Greeter", "9: Greeter new", "1: Greeter"], Marked(window.Find.Rows.Select(r => r.Usage).OfType<Usage>()));
 
         // In the narrowest window it is held to the editor as every popup at a line is, clear of the right stripe (#3097).
         ResetWindow(window, defaults, MainWindow.SmallestWidth, MainWindow.SmallestHeight);
