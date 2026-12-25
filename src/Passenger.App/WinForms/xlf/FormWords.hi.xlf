@@ -137,6 +137,16 @@
         <target state="translated" state-qualifier="leveraged-mt">चुने गए {count} में से केवल {component}</target>
         <note>Over the Properties window's rows while several controls are chosen on a form's design: they are the last chosen one's alone, and so is what is changed there; {component} is its name and type ("button1: Button").</note>
       </trans-unit>
+      <trans-unit id="TabOrderHow">
+        <source>Click the controls in the order Tab is to take them, then press Escape</source>
+        <target state="translated" state-qualifier="leveraged-mt">कंट्रोल पर उसी क्रम में क्लिक करें जिसमें Tab को उन पर जाना है, फिर Escape दबाएँ</target>
+        <note>Said over a form's design while its controls are being numbered for the Tab key.</note>
+      </trans-unit>
+      <trans-unit id="TabPlaceOf">
+        <source>{control}, number {place} in the Tab order</source>
+        <target state="translated" state-qualifier="leveraged-mt">{control}, टैब क्रम में संख्या {place}</target>
+        <note>Told to a screen reader as a control is given its number, or gone to, while the controls are being numbered; {place} is a number, or several with dots between ("2.0", the first control in the third).</note>
+      </trans-unit>
       <trans-unit id="EditAddTyped">
         <source>Add ''{text}'' to {owner}</source>
         <target state="translated" state-qualifier="leveraged-mt">{owner} में “{text}” जोड़ें</target>

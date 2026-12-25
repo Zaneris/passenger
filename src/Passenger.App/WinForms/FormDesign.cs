@@ -1082,6 +1082,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return Laid(rearranged);
         }
+        if (edit is { Kind: DesignEditKinds.TabOrder, Each: { } numbered })
+        {
+            return new ModelEdit(source, [.. numbered.SelectMany(n => FormEdits.TabPlaced(model, n.Components[0], n.X))], edit.Components[^1], null);
+        }
         if (edit is { Kind: DesignEditKinds.Arrange, Each: { } each })
         {
             return Arranged(model, each, drawn, measured is not null) is not { } arranging ? null

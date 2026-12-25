@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੱਟ ਅਤੇ ਕਾਪੀ ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਕੰਟਰੋਲ ਲੈਂਦੇ ਹਨ: ਸਿਰਫ਼ ਉਸੇ ਨੂੰ ਚੁਣੋ</target>
         <note>Cut or Copy asked of a design with several controls chosen.</note>
       </trans-unit>
+      <trans-unit id="NoControlsToNumber">
+        <source>The form holds no controls yet: Tab has nothing to go through</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫਾਰਮ ਵਿੱਚ ਅਜੇ ਕੋਈ ਕੰਟਰੋਲ ਨਹੀਂ: Tab ਕੋਲ ਜਾਣ ਲਈ ਕੁਝ ਨਹੀਂ</target>
+        <note>Tab Order asked of a form with no control on it.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਰਮ ਖ਼ੁਦ ਨਾ ਤਾਂ ਹਟਾਇਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਨਾ ਕਿਸੇ ਚੀਜ਼ ਦੇ ਅੱਗੇ ਜਾਂ ਪਿੱਛੇ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ</target>

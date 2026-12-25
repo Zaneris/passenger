@@ -36,7 +36,8 @@ public partial class MainWindow
     /// run to have it; where it can't be, why is said and the action waits to be asked again.</summary>
     private bool Request(string action, ActionContext? context = null)
     {
-        if (actions![action] is { InEditor: false } && TakeTyped() is { } making)
+        // Tab Order ends the numbering itself, which it would begin again once it was made.
+        if (action != A.FormTabOrder && actions![action] is { InEditor: false } && TakeTyped() is { } making)
         {
             IdeErrors.Observe(RequestOnceMadeAsync(making, action, context));
             return true;

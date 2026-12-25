@@ -108,6 +108,10 @@
     <value>Cut and Copy take one control at a time: choose it alone</value>
     <comment>Cut or Copy asked of a design with several controls chosen.</comment>
   </data>
+  <data name="NoControlsToNumber" xml:space="preserve">
+    <value>The form holds no controls yet: Tab has nothing to go through</value>
+    <comment>Tab Order asked of a form with no control on it.</comment>
+  </data>
   <data name="FormItselfStays" xml:space="preserve">
     <value>The form itself is neither deleted nor put in front of or behind anything</value>
     <comment>Delete, Bring to Front or Send to Back asked of the form itself.</comment>

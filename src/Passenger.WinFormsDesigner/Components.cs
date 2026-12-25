@@ -117,6 +117,7 @@ internal static class Components
             Place = ListOf(component) is { } list ? list.IndexOf(component) : null,
             Places = ListOf(component)?.Count ?? 0,
             Control = component is Control,
+            TabPlace = (component as Control)?.TabIndex,
             Text = component is ToolStripItem and not ToolStripSeparator ? ((ToolStripItem)component).Text : null,
             Items = component switch
             {

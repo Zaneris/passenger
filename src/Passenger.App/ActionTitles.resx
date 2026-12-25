@@ -2064,6 +2064,10 @@
     <value>Space Evenly Down</value>
     <comment>The title of the action app.design.spaceDown, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="FormTabOrder" xml:space="preserve">
+    <value>Tab Order</value>
+    <comment>The title of the action app.design.tabOrder, as the menus, Find Action and its tips show it: the order the Tab key goes through a form's controls.</comment>
+  </data>
   <data name="SvgPreview" xml:space="preserve">
     <value>SVG Preview</value>
     <comment>The title of the action app.editor.svgPreview, as the menus, Find Action and its tips show it.</comment>

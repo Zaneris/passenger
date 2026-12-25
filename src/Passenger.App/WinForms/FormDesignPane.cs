@@ -69,7 +69,14 @@ public sealed partial class FormDesignPane : DockPanel
         this.design = design;
         Focusable = true;
         ShownWords.Set(this, AutomationProperties.NameProperty, FormWords.DesignOf(Words.Verbatim(design.Files.Class[(design.Files.Class.LastIndexOf('.') + 1)..])));
-        header = new DesignHeader(FormWords.Design, [AppActions.ShowToolbox, AppActions.ShowProperties], request);
+        // Asked of the bar, it is asked of this design, which takes the keys.
+        orders = ToolButtons.Toggle(AppActions.FormTabOrder, IconKeys.TabOrder, ActionTitles.FormTabOrder, action =>
+        {
+            orders!.IsChecked = Ordering;
+            Focus();
+            request(action);
+        });
+        header = new DesignHeader(FormWords.Design, [AppActions.ShowToolbox, AppActions.ShowProperties], request, orders);
         image = new Image { Stretch = Stretch.Fill };
         RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.None);
         outline = new ElementOutline();
@@ -84,7 +91,7 @@ public sealed partial class FormDesignPane : DockPanel
             handles[i] = handle;
             marks.Children.Add(handle);
         }
-        Panel framed = new() { Children = { image, stopped, marks, MakeStrips(request) } };
+        Panel framed = new() { Children = { image, stopped, marks, MakeStrips(request), numbers } };
         edge = new DesignEdge(framed);
         room = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = edge };
         room.SizeChanged += (_, _) => ShowStrips();
@@ -98,7 +105,7 @@ public sealed partial class FormDesignPane : DockPanel
         view.DoubleTapped += (_, e) =>
         {
             // A double click on a tab brings its page as a click does, and hooks nothing.
-            if (design.Frame is not null && e.KeyModifiers == KeyModifiers.None && ComponentAt(e.GetPosition(image)) is { DefaultEvent: not null } box && TabAt(box, e.GetPosition(image)) is null)
+            if (design.Frame is not null && ordering is null && e.KeyModifiers == KeyModifiers.None && ComponentAt(e.GetPosition(image)) is { DefaultEvent: not null } box && TabAt(box, e.GetPosition(image)) is null)
             {
                 e.Handled = true;
                 DefaultEventRequested?.Invoke(this, box);
@@ -249,6 +256,15 @@ public sealed partial class FormDesignPane : DockPanel
             return;
         }
         Point at = e.GetPosition(image);
+        if (ordering is not null)
+        {
+            e.Handled = true;
+            if (ComponentAt(at) is { } numbered)
+            {
+                Number(numbered);
+            }
+            return;
+        }
         bool adds = (e.KeyModifiers & (KeyModifiers.Shift | (CommandKey.IsCmd ? KeyModifiers.Meta : KeyModifiers.Control))) != 0;
         int handle = adds ? -1 : HandleAt(at);
         DesignedBox? on = handle < 0 ? ComponentAt(at) : Chosen;
@@ -449,7 +465,7 @@ public sealed partial class FormDesignPane : DockPanel
         {
             return;
         }
-        if (e.KeyModifiers == KeyModifiers.None && Walked(e.Key))
+        if (e.KeyModifiers == KeyModifiers.None && (ordering is not null ? OrderingTakes(e) : Walked(e.Key)))
         {
             e.Handled = true;
             return;
@@ -606,7 +622,7 @@ public sealed partial class FormDesignPane : DockPanel
         Bitmap? frame = design.Frame;
         // The frame's own units, whatever pixels each was drawn with.
         DesignedBox? drawn = frame is null ? null : design.Components.FirstOrDefault(c => c.Field.Length == 0);
-        header.Say(design.Status, drawn: frame is not null);
+        SayStatus();
         image.Source = frame;
         image.Width = drawn?.Width ?? 0;
         image.Height = drawn?.Height ?? 0;
@@ -619,6 +635,7 @@ public sealed partial class FormDesignPane : DockPanel
         notes.Say(design.Notes.Count == 0 ? null : design.Notes.Count > 5 ? FormWords.NotesMore(design.Notes.Take(5).Aggregate(Clauses.Below), design.Notes.Count - 5)
             : design.Notes.Aggregate(Clauses.Below));
         ShowTray();
+        ShowNumbers();
         Choose(wanted);
         if (Math.Abs(Needs - needed) > 0.5)
         {

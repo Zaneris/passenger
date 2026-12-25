@@ -243,7 +243,8 @@ public partial class MainWindow
         designs[document] = shown;
         pane.ComponentChosen += (_, chosen) =>
         {
-            announcer.Tell(pane.AllChosen is { Count: > 1 } all ? FormWords.ChosenTogether(count: all.Count, last: Words.Verbatim(chosen.Field)) : Said(chosen), Urgency.Polite, pane);
+            announcer.Tell(pane.Ordering && pane.NumbersShown.TryGetValue(chosen.Field, out string? number) ? FormWords.TabPlaceOf(control: Words.Verbatim(chosen.Field), place: Words.Verbatim(number))
+                : pane.AllChosen is { Count: > 1 } all ? FormWords.ChosenTogether(count: all.Count, last: Words.Verbatim(chosen.Field)) : Said(chosen), Urgency.Polite, pane);
             FollowChoice(shown, chosen.Field);
         };
         pane.EditRequested += (_, edit) => IdeErrors.Observe(EditDesignAsync(shown, edit));
@@ -525,6 +526,13 @@ public partial class MainWindow
             },
             Words = ["Move Item Down", "Order"],
         });
+        actions.Add(new IdeAction(A.FormTabOrder, ActionTitles.FormTabOrder, ActionGroups.Design, context => DesignWith(context)?.Pane.ToggleOrdering())
+        {
+            WhyNot = context => DesignWith(context) is not { } shown ? Refusals.NoFormDesign : !shown.Design.Running ? shown.Design.Status
+                : shown.Design.Components.Any(FormTabOrder.Numbers) ? null : Refusals.NoControlsToNumber,
+            IsChecked = context => DesignWith(context)?.Pane.Ordering == true,
+            Words = ["TabIndex", "Tab Index", "Focus Order"],
+        });
         foreach ((string id, Words title, FormArrangement how, IReadOnlyList<string> words) in Arrangements)
         {
             actions.Add(new IdeAction(id, title, ActionGroups.Design, context =>
@@ -593,14 +601,14 @@ public partial class MainWindow
         : null;
 
     /// <summary>A design's menu: with several controls chosen how they are arranged, Cut, Copy, Paste and Delete, Bring to Front,
-    /// Send to Back, Move Up, Move Down, then View Code.</summary>
+    /// Send to Back, Move Up, Move Down, then Tab Order and View Code.</summary>
     private void ShowDesignMenu(FormDesignPane pane)
     {
         ActionContext context = actions!.Context();
         MenuEntry separator = new(null);
         List<Control> items = [.. new[] { new MenuEntry(Passenger.Editor.EditorActions.Cut), new MenuEntry(Passenger.Editor.EditorActions.Copy), new MenuEntry(Passenger.Editor.EditorActions.Paste),
             new MenuEntry(A.FormDelete), separator, new MenuEntry(A.FormBringToFront), new MenuEntry(A.FormSendToBack),
-            new MenuEntry(A.FormMoveUp), new MenuEntry(A.FormMoveDown), separator, new MenuEntry(A.FormCodeOnly) }.Select(entry => FlyoutEntry(entry, context))];
+            new MenuEntry(A.FormMoveUp), new MenuEntry(A.FormMoveDown), separator, new MenuEntry(A.FormTabOrder), new MenuEntry(A.FormCodeOnly) }.Select(entry => FlyoutEntry(entry, context))];
         if (designs.Values.FirstOrDefault(d => d.Pane == pane) is { } shown && ItemKindsOf(shown) is { Count: > 0 } kinds)
         {
             items.InsertRange(0, [ToolWindows.ListMenus.Sub(FormWords.AddItemMenu, kinds), new Separator()]);
@@ -640,6 +648,7 @@ public partial class MainWindow
             DesignEditKinds.Add => FormWords.EditAdd(type),
             DesignEditKinds.Move => edit.Parent is { } into ? FormWords.EditMoveInto(named, into.Length == 0 ? FormWords.TheForm : Words.Verbatim(into)) : FormWords.EditMove(named),
             DesignEditKinds.Arrange => edit.Each is [{ Kind: DesignEditKinds.Resize }, ..] ? FormWords.EditResize(named) : FormWords.EditMove(named),
+            DesignEditKinds.TabOrder => ActionTitles.FormTabOrder,
             DesignEditKinds.Resize => FormWords.EditResize(named),
             DesignEditKinds.Delete => FormWords.EditDelete(named),
             DesignEditKinds.Front => FormWords.EditFront(named),
@@ -737,6 +746,12 @@ public partial class MainWindow
     {
         switch (action)
         {
+            case Passenger.Editor.EditorActions.Undo when pane.Ordering:
+                pane.TakeBackNumber();
+                return true;
+            case Passenger.Editor.EditorActions.Redo or Passenger.Editor.EditorActions.Delete or Passenger.Editor.EditorActions.Backspace or Passenger.Editor.EditorActions.SelectAll or Passenger.Editor.EditorActions.Copy
+                or Passenger.Editor.EditorActions.Cut or Passenger.Editor.EditorActions.Paste when pane.Ordering:
+                return true;
             case Passenger.Editor.EditorActions.Undo or Passenger.Editor.EditorActions.Redo:
                 return UndoDesign(pane, action == Passenger.Editor.EditorActions.Redo);
             // The field typed in tells an erased word's last Backspace from one that deletes.

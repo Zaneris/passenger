@@ -969,6 +969,9 @@ public static class AppActions
     public const string FormSameSize = "app.design.sameSize";
     public const string FormSpaceAcross = "app.design.spaceAcross";
     public const string FormSpaceDown = "app.design.spaceDown";
+
+    // The order the Tab key goes through a design's controls, shown on them and given by pressing them in turn.
+    public const string FormTabOrder = "app.design.tabOrder";
     public const string ShowToolbox = "app.showToolbox";
     public const string ShowProperties = "app.showProperties";
 

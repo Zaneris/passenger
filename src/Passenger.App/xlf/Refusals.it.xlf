@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Taglia e Copia prendono un controllo alla volta: sceglierlo da solo</target>
         <note>Cut or Copy asked of a design with several controls chosen.</note>
       </trans-unit>
+      <trans-unit id="NoControlsToNumber">
+        <source>The form holds no controls yet: Tab has nothing to go through</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il form non contiene ancora controlli: Tab non ha nulla da percorrere</target>
+        <note>Tab Order asked of a form with no control on it.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">Il form stesso non viene eliminato né messo davanti o dietro a nulla</target>

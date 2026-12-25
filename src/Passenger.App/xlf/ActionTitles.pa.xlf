@@ -2567,6 +2567,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਉੱਪਰ ਤੋਂ ਹੇਠਾਂ ਬਰਾਬਰ ਵਿੱਥ ਰੱਖੋ</target>
         <note>The title of the action app.design.spaceDown, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="FormTabOrder">
+        <source>Tab Order</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਬ ਕ੍ਰਮ</target>
+        <note>The title of the action app.design.tabOrder, as the menus, Find Action and its tips show it: the order the Tab key goes through a form's controls.</note>
+      </trans-unit>
       <trans-unit id="SvgPreview">
         <source>SVG Preview</source>
         <target state="translated" state-qualifier="leveraged-mt">SVG ਪੂਰਵਦਰਸ਼ਨ</target>

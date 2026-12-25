@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ausschneiden und Kopieren nehmen jeweils nur ein Steuerelement: Wählen Sie es allein aus</target>
         <note>Cut or Copy asked of a design with several controls chosen.</note>
       </trans-unit>
+      <trans-unit id="NoControlsToNumber">
+        <source>The form holds no controls yet: Tab has nothing to go through</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Formular enthält noch keine Steuerelemente: Tab hat nichts zu durchlaufen</target>
+        <note>Tab Order asked of a form with no control on it.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">Das Formular selbst wird weder gelöscht noch vor oder hinter etwas gestellt</target>

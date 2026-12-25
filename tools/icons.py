@@ -215,6 +215,8 @@ ICONS = [
     ("AvaloniaApp", "Desktop", "20_regular"),
     ("WpfApp", "Window", "20_regular"),
     ("FormsApp", "Form", "20_regular"),
+    # The order the Tab key goes through a form's controls, on its design's bar.
+    ("TabOrder", "Text Number List LTR", "20_regular"),
     ("DesktopApp", "Window Apps", "20_regular"),
     ("ClassLibrary", "Library", "20_regular"),
     ("SharedProject", "Folder Link", "20_regular"),

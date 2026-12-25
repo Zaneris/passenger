@@ -120,6 +120,14 @@
     <value>Of {count} chosen, only {component}</value>
     <comment>Over the Properties window's rows while several controls are chosen on a form's design: they are the last chosen one's alone, and so is what is changed there; {component} is its name and type ("button1: Button").</comment>
   </data>
+  <data name="TabOrderHow" xml:space="preserve">
+    <value>Click the controls in the order Tab is to take them, then press Escape</value>
+    <comment>Said over a form's design while its controls are being numbered for the Tab key.</comment>
+  </data>
+  <data name="TabPlaceOf" xml:space="preserve">
+    <value>{control}, number {place} in the Tab order</value>
+    <comment>Told to a screen reader as a control is given its number, or gone to, while the controls are being numbered; {place} is a number, or several with dots between ("2.0", the first control in the third).</comment>
+  </data>
   <data name="EditAddTyped" xml:space="preserve">
     <value>Add ''{text}'' to {owner}</value>
     <comment>The name in Undo of an item typed onto a menu or tool bar of a form's design; {text} what was typed, as File, {owner} the strip or menu it went into, as menuStrip1.</comment>

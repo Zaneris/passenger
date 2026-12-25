@@ -75,6 +75,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a control dragged near another snaps to its edge", () => new WinFormsDesignerTests(app), t => t.A_control_dragged_near_another_snaps_to_its_edge());
         Flow.StepApart("controls chosen by a frame or with shift are lined up made alike spaced and moved together", () => new WinFormsDesignerTests(app),
             t => t.Controls_chosen_by_a_frame_or_with_shift_are_lined_up_made_alike_spaced_and_moved_together());
+        Flow.StepApart("the tab order is shown on the controls and given by pressing them in turn as one step of undo", () => new WinFormsDesignerTests(app),
+            t => t.The_tab_order_is_shown_on_the_controls_and_given_by_pressing_them_in_turn_as_one_step_of_undo());
         Flow.StepApart("a form made localizable keeps its values in its resx and a text given in french goes to its french resx", () => new WinFormsDesignerTests(app),
             t => t.A_form_made_localizable_keeps_its_values_in_its_resx_and_a_text_given_in_french_goes_to_its_french_resx());
         Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
@@ -1447,6 +1449,60 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.Equal("two, one", Chosen());
         Compared(pane, file, "FormsTreeApp.Scattered", "two buttons dragged into a panel", unlike);
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+        window.Close();
+    }
+
+    /// <summary>Tab Order shows each control's number on it, a container's own after its; a press gives the next number and Undo
+    /// takes it back, Space the chosen one's, those not pressed following as they were; Escape writes them as one step of Undo, as
+    /// Windows Forms' own serializers write them, and closing the tab writes them too.</summary>
+    private void The_tab_order_is_shown_on_the_controls_and_given_by_pressing_them_in_turn_as_one_step_of_undo()
+    {
+        string file = app.PathOf("Scattered.Designer.cs");
+        File.WriteAllText(file, DesignedForms.Scattered);
+        File.WriteAllText(app.PathOf("Scattered.cs"), DesignedForms.Blank("Scattered").Code);
+        MainWindow window = app.Open(app.PathOf("Scattered.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        string Shown() => string.Join(", ", new[] { "one", "two", "three", "note", "box", "inside" }.Select(c => pane.NumbersShown.GetValueOrDefault(c)));
+        string Written() => string.Join(", ", new[] { "one", "two", "three", "note", "box", "inside" }.Select(c =>
+            File.ReadAllLines(file).Single(l => l.TrimStart().StartsWith($"{c}.TabIndex = ", StringComparison.Ordinal)).Split(" = ")[1].TrimEnd(';')));
+        void Press(string field)
+        {
+            DesignedBox box = Component(pane, field);
+            Ui.Click(pane.Frame, new Point(box.X + (box.Width / 2), box.Y + box.Height - 4));
+        }
+        Button order = pane.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.FormTabOrder);
+
+        Ui.Click(order);
+        Assert.Equal("0, 1, 2, 3, 4, 4.0", Shown());
+        Press("three");
+        Press("one");
+        Assert.Equal("1, 2, 0, 3, 4, 4.0", Shown());
+        Press("box");
+        Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+        Assert.Equal("1, 2, 0, 3, 4, 4.0", Shown());
+        Press("box");
+        Assert.Equal("1, 3, 0, 4, 2, 2.0", Shown());
+        string before = File.ReadAllText(file);
+        Ui.Press(window, "ESCAPE");
+        Assert.False(pane.Ordering, "Escape did not end the numbering");
+        Ui.WaitFor(() => Written() == "1, 3, 0, 4, 2, 0" && !pane.Design.Editing, () => $"the numbers to be written, not {Written()}, where the status bar says {window.Status}");
+        List<string> unlike = [];
+        Compared(pane, file, "FormsTreeApp.Scattered", "the Tab order given", unlike);
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+        Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+        Ui.WaitFor(() => File.ReadAllText(file) == before && !pane.Design.Editing, () => $"one Undo to take the numbers back, where the status bar says {window.Status}");
+
+        // Ended by the button with nothing pressed it writes nothing; Space numbers the chosen control, and the tab's close writes it.
+        Ui.Click(order);
+        Ui.Click(order);
+        Ui.Settle();
+        Assert.True(!pane.Ordering && File.ReadAllText(file) == before, "Numbering ended with nothing pressed changed the file");
+        Press("note");
+        Ui.Click(order);
+        Ui.Press(window, "SPACE");
+        Assert.Equal("1, 2, 3, 0, 4, 4.0", Shown());
+        Ui.Press(window, Ui.Shortcut(AppActions.CloseTab));
+        Ui.WaitFor(() => window.EditorArea.Active is null && Written() == "1, 2, 3, 0, 4, 0", () => $"the numbers to be written as the tab closed, not {Written()}, where the status bar says {window.Status}");
         window.Close();
     }
 

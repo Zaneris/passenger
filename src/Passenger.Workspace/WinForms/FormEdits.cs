@@ -29,6 +29,10 @@ public static partial class FormEdits
         return changes;
     }
 
+    /// <summary>A control given its place in its holder's Tab order; no change where its code gives it that.</summary>
+    public static IReadOnlyList<DesignerChange> TabPlaced(FormModel model, string component, int place) =>
+        FormModel.WholeOf(model.ValueOf(component, "TabIndex")) == place ? [] : Given(model, component, "TabIndex", FormModel.Number(place));
+
     /// <summary>Where a control's code stands it: its Location, and what sets a part of its place after that (its Left, its
     /// Top), which has its way; null where the code says it otherwise than in whole numbers.</summary>
     private static (int First, int Second)? PlaceOf(FormModel model, string component)

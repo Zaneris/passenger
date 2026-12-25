@@ -328,6 +328,22 @@
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.BadgeRadius}" />
         <Setter Property="Padding" Value="6,0" />
     </Style>
+    <!-- A control's number in its form's Tab order, legible on whatever the form draws under it; given one now, on the accent. -->
+    <Style Selector="Border.tabNumber">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.Accent}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="4,0" />
+    </Style>
+    <Style Selector="Border.tabNumber > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="Border.tabNumber.given">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Accent}" />
+    </Style>
+    <Style Selector="Border.tabNumber.given > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.AccentText}" />
+    </Style>
     <!-- A filter in force, on the chosen ground, its × nearer its end than its words are to its start. -->
     <Style Selector="Border.chip">
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.BadgeRadius}" />

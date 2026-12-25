@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">剪切和复制一次只处理一个控件：请只选择它</target>
         <note>Cut or Copy asked of a design with several controls chosen.</note>
       </trans-unit>
+      <trans-unit id="NoControlsToNumber">
+        <source>The form holds no controls yet: Tab has nothing to go through</source>
+        <target state="translated" state-qualifier="leveraged-mt">窗体上还没有控件：Tab 键没有可经过的对象</target>
+        <note>Tab Order asked of a form with no control on it.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">窗体本身既不能删除，也不能置于顶层或底层</target>

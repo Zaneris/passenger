@@ -226,7 +226,8 @@ public sealed record DesignEdit(string Kind)
 
     public int Height { get; init; }
 
-    /// <summary>The moves and resizes, one a control, an <see cref="DesignEditKinds.Arrange"/> is made of; none for any other.</summary>
+    /// <summary>What is done to each control of several (<see cref="DesignEditKinds.Arrange"/>'s moves and resizes,
+    /// <see cref="DesignEditKinds.TabOrder"/>'s places), one a control; none for any other.</summary>
     public IReadOnlyList<DesignEdit>? Each { get; init; }
 }
 
@@ -242,6 +243,9 @@ public static class DesignEditKinds
 
     /// <summary>Several controls each moved or resized in its holder at once (<see cref="DesignEdit.Each"/>).</summary>
     public const string Arrange = "arrange";
+
+    /// <summary>Controls each given its place in the Tab order (<see cref="DesignEdit.Each"/>, the place their X).</summary>
+    public const string TabOrder = "tab-order";
 
     public const string Delete = "delete";
 
@@ -581,6 +585,9 @@ public sealed record DesignedBox(string Field, string Type, string? Parent, doub
 
     /// <summary>What a strip or an item with a menu keeps its items in; none for any other.</summary>
     public DesignItems? Items { get; init; }
+
+    /// <summary>A control's place in the order the Tab key goes through its holder's (its TabIndex); none for what is no control.</summary>
+    public int? TabPlace { get; init; }
 
     /// <summary>A tab page's tab in the frame, shown or not, where a click brings the page; none for what is no page, and for one
     /// whose tab control isn't drawn.</summary>

@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">«Вырезать» и «Копировать» берут по одному элементу управления: выберите только его</target>
         <note>Cut or Copy asked of a design with several controls chosen.</note>
       </trans-unit>
+      <trans-unit id="NoControlsToNumber">
+        <source>The form holds no controls yet: Tab has nothing to go through</source>
+        <target state="translated" state-qualifier="leveraged-mt">На форме ещё нет элементов управления: клавише Tab нечего обходить</target>
+        <note>Tab Order asked of a form with no control on it.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">Саму форму не удаляют и не помещают перед чем-либо или за чем-либо</target>

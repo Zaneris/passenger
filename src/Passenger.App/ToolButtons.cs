@@ -104,6 +104,16 @@ public static class ToolButtons
     public static Button Coloured(string action, string icon, string colour, Words tip, Action<string> request) =>
         Asking(Coloured(icon, colour, tip, () => request(action)), action, tip);
 
+    /// <summary>A button that asks for one of the window's actions as <see cref="Of(string, string, Words, Action{string})"/>
+    /// makes one, pressed in while what the action turns on is on, as its view shows it.</summary>
+    public static ToggleButton Toggle(string action, string icon, Words tip, Action<string> request)
+    {
+        ToggleButton toggle = Toggle(icon, tip);
+        toggle.Click += (_, _) => request(action);
+        Asking(toggle, action, tip);
+        return toggle;
+    }
+
     /// <summary>Names a button by the action it asks for, its tip naming the action's keys, marked for the action's work.</summary>
     private static Button Asking(Button button, string action, Words tip)
     {

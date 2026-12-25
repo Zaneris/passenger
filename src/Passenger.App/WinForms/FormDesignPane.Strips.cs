@@ -126,7 +126,7 @@ public sealed partial class FormDesignPane
         typedIn = meant?.Owner ?? typedIn;
     }
 
-    /// <summary>What is typed on the form made now, as by a press elsewhere, for what is asked next to find it in the code:
+    /// <summary>What is typed on the form, and the Tab order being given, made now, as by a press elsewhere, for what is asked next to find it in the code:
     /// whether all of it was, each reason said; null where nothing waits to be made, a text refused before no longer.</summary>
     public Task<bool>? TakeTyped()
     {
@@ -136,6 +136,10 @@ public sealed partial class FormDesignPane
             Mean();
             Leave(Chosen?.Field);
             ShowStrips();
+        }
+        if (ordering is not null)
+        {
+            EndOrdering();
         }
         if (refused is null)
         {
@@ -220,7 +224,7 @@ public sealed partial class FormDesignPane
         {
             path.Add(at.Field);
         }
-        List<(DesignMenu Menu, Bitmap Picture)> open = design.Frame is null ? [] : [.. design.Menus.Where(m => path.Contains(m.Menu.Owner))];
+        List<(DesignMenu Menu, Bitmap Picture)> open = design.Frame is null || ordering is not null ? [] : [.. design.Menus.Where(m => path.Contains(m.Menu.Owner))];
         while (opened.Count < open.Count)
         {
             ScrollViewer made = new() { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
@@ -229,7 +233,7 @@ public sealed partial class FormDesignPane
             opened.Add(made);
             menus.Children.Insert(menus.Children.IndexOf(under), made);
         }
-        bool takes = Chosen is { Items: not null } && beside.Count == 0 && design.WhyNotAdded is null && design.Frame is not null;
+        bool takes = Chosen is { Items: not null } && beside.Count == 0 && ordering is null && design.WhyNotAdded is null && design.Frame is not null;
         // Laid out for what was chosen before, it is shown once the drawing of what is chosen now has come; it has the keys at once.
         DesignField? field = (renaming is not null ? design.Over : takes ? design.Next : null) is { } laid && laid.Owner == Chosen?.Field ? laid : null;
         double wide = field is null ? 0 : Math.Max(field.At.Width, field.Text.X + FormsLook.Width(TextOf(), field.Look) + ArrowRoom);
