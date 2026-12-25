@@ -356,18 +356,7 @@ public sealed class NetFrameworkTests
             });
             foreach (string app in (string[])["Forms48", "Wpf48"])
             {
-                Flow.Step($"{app} stops as its window loads, its window read as this", () =>
-                {
-                    Stopped(window, app, app == "Forms48" ? "Forms48/Program.cs" : "Wpf48/MainWindow.xaml.cs", "int loaded = ");
-                    Ui.WaitFor(() => Row(window, "this") is not null, () => $"the window as this: {window.Debugger.Output()}");
-                    Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
-                    Ui.WaitFor(() => window.LiveTree.PlaceholderText == Refusals.NetFrameworkDebuggedAlone(app, "net48").Shown,
-                        () => $"the Live Visual Tree to say why it shows nothing of {app}, where it says {window.LiveTree.PlaceholderText}");
-                    Ui.Run(window, AppActions.StepOver);
-                    Ui.WaitFor(() => Row(window, "loaded") is { Value: "48" }, () => $"the local the step made, where Variables shows {Row(window, "loaded")?.Value ?? "none"}");
-                    Ui.Run(window, AppActions.Stop);
-                    Ui.WaitFor(() => !window.Debugger.IsDebugging, $"{app} to end at Stop");
-                });
+                Flow.Step($"{app} stops as its window loads, its window read as this", () => AppStops(window, app, 64));
             }
             Flow.Step("an app that runs already is in Attach to Process' list, is attached to, paused and let go of", () =>
             {
@@ -385,24 +374,63 @@ public sealed class NetFrameworkTests
                 Ui.Run(window, AppActions.Stop);
                 Ui.WaitFor(() => !window.Runner.IsRunning, "the app to end at Stop");
             });
-            Flow.Step("a test debugged stops at its breakpoint in VSTest's .NET Framework host, and passes once resumed", () =>
-            {
-                string path = Path.Combine(folder, "Tests48", "SumTests.cs");
-                window.Debugger.Breakpoints.Toggle(path, LineOf(path, "int sum = "));
-                Ui.WaitFor(() => window.Tests.Tree.Methods.Any(m => m.Name == "Adds"), () => $"the net48 test read from its code: {Ui.Said(window)}");
-                Task<Words?> tested = window.Tests.RunAsync(window.Folder!, debug: true);
-                Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused || tested.IsCompleted, () => $"the test to stop: {window.Debugger.Output()}", TimeSpan.FromMinutes(4));
-                Assert.True(window.Debugger.Session?.State == DebugState.Paused, $"The debugged net48 test never stopped: {(tested.IsCompletedSuccessfully ? tested.Result?.English : tested.Status.ToString())}");
-                Ui.Run(window, AppActions.Resume);
-                Words? said = Ui.Await(tested, "the debugged test's run", TimeSpan.FromMinutes(2));
-                Assert.All(window.Tests.Tree.Methods.Where(m => m.Name == "Adds"), m => Assert.True(m.State == TestState.Passed,
-                    $"The debugged net48 test is {m.State}, not passed: {m.Details}\n{said?.English}\n{window.Debugger.Output()}"));
-            });
+            Flow.Step("a test debugged stops at its breakpoint in VSTest's .NET Framework host, and passes once resumed", () => TestStops(window, 64));
         }
         finally
         {
             window.Close();
         }
+    }
+
+    /// <summary>On Windows .NET Framework's apps and tests of 32 bits, built for x86 or for any processor preferring 32 bits,
+    /// are debugged the same, each telling by its pointers' size that it ran as x86.</summary>
+    [AvaloniaFact]
+    public void On_windows_32_bit_net_framework_apps_and_tests_are_debugged_from_the_window()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs only on Windows");
+        MainWindow window = Ui.OpenFolder(Debugged("<PlatformTarget>x86</PlatformTarget>", "<Prefer32Bit>true</Prefer32Bit>"), languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "Wpf48"), "the programs' configurations");
+            Flow.Step("a Windows Forms app built for x86 stops as its window loads", () => AppStops(window, "Forms48", 32));
+            Flow.Step("a WPF app for any processor, preferring 32 bits, stops as its window loads", () => AppStops(window, "Wpf48", 32));
+            Flow.Step("a test of a project built for x86 stops in VSTest's 32-bit host, and passes once resumed", () => TestStops(window, 32));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Debugs a net48 app to its window's loading: its window is read as this, the Live Visual Tree says why it shows
+    /// nothing, and the local the step makes holds the bits it runs with.</summary>
+    private static void AppStops(MainWindow window, string app, int bits)
+    {
+        Stopped(window, app, app == "Forms48" ? "Forms48/Program.cs" : "Wpf48/MainWindow.xaml.cs", "int loaded = ");
+        Ui.WaitFor(() => Row(window, "this") is not null, () => $"the window as this: {window.Debugger.Output()}");
+        Assert.True(window.Perform(AppActions.ShowLiveTree), $"The Live Visual Tree did not show: {Ui.Said(window)}");
+        Ui.WaitFor(() => window.LiveTree.PlaceholderText == Refusals.NetFrameworkDebuggedAlone(app, "net48").Shown,
+            () => $"the Live Visual Tree to say why it shows nothing of {app}, where it says {window.LiveTree.PlaceholderText}");
+        Ui.Run(window, AppActions.StepOver);
+        Ui.WaitFor(() => Row(window, "loaded")?.Value == $"{bits}", () => $"{app} to run with {bits} bits, where Variables shows {Row(window, "loaded")?.Value ?? "none"}");
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, $"{app} to end at Stop");
+    }
+
+    /// <summary>Debugs the net48 test: it stops, its local holding the bits its host runs with, and passes once resumed.</summary>
+    private static void TestStops(MainWindow window, int bits)
+    {
+        string path = Path.Combine(window.Folder!, "Tests48", "SumTests.cs");
+        window.Debugger.Breakpoints.Toggle(path, LineOf(path, "int sum = "));
+        Ui.WaitFor(() => window.Tests.Tree.Methods.Any(m => m.Name == "Adds"), () => $"the net48 test read from its code: {Ui.Said(window)}");
+        Task<Words?> tested = window.Tests.RunAsync(window.Folder!, debug: true);
+        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused || tested.IsCompleted, () => $"the test to stop: {window.Debugger.Output()}", TimeSpan.FromMinutes(4));
+        Assert.True(window.Debugger.Session?.State == DebugState.Paused, $"The debugged net48 test never stopped: {(tested.IsCompletedSuccessfully ? tested.Result?.English : tested.Status.ToString())}");
+        Ui.WaitFor(() => Row(window, "bits")?.Value == $"{bits}", () => $"the test to run with {bits} bits, where Variables shows {Row(window, "bits")?.Value ?? "none"}");
+        Ui.Run(window, AppActions.Resume);
+        Words? said = Ui.Await(tested, "the debugged test's run", TimeSpan.FromMinutes(2));
+        Assert.All(window.Tests.Tree.Methods.Where(m => m.Name == "Adds"), m => Assert.True(m.State == TestState.Passed,
+            $"The debugged net48 test is {m.State}, not passed: {m.Details}\n{said?.English}\n{window.Debugger.Output()}"));
     }
 
     /// <summary>Debugs a configuration with one breakpoint, on the line of a file holding <paramref name="code"/>, until it stops there.</summary>
@@ -425,8 +453,9 @@ public sealed class NetFrameworkTests
     private static List<string> Lines(TerminalRun run) => [.. run.Session.Screen.Lines.Select(l => l.Text().TrimEnd())];
 
     /// <summary>A folder of net48 programs to debug: a console one that traces, or asks its terminal, a Windows Forms and a WPF
-    /// app that stay open, and an xUnit test.</summary>
-    private static string Debugged()
+    /// app that stay open, and an xUnit test; the Forms app and the test built as <paramref name="built"/> says, the WPF app as
+    /// <paramref name="wpf"/> does.</summary>
+    private static string Debugged(string built = "", string wpf = "")
     {
         string folder = PathNames.Canonical(TestFolders.Create("netfx-debug-"));
         TestFolders.Write(folder, "Ask48/Ask48.csproj", Project("<OutputType>Exe</OutputType>"));
@@ -449,7 +478,7 @@ public sealed class NetFrameworkTests
             }
 
             """);
-        TestFolders.Write(folder, "Forms48/Forms48.csproj", Project("<OutputType>WinExe</OutputType>", "<UseWindowsForms>true</UseWindowsForms>"));
+        TestFolders.Write(folder, "Forms48/Forms48.csproj", Project("<OutputType>WinExe</OutputType>", "<UseWindowsForms>true</UseWindowsForms>", built));
         TestFolders.Write(folder, "Forms48/Program.cs", """
             using System;
             using System.Windows.Forms;
@@ -458,7 +487,7 @@ public sealed class NetFrameworkTests
             {
                 protected override void OnLoad(EventArgs e)
                 {
-                    int loaded = 48;
+                    int loaded = IntPtr.Size * 8;
                     Text = "net" + loaded;
                     base.OnLoad(e);
                 }
@@ -468,7 +497,7 @@ public sealed class NetFrameworkTests
             }
 
             """);
-        TestFolders.Write(folder, "Wpf48/Wpf48.csproj", Project("<OutputType>WinExe</OutputType>", "<UseWPF>true</UseWPF>"));
+        TestFolders.Write(folder, "Wpf48/Wpf48.csproj", Project("<OutputType>WinExe</OutputType>", "<UseWPF>true</UseWPF>", wpf));
         TestFolders.Write(folder, "Wpf48/App.xaml", """
             <Application x:Class="Wpf48.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" StartupUri="MainWindow.xaml" />
@@ -489,7 +518,7 @@ public sealed class NetFrameworkTests
 
                     private void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
                     {
-                        int loaded = 48;
+                        int loaded = System.IntPtr.Size * 8;
                         Title = "net" + loaded;
                     }
                 }
@@ -497,11 +526,11 @@ public sealed class NetFrameworkTests
 
             """);
         TestFolders.Write(folder, "Tests48/Tests48.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n"
-            + "  </PropertyGroup>\n  <ItemGroup>\n"
+            + $"    {built}\n  </PropertyGroup>\n  <ItemGroup>\n"
             + $"    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n"
             + $"    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n"
             + $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n  </ItemGroup>\n</Project>\n");
-        TestFolders.Write(folder, "Tests48/SumTests.cs", "using Xunit;\n\npublic class SumTests\n{\n    [Fact]\n    public void Adds()\n    {\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n    }\n}\n");
+        TestFolders.Write(folder, "Tests48/SumTests.cs", "using Xunit;\n\npublic class SumTests\n{\n    [Fact]\n    public void Adds()\n    {\n        int bits = System.IntPtr.Size * 8;\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n        Assert.True(bits > 0);\n    }\n}\n");
         TestFolders.Write(folder, "Debugged.slnx", "<Solution>\n  <Project Path=\"Ask48/Ask48.csproj\" />\n  <Project Path=\"Forms48/Forms48.csproj\" />\n"
             + "  <Project Path=\"Tests48/Tests48.csproj\" />\n  <Project Path=\"Wpf48/Wpf48.csproj\" />\n</Solution>\n");
         return folder;
