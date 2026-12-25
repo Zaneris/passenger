@@ -1332,6 +1332,9 @@ public sealed class CodeAssist
     /// (<see cref="CodeActions.ApplyFileChangesAsync"/>): null once made, else why not.</summary>
     internal Task<Words?> ApplyFileChangesAsync(Words name, IReadOnlyList<XamlFileChange> changes) => actions.ApplyFileChangesAsync(name, changes);
 
+    /// <summary>A code-behind's members moved into its component's <c>@code</c> (<see cref="CodeActions.MoveIntoCodeAsync"/>).</summary>
+    internal Task<RefactorOutcome> MoveIntoCodeAsync(OpenDocument behind) => actions.MoveIntoCodeAsync(behind);
+
     /// <summary>A fix's changes to files made within a command its caller records (<see cref="CodeActions.ChangeFilesAsync"/>).</summary>
     internal Task<Words?> ChangeFilesAsync(Words name, IReadOnlyList<XamlFileChange> changes, CommandHistory.Recording recording) => actions.ChangeFilesAsync(name, changes, recording);
 

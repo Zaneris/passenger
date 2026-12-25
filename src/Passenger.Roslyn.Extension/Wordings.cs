@@ -213,6 +213,15 @@ public static class Wordings
     public static Wording ComponentCodeLeft(string type, string space) =>
         Of($"the code of {type}, which goes in the namespace {space} beside other types", nameof(ComponentCodeLeft), Text("type", type), Text("space", space));
 
+    public static Wording CodeBehindWithoutPart(string type, string fileName) =>
+        Of($"{fileName} is there, but declares no partial class {type}", nameof(CodeBehindWithoutPart), Text("type", type), Text("fileName", fileName));
+
+    public static Wording CodeBehindStays(string fileName) =>
+        Of($"{fileName} holds what @code can't: a constructor, a modifier, a constraint, another type or a # directive outside the class", nameof(CodeBehindStays), Text("fileName", fileName));
+
+    public static Wording CodeNotMovedWhole(string fileName) =>
+        Of($"not all of the code in {fileName} would come along", nameof(CodeNotMovedWhole), Text("fileName", fileName));
+
     public static Wording FileExists(string type, string fileName) =>
         Of($"Unable to move {type} because a file with the name '{fileName}' already exists", nameof(FileExists), Text("type", type), Text("fileName", fileName));
 

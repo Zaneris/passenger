@@ -357,6 +357,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} का कोड, जो दूसरे टाइप के साथ है और नेमस्पेस {space} में जाना चाहिए</target>
         <note>What moving a Razor component's file left as it was, after its code-behind file's name: that file declares other types too; {type} the component, {space} the namespace its folder gives it now.</note>
       </trans-unit>
+      <trans-unit id="CodeBehindWithoutPart">
+        <source>{fileName} is there, but declares no partial class {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} मौजूद है, लेकिन उसमें कोई आंशिक क्लास {type} घोषित नहीं है</target>
+        <note>Why a Razor component's @code block was not taken to its code-behind, as a clause; {fileName} the code-behind there, {type} the component's class.</note>
+      </trans-unit>
+      <trans-unit id="CodeBehindStays">
+        <source>{fileName} holds what @code can''t: a constructor, a modifier, a constraint, another type or a # directive outside the class</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} में वह है जो @code में नहीं आ सकता: कंस्ट्रक्टर, मॉडिफ़ायर, कंस्ट्रेंट, कोई और टाइप या क्लास के बाहर कोई # डायरेक्टिव</target>
+        <note>Why a Razor component's code-behind was not moved into its @code block, as a clause; {fileName} the code-behind. "# directive" is a line such as #if, #region or #pragma.</note>
+      </trans-unit>
+      <trans-unit id="CodeNotMovedWhole">
+        <source>not all of the code in {fileName} would come along</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} का पूरा कोड साथ नहीं आता</target>
+        <note>Why the code in a Razor component's @code block was not moved to its code-behind, as a clause after a colon; {fileName} the component's file.</note>
+      </trans-unit>
       <trans-unit id="MovedUseLeft">
         <source>a use of {type} in code made from this file, which Move to Namespace cannot change</source>
         <target state="translated" state-qualifier="leveraged-mt">इस फ़ाइल से बने कोड में {type} का एक उपयोग, जिसे नेमस्पेस में ले जाएँ नहीं बदल सकता</target>

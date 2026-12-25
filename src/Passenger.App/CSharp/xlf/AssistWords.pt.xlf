@@ -4014,6 +4014,11 @@ Clique para mostrar ou ocultar os incrementos no fim das linhas</target>
         <target state="translated" state-qualifier="leveraged-mt">um parâmetro que o componente não tem</target>
         <note>What the fixes of ParameterUnknown are for, beside them in Show Fixes, in lower case.</note>
       </trans-unit>
+      <trans-unit id="MoveIntoCode">
+        <source>Move into @code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mover para @code</target>
+        <note>A refactoring offered on the class of a Razor component's code-behind (Form.razor.cs): its members go into the @code block of Form.razor and the file goes. "@code" is Razor's own and stays as written.</note>
+      </trans-unit>
       <trans-unit id="FindingComponentUses">
         <source>Finding what uses {components}…</source>
         <target state="translated" state-qualifier="leveraged-mt">Procurando o que usa {components}…</target>

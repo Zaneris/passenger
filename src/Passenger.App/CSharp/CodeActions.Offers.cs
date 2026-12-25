@@ -434,7 +434,7 @@ internal sealed partial class CodeActions
             }
             IdeErrors.Observe(binding.LearnAsync(found.Binding));
             return asked.Cancel.IsCancellationRequested ? new Joining([], null)
-                : new Joining([.. ServerOffers(found.Actions.Where(a => a.Disabled is null && listed.Add(a.Title)).Select(a => new ServerOffer(a, false)), asked)], null);
+                : new Joining([.. ServerOffers(found.Actions.Where(a => a.Disabled is null && !CodeActionKinds.PartsFile(a, asked.File.Path) && listed.Add(a.Title)).Select(a => new ServerOffer(a, false)), asked)], null);
         }
 
         async Task<Joining> OwnLaterAsync()
@@ -606,6 +606,7 @@ internal sealed partial class CodeActions
             : [.. problems.Where(p => !Touches(p.Key, range)).OrderBy(p => Distance(p.Key, caret)).Take(MostBeyond)];
         Diagnostic[] touched = [.. problems.Where(p => Touches(p.Key, range)).SelectMany(p => p)];
         TextSnapshot text = lsp.Text.Snapshot;
+        string path = DocumentUris.ToPath(lsp.Uri);
         return PartAsync(lsp.CodeActionsInParts && !whole ? Roslyn.Extension.CodeActionParts.First : null, [], new int[others.Length + 1]);
 
         // Each range's part is asked as of the actions its own parts before listed (counted, the caret's first).
@@ -616,7 +617,7 @@ internal sealed partial class CodeActions
             IReadOnlyList<CodeAction>[] beside = ReferenceEquals(lsp.Text.Snapshot, text)
                 ? await Task.WhenAll(others.Select((p, i) => lsp.CodeActionsAsync(p.Key, [.. p], part, counted[i + 1], cancel)))
                 : [.. others.Select(_ => (IReadOnlyList<CodeAction>)[])];
-            IReadOnlyList<ServerOffer> listed = [.. Listed([mine, .. beside], others, touched).Where(o => !before.Any(b => b.Action.Title == o.Action.Title))];
+            IReadOnlyList<ServerOffer> listed = [.. Listed([mine, .. beside], others, touched).Where(o => !before.Any(b => b.Action.Title == o.Action.Title) && !CodeActionKinds.PartsFile(o.Action, path))];
             int[] now = [counted[0] + ClientCommands.Counted(mine), .. beside.Select((b, i) => counted[i + 1] + ClientCommands.Counted(b))];
             return new Served(listed, part is null or Roslyn.Extension.CodeActionParts.Last ? null : LaterAsync(part.Value + 1, [.. before, .. listed], now));
         }

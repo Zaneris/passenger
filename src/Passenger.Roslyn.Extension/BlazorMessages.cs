@@ -141,3 +141,41 @@ public sealed record ComponentLacks(
     [property: JsonPropertyName("component")] string Component,
     [property: JsonPropertyName("project")] string Project,
     [property: JsonPropertyName("names")] IReadOnlyList<string> Names);
+
+/// <summary>A component whose <c>@code</c> goes to its code-behind: its Razor file, its text with the block out of it, and the
+/// C# file Razor's server would make of the block.</summary>
+public sealed record CodeToBehindAsked(
+    [property: JsonPropertyName("razor")] string Razor,
+    [property: JsonPropertyName("markup")] string Markup,
+    [property: JsonPropertyName("code")] string Code);
+
+/// <summary>A code-behind whose members go into its component's <c>@code</c>, by its path, and how the component's file is
+/// indented.</summary>
+public sealed record BehindToCodeAsked(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("indent")] IndentedBy Indent);
+
+/// <summary>How a file is indented: the columns of a level, written as spaces or as tabs of a width.</summary>
+public sealed record IndentedBy(
+    [property: JsonPropertyName("size")] int Size,
+    [property: JsonPropertyName("tabs")] bool Tabs,
+    [property: JsonPropertyName("tabWidth")] int TabWidth)
+{
+    /// <summary>The whitespace that reaches a column, as the file writes it.</summary>
+    public string Whitespace(int columns) => Tabs ? new string('\t', columns / TabWidth) + new string(' ', columns % TabWidth) : new string(' ', columns);
+
+    /// <summary>The column whitespace of this file's reaches.</summary>
+    public int WidthOf(string lead) => lead.Aggregate(0, (at, c) => c == '\t' ? (at / TabWidth + 1) * TabWidth : at + 1);
+
+    /// <summary>The column whitespace of another file's reaches here, a tab of its being a level.</summary>
+    public int LevelsOf(string lead) => lead.Sum(c => c == '\t' ? Size : 1);
+}
+
+/// <summary>A component's members moved: the files changed, or why not, and where the first of them is now.</summary>
+public sealed record CodeMoved(
+    [property: JsonPropertyName("made")] Refactored Made,
+    [property: JsonPropertyName("path")] string? Path,
+    [property: JsonPropertyName("at")] Place? At)
+{
+    public static CodeMoved Refused(Wording why) => new(new Refactored(why, []), null, null);
+}

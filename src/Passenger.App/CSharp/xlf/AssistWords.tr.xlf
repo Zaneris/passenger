@@ -4014,6 +4014,11 @@ Satır sonlarındaki artışları açıp kapatmak için tıklayın</target>
         <target state="translated" state-qualifier="leveraged-mt">bileşende olmayan bir parametre</target>
         <note>What the fixes of ParameterUnknown are for, beside them in Show Fixes, in lower case.</note>
       </trans-unit>
+      <trans-unit id="MoveIntoCode">
+        <source>Move into @code</source>
+        <target state="translated" state-qualifier="leveraged-mt">@code içine taşı</target>
+        <note>A refactoring offered on the class of a Razor component's code-behind (Form.razor.cs): its members go into the @code block of Form.razor and the file goes. "@code" is Razor's own and stays as written.</note>
+      </trans-unit>
       <trans-unit id="FindingComponentUses">
         <source>Finding what uses {components}…</source>
         <target state="translated" state-qualifier="leveraged-mt">{components} kullanımları aranıyor…</target>

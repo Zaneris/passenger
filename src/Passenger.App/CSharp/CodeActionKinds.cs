@@ -23,6 +23,11 @@ internal static class CodeActionKinds
         && (action.Diagnostics is not { } answered || answered.Any(a => shown.Any(s => s.Code == a.Code)))
         && !ServerTitles.Begins(action.Title, RoslynNames.Suppress) && !ServerTitles.Begins(action.Title, RoslynNames.Configure);
 
+    /// <summary>Whether a server's action would part a code-behind from its markup: Roslyn's rename of a file after its type
+    /// alone, which takes Form.razor.cs from Form.razor.</summary>
+    public static bool PartsFile(CodeAction action, string path) =>
+        path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && ServerTitles.Holes(action.Title, RoslynNames.RenameFile) is not null && Navigation.CodeBehind.PartnerOf(path) is not null;
+
     /// <summary>Whether a kind is the one named or under it, as the protocol's kinds nest by their dots.</summary>
     private static bool Is(string kind, string name) =>
         kind == name || kind.StartsWith(name + ".", StringComparison.Ordinal);

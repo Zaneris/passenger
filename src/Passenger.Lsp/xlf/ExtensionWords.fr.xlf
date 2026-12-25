@@ -357,6 +357,21 @@
         <target state="translated" state-qualifier="leveraged-mt">le code de {type}, qui côtoie d’autres types et va dans l’espace de noms {space}</target>
         <note>What moving a Razor component's file left as it was, after its code-behind file's name: that file declares other types too; {type} the component, {space} the namespace its folder gives it now.</note>
       </trans-unit>
+      <trans-unit id="CodeBehindWithoutPart">
+        <source>{fileName} is there, but declares no partial class {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} existe, mais ne déclare aucune classe partielle {type}</target>
+        <note>Why a Razor component's @code block was not taken to its code-behind, as a clause; {fileName} the code-behind there, {type} the component's class.</note>
+      </trans-unit>
+      <trans-unit id="CodeBehindStays">
+        <source>{fileName} holds what @code can''t: a constructor, a modifier, a constraint, another type or a # directive outside the class</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} contient ce que @code ne peut pas contenir : un constructeur, un modificateur, une contrainte, un autre type ou une directive # hors de la classe</target>
+        <note>Why a Razor component's code-behind was not moved into its @code block, as a clause; {fileName} the code-behind. "# directive" is a line such as #if, #region or #pragma.</note>
+      </trans-unit>
+      <trans-unit id="CodeNotMovedWhole">
+        <source>not all of the code in {fileName} would come along</source>
+        <target state="translated" state-qualifier="leveraged-mt">tout le code de {fileName} ne suivrait pas</target>
+        <note>Why the code in a Razor component's @code block was not moved to its code-behind, as a clause after a colon; {fileName} the component's file.</note>
+      </trans-unit>
       <trans-unit id="MovedUseLeft">
         <source>a use of {type} in code made from this file, which Move to Namespace cannot change</source>
         <target state="translated" state-qualifier="leveraged-mt">une utilisation de {type} dans du code généré à partir de ce fichier, que Déplacer vers un espace de noms ne peut pas modifier</target>

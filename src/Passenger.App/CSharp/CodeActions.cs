@@ -85,6 +85,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 ? making(again.Range, patience)
                 : Task.FromResult(RefactorOutcome.Refused(AssistWords.NoLongerFits(fix.Title))));
             context.Say(outcome.Problem ?? outcome.Said);
+            Follow(outcome);
             return;
         }
         if (now.Asks is { } asks)
@@ -256,6 +257,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             context.Say(made.Said);
         }
+        Follow(made);
         if (made.RenameAt is { } place && context.Editors.Active == document && PathNames.Same(DocumentUris.ToPath(place.Uri), document.Path))
         {
             Editor.Selections = SelectionSet.Single(ServerLines.Of(document.Text.Snapshot).OffsetOf(place.Range.Start));
@@ -305,6 +307,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 {
                     continue;
                 }
+            }
+            if (chosen.Edit is { } extracting && TakenOut(document, extracting) is { } taken)
+            {
+                return await TakeOutAsync(document, taken, what);
             }
             return await ApplyChosenAsync(document, chosen, what, resolving ?? listed, patience);
         }

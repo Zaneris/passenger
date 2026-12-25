@@ -296,6 +296,18 @@
     <value>the code of {type}, which goes in the namespace {space} beside other types</value>
     <comment>What moving a Razor component's file left as it was, after its code-behind file's name: that file declares other types too; {type} the component, {space} the namespace its folder gives it now.</comment>
   </data>
+  <data name="CodeBehindWithoutPart" xml:space="preserve">
+    <value>{fileName} is there, but declares no partial class {type}</value>
+    <comment>Why a Razor component's @code block was not taken to its code-behind, as a clause; {fileName} the code-behind there, {type} the component's class.</comment>
+  </data>
+  <data name="CodeBehindStays" xml:space="preserve">
+    <value>{fileName} holds what @code can''t: a constructor, a modifier, a constraint, another type or a # directive outside the class</value>
+    <comment>Why a Razor component's code-behind was not moved into its @code block, as a clause; {fileName} the code-behind. "# directive" is a line such as #if, #region or #pragma.</comment>
+  </data>
+  <data name="CodeNotMovedWhole" xml:space="preserve">
+    <value>not all of the code in {fileName} would come along</value>
+    <comment>Why the code in a Razor component's @code block was not moved to its code-behind, as a clause after a colon; {fileName} the component's file.</comment>
+  </data>
   <data name="MovedUseLeft" xml:space="preserve">
     <value>a use of {type} in code made from this file, which Move to Namespace cannot change</value>
     <comment>A use Move to Namespace left as it was, in the C# a generator writes from a file (a Razor component's markup), written with a namespace the file does not hold as the code does; {type} the type's name.</comment>

@@ -3355,6 +3355,16 @@ public sealed partial class CSharpService : IAsyncDisposable
         ? await roslyn.ExtensionAsync<Roslyn.Extension.ComponentsFollow>(Roslyn.Extension.Handlers.ComponentsMoved, new Roslyn.Extension.ComponentsMoving(moves), CancellationToken.None)
         : Roslyn.Extension.ComponentsFollow.Nothing;
 
+    /// <summary>The members a component's <c>@code</c> gave up put in its code-behind, and a code-behind's in its component's
+    /// <c>@code</c>, worked out by Passenger's extension over the code as the server holds it.</summary>
+    internal Task<Roslyn.Extension.CodeMoved> CodeToBehindAsync(Roslyn.Extension.CodeToBehindAsked asked) => AskWorkspaceAsync<Roslyn.Extension.CodeMoved>(Roslyn.Extension.Handlers.CodeToBehind, asked);
+
+    /// <inheritdoc cref="CodeToBehindAsync"/>
+    internal Task<Roslyn.Extension.CodeMoved> BehindToCodeAsync(Roslyn.Extension.BehindToCodeAsked asked) => AskWorkspaceAsync<Roslyn.Extension.CodeMoved>(Roslyn.Extension.Handlers.BehindToCode, asked);
+
+    private Task<T> AskWorkspaceAsync<T>(string handler, object message) =>
+        session is { } roslyn ? roslyn.ExtensionAsync<T>(handler, message) : throw new LanguageServerFailed(State, handler);
+
     /// <summary>The folder of the Godot project a C# file's project builds a game for or runs as a host (the session's
     /// project's <see cref="Passenger.Workspace.ProjectModel.NamedGodotFolder"/>); null for any other file, and without a session.</summary>
     public Func<string, string?>? GodotOf { get; init; }

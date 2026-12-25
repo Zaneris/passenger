@@ -117,8 +117,9 @@ public static class RoslynExtension
     }
 
     /// <summary>A refactoring's changes as the protocol's workspace edit: each new file created, then each file's edits, in
-    /// the text the server had when it answered (no version, so an open file's are carried through what was typed since).</summary>
-    public static JsonElement WorkspaceEdit(Refactored refactored)
+    /// the text the server had when it answered (no version, so an open file's are carried through what was typed since), then
+    /// each file it leaves nothing in deleted.</summary>
+    public static JsonElement WorkspaceEdit(Refactored refactored, IReadOnlyList<string>? emptied = null)
     {
         List<object> changes = [];
         foreach (FileChange file in refactored.Changes)
@@ -134,6 +135,7 @@ public static class RoslynExtension
                 edits = file.Edits.Select(e => new LspTextEdit(new LspRange(new LspPosition(e.Start.Line, e.Start.Character), new LspPosition(e.End.Line, e.End.Character)), e.Text)),
             });
         }
+        changes.AddRange((emptied ?? []).Select(static path => new { kind = "delete", uri = DocumentUris.FromPath(path) }));
         return JsonSerializer.SerializeToElement(new { documentChanges = changes }, Json.Options);
     }
 

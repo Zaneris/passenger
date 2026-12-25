@@ -3212,6 +3212,10 @@ Click to toggle the increments at the ends of lines</value>
     <value>a parameter the component doesn''t have</value>
     <comment>What the fixes of ParameterUnknown are for, beside them in Show Fixes, in lower case.</comment>
   </data>
+  <data name="MoveIntoCode" xml:space="preserve">
+    <value>Move into @code</value>
+    <comment>A refactoring offered on the class of a Razor component's code-behind (Form.razor.cs): its members go into the @code block of Form.razor and the file goes. "@code" is Razor's own and stays as written.</comment>
+  </data>
   <data name="FindingComponentUses" xml:space="preserve">
     <value>Finding what uses {components}…</value>
     <comment>The status bar as Razor components are about to move to another folder; {components} their names, two of them and how many more where there are many.</comment>

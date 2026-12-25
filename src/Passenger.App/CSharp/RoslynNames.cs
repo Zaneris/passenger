@@ -55,6 +55,10 @@ internal static class RoslynNames
     [VerbatimWords("Roslyn's own code action title, by which its action is found")]
     public const string RemoveUnnecessaryUsings = "Remove unnecessary usings";
 
+    /// <summary>The refactoring that names a file after its type, the whole title.</summary>
+    [VerbatimWords("Roslyn's own code action title, by which its action is found")]
+    public const string RenameFile = "Rename file to {0}";
+
     /// <summary>Sort Usings' action, the whole title.</summary>
     public const string SortUsings = "Sort Usings";
 

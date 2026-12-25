@@ -629,6 +629,10 @@ public static class WorkspaceEdits
     public static IReadOnlyList<(string From, string To)> Renames(JsonElement edit) =>
         [.. Shapes.WorkspaceEdit(edit).Where(c => c.Operation is not null).Select(c => Resource.Read(c.Operation!.Value)).Where(r => r.To is not null).Select(r => (r.Path, r.To!))];
 
+    /// <summary>The files an edit's creates make.</summary>
+    public static IReadOnlyList<string> Creates(JsonElement edit) =>
+        [.. Shapes.WorkspaceEdit(edit).Where(c => c.Operation is not null).Select(c => Resource.Read(c.Operation!.Value)).Where(r => r.Kind == "create").Select(r => r.Path)];
+
     /// <summary>The files and folders an edit's deletes take.</summary>
     public static IReadOnlyList<string> Deletes(JsonElement edit) =>
         [.. Shapes.WorkspaceEdit(edit).Where(c => c.Operation is not null).Select(c => Resource.Read(c.Operation!.Value)).Where(r => r.Kind == "delete").Select(r => r.Path)];
@@ -671,6 +675,9 @@ public sealed record RefactorOutcome(Words Said, Words? Problem, IReadOnlyList<R
     /// <summary>Where the server that made it asked a name it wrote be renamed at once (TypeScript's Extract to function's
     /// new function), in the text as it left it; null where it asked none.</summary>
     public LspLocation? RenameAt { get; init; }
+
+    /// <summary>The place in another file that what the person was in moved to, on the server's lines; null where they stay.</summary>
+    public (string Path, LspPosition At)? GoesTo { get; init; }
 
     /// <summary>For a refusal only for uses it can't see: what a person is asked, naming them, and the change made anyway,
     /// leaving them; null for any other.</summary>

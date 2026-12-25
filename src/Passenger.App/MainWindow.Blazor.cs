@@ -17,7 +17,7 @@ public partial class MainWindow
     {
         if (session.CSharp?.For(file) is not { Lsp: { IsRazor: true } lsp } features)
         {
-            return [];
+            return IntoCodeFixes(file, offset);
         }
         int line = lsp.PositionOf(offset).Line;
         List<EditorFix> fixes = [];
@@ -62,6 +62,21 @@ public partial class MainWindow
             fixes.Add(RenderModeFix(file, still));
         }
         return fixes;
+    }
+
+    /// <summary>Move into @code, offered on the line that names a code-behind's class.</summary>
+    private IReadOnlyList<EditorFix> IntoCodeFixes(OpenDocument file, int offset)
+    {
+        if (!file.Path.EndsWith(RazorFiles.Component + ".cs", StringComparison.OrdinalIgnoreCase) || Navigation.CodeBehind.PartnerOf(file.Path) is not { } markup || file.Syntax is not { } syntax)
+        {
+            return [];
+        }
+        TextSnapshot text = file.Text.Snapshot;
+        int line = text.GetLineFromOffset(offset);
+        return syntax.Current.Root.DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax>()
+                .Any(c => c.Identifier.ValueText == Path.GetFileNameWithoutExtension(markup) && c.Identifier.SpanStart <= text.Length && text.GetLineFromOffset(c.Identifier.SpanStart) == line)
+            ? [new EditorFix(AssistWords.MoveIntoCode, AssistWords.RefactoringKind, new TextRange(offset, 0), string.Empty) { Elsewhere = (_, _) => assist.MoveIntoCodeAsync(file) }]
+            : [];
     }
 
     /// <summary><c>@rendermode</c> written under the component's own directives, worked out again as it is chosen.</summary>
