@@ -42,7 +42,7 @@ public sealed partial class DebugView
     private readonly ListBox calls = new() { Classes = { StyleClasses.Tree } };
     private readonly TreeRows<CallRow> callRows = [];
     private readonly DockPanel callsTable = new() { IsVisible = false };
-    private readonly TimelineOverview overview = new() { [DockProperty] = Dock.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
+    private readonly TimelineOverview overview = new() { [DockProperty] = Dock.Top, Margin = new Thickness(0, Gaps.Tight, Gaps.Normal, 0) };
     private readonly TimelineTrend trend = new() { [DockProperty] = Dock.Top, Margin = new Thickness(0, 0, Gaps.Normal, 0), IsVisible = false };
 
     /// <summary>The column beside the calls' list holding the overview over the plot, where the plot has no room over the list.</summary>
@@ -210,15 +210,16 @@ public sealed partial class DebugView
     /// <summary>The charts a pane of a docked window's few rows has room for once its list keeps <see cref="RowsKept"/> rows
     /// under its titles: the overview where it fits, and the plot asked for over the list where it fits too, else the two
     /// beside the list, the overview over the plot as tall as the list, taking a third of its width, so wherever the plot
-    /// stands it shares the overview's axis.</summary>
+    /// stands it shares the overview's axis; a pane too short for the overview whole shows none of it.</summary>
     private (bool Overview, bool Trend) ChartsFit()
     {
-        double room = timelinePane.Bounds.Height - timelineBar.Bounds.Height - ListRow.Height * (RowsKept + 1);
+        double below = timelinePane.Bounds.Height - timelineBar.Bounds.Height;
+        double room = below - ListRow.Height * (RowsKept + 1);
         double strip = overview.Height + overview.Margin.Top + overview.Margin.Bottom;
         bool plots = model.TimelineShows == TimelineShows.Calls && model.Plotted is not null;
         bool beside = plots && room < strip + TimelineTrend.Tall;
         PlaceCharts(beside);
-        return (beside || room >= strip, plots);
+        return ((beside ? below : room) >= strip, plots);
     }
 
     /// <summary>The overview and the plot across the pane over the list, or in the column beside it, as tall as the list.</summary>

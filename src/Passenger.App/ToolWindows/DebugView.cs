@@ -335,7 +335,14 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         timelineBar = ToolBars.Top(ToolBars.Flow(timelineViews, timelineSaid, ToolFlow.Spring(), momentsFilter));
         // Given way to the values, it keeps its bar and cuts what it has no room for, never drawing it over the bar or them.
         timelinePane = new DockPanel { ClipToBounds = true, Children = { timelineBar, overview, trend, new Panel { ClipToBounds = true, Children = { callsTable, moments, noMoments } } } };
-        // Where its height changes, the charts it has room for.
+        // Where its height changes, or its bar's as the bar's parts wrap, the charts it has room for.
+        timelineBar.SizeChanged += (_, e) =>
+        {
+            if (e.HeightChanged)
+            {
+                ShowOverview();
+            }
+        };
         timelinePane.SizeChanged += (_, e) =>
         {
             if (e.HeightChanged || e.WidthChanged)

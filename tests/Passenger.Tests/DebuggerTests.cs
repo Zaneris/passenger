@@ -637,6 +637,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         SharesAxis(beside: false, "in the Debug window maximized");
         Assert.True(window.Perform(AppActions.MaximizeToolWindow), $"Maximize Tool Window did not restore the Debug window: {Ui.Said(window)}");
         Ui.WaitFor(Beside, "the plot beside the list again at the docked window's height");
+        LanesWhole("beside the calls with quantity plotted");
         // The plot's keys walk the calls as the overview's do: Home to the first, its quantity the least.
         view.Trend.Focus();
         Ui.Press(window, "home");
@@ -644,6 +645,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             () => $"Home on the plot to show the first call, where it shows {window.Debugger.MomentShown?.Said.Format}");
         Ui.Click(view.GetVisualDescendants().OfType<Button>().Single(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "quantity · plotted")));
         Ui.WaitFor(() => !view.Trend.IsVisible && debug.Plotted is null && view.Overview.IsEffectivelyVisible, "the plotted title pressed again to stop plotting");
+        LanesWhole("over the calls");
         Ui.Click(view.Overview, new Point(view.Overview.Bounds.Width - 2, view.Overview.Bounds.Height / 2));
         Ui.WaitFor(() => window.Debugger.MomentShown is null && debug.Frames.FirstOrDefault()?.Line == 12, "the overview's right edge to show the live stop again");
         // The steps, Step Back and Forward, Evaluate, then Just My Code; the stop's thread, frames and values left, the Timeline right, the smaller (#2635, #3589).
@@ -834,6 +836,38 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
 
         // The plot standing beside the calls' list, right of it, rather than over it.
         bool Beside() => view.Trend.TranslatePoint(default, view)!.Value.X >= view.CallsList.TranslatePoint(default, view)!.Value.X + view.CallsList.Bounds.Width - 1;
+
+        // The overview stands whole under its bar's line, a gap between, or not at all, at every height of the Debug window (#3720).
+        void LanesWhole(string where)
+        {
+            double wide = window.Width;
+            Passenger.App.Docking.DockLayout stood = window.DockHost.Capture();
+            Border bar = view.TimelineViews.GetVisualAncestors().OfType<Border>().First(b => b.Parent is DockPanel);
+            Control pane = (Control)bar.Parent!;
+            HashSet<bool> seen = [];
+            foreach (double width in new[] { wide, MainWindow.SmallestWidth })
+            {
+                window.Width = width;
+                for (double height = 100; height <= 440; height += 20)
+                {
+                    window.DockHost.Apply(stood with { BottomHeight = height, Wide = null });
+                    Ui.Settle();
+                    seen.Add(view.Overview.IsEffectivelyVisible);
+                    if (!view.Overview.IsEffectivelyVisible)
+                    {
+                        continue;
+                    }
+                    double top = view.Overview.TranslatePoint(default, pane)!.Value.Y;
+                    Assert.True(top >= bar.Bounds.Bottom + 2 && top + view.Overview.Lanes.Bottom <= pane.Bounds.Height + 0.5 && view.Overview.Bounds.Height >= view.Overview.Lanes.Bottom - 0.5,
+                        $"{where}, {width} wide and the Debug window {height} high, the overview's lanes stand from {top:0.#} to {top + view.Overview.Lanes.Bottom:0.#} "
+                        + $"in {view.Overview.Bounds.Height:0.#}, where the bar ends at {bar.Bounds.Bottom:0.#} and the pane at {pane.Bounds.Height:0.#}");
+                }
+            }
+            Assert.True(seen.Count == 2, $"{where} the overview was {(seen.Contains(true) ? "never hidden" : "never shown")} at any height, so its giving way was not checked");
+            window.Width = wide;
+            window.DockHost.Apply(stood);
+            Ui.Settle();
+        }
 
         // The plot's chart and the overview's begin and end at one place across, so a moment stands at one place on both.
         void SharesAxis(bool beside, string where)
