@@ -215,6 +215,10 @@ internal static unsafe class ShownTips
     {
         At("a grid's cell", form, () => Come(grid.Handle, 40, 34), Long);
         Off(form);
+        grid.CurrentCell = null;
+        Rectangle place = form.RectangleToScreen(grid.Bounds);
+        Program.Tell("where a grid says it is, from where it is", $"{Beside(grid.AccessibilityObject.Bounds, place)}");
+        Program.Tell("where its cell says it is", $"{Beside(grid.Rows[0].Cells[0].AccessibilityObject.Bounds, place)}");
         At("a node wider than its tree", form, () => Come(tree.Handle, 30, 8), Long);
         Off(form);
         (int x, int y) = (240, 100);
@@ -255,6 +259,8 @@ internal static unsafe class ShownTips
         At("a sign that something is wrong", form, () => Come(form.Handle, 128, 161), Long);
         Off(form);
     }
+
+    private static string Beside(Rectangle at, Rectangle from) => $"{at.X - from.X},{at.Y - from.Y} {at.Width}x{at.Height}";
 
     /// <summary>The mouse comes to a place in two steps, as a person's does in many.</summary>
     private static void Come(nint window, int x, int y)
