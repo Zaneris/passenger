@@ -23,8 +23,7 @@ public sealed class MembersMoveDialog : RefactoringDialog
     private readonly ListBox? inheritorList;
 
     private MembersMoveDialog(Hierarchy hierarchy, bool up, Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<Words?>> make)
-        : base((up ? ActionTitles.PullMembersUp : ActionTitles.PushMembersDown).TrimmedEnd('…'), up ? AssistWords.SelectBaseAndMembers : AssistWords.ChooseInheritors,
-            up ? AssistWords.PullMembersUpAbout(Words.Verbatim(hierarchy.Type)) : AssistWords.PushMembersDownAbout(Words.Verbatim(hierarchy.Type)),
+        : base((up ? ActionTitles.PullMembersUp : ActionTitles.PushMembersDown).TrimmedEnd('…'), up ? AssistWords.PullMembersUpAbout(Words.Verbatim(hierarchy.Type)) : AssistWords.PushMembersDownAbout(Words.Verbatim(hierarchy.Type)),
             DialogWidths.Form)
     {
         this.up = up;
@@ -75,7 +74,7 @@ public sealed class MembersMoveDialog : RefactoringDialog
         options.Children.Add(Row(up ? AssistWords.MembersToPullUp : AssistWords.MembersToPushDown, tableFrame, top: true));
         Options = options;
         Changed();
-        FirstKeys = up ? BaseBox : members.Count > 0 ? members[0].Moved : NextButton;
+        FirstKeys = up ? BaseBox : members.Count > 0 ? members[0].Moved : MakeButton;
     }
 
     public static MembersMoveDialog PullUp(Hierarchy hierarchy, Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<Words?>> make) => new(hierarchy, up: true, make);

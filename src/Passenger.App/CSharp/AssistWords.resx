@@ -116,18 +116,6 @@
     <value>{place}. {note}</value>
     <comment>An .editorconfig key's card for a Passenger setting it says over: the setting's place in Settings, then its note.</comment>
   </data>
-  <data name="Next" xml:space="preserve">
-    <value>Next</value>
-    <comment>The button of a refactoring's dialog that makes the refactoring with the options chosen.</comment>
-  </data>
-  <data name="MoveToFilePage" xml:space="preserve">
-    <value>Specify a name of a file</value>
-    <comment>The heading over Move to Another File's options.</comment>
-  </data>
-  <data name="MoveToNamespacePage" xml:space="preserve">
-    <value>Specify namespace</value>
-    <comment>The heading over Move to Namespace's options.</comment>
-  </data>
   <data name="MoveToFileAbout" xml:space="preserve">
     <value>Specify the name of a new file beside {file} to move {kind} ''{type}'' to</value>
     <comment>Under Move to Another File's heading: {file} is the type's file (Customer.cs), {kind} its kind as C# writes it (class, record), {type} its name.</comment>
@@ -151,10 +139,6 @@
   <data name="InFileAlready" xml:space="preserve">
     <value>''{type}'' is in {file} already</value>
     <comment>Why Move to Another File cannot go on: the file named is the type's own; {type} is the type's name, {file} the file's name.</comment>
-  </data>
-  <data name="SelectBaseAndMembers" xml:space="preserve">
-    <value>Select base type and members</value>
-    <comment>The heading over Extract Interface's and Pull Members Up's options.</comment>
   </data>
   <data name="ExtractInterfaceAbout" xml:space="preserve">
     <value>Specify the name of the interface to extract from ''{type}'' and the members that you want to move to base type</value>
@@ -183,10 +167,6 @@
   <data name="MembersToFormInterface" xml:space="preserve">
     <value>Members to form interface</value>
     <comment>The label over Extract Interface's list of the type's members.</comment>
-  </data>
-  <data name="ChooseInheritors" xml:space="preserve">
-    <value>Choose inheritors</value>
-    <comment>The heading over Push Members Down's options.</comment>
   </data>
   <data name="PullMembersUpAbout" xml:space="preserve">
     <value>Choose the base type of ''{type}'' and the members that you want to move to base type</value>
@@ -244,12 +224,8 @@
     <value>Default value</value>
     <comment>The title of Change Signature's column of each parameter's default value, or the value every call passes for a new one.</comment>
   </data>
-  <data name="DefineSignatureChanges" xml:space="preserve">
-    <value>Define signature changes</value>
-    <comment>The heading over Change Signature's options.</comment>
-  </data>
   <data name="ChangeSignatureAbout" xml:space="preserve">
-    <value>Specify a new name, return type, and parameters, then ensure the signature preview shows the correct signature</value>
+    <value>The declaration, its overrides and every call change together, and one Undo takes them all back</value>
     <comment>Under Change Signature's heading.</comment>
   </data>
   <data name="AddParameter" xml:space="preserve">

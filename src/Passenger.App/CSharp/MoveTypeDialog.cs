@@ -16,7 +16,7 @@ public sealed class MoveTypeDialog : RefactoringDialog
     private readonly Func<string, Task<Words?>> make;
 
     private MoveTypeDialog(TypeSource type, bool toFile, string folder, Func<string, Task<Words?>> make)
-        : base(toFile ? AssistWords.MoveToAnotherFile : AssistWords.MoveToNamespace, toFile ? AssistWords.MoveToFilePage : AssistWords.MoveToNamespacePage,
+        : base(toFile ? AssistWords.MoveToAnotherFile : AssistWords.MoveToNamespace,
             toFile ? AssistWords.MoveToFileAbout(Words.Verbatim(type.FileName), Words.Verbatim(type.Kind), Words.Verbatim(type.Name))
                 : type.Namespace.Length > 0 ? AssistWords.MoveToNamespaceFromAbout(Words.Verbatim(type.Kind), Words.Verbatim(type.Name), Words.Verbatim(type.Namespace))
                 : AssistWords.MoveToNamespaceAbout(Words.Verbatim(type.Kind), Words.Verbatim(type.Name)),

@@ -332,11 +332,6 @@
         <target state="translated" state-qualifier="leveraged-mt">XAML ਰਿਸੋਰਸ ਐਕਸਟ੍ਰੈਕਟ ਕਰੋ</target>
         <note>The title bar of the dialog that extracts a XAML property's value to a resource.</note>
       </trans-unit>
-      <trans-unit id="ExtractResourcePage">
-        <source>Extract resource</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਰਿਸੋਰਸ ਐਕਸਟ੍ਰੈਕਟ ਕਰੋ</target>
-        <note>The heading over Extract XAML Resource's options.</note>
-      </trans-unit>
       <trans-unit id="ExtractResourceAbout">
         <source>Extract the {property} value ''{value}'' to a resource and use it through StaticResource</source>
         <target state="translated" state-qualifier="leveraged-mt">{property} ਦਾ ਮੁੱਲ “{value}” ਇੱਕ ਰਿਸੋਰਸ ਵਿੱਚ ਐਕਸਟ੍ਰੈਕਟ ਕਰੋ ਅਤੇ ਉਸ ਨੂੰ StaticResource ਰਾਹੀਂ ਵਰਤੋ</target>
@@ -361,11 +356,6 @@
         <source>Extract XAML Style</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML ਸਟਾਈਲ ਐਕਸਟ੍ਰੈਕਟ ਕਰੋ</target>
         <note>The title bar of the dialog that extracts an element's properties to a style.</note>
-      </trans-unit>
-      <trans-unit id="ExtractStylePage">
-        <source>Extract style</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਟਾਈਲ ਐਕਸਟ੍ਰੈਕਟ ਕਰੋ</target>
-        <note>The heading over Extract XAML Style's options.</note>
       </trans-unit>
       <trans-unit id="ExtractStyleByClassAbout">
         <source>Extract properties of ''{element}'' to a style that selects it by a class it takes</source>

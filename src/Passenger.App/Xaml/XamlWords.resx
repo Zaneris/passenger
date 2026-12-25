@@ -276,10 +276,6 @@
     <value>Extract XAML Resource</value>
     <comment>The title bar of the dialog that extracts a XAML property's value to a resource.</comment>
   </data>
-  <data name="ExtractResourcePage" xml:space="preserve">
-    <value>Extract resource</value>
-    <comment>The heading over Extract XAML Resource's options.</comment>
-  </data>
   <data name="ExtractResourceAbout" xml:space="preserve">
     <value>Extract the {property} value ''{value}'' to a resource and use it through StaticResource</value>
     <comment>Under Extract XAML Resource's heading: {property} is the property's name (Background), {value} its value as written (Red); StaticResource is XAML's markup extension, kept as written.</comment>
@@ -299,10 +295,6 @@
   <data name="ExtractStyleTitle" xml:space="preserve">
     <value>Extract XAML Style</value>
     <comment>The title bar of the dialog that extracts an element's properties to a style.</comment>
-  </data>
-  <data name="ExtractStylePage" xml:space="preserve">
-    <value>Extract style</value>
-    <comment>The heading over Extract XAML Style's options.</comment>
   </data>
   <data name="ExtractStyleByClassAbout" xml:space="preserve">
     <value>Extract properties of ''{element}'' to a style that selects it by a class it takes</value>

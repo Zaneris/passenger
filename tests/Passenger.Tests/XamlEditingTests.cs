@@ -448,7 +448,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         resource.NameBox.Text = "Accent";
         Ui.Settle();
         Assert.Equal("Resource with the same name already exists", resource.Problem);
-        Assert.False(resource.NextButton.IsEnabled, "Next took a key a resource the window reaches already has");
+        Assert.False(resource.MakeButton.IsEnabled, "The button took a key a resource the window reaches already has");
         resource.NameBox.Text = "PanelMargin";
         Ui.Settle();
         Next(resource);
@@ -718,12 +718,12 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         return window.OwnedWindows.OfType<T>().FirstOrDefault() ?? throw new Xunit.Sdk.XunitException($"{what} opened no dialog: {window.Status}");
     }
 
-    /// <summary>Next clicked, and the dialog waited out: closed once the refactoring is made, failing with what it says
+    /// <summary>The button that makes it clicked, and the dialog waited out: closed once the refactoring is made, failing with what it says
     /// when it stays open.</summary>
     private static void Next(RefactoringDialog dialog)
     {
-        Assert.True(dialog.NextButton.IsEnabled, $"Next is disabled: {dialog.Problem}");
-        Ui.Click(dialog.NextButton);
+        Assert.True(dialog.MakeButton.IsEnabled, $"The button is greyed: {dialog.Problem}");
+        Ui.Click(dialog.MakeButton);
         Ui.WaitFor(() => !dialog.IsVisible || dialog.Problem.Length > 0, "the refactoring to be made");
         Assert.False(dialog.IsVisible, $"The dialog stayed open: {dialog.Problem}");
     }

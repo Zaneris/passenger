@@ -124,7 +124,7 @@ public sealed class GDScriptRefactorCommandsTests
             Ui.Click(adding.Parameters[1].DefaultBox, settle: false);
             adding.KeyTextInput("2");
             Ui.PumpUntil(() => adding.Preview == "func hit(target, loud: int, amount = 1)", "the new parameter in the preview", TimeSpan.FromSeconds(30));
-            Ui.Click(adding.NextButton, settle: false);
+            Ui.Click(adding.MakeButton, settle: false);
             Ui.PumpUntil(() => adding.Problem.Length > 0 || !adding.IsVisible, "Change Signature to answer", TimeSpan.FromSeconds(30));
             Assert.Contains("a scene's connection names it", adding.Problem, StringComparison.Ordinal);
             adding.Close();
@@ -134,7 +134,7 @@ public sealed class GDScriptRefactorCommandsTests
             ChangeSignatureDialog renaming = Dialog(window);
             renaming.NameBox.Text = "strike";
             Ui.PumpUntil(() => renaming.Preview == "func strike(target, amount = 1)", "the new name in the preview", TimeSpan.FromSeconds(30));
-            Ui.Click(renaming.NextButton, settle: false);
+            Ui.Click(renaming.MakeButton, settle: false);
             Ui.PumpUntil(() => !renaming.IsVisible || renaming.Problem.Length > 0, "Change Signature to be made", TimeSpan.FromSeconds(30));
             Assert.False(renaming.IsVisible, $"Change Signature stayed open: {renaming.Problem}");
             string scene = Path.Combine(folder, "main.tscn");

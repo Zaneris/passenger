@@ -132,21 +132,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{place}। {note}</target>
         <note>An .editorconfig key's card for a Passenger setting it says over: the setting's place in Settings, then its note.</note>
       </trans-unit>
-      <trans-unit id="Next">
-        <source>Next</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਅੱਗੇ</target>
-        <note>The button of a refactoring's dialog that makes the refactoring with the options chosen.</note>
-      </trans-unit>
-      <trans-unit id="MoveToFilePage">
-        <source>Specify a name of a file</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ ਦਾ ਨਾਂ ਦੱਸੋ</target>
-        <note>The heading over Move to Another File's options.</note>
-      </trans-unit>
-      <trans-unit id="MoveToNamespacePage">
-        <source>Specify namespace</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨੇਮਸਪੇਸ ਦੱਸੋ</target>
-        <note>The heading over Move to Namespace's options.</note>
-      </trans-unit>
       <trans-unit id="MoveToFileAbout">
         <source>Specify the name of a new file beside {file} to move {kind} ''{type}'' to</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind} “{type}” ਨੂੰ ਭੇਜਣ ਲਈ {file} ਦੇ ਨਾਲ ਨਵੀਂ ਫ਼ਾਈਲ ਦਾ ਨਾਂ ਦੱਸੋ</target>
@@ -176,11 +161,6 @@
         <source>''{type}'' is in {file} already</source>
         <target state="translated" state-qualifier="leveraged-mt">“{type}” ਪਹਿਲਾਂ ਤੋਂ {file} ਵਿੱਚ ਹੈ</target>
         <note>Why Move to Another File cannot go on: the file named is the type's own; {type} is the type's name, {file} the file's name.</note>
-      </trans-unit>
-      <trans-unit id="SelectBaseAndMembers">
-        <source>Select base type and members</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਬੇਸ ਟਾਈਪ ਅਤੇ ਮੈਂਬਰ ਚੁਣੋ</target>
-        <note>The heading over Extract Interface's and Pull Members Up's options.</note>
       </trans-unit>
       <trans-unit id="ExtractInterfaceAbout">
         <source>Specify the name of the interface to extract from ''{type}'' and the members that you want to move to base type</source>
@@ -216,11 +196,6 @@
         <source>Members to form interface</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੰਟਰਫੇਸ ਬਣਾਉਣ ਵਾਲੇ ਮੈਂਬਰ</target>
         <note>The label over Extract Interface's list of the type's members.</note>
-      </trans-unit>
-      <trans-unit id="ChooseInheritors">
-        <source>Choose inheritors</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਨਹੈਰੀਟਰ ਚੁਣੋ</target>
-        <note>The heading over Push Members Down's options.</note>
       </trans-unit>
       <trans-unit id="PullMembersUpAbout">
         <source>Choose the base type of ''{type}'' and the members that you want to move to base type</source>
@@ -292,14 +267,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਫਾਲਟ ਮੁੱਲ</target>
         <note>The title of Change Signature's column of each parameter's default value, or the value every call passes for a new one.</note>
       </trans-unit>
-      <trans-unit id="DefineSignatureChanges">
-        <source>Define signature changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਿਗਨੇਚਰ ਦੀਆਂ ਤਬਦੀਲੀਆਂ ਤੈਅ ਕਰੋ</target>
-        <note>The heading over Change Signature's options.</note>
-      </trans-unit>
       <trans-unit id="ChangeSignatureAbout">
-        <source>Specify a new name, return type, and parameters, then ensure the signature preview shows the correct signature</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਨਾਂ, ਰਿਟਰਨ ਟਾਈਪ ਅਤੇ ਪੈਰਾਮੀਟਰ ਦੱਸੋ, ਫਿਰ ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਸਿਗਨੇਚਰ ਪੂਰਵਦਰਸ਼ਨ ਸਹੀ ਸਿਗਨੇਚਰ ਦਿਖਾਉਂਦਾ ਹੈ</target>
+        <source>The declaration, its overrides and every call change together, and one Undo takes them all back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਕਲੇਰੇਸ਼ਨ, ਉਸਦੇ ਓਵਰਰਾਈਡ ਅਤੇ ਹਰ ਕਾਲ ਇਕੱਠੇ ਬਦਲਦੇ ਹਨ, ਅਤੇ ਇੱਕ ਵਾਰ ਅਣਕੀਤਾ ਕਰਨ ਨਾਲ ਸਭ ਵਾਪਸ ਹੋ ਜਾਂਦਾ ਹੈ</target>
         <note>Under Change Signature's heading.</note>
       </trans-unit>
       <trans-unit id="AddParameter">

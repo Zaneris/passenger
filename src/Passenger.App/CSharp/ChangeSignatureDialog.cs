@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
@@ -12,8 +14,9 @@ namespace Passenger.App.CSharp;
 
 /// <summary>Change Signature: the method's name and return type, its parameters in a table of their modifier, type,
 /// name and default value, which Add, Remove, Move Up and Move Down change, and the signature as it will read. A new
-/// parameter's default value is what every call passes for it; a kept one's is its declaration's. A GDScript function's
-/// (<see cref="GDScriptKind"/>) has no modifiers, and a type left empty is none.</summary>
+/// parameter's default value is what every call passes for it; a kept one's is its declaration's. A parameter written whole
+/// where its type goes ("string note") fills its name too. A GDScript function's (<see cref="GDScriptKind"/>) has no
+/// modifiers, and a type left empty is none.</summary>
 public sealed class ChangeSignatureDialog : RefactoringDialog
 {
     private const string Columns = "110,*,*,*";
@@ -35,8 +38,11 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
     private readonly TextBlock preview = new TextBlock { Classes = { StyleClasses.Code }, TextWrapping = TextWrapping.Wrap };
     private ParameterRow? chosen;
 
+    /// <summary>The parameter just added while the keys have yet to leave its row: what it lacks is not said till then.</summary>
+    private ParameterRow? writing;
+
     public ChangeSignatureDialog(Signature signature, Func<string, string, IReadOnlyList<ParameterChange>, Task<Words?>> make)
-        : base(ActionTitles.ChangeSignature.TrimmedEnd('…'), AssistWords.DefineSignatureChanges, AssistWords.ChangeSignatureAbout, DialogWidths.Wide)
+        : base(ActionTitles.ChangeSignature.TrimmedEnd('…'), AssistWords.ChangeSignatureAbout, DialogWidths.Wide)
     {
         this.signature = signature;
         this.make = make;
@@ -90,6 +96,21 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
                 Row(AssistWords.SignaturePreview, previewFrame, top: true),
             },
         };
+        AddHandler(GotFocusEvent, (_, e) =>
+        {
+            // A drop-down's list open over the row is the row's still.
+            if (writing is { } row && !((e.Source as ILogical)?.GetSelfAndLogicalAncestors().Contains(row.View) ?? false))
+            {
+                Leave();
+            }
+        }, handledEventsToo: true);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                Leave();
+            }
+        }, RoutingStrategies.Tunnel);
         Lay();
         Choose(rows.FirstOrDefault());
         FirstKeys = method ? NameBox : (Control?)rows.FirstOrDefault()?.TypeBox ?? AddButton;
@@ -127,11 +148,15 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
         Update();
     }
 
-    protected override Words? Check()
+    protected override Words? Check() => Check(rows);
+
+    protected override Words? CheckWritten() => Check([.. rows.Where(row => row != writing)]);
+
+    private Words? Check(IReadOnlyList<ParameterRow> parameters)
     {
         if (!GDScript)
         {
-            return Checked(RefactoringChecks.WhyNotSignature(signature, Written(NameBox), Written(ReturnTypeBox), Asked()));
+            return Checked(RefactoringChecks.WhyNotSignature(signature, Written(NameBox), Written(ReturnTypeBox), Asked(parameters)));
         }
         if (!IsGDScriptName(NameBox.Text))
         {
@@ -142,7 +167,7 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
             return AssistWords.ReturnTypeInvalid;
         }
         HashSet<string> names = new(StringComparer.Ordinal);
-        foreach (ParameterRow row in rows)
+        foreach (ParameterRow row in parameters)
         {
             string name = Written(row.NameBox);
             if (!IsGDScriptType(row.TypeBox.Text) && !string.IsNullOrWhiteSpace(row.TypeBox.Text))
@@ -165,14 +190,49 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
         return null;
     }
 
-    protected override Task<Words?> MakeAsync() => make(Written(NameBox), Written(ReturnTypeBox), Asked());
+    protected override Task<Words?> MakeAsync() => make(Written(NameBox), Written(ReturnTypeBox), Asked(rows));
 
     private bool GDScript => signature.Kind is GDScriptKind or GDScriptSignalKind;
 
     /// <summary>The parameters as the table asks for them: a kept one's value its declaration's default, a new one's what
     /// every call passes.</summary>
-    private IReadOnlyList<ParameterChange> Asked() => [.. rows.Select(r => new ParameterChange(r.From, r.Modifier, Written(r.TypeBox), Written(r.NameBox),
-        r.From >= 0 ? Written(r.DefaultBox) : string.Empty, r.From < 0 ? Written(r.DefaultBox) : string.Empty))];
+    private IReadOnlyList<ParameterChange> Asked(IReadOnlyList<ParameterRow> parameters) => [.. parameters.Select(r =>
+    {
+        (string modifier, string type, string name) = Read(r);
+        return new ParameterChange(r.From, modifier, type, name, r.From >= 0 ? Written(r.DefaultBox) : string.Empty, r.From < 0 ? Written(r.DefaultBox) : string.Empty);
+    })];
+
+    /// <summary>A row's modifier, type and name as its cells say them, or as its type's does alone where the parameter is
+    /// written whole there.</summary>
+    private (string Modifier, string Type, string Name) Read(ParameterRow row) =>
+        !GDScript && Written(row.NameBox).Length == 0 && RefactoringChecks.WrittenWhole(Written(row.TypeBox)) is { } whole
+            && (whole.Modifier.Length == 0 || (row.Modifier.Length == 0 && ModifierChoices.Contains(whole.Modifier)))
+            ? (whole.Modifier.Length > 0 ? whole.Modifier : row.Modifier, whole.Type, whole.Name)
+            : (row.Modifier, Written(row.TypeBox), Written(row.NameBox));
+
+    /// <summary>A parameter written whole where its type goes put into its cells, as the keys leave that cell.</summary>
+    private void Spread(ParameterRow row)
+    {
+        (string modifier, string type, string name) = Read(row);
+        if (name == Written(row.NameBox))
+        {
+            return;
+        }
+        row.ModifierBox.SelectedItem = modifier;
+        TypedText.Set(row.TypeBox, type);
+        TypedText.Set(row.NameBox, name);
+        Update();
+    }
+
+    /// <summary>The parameter just added taken as written: what it lacks is said from now on.</summary>
+    private void Leave()
+    {
+        if (writing is not null)
+        {
+            writing = null;
+            Update();
+        }
+    }
 
     private static string Written(TextBox box) => box.Text?.Trim() ?? string.Empty;
 
@@ -180,12 +240,18 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
 
     private static bool IsGDScriptType(string? text) => !string.IsNullOrWhiteSpace(text) && Passenger.Workspace.GDScript.GDScriptRefactorings.IsType(text.Trim());
 
-    /// <summary>A new parameter after the chosen one, its type to type first.</summary>
+    /// <summary>A new parameter, its type to type first: the last, but for those that stand after one every call passes (those with
+    /// a default value, and params).</summary>
     private void Add()
     {
-        int at = chosen is null ? rows.Count : rows.IndexOf(chosen) + 1;
+        int at = rows.Count;
+        while (at > 0 && !IsReceiver(rows[at - 1]) && (rows[at - 1].Modifier == "params" || (rows[at - 1].From >= 0 && Written(rows[at - 1].DefaultBox).Length > 0)))
+        {
+            at--;
+        }
         ParameterRow row = MakeRow(-1, string.Empty, string.Empty, string.Empty, string.Empty);
         rows.Insert(at, row);
+        writing = row;
         Lay();
         Choose(row);
         row.TypeBox.Focus();
@@ -241,8 +307,8 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
         DownButton.IsEnabled = at >= 0 && at < rows.Count - 1 && !IsReceiver(chosen!);
         IEnumerable<string> parameters = rows.Select(r =>
         {
-            string text = GDScript ? r.NameBox.Text?.Trim() + (r.TypeBox.Text?.Trim() is { Length: > 0 } typed ? $": {typed}" : string.Empty)
-                : $"{r.Modifier} {r.TypeBox.Text?.Trim()} {r.NameBox.Text?.Trim()}".Trim();
+            (string modifier, string type, string name) = Read(r);
+            string text = GDScript ? name + (type.Length > 0 ? $": {type}" : string.Empty) : $"{modifier} {type} {name}".Trim();
             return r.From >= 0 && r.DefaultBox.Text?.Trim() is { Length: > 0 } value ? $"{text} = {value}" : text;
         });
         if (GDScript)
@@ -296,6 +362,7 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
         }, handledEventsToo: true);
         view.AddHandler(PointerPressedEvent, (_, _) => Choose(row), handledEventsToo: true);
         modifiers.SelectionChanged += (_, _) => Update();
+        typeBox.LostFocus += (_, _) => Spread(row);
         foreach (TextBox box in new[] { typeBox, nameBox, defaultBox })
         {
             TypedText.Hear(box, Update);

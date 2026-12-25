@@ -17,7 +17,7 @@ public sealed class ExtractInterfaceDialog : RefactoringDialog
     private bool fileTyped;
 
     public ExtractInterfaceDialog(InterfaceSource source, Func<string, string, IReadOnlyList<string>, Task<Words?>> make)
-        : base(ActionTitles.ExtractInterface.TrimmedEnd('…'), AssistWords.SelectBaseAndMembers, AssistWords.ExtractInterfaceAbout(Words.Verbatim(source.Type)))
+        : base(ActionTitles.ExtractInterface.TrimmedEnd('…'), AssistWords.ExtractInterfaceAbout(Words.Verbatim(source.Type)))
     {
         this.make = make;
         NameBox = Field(source.Name);

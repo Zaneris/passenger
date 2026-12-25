@@ -162,7 +162,7 @@ public sealed class GDScriptRefactorGameTests : IClassFixture<GDScriptRefactorGa
 
     private static void Made(ChangeSignatureDialog dialog)
     {
-        Ui.Click(dialog.NextButton);
+        Ui.Click(dialog.MakeButton);
         Ui.WaitFor(() => !dialog.IsVisible || dialog.Problem.Length > 0, "Change Signature to be made", TimeSpan.FromMinutes(1));
         Assert.False(dialog.IsVisible, $"Change Signature stayed open: {dialog.Problem}");
     }

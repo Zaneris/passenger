@@ -28,7 +28,7 @@ public static class DialogFooter
         }
     });
 
-    /// <summary>A dialog's default button, OK unless its words say what it does (Next, Publish, Create): Enter clicks it,
+    /// <summary>A dialog's default button, OK unless its words say what it does (Publish, Create): Enter clicks it,
     /// and it wears the accent.</summary>
     public static Button Default(Words? words = null) => new() { [ShownWords.ContentProperty] = words ?? SharedWords.Ok, IsDefault = true, Classes = { StyleClasses.Primary } };
 

@@ -263,13 +263,18 @@ public sealed class RefactoringDialogsTests
         Ui.Click(dialog.Parameters[1].TypeBox);
         Ui.Click(dialog.UpButton);
         Assert.Equal(["factor", "value"], dialog.Parameters.Select(p => p.NameBox.Text));
-        Ui.Click(dialog.Parameters[1].NameBox);
+        // Added with the first chosen, it goes last, and what it lacks is said only once its row is left.
+        Ui.Click(dialog.Parameters[0].NameBox);
         Ui.Click(dialog.AddButton);
-        dialog.KeyTextInput("int");
-        Ui.Settle();
-        Ui.Click(dialog.Parameters[2].NameBox);
-        dialog.KeyTextInput("offset");
-        Ui.Click(dialog.Parameters[2].DefaultBox);
+        Assert.True(dialog.Parameters[2].From < 0 && dialog.Problem.Length == 0 && !dialog.MakeButton.IsEffectivelyEnabled,
+            $"A parameter just added stands {dialog.Parameters.TakeWhile(p => p.From >= 0).Count() + 1} of 3, the dialog saying '{dialog.Problem}' before anything is typed in it");
+        Ui.Click(dialog.NameBox);
+        Assert.True(dialog.Problem.Length > 0, "A parameter left empty is not said to lack anything");
+        Ui.Click(dialog.Parameters[2].TypeBox);
+        dialog.KeyTextInput("int offset");
+        Ui.Press(dialog, "TAB");
+        Assert.Equal(("int", "offset"), (dialog.Parameters[2].TypeBox.Text, dialog.Parameters[2].NameBox.Text));
+        Ui.Press(dialog, "TAB");
         dialog.KeyTextInput("0");
         Ui.Settle();
         Assert.Equal("public static int Scale(int factor, int value, int offset)", dialog.Preview);
@@ -445,7 +450,7 @@ public sealed class RefactoringDialogsTests
         MembersMoveDialog dialog = Shown<MembersMoveDialog>(window, "Pull Members Up");
         Assert.Equal("Animal", dialog.BaseBox.SelectedItem);
         Assert.Equal(["Legs: int", "Describe(): string"], dialog.Members.Select(m => m.Text));
-        Assert.False(dialog.NextButton.IsEnabled, "Next is offered with no member chosen");
+        Assert.False(dialog.MakeButton.IsEnabled, "The button is offered with no member chosen");
         Ui.Click(dialog.Members[0].Moved);
         Ui.Click(dialog.Members[1].Moved);
         Next(dialog);
@@ -567,12 +572,12 @@ public sealed class RefactoringDialogsTests
         return DialogButtonsTests.Check(window.OwnedWindows.OfType<T>().FirstOrDefault() ?? throw new Xunit.Sdk.XunitException($"{what} opened no dialog: {window.Status}"));
     }
 
-    /// <summary>Next clicked, and the dialog waited out: closed once the refactoring is made, failing with what it says
+    /// <summary>The button that makes it clicked, and the dialog waited out: closed once the refactoring is made, failing with what it says
     /// when it stays open.</summary>
     internal static void Next(RefactoringDialog dialog)
     {
-        Assert.True(dialog.NextButton.IsEnabled, $"Next is disabled: {dialog.Problem}");
-        Ui.Click(dialog.NextButton);
+        Assert.True(dialog.MakeButton.IsEnabled, $"The button is greyed: {dialog.Problem}");
+        Ui.Click(dialog.MakeButton);
         Ui.WaitFor(() => !dialog.IsVisible || dialog.Problem.Length > 0, "the refactoring to be made");
         Assert.False(dialog.IsVisible, $"The dialog stayed open: {dialog.Problem}");
     }
