@@ -36,6 +36,7 @@ public sealed unsafe class WindowInputTests
         ("A window that lets go of the mouse is told where it was before what the person did since", () => Alone(A_window_that_lets_go_of_the_mouse_is_told_where_it_was_before_what_the_person_did_since)),
         ("A wheel and a right click nothing takes are passed to the window round it", () => Alone(A_wheel_and_a_right_click_nothing_takes_are_passed_to_the_window_round_it)),
         ("A key goes to the window with the keys and what it types comes right behind it", () => Alone(A_key_goes_to_the_window_with_the_keys_and_what_it_types_comes_right_behind_it)),
+        ("Alt let go opens the menu only where no key went down since, in a text box too", () => Alone(Alt_let_go_opens_the_menu_only_where_no_key_went_down_since_in_a_text_box_too)),
         ("A key is down to a program from its own message on and to one that asks of this moment at once", () => Alone(A_key_is_down_to_a_program_from_its_own_message_on_and_to_one_that_asks_of_this_moment_at_once)),
         ("What is posted comes before what a person did and that before painting", () => Alone(What_is_posted_comes_before_what_a_person_did_and_that_before_painting)),
         ("A window a modal one stands over takes nothing and a press on it brings that forward", () => Alone(A_window_a_modal_one_stands_over_takes_nothing_and_a_press_on_it_brings_that_forward)),
@@ -667,6 +668,27 @@ public sealed unsafe class WindowInputTests
         Heard.Key(top, 'X', HeldKeys.Alt, true, "x");
         Heard.Key(top, 0x14, HeldKeys.None, true, string.Empty);
         Assert.Equal("one key 41 | one char 61 | one key up 41 | one key 43 | one char 3 | one alt key 58 | one alt char 78 | one command F100 | one key 14", Told());
+    }
+
+    private void Alt_let_go_opens_the_menu_only_where_no_key_went_down_since_in_a_text_box_too()
+    {
+        (nint top, nint one, _) = Shown();
+        nint text = Make("text", Child | Visible, 10, 80, 100, 20, top, of: "Edit");
+        foreach (nint window in new[] { one, text })
+        {
+            InputCalls.SetFocus(window);
+            Told();
+            Heard.Key(top, VirtualKey.RightAlt, HeldKeys.Alt, true, string.Empty);
+            Heard.Key(top, VirtualKey.RightAlt, HeldKeys.None, false, string.Empty);
+            Assert.EndsWith("top command F100", Told());
+            // AltGr and Q on a German keyboard, as X11 tells them.
+            Heard.Key(top, VirtualKey.RightAlt, HeldKeys.Alt, true, string.Empty);
+            Heard.Key(top, 'Q', HeldKeys.None, true, "@");
+            Heard.Key(top, 'Q', HeldKeys.None, false, string.Empty);
+            Heard.Key(top, VirtualKey.RightAlt, HeldKeys.None, false, string.Empty);
+            Assert.DoesNotContain("command", Told());
+        }
+        Assert.Equal("@text", Desk.Of(text)?.Text);
     }
 
     private void A_key_is_down_to_a_program_from_its_own_message_on_and_to_one_that_asks_of_this_moment_at_once()

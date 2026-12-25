@@ -196,6 +196,10 @@ internal sealed class ThreadInput
         {
             case KeyPressed key:
                 Array.ForEach(Both(key.Key), each => Press(each, key.IsDown));
+                if (key.IsDown)
+                {
+                    DefaultProcedure.KeyWent();
+                }
                 break;
             case PointerPressed button:
                 Press(KeyOf(button.Button), button.IsDown);

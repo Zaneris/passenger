@@ -95,6 +95,13 @@ public sealed class FormsWindowsTests
             await hands.KeyAsync("C", "-", control: true);
             await app.SaysAsync("surface key C, Control");
             await app.SaysAsync("surface char 3");
+            if (hands is UnseenHands keys && !OperatingSystem.IsMacOS())
+            {
+                // AltGr, which X11 tells as the right Alt that holds nothing.
+                await keys.HeldAsync("RightAlt", "-", "None");
+                await hands.KeyAsync("A", "a");
+                await app.SaysAsync("surface char 61");
+            }
         });
         await Flow.StepAsync("a menu drops down, and a press on its item chooses it", async () =>
         {

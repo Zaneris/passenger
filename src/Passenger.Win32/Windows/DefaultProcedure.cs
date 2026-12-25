@@ -11,6 +11,9 @@ internal static unsafe class DefaultProcedure
     /// <summary>Whether the key that opens a menu went down and no other has since.</summary>
     [ThreadStatic] private static bool opensMenu;
 
+    /// <summary>A key goes down, and one that waits to open a menu opens none: said here as a text box takes most keys itself, and its keys never come this far.</summary>
+    public static void KeyWent() => opensMenu = false;
+
     public static nint Answer(Window window, uint message, nint w, nint l)
     {
         switch (message)

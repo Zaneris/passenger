@@ -194,7 +194,8 @@ internal sealed class Face : Control
         }
     }
 
-    /// <summary>A key goes to the program with what it types, which the system says right after it: it is held until then.</summary>
+    /// <summary>A key goes to the program with what it types, which the system says right after it: it is held until then. One with AltGr is told as X11 has it, with
+    /// nothing held, where Windows says Control and Alt: a program whose shortcut is Control+Alt+Q would take the @ of a German keyboard for it.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         Tell();
@@ -221,6 +222,12 @@ internal sealed class Face : Control
     {
         Tell();
         int key = KeyNumbers.Of(e);
+        if (e.Key == Key.RightAlt && !IsMac && !e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            // It held no Alt as it was down, so it is AltGr, which Windows tells with a Control key of its own: let go alone, it opens no menu then.
+            Heard.Key(window, KeyNumbers.LeftControl, HeldKeys.Alt | HeldKeys.Control, true, string.Empty);
+            Heard.Key(window, KeyNumbers.LeftControl, HeldKeys.Alt, false, string.Empty);
+        }
         if (key != 0)
         {
             Heard.Key(window, key, Held(e.KeyModifiers) & ~KeyNumbers.HeldBy(key), false, string.Empty);
