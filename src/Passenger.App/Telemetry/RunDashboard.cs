@@ -132,7 +132,7 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
             environment[variable] = value;
         }
         List<Words> notes = [.. plan.Notes, told.Elsewhere.Count == 0 ? TelemetryWords.GoToDashboard(plan.Name, dashboard.ProjectName)
-            : TelemetryWords.SentGoToDashboard(plan.Name, Plural.Listed([.. told.Sent.Where(signal => signal != "metrics").Select(TelemetryWords.Signal)]), dashboard.ProjectName)];
+            : TelemetryWords.SentGoToDashboard(plan.Name, Plural.Listed([.. told.Sent.Where(signal => signal != OtlpEnvironment.Metrics).Select(TelemetryWords.Signal)]), dashboard.ProjectName)];
         if (told.Elsewhere.Count > 0)
         {
             notes.Add(TelemetryWords.RestElsewhere(plan.Name, Plural.Listed([.. told.Elsewhere.Select(Said)]), told.Elsewhere.Count));

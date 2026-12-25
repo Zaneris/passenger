@@ -222,9 +222,6 @@ public partial class MainWindow
         UiThread.Check();
         switch (target)
         {
-            case Telemetry.TelemetryLink reported:
-                IdeErrors.Observe(OpenReportedSourceAsync(reported));
-                break;
             case FileLink file:
                 if (file.CompiledLines)
                 {

@@ -36,7 +36,21 @@ public enum MetricKind
 
 /// <summary>What a program's metrics told of their session, on the thread that reads them: each interval's readings together,
 /// a meter of the program's that the session does not read, and why the runtime refused the session.</summary>
-public sealed record MetricsHeard(Action<IReadOnlyList<MetricReading>> Collected, Action<string> Published, Action<string> Refused);
+public sealed record MetricsHeard(Action<IReadOnlyList<MetricReading>> Collected, Action<string> Published, Action<string> Refused)
+{
+    /// <summary>The program has more than the session asked its runtime to tell of, the rest left out.</summary>
+    public Action<MetricsLimit>? Limited { get; init; }
+}
+
+/// <summary>What a session's runtime tells no more than so many of, as each costs the program memory.</summary>
+public enum MetricsLimit
+{
+    /// <summary>Series of every kind (<see cref="LiveMetrics.MaxTimeSeries"/>).</summary>
+    Series,
+
+    /// <summary>A histogram's series (<see cref="LiveMetrics.MaxHistograms"/>).</summary>
+    Histograms,
+}
 
 /// <summary>A running .NET program's System.Diagnostics.Metrics instruments heard live with no change to it: the runtime's
 /// MetricsEventSource over an EventPipe session at its own diagnostic port, every second, for the meters a caller names.
@@ -44,8 +58,11 @@ public sealed record MetricsHeard(Action<IReadOnlyList<MetricReading>> Collected
 /// <see cref="DisposeAsync"/>. Where another tool reads them already, the runtime refuses the session, saying so.</summary>
 public sealed class LiveMetrics : IAsyncDisposable
 {
-    /// <summary>The most time series collected in one session.</summary>
+    /// <summary>The most time series a program's runtime tells one session of.</summary>
     public const int MaxTimeSeries = 1000;
+
+    /// <summary>The most of those that are histograms', each of which has the program keep its measurements by size.</summary>
+    public const int MaxHistograms = 10;
 
     private const string Provider = "System.Diagnostics.Metrics";
 
@@ -77,7 +94,7 @@ public sealed class LiveMetrics : IAsyncDisposable
             ["Metrics"] = string.Join(',', meters.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)),
             ["RefreshInterval"] = "1",
             ["MaxTimeSeries"] = MaxTimeSeries.ToString(CultureInfo.InvariantCulture),
-            ["MaxHistograms"] = "10",
+            ["MaxHistograms"] = MaxHistograms.ToString(CultureInfo.InvariantCulture),
         }),
     ];
 
@@ -144,6 +161,12 @@ public sealed class LiveMetrics : IAsyncDisposable
                 case "BeginInstrumentReporting" when data.PayloadByName("meterName") is string meter:
                     unread.Remove(meter);
                     counters.Began(data);
+                    break;
+                case "TimeSeriesLimitReached":
+                    heard.Limited?.Invoke(MetricsLimit.Series);
+                    break;
+                case "HistogramLimitReached":
+                    heard.Limited?.Invoke(MetricsLimit.Histograms);
                     break;
                 // CollectionStop, a stop of its task as the trace names it.
                 case "Collection/Stop" or "CollectionStop":

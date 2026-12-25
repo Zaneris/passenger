@@ -85,6 +85,7 @@ public sealed class PartRun : INamedRun, IDisposable
 
     public ProcessRunner Runner { get; }
 
+    /// <summary>What it has to show beside its console; null before its program starts, and for one with nothing.</summary>
     internal Telemetry.RunTelemetry? Telemetry { get; set; }
 
     /// <summary>The agent whose call started it, by its connection; null for a person's run.</summary>
@@ -108,7 +109,7 @@ public sealed class PartRun : INamedRun, IDisposable
 
     public void Stop(Func<Words>? says = null)
     {
-        EndTelemetry();
+        Telemetry?.Dashboard?.Dispose();
         if (stopContainers is { } down)
         {
             down();
@@ -174,17 +175,12 @@ public sealed class PartRun : INamedRun, IDisposable
 
     public void Dispose()
     {
-        EndTelemetry();
+        Telemetry?.Dashboard?.Dispose();
+        Telemetry = null;
         Runner.Exited -= OnExited;
         if (owned)
         {
             Runner.Dispose();
         }
-    }
-
-    private void EndTelemetry()
-    {
-        Telemetry?.Dashboard?.Dispose();
-        Telemetry = null;
     }
 }

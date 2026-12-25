@@ -1214,7 +1214,8 @@ public sealed partial class BuildRunController
         }
     }
 
-    /// <summary>The Run window returns to its one console. A dashboard the last run kept goes with it.</summary>
+    /// <summary>The Run window's own console comes back for a start, what the last had to show beside it, and a dashboard it
+    /// kept, gone.</summary>
     public void ShowInRun()
     {
         // The console comes back in place of a run of several parts' tabs, those of parts still running kept for Stop.
@@ -1227,6 +1228,7 @@ public sealed partial class BuildRunController
         parts.Views.RunWindow.Program = null;
     }
 
+    /// <summary>The Run window shows, beside its own console, the telemetry of a program just started there.</summary>
     internal void FollowInRun(LaunchPlan plan, int? process, Task ended, bool watched = false)
     {
         if (!session.IsEnded)
@@ -3861,7 +3863,6 @@ public sealed partial class BuildRunController
         {
             collected.Dispose();
         }
-        parts.Views.RunWindow.Program = null;
         Task containers = session.StopContainersAsync();
         Task aspire = session.Aspire.StopAllAsync();
         Task ran = session.RunProgram.IsRunning ? session.RunProgram.Ended : Task.CompletedTask;

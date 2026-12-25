@@ -28,7 +28,11 @@ public sealed class RunPane : DockPanel
         tabs.Add(false, ToolWindowWords.ConsoleTab, name: "runConsoleTab");
         tabs.Add(true, RunWindows.TitleOf(RunWindows.TelemetryTab), name: "runTelemetryTab");
         tabs.Choice = false;
-        tabs.Chosen += (_, telemetry) => Show(telemetry);
+        tabs.Chosen += (_, telemetry) =>
+        {
+            Show(telemetry);
+            Follow();
+        };
         tabs.IsVisible = false;
         Telemetry.IsVisible = false;
         Telemetry.ActionRequested += OnPartAsked;
@@ -88,7 +92,7 @@ public sealed class RunPane : DockPanel
         }
     }
 
-    /// <summary>Shows a part, keeping the page chosen when possible.</summary>
+    /// <summary>Shows a part, its Telemetry where that is the page shown and it has one, else its console.</summary>
     public void ShowPart(PartRun part)
     {
         if (!parts.Contains(part))
@@ -140,7 +144,8 @@ public sealed class RunPane : DockPanel
     /// <summary>Whether the Telemetry tab is shown, rather than the console.</summary>
     public bool ShowsTelemetry => Telemetry.IsVisible;
 
-    /// <summary>The start that owns the window's own console, even while a part is shown over it.</summary>
+    /// <summary>What the start in the window's own console has to show beside it, a part of a run shown over it or not; null
+    /// for nothing.</summary>
     internal RunTelemetry? Program
     {
         get => program;
@@ -151,14 +156,17 @@ public sealed class RunPane : DockPanel
         }
     }
 
+    /// <summary>The dashboard of the run in the window's own console, where its logs and traces go; null where it has none.</summary>
     public RunDashboard? Dashboard => program?.Dashboard;
 
-    /// <summary>A program started or ended, its dashboard changed, or another part was chosen.</summary>
+    /// <summary>A program started or ended, its dashboard came or went, or another part was chosen: the tabs and the page
+    /// follow the program shown.</summary>
     public void Follow()
     {
         RunTelemetry? selected = ShownPart is { } part ? part.Telemetry : program;
-        tabs.IsVisible = selected?.Available == true;
-        Telemetry.ForProgram(tabs.IsVisible ? selected : null);
+        // The last readings of a program that ended stay until the person leaves them.
+        tabs.IsVisible = selected?.Available == true || ShowsTelemetry && selected is not null && selected == Telemetry.Program && Telemetry.Metrics?.HasCharts == true;
+        Telemetry.Program = tabs.IsVisible ? selected : null;
         Show(ShowsTelemetry);
     }
 

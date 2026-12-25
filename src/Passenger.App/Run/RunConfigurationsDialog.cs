@@ -41,6 +41,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private readonly Action<IReadOnlyList<RunConfiguration>, IReadOnlyList<RunConfiguration>, string?> apply;
     private readonly IReadOnlyList<string> singleFileAppHosts;
     private readonly ListBox list = new() { Classes = { StyleClasses.Tree } };
+
+    /// <summary>The configuration that stays chosen in the toolbar though another is shown (<see cref="EditForRun"/>).</summary>
     private Entry? keepChosen;
     private readonly VariablesEditor variables = new();
     private readonly StackPanel linkedAppHosts = new() { Spacing = Gaps.Tight };
@@ -795,8 +797,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
         return true;
     }
 
-    /// <summary>Run's Telemetry link edits the project that supplies this part. Keep the toolbar's run selected
-    /// on Apply, unless the person goes on to choose a different configuration in the list.</summary>
+    /// <summary>Shows the configuration a part of a run starts, as its Telemetry page asks, the run chosen in the toolbar
+    /// staying chosen as the dialog is applied, unless the person chooses another in the list.</summary>
     internal void EditForRun(string name)
     {
         if (list.SelectedItem is Entry previous && Choose(name))

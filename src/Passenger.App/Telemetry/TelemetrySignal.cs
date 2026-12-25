@@ -2,17 +2,14 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Passenger.App.Aspire;
-using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Roslyn.Extension;
 
 namespace Passenger.App.Telemetry;
 
-/// <summary>A location reported by an application. Its path has to be matched to a workspace file before it can be used.</summary>
-internal sealed record TelemetryLink(string Path, int Line, int Column) : LinkTarget;
-
-/// <summary>The identity to look up in the selected project, independent of the words shown in the chart or log.
-/// Formatted log values stay here, outside the language server.</summary>
+/// <summary>A log, a span or a metric chosen, by what tells the code that writes it: a log's template and level, a span's
+/// name and its source's, an instrument's and its meter's. The values a log was written with stay here, never the language
+/// server's.</summary>
 internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? scope, string title)
 {
     private Dictionary<string, string>? fields;
@@ -22,7 +19,10 @@ internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? 
     public string? Scope { get; } = scope;
     public string? Level { get; private init; }
     public string Title { get; } = title;
-    public TelemetryLink? Reported { get; init; }
+
+    /// <summary>The file and line (from one) its program says it was written at, as its attributes name them.</summary>
+    public (string Path, int Line)? Written { get; private init; }
+
     public Words Label => Words.Verbatim(TextCuts.To(Title.ReplaceLineEndings(" "), 96));
 
     public static TelemetrySignal From(AspireStructuredLog log)
@@ -42,13 +42,13 @@ internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? 
                 "CRITICAL" or "FATAL" => "Critical",
                 _ => null,
             },
-            Reported = Location(attributes),
+            Written = Place(log.Data),
         };
     }
 
     public static TelemetrySignal From(AspireSpan span) => new(TelemetryKind.Span, span.Name, span.ActivitySource, span.Name ?? string.Empty)
     {
-        Reported = Location(Attributes(span.Data)),
+        Written = Place(span.Data),
     };
 
     private static Dictionary<string, string> Attributes(JsonElement data)
@@ -61,16 +61,16 @@ internal sealed class TelemetrySignal(TelemetryKind kind, string? name, string? 
         return attributes;
     }
 
-    private static TelemetryLink? Location(Dictionary<string, string> attributes)
+    /// <summary>Where the program's code wrote a record, as its code attributes say it: the file by its path as the program
+    /// names it, and the line from one; null where they name none.</summary>
+    public static (string Path, int Line)? Place(JsonElement data)
     {
-        string? path = attributes.GetValueOrDefault("code.file.path") ?? attributes.GetValueOrDefault("code.filepath");
-        int line = Number("code.line.number", "code.lineno");
-        return path is { Length: > 0 and <= 4096 } && !path.Any(char.IsControl) && line > 0
-            ? new TelemetryLink(path, line - 1, Math.Max(0, Number("code.column.number", "code.column") - 1)) : null;
-
-        int Number(string current, string before) =>
-            int.TryParse(attributes.GetValueOrDefault(current) ?? attributes.GetValueOrDefault(before), NumberStyles.None, CultureInfo.InvariantCulture, out int result)
-                ? result : 0;
+        JsonProperty[] attributes = [.. AspireJson.Properties(data, "attributes")];
+        string? path = attributes.Where(item => item.Name is "code.file.path" or "code.filepath" && item.Value.ValueKind == JsonValueKind.String)
+            .Select(item => item.Value.GetString()).LastOrDefault();
+        JsonElement line = attributes.LastOrDefault(item => item.Name is "code.line.number" or "code.lineno").Value;
+        return path is { Length: > 0 } && int.TryParse(line.ValueKind is JsonValueKind.String or JsonValueKind.Number ? line.ToString() : null,
+            NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) && number > 0 ? (path, number) : null;
     }
 
     /// <summary>Some exporters keep a rendered message alone. Accept a template only when its literals and the log's

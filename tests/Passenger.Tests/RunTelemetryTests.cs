@@ -131,6 +131,7 @@ public sealed class RunTelemetryTests
                 if (Console.ReadLine() == "reserve")
                 {
                     stock.Fulfill(4);
+                    Web.Shelf.Look();
                     sizes.Record(13.5, new KeyValuePair<string, object>("store", "東京"));
                     sizes.Record(25, new KeyValuePair<string, object>("store", "東京"));
                 }
@@ -165,6 +166,18 @@ public sealed class RunTelemetryTests
                 }
             }
             """);
+        TestFolders.Write(folder, "Web/Shelf.razor", """
+            <p>Shelf</p>
+
+            @code {
+                private static readonly System.Diagnostics.Metrics.Counter<int> Looked = new System.Diagnostics.Metrics.Meter("Orders").CreateCounter<int>("orders.looked");
+
+                public static void Look()
+                {
+                    Looked.Add(1);
+                }
+            }
+            """);
         MainWindow window = WithoutEngine(folder, languageServer: true);
         try
         {
@@ -183,6 +196,13 @@ public sealed class RunTelemetryTests
                 ClickMetric(charts, "orders.reserved");
                 AtCall(window, "counter.Add(quantity)");
                 Assert.Equal("Stock.cs", window.EditorArea.Active!.Name);
+            });
+            Flow.Step("a counter in a Razor component leads to the component's own line", () =>
+            {
+                Ui.WaitFor(() => charts.ValueOf("orders.looked") is not null, () => $"the component's counter ({charts.Said}, {string.Join(", ", charts.Charted.Keys)})", TimeSpan.FromMinutes(1));
+                ClickMetric(charts, "orders.looked");
+                AtCall(window, "Looked.Add(1)");
+                Assert.Equal("Shelf.razor", window.EditorArea.Active!.Name);
             });
             Flow.Step("the histogram's two recording sites can be chosen or listed in Find", () =>
             {
@@ -359,7 +379,8 @@ public sealed class RunTelemetryTests
     internal static void Choose(RunPane run, string name)
     {
         Ui.Settle();
-        Ui.Click(run.GetVisualDescendants().OfType<Button>().Single(button => button.Name == name && button.IsEffectivelyVisible));
+        // The pages' tabs, and a run's parts', stand in the window's header.
+        Ui.Click(run.GetVisualDescendants().Concat(run.Pages.GetVisualDescendants()).OfType<Button>().Single(button => button.Name == name && button.IsEffectivelyVisible));
     }
 
     internal static void ClickMetric(MetricsPane charts, string name) => Ui.Click(Metric(charts, name));

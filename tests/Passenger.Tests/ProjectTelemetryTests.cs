@@ -456,7 +456,7 @@ public sealed class ProjectTelemetryTests : McpRig
                 OrderSignals.Placed.Add(1);
                 using (Activity moved = orders.StartActivity("Moved file"))
                 {
-                    moved?.SetTag("code.file.path", "../Web/Program.cs")?.SetTag("code.line.number", 1);
+                    moved?.SetTag("code.file.path", "Elsewhere/Program.cs")?.SetTag("code.line.number", 1);
                 }
                 using (Activity stale = orders.StartActivity("Stale line"))
                 {

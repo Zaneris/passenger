@@ -595,7 +595,7 @@ public sealed partial class BuildRunController
                 part.Telemetry?.Dashboard?.Dispose();
                 part.Telemetry = null;
                 parts.Views.RunWindow.Follow();
-                // Run's configuration link can change collection and exporter settings while the other parts run on.
+                // What it collects may have been changed since, as its Telemetry page offers, while the other parts run on.
                 if (session.Configurations.ProjectOf(part.Part).Configuration is { } current && current.Name == configuration.Name)
                 {
                     configuration = configuration with { Telemetry = current.Telemetry, Environment = current.Environment };
@@ -668,7 +668,8 @@ public sealed partial class BuildRunController
         return refused;
     }
 
-    /// <summary>Apply the part's own name and settings before choosing any exporter destinations, on restart too.</summary>
+    /// <summary>A project's plan as a part of a run starts it, again too: under the part's own name, its environment over the
+    /// project's before anything reads where its telemetry goes.</summary>
     private static LaunchPlan Placed(LaunchPlan plan, RunPart part, string name, string run, int place)
     {
         Dictionary<string, string> environment = new(plan.Environment);

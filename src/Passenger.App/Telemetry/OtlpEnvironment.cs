@@ -11,14 +11,19 @@ public sealed record ConfiguredSetting(string Value, string File);
 /// the dashboard's key never reaches.</summary>
 public sealed record OtlpEnvironment(IReadOnlyDictionary<string, string> Told, IReadOnlyList<string> Kept)
 {
+    /// <summary>The names of what a program sends (<see cref="Sent"/>).</summary>
+    public const string Logs = "logs";
+    public const string Traces = "traces";
+    public const string Metrics = "metrics";
+
     /// <summary>What it sends and what names where each goes, as OpenTelemetry's exporters read them.</summary>
     private sealed record Signal(string Name, string Path, string Endpoint, string Headers, string Protocol);
 
     private static readonly Signal[] Signals =
     [
-        new("logs", "/v1/logs", OtelVariables.LogsEndpoint, OtelVariables.LogsHeaders, OtelVariables.LogsProtocol),
-        new("traces", "/v1/traces", OtelVariables.TracesEndpoint, OtelVariables.TracesHeaders, OtelVariables.TracesProtocol),
-        new("metrics", "/v1/metrics", OtelVariables.MetricsEndpoint, OtelVariables.MetricsHeaders, OtelVariables.MetricsProtocol),
+        new(Logs, "/v1/logs", OtelVariables.LogsEndpoint, OtelVariables.LogsHeaders, OtelVariables.LogsProtocol),
+        new(Traces, "/v1/traces", OtelVariables.TracesEndpoint, OtelVariables.TracesHeaders, OtelVariables.TracesProtocol),
+        new(Metrics, "/v1/metrics", OtelVariables.MetricsEndpoint, OtelVariables.MetricsHeaders, OtelVariables.MetricsProtocol),
     ];
 
     /// <summary>Every name of OpenTelemetry's that what Passenger tells a program depends on.</summary>
@@ -100,7 +105,7 @@ public sealed record OtlpEnvironment(IReadOnlyDictionary<string, string> Told, I
         {
             return [OtelVariables.ExporterEndpoint];
         }
-        IEnumerable<Signal> requested = logsAndTracesOnly ? Signals.Where(signal => signal.Endpoint != OtelVariables.MetricsEndpoint) : Signals;
+        IEnumerable<Signal> requested = logsAndTracesOnly ? Signals.Where(signal => signal.Name != Metrics) : Signals;
         return requested.All(signal => Named(own, signal.Endpoint) is not null) ? [.. requested.Select(signal => signal.Endpoint)] : [];
     }
 

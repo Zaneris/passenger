@@ -582,6 +582,21 @@ public sealed class ProjectSession : IAsyncDisposable
     public Words? DeclaredWithout(string path) =>
         UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloadedDeclared(project.Name, failed.Said) : null;
 
+    /// <summary>What a look through a program's code, its project's and that of those it references, went without, said after
+    /// what it found: the first of them that did not load into the C# language server; null where each did.</summary>
+    public Words? ReachWithout(string project)
+    {
+        UiThread.Check();
+        foreach (ProjectModel reached in Projects.FirstOrDefault(p => PathNames.Same(p.Path, project))?.WithReferenced(Projects) ?? [])
+        {
+            if (CSharp?.FailedLoadOf(reached.Path) is { } failed)
+            {
+                return Refusals.WithoutUnloaded(reached.Name, failed.Said);
+            }
+        }
+        return null;
+    }
+
     /// <summary>The project the C# language server sees none of the uses in of what a file declares, with its load's first
     /// error: the file's own, or one that may use it (referencing it, or one MSBuild could not read), that did not load into
     /// it; null where each loaded, or the file is of no project of the folder's.</summary>

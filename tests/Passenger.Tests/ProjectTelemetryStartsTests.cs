@@ -85,6 +85,7 @@ public sealed class ProjectTelemetryStartsTests
         }
         Assert.Equal(string.Empty, Docker.Run("network", "ls", "-q", "--filter", $"label=com.docker.compose.project={project}"));
         Ui.WaitFor(() => window.Session.Dashboards.Count == 0, "the session to let go of the dashboard");
+        Assert.Empty(window.Debugger.Breakpoints.All);
         window.Close();
     }
 
@@ -133,6 +134,15 @@ public sealed class ProjectTelemetryStartsTests
         Ui.Click(Ui.Row(frames, caller));
         RunTelemetryTests.AtCall(window, "PlaceOrder(log);");
         Assert.Same(snapshot, window.BottomPanel.Debug.ShownSnapshot);
+
+        // Asked for again and never reached, it goes with the session, and no file of breakpoints has it meanwhile.
+        window.ShowToolWindow(ToolWindowIds.Debug);
+        Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name == "debugTelemetryTab"));
+        OpenSpan("Place order");
+        RunTelemetryTests.AtCall(window, "Report(span, log);");
+        Assert.True(window.Perform(AppActions.CaptureTelemetry), window.Status);
+        Ui.WaitFor(() => window.Debugger.Breakpoints.In(path).Any(b => b.Status == BreakpointStatus.Bound), () => $"the second capture to bind ({window.Status})");
+        Assert.Empty(window.Debugger.Breakpoints.Capture().Breakpoints);
 
         void OpenSpan(string name)
         {

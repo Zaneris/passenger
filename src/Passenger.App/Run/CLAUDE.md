@@ -26,6 +26,10 @@ MSBuild itself is src/Passenger.Host.
   through `ChildProcesses.AskToEnd` (a start made askable by `LaunchPlan.Asked`), never `Kill`; `End()` only where a
   window, folder or tab closes. A start that waits for what runs to end goes through `BuildRunController.EndsAsync` or
   `RestartsAsync` (it says so, takes a second press, gives way to a later start), never a bare wait on `Ended`.
+- **The Run window's Telemetry** follows a start, or the part shown, through `RunTelemetry` (`RunPane.Follow`): its
+  metrics read only while seen (`TelemetryPane`), its records by its dashboard. A log, span or metric leads to its code
+  by `TelemetryNavigation` alone: the line its record names as the console finds it (`TelemetryView.WrittenAtAsync`),
+  else the calls the extension's `TelemetrySites` finds, a file parsed only where Roslyn's name index has a name for it.
 - **Android**: a framework given to `msbuild -restore` reaches the projects referenced (`AndroidDevices.ListAsync`
   restores with none); adb shell's exit status is the device command's own (`AndroidApp.PutIn`); the installer is
   given `AndroidFolders.Jdk`, never JAVA_HOME's; clear only an `am set-debug-app` of one's own. AndroidDeviceTests
