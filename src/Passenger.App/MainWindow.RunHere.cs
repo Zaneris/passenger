@@ -19,7 +19,7 @@ public partial class MainWindow
         void Here(string id, string verb, Words title, Func<Words, Words> named, string launch) => actions!.Add(new IdeAction(id, title, ActionGroups.Run, c => LaunchHere(c, launch))
         {
             // Untrusted, the folder's projects are never evaluated, so which program a file is in is not known.
-            WhyNot = c => Untrusted() ?? (ConfigurationHere(c) is { } here
+            WhyNot = c => Untrusted() ?? (launch == A.RunProgram ? null : session.ComposeDotnet.WhyNothing(ConfigurationHere(c), launch == A.Debug ? "debug" : "profile")) ?? (ConfigurationHere(c) is { } here
                 ? here.IsScript && launch != A.RunProgram ? Refusals.ScriptOnlyRuns(here.Name)
                 : launch != A.RunProgram && here.NotDebugged(session.Projects) is { } notDebugged ? notDebugged
                 : WhyNotHere(here) is { } why ? LaunchWords.CannotDoHere(verb.ToLowerInvariant(), here.Name, why) : null

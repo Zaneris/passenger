@@ -114,6 +114,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Configurations = new RunConfigurations(folder, () => Workspace);
         // Made again as the projects are read, evaluated, unloaded or a single-file AppHost comes: what the folder holds too.
         Configurations.Changed += (_, _) => FollowHolds(projects: true);
+        Configurations.Changed += (_, _) => ComposeDotnet.Follow(Configurations.All, Configurations.Chosen);
         // The folder's AppHosts of another language came or went: the open files are read again for them.
         Configurations.Changed += (_, _) =>
         {
@@ -1219,6 +1220,9 @@ public sealed class ProjectSession : IAsyncDisposable
     public (string Name, Words Shown, IReadOnlyList<string> Files, IReadOnlyList<string> Folders)? ChosenScope { get; set; }
 
     public RunConfigurations Configurations { get; }
+
+    /// <summary>Which of the folder's Compose configurations surely start no .NET service, as last read of their files.</summary>
+    public Containers.ComposeDotnet ComposeDotnet { get; } = new();
 
     /// <summary>The user folders every Godot the session starts keeps in place of the person's: the window's
     /// (<see cref="Godot.GodotUserFolders"/>); none for a person's.</summary>
@@ -2906,11 +2910,12 @@ public sealed class ProjectSession : IAsyncDisposable
     }
 
     /// <summary>What the folder's watcher saw: the reads of C# files come in its folders put off again (<see cref="ProgramArrivals"/>),
-    /// and for the C# language server told through its service, or kept for the one the session makes while a server
+    /// the Compose configurations it touches read again, and for the C# language server told through its service, or kept for the one the session makes while a server
     /// started ahead waits for it.</summary>
     public void FilesChanged(FolderChanges changes)
     {
         programArrivals?.Heard(changes.Paths);
+        ComposeDotnet.FilesChanged(changes);
         StaleAnalyzers.LookAgain();
         if (CSharp is { } csharp)
         {

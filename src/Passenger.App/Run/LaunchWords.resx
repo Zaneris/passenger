@@ -836,6 +836,10 @@
     <value>{how, select, run {{started}: {count, plural, one {# .NET service} other {# .NET services}} from Passenger's build images, {others, plural, one {# other service} other {# other services}}; Stop takes them down} other {{started}; {count, plural, one {# .NET service} other {# .NET services}} from Passenger's build images, {others, plural, one {# other service} other {# other services}}; Stop takes them down}}</value>
     <comment>A container run up in images mode, its .NET services from images of Passenger's build and the others.</comment>
   </data>
+  <data name="ContainersUpNoDotnet" xml:space="preserve">
+    <value>{how, select, run {{started}: {count, plural, one {# service} other {# services}}; Stop takes them down} other {{started}; {count, plural, one {# service} other {# services}}; Stop takes them down}}</value>
+    <comment>A container run up with no .NET service in it ({started}: what it runs), and how many services it brought up.</comment>
+  </data>
   <data name="Noted" xml:space="preserve">
     <value>{said} ({notes})</value>
     <comment>What a start came to, with what it says of itself (a service its runtime keeps from the debugger).</comment>

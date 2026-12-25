@@ -1032,6 +1032,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{how, select, run {{started}: Passenger のビルド イメージの{count, plural, other {.NET サービス # 個}}、{others, plural, other {ほかのサービス # 個}}。[停止] で停止します} other {{started}。Passenger のビルド イメージの{count, plural, other {.NET サービス # 個}}、{others, plural, other {ほかのサービス # 個}}。[停止] で停止します}}</target>
         <note>A container run up in images mode, its .NET services from images of Passenger's build and the others.</note>
       </trans-unit>
+      <trans-unit id="ContainersUpNoDotnet">
+        <source>{how, select, run {{started}: {count, plural, one {# service} other {# services}}; Stop takes them down} other {{started}; {count, plural, one {# service} other {# services}}; Stop takes them down}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{how, select, run {{started}: {count, plural, other {サービス # 個}}。[停止] で停止します} other {{started}。{count, plural, other {サービス # 個}}。[停止] で停止します}}</target>
+        <note>A container run up with no .NET service in it ({started}: what it runs), and how many services it brought up.</note>
+      </trans-unit>
       <trans-unit id="Noted">
         <source>{said} ({notes})</source>
         <target state="translated" state-qualifier="leveraged-mt">{said} ({notes})</target>

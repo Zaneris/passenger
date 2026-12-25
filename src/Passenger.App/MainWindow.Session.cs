@@ -538,6 +538,7 @@ public partial class MainWindow
             // A file shown before its AppHost was evaluated pulled its diagnostics as no service's.
             next.CSharp?.AspireRolesChanged();
         });
+        next.ComposeDotnet.Changed += (_, _) => WhileBound(next, FollowActionButtons);
         if (next.Watcher is { } watcher)
         {
             watcher.Changed += (_, changes) => WhileBound(next, () => OnFolderChanged(changes));

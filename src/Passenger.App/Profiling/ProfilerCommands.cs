@@ -108,7 +108,7 @@ public sealed class ProfilerCommands
             }
         })
         {
-            WhyNot = _ => parts.Builds().Hurries(AppActions.Profile) ? null : WhyNotProfile(Session) ?? (Session.Configurations.Chosen is null ? Session.NothingTo("profile")
+            WhyNot = _ => parts.Builds().Hurries(AppActions.Profile) ? null : WhyNotProfile(Session) ?? Session.ComposeDotnet.WhyNothing(Session.Configurations.Chosen, "profile") ?? (Session.Configurations.Chosen is null ? Session.NothingTo("profile")
                 : Session.Configurations.Chosen is { IsMultiple: true } several ? LaunchPlan.SeveralProjects(several.Name)
                 : Session.Configurations.Chosen is { IsScript: true } script ? Refusals.ScriptOnlyRuns(script.Name)
                 : Session.Configurations.Chosen is { UnityEditor: true } unity ? Refusals.UnityEditorProfiled(unity.Name)

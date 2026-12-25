@@ -1032,6 +1032,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{how, select, run {{started}: Passenger’ın derleme görüntülerinden {count, plural, one {# .NET hizmeti} other {# .NET hizmeti}}, {others, plural, one {# diğer hizmet} other {# diğer hizmet}}; Durdur onları kaldırır} other {{started}; Passenger’ın derleme görüntülerinden {count, plural, one {# .NET hizmeti} other {# .NET hizmeti}}, {others, plural, one {# diğer hizmet} other {# diğer hizmet}}; Durdur onları kaldırır}}</target>
         <note>A container run up in images mode, its .NET services from images of Passenger's build and the others.</note>
       </trans-unit>
+      <trans-unit id="ContainersUpNoDotnet">
+        <source>{how, select, run {{started}: {count, plural, one {# service} other {# services}}; Stop takes them down} other {{started}; {count, plural, one {# service} other {# services}}; Stop takes them down}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{how, select, run {{started}: {count, plural, one {# hizmet} other {# hizmet}}; Durdur onları kaldırır} other {{started}; {count, plural, one {# hizmet} other {# hizmet}}; Durdur onları kaldırır}}</target>
+        <note>A container run up with no .NET service in it ({started}: what it runs), and how many services it brought up.</note>
+      </trans-unit>
       <trans-unit id="Noted">
         <source>{said} ({notes})</source>
         <target state="translated" state-qualifier="leveraged-mt">{said} ({notes})</target>

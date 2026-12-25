@@ -10,7 +10,8 @@
   their files are text (`SharedProjects`, `ComposeProjectFile`); items go into a project or `.projitems` only through
   `SharedProjects.AddTo` (`ExistingItems`). A run Detach let go of is the folder's, left to the person only through
   `ContainerLabels.LeaveToPersonAsync`. A container publish is judged by the SDK's "Pushed image" line;
-  vulnerabilities only when asked.
+  vulnerabilities only when asked. A Compose service is said to run no .NET beforehand only by `ComposeDotnet`, where
+  its files leave no doubt.
 - **Aspire and Docker.** A real AppHost's `--operation publish` without the CLI's backchannel runs every step, deploy
   included: never in a probe or a test; the CLI keeps running AppHosts in `$HOME/.aspire/cli/bch` whatever ASPIRE_HOME
   says; replicas share their names, so a start's resource is found by `service.instance.id` (`ServiceRun.KeyOf`).

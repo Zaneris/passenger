@@ -412,7 +412,8 @@ public sealed partial class BuildRunController
         Words what = ServicesStarted(chosen.Name, how, Plural.Listed(Words.Names(debugged.Select(s => s.Service))));
         string kind = how == RunStart.Run ? "run" : "other";
         int others = plan.Backing.Count(plan.Touched.Contains);
-        Words up = plan.Mode == ContainerMode.Images ? LaunchWords.ContainersUpImages(how: kind, started: what, count: plan.Running.Count(), others: others)
+        Words up = !plan.Running.Any() ? LaunchWords.ContainersUpNoDotnet(how: kind, started: what, count: others)
+            : plan.Mode == ContainerMode.Images ? LaunchWords.ContainersUpImages(how: kind, started: what, count: plan.Running.Count(), others: others)
             : LaunchWords.ContainersUp(how: kind, started: what, count: plan.Running.Count(), others: others);
         parts.Say(notes.Count > 0 ? LaunchWords.Noted(up, notes.Aggregate(Clauses.Then)) : up,
             // What dev-certs said of a certificate that did not come is in the Run window.

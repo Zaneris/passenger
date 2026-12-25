@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Editors;
 using Passenger.App.Explorer;
+using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -63,6 +64,7 @@ public sealed class RunFromCodeTests : IClassFixture<RestoredFolders>, IDisposab
     public void A_program_runs_from_its_code_and_its_Explorer_row()
     {
         Flow.StepApart("a run icon beside Main a programs first line and a launch profile runs each program", () => new RunFromCodeTests(folders), t => t.A_run_icon_beside_Main_a_programs_first_line_and_a_launch_profile_runs_each_program());
+        Flow.StepApart("a compose service that is no .NET one offers no Debug or Profile", () => new RunFromCodeTests(folders), t => t.A_compose_service_that_is_no_NET_one_offers_no_Debug_or_Profile());
         Flow.StepApart("a programs Explorer row runs it", () => new RunFromCodeTests(folders), t => t.A_programs_Explorer_row_runs_it());
     }
 
@@ -89,6 +91,47 @@ public sealed class RunFromCodeTests : IClassFixture<RestoredFolders>, IDisposab
             Assert.Equal(["Run 'tool'", "Debug 'tool'", "Profile 'tool'"], items.Select(i => (string?)i.Header));
             Ui.Choose(window.RunMarkMenu, "Run 'tool'");
             Ran(window, "Hello from tool\n", "tool.cs's icon");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Beside a service that surely runs no .NET, Debug and Profile are greyed with that as why, and so are the
+    /// toolbar's while a configuration of none but such is chosen; one built by a Dockerfile naming dotnet keeps both.</summary>
+    private void A_compose_service_that_is_no_NET_one_offers_no_Debug_or_Profile()
+    {
+        string stack = TestFolders.Create("compose-no-dotnet-");
+        string compose = Path.Combine(stack, "compose.yaml");
+        string shell = "services:\n  shell:\n    image: busybox\n    command: sleep 100\n";
+        File.WriteAllText(compose, shell);
+        MainWindow window = Ui.OpenFolder(stack, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Configurations.Any(c => c.Kind == RunKind.Compose), "compose.yaml's configuration");
+            string name = window.Configurations.First(c => c.Kind == RunKind.Compose).Name;
+            Assert.True(window.SelectConfiguration(name), $"No configuration {name}");
+            Ui.WaitFor(() => window.Actions.WhyNot(AppActions.Debug, window.Actions.Context()) is not null, "compose.yaml read");
+            // What greys them is kept from that read: asked at every greying of the toolbar, it asks the disk nothing.
+            int asked = FileLook.AskedOnThisThread;
+            foreach ((string action, string verb) in ((string, string)[])[(AppActions.Debug, "debug"), (AppActions.Profile, "profile")])
+            {
+                Assert.Equal(LaunchWords.NoDotnetService(verb, name), window.Actions.WhyNot(action, window.Actions.Context()));
+            }
+            Assert.Null(window.Actions.WhyNot(AppActions.RunProgram, window.Actions.Context()));
+            Assert.True(FileLook.AskedOnThisThread == asked, $"Greying Debug and Profile asked the disk of {FileLook.AskedOnThisThread - asked} files on the window's thread, which waits for them");
+            Assert.False(window.FindControl<Button>("DebugButton")!.IsEnabled || window.FindControl<Button>("ProfileButton")!.IsEnabled, "The toolbar's Debug or Profile is not greyed once compose.yaml was read");
+            Assert.Equal([true, false, false], GutterMenu(window, compose, "  shell:").Select(item => item.IsEnabled));
+            window.RunMarkMenu!.Hide();
+
+            TestFolders.Write(stack, "web/Dockerfile", "FROM base\nENTRYPOINT [\"dotnet\", \"Web.dll\"]\n");
+            File.WriteAllText(compose, shell + "  web:\n    build: ./web\n");
+            Ui.WaitFor(() => window.EditorArea.Active!.Text.Snapshot.ToString().Contains("web:", StringComparison.Ordinal), "compose.yaml read again");
+            Ui.WaitFor(() => window.Actions.WhyNot(AppActions.Debug, window.Actions.Context()) is null, "Debug offered once a service may be .NET");
+            Assert.Equal([true, true, true], GutterMenu(window, compose, "  web:").Select(item => item.IsEnabled));
+            window.RunMarkMenu!.Hide();
+            Assert.Equal([true, false, false], GutterMenu(window, compose, "  shell:").Select(item => item.IsEnabled));
         }
         finally
         {
