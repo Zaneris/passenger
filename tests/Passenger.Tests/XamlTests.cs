@@ -2174,9 +2174,16 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
 
     /// <summary>The one file of a library's code among the usages the Find window lists, which declares their symbol; null
     /// where there is none, or more.</summary>
-    private static string? DeclaredIn(MainWindow window) =>
-        window.Find.Rows.Where(r => r.Usage is not null && Passenger.Lsp.MetadataAsSource.Holds(r.Usage.Path)).Select(r => r.Usage!.Path).Distinct(StringComparer.Ordinal).ToList()
+    private static string? DeclaredIn(MainWindow window)
+    {
+        // Several declarations stand closed under their group.
+        while (window.Find.Rows.FirstOrDefault(r => r is { Expands: true, IsExpanded: false }) is { } closed)
+        {
+            window.Find.Expand(closed);
+        }
+        return window.Find.Rows.Where(r => r.Usage is not null && Passenger.Lsp.MetadataAsSource.Holds(r.Usage.Path)).Select(r => r.Usage!.Path).Distinct(StringComparer.Ordinal).ToList()
             is [{ } only] ? only : null;
+    }
 
     /// <summary>The usages Find Usages lists from the caret, each as its file's name, its line and its code.</summary>
     internal static IReadOnlyList<string> FoundUsages(MainWindow window)
