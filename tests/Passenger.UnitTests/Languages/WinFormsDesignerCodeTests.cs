@@ -26,7 +26,22 @@ public sealed class WinFormsDesignerCodeTests
             ("a renamed component's Name and section comment take its new name, and an event's handler is declared at its class's end after a blank line, once",
                 Named),
             ("an edit gives a running form the statements it writes otherwise, each at its line, and the components it no longer makes", Changed),
+            ("the classes the Toolbox would offer once built are those made with no arguments that derive from Windows Forms' or a library's, by one of the project's own too", Offered),
             ("a hook taken out or replaced is taken off a running form, and a statement taken out or moved says the form cannot take it", Undone));
+    }
+
+    private static void Offered()
+    {
+        string[] files =
+        [
+            "namespace Till;\n\npublic partial class OrderLine : UserControl\n{\n    public OrderLine() => InitializeComponent();\n}\n",
+            "namespace Till\n{\n    partial class OrderLine\n    {\n        private void InitializeComponent()\n        {\n        }\n    }\n}\n",
+            "namespace Till.Parts;\n\ninternal class Total : OrderLine, IDisposable;\n\nclass Priced : System.Windows.Forms.TextBox { public Priced(int at) { } public Priced() { } }\n",
+            "namespace Till;\n\nclass Grid : Acme.Grid;\n\nclass Main : Form;\n\nclass Plain;\n\nabstract class Based : Control;\n\nclass Made : Based;\n\nclass Sized(int size) : Control;\n\n"
+                + "class Asks : Control { public Asks(int size) { } }\n\nclass Of<T> : Control;\n\n[ToolboxItem(false)]\nclass Hidden : Control;\n\nclass Round : Loop;\n\nclass Loop : Round;\n\nclass Holds { class Inner : Control; }\n",
+        ];
+        Assert.Equal(["Till.Grid", "Till.Made", "Till.OrderLine", "Till.Parts.Priced", "Till.Parts.Total"],
+            DeclaredComponents.Offered(files.SelectMany(DeclaredComponents.Of), new HashSet<string> { "TextBox", "Button", "Grid" }));
     }
 
     private static void Changed()

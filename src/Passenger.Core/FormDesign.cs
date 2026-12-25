@@ -412,6 +412,10 @@ public sealed record ToolboxEntry(string Name, string Type, DesignerSaid Group)
 
     public string? Description { get; init; }
 
+    /// <summary>Whether it is of the project's own code and in none of its builds yet, so nothing makes one; Passenger's own
+    /// word, never the designer's.</summary>
+    [JsonIgnore]
+    public bool Unbuilt { get; init; }
 }
 
 /// <summary>A new component of a kind as the Toolbox makes one, as data: the code Windows Forms' own serializers write of a

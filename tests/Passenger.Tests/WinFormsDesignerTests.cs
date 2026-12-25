@@ -75,6 +75,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a control dragged near another snaps to its edge", () => new WinFormsDesignerTests(app), t => t.A_control_dragged_near_another_snaps_to_its_edge());
         Flow.StepApart("controls chosen by a frame or with shift are lined up made alike spaced and moved together", () => new WinFormsDesignerTests(app),
             t => t.Controls_chosen_by_a_frame_or_with_shift_are_lined_up_made_alike_spaced_and_moved_together());
+        Flow.StepApart("a control of the projects own is in the toolbox as it is written saying it waits for a build and is added once built", () => new WinFormsDesignerTests(app),
+            t => t.A_control_of_the_projects_own_is_in_the_toolbox_as_it_is_written_saying_it_waits_for_a_build_and_is_added_once_built());
         Flow.StepApart("several controls are cut copied and pasted as one group in its form and another", () => new WinFormsDesignerTests(app),
             t => t.Several_controls_are_cut_copied_and_pasted_as_one_group_in_its_form_and_another());
         Flow.StepApart("the tab order is shown on the controls and given by pressing them in turn as one step of undo", () => new WinFormsDesignerTests(app),
@@ -1451,6 +1453,35 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.Equal("two, one", Chosen());
         Compared(pane, file, "FormsTreeApp.Scattered", "two buttons dragged into a panel", unlike);
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
+        window.Close();
+    }
+
+    /// <summary>A user control written while the form is designed is in its Toolbox, muted, before any build holds it; added, it
+    /// says to build; built, it goes into the form as any other.</summary>
+    private void A_control_of_the_projects_own_is_in_the_toolbox_as_it_is_written_saying_it_waits_for_a_build_and_is_added_once_built()
+    {
+        string file = app.PathOf("Taking.Designer.cs");
+        File.WriteAllText(file, DesignedForms.Blank("Taking").Designer);
+        File.WriteAllText(app.PathOf("Taking.cs"), DesignedForms.Blank("Taking").Code);
+        MainWindow window = app.Open(app.PathOf("Taking.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        window.ShowToolWindow(ToolWindowIds.Toolbox);
+        ToolboxView tools = window.ToolboxWindow;
+        Ui.WaitFor(() => tools.Rows.Any(r => r.Entry?.Name == "Button"), () => $"the Toolbox to list Windows Forms' controls, not \"{tools.Said}\"");
+        Assert.DoesNotContain(tools.Rows, r => r.Entry?.Name == "OrderLine");
+        File.WriteAllText(app.PathOf("OrderLine.cs"), "namespace FormsTreeApp;\n\npublic class OrderLine : UserControl\n{\n}\n");
+        ToolboxEntry? Listed() => tools.Rows.FirstOrDefault(r => r.Entry?.Name == "OrderLine")?.Entry;
+        Ui.WaitFor(() => Listed() is { Unbuilt: true }, "the control just written to be in the Toolbox, waiting for a build");
+        string before = File.ReadAllText(file);
+        AddFromToolbox(window, "OrderLine");
+        Ui.WaitFor(() => window.Status == FormWords.BuildToUse("OrderLine").Shown, () => $"the control to say it waits for a build, not \"{window.Status}\"");
+        Assert.Equal(before, File.ReadAllText(file));
+
+        window.Build(BuildKind.Build);
+        Ui.WaitFor(() => !window.IsBuilding, "the project's build", TimeSpan.FromMinutes(4));
+        Ui.WaitFor(() => Listed() is { Unbuilt: false } && pane.Design is { Frame: not null, DrawnFrom: not null }, () => $"the control to be in the Toolbox as built, not {Listed()}: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+        AddFromToolbox(window, "OrderLine");
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("orderLine1 = new OrderLine();", StringComparison.Ordinal), () => $"the control to be written into the form, where the status bar says {window.Status}");
         window.Close();
     }
 

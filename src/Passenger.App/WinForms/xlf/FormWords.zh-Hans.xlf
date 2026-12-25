@@ -107,6 +107,11 @@
         <target state="translated" state-qualifier="leveraged-mt">添加项</target>
         <note>A design's right-click menu on a strip or a menu: opens to the kinds of item it takes, each adding one.</note>
       </trans-unit>
+      <trans-unit id="BuildToUse">
+        <source>Build to use {control}</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成后即可使用 {control}</target>
+        <note>The tip of a control of the project's own in the Toolbox that its last build doesn't hold yet, and the status bar's words as it is added; {control} is its class's name.</note>
+      </trans-unit>
       <trans-unit id="AlignMenu">
         <source>Align</source>
         <target state="translated" state-qualifier="leveraged-mt">对齐</target>

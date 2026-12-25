@@ -58,7 +58,7 @@ public sealed class ToolboxRow(DesignerSaid group, ToolboxEntry? entry) : Observ
 
 /// <summary>The Toolbox: what can be added to the form whose design is shown, as its designer lists it from the project's
 /// build (Windows Forms' controls in their groups, the project's own and its references'), narrowed by its filter (Find's
-/// keys). Enter or a double-click on an item adds it to the design, into the chosen container (<see cref="AddRequested"/>);
+/// keys), those of its code no build holds yet muted, saying so. Enter or a double-click on an item adds it to the design, into the chosen container (<see cref="AddRequested"/>);
 /// a drag of one onto the design adds it where it is dropped (<see cref="Dragging"/>, <see cref="Dropped"/>).</summary>
 public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
 {
@@ -337,11 +337,12 @@ public sealed class ToolboxView : DockPanel, Docking.IWantsWidth
             chevron.IsOpen = shown.IsExpanded;
             row.Margin = ListRow.Indent(shown.Depth);
             name.Classes.Set(StyleClasses.Strong, shown.Entry is null);
+            name.Classes.Set(StyleClasses.Muted, shown.Entry is { Unbuilt: true });
             ShownWords.Set(name, TextBlock.TextProperty, shown.Entry is { } item ? Words.Verbatim(item.Name) : shown.Heading);
             picture.Source = shown.Picture;
             picture.IsVisible = shown.Entry is not null;
             ShownWords.Set(row, ToolTip.TipProperty, shown.Entry is { } entry
-                ? entry.Description is { } said ? FormWords.ToolboxTip(Words.Verbatim(entry.Name), Words.Verbatim(said)) : Words.Verbatim(entry.Name) : null);
+                ? entry.Unbuilt ? FormWords.BuildToUse(Words.Verbatim(entry.Name)) : entry.Description is { } said ? FormWords.ToolboxTip(Words.Verbatim(entry.Name), Words.Verbatim(said)) : Words.Verbatim(entry.Name) : null);
         });
     }
 }

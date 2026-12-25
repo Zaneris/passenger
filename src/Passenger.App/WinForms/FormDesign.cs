@@ -221,8 +221,50 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         IdeErrors.Observe(UpdateAsync());
     }
 
-    /// <summary>The Toolbox's items as the designer listed them from the project's build; none until it has.</summary>
+    /// <summary>The Toolbox's items as the designer listed them from the project's build, none until it has, with the components
+    /// the project's code declares that the build lacks (<see cref="ToolboxEntry.Unbuilt"/>).</summary>
     public IReadOnlyList<ToolboxEntry> Toolbox { get; private set; } = [];
+
+    /// <summary>The items the designer listed, and how often what the project's code declares was asked beside them.</summary>
+    private IReadOnlyList<ToolboxEntry> built = [];
+    private int declaring;
+
+    /// <summary>Reads again which components of the project's code its build lacks, as the build or the code changed, and lists
+    /// them in the Toolbox under the project's own.</summary>
+    public async Task FollowDeclaredAsync()
+    {
+        UiThread.Check();
+        if (disposed || resting || built.Count == 0 || project().Declares is not { } declares)
+        {
+            return;
+        }
+        int asked = ++declaring;
+        FormFiles files = Files;
+        IReadOnlyList<ToolboxEntry> listing = built;
+        IReadOnlyList<ToolboxEntry> unbuilt = await BackgroundWork.Run(() => Unbuilt(declares(files), listing, files.Class));
+        if (asked != declaring || disposed || Toolbox.Where(e => e.Unbuilt).Select(e => e.Type).SequenceEqual(unbuilt.Select(e => e.Type)))
+        {
+            return;
+        }
+        // Among the project's own, before what its libraries bring.
+        int own = unbuilt.Count == 0 ? 0 : listing.TakeWhile(e => e.Group.English != unbuilt[0].Group.English).Count();
+        Toolbox = unbuilt.Count == 0 ? listing : [.. listing.Take(own), .. listing.Skip(own).TakeWhile(e => e.Group.English == unbuilt[0].Group.English).Concat(unbuilt).OrderBy(e => e.Name, StringComparer.Ordinal),
+            .. listing.Skip(own).SkipWhile(e => e.Group.English == unbuilt[0].Group.English)];
+        ToolboxChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The components a project's code declares that none of the items listed makes, but the class designed.</summary>
+    private static IReadOnlyList<ToolboxEntry> Unbuilt((string Assembly, IReadOnlyList<DeclaredClass> Classes)? declared, IReadOnlyList<ToolboxEntry> listed, string designed)
+    {
+        if (declared is not var (assembly, classes))
+        {
+            return [];
+        }
+        HashSet<string> made = [.. listed.Select(e => e.Type.Split(',')[0])];
+        DesignerSaid group = DesignerSays.AssemblyComponents(assembly);
+        return [.. DeclaredComponents.Offered(classes, listed.Select(e => e.Name).ToHashSet(StringComparer.Ordinal)).Where(c => c != designed && !made.Contains(c))
+            .Select(c => new ToolboxEntry(c[(c.LastIndexOf('.') + 1)..], $"{c}, {assembly}", group) { Unbuilt = true })];
+    }
 
     /// <summary>The Toolbox's items changed; raised on the UI thread.</summary>
     public event EventHandler? ToolboxChanged;
@@ -1517,8 +1559,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             templates.Clear();
             unmade.Clear();
             localized.Clear();
-            Toolbox = toolbox;
+            (built, Toolbox) = (toolbox, toolbox);
             ToolboxChanged?.Invoke(this, EventArgs.Empty);
+            IdeErrors.Observe(FollowDeclaredAsync());
         }
         (TextSnapshot Text, DesignerSource Source, WrittenSizes? Sizes)? read;
         lock (sent)
@@ -1700,4 +1743,9 @@ public sealed record DesignEdited(Words? Refused, string? Chosen, string? Handle
 /// the assembly its last build made (null for none), the reference assembly of the Windows Forms it is compiled against (null
 /// where it is not known, or not yet), the namespaces its global usings bring (none where its build wrote none
 /// yet), and whether its code annotates nullability.</summary>
-public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles, Task<string?>> Forms, Func<FormFiles, IReadOnlyList<string>> Usings, Func<FormFiles, bool> Nullable);
+public sealed record FormProject(Func<FormFiles, string?> Built, Func<FormFiles, Task<string?>> Forms, Func<FormFiles, IReadOnlyList<string>> Usings, Func<FormFiles, bool> Nullable)
+{
+    /// <summary>The project's assembly's name and the classes its own files declare, as they stand; none where the form is in no
+    /// project.</summary>
+    public Func<FormFiles, (string Assembly, IReadOnlyList<DeclaredClass> Classes)?>? Declares { get; init; }
+}

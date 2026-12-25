@@ -230,7 +230,10 @@ public partial class MainWindow
             IReadOnlyList<ProjectModel> projects = session.Projects;
             Func<string, ProjectEvaluation?>? evaluations = session.Xaml.Evaluations;
             return new FormProject(form => BuiltFor(projects, form), form => FormsOfAsync(projects, evaluations, form), form => GlobalUsingsOf(projects, form),
-                form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations");
+                form => ProjectModel.Owning(projects, form.Designer)?.Property(Passenger.Host.CarriedProperties.Nullable) is "enable" or "annotations")
+            {
+                Declares = form => ProjectModel.Owning(projects, form.Designer) is { } own ? (own.Evaluated?.AssemblyName ?? own.Name, SourceComponents.Of(own)) : null,
+            };
         });
         FormDesignPane pane = new(design, id => Request(id));
         Debounce typing = new(DesignSettle, design.UpdateAsync);
@@ -694,6 +697,11 @@ public partial class MainWindow
     /// active group's (the chosen component's holder where it holds none), where its container's designer places it.</summary>
     private void AddFromToolbox(ToolboxEntry entry, (FormDesignPane Pane, Point At)? dropped)
     {
+        if (entry.Unbuilt)
+        {
+            Refuse(FormWords.BuildToUse(Words.Verbatim(entry.Name)), new StatusPlace(ActionTitles.Build, () => Request(A.Build)));
+            return;
+        }
         FormDesignPane? pane = dropped?.Pane ?? Editors.ActiveGroup.Side as FormDesignPane;
         if (pane is null || designs.Values.FirstOrDefault(d => d.Pane == pane) is not { } shown)
         {
@@ -876,6 +884,11 @@ public partial class MainWindow
             {
                 shown.Typing.Restart();
             }
+            // A control of the project's own written, or gone, is in its Toolbox, or no longer.
+            if (every || paths.Any(p => p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
+            {
+                IdeErrors.Observe(shown.Design.FollowDeclaredAsync());
+            }
         }
         foreach ((OpenDocument document, FormRead known) in formsOf)
         {
@@ -893,6 +906,7 @@ public partial class MainWindow
         foreach (ShownDesign shown in designs.Values.ToList())
         {
             await shown.Design.FollowBuildAsync();
+            await shown.Design.FollowDeclaredAsync();
         }
     }
 
