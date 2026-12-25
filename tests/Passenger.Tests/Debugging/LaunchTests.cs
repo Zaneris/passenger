@@ -28,6 +28,25 @@ public class LaunchTests(ITestOutputHelper testOutputHelper)
         ("a launch stopped while its runtime starts ends at once with its program", t => t.A_launch_stopped_while_its_runtime_starts_ends_at_once_with_its_program()),
         ("a program that ends before its runtime starts fails configurationDone saying how it ended", t => t.A_program_that_ends_before_its_runtime_starts_fails_configurationDone_saying_how_it_ended()));
 
+    /// <summary>A program that loads an assembly into a collectible context and unloads it, a hundred times, runs to its end,
+    /// the assembly one whose memory goes back to the system as it is let go of, so a read of it after ends the debugger;
+    /// the debugger telling of each unloaded module by its name, path and version.</summary>
+    [Fact]
+    public async Task A_program_that_unloads_an_assembly_a_hundred_times_runs_to_its_end_each_unload_told()
+    {
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        await host
+            .InitializeAsync()
+            .LaunchAsync(Debuggees.Program("PassengerCases"), stopAtEntry: false, justMyCode: true, arguments: ["unloads"])
+            .WaitForInitializedEvent();
+        await host.ConfigurationDoneAsync();
+        (string output, int? exitCode) = await host.WaitForEnd();
+        Assert.True(exitCode == 0, $"The program ended with {exitCode?.ToString() ?? "no exit code"}, or its debugger before it, having written: {output}");
+        DapModule[] unloaded = [.. host.Unloaded.Where(module => module.Name == "System.Private.Xml.dll")];
+        Assert.True(unloaded.Length == 100, $"{unloaded.Length} of the assembly's 100 unloads were told of");
+        Assert.All(unloaded, module => Assert.True(module.Path == unloaded[0].Path && module.Version is not null, $"An unload was told of as {module.Path} {module.Version}"));
+    }
+
     private async Task Stop_at_entry_stops_in_Main_saying_so()
     {
         await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);

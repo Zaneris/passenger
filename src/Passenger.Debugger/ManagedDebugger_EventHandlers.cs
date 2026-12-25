@@ -421,6 +421,8 @@ public partial class ManagedDebugger
         _modules.Remove(moduleInfo.Module);
 
         _logger?.Invoke($"Module unloaded: {moduleInfo.ModulePath} from 0x{(long)moduleInfo.BaseAddress:X}");
+        // Told of below, read before its metadata is let go of.
+        DapModule unloaded = Described(moduleInfo);
         moduleInfo.Dispose();
         ModuleSet_Version++;
         SystemTypes.LetGo();
@@ -447,7 +449,7 @@ public partial class ManagedDebugger
             OnBreakpointChanged?.Invoke(breakpoint);
         }
 
-        OnModuleUnloaded?.Invoke(Described(moduleInfo));
+        OnModuleUnloaded?.Invoke(unloaded);
         Continue(clearVariables: false);
     }
 

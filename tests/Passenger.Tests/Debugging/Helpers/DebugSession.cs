@@ -96,6 +96,10 @@ public sealed class DebugSession : IAsyncDisposable
             {
                 launched.TrySetResult(process);
             }
+            else if (name == DapEvents.Module && body.Deserialize<ModuleEvent>(DapConnection.Options) is { Reason: EventReasons.Removed } gone)
+            {
+                Unloaded.Enqueue(gone.Module);
+            }
             else if (name is DapEvents.Stopped or DapEvents.Breakpoint or DapEvents.Output or DapEvents.Exited or DapEvents.Terminated or DapEvents.Snapshot)
             {
                 events.Writer.TryWrite((name, body.Clone()));
@@ -105,6 +109,9 @@ public sealed class DebugSession : IAsyncDisposable
     }
 
     public DapConnection Connection { get; }
+
+    /// <summary>The modules told of as unloaded, in turn.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<DapModule> Unloaded { get; } = new();
 
     /// <summary>What <see cref="Progress"/> holds for the end of the debugger's long work.</summary>
     public const string ProgressEnded = "ended";
