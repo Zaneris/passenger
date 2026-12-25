@@ -203,6 +203,30 @@ internal sealed unsafe partial class XHands(string display) : IHands
         XSync(server, 0);
     }
 
+    /// <summary>Hears from now on what programs ask of a desktop.</summary>
+    public void HearAsked()
+    {
+        const nint ToDesktop = 1 << 19;
+        XSelectInput(server, XDefaultRootWindow(server), ToDesktop);
+        XSync(server, 0);
+    }
+
+    /// <summary>Whether a window asked for the person's eye since it was last looked, or took that back; null for neither.</summary>
+    public bool? Asked(string title)
+    {
+        const int ClientMessage = 33, Longs = 24;
+        nint* told = stackalloc nint[Longs];
+        XSync(server, 0);
+        while (XCheckTypedEvent(server, ClientMessage, told) != 0)
+        {
+            if (told[4] == Named(title) && told[8] == XInternAtom(server, "_NET_WM_STATE_DEMANDS_ATTENTION", 0))
+            {
+                return told[7] != 0;
+            }
+        }
+        return null;
+    }
+
     /// <summary>Keys held together and let go of, by X's names for them, whichever window is in front.</summary>
     public void PressTogether(params ReadOnlySpan<string> names)
     {

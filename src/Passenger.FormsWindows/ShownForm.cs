@@ -28,6 +28,11 @@ internal abstract class ShownForm(ShownWindow window, Pixels pixels)
     {
     }
 
+    /// <summary>Asks for the person's eye, or takes that back.</summary>
+    public virtual void Call(bool does)
+    {
+    }
+
     public virtual void Icon(byte[]? png)
     {
     }
@@ -288,6 +293,8 @@ internal sealed class WindowForm : ShownForm
             Heard.Placed(now.Handle, place);
         }
     }
+
+    public override void Call(bool does) => Attention.Call(shell.TryGetPlatformHandle(), does);
 
     public override void Front() => shell.Activate();
 

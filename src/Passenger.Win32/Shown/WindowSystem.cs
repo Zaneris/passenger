@@ -20,6 +20,11 @@ internal abstract class WindowSystem
     /// <summary>Brings a window to the front and gives it the keys.</summary>
     public abstract void Front(nint window);
 
+    /// <summary>Asks for the person's eye for a window that isn't in front, or takes that back.</summary>
+    public virtual void Call(nint window, bool does)
+    {
+    }
+
     /// <summary>A window's picture for its title bar and wherever the system lists windows; none for the system's own.</summary>
     public abstract void Icon(nint window, SKBitmap? icon);
 

@@ -1,7 +1,7 @@
 namespace Passenger.Tests.Forms;
 
-/// <summary>Keys an app hears of wherever the person is (RegisterHotKey), on an X server's own keyboard with a second app beside it, and which new window
-/// takes the keys. A Mac's are the real system's, which no test presses.</summary>
+/// <summary>What an app asks of the desktop by hand on an X server with a second app beside it: keys it hears of wherever the person is (RegisterHotKey), the person's eye
+/// (FlashWindow) and a picture of the screen. A Mac's are the real system's, which no test asks.</summary>
 [Collection(Beside.Name)]
 public sealed class HotkeyTests
 {
@@ -98,6 +98,32 @@ public sealed class HotkeyTests
         Assert.Equal(wantsNone, coming!.Value.WantsNoKeys);
         hands.Manage(false);
         hands.LetCome(coming.Value.Window);
+    }
+
+    /// <summary>What a desktop makes of it is its own: GNOME, seen in a session of its own, shows a note that the window is ready and leaves the icon in its Dash as it is.</summary>
+    [Fact]
+    public async Task A_window_that_isnt_in_front_asks_the_desktop_for_the_persons_eye_and_takes_it_back()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "An X server's desktop is Linux's");
+        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen: true);
+        Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
+        await app.SaysAsync("there");
+        await ShownAsync(app, First);
+        XHands hands = (XHands)app.Hands;
+        hands.Front(First);
+        hands.HearAsked();
+        hands.Leave();
+        await app.SaysAsync("form deactivated");
+        foreach (bool does in new[] { true, false })
+        {
+            await app.AskAsync($"flash {(does ? "on" : "off")}");
+            bool? asked = null;
+            await Waiting.UntilAsync(() => (asked = hands.Asked(First)) is not null, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.Equal(does, asked);
+        }
+        await app.AskAsync("close");
+        // No window manager runs here, so nothing marks it, which is said.
+        Assert.Contains(await app.ErrorsAsync(), line => line.Contains("FlashWindow", StringComparison.Ordinal));
     }
 
     /// <summary>There the X server hears of a key in front of its own windows alone, and holds it all the same until it is let go of.</summary>

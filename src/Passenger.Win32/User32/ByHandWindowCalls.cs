@@ -22,12 +22,24 @@ internal static unsafe class ByHandWindowCalls
 
     public static int ShowWindowAsync(nint window, int command) => WindowCalls.ShowWindow(window, command);
 
-    /// <summary>A window's bar is lit up while it is in front, which is told; the system's own panel is asked for nothing.</summary>
-    [Same]
-    public static int FlashWindow(nint window, int inverts) => Desk.Of(window) is not null && Desk.Active == window ? 1 : 0;
+    /// <summary>Asks the desktop for the person's eye, which ends it by itself once the window is in front; one that is there is asked for nothing.</summary>
+    /// <returns>Whether its bar is lit up, as it is in front.</returns>
+    public static int FlashWindow(nint window, int inverts)
+    {
+        if (Desk.Of(window) is not { } flashed)
+        {
+            return 0;
+        }
+        if (Desk.Active == window)
+        {
+            return 1;
+        }
+        WindowSystem.It?.Call(flashed.Top.Handle, inverts != 0);
+        return 0;
+    }
 
-    [Same]
-    public static int FlashWindowEx(nint* told) => FlashWindow(told[1], 1);
+    /// <summary>FLASHWINFO: its size, the window, and how; an end to it (FLASHW_STOP) is no way at all.</summary>
+    public static int FlashWindowEx(nint* told) => told == null ? 0 : FlashWindow(told[1], *(int*)(told + 2));
 
     private static nint held;
 

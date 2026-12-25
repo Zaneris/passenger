@@ -9,6 +9,25 @@ internal static class ByHand
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool RegisterHotKey(IntPtr window, int id, uint with, uint key);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Flashing
+    {
+        public uint Size;
+        public IntPtr Window;
+        public uint How, Times, Every;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool FlashWindowEx(ref Flashing how);
+
+    /// <summary>Until the window is in front, or no more.</summary>
+    public static bool Flash(IntPtr window, bool does)
+    {
+        const uint Stop = 0, AllUntilInFront = 3 | 12;
+        Flashing how = new() { Size = (uint)Marshal.SizeOf<Flashing>(), Window = window, How = does ? AllUntilInFront : Stop, Times = uint.MaxValue };
+        return FlashWindowEx(ref how);
+    }
+
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool UnregisterHotKey(IntPtr window, int id);
 

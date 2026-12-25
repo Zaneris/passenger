@@ -329,6 +329,9 @@ internal sealed class MainForm : Form
                 // hotkey ID WITH KEY
                 Program.Say($"hotkey {asked[1]} {ByHand.RegisterHotKey(Handle, int.Parse(asked[1]), uint.Parse(asked[2]), (uint)Enum.Parse<Keys>(asked[3]))}");
                 break;
+            case "flash":
+                Program.Say($"flash {asked[1]} {ByHand.Flash(Handle, asked[1] == "on")}");
+                break;
             case "hotkey-off":
                 Program.Say($"hotkey-off {asked[1]} {ByHand.UnregisterHotKey(Handle, int.Parse(asked[1]))}");
                 break;

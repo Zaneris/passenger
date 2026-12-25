@@ -125,6 +125,8 @@ internal sealed class AvaloniaWindows : WindowSystem
 
     public override void Front(nint window) => With(window, form => form.Front());
 
+    public override void Call(nint window, bool does) => With(window, form => form.Call(does));
+
     /// <summary>What takes the place of the platform's panels for files, as a test does that shows none: said before the windows are served,
     /// which on macOS begins later.</summary>
     public static Action<FilesAsked, Action<FilesChosen>>? Panels { get; set; }
