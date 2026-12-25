@@ -62,6 +62,9 @@ public sealed class EndpointsView : DockPanel
     private readonly AvaloniaList<object> visible = [];
     private List<object> allRows = [];
     private string[]? searchText;
+
+    /// <summary>The projects whose routes are of several kinds, each of whose rows says which.</summary>
+    private HashSet<string> mixed = new(PathNames.Comparer);
     private string? root;
     private int reads;
     private bool shown;
@@ -74,7 +77,8 @@ public sealed class EndpointsView : DockPanel
     public EndpointsView(EndpointsParts parts)
     {
         this.parts = parts;
-        Response = new ResponseView(EndpointWords.TestToSee);
+        Response = new ResponseView(EndpointWords.TestToSee, Links);
+        Response.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
         list = new ListBox
         {
             Classes = { StyleClasses.Tree },
@@ -132,6 +136,15 @@ public sealed class EndpointsView : DockPanel
         Children.Add(panes);
         Refresh();
     }
+
+    /// <summary>What finds the files an answer's exception names, here and in a request's window.</summary>
+    public ConsoleLinks Links { get; } = new();
+
+    /// <summary>A place in an answer's exception clicked, to be opened as a console's link is.</summary>
+    public event EventHandler<LinkTarget>? LinkClicked;
+
+    /// <summary>Opens a link from a request's window, as one of its own.</summary>
+    internal void Follow(LinkTarget link) => LinkClicked?.Invoke(this, link);
 
     /// <summary>The last test's answer.</summary>
     public ResponseView Response { get; }
@@ -260,6 +273,7 @@ public sealed class EndpointsView : DockPanel
 
     private void Refresh()
     {
+        mixed = [.. routes.GroupBy(r => r.Project, PathNames.Comparer).Where(g => g.DistinctBy(r => r.Kind).Skip(1).Any()).Select(g => g.Key)];
         // The routes first: a request saved in a file comes under them, so no route moves.
         List<object> rows = [];
         foreach (IGrouping<string, WebRoute> project in routes
@@ -535,7 +549,7 @@ public sealed class EndpointsView : DockPanel
             // A request with no name is said by the URL it went to, its variables filled.
             string named = request.Name.Length > 0 ? request.Name : url;
             Told(shown.Passed, response.Error is { } error ? EndpointWords.TestFailed(named, error)
-                : shown.Passed ? EndpointWords.TestAnswered(named, status, response.Reason, Durations.Words(response.Elapsed))
+                : shown.Passed || (breaks.Count == 0 && criteria.All(c => ReferenceEquals(c, Expectation.Answered))) ? EndpointWords.TestAnswered(named, status, response.Reason, Durations.Words(response.Elapsed))
                 : EndpointWords.TestAnsweredUnexpected(named, status, response.Reason, Durations.Words(response.Elapsed)));
             return EndpointSent.Answered;
         }
@@ -705,45 +719,59 @@ public sealed class EndpointsView : DockPanel
         });
     }
 
+    /// <summary>What a request's and a route's line have alike, for what shows one in it.</summary>
+    private sealed record SentLine(DockPanel Line, ShrinkingRow Buttons, Button Send, Border Method, Action ShowOutcome);
+
+    /// <summary>The line a request and a route are listed in: what its last send came to, its method, its <paramref name="words"/>
+    /// in the room left, and at its end the buttons that send it and open it to be changed first, acting on what the row
+    /// shows.</summary>
+    private SentLine LineOf<T>(Control row, (string Send, string Edit) names, Words tip, Action<T> send, Action<T> edit, Func<T, bool?> last, params Control[] words)
+        where T : class
+    {
+        Button sends = ToolButtons.Coloured(IconKeys.Run, TokenKeys.Run, tip, () => On(send));
+        Button edits = ToolButtons.Of(IconKeys.Edit, EndpointWords.InteractiveTest, () => On(edit));
+        sends.Name = names.Send;
+        edits.Name = names.Edit;
+        ShrinkingRow buttons = new() { Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, Children = { sends, edits } };
+        DockPanel.SetDock(buttons, Dock.Right);
+        RowIcon outcome = OutcomeIcon(() => row.DataContext is T shown ? last(shown) : null, out Action showOutcome);
+        Border method = MethodTag(string.Empty);
+        DockPanel.SetDock(method, Dock.Left);
+        DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Indent + Gaps.Small, 0, Gaps.Tight, 0), Children = { buttons, outcome, method } };
+        line.Children.AddRange(words);
+        return new SentLine(line, buttons, sends, method, showOutcome);
+
+        void On(Action<T> act)
+        {
+            if (row.DataContext is T shown)
+            {
+                act(shown);
+            }
+        }
+    }
+
     /// <summary>A request's line in a row, and what shows a request in it; its buttons act on the request the row shows.</summary>
     private (DockPanel Line, Action<EndpointRequest> Show) RequestRow(Control row)
     {
-        Button test = ToolButtons.Coloured(IconKeys.Run, TokenKeys.Run, EndpointWords.Test, () =>
-        {
-            if (row.DataContext is EndpointRequest request)
-            {
-                IdeErrors.Observe(TestAsync(request));
-            }
-        });
-        Button interactive = ToolButtons.Of(IconKeys.Edit, EndpointWords.InteractiveTest, () =>
-        {
-            if (row.DataContext is EndpointRequest request)
-            {
-                InteractiveRequested?.Invoke(this, request);
-            }
-        });
-        test.Name = "endpointTest";
-        interactive.Name = "endpointInteractive";
-        ShrinkingRow buttons = new() { Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, Children = { test, interactive } };
-        DockPanel.SetDock(buttons, Dock.Right);
-        RowIcon outcome = OutcomeIcon(() => row.DataContext is EndpointRequest request ? Outcome(request) : null, out Action showOutcome);
-        Border method = MethodTag(string.Empty);
-        DockPanel.SetDock(method, Dock.Left);
         // A request is heard by its title, after its method.
         TextBlock title = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-        // What follows the title (a named request's URL, an unnamed one's host) shows after it, muted, ending in an ellipsis first.
-        TextBlock url = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
+        // What follows the title (a named request's URL, an unnamed one's address) shows after it, muted, where it fits whole.
+        TextBlock url = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center };
         url.Classes.Add(StyleClasses.Muted);
+        ShrinkingRow.SetKeepsWidth(title, true);
+        ShrinkingRow.SetGoesWhole(url, true);
         // The title takes what the row leaves, so a narrow window ends it in an ellipsis and keeps the buttons.
-        DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Indent + Gaps.Small, 0, Gaps.Tight, 0), Children = { buttons, outcome, method, title, url } };
+        ShrinkingRow words = new() { Spacing = Gaps.Normal, VerticalAlignment = VerticalAlignment.Center, Children = { title, url } };
+        SentLine line = LineOf<EndpointRequest>(row, ("endpointTest", "endpointInteractive"), EndpointWords.Test,
+            request => IdeErrors.Observe(TestAsync(request)), request => InteractiveRequested?.Invoke(this, request), Outcome, words);
         string? methodColour = MethodColour(string.Empty);
-        return (line, request =>
+        return (line.Line, request =>
         {
-            showOutcome();
-            ShowMethod(method, ref methodColour, request.Method);
-            (string lead, string after) = request.Shown;
+            line.ShowOutcome();
+            ShowMethod(line.Method, ref methodColour, request.Method);
+            (string lead, string after) = request.ShownIn(FileOf(request));
             title.Text = lead;
-            ShownWords.Set(line, ToolTip.TipProperty, Words.Verbatim($"{request.Method} {request.Url}"));
+            ShownWords.Set(line.Line, ToolTip.TipProperty, Words.Verbatim($"{request.Method} {request.Url}"));
             title.MaxWidth = request.Name.Length > 0 ? 220 : double.PositiveInfinity;
             url.IsVisible = after.Length > 0;
             url.Text = after;
@@ -773,43 +801,24 @@ public sealed class EndpointsView : DockPanel
     /// it (muted), and Send and Edit and Send where a request can reach it, which act on the route the row shows.</summary>
     private (DockPanel Line, Action<WebRoute> Show) RouteRow(Control row)
     {
-        Button send = ToolButtons.Coloured(IconKeys.Run, TokenKeys.Run, EndpointWords.SendRequest, () =>
-        {
-            if (row.DataContext is WebRoute route)
-            {
-                RouteSendRequested?.Invoke(this, route);
-            }
-        });
-        Button edit = ToolButtons.Of(IconKeys.Edit, EndpointWords.InteractiveTest, () =>
-        {
-            if (row.DataContext is WebRoute route)
-            {
-                RouteEditRequested?.Invoke(this, route);
-            }
-        });
-        send.Name = "routeSend";
-        edit.Name = "routeEdit";
-        ShrinkingRow buttons = new() { Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center, Children = { send, edit } };
-        DockPanel.SetDock(buttons, Dock.Right);
-        RowIcon outcome = OutcomeIcon(() => row.DataContext is WebRoute shown ? Outcome(shown) : null, out Action showOutcome);
-        Border method = MethodTag(string.Empty);
-        DockPanel.SetDock(method, Dock.Left);
         // The template first: what declares it takes the room it leaves, and goes before the template ends in an ellipsis.
         TextBlock template = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         DockPanel.SetDock(template, Dock.Left);
         TextBlock kind = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, Gaps.Tight, 0), TextAlignment = TextAlignment.Right, TextTrimming = TextTrimming.CharacterEllipsis };
         kind.Classes.Add(StyleClasses.Muted);
-        DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Indent + Gaps.Small, 0, Gaps.Tight, 0), Children = { buttons, outcome, method, template, kind } };
+        SentLine line = LineOf<WebRoute>(row, ("routeSend", "routeEdit"), EndpointWords.SendRequest,
+            route => RouteSendRequested?.Invoke(this, route), route => RouteEditRequested?.Invoke(this, route), Outcome, template, kind);
         string? methodColour = MethodColour(string.Empty);
-        return (line, route =>
+        return (line.Line, route =>
         {
-            showOutcome();
-            buttons.IsVisible = RouteRequests.Sendable(route);
-            ToolButtons.Tip(send, SendWords(route));
-            ShowMethod(method, ref methodColour, route.Kind == RouteKinds.SignalR ? "HUB" : route.Methods.Count == 0 ? "ANY" : route.Methods[0]);
+            line.ShowOutcome();
+            line.Buttons.IsVisible = RouteRequests.Sendable(route);
+            ToolButtons.Tip(line.Send, SendWords(route));
+            ShowMethod(line.Method, ref methodColour, route.Kind == RouteKinds.SignalR ? "HUB" : route.Methods.Count == 0 ? "ANY" : route.Methods[0]);
             template.Text = route.Template + (route.Query is { } query ? "?" + query : string.Empty);
+            kind.IsVisible = mixed.Contains(route.Project);
             kind.Text = route.Kind;
-            ShownWords.Set(line, ToolTip.TipProperty, EndpointWords.RouteTip(Words.Code(RouteRequests.Title(route)), Words.Code(route.Handler)));
+            ShownWords.Set(line.Line, ToolTip.TipProperty, EndpointWords.RouteTipOfKind(Words.Code(RouteRequests.Title(route)), Words.Code(route.Handler), Words.Verbatim(route.Kind)));
         });
     }
 

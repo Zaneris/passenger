@@ -327,12 +327,12 @@ Cliquez pour {place}</target>
       </trans-unit>
       <trans-unit id="EditAndSendRoute">
         <source>Edit and Send {route}…</source>
-        <target state="new">Edit and Send {route}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Modifier et envoyer {route}…</target>
         <note>An item of the menu of a route's icon in the editor's gutter, which opens a request to it to be changed before it is sent; {route} is the route as its method and path (POST /weather).</note>
       </trans-unit>
       <trans-unit id="EditAndSendRouteTo">
         <source>Edit and Send {route} to {app}…</source>
-        <target state="new">Edit and Send {route} to {app}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Modifier et envoyer {route} à {app}…</target>
         <note>An item of the menu of a route's icon in the editor's gutter where the route is declared once and served by several apps, which opens a request to it in one of them to be changed before it is sent; {route} is the route as its method and path (POST /v1/orders), {app} the name of the app's project (Web).</note>
       </trans-unit>
       <trans-unit id="SolutionNotClosed">

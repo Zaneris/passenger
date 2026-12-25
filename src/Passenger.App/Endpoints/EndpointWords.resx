@@ -440,6 +440,14 @@
     <value>{status} {reason}   {time}   {size}, the rest unread</value>
     <comment>A response pane's summary of a body read in part.</comment>
   </data>
+  <data name="Took" xml:space="preserve">
+    <value>{time}   {size}</value>
+    <comment>The time and size of an answer, after its status, in the line over it; three spaces part them, as in Answered.</comment>
+  </data>
+  <data name="TookCut" xml:space="preserve">
+    <value>{time}   {size}, the rest unread</value>
+    <comment>The time and size of an answer read in part, after its status, in the line over it.</comment>
+  </data>
   <data name="Got" xml:space="preserve">
     <value>  got {actual}</value>
     <comment>A criterion's row: what the response had.</comment>
@@ -575,6 +583,10 @@
   <data name="RouteTip" xml:space="preserve">
     <value>{route}: {handler}</value>
     <comment>A route's tip in the Endpoints and Requests windows: its title as the app declares it (GET /todos/{id}), then the method that handles it (TodoApi.GetTodo), both as written.</comment>
+  </data>
+  <data name="RouteTipOfKind" xml:space="preserve">
+    <value>{route}: {handler} ({kind})</value>
+    <comment>The tip of a route's row; {route} is its method and path, {handler} what handles it in the code, {kind} what declares it (Minimal API, Controller), which stays as it is.</comment>
   </data>
   <data name="RequestFrom" xml:space="preserve">
     <value>{request} ({program})</value>

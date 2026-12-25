@@ -96,9 +96,9 @@ public sealed class EndpointsTests : IDisposable
         Ui.WaitFor(() => window.Endpoints.Requests.Count == 3, "the .http file's three requests");
         Assert.Equal(["GET", "POST", "GET"], window.Endpoints.Requests.Select(r => r.Method));
         Assert.Equal(["All items", "Add an item", "{{base}}/missing"], window.Endpoints.Requests.Select(r => r.Title));
-        // Requests to one host read apart: an unnamed one's row leads with its path, its host muted after it.
+        // Requests to one host read apart: an unnamed one's row leads with its path, and names no address its file doesn't say.
         DockPanel missing = RowButton(window, window.Endpoints.Requests[2], "endpointTest").GetVisualAncestors().OfType<DockPanel>().First();
-        Assert.Equal(["GET", "/missing", "{{base}}"], missing.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is { Length: > 0 }).Select(t => t.Text));
+        Assert.Equal(["GET", "/missing"], missing.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is { Length: > 0 }).Select(t => t.Text));
         Assert.Equal("dev", window.Endpoints.Environment);
         window.Close();
     }
@@ -328,9 +328,9 @@ public sealed class EndpointsTests : IDisposable
         string folder = TestFolders.Create("endpoints-run");
         TestFolders.Write(folder, "Shop.Api/Shop.Api.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>{TestProjects.Framework}</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup></Project>");
-        TestFolders.Write(folder, "Shop.Api/Program.cs", "WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/products\", () => \"tea\");\napp.Run();\n");
+        TestFolders.Write(folder, "Shop.Api/Program.cs", "WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/products\", () => \"tea\");\napp.MapGet(\"/broken\", string () => throw new InvalidOperationException(\"no tea\"));\napp.Run();\n");
         TestFolders.Write(folder, "Shop.Api/Properties/launchSettings.json",
-            $$"""{ "profiles": { "http": { "commandName": "Project", "launchBrowser": false, "applicationUrl": "http://localhost:{{port}}" } } }""");
+            $$"""{ "profiles": { "http": { "commandName": "Project", "launchBrowser": false, "applicationUrl": "http://localhost:{{port}}", "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" } } } }""");
         TestFolders.Write(folder, "Shop.Api/Shop.Api.http", $"@Shop.Api_HostAddress = http://localhost:{port}\n\nGET {{{{Shop.Api_HostAddress}}}}/products\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
@@ -350,6 +350,18 @@ public sealed class EndpointsTests : IDisposable
             Ui.WaitFor(() => window.Endpoints.Response.Response is { Status: 200 }, () => $"Shop.Api run and the request sent once it answered: {window.Status}", TimeSpan.FromMinutes(3));
             Assert.Equal("tea", window.Endpoints.Response.Shown);
             Assert.Null(window.Endpoints.Response.Offered);
+
+            // One that fails is answered with its exception as every one is shown, the place that threw a link to it.
+            sent = window.SendRouteAsync(route with { Template = "/broken", At = new(3, 0), End = new(3, 40) });
+            Ui.WaitFor(() => window.Endpoints.Response.Thrown?.Trace?.FrameLinks.Count > 0, () => $"the exception /broken answered with, its place a link: {window.Endpoints.Response.Summary}", TimeSpan.FromMinutes(1));
+            // Its type breaks at its parts, never inside a name, and is whole beside its Copy in the window's own width.
+            TextBlock type = window.Endpoints.Response.Thrown!.Lead!;
+            string said = type.Text!;
+            Assert.False(TrimmedTip.IsCutShort(type), $"{said} is cut short");
+            Assert.All(type.TextLayout.TextLines.Skip(1), line => Assert.True(said[line.FirstTextSourceIndex - 1] is TrimmedTip.PartBreak or ' ', $"{said} is broken inside a name, before \"{said[line.FirstTextSourceIndex..]}\""));
+            Ui.Click(window.Endpoints.Response.Thrown!.Trace!.FrameLinks[0]);
+            Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith("Program.cs", StringComparison.Ordinal) == true && window.EditorArea.CodeEditor.CaretPosition.Line == 2,
+                "the line that threw, opened from the answer");
         }
         finally
         {

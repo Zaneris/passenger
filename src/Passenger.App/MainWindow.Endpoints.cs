@@ -42,6 +42,8 @@ public partial class MainWindow
             view.InteractiveRequested += (_, request) => OpenInteractiveTest(request);
             view.ActionRequested += (_, action) => Request(action);
             view.Response.SaveRequested += (_, _) => IdeErrors.Observe(SaveResponseBodyAsync(view.Response));
+            view.Links.Follow(() => session, () => null);
+            view.LinkClicked += (_, link) => OpenLink(link);
             FollowRoutes(view);
             view.Reload(session.Folder);
             view.ShowRoutes(session.Routes.All);

@@ -120,7 +120,13 @@ public sealed class InteractiveTestDialog : IdeWindow
         FirstKeys = route is not null && opened.PathValue is null && PageShown == 2 ? Body : null;
         Count();
 
-        Response = new ResponseView(EndpointWords.SendToSee);
+        Response = new ResponseView(EndpointWords.SendToSee, endpoints.Links);
+        // The code opens in the window behind, so the dialog gives way to it; its answer stays in the Endpoints window.
+        Response.LinkClicked += (_, link) =>
+        {
+            Close();
+            endpoints.Follow(link);
+        };
         Grid panes = new() { ColumnDefinitions = new ColumnDefinitions("*,1,*"), Margin = new Thickness(0) };
         fields.Margin = new Thickness(Gaps.Group, Gaps.Group, Gaps.Wide, Gaps.Wide);
         panes.Children.Add(fields);

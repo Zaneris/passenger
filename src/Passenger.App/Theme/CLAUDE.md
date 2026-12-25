@@ -49,7 +49,7 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   buttons), `ToolBars` (`Filter` for one alone in its bar), `ToolFlow`, `ToolColumn`, `CopyButton`, `Banner`,
   `GroupByButton`; fields `SearchBox`, `DropDown` (`FormDropDown`, `ToolDropDown`, `CellDropDown`, `DropDownSearch`),
   `BrowseRow`; words `TypeRamp` (every size), `MutedText`, `EmptyState`, `Plural`, `FewNames.Of`, `WrappingWords`,
-  `SelectableWords` (a name broken only at its parts, `SelectableWords(breaksAtParts)`); panes `PaneSplit`; pictures
+  `SelectableWords` (a name broken only at its parts, `SelectableWords(breaksAtParts)`), an exception out of a program's words `ThrownView`; panes `PaneSplit`; pictures
   `ZoomedPicture`, `ZoomBar`, `FileIcons`, `AppIcon`; `ControlThemes.axaml`, `FocusRing`, `ElementOutline`,
   `FoldPlaceholder`, `Border.box`, `Border.framed`, `Passenger.Separator`, `Passenger.Divider`.
 - `MainWindow.SmallestWidth` is 960, half a 1920-wide screen: layouts are judged on their looks from there up and

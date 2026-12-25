@@ -580,7 +580,7 @@ public sealed class TelemetryView : IDisposable
         }
         if (thrown is not null)
         {
-            details.Block(TelemetryWords.ExceptionTitle, Exception(thrown));
+            details.Block(TelemetryWords.ExceptionTitle, new ThrownView(thrown, links, link => LinkClicked?.Invoke(this, link)));
         }
     });
 
@@ -724,23 +724,6 @@ public sealed class TelemetryView : IDisposable
     private static string? Attribute(JsonElement item, string key) => AspireJson.Array(item, "attributes")
         .Where(pair => pair.ValueKind == JsonValueKind.Object && JsonMembers.Value(pair, "key") is { ValueKind: JsonValueKind.String } named && named.GetString() == key)
         .Select(Held).LastOrDefault();
-
-    /// <summary>An exception's type and message in the error colour, its stack trace under them as every trace is shown.</summary>
-    private Control Exception(string thrown)
-    {
-        string[] lines = thrown.Split('\n');
-        int first = Array.FindIndex(lines, line => ShownStack.IsStackLine(line.TrimEnd('\r')));
-        string head = string.Join('\n', first < 0 ? lines : lines[..first]).TrimEnd();
-        StackPanel shown = new() { Spacing = Gaps.Small, Children = { DetailsTables.Words(Words.Verbatim(head), code: true, brush: TokenKeys.Error) } };
-        if (first >= 0)
-        {
-            StackLines stack = new(links, () => links.NamedFrom());
-            stack.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
-            stack.Show(string.Join('\n', lines[first..]));
-            shown.Children.Add(stack);
-        }
-        return shown;
-    }
 
     /// <summary>A value as the program wrote it: a string's words, anything else its JSON in the code's font.</summary>
     private static Control Value(JsonElement value) => value.ValueKind == JsonValueKind.String ? Plain(value.GetString() ?? string.Empty) : Id(value.GetRawText());

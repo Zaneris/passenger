@@ -399,17 +399,17 @@
       </trans-unit>
       <trans-unit id="SendRequestAsks">
         <source>Send Request…</source>
-        <target state="new">Send Request…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Anforderung senden…</target>
         <note>A route's row menu item and button where the route takes a body or a value: its request opens to be filled in, and is sent from there.</note>
       </trans-unit>
       <trans-unit id="SaveRequestIn">
         <source>Save Request in {file}</source>
-        <target state="new">Save Request in {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Anforderung in {file} speichern</target>
         <note>A route's row menu item, and the button of the window its request is changed in, which write that request into a file; {file} is the .http file's name.</note>
       </trans-unit>
       <trans-unit id="RouteHasRequest">
         <source>{file} has a request for this route already</source>
-        <target state="new">{file} has a request for this route already</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} enthält bereits eine Anforderung für diese Route</target>
         <note>Why Save Request is greyed for a route; {file} is the .http file's name.</note>
       </trans-unit>
       <trans-unit id="Test">
@@ -419,7 +419,7 @@
       </trans-unit>
       <trans-unit id="InteractiveTest">
         <source>Edit and Send…</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Interaktiver Test…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bearbeiten und senden…</target>
         <note>A request's or a route's row menu item and button, which opens the request in a window to be changed before it is sent.</note>
       </trans-unit>
       <trans-unit id="NoRequests">
@@ -537,6 +537,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{status} {reason}   {time}   {size}, der Rest ungelesen</target>
         <note>A response pane's summary of a body read in part.</note>
       </trans-unit>
+      <trans-unit id="Took">
+        <source>{time}   {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{time}   {size}</target>
+        <note>The time and size of an answer, after its status, in the line over it; three spaces part them, as in Answered.</note>
+      </trans-unit>
+      <trans-unit id="TookCut">
+        <source>{time}   {size}, the rest unread</source>
+        <target state="translated" state-qualifier="leveraged-mt">{time}   {size}, der Rest ungelesen</target>
+        <note>The time and size of an answer read in part, after its status, in the line over it.</note>
+      </trans-unit>
       <trans-unit id="Got">
         <source>  got {actual}</source>
         <target state="translated" state-qualifier="leveraged-mt">  erhalten: {actual}</target>
@@ -569,7 +579,7 @@
       </trans-unit>
       <trans-unit id="InteractiveTitle">
         <source>Edit and Send: {request}</source>
-        <target state="needs-review-translation" state-qualifier="leveraged-mt">Interaktiver Test: {request}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bearbeiten und senden: {request}</target>
         <note>The title of the window a request is changed in before it is sent; {request} is the request's name or method and URL.</note>
       </trans-unit>
       <trans-unit id="BodyPlaceholder">
@@ -706,6 +716,11 @@
         <source>{route}: {handler}</source>
         <target state="translated" state-qualifier="leveraged-mt">{route}: {handler}</target>
         <note>A route's tip in the Endpoints and Requests windows: its title as the app declares it (GET /todos/{id}), then the method that handles it (TodoApi.GetTodo), both as written.</note>
+      </trans-unit>
+      <trans-unit id="RouteTipOfKind">
+        <source>{route}: {handler} ({kind})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{route}: {handler} ({kind})</target>
+        <note>The tip of a route's row; {route} is its method and path, {handler} what handles it in the code, {kind} what declares it (Minimal API, Controller), which stays as it is.</note>
       </trans-unit>
       <trans-unit id="RequestFrom">
         <source>{request} ({program})</source>

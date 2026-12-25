@@ -22,9 +22,25 @@ public sealed record EndpointRequest(
     public string Title => Name.Length > 0 ? Name : Url;
 
     /// <summary>What a row shows first and, muted, after it: a named request's name and its URL; else its URL from its path on
-    /// and the host before it (<c>/items?page=2</c> and <c>{{base}}</c>), so requests to one host read apart; a URL of no
-    /// host, or of nothing after it, whole.</summary>
-    public (string Lead, string After) Shown => Name.Length > 0 ? (Name, Url) : PathAt(Url) is > 0 and var at ? (Url[at..], Url[..at]) : (Url, string.Empty);
+    /// and the address before it (<c>/items?page=2</c> and <c>localhost:5000</c>), so requests to one host read apart; a URL of
+    /// no host, or of nothing after it, whole. An address in a variable is the one its file gives it; one the file alone
+    /// doesn't say (an environment's) is left out, as a variable's name tells no address.</summary>
+    public (string Lead, string After) ShownIn(HttpFile file)
+    {
+        if (PathAt(Url) is not (> 0 and var at))
+        {
+            return Name.Length > 0 ? (Name, Url) : (Url, string.Empty);
+        }
+        string host = AddressIn(file, Url[..at]);
+        return Name.Length > 0 ? (Name, host + Url[at..]) : (Url[at..], host);
+    }
+
+    private static string AddressIn(HttpFile file, string host)
+    {
+        HttpVariables.Filling filling = new();
+        string filled = HttpVariables.Resolve(host, file.Variables, filling);
+        return filling.Environment.Count == 0 && !filled.Contains("{{", StringComparison.Ordinal) && Uri.TryCreate(filled, UriKind.Absolute, out Uri? address) ? address.Authority : string.Empty;
+    }
 
     /// <summary>Where a URL's path or query begins after its host, a variable's braces read whole (a slash in one is no
     /// path's); -1 where nothing follows it.</summary>
