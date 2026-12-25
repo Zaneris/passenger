@@ -482,6 +482,7 @@ public partial class MainWindow
         using IDisposable? releasing = Directory.Exists(path)
             ? await LetGoAsync([path], WindowWords.WaitingToRename(Path.GetFileName(path)))
             : null;
+        CSharp.ComponentsPlan? components = await assist.Languages.CSharp.ComponentsMovingAsync(moves);
         using CommandHistory.Recording recording = Editors.Commands.Record(WindowWords.RenameCommand(Path.GetFileName(path), name));
         string? unmoved = null;
         Words? failed = Following([.. moves.SelectMany(m => new[] { m.From, m.To })], () =>
@@ -515,6 +516,11 @@ public partial class MainWindow
         if (await FollowEnginesAsync([.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording, left) is { } enginesUnfollowed)
         {
             status.Text = enginesUnfollowed;
+        }
+        else if (components is not null)
+        {
+            (_, IReadOnlyList<Words> told) = await assist.Languages.CSharp.ComponentsFollowAsync(components, [.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording);
+            status.Text = Joined([.. told, .. Words.Names(left)]) ?? string.Empty;
         }
         else if (left.Count > 0)
         {

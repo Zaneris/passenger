@@ -104,7 +104,7 @@ public partial class MainWindow
         if (copying)
         {
             // A copy is given its item as it is put there, where the project lists its files one by one.
-            (IReadOnlyList<string> copies, Words? copied) = await PutWithinAsync(outside, into, copy: true, recording);
+            (IReadOnlyList<string> copies, Words? copied, _) = await PutWithinAsync(outside, into, copy: true, recording);
             if (copied is not null)
             {
                 said.Add(copied);

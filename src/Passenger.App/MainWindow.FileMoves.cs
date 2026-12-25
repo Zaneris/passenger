@@ -104,14 +104,14 @@ public partial class MainWindow
     /// last one put is chosen in the Explorer. Answers with where each went.</summary>
     public async Task<IReadOnlyList<string>> PutAsync(IReadOnlyList<string> paths, string into, bool copy)
     {
-        (IReadOnlyList<string> put, Words? said) = await PutWithinAsync(paths, into, copy, null);
+        (IReadOnlyList<string> put, Words? said, _) = await PutWithinAsync(paths, into, copy, null);
         status.Text = said ?? string.Empty;
         return put;
     }
 
     /// <summary>As <see cref="PutAsync"/>, in the command given (Add Existing Item's copies), else in one of its own: where
-    /// each went, and what the status bar is to say of it.</summary>
-    private async Task<(IReadOnlyList<string> Put, Words? Said)> PutWithinAsync(IReadOnlyList<string> paths, string into, bool copy, CommandHistory.Recording? within)
+    /// each went, what the status bar is to say of it, and the files changed to follow Razor components moved.</summary>
+    private async Task<(IReadOnlyList<string> Put, Words? Said, IReadOnlyList<string> Followed)> PutWithinAsync(IReadOnlyList<string> paths, string into, bool copy, CommandHistory.Recording? within)
     {
         into = PathNames.Canonical(into);
         // A companion copied with its file (a Godot .uid, a Unity .meta) is made for its copy as its engine's duplicate makes one.
@@ -129,7 +129,7 @@ public partial class MainWindow
             paths = [.. paths.Where(p => !staying.Contains(p))];
             if (paths.All(dependents.Contains))
             {
-                return ([], Joined(unput));
+                return ([], Joined(unput), []);
             }
         }
         // Two going where one name can be would leave the first replaced by the second, which no Undo could bring back.
@@ -139,7 +139,7 @@ public partial class MainWindow
         if (claims.GroupBy(c => c.Name, names).FirstOrDefault(g => g.Count() > 1) is { } clash)
         {
             Words clashing = Plural.Listed([.. clash.Select(c => WindowWords.NameFrom(c.Name, Path.GetFileName(Path.GetDirectoryName(c.Source)) ?? string.Empty))]);
-            return ([], WindowWords.NothingPutClash(copy ? "copy" : "move", clashing, clash.Key, Path.GetFileName(into)));
+            return ([], WindowWords.NothingPutClash(copy ? "copy" : "move", clashing, clash.Key, Path.GetFileName(into)), []);
         }
         HashSet<string> claimed = new(claims.Select(c => c.Name), names);
         // The folders moving elsewhere, whose projects' design-time builds a move waits for.
@@ -151,6 +151,9 @@ public partial class MainWindow
             ? Editors.Commands.RecordWrites(copy ? WindowWords.CopyCommand(putting, Path.GetFileName(into)) : WindowWords.MoveCommand(putting, Path.GetFileName(into)))
             : null;
         CommandHistory.Recording recording = within ?? own!;
+        // Asked while they are where they were, as what uses a component is found by where it is.
+        CSharp.ComponentsPlan? components = copy ? null : await assist.Languages.CSharp.ComponentsMovingAsync([.. paths.Where(p => !dependents.Contains(p) && Path.Exists(p))
+            .SelectMany(p => following[p].Prepend(p)).Select(p => (p, Path.Combine(into, Path.GetFileName(p)))).Where(m => !PathNames.Same(m.Item1, m.Item2))]);
         List<string> put = [];
         List<(string From, string To)> moved = [];
         // The ends of the moves, followed with the copies once all are put.
@@ -207,6 +210,12 @@ public partial class MainWindow
         // What comes into a project that names its files is given its items in the command that put it there, Undo taking back both.
         Words? unfollowed = !copy ? FollowMoved(moved, recording) ?? await FollowEnginesAsync(moved, recording, kept) ?? IntoListing([.. put.SelectMany(FilesAt)], recording)
             : IntoProjects([.. put.SelectMany(FilesAt)], recording);
+        IReadOnlyList<string> followed = [];
+        if (unfollowed is null && components is not null && moved.Count > 0)
+        {
+            (followed, IReadOnlyList<Words> told) = await assist.Languages.CSharp.ComponentsFollowAsync(components, moved, recording);
+            refused.AddRange(told);
+        }
         // A folder a project kept empty lets its item go once something came into it, as does one moved out of its project.
         unfollowed ??= put.Count > 0 ? KeepFolders([], put, [.. moved.Select(m => m.From)], recording) : null;
         if (unfollowed is not null)
@@ -233,7 +242,7 @@ public partial class MainWindow
                 refused.Insert(0, copy ? WindowWords.CopiedTo(went, Path.GetFileName(into)) : WindowWords.MovedTo(went, Path.GetFileName(into)));
             }
         }
-        return (put, Joined([.. refused, .. Words.Names(kept)]));
+        return (put, Joined([.. refused, .. Words.Names(kept)]), followed);
     }
 
     /// <summary>Moves or copies one file or folder to where it goes within the paste's command (<paramref name="recording"/>),

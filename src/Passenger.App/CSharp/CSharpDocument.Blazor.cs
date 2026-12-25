@@ -5,9 +5,9 @@ using Passenger.Text;
 
 namespace Passenger.App.CSharp;
 
-/// <summary>What a warning of a component not sent to the browser carries for its fix: the component, its file, the client's
-/// project, the namespace it would have there, and the files showing it that lack that namespace, each by the line it goes on.</summary>
-internal sealed record UnsentMark(string Component, string File, string Client, string Namespace, IReadOnlyList<BlazorPlace> Unseeing);
+/// <summary>What a warning of a component not sent to the browser carries for its fix: the component, its file and the
+/// client's project.</summary>
+internal sealed record UnsentMark(string Component, string File, string Client);
 
 /// <summary>What a warning of a service the browser's program does not register carries: the service, and where to register it.</summary>
 internal sealed record UnregisteredMark(string Service, BlazorPlace Program);
@@ -42,7 +42,7 @@ public sealed partial class CSharpDocument
             Words said = AssistWords.ComponentNotSent(component: Words.Code(unsent.Component), project: Words.Verbatim(unsent.Project), client: Words.Verbatim(NameOf(unsent.Client)));
             LspRange range = Range(unsent.At, unsent.End);
             marks.Add(unsent.File is { } file
-                ? Own(BlazorDiagnosticSource, said, range, new UnsentMark(unsent.Component, file, unsent.Client, unsent.Namespace, unsent.Unseeing))
+                ? Own(BlazorDiagnosticSource, said, range, new UnsentMark(unsent.Component, file, unsent.Client))
                 : new Diagnostic { Range = range, Severity = DiagnosticSeverity.Warning, Source = BlazorDiagnosticSource, Message = said.English, Worded = said });
         }
         foreach (BlazorUnregistered lacks in found.Unregistered)

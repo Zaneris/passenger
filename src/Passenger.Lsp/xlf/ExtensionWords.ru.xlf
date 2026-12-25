@@ -342,6 +342,21 @@
         <target state="translated" state-qualifier="leveraged-mt">это меняет код, созданный генератором исходного кода в {place}, но в исходном файле такого текста нет</target>
         <note>Why a language server's change was not made, after 'Introduce Parameter was not applied:': it reaches C# a generator writes (a Razor component's) where the file it is made from does not hold that code as written; {place} the file and line (Home.razor:17).</note>
       </trans-unit>
+      <trans-unit id="ComponentMoveUnread">
+        <source>the uses of {type}, whose namespace could not be worked out</source>
+        <target state="translated" state-qualifier="leveraged-mt">использования {type}, пространство имён которого не удалось определить</target>
+        <note>What moving a Razor component's file left as it was, after the file's name; {type} the component's.</note>
+      </trans-unit>
+      <trans-unit id="ComponentOutOfReach">
+        <source>a use of {type}, which is in {project} now, and {user} does not reference it</source>
+        <target state="translated" state-qualifier="leveraged-mt">использование {type}: теперь это в {project}, а {user} на этот проект не ссылается</target>
+        <note>What moving a Razor component's file to another project left as it was, after the file's name; {type} the component, {project} the project it is in now, {user} the project of the file that uses it.</note>
+      </trans-unit>
+      <trans-unit id="ComponentCodeLeft">
+        <source>the code of {type}, which goes in the namespace {space} beside other types</source>
+        <target state="translated" state-qualifier="leveraged-mt">код {type}, который находится рядом с другими типами и должен быть в пространстве имён {space}</target>
+        <note>What moving a Razor component's file left as it was, after its code-behind file's name: that file declares other types too; {type} the component, {space} the namespace its folder gives it now.</note>
+      </trans-unit>
       <trans-unit id="MovedUseLeft">
         <source>a use of {type} in code made from this file, which Move to Namespace cannot change</source>
         <target state="translated" state-qualifier="leveraged-mt">использование {type} в коде, созданном по этому файлу, которое команда «Переместить в пространство имён» не может изменить</target>

@@ -342,6 +342,21 @@
         <target state="translated" state-qualifier="leveraged-mt">bir kaynak oluşturucunun {place} konumunda oluşturduğu kodu değiştiriyor ve hiçbir dosya o kodu onun yazdığı gibi tutmuyor</target>
         <note>Why a language server's change was not made, after 'Introduce Parameter was not applied:': it reaches C# a generator writes (a Razor component's) where the file it is made from does not hold that code as written; {place} the file and line (Home.razor:17).</note>
       </trans-unit>
+      <trans-unit id="ComponentMoveUnread">
+        <source>the uses of {type}, whose namespace could not be worked out</source>
+        <target state="translated" state-qualifier="leveraged-mt">ad alanı belirlenemeyen {type} kullanımları</target>
+        <note>What moving a Razor component's file left as it was, after the file's name; {type} the component's.</note>
+      </trans-unit>
+      <trans-unit id="ComponentOutOfReach">
+        <source>a use of {type}, which is in {project} now, and {user} does not reference it</source>
+        <target state="translated" state-qualifier="leveraged-mt">artık {project} içinde olan ve {user} tarafından başvurulmayan {type} kullanımı</target>
+        <note>What moving a Razor component's file to another project left as it was, after the file's name; {type} the component, {project} the project it is in now, {user} the project of the file that uses it.</note>
+      </trans-unit>
+      <trans-unit id="ComponentCodeLeft">
+        <source>the code of {type}, which goes in the namespace {space} beside other types</source>
+        <target state="translated" state-qualifier="leveraged-mt">başka türlerle birlikte duran ve {space} ad alanına ait olan {type} kodu</target>
+        <note>What moving a Razor component's file left as it was, after its code-behind file's name: that file declares other types too; {type} the component, {space} the namespace its folder gives it now.</note>
+      </trans-unit>
       <trans-unit id="MovedUseLeft">
         <source>a use of {type} in code made from this file, which Move to Namespace cannot change</source>
         <target state="translated" state-qualifier="leveraged-mt">bu dosyadan oluşturulan kodda Ad Alanına Taşı’nın değiştiremediği bir {type} kullanımı</target>

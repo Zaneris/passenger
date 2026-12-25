@@ -38,18 +38,15 @@ public static class BlazorRuns
 }
 
 /// <summary>A component given a mode that runs it in the browser from a project whose code is never sent there: the mode's
-/// place, the component, its project's name, its own Razor file (null for one written in C#), the client it would be sent
-/// by and the namespace it would have there, and the files showing it that do not use that namespace, each with the line a
-/// directive goes on.</summary>
+/// place, the component, its project's name, its own Razor file (null for one written in C#) and the client it would be
+/// sent by.</summary>
 public sealed record BlazorNotSent(
     [property: JsonPropertyName("at")] Place At,
     [property: JsonPropertyName("end")] Place End,
     [property: JsonPropertyName("component")] string Component,
     [property: JsonPropertyName("project")] string Project,
     [property: JsonPropertyName("file")] string? File,
-    [property: JsonPropertyName("client")] string Client,
-    [property: JsonPropertyName("namespace")] string Namespace,
-    [property: JsonPropertyName("unseeing")] IReadOnlyList<BlazorPlace> Unseeing);
+    [property: JsonPropertyName("client")] string Client);
 
 /// <summary>A service a component run in the browser injects that nothing registers there: where it is injected, its type as
 /// the code names it, the client whose program would register it, and the place in that program to do so.</summary>
@@ -81,3 +78,29 @@ public sealed record BlazorFound(
 {
     public static readonly BlazorFound Nothing = new(null, false, [], [], [], null, 0);
 }
+
+/// <summary>A file or folder about to move, and where to.</summary>
+public sealed record FileMoving(
+    [property: JsonPropertyName("from")] string From,
+    [property: JsonPropertyName("to")] string To);
+
+/// <summary>Files and folders about to move, Razor components among them, asked about while they are where they were.</summary>
+public sealed record ComponentsMoving(
+    [property: JsonPropertyName("moves")] IReadOnlyList<FileMoving> Moves);
+
+/// <summary>What follows Razor components moved: the changes to files, by their paths before the move, with the text each was
+/// worked out from; the uses left wrong; and what a component names that the project it comes to does not reach.</summary>
+public sealed record ComponentsFollow(
+    [property: JsonPropertyName("changes")] IReadOnlyList<FileChange> Changes,
+    [property: JsonPropertyName("texts")] IReadOnlyList<TextHeld> Texts,
+    [property: JsonPropertyName("left")] IReadOnlyList<UseLeft> Left,
+    [property: JsonPropertyName("lacks")] IReadOnlyList<ComponentLacks> Lacks)
+{
+    public static readonly ComponentsFollow Nothing = new([], [], [], []);
+}
+
+/// <summary>A component moved to a project that does not reach types it names, by their names.</summary>
+public sealed record ComponentLacks(
+    [property: JsonPropertyName("component")] string Component,
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("names")] IReadOnlyList<string> Names);

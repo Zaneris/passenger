@@ -204,6 +204,15 @@ public static class Wordings
     public static Wording MovedUseLeft(string type) =>
         Of($"a use of {type} in code made from this file, which Move to Namespace cannot change", nameof(MovedUseLeft), Text("type", type));
 
+    public static Wording ComponentMoveUnread(string type) =>
+        Of($"the uses of {type}, whose namespace could not be worked out", nameof(ComponentMoveUnread), Text("type", type));
+
+    public static Wording ComponentOutOfReach(string type, string project, string user) =>
+        Of($"a use of {type}, which is in {project} now, and {user} does not reference it", nameof(ComponentOutOfReach), Text("type", type), Text("project", project), Text("user", user));
+
+    public static Wording ComponentCodeLeft(string type, string space) =>
+        Of($"the code of {type}, which goes in the namespace {space} beside other types", nameof(ComponentCodeLeft), Text("type", type), Text("space", space));
+
     public static Wording FileExists(string type, string fileName) =>
         Of($"Unable to move {type} because a file with the name '{fileName}' already exists", nameof(FileExists), Text("type", type), Text("fileName", fileName));
 

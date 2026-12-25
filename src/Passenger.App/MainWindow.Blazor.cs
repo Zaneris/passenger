@@ -5,7 +5,6 @@ using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
-using Passenger.Xaml.Features;
 
 namespace Passenger.App;
 
@@ -62,45 +61,21 @@ public partial class MainWindow
     private static string Directive(TextSnapshot text, int at, string directive, string eol) =>
         at > 0 && at == text.Length && text[at - 1] is not ('\n' or '\r') ? eol + directive : directive + eol;
 
-    /// <summary>A component moved into the client's folder with what is nested under it, and each file showing it given the
-    /// <c>@using</c> it lacks for its namespace there, one command of Undo.</summary>
+    /// <summary>A component moved into the client's folder with what is nested under it, the files that show it following as
+    /// they follow any move of it, one command of Undo.</summary>
     private async Task<RefactorOutcome> MoveToClientAsync(UnsentMark unsent)
     {
         string file = PathNames.Canonical(unsent.File);
         string client = PathNames.Canonical(unsent.Client);
         Words title = AssistWords.MoveComponent(component: Words.Code(unsent.Component), client: Words.Verbatim(Path.GetFileNameWithoutExtension(client)));
         using CommandHistory.Recording recording = Editors.Commands.RecordWrites(title);
-        (IReadOnlyList<string> put, Words? unput) = await PutWithinAsync([file], Path.GetDirectoryName(client)!, copy: false, recording);
+        (IReadOnlyList<string> put, Words? said, IReadOnlyList<string> followed) = await PutWithinAsync([file], Path.GetDirectoryName(client)!, copy: false, recording);
         if (put.Count == 0)
         {
-            return RefactorOutcome.Refused(unput ?? AssistWords.ComponentNotMoved(Words.Verbatim(Path.GetFileName(file))));
+            return RefactorOutcome.Refused(said ?? AssistWords.ComponentNotMoved(Words.Verbatim(Path.GetFileName(file))));
         }
-        List<RefactoredFile> changed = [new RefactoredFile(put[0], RefactoredChange.Changed, [])];
-        if (unsent.Unseeing.Count > 0)
-        {
-            XamlFileChange[] usings = [.. unsent.Unseeing.Select(u => new XamlFileChange(PathNames.Canonical(u.Path), text => Using(text, u.At.Line, unsent.Namespace)))];
-            foreach (XamlFileChange each in usings)
-            {
-                recording.Watch(each.Path);
-            }
-            if (await assist.ChangeFilesAsync(title, usings, recording) is { } refused)
-            {
-                return RefactorOutcome.Refused(await recording.TakenBackAsync(refused));
-            }
-            if (await recording.LandedAsync(waiting => status.Text = waiting) is [(string unwritten, Exception why), ..])
-            {
-                return RefactorOutcome.Refused(await recording.TakenBackAsync(WorkspaceEdits.Unwritten(unwritten, why)));
-            }
-            changed.AddRange(usings.Select(u => new RefactoredFile(u.Path, RefactoredChange.Changed, [])));
-        }
-        return new RefactorOutcome(AssistWords.ComponentMoved(component: Words.Code(unsent.Component), client: Words.Verbatim(Path.GetFileNameWithoutExtension(client))), null, changed, []);
-    }
-
-    /// <summary>The edit giving a component's text <c>@using</c> of a namespace on a line.</summary>
-    private static IReadOnlyList<TextEdit> Using(string text, int line, string space)
-    {
-        TextSnapshot snapshot = TextSnapshot.From(text);
-        int at = line < snapshot.LineCount ? snapshot.GetLineStart(line) : snapshot.Length;
-        return [new TextEdit(at, 0, Directive(snapshot, at, $"@using {space}", TextDocument.DetectLineEnding(text)))];
+        Words moved = AssistWords.ComponentMoved(component: Words.Code(unsent.Component), client: Words.Verbatim(Path.GetFileNameWithoutExtension(client)));
+        return new RefactorOutcome(said is null ? moved : Clauses.Then(moved, said), null,
+            [.. put.Take(1).Concat(followed).Distinct(PathNames.Comparer).Select(static p => new RefactoredFile(p, RefactoredChange.Changed, []))], []);
     }
 }

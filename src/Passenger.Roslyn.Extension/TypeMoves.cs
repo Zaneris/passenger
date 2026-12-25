@@ -274,7 +274,7 @@ internal static class TypeMoves
 
     /// <summary>A line given a Razor file after the directives it begins with (its page, usings, injections and the like),
     /// else at its start: where to write it and what.</summary>
-    private static (int At, string Text) AtTop(SourceText text, string line)
+    internal static (int At, string Text) AtTop(SourceText text, string line)
     {
         int after = -1;
         foreach (TextLine row in text.Lines)
@@ -297,10 +297,10 @@ internal static class TypeMoves
     private static readonly string[] Directives = ["page", "using", "inject", "layout", "inherits", "implements", "namespace", "attribute", "rendermode", "typeparam",
         "preservewhitespace", "model", "addTagHelper", "removeTagHelper", "tagHelperPrefix"];
 
-    private static string LineBreakOf(SourceText text) => text.Lines.Count > 1 && text.Lines[0].EndIncludingLineBreak - text.Lines[0].End == 2 ? "\r\n" : "\n";
+    internal static string LineBreakOf(SourceText text) => text.Lines.Count > 1 && text.Lines[0].EndIncludingLineBreak - text.Lines[0].End == 2 ? "\r\n" : "\n";
 
     /// <summary>A namespace of a compilation by its dotted name, null where it has none.</summary>
-    private static INamespaceSymbol? Namespace(Compilation? compilation, string space)
+    internal static INamespaceSymbol? Namespace(Compilation? compilation, string space)
     {
         INamespaceSymbol? found = compilation?.GlobalNamespace;
         foreach (string part in space.Split('.'))
@@ -462,7 +462,7 @@ internal static class TypeMoves
 
     /// <summary>A name made fully qualified in a namespace and marked for the simplifier to shorten and the import adder to
     /// give a using, with the trivia of what it stands in for.</summary>
-    private static SyntaxNode Qualified(string space, SimpleNameSyntax name, SyntaxNode replaced)
+    internal static SyntaxNode Qualified(string space, SimpleNameSyntax name, SyntaxNode replaced)
     {
         string text = $"global::{space}.{name.WithoutTrivia()}";
         SyntaxNode made = replaced is ExpressionSyntax expression && !SyntaxFacts.IsInNamespaceOrTypeContext(expression)
@@ -482,7 +482,7 @@ internal static class TypeMoves
     }
 
     /// <summary>Whether a namespace's types are in scope by simple name inside a namespace: it is that one or holds it.</summary>
-    private static bool Visible(string space, string inside) => inside == space || inside.StartsWith(space + ".", StringComparison.Ordinal);
+    internal static bool Visible(string space, string inside) => inside == space || inside.StartsWith(space + ".", StringComparison.Ordinal);
 
     /// <summary>Usings of a namespace that no longer exists (the type moved was all it held) taken out of every file.</summary>
     private static async Task<Solution> WithoutLostUsingsAsync(Solution solution, string space, CancellationToken cancel)

@@ -3949,6 +3949,26 @@ Cliquez pour afficher ou masquer les incréments en fin de ligne</target>
         <target state="translated" state-qualifier="leveraged-mt">{file} n’a pas été déplacé</target>
         <note>Why MoveComponent did nothing, where nothing more is known: {file} the component's file.</note>
       </trans-unit>
+      <trans-unit id="FindingComponentUses">
+        <source>Finding what uses {components}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recherche de ce qui utilise {components}…</target>
+        <note>The status bar as Razor components are about to move to another folder; {components} their names, two of them and how many more where there are many.</note>
+      </trans-unit>
+      <trans-unit id="ComponentUsesFollowed">
+        <source>{files, plural, one {# file} other {# files}} changed to follow</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files, plural, one {# fichier modifié} other {# fichiers modifiés}} en conséquence</target>
+        <note>Said after Razor components were moved to another folder, whose namespace they take: how many files were given a using of it or changed otherwise, as a clause after what was moved.</note>
+      </trans-unit>
+      <trans-unit id="ComponentUsesUnfollowed">
+        <source>What uses {components} was left as it was: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce qui utilise {components} est resté tel quel : {why}</target>
+        <note>Said after Razor components were moved to another folder while the C# language server could not say what uses them; {why} why, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="ComponentLacks">
+        <source>{component} uses {names}, which {project} doesn''t reference</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} utilise {names}, que {project} ne référence pas</target>
+        <note>Said after a Razor component was moved to another project; {names} the types it names that the project it is in now cannot see, {project} that project.</note>
+      </trans-unit>
       <trans-unit id="ComponentMoved">
         <source>{component} moved to {client}</source>
         <target state="translated" state-qualifier="leveraged-mt">{component} déplacé vers {client}</target>

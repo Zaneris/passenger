@@ -3333,6 +3333,12 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>What follows Razor components about to move, asked of Passenger's extension while the server holds them where
+    /// they are.</summary>
+    internal async Task<Roslyn.Extension.ComponentsFollow> ComponentsMovingAsync(IReadOnlyList<Roslyn.Extension.FileMoving> moves) => session is { } roslyn
+        ? await roslyn.ExtensionAsync<Roslyn.Extension.ComponentsFollow>(Roslyn.Extension.Handlers.ComponentsMoved, new Roslyn.Extension.ComponentsMoving(moves), CancellationToken.None)
+        : Roslyn.Extension.ComponentsFollow.Nothing;
+
     /// <summary>The folder of the Godot project a C# file's project builds a game for or runs as a host (the session's
     /// project's <see cref="Passenger.Workspace.ProjectModel.NamedGodotFolder"/>); null for any other file, and without a session.</summary>
     public Func<string, string?>? GodotOf { get; init; }

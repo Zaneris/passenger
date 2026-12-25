@@ -173,8 +173,7 @@ internal sealed class BlazorModes
                 && !(mode == component.Code.Mode ? (await WaysAsync(component).ConfigureAwait(false)).Any(w => Clash(w.Runs, kind)) : Clash(runs.Runs, kind)) && Unsent(component, type) is ({ } holder, { } client)
                 && (mode == component.Code.Mode ? await OwnWrittenAsync(component, mode).ConfigureAwait(false) : Written(component, mode)) is ({ } at, { } end))
             {
-                string space = client.DefaultNamespace ?? string.Empty;
-                unsent.Add(new BlazorNotSent(at, end, SimpleName(type), Path.GetFileNameWithoutExtension(holder.FilePath) ?? holder.Name, components.GetValueOrDefault(type)?.Path, client.FilePath!, space, Unseeing(type, space)));
+                unsent.Add(new BlazorNotSent(at, end, SimpleName(type), Path.GetFileNameWithoutExtension(holder.FilePath) ?? holder.Name, components.GetValueOrDefault(type)?.Path, client.FilePath!));
             }
         }
         List<BlazorDeadHandler> dead = [];
@@ -193,11 +192,6 @@ internal sealed class BlazorModes
             runs.Runs is Runs.Browser or Runs.Auto ? await UnregisteredAsync(component).ConfigureAwait(false) : [],
             dead, dead.Count > 0 ? await WouldRunAsync(component).ConfigureAwait(false) : null, DirectivesLine(component));
     }
-
-    /// <summary>The components showing one that do not use a namespace, each by the line a directive of theirs goes on.</summary>
-    private IReadOnlyList<BlazorPlace> Unseeing(string type, string space) => space.Length == 0 ? [] :
-        [.. components.Values.Where(c => c.Code.Name != type && c.Code.Uses.Any(u => u.Type == type) && !c.Code.Usings.Contains(space) && !c.Code.Name.StartsWith($"{space}.", StringComparison.Ordinal))
-            .Select(c => new BlazorPlace(c.Path, new Place(DirectivesLine(c), 0)))];
 
     /// <summary>The line under a component's own routes and usings; the first where it has none.</summary>
     private int DirectivesLine(Component component) => component.Code.Directives.Select(d => Written(component, d) is ({ } at, _) ? at.Line + 1 : 0).DefaultIfEmpty(0).Max();
