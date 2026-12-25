@@ -1875,7 +1875,8 @@ public sealed class McpPackagesTests : McpRig
         string library = PathNames.Canonical(TestFolders.Create("mcp-nuget-"));
         DeleteAtEnd(library);
         string feed = Directory.CreateDirectory(Path.Combine(library, "feed")).FullName;
-        File.WriteAllBytes(Path.Combine(feed, "Passenger.Sample.1.0.0.nupkg"), StandInFeed.Package("Passenger.Sample", "1.0.0"));
+        File.WriteAllBytes(Path.Combine(feed, "Passenger.Sample.1.0.0.nupkg"), StandInFeed.Package("Passenger.Sample", "1.0.0",
+            metadata: "<license type=\"expression\">MIT</license><dependencies><group targetFramework=\"net8.0\" /></dependencies>"));
         File.WriteAllBytes(Path.Combine(feed, "Passenger.Early.1.0.0-beta.1.nupkg"), StandInFeed.Package("Passenger.Early", "1.0.0-beta.1"));
         // Only the folder feed, and restores kept out of the person's own package cache.
         File.WriteAllText(Path.Combine(library, "nuget.config"),
@@ -1893,6 +1894,7 @@ public sealed class McpPackagesTests : McpRig
         Assert.DoesNotContain("Passenger.Sample", (await Call(client, McpTools.EditorText, versions)).GetString(), StringComparison.Ordinal);
         JsonElement found = Assert.Single((await Call(client, McpTools.NugetSearch, new() { ["query"] = "Passenger" })).EnumerateArray());
         Assert.Equal(("Passenger.Sample", "1.0.0"), (found.GetProperty("id").GetString(), found.GetProperty("version").GetString()));
+        Assert.Equal("license: MIT; dependencies: net8.0: none", found.GetProperty("details").GetString());
 
         JsonElement install = await Call(client, McpTools.NugetInstall, new() { ["project"] = "Lib", ["id"] = "Passenger.Sample" });
         Assert.Equal(("Passenger.Sample", "1.0.0", "Lib"), (install.GetProperty("package").GetString(), install.GetProperty("version").GetString(), install.GetProperty("project").GetString()));

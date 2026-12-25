@@ -579,7 +579,8 @@ public sealed partial class PassengerTools
     [McpServerTool(Name = McpTools.NugetSearch, Title = "Search NuGet", ReadOnly = true), Description(
         "Packages a query finds on the feeds of the folder's nuget.config files (every enabled one, or feed), each with its " +
         "newest version, downloads, the feeds that have it, and of that version and those the projects have, each vulnerable " +
-        "or deprecated one with why. A feed that does not answer fails the search only when none does. In a Unity project, " +
+        "or deprecated one with why; where it finds one package alone, that version's license, project page, release notes and " +
+        "dependencies by framework too. A feed that does not answer fails the search only when none does. In a Unity project, " +
         "the registries its Packages/manifest.json names instead (feed, one by name), Unity's own finding a whole name alone.")]
     public Task<IReadOnlyList<PackageFound>> NuGetSearch(string query, bool prerelease = false,
         [Description("A feed's name, as the NuGet window lists it")] string? feed = null,
@@ -613,13 +614,47 @@ public sealed partial class PassengerTools
             }
         }
         AgentCall.Say("Reading which of the versions found are vulnerable or deprecated");
+        string? details = found is [{ } one] ? Details(await packages.DetailsAsync(await packages.FeedAsync(feed), one.Id, one.Version)) : null;
         VulnerabilityData known = await packages.VulnerabilitiesAsync();
         (string Id, string Version)[] each = [.. asked.SelectMany(a => a.Value.Select(v => (a.Key, v.Version)))];
         await packages.DeprecationsReadAsync(each);
         AgentCall.Say(null);
         IReadOnlyList<string> unread = packages.DeprecationsUnknown(each);
-        return [.. found.Select(p => Found(p, asked[p.Id], known, unread, packages))];
+        return [.. found.Select(p => Found(p, asked[p.Id], known, unread, packages) with { Details = details })];
     });
+
+    /// <summary>A version's details as nuget_search says them: its license, project page, release notes and dependencies
+    /// by framework, that it states none, or the feeds that could not say.</summary>
+    private static string Details(FeedDetails read)
+    {
+        if (read.Found is not { } found)
+        {
+            return read.Failed.Count > 0 ? $"not read: {string.Join("; ", read.Failed.Select(f => $"{f.Feed}: {f.Problem.English}"))}" : "no feed gave them";
+        }
+        if (found.StatesNothing)
+        {
+            return "states no license, project page, release notes or dependencies";
+        }
+        List<string> said = [];
+        if (found.License is { } license)
+        {
+            said.Add($"license: {license.Expression ?? (license.File is { } file ? $"the file {file} in the package" : license.Page?.AbsoluteUri)}");
+        }
+        if (found.ProjectPage is { } page)
+        {
+            said.Add($"project page: {page.AbsoluteUri}");
+        }
+        if (found.ReleaseNotes is { } notes)
+        {
+            said.Add($"release notes: {notes}");
+        }
+        if (found.Dependencies.Groups.Count > 0)
+        {
+            said.Add("dependencies: " + string.Join("; ", found.Dependencies.Groups.Select(g => $"{DependencyGroups.ShortName(g) ?? "any framework"}: "
+                + (g.Packages.Count == 0 ? "none" : string.Join(", ", g.Packages.Select(p => $"{p.Id} {VersionRange.Said(p.Range).English}"))))));
+        }
+        return string.Join("; ", said);
+    }
 
     /// <summary>A package found as nuget_search answers it: each version asked with a known vulnerability, or its owner
     /// deprecated, said with the projects that have it, and the feeds that could not say.</summary>
@@ -1549,6 +1584,10 @@ public sealed record PackageFound(string Id, string Version, string Description,
 
     /// <summary>The feeds that could not say whether a version is vulnerable or deprecated; null where all said.</summary>
     public string? Unknown { get; init; }
+
+    /// <summary>Of the one package a search found, its version's license, project page, release notes and dependencies;
+    /// null where it found several.</summary>
+    public string? Details { get; init; }
 }
 
 /// <summary>What nuget_install did: the package, the version installed (none for a removal), the project, and

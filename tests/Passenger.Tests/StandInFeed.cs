@@ -164,10 +164,10 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
 
     /// <summary>A package with nothing in it but its manifest, an empty lib folder, so any framework takes it, and the
     /// <paramref name="files"/> given (an MSBuild SDK's Sdk/Sdk.props), each by its path in the package and its text, or the
-    /// file at <paramref name="library"/> as its library for .NET 11. An
-    /// <paramref name="icon"/> is stored as icon.png, and the manifest names that file.</summary>
+    /// file at <paramref name="library"/> as its library for .NET 11, and its nuspec's <paramref name="metadata"/> beside the
+    /// rest. An <paramref name="icon"/> is stored as icon.png, and the manifest names that file.</summary>
     public static byte[] Package(string id, string version, IReadOnlyDictionary<string, string>? files = null, IReadOnlyList<(string Id, string Version)>? dependencies = null,
-        string? library = null, byte[]? icon = null)
+        string? library = null, byte[]? icon = null, string? metadata = null)
     {
         string named = icon is null ? string.Empty : "<icon>icon.png</icon>";
         string depends = dependencies is { Count: > 0 }
@@ -188,6 +188,7 @@ public sealed class StandInFeed : IDisposable, IAsyncDisposable
                         <description>A package for the tests.</description>
                         {named}
                         {depends}
+                        {metadata}
                       </metadata>
                     </package>
                     """);

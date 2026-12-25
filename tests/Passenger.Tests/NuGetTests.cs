@@ -484,6 +484,11 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
                 t.A_deprecated_version_is_marked_with_why_and_what_to_use_instead_and_found_by_its_filter();
                 OpenWindows.CloseAll();
             });
+            Flow.StepApart("a package's license project page release notes and dependencies by framework are in its details", () => new NuGetTests(sharedFeed, ownFeed: true), t =>
+            {
+                t.A_packages_license_project_page_release_notes_and_dependencies_by_framework_are_in_its_details();
+                OpenWindows.CloseAll();
+            });
             Flow.StepApart("a vulnerable version chosen before install is said in the details", () => new NuGetTests(sharedFeed, ownFeed: true), t =>
             {
                 t.A_vulnerable_version_chosen_before_install_is_said_in_the_details();
@@ -2159,6 +2164,85 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
 
         static Border Said(NuGetView nuget) => nuget.GetLogicalDescendants().OfType<Border>().SingleOrDefault(b => b.Name == "Deprecation")
             ?? throw new Xunit.Sdk.XunitException($"{nuget.Selected?.Id}'s details say nothing of a deprecated version");
+    }
+
+    /// <summary>A package version's own metadata, from a local feed, is in its details: its license, project page (opened in
+    /// the browser) and release notes; its dependencies of the framework the projects take, a vulnerable one marked, the
+    /// other frameworks folded until asked; a version stating none says so, and one whose feed is gone says why.</summary>
+    private void A_packages_license_project_page_release_notes_and_dependencies_by_framework_are_in_its_details()
+    {
+        const string Rich = "Passenger.Rich";
+        const string Plain = "Passenger.Plain";
+        const string Gone = "Passenger.Gone";
+        const string Page = "https://passenger.invalid/rich";
+        string local = Path.Combine(folder, "local-feed");
+        string gone = Path.Combine(folder, "gone-feed");
+        Directory.CreateDirectory(local);
+        Directory.CreateDirectory(gone);
+        File.WriteAllBytes(Path.Combine(local, $"{Rich}.1.0.0.nupkg"), StandInFeed.Package(Rich, "1.0.0", metadata: $"""
+            <license type="expression">MIT OR Apache-2.0</license><projectUrl>{Page}</projectUrl><releaseNotes>Faster reads.</releaseNotes>
+            <dependencies>
+              <group targetFramework="{TestProjects.Framework}"><dependency id="{Id}" version="1.0.0" /><dependency id="Passenger.Helper" version="[2.0.0]" /></group>
+              <group targetFramework=".NETStandard2.0"><dependency id="Passenger.Helper" version="[1.0.0, 2.0.0)" /></group>
+              <group targetFramework=".NETFramework4.6.2" />
+            </dependencies>
+            """));
+        File.WriteAllBytes(Path.Combine(local, $"{Plain}.1.0.0.nupkg"), StandInFeed.Package(Plain, "1.0.0"));
+        File.WriteAllBytes(Path.Combine(gone, $"{Gone}.1.0.0.nupkg"), StandInFeed.Package(Gone, "1.0.0"));
+        File.WriteAllBytes(Path.Combine(gone, $"{Gone}.2.0.0.nupkg"), StandInFeed.Package(Gone, "2.0.0"));
+        string config = Path.Combine(folder, "nuget.config");
+        File.WriteAllText(config, File.ReadAllText(config).Replace("</packageSources>",
+            $"  <add key=\"local\" value=\"{local}\" />\n    <add key=\"gone\" value=\"{gone}\" />\n  </packageSources>", StringComparison.Ordinal));
+        MainWindow window = Open();
+        NuGetView nuget = window.NuGet;
+
+        Find(nuget, Rich);
+        Ui.WaitFor(() => Named<Panel>(nuget, "About") is { IsVisible: true } && Named<Panel>(nuget, "Dependencies") is { IsVisible: true },
+            () => $"{Rich}'s details say nothing of its metadata: [{string.Join(" | ", Texts(nuget.GetLogicalDescendants()))}]");
+        Panel about = Named<Panel>(nuget, "About")!;
+        Assert.Equal(["License:", "MIT OR Apache-2.0"], Texts(Named<Panel>(about, "License")!.GetLogicalDescendants()));
+        Assert.Equal(["Release notes:", "Faster reads."], Texts(Named<Panel>(about, "ReleaseNotes")!.GetLogicalDescendants()));
+        Button page = Named<Panel>(about, "ProjectPage")!.GetLogicalDescendants().OfType<Button>().Single();
+        Assert.Equal([Page], Texts(page.GetLogicalDescendants()));
+        Ui.Click(page);
+        Assert.Equal(Page, Assert.Single(window.Browsed).AbsoluteUri.TrimEnd('/'));
+
+        Panel requires = Named<Panel>(nuget, "Dependencies")!;
+        Panel folded = Named<Panel>(requires, "OtherFrameworks")!;
+        string[] shown = [.. Texts(requires.GetLogicalDescendants().Where(c => !folded.IsLogicalAncestorOf(c) && c != folded))];
+        Assert.True(shown.SequenceEqual(["Dependencies", TestProjects.Framework, Id, "1.0.0 or later", "Passenger.Helper", "2.0.0", "Show 2 other frameworks"]) && !folded.IsVisible,
+            $"{Rich}'s dependencies show [{string.Join(" | ", shown)}], other frameworks {(folded.IsVisible ? "open" : "folded")}");
+        Ui.WaitFor(() => Named<Panel>(nuget, "Dependencies")!.GetLogicalDescendants().OfType<RowIcon>().Any(i => i.IsVisible && ToolTip.GetTip(i) is string tip && tip.StartsWith("Known security vulnerability in 1.0.0", StringComparison.Ordinal)),
+            () => $"{Id} 1.0.0, a dependency the audit knows vulnerable, is unmarked: {nuget.Status}");
+        requires = Named<Panel>(nuget, "Dependencies")!;
+        Ui.Click(Named<Button>(requires, "ShowOtherFrameworks")!);
+        folded = Named<Panel>(requires, "OtherFrameworks")!;
+        Assert.True(folded.IsVisible && Texts(folded.GetLogicalDescendants()).SequenceEqual(["netstandard2.0", "Passenger.Helper", "[1.0.0, 2.0.0)", "net462", "No dependencies"]),
+            $"The other frameworks show [{string.Join(" | ", Texts(folded.GetLogicalDescendants()))}] once opened");
+        Assert.Equal("Hide other frameworks", Named<Button>(requires, "ShowOtherFrameworks")!.Content);
+
+        Find(nuget, Plain);
+        Ui.WaitFor(() => Named<TextBlock>(nuget, "StatesNothing") is { IsVisible: true }, () => $"{Plain}'s details don't say it states nothing: [{string.Join(" | ", Texts(nuget.GetLogicalDescendants()))}]");
+        Assert.Equal("This version states no license, project page, release notes or dependencies.", Named<TextBlock>(nuget, "StatesNothing")!.Text);
+        Assert.False(Named<Panel>(nuget, "Dependencies") is { IsVisible: true }, $"{Plain}, depending on nothing, shows a Dependencies title");
+
+        Find(nuget, Gone);
+        TestFolders.Delete(gone);
+        Choose(nuget, "1.0.0");
+        Ui.WaitFor(() => Named<TextBlock>(nuget, "DetailsUnread") is { IsVisible: true }, () => $"{Gone} 1.0.0's details, its feed gone, say nothing of why: [{string.Join(" | ", Texts(nuget.GetLogicalDescendants()))}]");
+        Assert.StartsWith("Its license and dependencies couldn't be read from gone: ", Named<TextBlock>(nuget, "DetailsUnread")!.Text, StringComparison.Ordinal);
+        window.Close();
+
+        static T? Named<T>(ILogical within, string name) where T : Control => within.GetLogicalDescendants().OfType<T>().FirstOrDefault(c => c.Name == name);
+        static IEnumerable<string> Texts(IEnumerable<ILogical> controls) => controls.OfType<TextBlock>().Where(t => t.IsVisible && t.Text is { Length: > 0 }).Select(t => t.Text!);
+    }
+
+    /// <summary>A package searched for by its id, found and chosen, its details shown.</summary>
+    private static void Find(NuGetView nuget, string id)
+    {
+        nuget.Query = id;
+        Task searched = nuget.RefreshAsync();
+        Ui.Landed(() => searched.IsCompleted && nuget.Selected?.Id == id, $"{id} found and chosen: {nuget.Status}");
     }
 
     /// <summary>The version chosen in a package's details is said vulnerable there before it is put in, as the stand-in's

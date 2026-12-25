@@ -68,7 +68,12 @@ public interface IPackageFeed
 
     /// <summary>What a version of a package depends on, as its own metadata says, by target framework; null when the feed
     /// has no such version, or cannot say.</summary>
-    Task<PackageDependencies?> DependenciesAsync(string id, string version, CancellationToken cancel) => Task.FromResult<PackageDependencies?>(null);
+    async Task<PackageDependencies?> DependenciesAsync(string id, string version, CancellationToken cancel) =>
+        (await DetailsAsync(id, version, cancel))?.Dependencies;
+
+    /// <summary>What a version of a package's metadata says of its license, project page, release notes and dependencies;
+    /// null when the feed has no such version, or cannot say.</summary>
+    Task<PackageDetails?> DetailsAsync(string id, string version, CancellationToken cancel) => Task.FromResult<PackageDetails?>(null);
 
     /// <summary>The versions among those asked that the feed says their owner deprecated, each keyed as asked; none where
     /// the feed cannot say.</summary>
@@ -309,6 +314,30 @@ public sealed class FeedSet(string name, IReadOnlyList<IPackageFeed> feeds, Func
         }
         return null;
     }
+
+    /// <summary>A version's details from the first feed the package source mapping allows that has it, asked in turn, with
+    /// the feeds asked before it that did not answer.</summary>
+    public async Task<FeedDetails> DetailsEachAsync(string id, string version, CancellationToken cancel)
+    {
+        List<(string Feed, Words Problem)> failed = [];
+        foreach (IPackageFeed feed in feeds.Where(f => allows(f.Name, id)))
+        {
+            try
+            {
+                if (await feed.DetailsAsync(id, version, cancel) is { } found)
+                {
+                    return new FeedDetails(found, failed);
+                }
+            }
+            catch (Exception failure) when (!cancel.IsCancellationRequested && IsFeedFailure(failure))
+            {
+                failed.Add((feed.Name, FeedUnanswered.Of(failure)));
+            }
+        }
+        return new FeedDetails(null, failed);
+    }
+
+    public async Task<PackageDetails?> DetailsAsync(string id, string version, CancellationToken cancel) => (await DetailsEachAsync(id, version, cancel)).Found;
 
     /// <summary>The deprecated versions among those asked, from the feeds the package source mapping allows, asked at once
     /// (a version any of them deprecates is deprecated, the first one's words kept), with the feeds that did not answer.</summary>
@@ -755,15 +784,16 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
             : await client.GetBytesAsync(new Uri(flat, $"{Uri.EscapeDataString(id.ToLowerInvariant())}/{Uri.EscapeDataString(version.ToLowerInvariant())}/icon"), PackageIconFiles.Most, cancel);
     }
 
-    /// <summary>A version's dependencies from its nuspec in the flat container, else from its registration's catalog entry.</summary>
-    public async Task<PackageDependencies?> DependenciesAsync(string id, string version, CancellationToken cancel)
+    /// <summary>A version's details from its nuspec in the flat container, else from its registration's catalog entry.</summary>
+    public async Task<PackageDetails?> DetailsAsync(string id, string version, CancellationToken cancel)
     {
         (_, Uri? registrations, Uri? flat, _) = await ServicesAsync(cancel);
         string lower = id.ToLowerInvariant();
         string at = version.ToLowerInvariant();
-        if (flat is not null && await client.GetXmlAsync(new Uri(flat, $"{lower}/{at}/{lower}.nuspec"), cancel) is { Root: { } nuspec })
+        if (flat is not null && await client.GetXmlAsync(new Uri(flat, $"{lower}/{at}/{lower}.nuspec"), cancel) is { Root: { } nuspec }
+            && nuspec.Elements().FirstOrDefault(e => e.Name.LocalName == "metadata") is { } metadata)
         {
-            return PackageDependencies.FromNuspec(nuspec.Descendants().FirstOrDefault(e => e.Name.LocalName == "dependencies"));
+            return PackageDetails.FromNuspec(metadata);
         }
         if (registrations is null || await client.GetJsonAsync<JsonDocument>(new Uri(registrations, $"{lower}/{at}.json"), Json, cancel) is not { } leaf)
         {
@@ -779,24 +809,9 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
             if (entry.ValueKind == JsonValueKind.String)
             {
                 using JsonDocument? fetched = await client.GetJsonAsync<JsonDocument>(new Uri(entry.GetString()!), Json, cancel);
-                return fetched is null ? null : Groups(fetched.RootElement);
+                return fetched is null ? null : PackageDetails.FromCatalogEntry(fetched.RootElement);
             }
-            return entry.ValueKind == JsonValueKind.Object ? Groups(entry) : null;
-        }
-
-        static PackageDependencies Groups(JsonElement entry)
-        {
-            List<DependencyGroup> groups = [];
-            foreach (JsonElement group in JsonMembers.Items(entry, "dependencyGroups").Where(g => g.ValueKind == JsonValueKind.Object))
-            {
-                List<(string, string)> packages = [];
-                foreach (JsonElement dependency in JsonMembers.Items(group, "dependencies").Where(d => d.ValueKind == JsonValueKind.Object))
-                {
-                    packages.Add((JsonMembers.Text(dependency, "id") ?? string.Empty, JsonMembers.Text(dependency, "range") ?? string.Empty));
-                }
-                groups.Add(new DependencyGroup(JsonMembers.Text(group, "targetFramework"), packages));
-            }
-            return new PackageDependencies(groups);
+            return entry.ValueKind == JsonValueKind.Object ? PackageDetails.FromCatalogEntry(entry) : null;
         }
     }
 
@@ -956,8 +971,9 @@ public sealed class V2Feed(FeedClient client) : IPackageFeed
         return [.. versions.DistinctBy(v => v.Version, StringComparer.OrdinalIgnoreCase).OrderByDescending(v => v.Version, VersionOrder.Instance)];
     }
 
-    /// <summary>A version's dependencies from its entry's Dependencies field: "id:range:framework|…".</summary>
-    public async Task<PackageDependencies?> DependenciesAsync(string id, string version, CancellationToken cancel)
+    /// <summary>A version's details from its entry: its license (LicenseNames, else LicenseUrl), ProjectUrl, ReleaseNotes,
+    /// and its Dependencies field, "id:range:framework|…".</summary>
+    public async Task<PackageDetails?> DetailsAsync(string id, string version, CancellationToken cancel)
     {
         Uri url = new($"{Root}/Packages(Id={Uri.EscapeDataString(Literal(id))},Version={Uri.EscapeDataString(Literal(version))})");
         XDocument? found = await client.GetXmlAsync(url, cancel);
@@ -966,11 +982,15 @@ public sealed class V2Feed(FeedClient client) : IPackageFeed
         {
             return null;
         }
-        string listed = properties.Element(Data + "Dependencies")?.Value ?? string.Empty;
-        return new PackageDependencies([.. listed.Split('|', StringSplitOptions.RemoveEmptyEntries)
+        string? Field(string name) => properties.Element(Data + name)?.Value;
+        string listed = Field("Dependencies") ?? string.Empty;
+        PackageDependencies dependencies = new([.. listed.Split('|', StringSplitOptions.RemoveEmptyEntries)
             .Select(d => d.Split(':'))
             .GroupBy(d => d.Length > 2 && d[2].Length > 0 ? d[2] : null)
             .Select(g => new DependencyGroup(g.Key, [.. g.Where(d => d[0].Length > 0).Select(d => (d[0], d.Length > 1 ? d[1] : string.Empty))]))]);
+        string? release = Field("ReleaseNotes")?.Trim();
+        return new PackageDetails(PackageLicense.Of(Field("LicenseNames"), null, Field("LicenseUrl")), PackageDetails.Https(Field("ProjectUrl")),
+            release is { Length: > 0 } ? release : null, dependencies);
     }
 
     /// <summary>An OData string literal: in quotes, a quote in it doubled.</summary>
@@ -1020,8 +1040,8 @@ public sealed class FolderFeed(string folder, string? name = null) : IPackageFee
             .Select(p => (p.Package.Version, (DateTimeOffset?)p.Written))
             .DistinctBy(v => v.Version, StringComparer.OrdinalIgnoreCase).OrderByDescending(v => v.Version, VersionOrder.Instance)], cancel);
 
-    public Task<PackageDependencies?> DependenciesAsync(string id, string version, CancellationToken cancel) => BackgroundWork.Run(() =>
-        Found(id, version) is { } found ? PackageDependencies.FromNuspec(found.Metadata.Elements().FirstOrDefault(e => e.Name.LocalName == "dependencies")) : null, cancel);
+    public Task<PackageDetails?> DetailsAsync(string id, string version, CancellationToken cancel) =>
+        BackgroundWork.Run(() => Found(id, version) is { } found ? PackageDetails.FromNuspec(found.Metadata) : null, cancel);
 
     /// <summary>A version's icon from its .nupkg. The file is the one the nuspec names in <see cref="PackageIconFiles.NamedBy"/>.</summary>
     public Task<byte[]?> IconAsync(string id, string version, CancellationToken cancel) => BackgroundWork.Run(() =>

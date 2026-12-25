@@ -52,6 +52,15 @@ public sealed record VersionRange(string? Min, bool MinIncluded, string? Max, bo
         return new VersionRange(range, true, null, false) { Bare = true };
     }
 
+    /// <summary>A range given in words: one version alone as it ("2.1.0"), a least version included and no most "2.0.0 or
+    /// later", none written "any version", any other as written ("[2.0.0, 3.0.0)").</summary>
+    public static Words Said(string given) => given.Trim().Length == 0 ? NuGetWords.AnyVersion : Parse(given) switch
+    {
+        { IsExact: true } pinned => Words.Verbatim(pinned.Min ?? string.Empty),
+        { Floating: false, Min: { } least, MinIncluded: true, Max: null } => NuGetWords.VersionOrLater(Words.Verbatim(least)),
+        _ => Words.Verbatim(given.Trim()),
+    };
+
     /// <summary>Whether restore may resolve it to a version: one in the interval, or for a floating version one its star
     /// lets vary, the numbers before it the same ("8.*" takes 8.1.0, never 9.0.0), and a prerelease only where it floats a
     /// label ("8.*-*") or names its start ("1.0.0-rc.*" takes 1.0.0-rc.2 and 1.0.0).</summary>

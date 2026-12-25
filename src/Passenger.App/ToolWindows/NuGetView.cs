@@ -1031,6 +1031,8 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         picker[ShownWords.NameProperty] = ToolWindowWords.VersionOf(Words.Verbatim(row.Id));
         StackPanel vulnerabilities = new() { Spacing = Gaps.Normal };
         StackPanel deprecated = new() { Spacing = Gaps.Normal };
+        StackPanel about = new() { Name = "About", Spacing = Gaps.Tight, IsVisible = false };
+        StackPanel requires = new() { Name = "Dependencies", Spacing = Gaps.Normal, Margin = new Thickness(0, Gaps.Normal, 0, 0), IsVisible = false };
         picker.SelectionChanged += (_, _) =>
         {
             ChosenVersion = picker.SelectedItem as string;
@@ -1040,6 +1042,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             ShowProjects(row);
             IdeErrors.Observe(ChosenVulnerabilityAsync(row, vulnerabilities, cancel));
             IdeErrors.Observe(ChosenDeprecationAsync(row, deprecated, cancel));
+            IdeErrors.Observe(ChosenDetailsAsync(row, about, requires, cancel));
         };
         // The projects come right under the title, at one height whatever there is to say of the package, which stands under them.
         PackageIcon icon = chosenIcon = new() { Name = "PackageIcon", Picture = icons.Of(row), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
@@ -1095,8 +1098,11 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             from.Classes.Add(StyleClasses.Muted);
             details.Children.Add(from);
         }
+        details.Children.Add(about);
+        details.Children.Add(requires);
         // Asked first, so the word on vulnerabilities and the projects' actions say the audit is still being read.
-        Task chosen = Task.WhenAll(ChosenVulnerabilityAsync(row, vulnerabilities, cancel), ChosenDeprecationAsync(row, deprecated, cancel));
+        Task chosen = Task.WhenAll(ChosenVulnerabilityAsync(row, vulnerabilities, cancel), ChosenDeprecationAsync(row, deprecated, cancel),
+            ChosenDetailsAsync(row, about, requires, cancel));
         ShowVulnerable(row, vulnerabilities);
         ShowDeprecated(row, deprecated);
         ShowProjects(row);
