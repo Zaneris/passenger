@@ -627,6 +627,36 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਮੈਪ ਬੰਦ ਹੈ</target>
         <note>Why a code map row is greyed.</note>
       </trans-unit>
+      <trans-unit id="LittleWords">
+        <source>turn switch on off make set enable disable to the a an my i how do for of in with or and is it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਾਲੂ ਬੰਦ ਕਰੋ ਕਰਨਾ ਬਣਾਓ ਨੂੰ ਦਾ ਦੀ ਦੇ ਵਿੱਚ ਤੋਂ ਤੇ ਅਤੇ ਜਾਂ ਹੈ ਮੇਰਾ ਮੇਰੀ ਕਿਵੇਂ</target>
+        <note>Settings' search: little words a person types that say nothing of which setting they mean, passed over, apart by spaces; give your language's own (its articles, prepositions, “turn off”, “make”), none that names a setting.</note>
+      </trans-unit>
+      <trans-unit id="Closest">
+        <source>Nothing matches every word. The closest:</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਵੀ ਸਾਰੇ ਸ਼ਬਦਾਂ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ। ਸਭ ਤੋਂ ਨੇੜੇ:</target>
+        <note>Over the settings a search shows where none holds every word typed, but some come near to it.</note>
+      </trans-unit>
+      <trans-unit id="IndentationLabel">
+        <source>Indentation and trailing spaces</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਡੈਂਟ ਅਤੇ ਲਾਈਨ ਦੇ ਅੰਤ ਦੀਆਂ ਸਪੇਸਾਂ</target>
+        <note>Settings row label: where indentation and the spaces at the ends of lines are decided, which no setting does.</note>
+      </trans-unit>
+      <trans-unit id="IndentationWords">
+        <source>indent indentation indenting size width tabs or spaces tab trailing spaces whitespace end of line strip trim remove editorconfig</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਡੈਂਟ ਇੰਡੈਂਟੇਸ਼ਨ ਆਕਾਰ ਚੌੜਾਈ ਟੈਬ ਜਾਂ ਸਪੇਸ ਲਾਈਨ ਦੇ ਅੰਤ ਦੀਆਂ ਸਪੇਸਾਂ ਹਟਾਓ editorconfig</target>
+        <note>Settings' search: the words that find the row “Indentation and trailing spaces”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="IndentationNote">
+        <source>An .editorconfig decides these for the files under it: indent_style, indent_size, tab_width and trim_trailing_whitespace. Without one, a file goes on as it is indented already, and spaces at the ends of its lines stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">.editorconfig ਆਪਣੇ ਹੇਠਲੀਆਂ ਫ਼ਾਈਲਾਂ ਲਈ ਇਹ ਤੈਅ ਕਰਦੀ ਹੈ: indent_style, indent_size, tab_width ਅਤੇ trim_trailing_whitespace. ਉਸ ਤੋਂ ਬਿਨਾਂ ਫ਼ਾਈਲ ਆਪਣੇ ਮੌਜੂਦਾ ਇੰਡੈਂਟ ਨਾਲ ਚੱਲਦੀ ਹੈ ਅਤੇ ਲਾਈਨਾਂ ਦੇ ਅੰਤ ਦੀਆਂ ਸਪੇਸਾਂ ਰਹਿੰਦੀਆਂ ਹਨ।</target>
+        <note>Settings row note: Indentation and trailing spaces. The names with underscores are keys of an .editorconfig, never translated.</note>
+      </trans-unit>
+      <trans-unit id="MakeFile">
+        <source>Make {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਬਣਾਓ</target>
+        <note>A button that makes a file the folder does not have yet; {file} is its name (.editorconfig).</note>
+      </trans-unit>
       <trans-unit id="ShowWhitespacesLabel">
         <source>Show whitespaces</source>
         <target state="translated" state-qualifier="leveraged-mt">ਵ੍ਹਾਈਟਸਪੇਸ ਦਿਖਾਓ</target>
@@ -1738,8 +1768,8 @@
         <note>Settings' search: the words that find the row “Confirm before closing”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SaveOnDeactivationWords">
-        <source>autosave files switching to a different application or the built-in terminal focus frame deactivation</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਆਟੋਸੇਵ ਫ਼ਾਈਲਾਂ ਹੋਰ ਐਪ ਟਰਮੀਨਲ ਫੋਕਸ</target>
+        <source>autosave save automatically files switching to a different application or the built-in terminal focus frame deactivation</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਟੋਸੇਵ ਫ਼ਾਈਲਾਂ ਹੋਰ ਐਪ ਟਰਮੀਨਲ ਫੋਕਸ ਆਪਣੇ ਆਪ ਸੰਭਾਲੋ</target>
         <note>Settings' search: the words that find the row “Save when leaving the IDE”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChordWaitSecondsWords">
@@ -1778,8 +1808,8 @@
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorFontSizeWords">
-        <source>font size text</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਫੌਂਟ ਆਕਾਰ ਟੈਕਸਟ</target>
+        <source>font size text bigger larger smaller increase decrease</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੌਂਟ ਆਕਾਰ ਟੈਕਸਟ ਵੱਡਾ ਛੋਟਾ ਅੱਖਰ</target>
         <note>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MarkdownFontSizeWords">
@@ -1933,8 +1963,8 @@
         <note>Settings' search: the words that find the row “Cognitive complexity: red from”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoftWrapIndentWords">
-        <source>soft wrap wrapped indent indentation fragments</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਾਫਟ ਰੈਪ ਇੰਡੈਂਟ</target>
+        <source>soft wrap word wrap wrapped indent indentation fragments</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਫਟ ਰੈਪ ਇੰਡੈਂਟ ਵਰਡ ਰੈਪ</target>
         <note>Settings' search: the words that find the row “Use the original line's indent for wrapped fragments”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowCodeMapWords">
@@ -2188,8 +2218,8 @@
         <note>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DiffSoftWrapWords">
-        <source>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਡਿਫ ਮਰਜ ਸਾਫਟ ਰੈਪ ਰੈਪਿੰਗ ਲੰਮੀਆਂ ਲਾਈਨਾਂ ਕੌਨਫ਼ਲਿਕਟ</target>
+        <source>diff merge soft wrap word wrap wrapping wrapped long lines conflicts git vcs</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਫ ਮਰਜ ਸਾਫਟ ਰੈਪ ਰੈਪਿੰਗ ਲੰਮੀਆਂ ਲਾਈਨਾਂ ਕੌਨਫ਼ਲਿਕਟ ਵਰਡ ਰੈਪ</target>
         <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
@@ -2913,8 +2943,8 @@
         <note>Settings row label: Soft-wrap these files (Editor).</note>
       </trans-unit>
       <trans-unit id="SoftWrapFilesWords">
-        <source>soft wrap wrapping long lines width markdown text files masks</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਾਫਟ ਰੈਪ ਰੈਪਿੰਗ ਲੰਮੀਆਂ ਲਾਈਨਾਂ ਚੌੜਾਈ ਟੈਕਸਟ ਫ਼ਾਈਲਾਂ ਮਾਸਕ</target>
+        <source>soft wrap word wrap wrapping long lines width markdown text files masks</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਫਟ ਰੈਪ ਰੈਪਿੰਗ ਲੰਮੀਆਂ ਲਾਈਨਾਂ ਚੌੜਾਈ ਟੈਕਸਟ ਫ਼ਾਈਲਾਂ ਮਾਸਕ ਵਰਡ ਰੈਪ</target>
         <note>Settings' search: the words that find the row “Soft-wrap these files”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="NoFiles">
@@ -2933,8 +2963,8 @@
         <note>Settings row label: Save when idle for, a number of seconds after it (Editor | Saving).</note>
       </trans-unit>
       <trans-unit id="SaveWhenIdleWords">
-        <source>autosave files idle inactive seconds</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਆਟੋਸੇਵ ਫ਼ਾਈਲਾਂ ਵਿਹਲਾ ਸਕਿੰਟ</target>
+        <source>autosave save automatically files idle inactive seconds</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਟੋਸੇਵ ਫ਼ਾਈਲਾਂ ਵਿਹਲਾ ਸਕਿੰਟ ਆਪਣੇ ਆਪ ਸੰਭਾਲੋ</target>
         <note>Settings' search: the words that find the row “Save when idle for”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PostfixWords">

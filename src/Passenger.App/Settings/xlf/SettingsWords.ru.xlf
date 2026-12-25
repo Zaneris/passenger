@@ -627,6 +627,36 @@
         <target state="translated" state-qualifier="leveraged-mt">Карта кода выключена</target>
         <note>Why a code map row is greyed.</note>
       </trans-unit>
+      <trans-unit id="LittleWords">
+        <source>turn switch on off make set enable disable to the a an my i how do for of in with or and is it</source>
+        <target state="translated" state-qualifier="leveraged-mt">включить выключить отключить сделать поставить в во на с со к и или для из от по мой моя мои я как это</target>
+        <note>Settings' search: little words a person types that say nothing of which setting they mean, passed over, apart by spaces; give your language's own (its articles, prepositions, “turn off”, “make”), none that names a setting.</note>
+      </trans-unit>
+      <trans-unit id="Closest">
+        <source>Nothing matches every word. The closest:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничто не содержит всех слов. Ближе всего:</target>
+        <note>Over the settings a search shows where none holds every word typed, but some come near to it.</note>
+      </trans-unit>
+      <trans-unit id="IndentationLabel">
+        <source>Indentation and trailing spaces</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отступы и пробелы в конце строк</target>
+        <note>Settings row label: where indentation and the spaces at the ends of lines are decided, which no setting does.</note>
+      </trans-unit>
+      <trans-unit id="IndentationWords">
+        <source>indent indentation indenting size width tabs or spaces tab trailing spaces whitespace end of line strip trim remove editorconfig</source>
+        <target state="translated" state-qualifier="leveraged-mt">отступ отступы размер отступа ширина табуляция табы или пробелы пробелы в конце строк конечные удалять убирать editorconfig</target>
+        <note>Settings' search: the words that find the row “Indentation and trailing spaces”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="IndentationNote">
+        <source>An .editorconfig decides these for the files under it: indent_style, indent_size, tab_width and trim_trailing_whitespace. Without one, a file goes on as it is indented already, and spaces at the ends of its lines stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Это решает .editorconfig для файлов под ним: indent_style, indent_size, tab_width и trim_trailing_whitespace. Без него файл продолжается с теми отступами, что в нём уже есть, а пробелы в конце строк остаются.</target>
+        <note>Settings row note: Indentation and trailing spaces. The names with underscores are keys of an .editorconfig, never translated.</note>
+      </trans-unit>
+      <trans-unit id="MakeFile">
+        <source>Make {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать {file}</target>
+        <note>A button that makes a file the folder does not have yet; {file} is its name (.editorconfig).</note>
+      </trans-unit>
       <trans-unit id="ShowWhitespacesLabel">
         <source>Show whitespaces</source>
         <target state="translated" state-qualifier="leveraged-mt">Показывать пробельные символы</target>
@@ -1738,8 +1768,8 @@
         <note>Settings' search: the words that find the row “Confirm before closing”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SaveOnDeactivationWords">
-        <source>autosave files switching to a different application or the built-in terminal focus frame deactivation</source>
-        <target state="translated" state-qualifier="leveraged-mt">автосохранение файлы переключение в другое приложение или встроенный терминал фокус деактивация окна</target>
+        <source>autosave save automatically files switching to a different application or the built-in terminal focus frame deactivation</source>
+        <target state="translated" state-qualifier="leveraged-mt">автосохранение файлы переключение в другое приложение или встроенный терминал фокус деактивация окна сохранять автоматически автоматическое сохранение</target>
         <note>Settings' search: the words that find the row “Save when leaving the IDE”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChordWaitSecondsWords">
@@ -1778,8 +1808,8 @@
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorFontSizeWords">
-        <source>font size text</source>
-        <target state="translated" state-qualifier="leveraged-mt">шрифт размер текст</target>
+        <source>font size text bigger larger smaller increase decrease</source>
+        <target state="translated" state-qualifier="leveraged-mt">шрифт размер текст крупнее мельче больше меньше увеличить уменьшить</target>
         <note>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MarkdownFontSizeWords">
@@ -1933,8 +1963,8 @@
         <note>Settings' search: the words that find the row “Cognitive complexity: red from”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoftWrapIndentWords">
-        <source>soft wrap wrapped indent indentation fragments</source>
-        <target state="translated" state-qualifier="leveraged-mt">перенос длинных строк перенесённый отступ фрагменты</target>
+        <source>soft wrap word wrap wrapped indent indentation fragments</source>
+        <target state="translated" state-qualifier="leveraged-mt">перенос длинных строк перенесённый отступ фрагменты переносить строки перенос по словам</target>
         <note>Settings' search: the words that find the row “Use the original line's indent for wrapped fragments”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowCodeMapWords">
@@ -2188,8 +2218,8 @@
         <note>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DiffSoftWrapWords">
-        <source>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</source>
-        <target state="translated" state-qualifier="leveraged-mt">различия слияние перенос длинных строк перенос строки длинные строки конфликты git vcs</target>
+        <source>diff merge soft wrap word wrap wrapping wrapped long lines conflicts git vcs</source>
+        <target state="translated" state-qualifier="leveraged-mt">различия слияние перенос длинных строк перенос строки длинные строки конфликты git vcs переносить строки перенос по словам</target>
         <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
@@ -2913,8 +2943,8 @@
         <note>Settings row label: Soft-wrap these files (Editor).</note>
       </trans-unit>
       <trans-unit id="SoftWrapFilesWords">
-        <source>soft wrap wrapping long lines width markdown text files masks</source>
-        <target state="translated" state-qualifier="leveraged-mt">перенос длинных строк перенос строки длинные строки ширина markdown текстовые файлы маски</target>
+        <source>soft wrap word wrap wrapping long lines width markdown text files masks</source>
+        <target state="translated" state-qualifier="leveraged-mt">перенос длинных строк перенос строки длинные строки ширина markdown текстовые файлы маски переносить строки перенос по словам</target>
         <note>Settings' search: the words that find the row “Soft-wrap these files”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="NoFiles">
@@ -2933,8 +2963,8 @@
         <note>Settings row label: Save when idle for, a number of seconds after it (Editor | Saving).</note>
       </trans-unit>
       <trans-unit id="SaveWhenIdleWords">
-        <source>autosave files idle inactive seconds</source>
-        <target state="translated" state-qualifier="leveraged-mt">автосохранение файлы бездействие неактивен секунды</target>
+        <source>autosave save automatically files idle inactive seconds</source>
+        <target state="translated" state-qualifier="leveraged-mt">автосохранение файлы бездействие неактивен секунды сохранять автоматически автоматическое сохранение</target>
         <note>Settings' search: the words that find the row “Save when idle for”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PostfixWords">

@@ -335,7 +335,9 @@ public partial class MainWindow
     {
         SettingsDialog dialog = new(settingsStore.Value, actions!, (from, to) => settingsStore.Apply(from, to), Mcp.AgentSetup.Here(Folder, settings.TerminalShell), settingsStore.BeginPreview(),
             session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector, repository, session.Workspace?.Unity,
-            (VimMappingsPath, () => IdeErrors.Observe(OpenVimrcAsync())), AllowedToolsForSettings(), GoToSetPlace);
+            (VimMappingsPath, () => IdeErrors.Observe(OpenVimrcAsync())), AllowedToolsForSettings(), GoToSetPlace,
+            Folder is { } folder ? (Path.Combine(folder, Passenger.Text.EditorConfig.FileName),
+                () => IdeErrors.Observe(AddRepositoryFileAsync(AppActions.NewEditorConfig, folder, Templates.RepositoryFile.EditorConfig))) : null);
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
     }

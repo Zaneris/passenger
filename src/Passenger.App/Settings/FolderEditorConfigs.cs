@@ -106,7 +106,7 @@ public sealed class EditorConfigLines
         EditorConfigFolder read = EditorConfigFolder.Read(folder, configs);
         Dictionary<Language, string[]> filesOf = [];
         Dictionary<EditorConfigOver, IReadOnlyList<SaidLine>> said = [];
-        foreach (EditorConfigOver over in Declared.All.Select(s => s.Row?.Over).OfType<EditorConfigOver>())
+        foreach (EditorConfigOver over in Declared.All.Select(s => s.Row?.Over).Append(Declared.Indentation).OfType<EditorConfigOver>())
         {
             List<SaidLine> lines = [];
             foreach (SetKey key in read.Keys.Where(k => over.Names(k.Key)))

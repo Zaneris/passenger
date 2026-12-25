@@ -12,7 +12,8 @@ What the window, its actions, its state and its words keep to.
   own through `SystemFailures.Of`, never its `.Message`); words crossing a process are keyed (`DapMessage`, the
   extension's `Wording`, `InContainer.LineOf`, `DesignerSays`, `InspectorSays`); a place in the window `PlacePath.Of`;
   a number, while, size or moment `Numbers.Words`, `Durations.Words`, `Sizes.Words`, `Moments.Words`; an enum's name
-  `Words.Named`, code `Words.Code`; a list sorted by `Collation.Shown`, searched through `WordsMatch`. A generated
+  `Words.Named`, code `Words.Code`; a list sorted by `Collation.Shown`, searched through `WordsMatch`, Settings by everyday
+  words through `WordSearch` (a row's `…Words` hold them, in each language its own). A generated
   words method takes its arguments in the English's order, so a call passes them by name; an ICU message writes a
   literal apostrophe beside a brace as `''`.
 - **Writes go one way.** Every write first passes `EditorArea.ClearAsync` (what the person's Godot editor holds

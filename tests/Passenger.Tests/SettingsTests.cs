@@ -18,6 +18,7 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.TestTables;
+using Passenger.Text;
 
 namespace Passenger.Tests;
 
@@ -129,6 +130,8 @@ public sealed class SettingsTests : IDisposable
                 () => Every_family_the_font_lists_offer_draws_as_its_row_comes_into_view(window));
             Flow.Step("the pages stand in a tree the keys and the pointer open, a page of no rows of its own listing those under it with what each is for, and a search keeps the pages and options it matches under the pages above them, each row made as its page first shows it",
                 () => The_pages_stand_in_a_tree_and_a_search_keeps_the_pages_and_options_it_matches_under_the_pages_above_them(window));
+            Flow.Step("everyday words find the setting they mean in the person's language and in English, what comes closest is shown where nothing holds them all, and indentation leads to the .editorconfig",
+                () => Everyday_words_find_the_setting_they_mean_and_what_comes_closest_where_nothing_holds_them_all(window));
         }
         finally
         {
@@ -1180,6 +1183,83 @@ public sealed class SettingsTests : IDisposable
         finally
         {
             dialog.Close();
+        }
+    }
+
+    /// <summary>A setting is found by the words a person has for it, little words passed over, in English whatever the
+    /// language and in the person's own; words no setting holds together show those holding most of them, said so; and a
+    /// search for indentation finds the row that opens or makes the folder's .editorconfig (#3612).</summary>
+    private void Everyday_words_find_the_setting_they_mean_and_what_comes_closest_where_nothing_holds_them_all(MainWindow window)
+    {
+        string wrap = SettingsWords.SoftWrapFilesLabel.English;
+        string idle = SettingsWords.SaveWhenIdleLabel.English;
+        string size = SettingsWords.EditorFontSizeLabel.English;
+        string indentation = SettingsWords.IndentationLabel.English;
+        (string Typed, string Finds)[] english =
+        [
+            ("word wrap", wrap), ("turn off blame", SettingsWords.SignpostAuthorsLabel.English), ("trailing spaces", indentation), ("indent size", indentation),
+            ("tabs or spaces", indentation), ("save automatically", idle), ("make text bigger", size), ("auto save", idle), ("format on save", SettingsWords.ReformatOnSaveLabel.English),
+        ];
+        (string Language, (string Typed, string Finds)[] Words)[] own =
+        [
+            ("de", [("zeilen umbrechen", wrap), ("die schrift größer machen", size), ("automatisch speichern", idle), ("leerzeichen am zeilenende", indentation)]),
+            ("ru", [("перенос строк", wrap), ("увеличить шрифт", size), ("табы или пробелы", indentation)]),
+            ("ja", [("行の折り返し", wrap), ("文字を大きく", size), ("行末の空白", indentation)]),
+        ];
+        foreach ((string? language, (string Typed, string Finds)[] words) in ((string?, (string, string)[])[])[(null, english), .. own.Select(o => ((string?)o.Language, ((string, string)[])[.. english, .. o.Words]))])
+        {
+            // A language no installed face draws is never in force.
+            if (language is not null && LanguageSetting.FellBack(language) is not null)
+            {
+                continue;
+            }
+            UiLanguage.Put(LanguageSetting.InForce(language));
+            SettingsDialog dialog = window.ShowSettings();
+            foreach ((string typed, string finds) in words)
+            {
+                string[] found = Found(dialog, typed);
+                Assert.True(found.Contains(finds) && !dialog.ShowsClosest, $"In {language ?? "English"} '{typed}' finds [{string.Join(", ", found)}]{(dialog.ShowsClosest ? " as the closest" : string.Empty)}, where it means {finds}");
+            }
+            dialog.Close();
+        }
+        UiLanguage.Put(LanguageSetting.InForce(null));
+
+        SettingsDialog shown = window.ShowSettings();
+        foreach ((string typed, string closest) in (ReadOnlySpan<(string, string)>)[("wrap zebra", wrap), ("autosaving", idle), ("字号 zebra", string.Empty)])
+        {
+            string[] near = Found(shown, typed);
+            Assert.True(closest.Length == 0 ? near.Length == 0 && !shown.ShowsClosest : near.Contains(closest) && shown.ShowsClosest,
+                $"'{typed}', which no setting holds, shows [{string.Join(", ", near)}], {(shown.ShowsClosest ? "said to be" : "not said to be")} the closest, where {(closest.Length == 0 ? "nothing is near" : closest + " is")}");
+        }
+        string file = Path.Combine(folder, EditorConfig.FileName);
+        foreach (bool made in (ReadOnlySpan<bool>)[false, true])
+        {
+            Assert.Equal(made, File.Exists(file));
+            Found(shown, "indent size");
+            shown.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            Button open = shown.GetVisualDescendants().OfType<Button>().Single(b => b.Name == SettingsDialog.OpenEditorConfigName);
+            Assert.Equal((made ? ActionTitles.OpenRepositoryFile(EditorConfig.FileName) : SettingsWords.MakeFile(EditorConfig.FileName)).Shown, open.Content);
+            Ui.Click(open);
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == EditorConfig.FileName, () => $"Settings' button to open the folder's .editorconfig, where {window.EditorArea.Active?.Name ?? "nothing"} is shown ({window.Status})");
+            Assert.False(shown.IsVisible, "Settings stays over the .editorconfig its button opened, with no change waiting");
+            window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Active!);
+            shown = window.ShowSettings();
+        }
+        shown.Close();
+
+        static string[] Found(SettingsDialog dialog, string typed)
+        {
+            dialog.Query = typed;
+            Ui.Settle();
+            List<string> found = [];
+            foreach (string page in dialog.Pages)
+            {
+                dialog.Page = page;
+                found.AddRange(dialog.Shown);
+            }
+            Ui.Settle();
+            return [.. found];
         }
     }
 

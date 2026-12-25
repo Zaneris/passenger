@@ -26,6 +26,10 @@ public static class Declared
     /// <summary>The settings with every value a theme gives filled in as it stands where the person gave none.</summary>
     public static AppSettings InForce(AppSettings settings) => All.Aggregate(settings, (filled, setting) => setting.FilledIn(filled));
 
+    /// <summary>The .editorconfig keys that decide what no setting does, how lines are indented and what is at their ends, said
+    /// on the row that tells where.</summary>
+    public static readonly EditorConfigOver Indentation = new(["indent_style", "indent_size", "tab_width", "trim_trailing_whitespace"]);
+
     public static readonly ThemeSetting Look = new(code: false, s => s.Look, (s, v) => s with { Look = v },
         new(D.Appearance, SettingsWords.LookLabel, SettingsWords.LookWords(Words.Verbatim(string.Join(" ", ThemeSource.FormerlyCarried.Select(n => n.ToLowerInvariant())))))
         {

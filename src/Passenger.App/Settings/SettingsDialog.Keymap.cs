@@ -341,7 +341,7 @@ public sealed partial class SettingsDialog
     }
 
     /// <summary>Whether a search's words find the keymap's choice at the Keymap page's top.</summary>
-    private static bool FindsKeymapChoice(string[] words) => words.Length > 0
+    private static bool FindsKeymapChoice(IReadOnlyList<string> words) => words.Count > 0
         && words.All(w => WordsMatch.Finds(SettingsWords.KeymapWords.English, w) || WordsMatch.Finds(SettingsWords.KeymapWords.Shown, w)
             || KeymapChoices.Any(k => WordsMatch.Finds(DefaultKeymaps.NameOf(k), w)));
 

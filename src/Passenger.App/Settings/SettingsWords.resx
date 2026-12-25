@@ -512,6 +512,30 @@
     <value>The code map is off</value>
     <comment>Why a code map row is greyed.</comment>
   </data>
+  <data name="LittleWords" xml:space="preserve">
+    <value>turn switch on off make set enable disable to the a an my i how do for of in with or and is it</value>
+    <comment>Settings' search: little words a person types that say nothing of which setting they mean, passed over, apart by spaces; give your language's own (its articles, prepositions, “turn off”, “make”), none that names a setting.</comment>
+  </data>
+  <data name="Closest" xml:space="preserve">
+    <value>Nothing matches every word. The closest:</value>
+    <comment>Over the settings a search shows where none holds every word typed, but some come near to it.</comment>
+  </data>
+  <data name="IndentationLabel" xml:space="preserve">
+    <value>Indentation and trailing spaces</value>
+    <comment>Settings row label: where indentation and the spaces at the ends of lines are decided, which no setting does.</comment>
+  </data>
+  <data name="IndentationWords" xml:space="preserve">
+    <value>indent indentation indenting size width tabs or spaces tab trailing spaces whitespace end of line strip trim remove editorconfig</value>
+    <comment>Settings' search: the words that find the row “Indentation and trailing spaces”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="IndentationNote" xml:space="preserve">
+    <value>An .editorconfig decides these for the files under it: indent_style, indent_size, tab_width and trim_trailing_whitespace. Without one, a file goes on as it is indented already, and spaces at the ends of its lines stay.</value>
+    <comment>Settings row note: Indentation and trailing spaces. The names with underscores are keys of an .editorconfig, never translated.</comment>
+  </data>
+  <data name="MakeFile" xml:space="preserve">
+    <value>Make {file}</value>
+    <comment>A button that makes a file the folder does not have yet; {file} is its name (.editorconfig).</comment>
+  </data>
   <data name="ShowWhitespacesLabel" xml:space="preserve">
     <value>Show whitespaces</value>
     <comment>Settings row label: ShowWhitespaces.</comment>
@@ -1401,7 +1425,7 @@
     <comment>Settings' search: the words that find the row “Confirm before closing”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="SaveOnDeactivationWords" xml:space="preserve">
-    <value>autosave files switching to a different application or the built-in terminal focus frame deactivation</value>
+    <value>autosave save automatically files switching to a different application or the built-in terminal focus frame deactivation</value>
     <comment>Settings' search: the words that find the row “Save when leaving the IDE”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ChordWaitSecondsWords" xml:space="preserve">
@@ -1433,7 +1457,7 @@
     <comment>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="EditorFontSizeWords" xml:space="preserve">
-    <value>font size text</value>
+    <value>font size text bigger larger smaller increase decrease</value>
     <comment>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="MarkdownFontSizeWords" xml:space="preserve">
@@ -1557,7 +1581,7 @@
     <comment>Settings' search: the words that find the row “Cognitive complexity: red from”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="SoftWrapIndentWords" xml:space="preserve">
-    <value>soft wrap wrapped indent indentation fragments</value>
+    <value>soft wrap word wrap wrapped indent indentation fragments</value>
     <comment>Settings' search: the words that find the row “Use the original line's indent for wrapped fragments”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ShowCodeMapWords" xml:space="preserve">
@@ -1761,7 +1785,7 @@
     <comment>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="DiffSoftWrapWords" xml:space="preserve">
-    <value>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</value>
+    <value>diff merge soft wrap word wrap wrapping wrapped long lines conflicts git vcs</value>
     <comment>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ChangesAtCheckoutWords" xml:space="preserve">
@@ -2341,7 +2365,7 @@
     <comment>Settings row label: Soft-wrap these files (Editor).</comment>
   </data>
   <data name="SoftWrapFilesWords" xml:space="preserve">
-    <value>soft wrap wrapping long lines width markdown text files masks</value>
+    <value>soft wrap word wrap wrapping long lines width markdown text files masks</value>
     <comment>Settings' search: the words that find the row “Soft-wrap these files”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="NoFiles" xml:space="preserve">
@@ -2357,7 +2381,7 @@
     <comment>Settings row label: Save when idle for, a number of seconds after it (Editor | Saving).</comment>
   </data>
   <data name="SaveWhenIdleWords" xml:space="preserve">
-    <value>autosave files idle inactive seconds</value>
+    <value>autosave save automatically files idle inactive seconds</value>
     <comment>Settings' search: the words that find the row “Save when idle for”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="PostfixWords" xml:space="preserve">

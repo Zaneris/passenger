@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 
 namespace Passenger.App.Settings;
 
@@ -168,6 +169,12 @@ public sealed partial class SettingsDialog : IdeWindow
     /// closed for it; null where the dialog has no window's.</summary>
     private readonly Action<SetPlace, bool>? goTo;
 
+    /// <summary>The open folder's .editorconfig, there or not, and what opens it or makes it; null with no folder open.</summary>
+    private readonly (string Path, Action Open)? editorConfig;
+
+    /// <summary>The button that opens the folder's .editorconfig, or makes it.</summary>
+    public const string OpenEditorConfigName = "OpenEditorConfig";
+
     /// <summary>The button that opens Vim mode's mappings file.</summary>
     public const string OpenVimrcName = "OpenVimrc";
     private readonly SettingsPreview? preview;
@@ -236,8 +243,9 @@ public sealed partial class SettingsDialog : IdeWindow
     public SettingsDialog(AppSettings current, ActionRegistry actions, Action<AppSettings, AppSettings> apply, Mcp.AgentSetup? agents = null, SettingsPreview? preview = null,
         FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null,
         RepositorySettings? repository = null, string? unityProject = null, (string Path, Action Open)? vimrc = null, AllowedAgentTools? allowedTools = null,
-        Action<SetPlace, bool>? goTo = null)
+        Action<SetPlace, bool>? goTo = null, (string Path, Action Open)? editorConfig = null)
     {
+        this.editorConfig = editorConfig;
         this.goTo = goTo;
         this.repository = repository;
         this.unityProject = unityProject;
@@ -751,15 +759,16 @@ public sealed partial class SettingsDialog : IdeWindow
 
     private void Filter()
     {
-        string[] words = WordsMatch.Folded(Query).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        WordSearch asked = new(Query, SettingsWords.LittleWords.Shown, SettingsWords.LittleWords.English);
         Func<Option, bool> byShortcut = ShortcutFiltered();
         foreach (Option option in options)
         {
-            option.Kept = words.All(w => WordsMatch.Holds(option.Found(), w)) && byShortcut(option);
+            option.Kept = asked.Finds(option.Found()) && byShortcut(option);
         }
         string? was = Page;
-        searching = words.Length > 0 || shortcutFilter is not null;
-        bool keymapsOwn = shortcutFilter is not null || FindsKeymapChoice(words);
+        searching = asked.Words.Count > 0 || shortcutFilter is not null;
+        bool keymapsOwn = shortcutFilter is not null || FindsKeymapChoice(asked.Words);
+        closest = searching && !keymapsOwn && !options.Any(o => o.Kept) && KeepsClosest(asked);
         kept = !searching ? [.. EveryPage] : [.. EveryPage.Where(p => options.Any(o => o.Page == p && o.Kept) || (p == KeymapPage && keymapsOwn))];
         // A search opens the pages above what it keeps, the person's own opening coming back once it is cleared.
         if (searching)
@@ -779,6 +788,25 @@ public sealed partial class SettingsDialog : IdeWindow
             : was ?? EveryPage[0];
         ShowPage();
     }
+
+    /// <summary>Keeps the settings that come nearest to a search nothing holds every word of, the keymap's actions and the
+    /// templates left out; whether there are any.</summary>
+    private bool KeepsClosest(WordSearch asked)
+    {
+        (Option Option, int Near)[] near = [.. options.Where(o => o.IsSetting).Select(o => (o, asked.Near(o.Found()))).Where(o => o.Item2 > 0)];
+        int most = near.Select(o => o.Near).DefaultIfEmpty().Max();
+        foreach ((Option option, int held) in near)
+        {
+            option.Kept = held == most;
+        }
+        return near.Length > 0;
+    }
+
+    /// <summary>Whether what a search keeps are the settings nearest to it, as none held every word.</summary>
+    private bool closest;
+
+    /// <summary>Says over what the page shows that it comes closest to the search, which found nothing whole.</summary>
+    private readonly TextBlock closestSaid = MutedText.Wrapped(SettingsWords.Closest);
 
     private void ShowPage()
     {
@@ -808,7 +836,15 @@ public sealed partial class SettingsDialog : IdeWindow
                 body.Children.Add(PageLink(under));
             }
         }
+        if (closest && body.Children.Count > 0)
+        {
+            body.Children.Insert(0, closestSaid);
+            Announcer.Of(this)?.TellOnceStood(() => closest ? SettingsWords.Closest : null, closestSaid);
+        }
     }
+
+    /// <summary>Whether the search found nothing whole, and the page says it shows what comes closest.</summary>
+    public bool ShowsClosest => closest && closestSaid.IsEffectivelyVisible;
 
     /// <summary>A page under the one shown, as that one lists it: its name, going to it, and what it is for, or, while a
     /// search narrows the pages, the first of what the search kept of it.</summary>
@@ -911,6 +947,11 @@ public sealed partial class SettingsDialog : IdeWindow
             {
                 Add(Declared.VimKeysToKeymap, () => Declared.VimKeysToKeymap.Box(Working, Change, stroke => KeymapDoes(actions, stroke)));
                 AddVimrc();
+            },
+            [Declared.ShowWhitespaces] = () =>
+            {
+                Add(Declared.ShowWhitespaces);
+                AddIndentation();
             },
             [Declared.IdleSeconds] = AddSaveWhenIdle,
             [Declared.ShowBuildResults] = () =>
@@ -1049,6 +1090,25 @@ public sealed partial class SettingsDialog : IdeWindow
         DockPanel.SetDock(wrapFiles, Dock.Left);
         return new DockPanel { HorizontalSpacing = 8, MaxWidth = OptionRow.EditorWidth, Children = { wrapFiles, masks } };
     }, SettingsWords.SoftWrapFilesWords, property: nameof(AppSettings.SoftWrapFiles), also: [nameof(AppSettings.SoftWrap)]);
+
+    /// <summary>Where indentation and the spaces at lines' ends are decided, which no setting does: a person looking for one
+    /// is told of the .editorconfig, with what the folder's set, and a button that opens the folder's or makes it.</summary>
+    private void AddIndentation() => Add(EditorPage, SettingsWords.IndentationLabel, () =>
+    {
+        bool there = editorConfig is { } file && File.Exists(file.Path);
+        Button open = new() { Name = OpenEditorConfigName, [ShownWords.ContentProperty] = there ? ActionTitles.OpenRepositoryFile(EditorConfig.FileName) : SettingsWords.MakeFile(EditorConfig.FileName) };
+        ToolButtons.Grey(open, editorConfig is null ? Refusals.NoFolder : null, null);
+        open.Click += (_, _) =>
+        {
+            // As a line under a row goes to its file: the dialog closed first, or kept open while a change waits.
+            if (!Waiting)
+            {
+                Close(false);
+            }
+            editorConfig?.Open();
+        };
+        return open;
+    }, SettingsWords.IndentationWords, SettingsWords.IndentationNote, over: Declared.Indentation, everyones: true);
 
     /// <summary>Whether files save once the person is idle, and after how many seconds, greyed, saying why, while it is off.</summary>
     private void AddSaveWhenIdle() => Add(SavingPage, SettingsWords.SaveWhenIdleLabel, () =>
@@ -1278,11 +1338,11 @@ public sealed partial class SettingsDialog : IdeWindow
     /// puts its setting back, with <paramref name="also"/> (other settings it changes), unless it shows it
     /// <paramref name="again"/> in place.</summary>
     private Option Add(string page, Words label, Func<Control> editor, Words keywords, Words? note = null, EditorConfigOver? over = null, string? property = null,
-        string? path = null, Words? personsAlone = null, Action? again = null, IReadOnlyList<string>? also = null, bool restores = true, Setting? refuses = null)
+        string? path = null, Words? personsAlone = null, Action? again = null, IReadOnlyList<string>? also = null, bool restores = true, Setting? refuses = null, bool everyones = false)
     {
         // A row an .editorconfig says over is found by the keys that do, as a person reads them in the file.
         string keys = over is null ? string.Empty : $" editorconfig {string.Join(' ', over.Keys.Concat(over.Aliases))}";
-        Words? notTheRepositorys = NotTheRepositorys(property, personsAlone);
+        Words? notTheRepositorys = everyones ? null : NotTheRepositorys(property, personsAlone);
         string? member = path ?? (property is null ? null : MemberOf(property));
         string? said = notTheRepositorys is null ? member : null;
         IReadOnlyList<string> restored = !restores || member is null ? [] : [member, .. (also ?? []).Select(MemberOf)];
