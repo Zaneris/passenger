@@ -142,7 +142,7 @@ public sealed class ContainerRunsTests(ContainerRunsTests.Ready ready) : IClassF
         try
         {
             Launched(window, "the Compose application to come up");
-            Assert.StartsWith($"Running {Name}: 2 .NET services from Passenger's build, 1 other service", window.Status, StringComparison.Ordinal);
+            Assert.StartsWith(Up(Name, dotnet: 2, others: 1), window.Status, StringComparison.Ordinal);
             Dictionary<string, string> states = States(project);
             Assert.Equal(["api", "cache", "web"], states.Keys.Order(StringComparer.Ordinal));
             Assert.All(states.Values, state => Assert.Equal("running", state));
@@ -375,7 +375,7 @@ public sealed class ContainerRunsTests(ContainerRunsTests.Ready ready) : IClassF
         try
         {
             Launched(window, "the cache alone to come up");
-            Assert.StartsWith("Running Cache alone: 0 .NET services from Passenger's build, 1 other service", window.Status, StringComparison.Ordinal);
+            Assert.StartsWith(Up(cache.Name, dotnet: 0, others: 1), window.Status, StringComparison.Ordinal);
             Assert.True(Builds().Length == 0, $"Cache alone, which starts no .NET service, started dotnet builds first:\n{string.Join('\n', Builds())}");
             Assert.Equal(["cache"], States(project).Keys);
             Docker.Stopped(window, project, "Stop to take the cache down");
@@ -383,7 +383,7 @@ public sealed class ContainerRunsTests(ContainerRunsTests.Ready ready) : IClassF
 
             Assert.True(window.SelectConfiguration(web.Name));
             Launched(window, "web to come up beside its cache");
-            Assert.StartsWith("Running Web and its cache: 1 .NET service from Passenger's build, 1 other service", window.Status, StringComparison.Ordinal);
+            Assert.StartsWith(Up(web.Name, dotnet: 1, others: 1), window.Status, StringComparison.Ordinal);
             Assert.Equal("web 1", Served(window, project, "web"));
             Assert.Equal(["cache", "web"], States(project).Keys.Order(StringComparer.Ordinal));
             Assert.True(Builds().Length == 1, $"Web and its cache was to build once, but started {Builds().Length} dotnet builds:\n{string.Join('\n', Builds())}");
@@ -733,6 +733,11 @@ public sealed class ContainerRunsTests(ContainerRunsTests.Ready ready) : IClassF
         window.Close();
     }
 
+    /// <summary>What the status bar says of a run that came up, by the services Passenger built and the others.</summary>
+    private static string Up(string name, int dotnet, int others) =>
+        (dotnet == 0 ? LaunchWords.ContainersUpNoDotnet(how: "run", started: LaunchWords.Running(name), count: others)
+            : LaunchWords.ContainersUp(how: "run", started: LaunchWords.Running(name), count: dotnet, others: others)).Shown;
+
     /// <summary>The compose file's <c>services:</c> has a run icon too, whose menu runs its configuration whole.</summary>
     private static void A_compose_files_services_and_a_Dockerfiles_final_FROM_have_run_icons_whose_menu_runs_that_service(MainWindow window, string folder, string project)
     {
@@ -763,7 +768,7 @@ public sealed class ContainerRunsTests(ContainerRunsTests.Ready ready) : IClassF
         Ui.Click(shown, new Avalonia.Point(x, shown.PointOf(compose.Text.Snapshot.GetLineStart(cache)).Y + (shown.LineHeight / 2)));
         Avalonia.Controls.MenuItem[] items = [.. Assert.IsType<Avalonia.Controls.MenuFlyout>(window.RunMarkMenu).Items.OfType<Avalonia.Controls.MenuItem>()];
         Assert.Equal(["Run 'cache'", "Debug 'cache'", "Profile 'cache'"], items.Select(i => (string?)i.Header));
-        Assert.True(items[1].IsEnabled, "Debug of a service was not offered");
+        Assert.False(items[1].IsEnabled || items[2].IsEnabled, "Debug or Profile is offered for a cache, which runs no .NET");
         try
         {
             Ui.Click(items[0], settle: false);

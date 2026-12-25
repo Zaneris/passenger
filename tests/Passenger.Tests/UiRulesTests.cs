@@ -1206,7 +1206,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     {
         foreach (ListBoxItem row in within.GetVisualDescendants().OfType<ListBoxItem>().Where(r => r.IsEffectivelyVisible))
         {
-            bool under = row.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolFlow>().Any(flow => flow.Children.Where(c => c.IsVisible).ToArray() is [_, .., var detail] && detail.Bounds.Y > 0.5);
+            bool under = row.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolFlow>().Any(flow => flow.Children.Where(c => c.IsVisible).ToArray() is [var name, .., var detail] && detail.Bounds.Y > name.Bounds.Bottom - 0.5);
             Assert.True(under ? row.Bounds.Height > ListRow.Height : Math.Abs(row.Bounds.Height - ListRow.Height) < 0.5,
                 $"A row of {what} is {row.Bounds.Height:0.#} px tall, where every list's row is {ListRow.Height}, taller only where its detail wraps under its name");
             string[] cut = [.. row.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.TextLayout.TextLines.Any(l => l.HasCollapsed)).Select(t => t.Text ?? string.Empty)];
