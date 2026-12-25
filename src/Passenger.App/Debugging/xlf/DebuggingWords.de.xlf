@@ -2213,6 +2213,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Neustart</target>
         <note>The word that ends "the browser keeps the old code until Restart" (AppliedOnServerAlone, BrowserKeepsOld), a link that restarts the program: in the form it takes there.</note>
       </trans-unit>
+      <trans-unit id="RestartForEdits">
+        <source>restart the program, so it runs the changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">das Programm neu zu starten, damit es die Änderungen ausführt</target>
+        <note>What a click on Hot Reload's words in the status bar does, after "Click to", where a save's changes can't go into the program as it runs: it is built and started again.</note>
+      </trans-unit>
       <trans-unit id="RestartForBrowser">
         <source>restart the program, so the browser runs the edits too</source>
         <target state="translated" state-qualifier="leveraged-mt">das Programm neu zu starten, damit auch der Browser die Änderungen ausführt</target>

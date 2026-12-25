@@ -64,6 +64,9 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     /// <summary>Whether a XAML file has been edited since the app last took it.</summary>
     public bool Changed => edited.Count > 0;
 
+    /// <summary>The files that have.</summary>
+    public IEnumerable<string> Files => edited.Keys;
+
     /// <summary>Whether this file has.</summary>
     public bool Has(string path) => edited.ContainsKey(path);
 
@@ -118,6 +121,23 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     /// <summary>Applies the files edited (those of <paramref name="only"/>, when named) to the app, each as the editor has it
     /// now; null when none has been. A program paused under the debugger takes none until it runs on (<see cref="Waiting"/>).</summary>
     public async Task<HotReloadOutcome?> ApplyAsync(bool paused, IReadOnlyCollection<string>? only = null)
+    {
+        int asked = edited.Values.Sum();
+        HotReloadOutcome? outcome = await ApplyOnceAsync(paused, only);
+        unapplied = outcome is null or { Result: HotReloadResult.Applied or HotReloadResult.NothingToApply } ? null : (asked, outcome);
+        return outcome;
+    }
+
+    /// <summary>The last apply the app refused, and how many edits it was asked for.</summary>
+    private (int Edits, HotReloadOutcome Outcome)? unapplied;
+
+    /// <summary>Why the edits still wait, where the app refused them and none has been made since.</summary>
+    public Words? WhyWaiting => Changed && unapplied is { } last && last.Edits == edited.Values.Sum() ? last.Outcome.Said : null;
+
+    /// <summary>Whether a save is to ask for the edits, as <see cref="HotReload.AsksAtSave"/> says of C#'s.</summary>
+    public bool AsksAtSave => Changed && (WhyWaiting is null || unapplied?.Outcome.Result == HotReloadResult.Errors);
+
+    private async Task<HotReloadOutcome?> ApplyOnceAsync(bool paused, IReadOnlyCollection<string>? only)
     {
         UiThread.Check();
         List<string> files = [.. edited.Keys.Where(f => only is null || only.Contains(f, PathNames.Comparer))];

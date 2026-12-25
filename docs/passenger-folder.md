@@ -50,7 +50,7 @@ A repository may set:
 - how its code is checked: `solutionWideAnalysis`, and the complexity bands `signpostComplexityMinimum`,
   `signpostComplexityYellowFrom` and `signpostComplexityRedFrom`;
 - how your Run, Debug and Profile run its programs: `hotReload`, `hotReloadWhileDebugging`, `hotReloadOnSave`,
-  `xamlHotReloadOnSave`, `justMyCode`, `recordCalls`, `recordedCallsASecond` and `profileAsyncOperations`;
+  `justMyCode`, `recordCalls`, `recordedCallsASecond` and `profileAsyncOperations`;
 - `liveTemplates`, each template on its own.
 
 Every other setting is yours alone. Where the file sets one, Passenger passes it over and says so once. That covers:

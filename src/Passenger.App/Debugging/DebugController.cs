@@ -492,24 +492,29 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>How many files hold edits Apply Hot Reload Changes has yet to apply: the chosen program's debugged with Hot
     /// Reload, and those of the programs run with it through the debugger.</summary>
-    public int FilesWaiting => (HotReload?.Waiting ?? []).Concat(running.SelectMany(r => r.Reload.Waiting)).Distinct(StringComparer.Ordinal).Count();
+    public int FilesWaiting => (HotReload?.Waiting ?? []).Concat(Reloaded is { IsLive: true, App.Xaml: { } xaml } ? xaml.Files : [])
+        .Concat(running.SelectMany(r => r.Reload.Waiting.Concat(r.App?.Xaml?.Files ?? []))).Distinct(PathNames.Comparer).Count();
+
+    /// <summary>Why the chosen program's edits still wait after an apply; null where none was asked for since the last edit.</summary>
+    public Words? WhyWaiting => HotReload?.WhyWaiting ?? (Reloaded is { IsLive: true, App.Xaml: { } xaml } ? xaml.WhyWaiting : null);
 
     /// <summary>The files whose old code the pages of those programs go on running in the browser until a restart
     /// (<see cref="HotReload.KeptInBrowser"/>).</summary>
     public IReadOnlyList<string> KeptInBrowser =>
         [.. (HotReload?.KeptInBrowser ?? []).Concat(running.SelectMany(r => r.Reload.KeptInBrowser)).Distinct(StringComparer.Ordinal)];
 
-    /// <summary>Edits began or stopped waiting for Apply Hot Reload Changes, or for a restart in the browser, or their files
-    /// changed in number (<see cref="FilesWaiting"/>, <see cref="KeptInBrowser"/>).</summary>
+    /// <summary>Edits began or stopped waiting for Apply Hot Reload Changes, or for a restart in the browser, their files changed
+    /// in number (<see cref="FilesWaiting"/>, <see cref="KeptInBrowser"/>), or why they wait did.</summary>
     public event EventHandler? WaitingChanged;
 
-    /// <summary>How many files <see cref="WaitingChanged"/> last told of, waiting for an apply and for a restart.</summary>
-    private (int Apply, int Restart) waitingTold;
+    /// <summary>How many files <see cref="WaitingChanged"/> last told of, waiting for an apply and for a restart, and why.</summary>
+    private (int Apply, int Restart, string? Why) waitingTold;
 
-    /// <summary>Tells <see cref="WaitingChanged"/> where the files holding edits to apply are more or fewer than it last told.</summary>
-    private void FollowWaiting()
+    /// <summary>Tells <see cref="WaitingChanged"/> where the files holding edits to apply are more or fewer than it last told, or
+    /// wait for something else; asked too as a XAML file is edited.</summary>
+    internal void FollowWaiting()
     {
-        (int, int) waiting = (FilesWaiting, KeptInBrowser.Count);
+        (int, int, string?) waiting = (FilesWaiting, KeptInBrowser.Count, WhyWaiting?.English);
         if (waiting != waitingTold)
         {
             waitingTold = waiting;
@@ -696,7 +701,8 @@ public sealed partial class DebugController : IDisposable
     /// what still has edits, sending no program a second update for the same edits. Each target's console says what its
     /// apply came to; those that need a restart for their edits are restarted as <paramref name="restart"/> says (none when
     /// null). Answers what they came to, said as one; <paramref name="xamlOnly"/>, of their apps' XAML alone.</summary>
-    internal async Task<HotReloadApplied> ApplyAsync(IReadOnlyList<IHotReloadTarget> targets, HotReloadRestart? restart, bool xamlOnly = false)
+    internal async Task<HotReloadApplied> ApplyAsync(IReadOnlyList<IHotReloadTarget> targets, HotReloadRestart? restart, bool xamlOnly = false,
+        HotReloadAsk asked = HotReloadAsk.Pressed)
     {
         UiThread.Check();
         Applying? before = null;
@@ -712,7 +718,7 @@ public sealed partial class DebugController : IDisposable
                 return new HotReloadApplied(before.Outcome, false);
             }
         }
-        Task<Applying> mine = ApplyOnceAsync(targets, xamlOnly);
+        Task<Applying> mine = ApplyOnceAsync(targets, xamlOnly, asked);
         applying = mine;
         Applying done;
         try
@@ -742,7 +748,7 @@ public sealed partial class DebugController : IDisposable
     /// as its own.</summary>
     private sealed record Applying(HotReloadOutcome Outcome, HotReloadOutcome? Services, DebugTab? Tab, HotReloadOutcome? Program);
 
-    private async Task<Applying> ApplyOnceAsync(IReadOnlyList<IHotReloadTarget> targets, bool xamlOnly)
+    private async Task<Applying> ApplyOnceAsync(IReadOnlyList<IHotReloadTarget> targets, bool xamlOnly, HotReloadAsk asked)
     {
         using IDisposable held = BackgroundWork.Scope();
         if (targets.Count == 0)
@@ -751,7 +757,10 @@ public sealed partial class DebugController : IDisposable
             Message?.Invoke(this, refused.Said);
             return new Applying(refused, null, null, null);
         }
-        Message?.Invoke(this, DebuggingWords.ApplyingHotReload);
+        if (asked == HotReloadAsk.Pressed)
+        {
+            Message?.Invoke(this, DebuggingWords.ApplyingHotReload);
+        }
         List<(IHotReloadTarget Target, DebugSession? Session, HotReloadOutcome Outcome)> each = [];
         List<(DebugTab Tab, DebugSession? Session, HotReloadOutcome Outcome)> tabs;
         bool marked = false;
@@ -760,7 +769,7 @@ public sealed partial class DebugController : IDisposable
             foreach (IHotReloadTarget target in targets)
             {
                 DebugSession? session = (target as DebugTab)?.Session;
-                each.Add((target, session, await HeldByStopsAsync(target, ApplyTargetAsync(target, xamlOnly))));
+                each.Add((target, session, await HeldByStopsAsync(target, ApplyTargetAsync(target, xamlOnly)) with { Asked = asked }));
             }
             tabs = [.. each.Where(e => !e.Target.Quiet).Select(e => ((DebugTab)e.Target, e.Session, e.Outcome))];
             foreach ((DebugTab tab, DebugSession? session, HotReloadOutcome its) in tabs)
@@ -785,9 +794,13 @@ public sealed partial class DebugController : IDisposable
         HotReloadOutcome outcome = services is { } both && program is { } and
             ? Together([(DebuggingWords.RunsServices, both), (tabs[0].Tab.Name, and)])
             : services ?? program!;
+        outcome = outcome with { Asked = asked };
         foreach ((IHotReloadTarget target, HotReloadOutcome its) in quiet)
         {
-            target.Say(DebuggingWords.HotReloadSaid(its.Said), Unapplied(its));
+            if (its.IsSaid)
+            {
+                target.Say(DebuggingWords.HotReloadSaid(its.Said), Unapplied(its));
+            }
             if (its.Code is { Result: HotReloadResult.Applied, HandlersTold: false } && target is RunningReload run)
             {
                 ToldHandlers(run, its.Code);
@@ -796,7 +809,7 @@ public sealed partial class DebugController : IDisposable
         // The program applied to is its own tab's, whichever is chosen now; one ended or restarted meanwhile is told nothing.
         DebugTab? applied = tabs.Count > 0 ? tabs[0].Tab : null;
         bool gone = applied is not null && (disposed || applied.Session != tabs[0].Session || !applied.IsLive);
-        if (applied is IHotReloadTarget own && program is { } said && !gone)
+        if (applied is IHotReloadTarget own && program is { } said && !gone && (said with { Asked = asked }).IsSaid)
         {
             own.Say(DebuggingWords.HotReloadSaid(said.Said), Unapplied(said));
             if (said.KeptInBrowser.Count > 0)
@@ -807,7 +820,10 @@ public sealed partial class DebugController : IDisposable
         if (!gone || quiet.Count > 0)
         {
             LastApplied = outcome;
-            Message?.Invoke(this, outcome.Said);
+            if (outcome.IsSaid)
+            {
+                Message?.Invoke(this, outcome.Said);
+            }
             Applied?.Invoke(this, outcome);
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -3005,71 +3021,87 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
-    /// <summary>Whether a save while the program is debugged applies the edits (Settings' Apply changes on file save).</summary>
+    /// <summary>Whether a save of the person's applies the edits waiting, and XAML an agent or another program wrote goes in by
+    /// itself (Settings' Apply changes to the running program when you save).</summary>
     public Func<bool> HotReloadOnSave { get; init; } = () => false;
 
-    /// <summary>An apply a save asked for, run once the saves of one Save All are done, and whether one of them was a XAML
-    /// file's.</summary>
-    private bool applyOnSave;
-    private bool xamlOnSave;
+    /// <summary>What saves asked for, applied once the saves of one Save All are done: of the programs run with Hot Reload, of all
+    /// that is debugged as the person saved, and of the XAML alone of what is.</summary>
+    private (bool Run, bool Persons, bool Markup) saved;
 
+    /// <summary>A file written, by whatever save: a program run with Hot Reload takes it, as one under dotnet watch does, and an
+    /// agent's XAML, which it wrote whole, goes in by itself. Nothing else is applied before the person saves.</summary>
     private void OnSaved(object? sender, EventArgs e)
     {
-        // A program run with Hot Reload takes a save's edits, whatever else is debugged.
-        bool xamlSaved = sender is OpenDocument saved && LiveTree.XamlHotReload.Reaches(saved.Path) && XamlOnSave();
-        bool run = running.Any(r => r.Reload.Changed || (xamlSaved && r.App?.Xaml is { Changed: true }));
-        bool debugged = HotReload is { Changed: true } && HotReloadOnSave() && WhyNotApply() is null;
-        bool xaml = xamlSaved && view.Sessions.Any(t => t.IsLive && t.App?.Xaml is { Changed: true });
-        ApplyOnSave(run, debugged, xaml);
+        bool markup = Mcp.AgentCall.Current is not null && HotReloadOnSave() && sender is OpenDocument written && LiveTree.XamlHotReload.Reaches(written.Path);
+        ApplySoon(running.Any(r => r.Reload.Changed || (markup && r.App?.Xaml is { Changed: true })), false, markup && MarkupTakers().Any());
     }
 
-    /// <summary>XAML files written on disk while not open, which the apps debugged took as edits: applied to them as a XAML
-    /// file's save would apply it.</summary>
+    /// <summary>XAML files written on disk while not open, which the apps debugged took as edits: applied to them at once.</summary>
     public void XamlWritten()
     {
         UiThread.Check();
-        ApplyOnSave(XamlOnSave() && running.Any(r => r.App?.Xaml is { Changed: true }), false, XamlOnSave() && view.Sessions.Any(t => t.IsLive && t.App?.Xaml is { Changed: true }));
+        ApplySoon(HotReloadOnSave() && running.Any(r => r.App?.Xaml is { Changed: true }), false, HotReloadOnSave() && MarkupTakers().Any());
     }
 
-    /// <summary>An apply a save asked for: of the programs run with Hot Reload, of the session debugged, of the XAML of the apps debugged.</summary>
-    private void ApplyOnSave(bool run, bool debugged, bool xaml)
+    /// <summary>The person saved: every program run or debugged takes the edits that wait for it.</summary>
+    public void SavedByPerson()
     {
-        xamlOnSave |= xaml;
-        if (applyOnSave || !run && !debugged && !xaml)
+        UiThread.Check();
+        ApplySoon(running.Any(TakesSaved), CodeTakers().Any() || MarkupTakers().Any(), false);
+    }
+
+    /// <summary>Whether a save of the person's would bring any program an edit.</summary>
+    public bool TakesSave => HotReloadOnSave() && (running.Any(TakesSaved) || CodeTakers().Any() || MarkupTakers().Any());
+
+    private static bool TakesSaved(RunningReload run) => run.Reload.AsksAtSave || run.App?.Xaml is { AsksAtSave: true };
+
+    /// <summary>The programs debugged with edits a save is to ask for: each debugged with Hot Reload, chosen or not.</summary>
+    private IEnumerable<DebugTab> CodeTakers() => view.Sessions.Where(t => t is { IsLive: true, HotReload: { WhyNot: null, AsksAtSave: true }, Session.State: not DebugState.Starting });
+
+    private IEnumerable<DebugTab> MarkupTakers() => view.Sessions.Where(t => t is { IsLive: true, App.Xaml.AsksAtSave: true });
+
+    private void ApplySoon(bool run, bool persons, bool markup)
+    {
+        if (!run && !persons && !markup)
         {
             return;
         }
-        applyOnSave = true;
-        DebugSession? savedSession = Session;
+        bool posted = saved != (false, false, false);
+        saved = (saved.Run || run, saved.Persons || persons, saved.Markup || markup);
+        if (posted)
+        {
+            return;
+        }
+        DebugSession? before = Session;
         Dispatcher.UIThread.Post(() =>
         {
-            applyOnSave = false;
-            bool markupSaved = xamlOnSave;
-            xamlOnSave = false;
-            if (!disposed && Session == savedSession)
+            (bool Run, bool Persons, bool Markup) asked = saved;
+            saved = (false, false, false);
+            if (!disposed && Session == before)
             {
-                IdeErrors.Observe(SavedAsync(markupSaved));
+                IdeErrors.Observe(ApplySavedAsync(asked.Run, asked.Persons, asked.Markup));
             }
         });
-
-        // The C# applied first, with its programs' XAML; then, for a XAML file saved, the XAML of every other program debugged.
-        async Task SavedAsync(bool markupSaved)
-        {
-            List<IHotReloadTarget> code = [.. run ? running : [], .. debugged && HotReload is { Changed: true } ? Debugged() : []];
-            if (code.Count > 0)
-            {
-                await ApplyAsync(code, SettingsRestart);
-            }
-            List<IHotReloadTarget> markup = [.. view.Sessions.Where(t => markupSaved && t.IsLive && !code.Contains(t) && t.App?.Xaml is { Changed: true })];
-            if (markup.Count > 0 && !disposed)
-            {
-                await ApplyAsync(markup, SettingsRestart, xamlOnly: true);
-            }
-        }
     }
 
-    /// <summary>Whether a XAML file's save applies the XAML edits to the apps debugged (Settings' XAML Hot Reload on save).</summary>
-    public Func<bool> XamlOnSave { get; init; } = () => false;
+    /// <summary>Applies what saves asked for: to the programs run with Hot Reload first, restarted where they must be as dotnet
+    /// watch restarts its own, then to those debugged, which no save restarts.</summary>
+    private async Task ApplySavedAsync(bool run, bool persons, bool markup)
+    {
+        if (run)
+        {
+            await ApplyAsync([.. running], SettingsRestart, asked: persons ? HotReloadAsk.Saved : HotReloadAsk.Written);
+        }
+        if (persons && !disposed && CodeTakers().ToList() is { Count: > 0 } code)
+        {
+            await ApplyAsync(code, null, asked: HotReloadAsk.Saved);
+        }
+        if ((persons || markup) && !disposed && MarkupTakers().ToList() is { Count: > 0 } left)
+        {
+            await ApplyAsync(left, null, xamlOnly: true, persons ? HotReloadAsk.Saved : HotReloadAsk.Written);
+        }
+    }
 
     /// <summary>Apply Hot Reload Changes: the programs run with Hot Reload through the debugger take the edits whenever
     /// they have any (or nothing else would take them), whatever else is debugged, and the chosen session debugged with Hot

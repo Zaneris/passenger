@@ -236,7 +236,8 @@ public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDis
 
             Typing.Replace(window, Counter, $"<TextBlok Text=\"typo\" />\n{Counter}");
             Ui.Run(window, AppActions.SaveAll);
-            Ui.WaitFor(() => window.Status?.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the status bar to say why the edit did not apply ({window.Status})");
+            Ui.WaitFor(() => window.HotReloadWaits?.English.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the flame to say why the edit waits ({window.HotReloadWaits})");
+            Assert.DoesNotContain("TextBlok", window.Status ?? string.Empty, StringComparison.Ordinal);
             HoldsWhatItAdded(app);
         }
         finally
@@ -311,7 +312,8 @@ public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDis
             window.OpenFile(Xaml);
             Typing.Replace(window, Counter, $"<TextBlok Text=\"typo\" />\n{Counter}");
             Ui.Run(window, AppActions.SaveAll);
-            Ui.WaitFor(() => window.Status?.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the status bar to say why the edit did not apply ({window.Status})");
+            Ui.WaitFor(() => window.HotReloadWaits?.English.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the flame to say why the edit waits ({window.HotReloadWaits})");
+            Assert.DoesNotContain("TextBlok", window.Status ?? string.Empty, StringComparison.Ordinal);
             Beats(app, "Found", "finds True, beat ");
         }
         finally

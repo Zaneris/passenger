@@ -159,7 +159,8 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
             HotReloadOutcome refused = Said(window, before);
             Refused(window, refused, window.BottomPanel.Problems.HotReloadProblems);
             Shows(app, shell);
-            Assert.Contains("TextBlok", window.Status ?? string.Empty, StringComparison.Ordinal);
+            Assert.True(window.HotReloadWaits?.English.Contains("TextBlok", StringComparison.Ordinal) == true && window.Status?.Contains("TextBlok", StringComparison.Ordinal) != true,
+                $"What a save could not bring in waits, the flame saying why, where it says {window.HotReloadWaits} and the status bar {window.Status}");
 
             // A refused edit in a control's own tag shows among that control's failures in the Live Visual Tree.
             Typing.Replace(window, "<Button x:Name=\"Delete\"", "<Button x:Name=\"Delete\" Fooo=\"1\"");
@@ -181,7 +182,7 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
     }
 
     /// <summary>Under Run, with no debugger, a save of the window's XAML puts the edits into the running window, said in the
-    /// Run window; an edit the app's compiler refuses is said in the status bar with its line, and listed there in Problems.</summary>
+    /// Run window; an edit the app's compiler refuses waits, the flame saying why and Problems listing it at its line.</summary>
     private void A_running_apps_saved_xaml_shows_in_its_window_and_an_edit_its_compiler_refuses_is_said_at_its_line()
     {
         MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
@@ -193,13 +194,18 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
             long shell = Ui.Await(app.TreeAsync(), "the app's tree").Roots.Single(r => r.Type == "MainWindow").Id;
 
             Edit(window);
-            Ui.Run(window, AppActions.SaveAll);
+            // An autosave leaves it waiting; Save, with the file saved already, brings it in.
+            Assert.True(window.EditorArea.SaveAll(), "The edited file was not saved");
+            Ui.Settle();
+            Assert.True(app.Xaml!.Changed && window.HotReloadWaits is not null, $"An autosave brought XAML into the app, or its flame says nothing waits ({window.HotReloadWaits})");
+            Ui.Run(window, AppActions.Save);
             Ui.WaitFor(() => RunSays(window, "Hot Reload: XAML changes applied: MainWindow.axaml (MainWindow)"), () => $"the Run window to say the XAML applied ({window.Status})");
             Shows(app, shell);
 
             Typing.Replace(window, Pin, $"<TextBlok Text=\"typo\" />\n{Pin}");
             Ui.Run(window, AppActions.SaveAll);
-            Ui.WaitFor(() => window.Status?.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the status bar to say why the edit did not apply ({window.Status})");
+            Ui.WaitFor(() => window.HotReloadWaits?.English.Contains("TextBlok", StringComparison.Ordinal) == true, () => $"the flame to say why the edit waits ({window.HotReloadWaits})");
+            Assert.DoesNotContain("TextBlok", window.Status ?? string.Empty, StringComparison.Ordinal);
             Refused(window, null, window.BottomPanel.Problems.HotReloadProblems);
             Shows(app, shell);
         }
@@ -384,7 +390,7 @@ public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTr
             Typing.Replace(window, "    <Window.Styles>", "    <Window.Resources>\n        <SolidColorBrush x:Key=\"Twice\" Color=\"Red\" />\n"
                 + "        <SolidColorBrush x:Key=\"Twice\" Color=\"Blue\" />\n    </Window.Resources>\n    <Window.Styles>");
             Ui.Run(window, AppActions.SaveAll);
-            Ui.WaitFor(() => window.Status?.Contains("same key", StringComparison.Ordinal) == true, () => $"the status bar to say the resources' key is written twice ({window.Status})");
+            Ui.WaitFor(() => window.HotReloadWaits?.English.Contains("same key", StringComparison.Ordinal) == true, () => $"the flame to say the resources' key is written twice ({window.HotReloadWaits})");
             HoldsWhatItAdded(app);
         }
         finally

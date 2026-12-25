@@ -728,11 +728,7 @@ public static class Declared
         new(D.HotReloadPage, SettingsWords.HotReloadLabel, SettingsWords.HotReloadWords));
 
     public static readonly ToggleSetting HotReloadOnSave = new(s => s.HotReloadOnSave, (s, v) => s with { HotReloadOnSave = v },
-        new(D.HotReloadPage, SettingsWords.HotReloadOnSaveLabel, SettingsWords.HotReloadOnSaveWords));
-
-    public static readonly ToggleSetting XamlHotReloadOnSave = new(s => s.XamlHotReloadOnSave, (s, v) => s with { XamlHotReloadOnSave = v },
-        new(D.HotReloadPage, SettingsWords.XamlHotReloadOnSaveLabel,
-            SettingsWords.XamlHotReloadOnSaveWords));
+        new(D.HotReloadPage, SettingsWords.HotReloadOnSaveLabel, SettingsWords.HotReloadOnSaveWords, SettingsWords.HotReloadOnSaveNote));
 
     public static readonly ToggleSetting RestartOnRudeEdit = new(s => s.RestartOnRudeEdit, (s, v) => s with { RestartOnRudeEdit = v },
         new(D.HotReloadPage, SettingsWords.RestartOnRudeEditLabel, SettingsWords.RestartOnRudeEditWords));

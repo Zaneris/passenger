@@ -898,14 +898,14 @@
         <note>Settings row label: HotReload.</note>
       </trans-unit>
       <trans-unit id="HotReloadOnSaveLabel">
-        <source>Apply changes when a file is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dosya kaydedildiğinde değişiklikleri uygula</target>
+        <source>Apply changes to the running program when you save</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kaydettiğinizde değişiklikleri çalışan programa uygula</target>
         <note>Settings row label: HotReloadOnSave.</note>
       </trans-unit>
-      <trans-unit id="XamlHotReloadOnSaveLabel">
-        <source>Apply XAML and form design changes to the running app when their file is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">XAML ve form tasarımı değişikliklerini, dosyaları kaydedildiğinde çalışan uygulamaya uygula</target>
-        <note>Settings row label: XamlHotReloadOnSave.</note>
+      <trans-unit id="HotReloadOnSaveNote">
+        <source>C#, Razor, XAML and form designs alike. A save you make yourself, never an autosave, and one that restarts nothing. A program run under dotnet watch takes every save, an autosave too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">C#, Razor, XAML ve form tasarımları için aynıdır. Yalnızca siz kaydettiğinizde uygulanır, otomatik kaydetmede asla, ve hiçbir şey yeniden başlatılmaz. dotnet watch altında çalışan bir program, otomatik olanlar dahil her kaydı alır.</target>
+        <note>Settings row note: HotReloadOnSave. "dotnet watch" is a command and stays as written.</note>
       </trans-unit>
       <trans-unit id="RestartOnRudeEditLabel">
         <source>Always restart for a change it cannot apply</source>
@@ -2013,14 +2013,9 @@
         <note>Settings' search: the words that find the row “Hot Reload when running (dotnet watch)”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="HotReloadOnSaveWords">
-        <source>hot reload save apply changes debug edit and continue</source>
-        <target state="translated" state-qualifier="leveraged-mt">çalışırken yeniden yükleme hot reload kaydet değişiklikleri uygula hata ayıkla düzenle ve devam et</target>
-        <note>Settings' search: the words that find the row “Apply changes when a file is saved”, apart by spaces; add your language's own words for it.</note>
-      </trans-unit>
-      <trans-unit id="XamlHotReloadOnSaveWords">
-        <source>hot reload xaml axaml save apply changes running app avalonia wpf windows forms winforms designer design run debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">çalışırken yeniden yükleme hot reload xaml axaml kaydet değişiklikleri uygula çalışan uygulama avalonia wpf windows forms winforms tasarımcı tasarım çalıştır hata ayıkla</target>
-        <note>Settings' search: the words that find the row “Apply XAML and form design changes to the running app when their file is saved”, apart by spaces; add your language's own words for it.</note>
+        <source>hot reload save apply changes running program debug run edit and continue c# razor blazor xaml axaml avalonia wpf windows forms winforms designer design</source>
+        <target state="translated" state-qualifier="leveraged-mt">hot reload çalışırken yeniden yükleme kaydet değişiklikleri uygula çalışan program hata ayıkla çalıştır edit and continue c# razor blazor xaml axaml avalonia wpf windows forms winforms tasarımcı tasarım</target>
+        <note>Settings' search: the words that find the row “Apply changes to the running program when you save”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RestartOnRudeEditWords">
         <source>hot reload rude edit restart ask always never dotnet watch</source>

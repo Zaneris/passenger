@@ -249,7 +249,6 @@ public sealed class ProjectSession : IAsyncDisposable
             HotReloadOn = () => setup.Settings().HotReloadWhileDebugging,
             Hosts = setup.DebuggerHosts,
             HotReloadOnSave = () => setup.Settings().HotReloadOnSave,
-            XamlOnSave = () => setup.Settings().XamlHotReloadOnSave,
             ShowsElapsed = setup.Settings().ShowElapsedAtStops,
             GreysAhead = setup.Settings().GreyCodeAhead,
             JustMyCode = setup.Settings().JustMyCode,

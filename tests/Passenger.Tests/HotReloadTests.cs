@@ -83,6 +83,7 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
             End(window);
         }
         Flow.StepApart("with apply on save a saved edit reaches the program and a breakpoint on a line it added stops there", () => new HotReloadTests(all), t => t.With_apply_on_save_a_saved_edit_reaches_the_program_and_a_breakpoint_on_a_line_it_added_stops_there());
+        Flow.StepApart("a save of the person's applies, an autosave does not and neither ever restarts the program", () => new HotReloadTests(all), t => t.A_save_of_the_persons_applies_an_autosave_does_not_and_neither_ever_restarts_the_program());
         Flow.StepApart("an edit to a file saved since the build the program runs applies nothing and says why in Roslyns words", () => new HotReloadTests(all), t => t.An_edit_to_a_file_saved_since_the_build_the_program_runs_applies_nothing_and_says_why_in_Roslyns_words());
         Flow.StepApart("commenting out a statement passes Program to both update handlers", () => new HotReloadTests(all), t => t.Commenting_out_a_statement_passes_Program_to_both_update_handlers());
         Flow.StepApart("edits to a program its build changed so that it runs off Windows reach what they name", () => new HotReloadTests(all), t => t.Edits_to_a_program_its_build_changed_reach_what_they_name());
@@ -400,13 +401,56 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
         }
     }
 
+    /// <summary>An autosave brings no edit into the program, and Save then does, the file saved already; code that doesn't compile
+    /// waits unsaid, the flame saying why; and an edit the program can't take is said once, the program running on.</summary>
+    private void A_save_of_the_persons_applies_an_autosave_does_not_and_neither_ever_restarts_the_program()
+    {
+        project.Rewrite("Greeter.cs", "static class Greeter\n{\n    static int count;\n\n    public static void Greet(int i)\n    {\n        count++;\n        Console.WriteLine($\"Hello {i}\");\n    }\n}\n");
+        MainWindow window = Open();
+        try
+        {
+            Ui.Run(window, AppActions.Debug);
+            Ui.WaitFor(() => Output(window).Contains("Hello 2", StringComparison.Ordinal), "the program to greet");
+            DebugSession debugged = window.Debugger.Session!;
+            window.OpenFile(GreeterPath);
+            Replace(window, "Hello", "Howdy");
+            Assert.True(window.EditorArea.SaveAll(), "The edited file was not saved");
+            Ui.Settle();
+            Assert.True(window.Debugger is { FilesWaiting: 1, LastApplied: null } && window.HotReloadWaits is not null, $"An autosave applied the edit, or the flame says nothing waits ({window.Debugger.LastApplied?.Said})");
+            Ui.Run(window, AppActions.Save);
+            Ui.WaitFor(() => Output(window).Contains("Howdy", StringComparison.Ordinal), $"Save to bring in the edit an autosave had written ({Output(window)})");
+            Assert.True(window.HotReloadWaits is null, $"The flame says edits wait that the program took: {window.HotReloadWaits}");
+
+            HotReloadOutcome? before = window.Debugger.LastApplied;
+            Replace(window, "count++;", "count++");
+            Ui.Run(window, AppActions.Save);
+            HotReloadOutcome broken = Applied(window, before);
+            Ui.Settle();
+            Assert.Equal(HotReloadResult.Errors, broken.Result);
+            Assert.True(window.Status?.Contains(broken.Said.Shown, StringComparison.Ordinal) != true && !window.DockHost.IsShown(ToolWindowIds.Problems), $"Code that doesn't compile yet was said, or Problems opened, for a save ({window.Status})");
+            Assert.True(window.HotReloadWaits?.English.Contains(broken.Said.English, StringComparison.Ordinal) == true, $"The flame does not say why the edits wait: {window.HotReloadWaits}");
+
+            Replace(window, "count++", "count++;");
+            Replace(window, "static int count;", "static long count;");
+            Ui.Run(window, AppActions.Save);
+            HotReloadOutcome rude = Applied(window, broken);
+            Ui.WaitFor(() => window.Status?.Contains(rude.Said.Shown, StringComparison.Ordinal) == true, () => $"the status bar to say what needs a restart ({window.Status})");
+            Assert.Equal(HotReloadResult.RestartNeeded, rude.Result);
+            Assert.True(window.Debugger.Session == debugged && window.LastHotReloadRestart is null && !window.DockHost.IsShown(ToolWindowIds.Problems), "A save restarted the program, or opened Problems");
+            Assert.True(window.Debugger is { FilesWaiting: 1, TakesSave: false }, "The edit the program can't take no longer waits, or the next save asks for it again");
+        }
+        finally
+        {
+            End(window);
+        }
+    }
+
     /// <summary>With Hot Reload on save, a saved edit reaches the debugged program with no Apply; a breakpoint on the line the
     /// edit added then stops it there, its new local in Variables and the evaluator compiling against the method as the update
     /// made it.</summary>
     private void With_apply_on_save_a_saved_edit_reaches_the_program_and_a_breakpoint_on_a_line_it_added_stops_there()
     {
         MainWindow window = Open();
-        window.ApplySettings(window.Settings with { HotReloadOnSave = true });
         try
         {
             Ui.Run(window, AppActions.Debug);
@@ -432,7 +476,6 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
         }
         finally
         {
-            window.ApplySettings(window.Settings with { HotReloadOnSave = false });
             End(window);
         }
     }

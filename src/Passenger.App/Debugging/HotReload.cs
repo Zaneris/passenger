@@ -236,6 +236,24 @@ public sealed class HotReload
     /// once Roslyn is asked waits for the next update, the built lines keeping the text Roslyn compiled until <see cref="Over"/>.</summary>
     public async Task<HotReloadOutcome> ApplyAsync(IReadOnlyList<HotReloadMarkup>? markup = null)
     {
+        int asked = edits;
+        HotReloadOutcome outcome = await ApplyOnceAsync(markup);
+        unapplied = outcome.Result is HotReloadResult.Applied or HotReloadResult.NothingToApply ? null : (asked, outcome);
+        return outcome;
+    }
+
+    /// <summary>The last apply where the program took none of its edits, and how many there had been.</summary>
+    private (int Edits, HotReloadOutcome Outcome)? unapplied;
+
+    /// <summary>Why the edits still wait, where an apply took none of them and none has been made since.</summary>
+    public Words? WhyWaiting => Changed && unapplied is { } last && last.Edits == edits ? last.Outcome.Said : null;
+
+    /// <summary>Whether a save is to ask for the edits: not again for those the program could not take as they are, but for
+    /// code that did not compile, which a change elsewhere may have mended.</summary>
+    public bool AsksAtSave => Changed && !(unapplied is { } last && last.Edits == edits && last.Outcome.Result != HotReloadResult.Errors);
+
+    private async Task<HotReloadOutcome> ApplyOnceAsync(IReadOnlyList<HotReloadMarkup>? markup)
+    {
         UiThread.Check();
         Stopwatch took = Stopwatch.StartNew();
         string? why = WhyNot?.Shown;

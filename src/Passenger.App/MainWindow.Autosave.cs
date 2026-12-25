@@ -166,11 +166,13 @@ public partial class MainWindow
     /// <summary>File, Save (the file shown as it is pressed, its form's others with a design) or Save All: each changed file
     /// first gets what Settings ask of a save (Run eslint --fix on save, then Prettier's Run on save, or a GDScript's Reformat
     /// on save, else Reformat on save), which an explicit save runs and autosave never does, each one undoable edit. All are saved
-    /// whatever came of those, a file Reformat on save left as it was said once. An agent's ide_action that ran it answers
+    /// whatever came of those, a file Reformat on save left as it was said once, and what runs then takes the edits that wait. An agent's ide_action that ran it answers
     /// once its saves have landed (<see cref="ActionWork.Unseen"/>), the person seeing nothing of it.</summary>
     private async Task SaveExplicitly(bool all)
     {
         using Working underWay = work.Unseen(all ? AppActions.SaveAll : AppActions.Save);
+        // An agent's ide_action saves too, whose C# waits for its hot_reload.
+        bool persons = !AgentActs;
         OpenDocument? pressed = all ? null : Editors.Active?.Saves;
         List<OpenDocument> saving = all ? [.. Editors.Documents.Where(d => d.IsModified)] : pressed is { IsModified: true } ? [pressed, .. FormUnsaved(pressed)] : FormUnsaved(pressed);
         Words? held = await Editors.ClearAsync([.. saving.Select(d => d.Path)]);
@@ -222,6 +224,10 @@ public partial class MainWindow
         if (held is not null || saving.Any(d => d.IsModified && Editors.Documents.Contains(d)))
         {
             Cue(SoundCue.SaveRefused);
+        }
+        else if (persons && (all || pressed is not null && ReachesPrograms(pressed.Path) || saving.Any(d => ReachesPrograms(d.Path))))
+        {
+            SavedByPerson();
         }
         if (ActionWork.Heard is not null)
         {

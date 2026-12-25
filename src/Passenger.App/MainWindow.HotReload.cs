@@ -106,9 +106,17 @@ public partial class MainWindow
                     {
                         inspected.App.Xaml?.Edited(document.Path, change.Before);
                     }
+                    FollowXamlWaiting();
                 }
             };
-            document.Saved += (_, _) => XamlSaved();
+            // An agent's file is written whole; the person's go in as they save (SavedByPerson), an autosave's not at all.
+            document.Saved += (_, _) =>
+            {
+                if (AgentActs)
+                {
+                    XamlSaved(HotReloadAsk.Written);
+                }
+            };
         };
     }
 
@@ -139,7 +147,8 @@ public partial class MainWindow
         }
         if (edited)
         {
-            XamlSaved();
+            FollowXamlWaiting();
+            XamlSaved(HotReloadAsk.Written);
             current.Debug.XamlWritten();
         }
     }
@@ -152,12 +161,47 @@ public partial class MainWindow
     private IReadOnlyList<InspectedApp> XamlSaveTakers => [.. session.Inspecting.Where(a => a.Kind is RunningKind.Run or RunningKind.Service
         && a.App is { Xaml.Changed: true, State: not Passenger.App.LiveTree.LiveAppState.Ended } && !session.Debug.Running.Any(r => r.App == a.App))];
 
-    /// <summary>An apply a XAML file's save asked of Run's app, run once the saves of one Save All are done.</summary>
+    /// <summary>How many files of Run's app and an AppHost's services hold XAML edits, and why they wait, as the flame last showed.</summary>
+    private (int Files, Words? Why) xamlWaiting;
+
+    private (int Files, Words? Why) XamlWaiting => (XamlSaveTakers.SelectMany(a => a.App.Xaml!.Files).Distinct(PathNames.Comparer).Count(),
+        XamlSaveTakers.Select(a => a.App.Xaml!.WhyWaiting).FirstOrDefault(w => w is not null));
+
+    /// <summary>The flame's dot follows XAML edited or taken, as it follows C#.</summary>
+    private void FollowXamlWaiting()
+    {
+        session.Debug.FollowWaiting();
+        if (XamlWaiting != xamlWaiting)
+        {
+            ShowHotReloadButtons();
+        }
+    }
+
+    /// <summary>Whether a file's edits may reach a running program: C#, Razor and Visual Basic, XAML and a form's design.</summary>
+    private static bool ReachesPrograms(string path) => Passenger.App.LiveTree.XamlHotReload.Reaches(path)
+        || Path.GetExtension(path).ToLowerInvariant() is ".cs" or ".vb" or RazorFiles.Component or RazorFiles.Page;
+
+    /// <summary>Whether Save has edits to bring into a running program from a file already saved, an autosave's say; of Save
+    /// All's, <paramref name="shown"/> null.</summary>
+    private bool SaveApplies(OpenDocument? shown, bool all = false) => settings.HotReloadOnSave && (all || shown?.Saves is { } file && ReachesPrograms(file.Path))
+        && (session.Debug.TakesSave || XamlSaveTakers.Any(a => a.App.Xaml!.AsksAtSave));
+
+    /// <summary>The person saved: what is run and debugged takes the edits that wait, as Settings say.</summary>
+    private void SavedByPerson()
+    {
+        if (settings.HotReloadOnSave)
+        {
+            XamlSaved(HotReloadAsk.Saved);
+            session.Debug.SavedByPerson();
+        }
+    }
+
+    /// <summary>An apply asked of Run's app, run once the saves of one Save All are done.</summary>
     private bool xamlOnSave;
 
-    private void XamlSaved()
+    private void XamlSaved(HotReloadAsk asked)
     {
-        if (xamlOnSave || !settings.XamlHotReloadOnSave || XamlSaveTakers.Count == 0)
+        if (xamlOnSave || !settings.HotReloadOnSave || !XamlSaveTakers.Any(a => a.App.Xaml!.AsksAtSave))
         {
             return;
         }
@@ -168,7 +212,7 @@ public partial class MainWindow
             xamlOnSave = false;
             if (session == saved && !saved.IsEnded)
             {
-                IdeErrors.Observe(ApplyRunXamlAsync());
+                IdeErrors.Observe(ApplyRunXamlAsync(asked));
             }
         });
     }
@@ -176,19 +220,19 @@ public partial class MainWindow
     /// <summary>The XAML edits applied to the app Run runs and to an AppHost's services run undebugged (<see cref="XamlSaveTakers"/>),
     /// each said where Hot Reload says what it applied: the status bar, Run's in the Run window, and Problems' Hot Reload
     /// tab. Run's outcome; null when it had none to take.</summary>
-    private async Task<HotReloadOutcome?> ApplyRunXamlAsync()
+    private async Task<HotReloadOutcome?> ApplyRunXamlAsync(HotReloadAsk asked = HotReloadAsk.Pressed)
     {
         HotReloadOutcome? run = null;
         foreach (InspectedApp taker in XamlSaveTakers)
         {
-            HotReloadOutcome? outcome = await ApplyXamlAsync(taker);
+            HotReloadOutcome? outcome = await ApplyXamlAsync(taker, asked);
             run = taker.Kind == RunningKind.Run ? outcome : run;
         }
         return run;
     }
 
     /// <summary>One app's XAML edits applied, said as <see cref="ApplyRunXamlAsync"/> says it.</summary>
-    private async Task<HotReloadOutcome?> ApplyXamlAsync(InspectedApp taker)
+    private async Task<HotReloadOutcome?> ApplyXamlAsync(InspectedApp taker, HotReloadAsk asked)
     {
         if (taker.App.Xaml is not { } xaml)
         {
@@ -198,6 +242,13 @@ public partial class MainWindow
         HotReloadOutcome? outcome = await xaml.ApplyAsync(paused: false);
         if (outcome is null || session != current || current.IsEnded)
         {
+            return outcome;
+        }
+        FollowXamlWaiting();
+        outcome = outcome with { Asked = asked };
+        if (!outcome.IsSaid)
+        {
+            ShowHotReload(outcome);
             return outcome;
         }
         if (taker.Kind == RunningKind.Run)
@@ -424,6 +475,9 @@ public partial class MainWindow
             && !cancel.IsCancellationRequested;
     }
 
+    /// <summary>What the flame's tip says waits, and why after an apply that took none of it; null while nothing does.</summary>
+    public Words? HotReloadWaits { get; private set; }
+
     /// <summary>Apply Hot Reload Changes on the toolbar, and in the Debug and Run windows, while a program runs with Hot
     /// Reload: debugged with it, or run under dotnet watch; each with its dot while edits wait for it, saying how many files.</summary>
     private void ShowHotReloadButtons()
@@ -431,7 +485,8 @@ public partial class MainWindow
         bool debugged = session.Debug.HotReload is not null;
         bool watched = buildRun.WatchesHotReload || session.Debug.Running.Count > 0;
         List<Words> waits = [];
-        if (session.Debug.FilesWaiting is int files and > 0)
+        xamlWaiting = XamlWaiting;
+        if (session.Debug.FilesWaiting + xamlWaiting.Files is int files and > 0)
         {
             waits.Add(DebuggingWords.FilesWaitForHotReload(files));
         }
@@ -440,19 +495,25 @@ public partial class MainWindow
             waits.Add(DebuggingWords.FilesOldInBrowser(kept));
         }
         Words? waiting = waits.Count == 0 ? null : waits.Aggregate(Clauses.Then);
-        HotReloadButton.IsVisible = debugged || watched;
+        if (waiting is not null && (session.Debug.WhyWaiting ?? xamlWaiting.Why) is { } why)
+        {
+            waiting = Clauses.Below(waiting, why);
+        }
+        HotReloadWaits = waiting;
+        HotReloadButton.IsVisible = debugged || watched || xamlWaiting.Files > 0;
         FollowActionButtons();
         ToolButtons.Waiting(HotReloadButton, waiting);
         Bottom.Debug.ShowHotReload(debugged, debugged && session.Debug.WhyNotApply() is null, waiting);
         Bottom.Run.ShowHotReload(watched, waiting);
     }
 
-    /// <summary>What an update came to shown in Problems and the Live Visual Tree, Problems opened where it could not apply.</summary>
+    /// <summary>What an update came to shown in Problems and the Live Visual Tree, Problems opened where one the person pressed
+    /// for could not apply.</summary>
     private void ShowHotReload(HotReloadOutcome outcome)
     {
         Bottom.Problems.ShowHotReload(outcome.Said, outcome.Problems);
         liveTree!.ShowHotReload(outcome.Problems);
-        if (outcome.Problems.Any(p => p.Severity == Run.ProblemSeverity.Error))
+        if (outcome.Asked == HotReloadAsk.Pressed && outcome.Problems.Any(p => p.Severity == Run.ProblemSeverity.Error))
         {
             Dock.Show(ToolWindowIds.Problems);
         }
@@ -469,9 +530,17 @@ public partial class MainWindow
             {
                 ShowHotReload(outcome);
                 // The debugger has said it; code left old in the browser is a restart away, its edits that could not apply, or warned, are where to see more.
+                if (!outcome.IsSaid)
+                {
+                    return;
+                }
                 if (outcome.KeptInBrowser.Count > 0)
                 {
                     Say(outcome.Said, new StatusPlace(DebuggingWords.RestartForBrowser, RestartForBrowser));
+                }
+                else if (outcome is { Asked: HotReloadAsk.Saved, Result: HotReloadResult.RestartNeeded })
+                {
+                    Say(outcome.Said, new StatusPlace(DebuggingWords.RestartForEdits, () => IdeErrors.Observe(ApplyHotReloadAsync(RestartForAgentAsync))));
                 }
                 else if (outcome.Problems.Count > 0)
                 {

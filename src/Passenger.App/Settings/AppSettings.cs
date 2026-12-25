@@ -308,12 +308,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// on.</summary>
     public bool HotReloadWhileDebugging { get; init; } = true;
 
-    /// <summary>Hot Reload on file save: a C# file saved while the program is debugged applies its edits.</summary>
-    public bool HotReloadOnSave { get; init; }
-
-    /// <summary>XAML Hot Reload on file save: a XAML file saved applies the XAML edits to the Avalonia or WPF app run or
-    /// debugged, which takes them through Passenger's inspector.</summary>
-    public bool XamlHotReloadOnSave { get; init; } = true;
+    /// <summary>"Apply changes to the running program when you save": a save of the person's, never an autosave, applies the
+    /// edits that wait, C#, Razor, XAML and form designs alike, to what is run and debugged.</summary>
+    public bool HotReloadOnSave { get; init; } = true;
 
     /// <summary>An edit Hot Reload cannot apply (a rude edit) restarts the debugged program, built again with the same
     /// configuration and breakpoints, without asking; off, the restart is asked first.</summary>
@@ -773,7 +770,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         nameof(ReformatOnSave), nameof(OptimizeImportsOnSave), nameof(EnsureFinalLineBreak), nameof(CSharpFormatter), nameof(XamlFormat), nameof(GDScriptFormat),
         nameof(GDScriptFormatOnSave), nameof(SqlKeywords), nameof(EslintFiles), nameof(EslintFixOnSave), nameof(PrettierFiles), nameof(PrettierOnReformat),
         nameof(PrettierOnSave), nameof(SolutionWideAnalysis), nameof(SignpostComplexityMinimum), nameof(SignpostComplexityYellowFrom), nameof(SignpostComplexityRedFrom),
-        nameof(HotReload), nameof(HotReloadWhileDebugging), nameof(HotReloadOnSave), nameof(XamlHotReloadOnSave), nameof(JustMyCode), nameof(RecordCalls),
+        nameof(HotReload), nameof(HotReloadWhileDebugging), nameof(HotReloadOnSave), nameof(JustMyCode), nameof(RecordCalls),
         nameof(RecordedCallsASecond), nameof(ProfileAsyncOperations), nameof(LiveTemplates),
     };
 
@@ -879,12 +876,25 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>The name <see cref="MainMenuLook"/> was kept under while no theme gave it, written off where nobody set it.</summary>
     private const string FormerMainMenuBar = "mainMenuBar";
 
+    /// <summary>The name XAML's own choice was kept under while <see cref="HotReloadOnSave"/> was C#'s alone, which a file of the
+    /// person's says off for whoever never set it.</summary>
+    internal const string FormerXamlOnSave = "xamlHotReloadOnSave";
+
     /// <summary>A shortcut kept under an action's former id is kept under its id now, unless one is there already, as
     /// <see cref="Clamped"/> reads them: written so, the former id leaves the file, and an action's shortcuts reset stay so.
     /// The browser debugging named is the browser, line numbers kept shown or not are the numbering On or Off, and a main menu
-    /// kept as a menu bar is one still, unless one is kept there already.</summary>
+    /// kept as a menu bar is one still, unless one is kept there already. XAML's choice of applying a save is both's: off, it is off for C# too.</summary>
     public static void Renamed(JsonObject settings)
     {
+        if (settings.ContainsKey(FormerXamlOnSave))
+        {
+            JsonNode? xaml = settings[FormerXamlOnSave];
+            settings.Remove(FormerXamlOnSave);
+            if (xaml is JsonValue kept && kept.TryGetValue(out bool applies))
+            {
+                settings[StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(HotReloadOnSave))] = applies;
+            }
+        }
         if (settings.ContainsKey(FormerMainMenuBar))
         {
             JsonNode? shown = settings[FormerMainMenuBar];

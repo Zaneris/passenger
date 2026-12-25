@@ -729,12 +729,12 @@
     <comment>Settings row label: HotReload.</comment>
   </data>
   <data name="HotReloadOnSaveLabel" xml:space="preserve">
-    <value>Apply changes when a file is saved</value>
+    <value>Apply changes to the running program when you save</value>
     <comment>Settings row label: HotReloadOnSave.</comment>
   </data>
-  <data name="XamlHotReloadOnSaveLabel" xml:space="preserve">
-    <value>Apply XAML and form design changes to the running app when their file is saved</value>
-    <comment>Settings row label: XamlHotReloadOnSave.</comment>
+  <data name="HotReloadOnSaveNote" xml:space="preserve">
+    <value>C#, Razor, XAML and form designs alike. A save you make yourself, never an autosave, and one that restarts nothing. A program run under dotnet watch takes every save, an autosave too.</value>
+    <comment>Settings row note: HotReloadOnSave. "dotnet watch" is a command and stays as written.</comment>
   </data>
   <data name="RestartOnRudeEditLabel" xml:space="preserve">
     <value>Always restart for a change it cannot apply</value>
@@ -1621,12 +1621,8 @@
     <comment>Settings' search: the words that find the row “Hot Reload when running (dotnet watch)”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="HotReloadOnSaveWords" xml:space="preserve">
-    <value>hot reload save apply changes debug edit and continue</value>
-    <comment>Settings' search: the words that find the row “Apply changes when a file is saved”, apart by spaces; add your language's own words for it.</comment>
-  </data>
-  <data name="XamlHotReloadOnSaveWords" xml:space="preserve">
-    <value>hot reload xaml axaml save apply changes running app avalonia wpf windows forms winforms designer design run debug</value>
-    <comment>Settings' search: the words that find the row “Apply XAML and form design changes to the running app when their file is saved”, apart by spaces; add your language's own words for it.</comment>
+    <value>hot reload save apply changes running program debug run edit and continue c# razor blazor xaml axaml avalonia wpf windows forms winforms designer design</value>
+    <comment>Settings' search: the words that find the row “Apply changes to the running program when you save”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="RestartOnRudeEditWords" xml:space="preserve">
     <value>hot reload rude edit restart ask always never dotnet watch</value>

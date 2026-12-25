@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
@@ -16,6 +17,7 @@ using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.TestTables;
 
 namespace Passenger.Tests;
 
@@ -1424,6 +1426,25 @@ public sealed class SettingsTests : IDisposable
             JsonObject unset = new() { ["mainMenuBar"] = false };
             AppSettings.Renamed(unset);
             Assert.True(unset.Count == 0, $"A main menu nobody set as a bar is kept as {unset.ToJsonString()}, so no theme could give it");
+            // XAML's choice of applying a save and C#'s became one: as kept, C#'s and XAML's, then what they come to.
+            Cases.Each<(bool? Code, bool? Xaml, bool Persons, bool Repositorys)>(
+                [(false, true, true, false), (true, true, true, true), (true, false, false, false), (false, false, false, false), (null, false, false, false), (null, null, true, true)], row =>
+                {
+                    JsonObject kept = [];
+                    if (row.Code is { } code)
+                    {
+                        kept["hotReloadOnSave"] = code;
+                    }
+                    if (row.Xaml is { } xaml)
+                    {
+                        kept["xamlHotReloadOnSave"] = xaml;
+                    }
+                    IReadOnlyDictionary<string, JsonElement> shared = RepositorySettings.Named(kept.ToDictionary(k => k.Key, k => JsonSerializer.SerializeToElement(k.Value)));
+                    AppSettings.Renamed(kept);
+                    Assert.Equal(row.Persons, kept["hotReloadOnSave"]?.GetValue<bool>() ?? new AppSettings().HotReloadOnSave);
+                    Assert.Equal(row.Repositorys, shared.TryGetValue("hotReloadOnSave", out JsonElement repositorys) ? repositorys.GetBoolean() : new AppSettings().HotReloadOnSave);
+                    Assert.False(kept.ContainsKey("xamlHotReloadOnSave") || shared.ContainsKey("xamlHotReloadOnSave"), "XAML's own choice is still kept beside the one");
+                }, row => $"C# {row.Code}, XAML {row.Xaml}");
             int searched = Passenger.Core.GodotExecutables.SearchedOnThisThread;
             SettingsDialog dialog = window.ShowSettings();
             Ui.Settle();

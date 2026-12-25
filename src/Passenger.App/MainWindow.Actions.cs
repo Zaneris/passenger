@@ -313,8 +313,8 @@ public partial class MainWindow
             KeysOf = () => AppActions.KeysIn(A.MarkObject),
         });
         actions.Add(new IdeAction(A.RecentFiles, ActionTitles.RecentFiles, ActionGroups.Ide, _ => ShowRecentFiles()) { Menus = [new("File", 0, 4), new("View", 2, 0)] });
-        Add(A.Save, ActionTitles.Save, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: false)), c => FormUnsaved(c.Shown).Count > 0 ? null : Refusals.NeedsUnsaved(c), ("File", 1, 0));
-        Add(A.SaveAll, ActionTitles.SaveAll, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: true)), _ => Editors.Documents.Any(d => d.IsModified) ? null : WindowWords.EveryFileSaved, ("File", 1, 1));
+        Add(A.Save, ActionTitles.Save, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: false)), c => FormUnsaved(c.Shown).Count > 0 || SaveApplies(c.Shown) ? null : Refusals.NeedsUnsaved(c), ("File", 1, 0));
+        Add(A.SaveAll, ActionTitles.SaveAll, ActionGroups.Ide, context => IdeErrors.Observe(SaveExplicitly(all: true)), _ => Editors.Documents.Any(d => d.IsModified) || SaveApplies(null, all: true) ? null : WindowWords.EveryFileSaved, ("File", 1, 1));
         // Quit is the application menu's on macOS, named and found as it names it; either closes every window.
         Add(A.Exit, OperatingSystem.IsMacOS() ? ActionTitles.QuitPassenger : ActionTitles.Exit, ActionGroups.Ide, _ => Exit(), c => c.ByAgent ? Refusals.QuitIsThePersons : null, OperatingSystem.IsMacOS() ? null : ("File", 4, 0),
             words: [OperatingSystem.IsMacOS() ? "Exit" : "Quit"]);

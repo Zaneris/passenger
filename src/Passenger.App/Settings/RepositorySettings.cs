@@ -71,8 +71,22 @@ public sealed class RepositorySettings : IDisposable
 
     /// <summary>The members the file sets, as written; without solution-wide analysis in a Passenger that answers about a
     /// worktree (<see cref="Mcp.McpProxy.Worktree"/>), which begins it only as an agent asks for the solution's problems.</summary>
-    public IReadOnlyDictionary<string, JsonElement> Values => Mcp.McpProxy.Worktree is null ? document.Value.Values
-        : document.Value.Values.Where(v => AppSettings.PropertyNamed(v.Key) != nameof(AppSettings.SolutionWideAnalysis)).ToDictionary(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, JsonElement> Values => Mcp.McpProxy.Worktree is null ? Named(document.Value.Values)
+        : Named(document.Value.Values).Where(v => AppSettings.PropertyNamed(v.Key) != nameof(AppSettings.SolutionWideAnalysis)).ToDictionary(StringComparer.Ordinal);
+
+    /// <summary>The members by the names settings have now, the file left as written: XAML's own choice of applying a save is
+    /// C#'s too, and as a repository writes only what it means, off where either is.</summary>
+    public static IReadOnlyDictionary<string, JsonElement> Named(IReadOnlyDictionary<string, JsonElement> written)
+    {
+        if (!written.TryGetValue(AppSettings.FormerXamlOnSave, out JsonElement xaml))
+        {
+            return written;
+        }
+        string both = StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(AppSettings.HotReloadOnSave));
+        Dictionary<string, JsonElement> named = written.Where(v => v.Key != AppSettings.FormerXamlOnSave).ToDictionary(StringComparer.Ordinal);
+        named[both] = named.TryGetValue(both, out JsonElement code) && code.ValueKind == JsonValueKind.False ? code : xaml;
+        return named;
+    }
 
     /// <summary>The person's settings with those the repository may set put over them, each object's entries one by one; the
     /// file's members a repository may not set are said once (<see cref="StateFile.Refused"/>), and a value of the wrong
