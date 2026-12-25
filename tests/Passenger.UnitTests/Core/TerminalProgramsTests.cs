@@ -6,6 +6,20 @@ namespace Passenger.UnitTests.Core;
 public sealed class TerminalProgramsTests
 {
     [Fact]
+    public void A_line_typed_at_a_shell_is_called_by_its_program_and_the_plain_words_after_it()
+    {
+        foreach ((string line, string? called) in (ReadOnlySpan<(string, string?)>)
+        [
+            ("vim notes.txt", "vim"), ("npm run dev", "npm run dev"), ("npm run dev -- --port 3000", "npm run dev"), ("/usr/bin/vim", "vim"), ("NODE_ENV=test PORT=1 npm test", "npm test"),
+            ("dotnet watch --project Shop", "dotnet watch"), ("mysql -u root -psecret", "mysql"), ("git commit -m \"a b\"", "git commit"), ("./serve.sh", "serve.sh"), ("ssh pat@host", "ssh"),
+            ("cat log | less", "cat log"), ("", null), ("A=1", null), ("one two three four", "one two three"),
+        ])
+        {
+            Assert.Equal((line, called), (line, TerminalPrograms.CommandOf(line)));
+        }
+    }
+
+    [Fact]
     public void A_program_is_named_as_it_was_started_and_a_shell_given_nothing_to_run_waits_at_its_prompt() => Cases.Each(
     [
         (new[] { "vim", "notes.txt" }, "vim", false),

@@ -782,6 +782,16 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">{program} требуется терминал для {call}: окно {window} предоставляет ему каналы</target>
         <note>A program whose output said it needs a terminal for a call (TerminalNeeds) where the Run or Debug window's console gave it pipes.</note>
       </trans-unit>
+      <trans-unit id="NoTerminalTab">
+        <source>The Terminal has no tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">В терминале нет вкладок</target>
+        <note>Why Rename Terminal Tab… is greyed: no shell or program is in the Terminal window.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherTab">
+        <source>There is no other tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">Других вкладок нет</target>
+        <note>Why Close Other Tabs is greyed in a terminal tab's menu.</note>
+      </trans-unit>
       <trans-unit id="NoTerminalNeed">
         <source>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">Ни одна программа в окне {window, select, run {Запуск} debug {Отладка} other {Профилировщик}} не сообщила, что ей нужен терминал</target>

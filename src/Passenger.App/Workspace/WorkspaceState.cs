@@ -63,6 +63,12 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
     /// <summary>What the folder's last looks at upgrading from .NET Framework left for the person (<see cref="Conversion.UpgradeNotes"/>).</summary>
     public List<Conversion.KeptUpgradeNote> UpgradeNotes { get; init; } = [];
 
+    /// <summary>The names the person gave the folder's terminal tabs, in the tabs' order, which come back with a shell in each.</summary>
+    public List<string> TerminalNames { get; init; } = [];
+
+    /// <summary>The most terminal tabs that come back.</summary>
+    private const int MostTerminals = 20;
+
     /// <summary>Where the programs Attach to Process lists run, as the person last chose; null for anywhere.</summary>
     public Debugging.AttachScope? AttachScope { get; init; }
 
@@ -98,6 +104,7 @@ public sealed record WorkspaceState : IStateDocument<WorkspaceState>
             Bounds = w.Bounds is [_, _, > 0, > 0] ? w.Bounds : null,
         })],
         UpgradeNotes = [.. (UpgradeNotes ?? []).Where(n => n is { Path.Length: > 0, Said: not null, Project: not null, Line: >= 0 }).Take(Conversion.UpgradeNotes.Limit)],
+        TerminalNames = [.. (TerminalNames ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Take(MostTerminals)],
         RecentFiles = [.. (RecentFiles ?? []).Where(f => !string.IsNullOrEmpty(f))],
         UnloadedProjects = [.. (UnloadedProjects ?? []).Where(p => !string.IsNullOrEmpty(p))],
         TargetFrameworks = (TargetFrameworks ?? []).Where(p => p.Key is { Length: > 0 } && p.Value is { Length: > 0 })

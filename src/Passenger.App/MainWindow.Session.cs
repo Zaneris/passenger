@@ -294,6 +294,7 @@ public partial class MainWindow
     {
         ProjectSession leaving = session;
         readmeClosed = false;
+        terminalNames = gone ? terminalNames : [];
         IdeErrors.Write($"Closed {leaving.Folder}");
         Task terminals = Task.CompletedTask;
         if (!gone && terminal is { Tabs.Count: > 0 })

@@ -782,6 +782,16 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{program} को {call} के लिए टर्मिनल चाहिए: {window} विंडो इसे पाइप देती है</target>
         <note>A program whose output said it needs a terminal for a call (TerminalNeeds) where the Run or Debug window's console gave it pipes.</note>
       </trans-unit>
+      <trans-unit id="NoTerminalTab">
+        <source>The Terminal has no tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">टर्मिनल में कोई टैब नहीं है</target>
+        <note>Why Rename Terminal Tab… is greyed: no shell or program is in the Terminal window.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherTab">
+        <source>There is no other tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई और टैब नहीं है</target>
+        <note>Why Close Other Tabs is greyed in a terminal tab's menu.</note>
+      </trans-unit>
       <trans-unit id="NoTerminalNeed">
         <source>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">{window, select, run {रन} debug {डीबग} other {प्रोफ़ाइलर}} विंडो के किसी प्रोग्राम ने नहीं कहा कि उसे टर्मिनल चाहिए</target>

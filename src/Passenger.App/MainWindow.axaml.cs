@@ -1294,6 +1294,7 @@ public partial class MainWindow : IdeWindow
         UpgradeNotes = [.. upgradeNotes.All],
         AttachScope = attachScope.Where == Debugging.AttachWhere.Anywhere ? null : attachScope,
         ReadmeClosed = readmeClosed,
+        TerminalNames = [.. terminalNames],
     };
 
     /// <summary>The open folder's state as the store kept it, once the window keeps state, on the person's one layout as
@@ -1331,6 +1332,7 @@ public partial class MainWindow : IdeWindow
         database?.Keep(opening.Database, opening.DatabaseApart, state!.DatabaseLogins, opening.DatabaseFollowed);
         WorkspaceState kept = opening.Workspace.Value;
         readmeClosed = kept.ReadmeClosed;
+        terminalNames = kept.TerminalNames;
         if (kept.UnloadedProjects.Count > 0)
         {
             Explorer.Refresh();

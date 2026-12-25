@@ -69,6 +69,7 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("every tool window's shortcut opens it while the terminal has the keys", t => t.Every_tool_windows_shortcut_opens_it_while_the_terminal_has_the_keys());
         Flow.StepApart<TerminalTests>("a window opening on a kept layout with the terminal open gives the file it opens the keys", t => t.A_window_opening_on_a_kept_layout_with_the_terminal_open_gives_the_file_it_opens_the_keys());
         Flow.StepApart<TerminalTests>("the terminal shown by its stripe button takes the keys from the file", t => t.The_terminal_shown_by_its_stripe_button_takes_the_keys_from_the_file());
+        Flow.StepApart<TerminalTests>("a terminal's tab is called after what runs in it, then its folder, or what the person named it, which comes back with the folder", t => t.A_terminals_tab_is_called_after_what_runs_in_it_then_its_folder_or_what_the_person_named_it());
         Flow.StepApart<TerminalTests>("closing a terminal a program runs in, or its window, asks first and a shell at its prompt closes at once", t => t.Closing_a_terminal_a_program_runs_in_or_its_window_asks_first_and_a_shell_at_its_prompt_closes_at_once());
     }
 
@@ -2381,6 +2382,93 @@ public sealed class TerminalTests
 
     /// <inheritdoc cref="InFolder(string, Action{string})"/>
     internal static void InFolder(Action<string> step) => InFolder("terminal-", step);
+
+    /// <summary>A shell's tab says what runs in it once that has run a moment and its folder at a prompt, in a shell that says its
+    /// command's line (zsh) and one asked of the system (bash, cmd), two in one folder told apart; a name given by hand stays
+    /// whatever runs, its menu closes the others, and it comes back with its folder in the next window (#3616).</summary>
+    private void A_terminals_tab_is_called_after_what_runs_in_it_then_its_folder_or_what_the_person_named_it()
+    {
+        string state = TestFolders.Create("terminal-names-");
+        try
+        {
+            InFolder("shop-", folder =>
+            {
+                Directory.CreateDirectory(Path.Combine(folder, "inner"));
+                string called = Path.GetFileName(folder);
+                (string command, string name) = OperatingSystem.IsWindows() ? ("ping -n 600 127.0.0.1", "ping") : ("sleep 600", "sleep");
+                MainWindow window = Kept(folder);
+                foreach ((string Path, string[] Arguments) shell in OperatingSystem.IsWindows() ? [("cmd.exe", [])]
+                    : ((string, string[])[])[.. File.Exists("/bin/zsh") ? [("/bin/zsh", (string[])["-i"])] : Array.Empty<(string, string[])>(), ("/bin/bash", ["--norc", "-i"])])
+                {
+                    window.TerminalPanel.Shell = shell;
+                    Ui.AwaitPumped(window.TerminalPanel.NewSessionAsync(), "a shell");
+                    window.DockHost.Show(ToolWindowIds.Terminal);
+                    window.TerminalPanel.FocusView();
+                    Ui.WaitFor(() => window.TerminalPanel.Active!.Screen.CursorColumn > 0 && window.TerminalPanel.View.IsFocused,
+                        () => $"{shell.Path}'s prompt and the keys to go to it, where the cursor is at column {window.TerminalPanel.Active!.Screen.CursorColumn} and the keys are {(window.TerminalPanel.View.IsFocused ? "there" : "elsewhere")}");
+                    Titled(called, $"{shell.Path} at its prompt in the folder");
+                    Run(window, command);
+                    Titled(name, $"{shell.Path} running {command}");
+                    Ui.Press(window, "control C");
+                    Titled(called, $"{shell.Path} back at its prompt");
+                    Run(window, "cd inner");
+                    Titled("inner", $"{shell.Path} in another folder");
+                    Ui.AwaitPumped(window.TerminalPanel.NewSessionAsync(Path.Combine(folder, "inner")), "a second shell there");
+                    Titled(ToolWindowWords.TerminalTabCounted(name: Passenger.Core.Words.Verbatim("inner"), count: 2).Shown, "a second shell in the same folder");
+                    Assert.True(window.TerminalPanel.CloseTab(), "The second shell's tab did not close");
+                    Ui.Settle();
+                    Titled("inner", "the first shell, the second closed");
+
+                    window.Perform(AppActions.RenameTerminalTab);
+                    Ui.WaitFor(() => window.IsPopupOpen, "the name to be asked for");
+                    window.KeyTextInput("api server");
+                    Ui.Press(window, "ENTER");
+                    window.TerminalPanel.FocusView();
+                    Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go back to the terminal");
+                    Run(window, command);
+                    Ui.WaitFor(() => window.TerminalPanel.Programs.Contains(name), $"{name} to run");
+                    Ui.Hold(TimeSpan.FromSeconds(1), "the time a program runs before a tab with no name of its own is called after it");
+                    Titled("api server", $"{shell.Path}, named by hand, running {command}");
+                    Ui.Press(window, "control C");
+                    Ui.WaitFor(() => window.TerminalPanel.Programs.Count == 0, $"{name} to end");
+
+                    Ui.AwaitPumped(window.TerminalPanel.NewSessionAsync(), "a shell to close from another's menu");
+                    ToggleButton own = window.TerminalPanel.HeaderTools.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.DataContext is TerminalTab { Given: "api server" });
+                    Ui.ChooseFromMenu(own, ActionTitles.CloseOtherTabs.Shown);
+                    Assert.Equal(["api server"], window.TerminalPanel.Tabs.Select(t => t.Title.Shown));
+
+                    // The next window on the folder has the tab again, a new shell in it.
+                    window.Close();
+                    Ui.Settle();
+                    window = Kept(folder);
+                    window.TerminalPanel.Shell = shell;
+                    window.DockHost.Show(ToolWindowIds.Terminal);
+                    Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true }, "the named tab's shell");
+                    Assert.Equal(["api server"], window.TerminalPanel.Tabs.Select(t => t.Title.Shown));
+                    Assert.True(window.TerminalPanel.CloseTab(), "The tab named by hand did not close");
+                    Ui.Settle();
+                }
+                window.Close();
+
+                void Titled(string expected, string what) => Ui.WaitFor(() => window.TerminalPanel.ActiveTab?.Title.Shown == expected,
+                    () => $"the tab of {what} to be called '{expected}', where the tabs are [{string.Join(", ", window.TerminalPanel.Tabs.Select(t => t.Title.Shown))}]");
+            });
+        }
+        finally
+        {
+            TestFolders.Delete(state);
+        }
+
+        MainWindow Kept(string folder)
+        {
+            MainWindow window = new() { Width = 1200, Height = 800, StateFolder = state, StartsLanguageServer = false };
+            window.Show();
+            window.KeepLayout();
+            window.OpenFolder(folder);
+            Ui.Settle();
+            return window;
+        }
+    }
 
     /// <summary>The window over a folder, its Terminal open on the system's plain shell (cmd.exe on Windows, sh elsewhere).</summary>
     private static (MainWindow Window, TerminalSession Shell) Open(string folder) => Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");

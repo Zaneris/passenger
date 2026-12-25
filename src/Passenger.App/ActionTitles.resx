@@ -2088,6 +2088,10 @@
     <value>Restore Default Layout</value>
     <comment>The title of the action app.window.restoreDefaultLayout, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="RenameTerminalTab" xml:space="preserve">
+    <value>Rename Terminal Tab…</value>
+    <comment>The title of the action app.terminal.renameTab, as Find Action and its tips show it.</comment>
+  </data>
   <data name="NewTerminalSession" xml:space="preserve">
     <value>New Terminal Session</value>
     <comment>The title of the action app.terminal.newSession, as the menus, Find Action and its tips show it.</comment>

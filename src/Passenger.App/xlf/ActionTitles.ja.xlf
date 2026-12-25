@@ -2597,6 +2597,11 @@
         <target state="translated" state-qualifier="leveraged-mt">既定のレイアウトに戻す</target>
         <note>The title of the action app.window.restoreDefaultLayout, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="RenameTerminalTab">
+        <source>Rename Terminal Tab…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ターミナル タブの名前を変更…</target>
+        <note>The title of the action app.terminal.renameTab, as Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="NewTerminalSession">
         <source>New Terminal Session</source>
         <target state="translated" state-qualifier="leveraged-mt">新しいターミナル セッション</target>

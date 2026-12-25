@@ -629,6 +629,14 @@ The databases its files name</value>
     <value>{program} needs a terminal for {call}: the {window} window gives it pipes</value>
     <comment>A program whose output said it needs a terminal for a call (TerminalNeeds) where the Run or Debug window's console gave it pipes.</comment>
   </data>
+  <data name="NoTerminalTab" xml:space="preserve">
+    <value>The Terminal has no tab</value>
+    <comment>Why Rename Terminal Tab… is greyed: no shell or program is in the Terminal window.</comment>
+  </data>
+  <data name="NoOtherTab" xml:space="preserve">
+    <value>There is no other tab</value>
+    <comment>Why Close Other Tabs is greyed in a terminal tab's menu.</comment>
+  </data>
   <data name="NoTerminalNeed" xml:space="preserve">
     <value>No program in the {window, select, run {Run} debug {Debug} other {Profiler}} window said it needs a terminal</value>
     <comment>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</comment>

@@ -117,15 +117,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível iniciar {program}: {why}</target>
         <note>What a Terminal tab says when a run configuration's program could not start in it; {program} is the program's file name, {why} the system's words.</note>
       </trans-unit>
-      <trans-unit id="LocalShell">
-        <source>Local</source>
-        <target state="translated" state-qualifier="leveraged-mt">Local</target>
-        <note>The name of the Terminal window's first shell tab: a shell on this machine.</note>
-      </trans-unit>
-      <trans-unit id="LocalShellCounted">
-        <source>Local ({count, number})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Local ({count, number})</target>
-        <note>The name of the Terminal window's second and later shell tabs: a shell on this machine, numbered as they opened.</note>
+      <trans-unit id="TerminalTabCounted">
+        <source>{name} ({count, number})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({count, number})</target>
+        <note>A terminal's tab where one before it has the same name: {name} what runs in it or its folder (npm run dev, shop), {count} its number among them, from 2.</note>
       </trans-unit>
       <trans-unit id="AgentShell">
         <source>Agent Shell</source>

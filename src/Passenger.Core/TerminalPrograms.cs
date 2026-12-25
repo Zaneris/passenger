@@ -43,6 +43,26 @@ public static class TerminalPrograms
         }
     }
 
+    /// <summary>What a line typed at a shell runs, as a person would say it: its program and up to two plain words after it, what
+    /// tells one run of it from another ("npm run dev", "dotnet watch", "vim"), never an option, a path or a value; null for a
+    /// line that names none.</summary>
+    public static string? CommandOf(string line)
+    {
+        string[] words = [.. line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).SkipWhile(IsAssignment)];
+        if (words.Length == 0 || NameOf([words[0].Trim('"', '\'')]) is not { } program)
+        {
+            return null;
+        }
+        return string.Join(' ', [program, .. words.Skip(1).TakeWhile(IsPlain).Take(2)]);
+
+        static bool IsAssignment(string word) => word.IndexOf('=') is > 0 and int at && word.AsSpan(0, at).IndexOfAnyExcept(NameLetters) < 0;
+
+        static bool IsPlain(string word) => char.IsAsciiLetter(word[0]) && word.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or ':');
+    }
+
+    /// <summary>The characters of a variable's name set before a command.</summary>
+    private const string NameLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
+
     /// <summary>A program's name as it was started: without its folder, a login shell's '-' and Windows' .exe; null for one that
     /// says none.</summary>
     internal static string? NameOf(IReadOnlyList<string> arguments)

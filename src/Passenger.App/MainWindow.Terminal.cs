@@ -14,6 +14,23 @@ public partial class MainWindow
     /// an agent's command).</summary>
     public ToolWindows.TerminalPanel TerminalPanel => terminal ?? (ToolWindows.TerminalPanel)Dock[ToolWindowIds.Terminal].Content;
 
+    /// <summary>The names the person gave the open folder's terminal tabs, kept with it (<see cref="WorkspaceState.TerminalNames"/>).</summary>
+    private IReadOnlyList<string> terminalNames = [];
+
+    /// <summary>Asks for the name of the terminal's tab shown.</summary>
+    private void RenameTerminalTab()
+    {
+        if (terminal?.ActiveTab is { } tab)
+        {
+            Func<string, Words?> renamed = name =>
+            {
+                terminal.Rename(tab, name.Trim());
+                return null;
+            };
+            AskName(ActionTitles.RenameTerminalTab.TrimmedEnd('…'), tab.Title.Shown, renamed);
+        }
+    }
+
     private void AddTerminal()
     {
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Terminal, ToolWindowTitles.Terminal, IconKeys.Terminal, MakeTerminal, Docking.ToolAnchor.BottomLeft)
@@ -26,6 +43,10 @@ public partial class MainWindow
             TakesKeysAsShown = true,
         });
         actions!.Add(new IdeAction(AppActions.NewTerminalSession, ActionTitles.NewTerminalSession, ActionGroups.Terminal, _ => IdeErrors.Observe(NewTerminalSessionAsync())) { FromTerminal = true });
+        actions.Add(new IdeAction(AppActions.RenameTerminalTab, ActionTitles.RenameTerminalTab, ActionGroups.Terminal, _ => RenameTerminalTab())
+        {
+            WhyNot = _ => terminal?.ActiveTab is null ? Refusals.NoTerminalTab : null,
+        });
     }
 
     /// <summary>A shell of its own in the open folder, its tab made before the window shows, so showing it starts no other.</summary>
@@ -39,8 +60,10 @@ public partial class MainWindow
     /// <summary>The Terminal window's view, as it is first shown or asked for, with the settings in force then.</summary>
     private ToolWindows.TerminalPanel MakeTerminal()
     {
-        ToolWindows.TerminalPanel panel = terminal = new ToolWindows.TerminalPanel(() => FolderHeld ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        ToolWindows.TerminalPanel panel = terminal = new ToolWindows.TerminalPanel(() => FolderHeld ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            () => terminalNames);
         panel.ActionRequested += (_, action) => Request(action);
+        panel.NamesChanged += (_, _) => terminalNames = [.. panel.GivenNames];
         panel.CommandFailed += (_, _) => Cue(SoundCue.TerminalCommandFailed);
         panel.Emptied += (_, _) =>
         {
