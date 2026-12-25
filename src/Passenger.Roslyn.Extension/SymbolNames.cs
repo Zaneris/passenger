@@ -105,21 +105,14 @@ public sealed class ComponentsCode : IExtensionWorkspaceMessageHandler<Component
             {
                 continue;
             }
-            Dictionary<string, string> made = new(StringComparer.OrdinalIgnoreCase);
-            foreach (AdditionalDocument razor in project.AdditionalDocuments.Where(d => d.FilePath is { } file && file.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)))
-            {
-                foreach (string hint in SymbolNames.HintsOf(project, razor.FilePath!))
-                {
-                    made[hint] = razor.FilePath!;
-                }
-            }
+            IReadOnlyDictionary<string, string> made = SymbolNames.RazorFilesOf(project);
             if (made.Count == 0)
             {
                 continue;
             }
             foreach (SourceGeneratedDocument generated in await project.GetSourceGeneratedDocumentsAsync(cancellationToken).ConfigureAwait(false))
             {
-                if (made.TryGetValue(Path.GetFileName(generated.HintName), out string? file))
+                if (SymbolNames.RazorFileOf(generated, made) is { } file && file.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase))
                 {
                     code.Add(new ComponentCode(project.FilePath!, file, (await generated.GetTextAsync(cancellationToken).ConfigureAwait(false)).ToString()));
                 }
@@ -360,9 +353,24 @@ internal static class SymbolNames
     private static string? MadeOf(Project project, string razor) =>
         Path.GetDirectoryName(project.FilePath) is { } folder ? Identifier(Path.GetRelativePath(folder, razor)) : null;
 
-    /// <summary>The hint names of the files Razor's generator makes of a Razor file of a project, each kind (<see cref="Generated"/>);
-    /// none for a project with no file of its own.</summary>
-    public static IReadOnlyList<string> HintsOf(Project project, string razor) => MadeOf(project, razor) is { } made ? [.. Generated.Select(kind => made + kind)] : [];
+    /// <summary>A project's Razor files, each by what the hint names of the files Razor's generator makes of it are written
+    /// from (<see cref="RazorFileOf(SourceGeneratedDocument, IReadOnlyDictionary{string, string})"/>).</summary>
+    public static IReadOnlyDictionary<string, string> RazorFilesOf(Project project)
+    {
+        Dictionary<string, string> made = new(StringComparer.Ordinal);
+        foreach (string razor in project.AdditionalDocuments.Select(static d => d.FilePath).OfType<string>().Where(RazorFiles.Is))
+        {
+            if (MadeOf(project, razor) is { } name)
+            {
+                made[name] = razor;
+            }
+        }
+        return made;
+    }
+
+    /// <summary>The Razor file of its project's (<see cref="RazorFilesOf"/>) a generated file was made from; null for one of none.</summary>
+    public static string? RazorFileOf(SourceGeneratedDocument generated, IReadOnlyDictionary<string, string> files) =>
+        MadeOf(generated) is { } made ? files.GetValueOrDefault(made) : null;
 
     /// <summary>Whether a symbol is declared only in a source generator's documents.</summary>
     public static bool IsGenerated(ISymbol symbol, Solution solution) =>
