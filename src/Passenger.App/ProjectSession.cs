@@ -931,7 +931,8 @@ public sealed class ProjectSession : IAsyncDisposable
         : project.Evaluated?.Dependencies.FirstOrDefault(each => string.Equals(each.Framework, framework, StringComparison.OrdinalIgnoreCase))?.TargetPath;
 
     /// <summary>The code of the project a file belongs to with the configurations of the programs that run it
-    /// (<see cref="ConfiguredCode"/>); null outside them all, or where no program of the folder runs it.</summary>
+    /// (<see cref="ConfiguredCode"/>), a test project's own and those of the apps it tests, whose settings an app a test starts
+    /// is given; null outside them all, or where no program of the folder runs it.</summary>
     public ConfiguredCode? ConfiguredCodeOf(string path)
     {
         if (ProjectOf(path) is not { } project)
@@ -939,9 +940,9 @@ public sealed class ProjectSession : IAsyncDisposable
             return null;
         }
         IReadOnlyList<ProjectModel> all = Projects;
-        IReadOnlyList<ProjectModel> programs = project.ProgramsRunning(all);
+        IReadOnlyList<ProjectModel> programs = [.. project.ProgramsRunning(all), .. project.ProgramsTested(all)];
         return programs.Count == 0 ? null
-            : new ConfiguredCode(project.Path, [.. programs.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => ConfigurationOf(p, all))]);
+            : new ConfiguredCode(project.Path, [.. programs.OrderBy(p => p == project ? 0 : 1).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => ConfigurationOf(p, all))]);
     }
 
     /// <summary>The configuration a run of a loaded program is given (<see cref="ConfigurationOf"/>), by its project's path;

@@ -75,8 +75,8 @@ public static partial class JsonText
     /// <summary>The text with a configuration key set (appsettings.json's <c>Payments</c> → <c>ApiKey</c>): each section the
     /// text holds as an object followed (its name's letter case aside, as configuration reads keys), a key written whole at a
     /// level (<c>"Payments:ApiKey"</c>, as user secrets keep them) set where it stands, the first section it lacks made with
-    /// the rest under it, a level in each, as the file indents; null with why when the text does not read as JSON, its root
-    /// is no object or a section is a value.</summary>
+    /// the rest under it, a level in each, as the file indents, a section given as an object laid out (<see cref="Laid"/>);
+    /// null with why when the text does not read as JSON, its root is no object or a section is a value.</summary>
     public static (string? Text, Words? Problem) SetKey(string text, IReadOnlyList<string> path, JsonNode? value)
     {
         (Node? root, Words? problem) = ObjectRoot(text);
@@ -91,11 +91,11 @@ public static partial class JsonText
             string rest = string.Join(':', path.Skip(i));
             if (holder.Members.LastOrDefault(m => m.Name.Equals(rest, StringComparison.OrdinalIgnoreCase)) is { } whole)
             {
-                return (layout.Set(holder, whole.Name, value), null);
+                return (value is JsonObject ? layout.RewriteLaid(whole.Value, value) : layout.Set(holder, whole.Name, value), null);
             }
             if (i == path.Count - 1 || holder.Members.LastOrDefault(m => m.Name.Equals(path[i], StringComparison.OrdinalIgnoreCase)) is not { } section)
             {
-                return (layout.SetNested(holder, [.. path.Skip(i)], value), null);
+                return (value is JsonObject ? layout.Add(holder, path[i], Within(path, i, value)) : layout.SetNested(holder, [.. path.Skip(i)], value), null);
             }
             if (section.Value.Kind != Kind.Object)
             {
@@ -128,12 +128,7 @@ public static partial class JsonText
                 {
                     return (text, null);
                 }
-                JsonNode made = value.DeepClone();
-                for (int j = path.Count - 1; j > i; j--)
-                {
-                    made = new JsonObject { [path[j]] = made };
-                }
-                return (layout.Add(holder, path[i], made), null);
+                return (layout.Add(holder, path[i], Within(path, i, value)), null);
             }
             if (i == path.Count - 1)
             {
@@ -146,6 +141,17 @@ public static partial class JsonText
             holder = member.Value;
         }
         return (text, null);
+    }
+
+    /// <summary>A value within an object for each name of a path after the one at <paramref name="at"/>.</summary>
+    private static JsonNode Within(IReadOnlyList<string> path, int at, JsonNode value)
+    {
+        JsonNode made = value.DeepClone();
+        for (int j = path.Count - 1; j > at; j--)
+        {
+            made = new JsonObject { [path[j]] = made };
+        }
+        return made;
     }
 
     /// <summary>The text with an item put after the last of an array a path of members from its root names (a solution
@@ -164,12 +170,7 @@ public static partial class JsonText
         {
             return (layout.Append(holder, item), null);
         }
-        JsonNode made = new JsonArray(item.DeepClone());
-        for (int j = path.Count - 1; j > reached; j--)
-        {
-            made = new JsonObject { [path[j]] = made };
-        }
-        return (layout.Add(holder, path[reached], made), null);
+        return (layout.Add(holder, path[reached], Within(path, reached, new JsonArray(item.DeepClone()))), null);
     }
 
     /// <summary>The text with each item of an array a path of members from its root names (a solution filter's

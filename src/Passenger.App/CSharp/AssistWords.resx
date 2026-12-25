@@ -1518,6 +1518,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Nothing {programs} runs with gives {key}</value>
     <comment>Why Go to Declaration from a configuration key goes nowhere: {programs} names the programs running the code (Shop, Admin or Shop), {key} the key.</comment>
   </data>
+  <data name="KeyNotSeen" xml:space="preserve">
+    <value>{key} is in no file Passenger reads; code of {programs} or the environment may give it</value>
+    <comment>What a configuration key's card and Go to Declaration say of {key} where the code run with {programs} (Shop, Admin or Shop) loads or sets configuration itself.</comment>
+  </data>
   <data name="GivenByNothing" xml:space="preserve">
     <value>{key}: given by nothing {programs} runs with</value>
     <comment>A configuration key's card: nothing the programs running the code ({programs}: Shop, Admin or Shop) run with gives {key}.</comment>
@@ -1547,9 +1551,17 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Add {key} to {where}…</value>
     <comment>A fix's title: ask the configuration key {key}'s value and add it to {where} (appsettings.json, Shop's user secrets).</comment>
   </data>
+  <data name="AddSectionTo" xml:space="preserve">
+    <value>Add the section {section} to {where}</value>
+    <comment>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json).</comment>
+  </data>
   <data name="KeyNothingGives" xml:space="preserve">
     <value>a configuration key nothing gives</value>
     <comment>What a fix that adds a configuration key adds, beside its title.</comment>
+  </data>
+  <data name="SectionNothingGives" xml:space="preserve">
+    <value>a configuration section nothing gives</value>
+    <comment>What a fix that adds a configuration section adds, beside its title.</comment>
   </data>
   <data name="KeyValueKept" xml:space="preserve">
     <value>{owner, select, apart {The value of {key}, kept in {program}''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}} other {The value of {key}, kept in the project''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}}}</value>
@@ -2363,6 +2375,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Nothing {programs} runs with gives the configuration key ''{key}'': not {sources}.</value>
     <comment>A warning on a configuration key the code reads; {programs} the programs that run the code (Api or Worker), {key} the key, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</comment>
   </data>
+  <data name="ConfigurationSectionUngiven" xml:space="preserve">
+    <value>Nothing {programs} runs with gives the configuration section ''{key}'': not {sources}.</value>
+    <comment>A warning on a configuration section the code requires; {programs} the programs that run the code (Api or Worker), {key} the section, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</comment>
+  </data>
   <data name="ALaunchProfile" xml:space="preserve">
     <value>a launch profile</value>
     <comment>Where a configuration key may be given, in a list of them.</comment>
@@ -2370,6 +2386,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   <data name="UserSecretsOf" xml:space="preserve">
     <value>{count, plural, one {its user secrets} other {their user secrets}}</value>
     <comment>Where a configuration key may be given, in a list of them: the user secrets of the program, or programs ({count}), that run the code.</comment>
+  </data>
+  <data name="ADotEnvFile" xml:space="preserve">
+    <value>a .env file</value>
+    <comment>Where a configuration key may be given, in a list of them.</comment>
   </data>
   <data name="AComposeFile" xml:space="preserve">
     <value>a compose file</value>

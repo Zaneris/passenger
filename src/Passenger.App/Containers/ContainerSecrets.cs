@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.App.Containers;
 
@@ -615,26 +616,21 @@ public static partial class ContainerSecrets
                 yield return value;
             }
         }
-        string[] lines = [];
+        string? env = null;
         try
         {
             if (folder is not null && File.Exists(Path.Combine(folder, ".env")))
             {
-                lines = File.ReadAllLines(Path.Combine(folder, ".env"));
+                env = File.ReadAllText(Path.Combine(folder, ".env"));
             }
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
             // One that cannot be read now gave Compose nothing either.
         }
-        foreach (string line in lines)
+        foreach (FileKey variable in DotEnvFiles.Of(env).Where(v => Secret(v.Key)))
         {
-            if (EnvLine().Match(line) is { Success: true } entry && Secret(entry.Groups["name"].Value))
-            {
-                string value = entry.Groups["value"].Value.Trim();
-                yield return value.Length > 1 && value[0] is '"' or '\'' && value[^1] == value[0] ? value[1..^1]
-                    : value.IndexOf(" #", StringComparison.Ordinal) is int comment and >= 0 ? value[..comment].TrimEnd() : value;
-            }
+            yield return variable.Value;
         }
     }
 
@@ -872,10 +868,6 @@ public static partial class ContainerSecrets
     /// <summary>A URL's user information with no password (<c>https://token@host</c>), which can be a token.</summary>
     [GeneratedRegex(@"(?<scheme>\b[A-Za-z][A-Za-z0-9+.\-]*://)[^\s/@:]+@")]
     private static partial Regex UrlUser();
-
-    /// <summary>A .env file's line: <c>KEY=value</c>, after an <c>export</c> or not.</summary>
-    [GeneratedRegex(@"^\s*(?:export\s+)?(?<name>[A-Za-z_][A-Za-z0-9_.\-]*)\s*=(?<value>.*)$")]
-    private static partial Regex EnvLine();
 
     [GeneratedRegex(@"^[^\s/@]*@")]
     private static partial Regex HostAfter();

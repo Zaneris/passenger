@@ -1892,6 +1892,11 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <target state="translated" state-qualifier="leveraged-mt">Rien de ce avec quoi {programs} s’exécute ne fournit {key}</target>
         <note>Why Go to Declaration from a configuration key goes nowhere: {programs} names the programs running the code (Shop, Admin or Shop), {key} the key.</note>
       </trans-unit>
+      <trans-unit id="KeyNotSeen">
+        <source>{key} is in no file Passenger reads; code of {programs} or the environment may give it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{key} ne figure dans aucun fichier lu par Passenger ; le code de {programs} ou l’environnement peut la fournir</target>
+        <note>What a configuration key's card and Go to Declaration say of {key} where the code run with {programs} (Shop, Admin or Shop) loads or sets configuration itself.</note>
+      </trans-unit>
       <trans-unit id="GivenByNothing">
         <source>{key}: given by nothing {programs} runs with</source>
         <target state="translated" state-qualifier="leveraged-mt">{key} : rien de ce avec quoi {programs} s’exécute ne le fournit</target>
@@ -1929,10 +1934,20 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <target state="translated" state-qualifier="leveraged-mt">Ajouter {key} à {where}…</target>
         <note>A fix's title: ask the configuration key {key}'s value and add it to {where} (appsettings.json, Shop's user secrets).</note>
       </trans-unit>
+      <trans-unit id="AddSectionTo">
+        <source>Add the section {section} to {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ajouter la section {section} à {where}</target>
+        <note>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json).</note>
+      </trans-unit>
       <trans-unit id="KeyNothingGives">
         <source>a configuration key nothing gives</source>
         <target state="translated" state-qualifier="leveraged-mt">une clé de configuration que rien ne fournit</target>
         <note>What a fix that adds a configuration key adds, beside its title.</note>
+      </trans-unit>
+      <trans-unit id="SectionNothingGives">
+        <source>a configuration section nothing gives</source>
+        <target state="translated" state-qualifier="leveraged-mt">une section de configuration que rien ne fournit</target>
+        <note>What a fix that adds a configuration section adds, beside its title.</note>
       </trans-unit>
       <trans-unit id="KeyValueKept">
         <source>{owner, select, apart {The value of {key}, kept in {program}''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}} other {The value of {key}, kept in the project''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}}}</source>
@@ -2952,6 +2967,11 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <target state="translated" state-qualifier="leveraged-mt">Rien de ce avec quoi {programs} s’exécute ne fournit la clé de configuration « {key} », pas même {sources}.</target>
         <note>A warning on a configuration key the code reads; {programs} the programs that run the code (Api or Worker), {key} the key, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</note>
       </trans-unit>
+      <trans-unit id="ConfigurationSectionUngiven">
+        <source>Nothing {programs} runs with gives the configuration section ''{key}'': not {sources}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rien de ce avec quoi {programs} s’exécute ne fournit la section de configuration « {key} », pas même {sources}.</target>
+        <note>A warning on a configuration section the code requires; {programs} the programs that run the code (Api or Worker), {key} the section, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</note>
+      </trans-unit>
       <trans-unit id="ALaunchProfile">
         <source>a launch profile</source>
         <target state="translated" state-qualifier="leveraged-mt">un profil de lancement</target>
@@ -2961,6 +2981,11 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <source>{count, plural, one {its user secrets} other {their user secrets}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ses secrets utilisateur} many {leurs secrets utilisateur} other {leurs secrets utilisateur}}</target>
         <note>Where a configuration key may be given, in a list of them: the user secrets of the program, or programs ({count}), that run the code.</note>
+      </trans-unit>
+      <trans-unit id="ADotEnvFile">
+        <source>a .env file</source>
+        <target state="translated" state-qualifier="leveraged-mt">un fichier .env</target>
+        <note>Where a configuration key may be given, in a list of them.</note>
       </trans-unit>
       <trans-unit id="AComposeFile">
         <source>a compose file</source>

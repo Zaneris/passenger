@@ -607,14 +607,15 @@ internal static class AspireSource
 
     /// <summary>The connection strings the projects' code reads (<see cref="ConnectionUses"/>), each where its name is
     /// written, and with <see cref="ConnectionReadsRequest.Keys"/> the configuration keys it reads or binds
-    /// (<see cref="ConfigurationSource"/>) and the JSON files it adds by name: every target framework's build of a project,
-    /// each read once. With <paramref name="file"/>, only that file's code.</summary>
+    /// (<see cref="ConfigurationSource"/>), the JSON files it adds by name and whether it gives configuration otherwise: every
+    /// target framework's build of a project, each read once. With <paramref name="file"/>, only that file's code.</summary>
     public static async Task<ConnectionReadsFound> ConnectionReadsAsync(Solution solution, IReadOnlyList<string> projects, CancellationToken cancel, bool keys = false,
         string? file = null)
     {
         List<ConnectionRead> reads = [];
         List<ConfigurationKey> configured = [];
         List<ConfigurationFile> files = [];
+        List<string> unseen = [];
         ConnectionsRead.LetGoOfGone(solution);
         System.Collections.Concurrent.ConcurrentDictionary<ProjectId, (VersionStamp Version, IReadOnlyList<ConnectionRead> Reads, IReadOnlyList<ConfigurationKey> Keys)> read =
             ConnectionsRead.Of(solution);
@@ -645,13 +646,17 @@ internal static class AspireSource
                 reads.AddRange(known.Reads.Where(r => seen.Add((r.Name, r.Path, r.At.Line, r.At.Character))).Select(r => r with { Project = path }));
                 if (keys)
                 {
-                    configured.AddRange(known.Keys.Where(k => k.Kind != ConfigurationSource.Loaded && keyed.Add((k.Key, k.Kind, k.Path, k.At?.Line ?? -1, k.At?.Character ?? -1)))
+                    configured.AddRange(known.Keys.Where(k => k.Kind is not (ConfigurationSource.Loaded or ConfigurationSource.Unseen) && keyed.Add((k.Key, k.Kind, k.Path, k.At?.Line ?? -1, k.At?.Character ?? -1)))
                         .Select(k => k with { Project = path }));
                     files.AddRange(known.Keys.Where(k => k.Kind == ConfigurationSource.Loaded).Select(k => new ConfigurationFile(path, k.Key)));
+                    if (known.Keys.Any(k => k.Kind == ConfigurationSource.Unseen))
+                    {
+                        unseen.Add(path);
+                    }
                 }
             }
         }
-        return new ConnectionReadsFound(reads, keys ? configured : null, keys ? [.. files.Distinct()] : null);
+        return new ConnectionReadsFound(reads, keys ? configured : null, keys ? [.. files.Distinct()] : null, keys ? [.. unseen.Distinct()] : null);
     }
 
     /// <summary>The connection strings and configuration keys the documents of <paramref name="project"/> (the one at

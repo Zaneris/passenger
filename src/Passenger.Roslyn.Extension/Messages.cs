@@ -1040,7 +1040,8 @@ public sealed record ConnectionReadsRequest(
 /// it is read as (<see cref="ConfigurationTypes"/>, with that type's name in C# and an enum's names), whether the read has
 /// a default or its result is checked for null (or, for an options property, whether it has a value of its own), and where
 /// it is written: the string naming it in a read or a binding, the property's name in an options class (none for one of a
-/// library's), the stretch the name's characters in a plainly written string.</summary>
+/// library's), the stretch the name's characters in a plainly written string. For an options property with an initializer,
+/// <paramref name="Initial"/> is its value as JSON, empty where the code works it out.</summary>
 public sealed record ConfigurationKey(
     [property: JsonPropertyName("project")] string Project,
     [property: JsonPropertyName("key")] string Key,
@@ -1052,7 +1053,8 @@ public sealed record ConfigurationKey(
     [property: JsonPropertyName("at")] Place? At,
     [property: JsonPropertyName("end")] Place? End,
     [property: JsonPropertyName("values")] IReadOnlyList<string>? Values = null,
-    [property: JsonPropertyName("owner")] string? Owner = null);
+    [property: JsonPropertyName("owner")] string? Owner = null,
+    [property: JsonPropertyName("initial")] string? Initial = null);
 
 /// <summary>What reads a configuration key: a value read by its key (an indexer, GetValue, GetConnectionString, a section's
 /// Value), a section (GetSection, and GetRequiredSection, which throws without one), an options class bound to a section
@@ -1087,12 +1089,14 @@ public sealed record ConnectionRead(
     [property: JsonPropertyName("end")] Place End);
 
 /// <summary>The connection strings the projects asked for read, each where it is read, and when asked the configuration
-/// keys they read or bind and the JSON files their code adds to its configuration by name; none of a project the server
-/// has not loaded.</summary>
+/// keys they read or bind, the JSON files their code adds to its configuration by name, and the projects whose code gives
+/// configuration in a way its files do not show (<see cref="ConfigurationSource.Unseen"/>); none of a project the server has
+/// not loaded.</summary>
 public sealed record ConnectionReadsFound(
     [property: JsonPropertyName("reads")] IReadOnlyList<ConnectionRead> Reads,
     [property: JsonPropertyName("keys")] IReadOnlyList<ConfigurationKey>? Keys = null,
-    [property: JsonPropertyName("files")] IReadOnlyList<ConfigurationFile>? Files = null);
+    [property: JsonPropertyName("files")] IReadOnlyList<ConfigurationFile>? Files = null,
+    [property: JsonPropertyName("unseen")] IReadOnlyList<string>? Unseen = null);
 
 /// <summary>A JSON file a project's code adds to its configuration (AddJsonFile): the project's file, and the file's path
 /// as the code writes it, <c>*</c> standing for each part the code fills in as it runs (an interpolated environment's name).</summary>

@@ -8,7 +8,8 @@ Roslyn's server itself is src/Passenger.Lsp.
   through `CodeActions.Reformatted`; a type's short name `TypeNames.Short`, a declaration's `DeclaredNames.Of`; a C#
   name's characters are Roslyn's (`SyntaxFacts`, Core's `CSharpNames`); a settings file's keys `ConfigurationKeys`
   (ConfigurationRulesTests; those an app's code adds `ProjectSession.SettingsLoaded` and the extension's
-  `ConfigurationSource`; OpenTelemetry's `OtlpEnvironment.Configured` over `ConfigurationFiles.ReadInRun`); a server's
+  `ConfigurationSource`, which also tells code that gives configuration unseen, where nothing is said to be missing;
+  a .env file `DotEnvFiles`; OpenTelemetry's `OtlpEnvironment.Configured` over `ConfigurationFiles.ReadInRun`); a server's
   documentation reaches a card through `InfoCard.AddDocumentation`, a symbol's whole one is `WholeDocumentations`; a
   Rename box opens only through `CodeActions.AskRename`; a list or card a person asks for at a place is a `LatestAsk`
   (a later ask of its kind lets the waiting one go; it opens only while its place stands), Show Fixes opening at once

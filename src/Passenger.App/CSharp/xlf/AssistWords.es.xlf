@@ -1892,6 +1892,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">Nada con lo que se ejecuta {programs} da {key}</target>
         <note>Why Go to Declaration from a configuration key goes nowhere: {programs} names the programs running the code (Shop, Admin or Shop), {key} the key.</note>
       </trans-unit>
+      <trans-unit id="KeyNotSeen">
+        <source>{key} is in no file Passenger reads; code of {programs} or the environment may give it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{key} no está en ningún archivo que lea Passenger; puede darla el código de {programs} o el entorno</target>
+        <note>What a configuration key's card and Go to Declaration say of {key} where the code run with {programs} (Shop, Admin or Shop) loads or sets configuration itself.</note>
+      </trans-unit>
       <trans-unit id="GivenByNothing">
         <source>{key}: given by nothing {programs} runs with</source>
         <target state="translated" state-qualifier="leveraged-mt">{key}: no lo da nada con lo que se ejecuta {programs}</target>
@@ -1929,10 +1934,20 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">Agregar {key} a {where}…</target>
         <note>A fix's title: ask the configuration key {key}'s value and add it to {where} (appsettings.json, Shop's user secrets).</note>
       </trans-unit>
+      <trans-unit id="AddSectionTo">
+        <source>Add the section {section} to {where}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Agregar la sección {section} a {where}</target>
+        <note>A fix's title: add the configuration section {section}, with the names the code reads under it, to {where} (appsettings.json, Shop's appsettings.json).</note>
+      </trans-unit>
       <trans-unit id="KeyNothingGives">
         <source>a configuration key nothing gives</source>
         <target state="translated" state-qualifier="leveraged-mt">una clave de configuración que nada da</target>
         <note>What a fix that adds a configuration key adds, beside its title.</note>
+      </trans-unit>
+      <trans-unit id="SectionNothingGives">
+        <source>a configuration section nothing gives</source>
+        <target state="translated" state-qualifier="leveraged-mt">una sección de configuración que nada da</target>
+        <note>What a fix that adds a configuration section adds, beside its title.</note>
       </trans-unit>
       <trans-unit id="KeyValueKept">
         <source>{owner, select, apart {The value of {key}, kept in {program}''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}} other {The value of {key}, kept in the project''s {where, select, secrets {user secrets, out of its files} other {appsettings.json}}}}</source>
@@ -2952,6 +2967,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">Nada con lo que se ejecuta {programs} da la clave de configuración «{key}»: ni {sources}.</target>
         <note>A warning on a configuration key the code reads; {programs} the programs that run the code (Api or Worker), {key} the key, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</note>
       </trans-unit>
+      <trans-unit id="ConfigurationSectionUngiven">
+        <source>Nothing {programs} runs with gives the configuration section ''{key}'': not {sources}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada con lo que se ejecuta {programs} da la sección de configuración «{key}»: ni {sources}.</target>
+        <note>A warning on a configuration section the code requires; {programs} the programs that run the code (Api or Worker), {key} the section, {sources} where it was looked for, as a choice (appsettings.json, a launch profile or an AppHost).</note>
+      </trans-unit>
       <trans-unit id="ALaunchProfile">
         <source>a launch profile</source>
         <target state="translated" state-qualifier="leveraged-mt">un perfil de inicio</target>
@@ -2961,6 +2981,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <source>{count, plural, one {its user secrets} other {their user secrets}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {sus secretos de usuario} other {los secretos de usuario de cada uno}}</target>
         <note>Where a configuration key may be given, in a list of them: the user secrets of the program, or programs ({count}), that run the code.</note>
+      </trans-unit>
+      <trans-unit id="ADotEnvFile">
+        <source>a .env file</source>
+        <target state="translated" state-qualifier="leveraged-mt">un archivo .env</target>
+        <note>Where a configuration key may be given, in a list of them.</note>
       </trans-unit>
       <trans-unit id="AComposeFile">
         <source>a compose file</source>

@@ -76,8 +76,82 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
             A_read_pulled_before_its_projects_are_evaluated_is_warned_of_once_they_are);
         OpenWindows.CloseAll();
         project.Reset();
+        Flow.Step(nameof(A_test_s_read_is_checked_against_the_settings_of_the_app_it_tests_too), A_test_s_read_is_checked_against_the_settings_of_the_app_it_tests_too);
+        OpenWindows.CloseAll();
         project.Reset();
+        Flow.Step(nameof(A_section_nothing_gives_is_added_with_its_options_names_and_no_warning_stays_where_code_gives_configuration),
+            A_section_nothing_gives_is_added_with_its_options_names_and_no_warning_stays_where_code_gives_configuration);
+        OpenWindows.CloseAll();
         project.Reset();
+    }
+
+    /// <summary>A test project reads what the app it tests is given: a key Shop's appsettings.json gives is warned of in no
+    /// test of Shop's, one neither gives is.</summary>
+    private void A_test_s_read_is_checked_against_the_settings_of_the_app_it_tests_too()
+    {
+        MainWindow window = project.Open(project.PathOf("Shop.Tests/Reads.cs"));
+        try
+        {
+            Ui.WaitFor(() => Ungiven(window).SetEquals(["Shop:Nowhere"]), () => $"the key neither the test nor Shop is given, and only it, to be warned of: {Marked(window)}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A section GetRequiredSection wants and nothing gives (#3640): its fix adds an object of the options class's own
+    /// names to appsettings.json, asking nothing, after which the warning goes; a .env file above the program gives it too, by
+    /// its names' <c>__</c>; and once the code adds a source of its own, or sets an environment variable, nothing is claimed.</summary>
+    private void A_section_nothing_gives_is_added_with_its_options_names_and_no_warning_stays_where_code_gives_configuration()
+    {
+        const string Section = "ADMIN_USER_SEED_OPTIONS";
+        string settings = project.PathOf("Seeder/appsettings.json");
+        string env = project.PathOf(".env");
+        MainWindow window = project.Open(project.PathOf("Seeder/Program.cs"));
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            void Warned(bool wanted, string when) =>
+                Ui.WaitFor(() => Ungiven(window).SetEquals(wanted ? [Section] : []), () => $"the section {(wanted ? "to be warned of" : "not to be warned of")} {when}: {Marked(window)}");
+
+            Warned(true, "while nothing gives it");
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "GetRequiredSection(\"ADMIN");
+            Ui.Run(window, AppActions.QuickFix);
+            string fix = Passenger.App.CSharp.AssistWords.AddSectionTo(section: Words.Verbatim(Section), where: Words.Verbatim(AppSettingsFiles.Base)).English;
+            Ui.WaitFor(() => window.Assist.Offered.Contains(fix), () => $"{fix} to be offered: {string.Join("; ", window.Assist.Offered)}");
+            Assert.Equal(fix, window.Assist.Offered[0]);
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => File.Exists(settings), $"the section to be added to a new appsettings.json ({window.Status})");
+            Assert.Equal("{\n  \"ADMIN_USER_SEED_OPTIONS\": {\n    \"USER_NAME\": \"\",\n    \"Retries\": 3,\n    \"Mail\": {\n      \"Host\": \"localhost\"\n    }\n  }\n}\n",
+                File.ReadAllText(settings).ReplaceLineEndings("\n"));
+            Warned(false, "once appsettings.json holds it");
+            Ui.Run(window, AppActions.FocusExplorer);
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => !File.Exists(settings), "undo to take the file it made away");
+            Warned(true, "once undo took it away");
+
+            File.WriteAllText(env, "# kept out of Git\nexport ADMIN_USER_SEED_OPTIONS__USER_NAME='amy'\n");
+            Warned(false, "once the solution's .env gives a key of it");
+            File.Delete(env);
+            Warned(true, "once the .env is gone");
+
+            foreach (string given in new[] { "builder.Configuration.AddInMemoryCollection([]);", "Environment.SetEnvironmentVariable(\"SEED\", \"1\");", "builder.Configuration[\"Other\"] = \"1\";" })
+            {
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                string text = editor.Document.Snapshot.ToString();
+                int at = text.IndexOf("var seed", StringComparison.Ordinal);
+                editor.ApplyEdits([new TextEdit(at, 0, given + "\n")]);
+                Warned(false, $"where the code gives configuration itself, by {given}");
+                editor.ApplyEdits([new TextEdit(at, given.Length + 1, string.Empty)]);
+                Warned(true, $"once {given} is gone");
+            }
+        }
+        finally
+        {
+            window.Close();
+            File.Delete(env);
+        }
     }
 
     /// <summary>Completion in appsettings.json lists a section's keys from the options class bound to it (its
@@ -658,7 +732,8 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
         public Project() : base("configuration-")
         {
             TestFolders.Write(Folder, "Shop.slnx", "<Solution><Project Path=\"Shop/Shop.csproj\" /><Project Path=\"Admin/Admin.csproj\" />"
-                + "<Project Path=\"Catalog/Catalog.csproj\" /><Project Path=\"Tools/Tools.csproj\" /></Solution>");
+                + "<Project Path=\"Catalog/Catalog.csproj\" /><Project Path=\"Tools/Tools.csproj\" />"
+                + "<Project Path=\"Seeder/Seeder.csproj\" /><Project Path=\"Shop.Tests/Shop.Tests.csproj\" /></Solution>");
             const string Catalog = "<ItemGroup><ProjectReference Include=\"../Catalog/Catalog.csproj\" /></ItemGroup>";
             TestFolders.Write(Folder, "Shop/Shop.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>", "<Nullable>enable</Nullable>").With(Catalog));
             // A library both programs run, reading a key Shop's appsettings.json gives and one nothing does.
@@ -691,6 +766,43 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
                         int unused = 0;
                         return configuration["Tools:Motto"];
                     }
+                }
+
+                """);
+            // A program that wants a whole section, which nothing gives.
+            TestFolders.Write(Folder, "Seeder/Seeder.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>", "<Nullable>enable</Nullable>"));
+            TestFolders.Write(Folder, "Seeder/Program.cs", """
+                var builder = WebApplication.CreateBuilder(args);
+                var seed = builder.Configuration.GetRequiredSection("ADMIN_USER_SEED_OPTIONS").Get<SeedOptions>();
+                Console.WriteLine(seed);
+
+                public sealed class SeedOptions
+                {
+                    [ConfigurationKeyName("USER_NAME")]
+                    public string UserName { get; set; } = null!;
+                    public int Retries { get; set; } = 3;
+                    public TimeSpan Wait { get; set; } = TimeSpan.FromSeconds(5);
+                    public SeedMail Mail { get; set; } = new();
+                }
+
+                public sealed class SeedMail
+                {
+                    public string Host { get; set; } = "localhost";
+                    public int? Port { get; set; }
+                }
+
+                """);
+            // Tests of Shop, which reads what Shop is given.
+            TestFolders.Write(Folder, "Shop.Tests/Shop.Tests.csproj", TestProjects.Library("<Nullable>enable</Nullable>", "<IsTestProject>true</IsTestProject>")
+                .With(Configured + "<ItemGroup><ProjectReference Include=\"../Shop/Shop.csproj\" /></ItemGroup>"));
+            TestFolders.Write(Folder, "Shop.Tests/Reads.cs", """
+                using Microsoft.Extensions.Configuration;
+
+                public sealed class Reads(IConfiguration configuration)
+                {
+                    public string? Region => configuration["Payments:Region"];
+
+                    public string? Nowhere => configuration["Shop:Nowhere"];
                 }
 
                 """);

@@ -27,4 +27,26 @@ public sealed class ConfigurationKeysTests
             ("ConnectionStringsShop", null),
             ("Logging__LogLevel__Default", null),
         ], row => Assert.Equal(row.Name, ConfigurationKeys.ConnectionStringOf(row.Key)))));
+
+    /// <summary>A .env file's variables are read as its loaders read them, each where its name stands, and a repository's
+    /// example of one is none; a section set as an object is laid out in the settings file, under those there already.</summary>
+    [Fact]
+    public void A_env_files_variables_are_read_and_a_section_is_laid_out_in_settings() => Cases.All(
+        ("a line gives a variable, exported or not, its value in quotes or up to a comment", () =>
+        {
+            const string Text = "# kept by hand\nexport SEED__NAME='amy b'\r\nEMPTY=\n  Port = 5 # tcp\nnothing\n1BAD=2\n";
+            FileKey[] read = [.. DotEnvFiles.Of(Text)];
+            Assert.Equal(["SEED__NAME=amy b", "EMPTY=", "Port=5"], read.Select(k => $"{k.Key}={k.Value}"));
+            Assert.All(read, k => Assert.Equal(k.Key, Text[k.Start..k.End]));
+        }),
+        ("a file is one by its name", () => Cases.Each<(string Name, bool Is)>(
+        [
+            (".env", true), (".env.local", true), (".env.example", false), (".env.sample", false), (".environment", false), ("shop.env", false),
+        ], row => Assert.Equal(row.Is, DotEnvFiles.Is(row.Name)))),
+        ("a section given as an object is laid out where it goes", () => Cases.Each<(string Text, string Expected)>(
+        [
+            ("{\n}\n", "{\n  \"Seed\": {\n    \"Admin\": {\n      \"Name\": \"\"\n    }\n  }\n}\n"),
+            ("{\n  \"seed\": {\n    \"Wait\": 1\n  }\n}\n", "{\n  \"seed\": {\n    \"Wait\": 1,\n    \"Admin\": {\n      \"Name\": \"\"\n    }\n  }\n}\n"),
+            ("{\n  \"Seed\": {\n    \"Admin\": {}\n  }\n}\n", "{\n  \"Seed\": {\n    \"Admin\": {\n      \"Name\": \"\"\n    }\n  }\n}\n"),
+        ], row => Assert.Equal(row.Expected, JsonText.SetKey(row.Text, ["Seed", "Admin"], new System.Text.Json.Nodes.JsonObject { ["Name"] = string.Empty }).Text))));
 }

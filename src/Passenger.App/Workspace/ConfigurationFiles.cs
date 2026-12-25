@@ -6,7 +6,7 @@ using Passenger.Workspace;
 namespace Passenger.App.Workspace;
 
 /// <summary>A program as its configuration is given before it runs: its file, its UserSecretsId as MSBuild evaluated it (else
-/// as its file sets it, read with the rest), the folders whose compose files may run it (its own up to the folder open),
+/// as its file sets it, read with the rest), the folders whose compose and .env files it may run with (its own up to the folder open),
 /// those of the AppHosts that run it as a service, whose files are read off the UI thread, and the projects whose code runs
 /// with it (<see cref="ProjectModel.CodeItRuns"/>), whose reads its keys are.</summary>
 public sealed record ConfigurationProject(string Project, string? UserSecretsId, IReadOnlyList<string> ComposeFolders, IReadOnlyList<string> AppHostFolders,
@@ -35,6 +35,9 @@ public sealed record ConfigurationProject(string Project, string? UserSecretsId,
 /// name. A key is given where any of them gives it: which program runs a library's read is not known before it runs.</summary>
 public sealed record ConfiguredCode(string Project, IReadOnlyList<ConfigurationProject> Programs)
 {
+    /// <summary>Every project whose code runs with one of the programs' configurations, the code's own too, each once.</summary>
+    public IReadOnlyList<string> Code => [.. Programs.SelectMany(p => p.Code).Append(Project).Distinct(PathNames.Comparer)];
+
     /// <summary>The programs by name, as a choice is said: "Shop", "Admin or Shop".</summary>
     public Words Names => Plural.Either(Words.Names(Programs.Select(p => p.Name)));
 
@@ -62,13 +65,14 @@ public sealed record ConfiguredCode(string Project, IReadOnlyList<ConfigurationP
 }
 
 /// <summary>What gives a configuration key: a settings file of the project's (of its folder, or one its code adds), a launch
-/// profile's variable, the project's user secrets, a compose file's environment or an AppHost's, or the environment Passenger
-/// runs in.</summary>
+/// profile's variable, the project's user secrets, a .env file, a compose file's environment or an AppHost's, or the
+/// environment Passenger runs in.</summary>
 public enum GivenBy
 {
     Settings,
     LaunchProfile,
     UserSecrets,
+    DotEnv,
     Compose,
     AppHost,
     Environment,
@@ -87,8 +91,8 @@ public sealed record GivenKey(string Key, GivenBy By, string? File, int Start, i
 
 /// <summary>Where a project's configuration keys are given before it runs, read as .NET's configuration reads them (keys
 /// joined by ':', letter case aside): its appsettings.json and appsettings.{environment}.json for each environment its launch
-/// profiles run in (Development where none says), its launch profiles' variables (<c>A__B</c>), its user secrets, the compose
-/// files beside it and above it that set <c>A__B</c>, an AppHost that names it, and Passenger's own environment, which a run
+/// profiles run in (Development where none says), its launch profiles' variables (<c>A__B</c>), its user secrets, the .env and
+/// compose files beside it and above it that set <c>A__B</c>, an AppHost that names it, and Passenger's own environment, which a run
 /// inherits. What a key nothing gives is warned of against, completion leaves out as given, and Go to Declaration goes to.</summary>
 public static partial class ConfigurationFiles
 {
@@ -148,6 +152,10 @@ public static partial class ConfigurationFiles
         if (project.SecretsIn(text) is { } secrets)
         {
             given.AddRange(Flatten(text(secrets), secrets, GivenBy.UserSecrets));
+        }
+        foreach (string env in project.ComposeFolders.SelectMany(f => FilesIn(f, ".env*")).Where(DotEnvFiles.Is))
+        {
+            given.AddRange(DotEnvFiles.Of(text(env)).Select(v => new GivenKey(v.Key.Replace("__", ":", StringComparison.Ordinal), GivenBy.DotEnv, env, v.Start, v.End, v.Value)));
         }
         foreach (string compose in project.ComposeFolders.SelectMany(f => FilesIn(f, "*.y*ml")).Where(Containers.ComposeFiles.IsCompose))
         {

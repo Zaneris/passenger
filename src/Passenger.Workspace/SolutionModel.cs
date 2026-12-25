@@ -709,6 +709,35 @@ public sealed record ProjectModel(
         return [.. projects.Where(p => running.Contains(p.Path)).DistinctBy(p => p.Path, PathNames.Comparer)];
     }
 
+    /// <summary>The programs among <paramref name="projects"/> a test project tests: those it references, directly or through
+    /// projects that are none; none for any other project.</summary>
+    public IReadOnlyList<ProjectModel> ProgramsTested(IReadOnlyList<ProjectModel> projects)
+    {
+        if (!IsTestProject)
+        {
+            return [];
+        }
+        ILookup<string, ProjectModel> byPath = projects.ToLookup(p => p.Path, PathNames.Comparer);
+        HashSet<string> seen = new(PathNames.Comparer) { Path };
+        List<ProjectModel> tested = [];
+        Queue<ProjectModel> next = new([this]);
+        while (next.TryDequeue(out ProjectModel? at))
+        {
+            foreach (ProjectModel referenced in at.ProjectReferences.Where(seen.Add).Select(r => byPath[r].FirstOrDefault()).OfType<ProjectModel>())
+            {
+                if (referenced.IsRunnable)
+                {
+                    tested.Add(referenced);
+                }
+                else
+                {
+                    next.Enqueue(referenced);
+                }
+            }
+        }
+        return tested;
+    }
+
     /// <summary>The projects among <paramref name="projects"/> whose code runs with its configuration, as
     /// <see cref="ProgramsRunning"/> has it the other way: itself, then for a program those it references, directly or
     /// through others, that own no configuration; none for a project that owns none.</summary>
