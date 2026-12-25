@@ -49,6 +49,9 @@ public sealed record EfSteps(IReadOnlyList<EfLoss> Losses, IReadOnlyList<string>
     /// <summary>The tables its steps change, each once, in their order.</summary>
     public IReadOnlyList<EfTable> Tables { get; init; } = [];
 
+    /// <summary>All its steps, in their order.</summary>
+    public IReadOnlyList<EfStep> Does { get; init; } = [];
+
     /// <summary>The table a statement of the steps failed at: the first it names, as EF Core quotes one, else the only one
     /// they change; null where that is not known, or for one they make themselves, which the failure took back with the rest
     /// unless making it is what failed.</summary>
@@ -90,6 +93,7 @@ public static class EfLosses
         List<EfLoss> losses = [];
         List<string> makes = [];
         List<EfTable> tables = [];
+        List<EfStep> does = [];
         foreach (InvocationExpressionSyntax call in root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.ValueText == method)
             .SelectMany(m => m.DescendantNodes().OfType<InvocationExpressionSyntax>()))
         {
@@ -97,9 +101,14 @@ public static class EfLosses
             {
                 continue;
             }
-            if (TableOf(call, step) is { } changed && !tables.Contains(changed))
+            EfTable? of = TableOf(call, step);
+            if (of is not null && !tables.Contains(of))
             {
-                tables.Add(changed);
+                tables.Add(of);
+            }
+            if (StepOf(call, step, of) is { } said)
+            {
+                does.Add(said);
             }
             switch (step)
             {
@@ -109,8 +118,8 @@ public static class EfLosses
                 case "DropColumn" when Text(call, "name", 0) is { } column && Text(call, "table", 1) is { } from:
                     losses.Add(new EfLoss(EfLossKind.Column, Text(call, "schema", 2), from, column));
                     break;
-                case "AlterColumn" when Text(call, "name", 0) is { } altered && Text(call, "table", 1) is { } of && Changes(call) is { } change:
-                    losses.Add(new EfLoss(change, Text(call, "schema", int.MaxValue), of, altered));
+                case "AlterColumn" when Text(call, "name", 0) is { } altered && Text(call, "table", 1) is { } holds && Changes(call) is { } change:
+                    losses.Add(new EfLoss(change, Text(call, "schema", int.MaxValue), holds, altered));
                     break;
                 case "CreateTable" when Text(call, "name", 0) is { } made:
                     makes.Add(new EfLoss(EfLossKind.Table, Text(call, "schema", 2), made, null).Place);
@@ -120,11 +129,42 @@ public static class EfLosses
                     break;
             }
         }
-        return new EfSteps(losses, makes) { Tables = tables };
+        return new EfSteps(losses, makes) { Tables = tables, Does = does };
+    }
+
+    /// <summary>A step of a MigrationBuilder as a migration's row says it; null for one it says nothing of.</summary>
+    private static EfStep? StepOf(InvocationExpressionSyntax call, string step, EfTable? of)
+    {
+        if (step == "Sql")
+        {
+            return new EfStep(EfStepKind.RunsSql, string.Empty);
+        }
+        if (of is null)
+        {
+            return null;
+        }
+        string Column(string name) => $"{of.Place}.{name}";
+        EfStep On(EfStepKind kind, string place, string? to = null) => new(kind, place, to) { Table = of.Place };
+        return step switch
+        {
+            "CreateTable" => new EfStep(EfStepKind.MakesTable, of.Place),
+            "DropTable" => new EfStep(EfStepKind.DropsTable, of.Place),
+            "RenameTable" when Text(call, "newName", 2) is { } to => new EfStep(EfStepKind.Renames, of.Place, to),
+            "AddColumn" when Text(call, "name", 0) is { } name => On(EfStepKind.AddsColumn, Column(name)),
+            "DropColumn" when Text(call, "name", 0) is { } name => On(EfStepKind.DropsColumn, Column(name)),
+            "AlterColumn" when Text(call, "name", 0) is { } name => On(EfStepKind.ChangesColumn, Column(name)),
+            "RenameColumn" when Text(call, "name", 0) is { } name && Text(call, "newName", 2) is { } to => On(EfStepKind.Renames, Column(name), to),
+            // Its column where it is of one, else its table.
+            "CreateIndex" => On(EfStepKind.MakesIndex, Text(call, "column", 2) is { } column ? Column(column) : of.Place),
+            "DropIndex" => On(EfStepKind.DropsIndex, of.Place),
+            "InsertData" or "UpdateData" or "DeleteData" => On(EfStepKind.ChangesRows, of.Place),
+            "AlterTable" or "RenameIndex" => null,
+            _ => On(EfStepKind.ChangesKeys, of.Place),
+        };
     }
 
     /// <summary>The table a step of a MigrationBuilder changes, by where that step takes its name; null for one that names none.</summary>
-    private static EfTable? TableOf(InvocationExpressionSyntax call, string step)
+    internal static EfTable? TableOf(InvocationExpressionSyntax call, string step)
     {
         string? name = step switch
         {
@@ -155,7 +195,7 @@ public static class EfLosses
         ?? (place < call.ArgumentList.Arguments.Count && call.ArgumentList.Arguments[place] is { NameColon: null } given ? given.Expression : null);
 
     /// <summary>An argument's text: a literal's value, or its code where it is a name kept elsewhere; null for none, or null itself.</summary>
-    private static string? Text(InvocationExpressionSyntax call, string name, int place) => Argument(call, name, place) switch
+    internal static string? Text(InvocationExpressionSyntax call, string name, int place) => Argument(call, name, place) switch
     {
         null => null,
         LiteralExpressionSyntax { RawKind: (int)SyntaxKind.StringLiteralExpression } literal => literal.Token.ValueText,

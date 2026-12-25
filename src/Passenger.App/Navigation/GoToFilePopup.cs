@@ -3,6 +3,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Explorer;
 using Passenger.App.Workspace;
+using Passenger.Editor;
 
 namespace Passenger.App.Navigation;
 
@@ -61,8 +62,8 @@ public sealed partial class GoToFilePopup : SearchPopup<FileHit>
     {
         icon.DataKey = hit.IconKey;
         icon.ForegroundKey = hit.IconBrushKey;
-        name.Text = hit.Name;
-        folder.Text = hit.Folder;
+        name.Text = hit.Migration?.Name ?? hit.Name;
+        ShownWords.Set(folder, TextBlock.TextProperty, hit.Migration?.Placed(hit.Folder) ?? Core.Words.Verbatim(hit.Folder));
     });
 }
 
@@ -71,6 +72,10 @@ public sealed record FileHit(string FullPath, string RelativePath)
 {
     public string Name => Path.GetFileName(RelativePath);
     public string Folder => Path.GetDirectoryName(RelativePath) is { Length: > 0 } folder ? folder : string.Empty;
+
+    /// <summary>The migration it is the file of, which it is listed by; null for any other file.</summary>
+    public Migrations.MigrationFile? Migration { get; } = Migrations.MigrationFile.Of(FullPath);
+
     public string IconKey => FileIcons.FileKey(FullPath);
     public string IconBrushKey => FileIcons.FileBrushKey(FullPath);
 }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
+using Passenger.App.Migrations;
 using Passenger.Core;
 using Passenger.Host;
 using Passenger.Packages;
@@ -101,6 +102,7 @@ public sealed class ExplorerTree
     {
         node.Change = node.Kind is NodeKind.File or NodeKind.Project or NodeKind.Solution && node.Path is { } path ? ChangeOf(node.Kind, path) : null;
         node.HasErrors = errors?.Marks(node) == true;
+        node.WaitsIn = waiting.Database is { } database && node.Migration is not null && node.Path is { } file && waiting.Files.Contains(file) ? database : null;
         node.IsCut = cut.Count > 0 && node.Kind is NodeKind.File or NodeKind.Folder && node.Path is { } at && IsCut(at);
     }
 
@@ -131,6 +133,23 @@ public sealed class ExplorerTree
     }
 
     private HashSet<string> cut = new(PathNames.Comparer);
+
+    /// <summary>The migrations' files a database does not have yet, and that database; none where no database was read.</summary>
+    private (IReadOnlySet<string> Files, Words? Database) waiting = (new HashSet<string>(), null);
+
+    /// <summary>Marks the migrations a database has not got yet.</summary>
+    public void SetWaiting(IReadOnlySet<string> files, Words? database)
+    {
+        if (Equals(waiting.Database, database) && waiting.Files.SetEquals(files))
+        {
+            return;
+        }
+        waiting = (files, database);
+        foreach (ExplorerNode row in Rows)
+        {
+            Mark(row);
+        }
+    }
 
     /// <summary>Dims what was cut and waits to be pasted, and what it holds.</summary>
     public void SetCut(IReadOnlyList<string> paths)
@@ -1427,6 +1446,8 @@ public sealed class ExplorerTree
         List<(string Name, string Path)> held = [.. files.FilesIn(relative)
             .Where(f => !FolderWalk.IsMomentary(f.Name))
             .OrderBy(f => f.Name, NameOrder.Instance)];
+        IReadOnlyDictionary<string, MigrationFile> migrations = MigrationFile.Among([.. held.Select(f => f.Path)]);
+        held = [.. MigrationFile.NewestFirst(held, f => f.Path, migrations)];
         IReadOnlyDictionary<string, string> parents = FileNesting.Parents([.. held.Select(f => f.Path)], files.DependentUpon, nesting.ByName);
         ILookup<string, string> nestedUnder = NestedUnder(held.Select(f => f.Path), parents);
         List<ExplorerNode> shown = [];
@@ -1435,7 +1456,7 @@ public sealed class ExplorerTree
         string? Linker(string path) => files.Items is null && !project.IsProgram && !PathNames.IsUnder(path, project.Folder)
             && Packages.PackageFolders.PackageOf(path) is null && !files.InGodotFolder(path) && !files.IsMade(path) ? project.Path : null;
         // The build's own code says what it is made from, the file whose row it is under.
-        Words? MadeOf(string path) => !files.IsMade(path) ? null
+        Words? MadeOf(string path) => !files.IsMade(path) ? MigrationFile.IsEfsOwn(path, migrations) ? ExplorerWords.MadeByEf : null
             : files.DependentUpon.TryGetValue(path, out string? source) ? ExplorerWords.MadeByBuildFrom(Words.Verbatim(Path.GetFileName(source))) : ExplorerWords.MadeByBuild;
         foreach ((string name, string path) in held.Where(f => !parents.ContainsKey(f.Path)))
         {
@@ -1443,7 +1464,7 @@ public sealed class ExplorerTree
             // A framework's each of one piece of the build's code says what tells it apart.
             IReadOnlyDictionary<string, string>? apart = nested.Count > 1 ? Workspace.NamesApart.OfEach(nested, null) : null;
             shown.Add(OfPackage(nested.Count == 0
-                ? new ExplorerNode(NodeKind.File, name, path, depth, dimmed, null) { Shared = files.Items, LinkedBy = Linker(path), MadeBy = MadeOf(path), Built = files.IsMade(path) }
+                ? new ExplorerNode(NodeKind.File, name, path, depth, dimmed, null) { Shared = files.Items, LinkedBy = Linker(path), MadeBy = MadeOf(path), Built = files.IsMade(path), Migration = migrations.GetValueOrDefault(path) }
                 : new ExplorerNode(NodeKind.File, name, path, depth, dimmed, node =>
                     [.. nested.Select(n => OfPackage(new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null, apart is not null && apart.TryGetValue(n, out string? told) ? Words.Verbatim(told) : null)
                     {
@@ -1458,6 +1479,7 @@ public sealed class ExplorerTree
                     LinkedBy = Linker(path),
                     MadeBy = MadeOf(path),
                     Built = files.IsMade(path),
+                    Migration = migrations.GetValueOrDefault(path),
                 }));
         }
         // A shared project's folder shows what its items file leaves out too, dimmed, for Include in Project to take in.
@@ -1477,6 +1499,7 @@ public sealed class ExplorerTree
     private List<ExplorerNode> Contents(string folder, int depth, bool dimmed, string? skip, Nesting? nesting, ProjectModel? within = null)
     {
         List<FileSystemInfo> entries;
+        IReadOnlyDictionary<string, MigrationFile> migrations;
         try
         {
             entries = [.. new DirectoryInfo(folder).EnumerateFileSystemInfos()
@@ -1484,6 +1507,8 @@ public sealed class ExplorerTree
                 .Where(e => skip is null || (e.FullName != skip && !(e is DirectoryInfo && e.Name is "bin" or "obj")))
                 .OrderBy(e => e is FileInfo)
                 .ThenBy(e => e.Name, NameOrder.Instance)];
+            migrations = MigrationFile.Among([.. entries.OfType<FileInfo>().Select(e => e.FullName)]);
+            entries = [.. entries.OfType<DirectoryInfo>(), .. MigrationFile.NewestFirst(entries.OfType<FileInfo>(), e => e.FullName, migrations)];
         }
         catch (Exception error) when (error is UnauthorizedAccessException or IOException)
         {
@@ -1508,15 +1533,18 @@ public sealed class ExplorerTree
             {
                 List<string> nested = [.. nestedUnder[entry.FullName]];
                 nodes.Add(nested.Count == 0
-                    ? new ExplorerNode(NodeKind.File, entry.Name, entry.FullName, depth, dimmed, null)
+                    ? new ExplorerNode(NodeKind.File, entry.Name, entry.FullName, depth, dimmed, null) { MadeBy = OfEf(entry.FullName), Migration = migrations.GetValueOrDefault(entry.FullName) }
                     : new ExplorerNode(NodeKind.File, entry.Name, entry.FullName, depth, dimmed, node =>
-                        [.. nested.Select(n => new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null))])
+                        [.. nested.Select(n => new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null) { MadeBy = OfEf(n) })])
                     {
                         Nested = string.Join('/', nested.Select(Path.GetFileName)),
+                        Migration = migrations.GetValueOrDefault(entry.FullName),
                     });
             }
         }
         return nodes.Any(n => n.SdkFolder is not null) ? [.. nodes.OrderBy(Listed)] : nodes;
+
+        Words? OfEf(string path) => MigrationFile.IsEfsOwn(path, migrations) ? ExplorerWords.MadeByEf : null;
     }
 
     /// <summary>Whether a folder's listing shows an entry: all but Git's own folder and what is there for a moment alone.</summary>
@@ -1677,6 +1705,33 @@ public sealed class ExplorerNode : Observable, ITreeRow
     }
 
     private readonly Words? madeBy;
+
+    /// <summary>For an EF Core migration's file, the migration, whose name and time the row shows for its file's name, which its
+    /// tip says; null for every other row.</summary>
+    public MigrationFile? Migration
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value is not null)
+            {
+                shown = Words.Verbatim(value.Name);
+                detail = value.When;
+                tip = Words.Verbatim(Name);
+            }
+        }
+    }
+
+    /// <summary>The database a migration waits to go into, as the Migrations window names it, its row marked so; null for one
+    /// it has, or where none was read.</summary>
+    public Words? WaitsIn
+    {
+        get => waitsIn;
+        set => Set(ref waitsIn, value);
+    }
+
+    private Words? waitsIn;
 
     /// <summary>Whether the row's file is code its project's build wrote for it to compile, which the next build writes again.</summary>
     public bool Built { get; init; }

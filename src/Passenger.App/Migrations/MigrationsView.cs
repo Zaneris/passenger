@@ -27,6 +27,7 @@ public sealed class MigrationsView : DockPanel
     private readonly StackPanel gaps;
     private readonly ListBox list;
     private readonly EmptyState placeholder;
+    private readonly MigrationSqlPane sql = new();
 
     /// <summary>What one provider's set lacks that another has, a quiet line for each under the list.</summary>
     private readonly StackPanel apart = new() { [DockProperty] = Dock.Bottom, Name = "MigrationsApart", Margin = new Thickness(Gaps.Normal, Gaps.Tight), Spacing = Gaps.Hair };
@@ -46,6 +47,9 @@ public sealed class MigrationsView : DockPanel
     /// <summary>What a command last told of a migration, once the list chose it.</summary>
     private MigrationTold? shownLast;
     private bool showing;
+
+    /// <summary>The rows the list shows, the groups' headings among them.</summary>
+    private IReadOnlyList<object> shownRows = [];
 
     /// <summary>The gaps the rows show, each its words, weight and fixes, so a change that leaves them as they are keeps the
     /// rows and the buttons a person may be pressing.</summary>
@@ -149,14 +153,22 @@ public sealed class MigrationsView : DockPanel
             ToolButtons.Of(AppActions.MigrationsDatabase, IconKeys.Database, ActionTitles.MigrationsDatabase, Request));
 
         gaps = new StackPanel { [DockProperty] = Dock.Top, Name = "MigrationsGaps", Spacing = Gaps.Tight, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, 0) };
-        list = new ListBox
-        {
-            Name = "MigrationsList",
-        };
+        list = new ListBox { Name = "MigrationsList", Classes = { StyleClasses.Tree } };
         ReusedRows.Use(list, Row);
+        ListRow.Headings(list, item => item is MigrationHeading);
+        ListKeys.Act(list, new ListActs { Open = OpenChosen });
+        list.SelectionChanged += (_, _) =>
+        {
+            if (!showing)
+            {
+                ShowSql();
+            }
+        };
+        sql.ActionRequested += (_, action) => Request(action);
         ListMenus.Attach(list, () => list.SelectedItem is not MigrationRow chosen ? [] :
         [
-            ListMenus.Item(ActionTitles.UpdateDatabaseToNamed(chosen.Name), () => ActionRequested?.Invoke(this, AppActions.UpdateDatabaseTo)),
+            ListMenus.OnKey(ListMenus.Item(MigrationsWords.OpenMigration(chosen.Name), OpenChosen), ListKeys.OpenKey),
+            ListMenus.Item(controller.UpdateToTitle(chosen), () => ActionRequested?.Invoke(this, AppActions.UpdateDatabaseTo)),
             ListMenus.Item(ActionTitles.UpdateDatabase, () => ActionRequested?.Invoke(this, AppActions.UpdateDatabase)),
             ListMenus.Item(MigrationsWords.CopyId, () => IdeErrors.Observe(ClipboardText.CopyAsync(list, chosen.Id))),
         ]);
@@ -166,8 +178,9 @@ public sealed class MigrationsView : DockPanel
         Children.Add(topBar);
         Children.Add(gaps);
         Children.Add(apart);
-        Children.Add(new Panel { Children = { list, placeholder } });
+        Children.Add(new PaneSplit(new Panel { Children = { list, placeholder } }, sql, "3*,1,2*"));
         controller.Changed += (_, _) => Show();
+        AttachedToVisualTree += (_, _) => ShowSql();
         Show();
     }
 
@@ -228,8 +241,13 @@ public sealed class MigrationsView : DockPanel
             contexts.SelectedItem = controller.Contexts.FirstOrDefault(c => c.Name == controller.Context);
             ToolButtons.Grey(contexts, controller.Contexts.Count > 1 ? null : MigrationsWords.ContextAlone(Choices(controller.Contexts.Count)), MigrationsWords.ContextTip);
             object? chosen = list.SelectedItem is MigrationRow was ? controller.Migrations.FirstOrDefault(m => m.Id == was.Id) : null;
-            list.ItemsSource = controller.Migrations;
-            // The one just added, or that an update stopped at, is near the end, where nobody would see it.
+            // Only where they changed: new rows take the keys from the one that has them.
+            if (MigrationRange.Listed(controller.Migrations) is var rows && !rows.SequenceEqual(shownRows))
+            {
+                shownRows = rows;
+                list.ItemsSource = rows;
+            }
+            // The one just added, or that an update stopped at, wherever the list stands.
             if (controller.Told is { } told && told != shownLast && controller.Migrations.FirstOrDefault(m => m.Id == told.Id) is { } last)
             {
                 shownLast = told;
@@ -242,6 +260,7 @@ public sealed class MigrationsView : DockPanel
         {
             showing = false;
         }
+        ShowSql();
         ShownWords.Set(against, TextBlock.TextProperty, controller.Database is { } database ? MigrationsWords.Against(database) : null);
         against.IsVisible = controller.Database is not null;
         ShowOpened();
@@ -268,12 +287,30 @@ public sealed class MigrationsView : DockPanel
         }
         apart.IsVisible = lacking.Count > 0;
         Words? empty = controller.Projects.Count == 0 ? Refusals.NoEfCore
-            : !controller.Listed ? MigrationsWords.RefreshToList
+            : !controller.Listed ? controller.WhyConflictsWait ?? MigrationsWords.RefreshToList
             : controller.Migrations.Count == 0 ? MigrationsWords.NoneYet(controller.Context ?? controller.Project?.Name ?? string.Empty)
             : null;
         placeholder.Say(empty);
         placeholder.Offer(controller.Projects.Count > 0 && controller.Listed && controller.Migrations.Count == 0 ? AppActions.AddMigration : null, ActionTitles.AddMigration);
         placeholder.IsVisible = empty is not null;
+    }
+
+    /// <summary>The chosen migration's SQL, read once one is chosen in sight.</summary>
+    private void ShowSql()
+    {
+        sql.Show(Chosen is { } chosen ? controller.SqlOf(chosen) : null);
+        if (Chosen is not null && IsEffectivelyVisible)
+        {
+            controller.ReadSql();
+        }
+    }
+
+    private void OpenChosen()
+    {
+        if (Chosen is { } chosen)
+        {
+            controller.Open(chosen);
+        }
     }
 
     /// <summary>The database the choices lead to, how DB Deck holds it, and the factory that names it in the app's place;
@@ -349,33 +386,38 @@ public sealed class MigrationsView : DockPanel
         return row;
     }
 
-    /// <summary>A migration's row: its name, when it was made, and at the right what it may lose and whether the database has
-    /// it (Pending alone not muted, one the last update stopped at in an error's colour).</summary>
+    /// <summary>A group's heading, or a migration's row: its name, when it was made and what it does, and at the right what it
+    /// may lose, and that the last update stopped at it.</summary>
     private static Control Row()
     {
-        TextBlock state = MutedText.Of(string.Empty);
-        state.Margin = new Thickness(Gaps.Wide, 0, Gaps.Normal, 0);
+        TextBlock heading = ListRow.Heading();
+        TextBlock failed = ListRow.DetailText();
+        failed.Classes.Set(StyleClasses.Muted, false);
+        failed.Classes.Set(StyleClasses.Error, true);
+        ShownWords.Set(failed, TextBlock.TextProperty, MigrationsWords.Broke);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock when = ListRow.BesideText();
+        TextBlock does = ListRow.BesideText();
         Border loses = Tags.Said(MigrationsWords.MayLose, TokenKeys.Warning);
-        DockPanel line = new() { Height = ListRow.Height, Children = { state, loses, name, when } };
-        SetDock(state, Dock.Right);
-        SetDock(loses, Dock.Right);
-        DockPanel.SetDock(name, Dock.Left);
-        return line.Showing<MigrationRow>(row =>
+        ShrinkingRow line = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { name, when, does, loses, failed } };
+        ShrinkingRow.SetAtEnd(loses, true);
+        ShrinkingRow.SetKeepsWidth(loses, true);
+        ShrinkingRow.SetKeepsWidth(failed, true);
+        return new Panel { Children = { heading, line } }.Showing<object>(item =>
         {
-            // Its id's timestamp (yyyyMMddHHmmss, UTC as dotnet ef writes it), said as a date.
-            Words? stamp = row.Id.Length > 15 && row.Id[14] == '_' && DateTime.TryParseExact(row.Id.AsSpan(0, 14), "yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime made)
-                ? Moments.Words(new DateTimeOffset(made, TimeSpan.Zero)) : null;
-            ShownWords.Set(state, TextBlock.TextProperty, row.Failed ? MigrationsWords.Broke : row.Applied switch { true => MigrationsWords.Applied, false => MigrationsWords.Pending, null => MigrationsWords.NotRead });
-            state.Classes.Set(StyleClasses.Muted, !row.Failed && row.Applied != false);
-            state.Classes.Set(StyleClasses.Error, row.Failed);
+            heading.IsVisible = item is MigrationHeading;
+            line.IsVisible = item is MigrationRow;
+            ShownWords.Set(heading, TextBlock.TextProperty, (item as MigrationHeading)?.Said);
+            if (item is not MigrationRow row)
+            {
+                return;
+            }
+            failed.IsVisible = row.Failed;
+            ShownWords.Set(does, TextBlock.TextProperty, row.Does);
             loses.IsVisible = row is { Applied: not true, Loses: not null };
             ShownWords.Set(Tags.WordsOf(loses), TextBlock.TextProperty, row.Loses);
-            state.TextTrimming = row.Applied == false ? TextTrimming.None : TextTrimming.CharacterEllipsis;
             name.Text = row.Name;
-            ShownWords.Set(when, TextBlock.TextProperty, stamp);
+            ShownWords.Set(when, TextBlock.TextProperty, EfMigrationSet.MadeAt(row.Id) is { } made ? Moments.Words(made) : null);
         });
     }
 

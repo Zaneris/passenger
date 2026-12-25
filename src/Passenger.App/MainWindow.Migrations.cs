@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Passenger.App.Database;
 using Passenger.App.Migrations;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using A = Passenger.App.AppActions;
@@ -75,6 +76,8 @@ public partial class MainWindow
         {
             ListMigrationsIfShown();
             FollowActionButtons();
+            Explorer.Tree.SetWaiting(controller.WaitingFiles, controller.Opened?.Named);
+            FollowBranches();
         };
         controller.TableAsked += (_, table) => IdeErrors.Observe(OpenMigrationsTableAsync(table));
         // dotnet ef builds the project and runs its code.
@@ -113,7 +116,7 @@ public partial class MainWindow
         })
         {
             WhyNot = context => none(context) ?? (migrationsView?.Chosen is null ? MigrationsWords.NoMigrationChosen : null),
-            TitleIn = _ => migrationsView?.Chosen is { } chosen ? ActionTitles.UpdateDatabaseToNamed(chosen.Name) : ActionTitles.UpdateDatabaseTo,
+            TitleIn = _ => migrationsView?.Chosen is { } chosen ? controller.UpdateToTitle(chosen) : ActionTitles.UpdateDatabaseTo,
             Menus = [new MenuPlace("Tools/Migrations", 1, 1)],
             Words = ["Roll Back Migration", "dotnet ef database update"],
         });
@@ -291,6 +294,29 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>The snapshot whose banner tells of two branches' migrations, and what it says.</summary>
+    private (OpenDocument Document, Words Said)? branchesTold;
+
+    /// <summary>A model snapshot in conflict, open, says over its text what is better done than merging it line by line, with
+    /// that step as its link; one being opened is in no list of the open files yet.</summary>
+    private void FollowBranches(OpenDocument? opening = null)
+    {
+        EfGap? gap = migrations?.BranchedGap;
+        OpenDocument? shown = gap is not null && migrations!.Branched is { InConflict: true } branched ? Editors.Documents.Append(opening).OfType<OpenDocument>().FirstOrDefault(d => !d.OfNoFile && PathNames.Same(d.Path, branched.Snapshot)) : null;
+        if (branchesTold is { } told && ReferenceEquals(told.Document.Notice, told.Said) && (shown != told.Document || !Equals(gap?.Said, told.Said)))
+        {
+            told.Document.Notice = null;
+            told.Document.NoticeAction = null;
+        }
+        if (shown is null || shown.Notice is not null)
+        {
+            return;
+        }
+        branchesTold = (shown, gap!.Said);
+        shown.Notice = gap.Said;
+        shown.NoticeAction = gap.Fixes is [var fix, ..] ? new NoticeAction(fix.Title, () => IdeErrors.Observe(migrations!.FixAsync(fix))) : null;
+    }
+
     /// <summary>The Migrations window, shown, lists its context's migrations by itself once for the choices as they stand,
     /// as soon as the projects are read and nothing it shows stops dotnet ef: what is missing is said first, never asked.</summary>
     private void ListMigrationsIfShown()
@@ -457,7 +483,7 @@ public partial class MainWindow
                 + (controller.Factory is { } factory ? $", as {factory.Name} makes the context" : string.Empty)
                 + (controller.Database is { } database ? $", against {database.English}" : string.Empty));
         }
-        lines.AddRange(controller.Migrations.Select(m => $"- {m.Id}: {m.Applied switch { true => "applied", false => "pending", null => "not read" }}{(m is { Applied: not true, Loses: { } loses } ? $", {loses.English}" : string.Empty)}{(m.Failed ? ", failed" : string.Empty)}"));
+        lines.AddRange(controller.Migrations.Select(m => $"- {m.Id}: {m.Applied switch { true => "applied", false => "pending", null => "not read" }}{(m is { Applied: not true, Loses: { } loses } ? $", {loses.English}" : string.Empty)}{(m.Failed ? ", failed" : string.Empty)}{(m.Does is { } does ? $" ({does.English})" : string.Empty)}"));
         lines.AddRange(controller.SetsApart.Select(apart => $"~ {apart.English}"));
         IEnumerable<EfGap> gaps = controller.Gaps.Concat(controller.Notices).Concat(controller.Pending.Select(p => new EfGap(MigrationsWords.ModelChanged(p.Context),
             [new EfFix(EfFixKind.AddMigration, Words.Verbatim($"{A.AddMigration} with the name as input"))], Blocks: false)));

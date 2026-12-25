@@ -529,7 +529,7 @@ public sealed class Navigator
         return [.. GoToRank.Ordered(symbols.Concat(files), found => found.Rank, found => GoToOrigins.KindOf(found.Row.Kind), found => found.Place).Select(found => found.Row)];
 
         SymbolRow FileRow(string relative, TextPosition? place = null) =>
-            new(Path.GetFileName(relative), null, Path.GetDirectoryName(relative), SymbolRow.FileKind, Path.Combine(root, relative), place ?? new TextPosition(0, 0))
+            SymbolRow.OfFile(Path.Combine(root, relative), Path.GetDirectoryName(relative), place ?? new TextPosition(0, 0)) with
             {
                 OpensWhole = place is null,
             };

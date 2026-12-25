@@ -497,7 +497,7 @@ public sealed partial class BuildRunController
         builtLines.Clear();
         parts.Views.Build.Clear();
         parts.Views.Build.SetRunning(true);
-        if (OpensBuildWindow(cause))
+        if (!keptBehind && OpensBuildWindow(cause))
         {
             parts.Dock.Show(ToolWindowIds.Build);
         }
@@ -915,7 +915,9 @@ public sealed partial class BuildRunController
         session.Xaml.Built(session.Problems);
         session.CSharp?.Built(outcome.Succeeded);
         parts.Say(outcome.Message, Place(outcome));
-        if (ShowsBuildResults(outcome))
+        bool behind = keptBehind;
+        keptBehind = false;
+        if (!behind && ShowsBuildResults(outcome))
         {
             parts.Dock.Show(ToolWindowIds.Build);
         }
@@ -1264,9 +1266,13 @@ public sealed partial class BuildRunController
         BuildForAsync([step.Project], stopping, null, step.Framework, step.Output, reading, configured, step.Properties);
 
     /// <summary>A start's build of what it starts, as <see cref="BuildForAsync(BuildStep, CancellationToken)"/>, saying in its
-    /// work when it waits for a build under way; <paramref name="reading"/> is told as it saves the files its build reads.</summary>
-    public Task<BuildOutcome> BuildForAsync(BuildStep step, Working work, Action? reading = null, WorkspaceModel? configured = null) =>
-        BuildForAsync([step.Project], work.Stopping, work, step.Framework, step.Output, reading, configured, step.Properties);
+    /// work when it waits for a build under way; <paramref name="reading"/> is told as it saves the files its build reads. One
+    /// kept <paramref name="behind"/> never brings the Build window forward: its caller's window tells how it ended.</summary>
+    public Task<BuildOutcome> BuildForAsync(BuildStep step, Working work, Action? reading = null, WorkspaceModel? configured = null, bool behind = false) =>
+        BuildForAsync([step.Project], work.Stopping, work, step.Framework, step.Output, reading, configured, step.Properties, behind);
+
+    /// <summary>Whether the build under way never brings the Build window forward.</summary>
+    private bool keptBehind;
 
     /// <summary>What a start says of a project it did not build: nothing its build reads changed since its last.</summary>
     public static Words UpToDateSaid(string project) => BuildWords.UpToDate(project);
@@ -1280,7 +1286,7 @@ public sealed partial class BuildRunController
     /// given <paramref name="properties"/> of its own is always built. <paramref name="reading"/> is told just before each
     /// save of the files, which the build then reads as saved.</summary>
     private async Task<BuildOutcome> BuildForAsync(IReadOnlyList<string> projects, CancellationToken stopping, Working? work, string? framework = null, string? output = null,
-        Action? reading = null, WorkspaceModel? configured = null, IReadOnlyList<string>? properties = null)
+        Action? reading = null, WorkspaceModel? configured = null, IReadOnlyList<string>? properties = null, bool behind = false)
     {
         UiThread.Check();
         List<UpToDate.Check> checks = [];
@@ -1349,6 +1355,7 @@ public sealed partial class BuildRunController
         }
         work?.Say(BuildWords.Doing("build", string.Join(", ", projects.Select(Path.GetFileNameWithoutExtension))));
         TaskCompletionSource<BuildOutcome> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        keptBehind = behind;
         // Where they cannot be built together (TogetherBuild.Write's null), they are built one after another.
         Start(BuildKind.Build, side is null ? projects : [side.Project], outcome => ended.TrySetResult(outcome), framework, BuildCause.BeforeLaunch, null, null, output, side,
             configured, properties);

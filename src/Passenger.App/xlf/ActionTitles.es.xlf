@@ -767,6 +767,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Actualizar la base de datos a {migration}</target>
         <note>Update Database to Chosen Migration's title; {migration} is the migration chosen in the Migrations window.</note>
       </trans-unit>
+      <trans-unit id="RollBackToNamed">
+        <source>Roll Back to {migration} ({count, number} taken back)…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Revertir a {migration} ({count, number} deshechas)…</target>
+        <note>Update Database to Chosen Migration's title where it takes back migrations the database has: the {count} applied after {migration}. A question comes first.</note>
+      </trans-unit>
       <trans-unit id="UpdateDatabaseOf">
         <source>Update {database}</source>
         <target state="translated" state-qualifier="leveraged-mt">Actualizar {database}</target>

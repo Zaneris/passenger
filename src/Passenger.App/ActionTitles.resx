@@ -624,6 +624,10 @@
     <value>Update Database to {migration}</value>
     <comment>Update Database to Chosen Migration's title; {migration} is the migration chosen in the Migrations window.</comment>
   </data>
+  <data name="RollBackToNamed" xml:space="preserve">
+    <value>Roll Back to {migration} ({count, number} taken back)…</value>
+    <comment>Update Database to Chosen Migration's title where it takes back migrations the database has: the {count} applied after {migration}. A question comes first.</comment>
+  </data>
   <data name="UpdateDatabaseOf" xml:space="preserve">
     <value>Update {database}</value>
     <comment>Update Database's title in a menu where the database is known; {database} is it by its name: grove.db (SQLite, Grove.Web).</comment>

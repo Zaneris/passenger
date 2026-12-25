@@ -996,7 +996,22 @@ public sealed class OpenDocument : Observable
 
     /// <summary>What its tab is called: its name, a diff's title ("Shop.cs: HEAD and your version"), or for release notes the
     /// app carries what they are ("What's New in 0.2.0").</summary>
-    public Words Titled => DatabaseTab?.Title ?? Tool?.Window.Title ?? Diff?.Shown.Title ?? (Updates.ReleaseNotes.VersionOf(Path) is { } version ? Updates.ReleaseNotes.TitleOf(version) : Words.Verbatim(Name));
+    public Words Titled => DatabaseTab?.Title ?? Tool?.Window.Title ?? Diff?.Shown.Title ?? (Updates.ReleaseNotes.VersionOf(Path) is { } version ? Updates.ReleaseNotes.TitleOf(version) : Words.Verbatim(Migration?.Name ?? Name));
+
+    /// <summary>For an EF Core migration's file, the migration its tab is named by; null for any other tab.</summary>
+    public Migrations.MigrationFile? Migration
+    {
+        get
+        {
+            if (migration is not { } kept || kept.Path != Path)
+            {
+                migration = kept = (Path, OfNoFile ? null : Migrations.MigrationFile.Of(Path));
+            }
+            return kept.File;
+        }
+    }
+
+    private (string Path, Migrations.MigrationFile? File)? migration;
 
     /// <summary><see cref="Titled"/> as the person reads it now.</summary>
     public string Title => Titled.Shown;

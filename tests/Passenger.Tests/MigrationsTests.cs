@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Explorer;
 using Passenger.App.Migrations;
 
 namespace Passenger.Tests;
@@ -52,6 +53,87 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
         OpenWindows.CloseAll();
         Flow.Step(nameof(With_a_project_per_provider_the_project_shown_is_the_one_whose_migrations_are_listed),
             With_a_project_per_provider_the_project_shown_is_the_one_whose_migrations_are_listed);
+    }
+
+    /// <summary>Two branches that each added a migration, merged with the snapshot in conflict (#3662): the window waits and
+    /// builds nothing, and the bar over the snapshot takes theirs and adds one's own again on top, the database that had it
+    /// rolled back first. Undo puts the merge back as it was, the conflict too.</summary>
+    [AvaloniaFact]
+    public void Two_branches_migrations_are_put_right_in_one_step_which_undo_takes_back()
+    {
+        fixture.PrepareBranching();
+        string folder = fixture.Branching;
+        string program = Path.Combine(folder, "Program.cs");
+        string snapshot = Path.Combine(folder, "Migrations", "ShopContextModelSnapshot.cs");
+        string trash = TestFolders.Create("migrations-trash-");
+        Trash.Folder = trash;
+        TestFolders.Write(folder, ".gitignore", "bin/\nobj/\n*.db*\n");
+        TestGit.Init(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        void Listed(string what, params string[] names) => Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null && Rows(window).Select(r => r.Name).SequenceEqual(names),
+            () => $"{what} ({window.Status}; {string.Join(", ", Rows(window))}; gaps: {Gaps(window)})", Slow);
+        void Commit(string message)
+        {
+            TestGit.Run(folder, "add", "-A");
+            TestGit.Run(folder, "commit", "-q", "-m", message);
+        }
+        void Refresh() => Ui.Await(window.Vcs.RefreshAsync(), "Git's state read again");
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Listed("the shop's migrations listed");
+            Add(window, "Initial");
+            Commit("Initial");
+            TestGit.Run(folder, "switch", "-q", "-c", "theirs");
+            Write(program, File.ReadAllText(program).Replace("    public int Id { get; set; }\n", "    public int Id { get; set; }\n    public int? Age { get; set; }\n", StringComparison.Ordinal));
+            Add(window, "AddAge");
+            Commit("AddAge");
+            TestGit.Run(folder, "switch", "-q", "main");
+            Refresh();
+            Tool(window, AppActions.MigrationsRefresh);
+            Listed("main's migrations alone", "Initial");
+            Write(program, File.ReadAllText(program).Replace("    public string Name { get; set; } = \"\";\n", "    public string Name { get; set; } = \"\";\n    public int? Colour { get; set; }\n", StringComparison.Ordinal));
+            Add(window, "AddColour");
+            Tool(window, AppActions.UpdateDatabase);
+            Ui.WaitFor(() => Rows(window) is [("Initial", true), ("AddColour", true)] && window.Migrations.Busy is null, () => $"both applied ({window.Status})", Slow);
+            Assert.Null(window.Migrations.Branched);
+            Commit("AddColour");
+
+            Assert.ThrowsAny<Exception>(() => TestGit.Run(folder, "merge", "-q", "theirs"));
+            Refresh();
+            Ui.WaitFor(() => window.Migrations.Branched is not null, () => $"the snapshot's conflict seen as two branches' migrations ({string.Join(", ", window.Vcs.Conflicts.Select(c => c.Name))})", Slow);
+            EfBranched branched = window.Migrations.Branched!;
+            Assert.Equal((true, "AddColour"), (branched.InConflict, Assert.Single(branched.Names)));
+            string merged = File.ReadAllText(snapshot);
+            string[] files = Files(folder, "Migrations");
+            window.OpenFile(snapshot);
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.BannerLink == MigrationsWords.AddAgain("AddColour").Shown, () => $"the step offered over the snapshot, whose bar says {window.EditorArea.ActiveGroup.BannerText}");
+            Assert.False(window.IsBuilding, "The window started a build over the conflict");
+
+            Ui.Click(window.EditorArea.ActiveGroup.BannerLinkControl);
+            ConfirmDialog applied = Asked<ConfirmDialog>(window, "the question before the database is rolled back", Slow);
+            Assert.True(Words(applied).Contains(MigrationsWords.TakingApplied("AddColour").Shown, StringComparison.Ordinal), $"The step over an applied migration asks: {Words(applied)}");
+            Ui.ClickButton(applied, MigrationsWords.RollBack.Shown);
+            Listed("AddColour added again on top of AddAge", "Initial", "AddAge", "AddColour");
+            Assert.Equal([true, false, false], Rows(window).Select(r => r.Applied == true));
+            Assert.Empty(window.Vcs.Conflicts);
+            Assert.Null(window.Migrations.Branched);
+            // The merge's commit is to hold what the step made, not the migration it took away.
+            Assert.Equal(string.Empty, TestGit.Run(folder, "status", "--porcelain").Split('\n').FirstOrDefault(l => l.Contains("Migrations/", StringComparison.Ordinal) && l[1] != ' ') ?? string.Empty);
+            string again = File.ReadAllText(Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_AddColour.cs").Single());
+            Assert.True(again.Contains("\"Colour\"", StringComparison.Ordinal) && !again.Contains("\"Age\"", StringComparison.Ordinal), $"The migration added again holds more than its own change:\n{again}");
+
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => Files(folder, "Migrations").SequenceEqual(files) && window.Vcs.Conflicts.Count == 1, () => $"Undo to put the merge back, where there is {string.Join(", ", Files(folder, "Migrations"))} ({window.Status})", Slow);
+            Assert.Equal(merged, File.ReadAllText(snapshot));
+        }
+        finally
+        {
+            window.Close();
+            Trash.Folder = null;
+            TestFolders.Delete(trash);
+        }
     }
 
     /// <summary>A missing dotnet-ef tool, Design package or design-time factory is found before the command, fixed in
@@ -222,7 +304,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
 
             ListBox list = window.MigrationsView.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "MigrationsList");
             Ui.RightClick(Assert.IsType<ListBoxItem>(list.ContainerFromItem(window.Migrations.Migrations.Single(m => m.Name == "Initial"))));
-            Ui.Choose(list.ContextMenu, "Update Database to Initial");
+            Ui.Choose(list.ContextMenu, ActionTitles.RollBackToNamed("Initial", 1).Shown);
             ConfirmDialog asked = Asked<ConfirmDialog>(window, "the roll back's question");
             Assert.Contains("AddPrice", string.Join(' ', asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
             // A roll back lasts past Undo, so Enter on its question rolls nothing back (#3262).
@@ -231,7 +313,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Assert.True(Rows(window) is [(_, true), (_, true)], $"Enter on the roll back's question left [{string.Join(", ", Rows(window))}], where it rolls nothing back");
             runs.Ran("Answering the roll back's question with Enter");
             Ui.RightClick(Assert.IsType<ListBoxItem>(list.ContainerFromItem(window.Migrations.Migrations.Single(m => m.Name == "Initial"))));
-            Ui.Choose(list.ContextMenu, "Update Database to Initial");
+            Ui.Choose(list.ContextMenu, ActionTitles.RollBackToNamed("Initial", 1).Shown);
             Ui.ClickButton(Asked<ConfirmDialog>(window, "the roll back's question, asked again"), "Roll Back");
             Ui.WaitFor(() => Rows(window) is [(_, true), (_, false)], $"AddPrice rolled back ({window.Status})", Slow);
             runs.Ran("Rolling the database back to a listed migration", "database update");
@@ -323,6 +405,32 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Assert.True(dropping.Loses?.Equals(MigrationsWords.Drops("Products.Name")) == true, $"The migration dropping Products.Name is marked \"{dropping.Loses}\"");
             Assert.Equal(dropping, window.MigrationsView.Chosen);
             Assert.True(window.EditorArea.ActiveFile?.Path.EndsWith("_DropName.cs", StringComparison.Ordinal) == true, $"Adding the migration left {window.EditorArea.ActiveFile?.Path} in front");
+
+            // Its file goes by the migration's name in its tab and in the Explorer, the newest first, marked while it waits (#3660).
+            Assert.Equal("DropName", window.EditorArea.ActiveFile!.Title);
+            window.ExplorerView.Reveal(window.EditorArea.ActiveFile.Path);
+            Ui.Settle();
+            ExplorerNode[] files = [.. window.ExplorerView.Tree.Rows.Where(r => r.Path is { } path && Path.GetFileName(Path.GetDirectoryName(path)) == "Migrations")];
+            Assert.Equal(["DropName", "Initial", "ShopContextModelSnapshot.cs"], files.Where(f => f.Depth == files[0].Depth).Select(f => f.Shown.English));
+            Assert.Equal([true, false], files.Where(f => f.Migration is not null).Select(f => f.WaitsIn is not null));
+            Assert.True(files.Single(f => f.Name.EndsWith("Snapshot.cs", StringComparison.Ordinal)).MadeBy is not null, "The snapshot stands in the Explorer as code to edit");
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+
+            // Beside the list, its SQL waits for a build; Initial's is there, read with no database, and its row opens its file (#3659).
+            ListBox list = window.MigrationsView.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "MigrationsList");
+            MigrationSqlPane sql = window.MigrationsView.GetVisualDescendants().OfType<MigrationSqlPane>().Single();
+            Assert.Null(sql.Sql);
+            Tool(window, AppActions.MigrationsRefresh);
+            Ui.WaitFor(() => sql.Sql?.Contains("DROP TABLE \"Products\"", StringComparison.Ordinal) == true, () => $"the SQL of DropName beside the list ({window.Status}; {sql.Sql})", Slow);
+            Ui.Click(list.ContainerFromItem(window.Migrations.Migrations[0])!, settle: false);
+            Ui.WaitFor(() => sql.Sql?.StartsWith("CREATE TABLE \"Products\"", StringComparison.Ordinal) == true, () => $"the SQL of Initial alone ({sql.Sql})", Slow);
+            Assert.DoesNotContain("__EFMigrationsHistory", sql.Sql, StringComparison.Ordinal);
+            Control initial = list.ContainerFromItem(window.MigrationsView.Chosen!)!;
+            Assert.Equal(ListRow.Height, initial.Bounds.Height);
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path.EndsWith("_Initial.cs", StringComparison.Ordinal) == true, "Initial's file opened by Enter on its row, once its SQL has come");
+            Ui.DoubleClick(list.ContainerFromItem(window.Migrations.Migrations[1])!);
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path.EndsWith("_DropName.cs", StringComparison.Ordinal) == true, "DropName's file opened by a double click on its row");
 
             Tool(window, AppActions.UpdateDatabase);
             ConfirmDialog asked = Asked<ConfirmDialog>(window, "the question before data is dropped", Slow);
@@ -1428,6 +1536,11 @@ internal sealed class EfRuns : IDisposable
             }
             List<string> words = [.. start.ArgumentList];
             int verb = words.FindIndex(w => Verbs.Contains(w));
+            // The SQL beside the list, which nobody waits on: a command asked for meanwhile stops it.
+            if (words.Contains(MigrationsController.ScriptVerb[^1]))
+            {
+                return;
+            }
             string? ran = words is ["build", ..] ? "build"
                 : verb >= 0 && verb + 1 < words.Count && words.Any(w => w is "--startup-project" or "--startup-assembly") ? $"{words[verb]} {words[verb + 1]}" : null;
             if (ran is not null)
@@ -1945,6 +2058,7 @@ public sealed class MigrationsFixture : IDisposable
     private string? full;
     private string? losing;
     private string? undoing;
+    private string? branching;
     private string? providers;
     private string? missingToolAndDesign;
     private string? missingDesign;
@@ -1999,9 +2113,18 @@ public sealed class MigrationsFixture : IDisposable
 
     public string Losing => losing ?? throw new InvalidOperationException("Losing was not prepared");
 
+    public string Branching => branching ?? throw new InvalidOperationException("Branching was not prepared");
+
     public string Undoing => undoing ?? throw new InvalidOperationException("Undoing was not prepared");
 
     public string Providers => providers ?? throw new InvalidOperationException("Providers was not prepared");
+
+    public void PrepareBranching()
+    {
+        List<string> targets = [];
+        branching = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version), targets);
+        RestoreBatch(targets, []);
+    }
 
     public void PrepareUndoAndProviders()
     {

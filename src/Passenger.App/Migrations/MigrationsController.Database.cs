@@ -144,7 +144,7 @@ public sealed partial class MigrationsController
             }
             Words said = MigrationsWords.Updated(to, Opened?.Named ?? MigrationsWords.ItsDatabase, setting.Context ?? setting.Project.Name, target ?? string.Empty);
             return Done(copy is null ? said : Clauses.Then(said, MigrationsWords.CopyKept(Path.GetFileName(copy))));
-        }, Relist.Listed);
+        }, Relist.Listed, build: !addingAgain);
     }
 
     /// <summary>Updates the database the app itself uses to the latest migration, where a factory has dotnet ef change another.</summary>
@@ -274,25 +274,59 @@ public sealed partial class MigrationsController
         };
     }
 
-    /// <summary>The listed migrations the database lacks marked with what each may lose, as their files now stand.</summary>
-    private async Task MarkLossesAsync()
+    /// <summary>The listed migrations marked with what each does, and those the database lacks with what they may lose, as
+    /// their files now stand.</summary>
+    private async Task MarkStepsAsync()
     {
-        if (Project is not { } project || Context is not { } context || Migrations.Where(m => m.Applied != true).Select(m => m.Id).ToArray() is not { Length: > 0 } waiting)
+        if (Project is not { } project || Context is not { } context || Migrations.Select(m => m.Id).ToArray() is not { Length: > 0 } listed)
         {
             return;
         }
-        IReadOnlyList<EfSteps> steps = await StepsAsync(project, context, [.. waiting.Select(id => (id, EfLosses.Up))]);
+        IReadOnlyList<EfSteps> steps = await StepsAsync(project, context, [.. listed.Select(id => (id, EfLosses.Up))]);
         if (project != Project || context != Context)
         {
             return;
         }
-        Dictionary<string, Words?> loses = waiting.Zip(steps).ToDictionary(m => m.First, m => LosesOf(m.First, m.Second), StringComparer.Ordinal);
-        MigrationRow[] marked = [.. Migrations.Select(m => loses.TryGetValue(m.Id, out Words? said) ? m with { Loses = said } : m)];
+        Dictionary<string, EfSteps> does = listed.Zip(steps).ToDictionary(m => m.First, m => m.Second, StringComparer.Ordinal);
+        MigrationRow[] marked = [.. Migrations.Select(m => does.TryGetValue(m.Id, out EfSteps? of) ? Marked(m, of) : m)];
         if (!marked.SequenceEqual(Migrations))
         {
             Migrations = marked;
             Changed?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    /// <summary>A migration with what it does, and what it may lose where the database lacks it, said once.</summary>
+    private MigrationRow Marked(MigrationRow migration, EfSteps steps)
+    {
+        Words? loses = migration.Applied == true ? null : LosesOf(migration.Id, steps);
+        return migration with { Loses = loses, Does = EfStep.Summary(steps, lossesApart: loses is not null) };
+    }
+
+    /// <summary>What an update of the database to a listed migration does, as its menu item and action say it: a roll back
+    /// with how many it takes back, where the database was read to have them.</summary>
+    public Words UpdateToTitle(MigrationRow migration) =>
+        MigrationRange.Of(Migrations, migration.Id) is { Unread: false, Undone.Count: > 0 and var back } ? ActionTitles.RollBackToNamed(migration.Name, back) : ActionTitles.UpdateDatabaseToNamed(migration.Name);
+
+    /// <summary>Opens a listed migration's file, never its designer file.</summary>
+    public void Open(MigrationRow migration)
+    {
+        if (FileOf(migration.Id) is { } file)
+        {
+            parts.OpenFile(file);
+        }
+    }
+
+    /// <summary>What a migration's Up does as its file last stood, by the file, so a listing of many reads only what changed.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (FileStamp Stamp, EfSteps Up)> stepsRead = new(PathNames.Comparer);
+
+    private EfSteps UpOf(string file)
+    {
+        if (FileStamp.Of(file) is not { } stamp)
+        {
+            return EfSteps.None;
+        }
+        return (stepsRead.TryGetValue(file, out (FileStamp Stamp, EfSteps Up) kept) && kept.Stamp == stamp ? kept : stepsRead[file] = (stamp, StepsIn(file, EfLosses.Up))).Up;
     }
 
     private static EfSteps StepsIn(string file, string method) => EfLosses.Of(CSharpParsing.Parse(Code(file), CSharpParsing.Default, file).GetRoot(), method);
@@ -308,7 +342,7 @@ public sealed partial class MigrationsController
         Dictionary<string, string> files = context is null ? [] : (bound?.EfProjects.Of(project)?.MigrationsOf(context) ?? []).Where(m => m.Id is not null)
             .GroupBy(m => m.Id!).ToDictionary(m => m.Key, m => m.First().File, StringComparer.Ordinal);
         return await BackgroundWork.Run(() => (IReadOnlyList<EfSteps>)[.. asked.Select(a => files.GetValueOrDefault(a.Id) is { } file
-            ? StepsIn(EfMigrationFile.WrittenIn(file), a.Method) : EfSteps.None)]);
+            ? a.Method == EfLosses.Up ? UpOf(EfMigrationFile.WrittenIn(file)) : StepsIn(EfMigrationFile.WrittenIn(file), a.Method) : EfSteps.None)]);
     }
 
     /// <summary>The question before an update: what goes to which database, in which environment, and what is lost.</summary>
@@ -431,6 +465,12 @@ public sealed partial class MigrationsController
             case EfFixKind.ShowListed when Elsewhere?.Listed is { } listed:
                 ChooseProject(listed.Project.Path);
                 break;
+            case EfFixKind.AddAgain:
+                IdeErrors.Observe(AddAgainAsync());
+                break;
+            case EfFixKind.ResolveConflicts:
+                ActionAsked?.Invoke(this, AppActions.ResolveConflicts);
+                break;
             case EfFixKind.ShowOutput:
                 parts.Dock.Show(ToolWindowIds.Build);
                 break;
@@ -463,6 +503,14 @@ public sealed partial class MigrationsController
         get
         {
             List<EfGap> notices = [];
+            if (WhyConflictsWait is { } waits && (BranchedGap is not { Fixes.Count: > 0 }))
+            {
+                notices.Add(new EfGap(waits, [new EfFix(EfFixKind.ResolveConflicts, ActionTitles.ResolveConflicts)]));
+            }
+            if (BranchedGap is { } branched)
+            {
+                notices.Add(branched);
+            }
             if (Elsewhere is { } elsewhere)
             {
                 notices.Add(new EfGap(elsewhere.Said, elsewhere.Listed is { } uses ? [new EfFix(EfFixKind.ShowListed, MigrationsWords.ShowSet(uses.Named))] : [], Blocks: false));

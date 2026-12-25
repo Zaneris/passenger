@@ -9,9 +9,15 @@ public sealed record MigrationRow(string Id, string Name, bool? Applied)
     /// <summary>What going forward by it may lose, where the database lacks it; null for nothing its code tells.</summary>
     public Words? Loses { get; init; }
 
+    /// <summary>What it does in short, read from its code; null for nothing it tells.</summary>
+    public Words? Does { get; init; }
+
     /// <summary>Whether the last update stopped at it.</summary>
     public bool Failed { get; init; }
 }
+
+/// <summary>The heading over a group of the listed migrations: what the database has of them, and how many.</summary>
+public sealed record MigrationHeading(Words Said);
 
 /// <summary>What an update of the database to a target does to a context's migrations, oldest first: those it applies, and
 /// those it takes back, newest first. One the database was not read to have or to lack may be either, so it counts in
@@ -26,6 +32,13 @@ public sealed record MigrationRange(IReadOnlyList<MigrationRow> Applying, IReadO
 
     /// <summary>Whether what the database has of it was not read.</summary>
     public bool Unread => Applying.Concat(Undone).Any(m => m.Applied is null);
+
+    /// <summary>The migrations as the window lists them: those that wait, those not read, then those applied, each newest
+    /// first under a heading that counts them.</summary>
+    public static IReadOnlyList<object> Listed(IReadOnlyList<MigrationRow> rows) =>
+        [.. new (bool? Applied, Words Said)[] { (false, MigrationsWords.Pending), (null, MigrationsWords.NotRead), (true, MigrationsWords.Applied) }
+            .Select(group => (group.Said, Rows: rows.Where(m => m.Applied == group.Applied).Reverse().ToArray())).Where(group => group.Rows.Length > 0)
+            .SelectMany(group => (IEnumerable<object>)[new MigrationHeading(MigrationsWords.GroupCounted(group.Said, group.Rows.Length)), .. group.Rows])];
 
     /// <summary>The range of an update to a migration by its id or name, null for the latest.</summary>
     public static MigrationRange Of(IReadOnlyList<MigrationRow> rows, string? target)

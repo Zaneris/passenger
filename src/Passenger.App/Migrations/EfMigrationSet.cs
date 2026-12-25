@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Workspace;
 
@@ -22,6 +23,14 @@ public sealed record EfMigrationSet(ProjectModel Project, Words? Provider, strin
 
     /// <summary>A migration's name, its id without the time it was made.</summary>
     public static string NameOf(string id) => id.IndexOf('_', StringComparison.Ordinal) is > 0 and var at ? id[(at + 1)..] : id;
+
+    /// <summary>When a migration was made, by its id's fourteen digits (UTC, as dotnet ef writes it); null for a name that is no id.</summary>
+    public static DateTimeOffset? MadeAt(string id) => id.Length > Digits.Length + 1 && id[Digits.Length] == '_'
+        && DateTime.TryParseExact(id.AsSpan(0, Digits.Length), Digits, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTime made)
+            ? new DateTimeOffset(made, TimeSpan.Zero) : null;
+
+    /// <summary>How an id's digits give its time.</summary>
+    private const string Digits = "yyyyMMddHHmmss";
 
     /// <summary>A context's sets among the projects offered, one for each project holding migrations of it, in their order.</summary>
     /// <param name="provider">The provider a project's migrations are of; null where it is not known.</param>

@@ -9,12 +9,14 @@ namespace Passenger.App.Workspace;
 public static class NamesApart
 {
     /// <summary>What tells <paramref name="path"/> apart from the files of its name among <paramref name="listed"/> (itself
-    /// among them or not), by the project <paramref name="projectOf"/> names for each; null where none of them shares its name.</summary>
-    public static string? Of(string path, IEnumerable<string> listed, Func<string, string?>? projectOf)
+    /// among them or not), by the project <paramref name="projectOf"/> names for each; null where none of them shares its name,
+    /// its file's or the one <paramref name="nameOf"/> lists it by.</summary>
+    public static string? Of(string path, IEnumerable<string> listed, Func<string, string?>? projectOf, Func<string, string>? nameOf = null)
     {
-        string name = Path.GetFileName(path);
+        nameOf ??= file => Path.GetFileName(file);
+        string name = nameOf(path);
         List<string> named = [.. listed.Where(other => !PathNames.Same(other, path)
-            && string.Equals(Path.GetFileName(other), name, StringComparison.OrdinalIgnoreCase)).Distinct(PathNames.Comparer)];
+            && string.Equals(nameOf(other), name, StringComparison.OrdinalIgnoreCase)).Distinct(PathNames.Comparer)];
         if (named.Count == 0)
         {
             return null;

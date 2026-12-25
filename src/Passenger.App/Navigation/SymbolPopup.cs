@@ -40,6 +40,10 @@ public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolK
     /// Search Everywhere's Text group (<see cref="TextKind"/>).</summary>
     public Workspace.SearchLine? Matched { get; init; }
 
+    /// <summary>A file's row, by its name and the folder it is in; a migration's by the migration's name and when it was made.</summary>
+    public static SymbolRow OfFile(string path, Words? folder, TextPosition at) => Migrations.MigrationFile.Of(path) is { } migration
+        ? new SymbolRow(migration.Name, migration.When, folder, FileKind, path, at) : new SymbolRow(System.IO.Path.GetFileName(path), null, folder, FileKind, path, at);
+
     /// <summary>A file, not a symbol: shown with its file icon (Go to Everything's files, a scene's script).</summary>
     public const SymbolKind FileKind = default;
 

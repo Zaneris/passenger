@@ -1113,8 +1113,10 @@ public sealed class EditorGroup : DockPanel
         {
             OpenDocument document = tab.Document;
             ShownWords.Set(name, TextBlock.TextProperty, document.Titled);
-            told.Text = area.ToldApart(document);
-            told.IsVisible = told.Text is not null;
+            // A migration's says when it was made where its name alone tells it apart.
+            Words? beside = area.ToldApart(document) is { } apart ? Words.Verbatim(apart) : document.Migration?.When;
+            ShownWords.Set(told, TextBlock.TextProperty, beside);
+            told.IsVisible = beside is not null;
             icon.DataKey = document.IconKey;
             icon.ForegroundKey = document.IconBrushKey;
             ShownWords.Set(border, ToolTip.TipProperty, document.Tool is not null || document.DatabaseTab is not null ? document.Titled

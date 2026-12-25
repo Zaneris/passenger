@@ -49,6 +49,10 @@ public sealed partial class MigrationsController
     /// back failed; null once it is not in the database, or once the person agrees where that could not be read.</summary>
     private async Task<Words?> WhyKeptAsync(ProjectModel project, string context, string id, string name)
     {
+        if (StopReadingSql() is { } reading)
+        {
+            await reading;
+        }
         // The window's own listing goes on first; another command of it may be changing the database.
         if (listing is { IsCompleted: false } under)
         {

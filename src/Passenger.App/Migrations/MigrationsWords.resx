@@ -892,6 +892,102 @@
     <value>Added to</value>
     <comment>Add Migration's first row: the context the new migration is added to, with its database's provider: GroveContext (SQLite).</comment>
   </data>
+  <data name="DatedIn" xml:space="preserve">
+    <value>{date}, {folder}</value>
+    <comment>Beside a migration's name in a list of files: when it was made, and the folder it is in.</comment>
+  </data>
+  <data name="WaitsFor" xml:space="preserve">
+    <value>Not in {database} yet</value>
+    <comment>The tip of the mark on a migration's file in the Explorer that the database does not have; {database} is as the Migrations window names it: grove.db (SQLite, Grove.Web).</comment>
+  </data>
+  <data name="WaitsForConflicts" xml:space="preserve">
+    <value>{count, plural, one {Waiting while {files} is in conflict} other {Waiting while these are in conflict: {files}}}</value>
+    <comment>The Migrations window while a merge&apos;s conflicts are unresolved, as no build can work then; {files} names them.</comment>
+  </data>
+  <data name="TwoBranches" xml:space="preserve">
+    <value>Two branches changed the model. Take theirs and add {migration} again on top</value>
+    <comment>Where a merge brought migrations of two branches together: the other side&apos;s model snapshot is taken, and one&apos;s own migration, {migration}, made anew after theirs. A button does both.</comment>
+  </data>
+  <data name="TwoBranchesSeveral" xml:space="preserve">
+    <value>Two branches changed the model. Take theirs, then remove yours and add them again on top: {migrations}</value>
+    <comment>As Two branches changed the model, where several migrations are one&apos;s own; no button does it.</comment>
+  </data>
+  <data name="OthersFirst" xml:space="preserve">
+    <value>Resolve the other conflicts first</value>
+    <comment>After Two branches changed the model, while other files are in conflict too.</comment>
+  </data>
+  <data name="AddAgain" xml:space="preserve">
+    <value>Take Theirs and Add {migration} Again</value>
+    <comment>The button, and the name in Undo, of taking the other branch&apos;s model snapshot and making one&apos;s own migration anew after theirs.</comment>
+  </data>
+  <data name="AddingAgainStage" xml:space="preserve">
+    <value>Adding {migration} again on top of theirs</value>
+    <comment>The stage of that step, in the status bar.</comment>
+  </data>
+  <data name="ConflictOf" xml:space="preserve">
+    <value>the conflict of {file}</value>
+    <comment>What Undo of that step also puts back, in the question before it: that Git has the file in conflict.</comment>
+  </data>
+  <data name="TheirsUnread" xml:space="preserve">
+    <value>Git could not give the other branch&apos;s {file}</value>
+    <comment>Why that step could not begin.</comment>
+  </data>
+  <data name="NotAddedAgain" xml:space="preserve">
+    <value>{migration} was not added again: {why}. Undo puts everything back</value>
+    <comment>Where that step stopped after taking the other branch&apos;s snapshot.</comment>
+  </data>
+  <data name="NewTable" xml:space="preserve">
+    <value>new table {table}</value>
+    <comment>What a migration does, in short on its row: it makes a table. Steps are joined by commas.</comment>
+  </data>
+  <data name="ColumnChanged" xml:space="preserve">
+    <value>{column} changed</value>
+    <comment>What a migration does, in short on its row: it changes a column, Trees.Row.</comment>
+  </data>
+  <data name="NewIndex" xml:space="preserve">
+    <value>index on {place}</value>
+    <comment>What a migration does, in short on its row: it makes an index on a column or a table.</comment>
+  </data>
+  <data name="IndexGone" xml:space="preserve">
+    <value>index on {table} dropped</value>
+    <comment>What a migration does, in short on its row: it drops an index of a table.</comment>
+  </data>
+  <data name="KeysChanged" xml:space="preserve">
+    <value>keys of {table} changed</value>
+    <comment>What a migration does, in short on its row: a key, a foreign key or a check of a table comes or goes.</comment>
+  </data>
+  <data name="RowsChanged" xml:space="preserve">
+    <value>rows of {table} changed</value>
+    <comment>What a migration does, in short on its row: it writes or deletes rows of a table.</comment>
+  </data>
+  <data name="OwnSql" xml:space="preserve">
+    <value>SQL of its own</value>
+    <comment>What a migration does, in short on its row: it runs SQL its author wrote.</comment>
+  </data>
+  <data name="GroupCounted" xml:space="preserve">
+    <value>{group}: {count, number}</value>
+    <comment>A heading over the listed migrations: Pending, Applied or Not read, and how many there are.</comment>
+  </data>
+  <data name="ChooseForSql" xml:space="preserve">
+    <value>Choose a migration to see its SQL</value>
+    <comment>In place of the SQL beside the listed migrations while none is chosen.</comment>
+  </data>
+  <data name="ReadingSql" xml:space="preserve">
+    <value>Reading the SQL…</value>
+    <comment>In place of a migration&apos;s SQL while dotnet ef writes it.</comment>
+  </data>
+  <data name="ReadingSqlStage" xml:space="preserve">
+    <value>Reading the migrations&apos; SQL</value>
+    <comment>The stage of dotnet ef writing the SQL of the listed migrations, in the status bar.</comment>
+  </data>
+  <data name="SqlUnbuilt" xml:space="preserve">
+    <value>{migration} is in no build yet, which its SQL is read from</value>
+    <comment>In place of the SQL of a migration added since the last build; a link under it refreshes, which builds.</comment>
+  </data>
+  <data name="ChangesNothing" xml:space="preserve">
+    <value>{migration} changes nothing in the database</value>
+    <comment>In place of the SQL of a migration that has none.</comment>
+  </data>
   <data name="ContextOf" xml:space="preserve">
     <value>{context} ({provider})</value>
     <comment>What Add Migration adds to: a context and its database's provider, "GroveContext (SQLite)", or the provider and folder where each provider's migrations are kept apart, "StockContext (SQLite, Depot.Sqlite)".</comment>

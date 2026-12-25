@@ -435,9 +435,8 @@ public partial class MainWindow
                 listed = listed.Where(p => FuzzyMatch.Score(query.Trim(), Path.GetFileName(p)) is not null
                     || ConnectionOfConsole(p) is { } connection && FuzzyMatch.Score(query.Trim(), connection) is not null);
             }
-            return Task.FromResult<IReadOnlyList<Navigation.SymbolRow>>([.. listed.Select(p => new Navigation.SymbolRow(
-                Path.GetFileName(p), null, ConnectionOfConsole(p) ?? Path.GetDirectoryName(PathNames.Shown(p, root)),
-                Navigation.SymbolRow.FileKind, p, new TextPosition(0, 0)))]);
+            return Task.FromResult<IReadOnlyList<Navigation.SymbolRow>>([.. listed.Select(p =>
+                Navigation.SymbolRow.OfFile(p, ConnectionOfConsole(p) ?? Path.GetDirectoryName(PathNames.Shown(p, root)), new TextPosition(0, 0)))]);
         }, option: (WindowWords.ShowEditedOnly, editedOnly), nothingYet: () =>
         {
             string shown = Editors.Active is null ? "none" : "shown";

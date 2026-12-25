@@ -6,7 +6,10 @@
   is EF Core's own word (`EfOpened`, from `dotnet ef dbcontext info`), never read from the code, and every update of it
   passes `MigrationsController.AgreedAsync`; a context's migrations in several projects are `EfMigrationSet`s, no
   command running on one the app doesn't use (`MigrationsController.Elsewhere`), and Undo takes a migration's files only
-  past `WhyKeptAsync`; Endpoints sends nothing but on Test or Send, asking first where it takes the person's
-  environment, and a route that takes a body or a value (`RouteRequests.Asks`) opens its window first; trying a route
-  writes nothing (`RouteDrafts`), only Save does; an .http variable `RequestVariables`, from the session's memory, never disk; an app's OpenAPI document
+  past `WhyKeptAsync`; a migration's file is named in a tree, a tab or a list only through `MigrationFile`, its SQL read
+  only by `ReadSql`, which gives way to any command (`StopReadingSql`); while code is in conflict no command or build of
+  the window's runs (`WhyConflictsWait`), and migrations of two branches are put right by `AddAgainAsync` alone;
+  Endpoints sends nothing but on Test or Send, asking first where it takes the person's environment, and a route that
+  takes a body or a value (`RouteRequests.Asks`) opens its window first; trying a route writes nothing (`RouteDrafts`),
+  only Save does; an .http variable `RequestVariables`, from the session's memory, never disk; an app's OpenAPI document
   `OpenApiAddresses`; `.resx` and `.xlf` only through `ResourceFiles`.

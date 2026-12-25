@@ -42,6 +42,32 @@ public sealed class EfLossesTests
         Assert.Empty(Read("public class Seeds { public void Up(Seed seed) { seed.Sow(); } }", EfLosses.Up).Losses);
     }
 
+    /// <summary>What a migration does in short, as its row says it: what belongs to a table it makes is that table's, and a
+    /// loss its row marks apart is not said twice.</summary>
+    [Fact]
+    public void A_migrations_row_says_in_short_what_it_does()
+    {
+        EfSteps steps = Read(Tidy, EfLosses.Up);
+        string keys = MigrationsWords.KeysChanged("Trees").English;
+        string table = MigrationsWords.NewTable("Buyers").English;
+        Assert.Equal(MigrationsWords.AndMore($"{keys}, − garden.Rows", 4).English, EfStep.Summary(steps, lossesApart: false)?.English);
+        Assert.Equal($"{keys}, {table}, + Trees.Age", EfStep.Summary(steps, lossesApart: true)?.English);
+        EfSteps seeded = Read("class M { void Up(MigrationBuilder b) { b.CreateTable(name: \"Buyers\"); b.CreateIndex(name: \"IX\", table: \"Buyers\", column: \"Name\"); "
+            + "b.InsertData(table: \"Buyers\", column: \"Id\", value: 1); b.RenameColumn(name: \"Row\", table: \"Trees\", newName: \"Line\"); } }", EfLosses.Up);
+        Assert.Equal($"{table}, Trees.Row → Line", EfStep.Summary(seeded, lossesApart: false)?.English);
+        Assert.Null(EfStep.Summary(EfSteps.None, lossesApart: false));
+    }
+
+    /// <summary>The list starts at what waits, newest first, then what the database has, each group counted.</summary>
+    [Fact]
+    public void Migrations_are_listed_newest_first_those_that_wait_before_those_applied()
+    {
+        MigrationRow[] rows = [.. "ABCD".Select((name, at) => new MigrationRow($"2026010100000{at}_{name}", name.ToString(), at != 1 && at < 3))];
+        Assert.Equal([MigrationsWords.GroupCounted(MigrationsWords.Pending, 2).English, "D", "B", MigrationsWords.GroupCounted(MigrationsWords.Applied, 2).English, "C", "A"],
+            MigrationRange.Listed(rows).Select(item => item is MigrationHeading heading ? heading.Said.English : ((MigrationRow)item).Name));
+        Assert.Empty(MigrationRange.Listed([]));
+    }
+
     /// <summary>The table a failed migration's button opens: the first its failed statement names in its database's quotes,
     /// not one a longer name holds; with no statement read, the only one its steps change; and none for a table the
     /// migration makes itself, gone with it, unless making it is what failed.</summary>

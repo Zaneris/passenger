@@ -38,6 +38,16 @@ public sealed record EfMigrationFile(string Context, string? Id, string File)
     public static string WrittenIn(string declaring) => declaring.EndsWith(Designer, StringComparison.OrdinalIgnoreCase)
         && declaring[..^Designer.Length] + ".cs" is var written && System.IO.File.Exists(written) ? written : declaring;
 
+    /// <summary>The designer file beside a migration's; null for a file with none, a designer file itself included. Asks the disk.</summary>
+    public static string? DesignerOf(string written) => DesignerName(written) is { } designer && System.IO.File.Exists(designer) ? designer : null;
+
+    /// <summary>What a migration's file's designer file is named; null for a file not named as a migration's.</summary>
+    public static string? DesignerName(string written) => written.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && !written.EndsWith(Designer, StringComparison.OrdinalIgnoreCase)
+        && EfMigrationSet.MadeAt(System.IO.Path.GetFileNameWithoutExtension(written)) is not null ? written[..^3] + Designer : null;
+
+    /// <summary>The file a designer file is beside, by its name; null for a file that is none.</summary>
+    public static string? WrittenName(string designer) => designer.EndsWith(Designer, StringComparison.OrdinalIgnoreCase) ? designer[..^Designer.Length] + ".cs" : null;
+
     private const string Designer = ".Designer.cs";
 }
 

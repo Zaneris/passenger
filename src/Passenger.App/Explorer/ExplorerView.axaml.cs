@@ -745,7 +745,13 @@ public partial class ExplorerView : UserControl
         ShrinkingRow.SetKeepsWidth(glyphs, true);
         ShrinkingRow.SetKeepsWidth(generated, true);
         ShrinkingRow.SetKeepsWidth(change, true);
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { glyphs, name, generated, change, detail } };
+        // A migration its database has not got yet.
+        RowIcon waits = RowIcon.Glyph(IconKeys.Update);
+        waits.ForegroundKey = TokenKeys.TextMuted;
+        waits.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        waits.VerticalAlignment = VerticalAlignment.Center;
+        ShrinkingRow.SetKeepsWidth(waits, true);
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { glyphs, name, generated, waits, change, detail } };
         return row.Showing<ExplorerNode>(node =>
         {
             row.Margin = node.Indent;
@@ -759,6 +765,10 @@ public partial class ExplorerView : UserControl
             ShownWords.Set(name, TextBlock.TextProperty, node.Shown);
             name.Classes.Set(StyleClasses.Muted, node.MadeBy is not null || node.Kind == NodeKind.TrustOffer);
             generated.IsVisible = node.MadeBy is not null;
+            waits.IsVisible = node.WaitsIn is not null;
+            Words? waiting = node.WaitsIn is { } database ? Migrations.MigrationsWords.WaitsFor(database) : null;
+            waits[ShownWords.TipProperty] = waiting;
+            waits[ShownWords.NameProperty] = waiting;
             name.HasErrors = node.HasErrors;
             ShownWords.Set(name, AutomationProperties.HelpTextProperty, node.HasErrors ? ExplorerWords.HasErrors : null);
             foreach (TextBlock coloured in (TextBlock[])[name, change])

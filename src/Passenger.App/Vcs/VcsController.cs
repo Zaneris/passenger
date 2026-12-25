@@ -2795,6 +2795,11 @@ public sealed class VcsController : IDisposable
             : repository.UnstageAsync([.. changes.Where(c => c.From is null).Select(c => c.Path)], [.. changes.Where(c => c.From is not null).Select(c => (c.From!, c.Path))]),
             VcsWords.FilesCount(changes.Count));
 
+    /// <summary>Stages files whole as the disk has them, one gone taken out of the index, for what a merge under way is to
+    /// commit; then reads the status again.</summary>
+    public Task<VcsOutcome> StageAsTheyStandAsync(IReadOnlyList<string> paths) =>
+        IndexChangeAsync(stage: true, repository => repository.StageAsync(paths), VcsWords.FilesCount(paths.Count));
+
     /// <summary>Stages some of a file's changes (<see cref="Git.StageChangesAsync"/>), then reads the status again.</summary>
     public Task<VcsOutcome> StageChangesAsync(string path, PartialCommit chosen) =>
         IndexChangeAsync(stage: true, repository => repository.StageChangesAsync(path, chosen), VcsWords.ChangesOf(Said(chosen.Diff, chosen.Hunks), Words.Verbatim(Path.GetFileName(path))));
@@ -3110,31 +3115,77 @@ public sealed class VcsController : IDisposable
                 return Report(false, unsaved);
             }
             using IDisposable? named = Activity?.Invoke(VcsWords.ResolveConflictActivity);
-            try
+            if (await WrittenAsync(path, text) is { } unwritten)
             {
-                if (InConflict(path) is { } before)
-                {
-                    FileText.SaveOver(path, before, LineEndings.In(text, before.Break));
-                }
-                else
-                {
-                    FileText.SaveNew(path, text);
-                }
-            }
-            catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
-            {
-                return Report(false, RefusedException.Of(refused));
-            }
-            // Marked resolved only once it holds the result: git stages what the disk has.
-            if (await Editors.EditorArea.LandedAsync([path], waiting => Message?.Invoke(this, waiting)) is [(_, Exception unlanded), ..])
-            {
-                return Report(false, RefusedException.Of(unlanded));
+                return Report(false, unwritten);
             }
             GitResult marked = await repository.MarkResolvedAsync(path);
             ReloadOpenFiles();
             await RefreshAsync();
             return Report(marked.Succeeded, marked.Succeeded ? VcsWords.Resolved(Words.Verbatim(Path.GetFileName(path))) : marked.Said);
         }, refused => refused);
+    }
+
+    /// <summary>Another version's text put in a file's place, in the form the file has, and the open files showing it; nothing said
+    /// to Git. Null once it is, else why not.</summary>
+    public async Task<Words?> TakeTextAsync(string path, string text)
+    {
+        if (await SavedFirstAsync() is { } unsaved)
+        {
+            return unsaved;
+        }
+        Words? unwritten = await WrittenAsync(path, text);
+        ReloadOpenFiles();
+        return unwritten;
+    }
+
+    /// <summary>A text written over a file in the encoding, byte order mark and line breaks it has, one gone made as its
+    /// .editorconfig asks: null once it has landed, as git stages what the disk has, else why not.</summary>
+    private async Task<Words?> WrittenAsync(string path, string text)
+    {
+        try
+        {
+            if (InConflict(path) is { } before)
+            {
+                FileText.SaveOver(path, before, LineEndings.In(text, before.Break));
+            }
+            else
+            {
+                FileText.SaveNew(path, text);
+            }
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            return RefusedException.Of(refused);
+        }
+        return await Editors.EditorArea.LandedAsync([path], waiting => Message?.Invoke(this, waiting)) is [(_, Exception unlanded), ..] ? RefusedException.Of(unlanded) : null;
+    }
+
+    /// <summary>What each side of the merge under way, or of the last one, added (<see cref="Git.AddedApartAsync"/>); null where
+    /// there is none, or git could not say.</summary>
+    public async Task<AddedApart?> AddedApartAsync()
+    {
+        try
+        {
+            return git is { } repository ? await repository.AddedApartAsync(Merge.Operation) : null;
+        }
+        catch (GitUnreadException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A file's text at a commit, read as its open file is; null where it has none there, or git could not say.</summary>
+    public async Task<string?> TextAtAsync(string commit, string path)
+    {
+        try
+        {
+            return git is { } repository && await repository.BytesAtAsync(commit, path) is { } bytes ? FileVersion.Read(bytes, InConflict(path)?.Encoding, path).Text : null;
+        }
+        catch (GitUnreadException)
+        {
+            return null;
+        }
     }
 
     /// <summary>A conflict solved earlier in the merge put back in conflict, the file left as it was saved.</summary>

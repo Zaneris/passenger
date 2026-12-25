@@ -42,7 +42,11 @@ public partial class MainWindow
 
         Words? NoRebase() => session.Vcs.Merge.Operation is MergeOperation.Rebase ? null : VcsWords.NoRebaseInProgressNow;
 
-        Editors.Opened += (_, document) => FollowConflict(document, Conflicted());
+        Editors.Opened += (_, document) =>
+        {
+            FollowConflict(document, Conflicted());
+            FollowBranches(document);
+        };
         Editors.MergeRequested += (_, document) => IdeErrors.Observe(MergeAsync(document.Path));
 
         void Add(string id, Words title, Action<ActionContext> run, int order, Func<ActionContext, Words?> whyNot) =>
@@ -61,6 +65,7 @@ public partial class MainWindow
         {
             FollowConflict(document, conflicted);
         }
+        migrations?.FollowConflicts([.. session.Vcs.Conflicts.Select(c => c.Path)]);
     }
 
     private HashSet<string> Conflicted() => new(session.Vcs.Conflicts.Select(c => c.Path), PathNames.Comparer);

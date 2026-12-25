@@ -359,6 +359,8 @@ public sealed partial class EditorArea : UserControl
     /// editor window's name it (<see cref="NamesApart"/>). Null where no other tab shows a file of its name.</summary>
     public string? ToldApart(OpenDocument document) => document.OfNoFile
         ? null
+        : document.Migration is { } migration
+            ? NamesApart.Of(document.Path, TabDocuments.Where(d => !d.OfNoFile && d != document && d.Migration?.Name == migration.Name).Select(d => d.Path), ProjectNameOf, _ => migration.Name)
         : NamesApart.Of(document.Path, TabDocuments.Where(d => !d.OfNoFile && d != document).Select(d => d.Path), ProjectNameOf);
 
     /// <summary>Whether a tab's close waits on a question of its own (a table's changes not submitted, a console's open
