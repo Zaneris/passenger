@@ -107,6 +107,21 @@
         <target state="translated" state-qualifier="leveraged-mt">フォームのコンポーネントが選択されていません: デザインでクリックしてください</target>
         <note>A design's action on its chosen components while none is chosen.</note>
       </trans-unit>
+      <trans-unit id="TwoControlsChosen">
+        <source>Choose two or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">先に 2 つ以上のコントロールを選択してください: 枠で囲むか、Shift キーを押しながら 1 つずつクリックします</target>
+        <note>An arrangement (Align Left Edges, Make Same Width) asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="ThreeControlsChosen">
+        <source>Choose three or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">先に 3 つ以上のコントロールを選択してください: 枠で囲むか、Shift キーを押しながら 1 つずつクリックします</target>
+        <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="OneControlCopied">
+        <source>Cut and Copy take one control at a time: choose it alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">切り取りとコピーは一度に 1 つのコントロールが対象です: 1 つだけ選択してください</target>
+        <note>Cut or Copy asked of a design with several controls chosen.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">フォーム自体は削除も、前面や背面への移動もできません</target>

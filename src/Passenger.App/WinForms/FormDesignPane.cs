@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Workspace.WinForms;
 
 namespace Passenger.App.WinForms;
 
@@ -17,7 +18,7 @@ namespace Passenger.App.WinForms;
 /// a drag moves it (into the container it is dropped on), a handle's drag resizes it, each asked of the window as an edit
 /// (<see cref="EditRequested"/>), its outline drawn meanwhile; a double click hooks its default event. With the keys, Tab
 /// and Shift+Tab go from component to component and Escape to the one holding it, the arrows move it a unit and Shift with
-/// them sizes it.</summary>
+/// them sizes it. Several of one holder are chosen together (FormDesignPane.Several.cs).</summary>
 public sealed partial class FormDesignPane : DockPanel
 {
     /// <summary>How far the outline stands outside the box it outlines.</summary>
@@ -50,8 +51,11 @@ public sealed partial class FormDesignPane : DockPanel
     /// <summary>The lines shown where a dragged box snapped, made as many as a drag has needed.</summary>
     private readonly List<Border> guides = [];
 
-    /// <summary>A press on the frame: what it took (a component, or one of its handles), where, and whether it has become a drag.</summary>
-    private (DesignedBox Box, int Handle, Point Start, bool Dragging)? pressed;
+    /// <summary>A press on the frame: what it took (a component, or one of its handles, -1 for none), where, whether it has become
+    /// a drag, and whether that draws a frame on the component's ground rather than moving it, beside those chosen where it adds.</summary>
+    private sealed record Press(DesignedBox Box, int Handle, Point Start, bool Dragging, bool Frames, bool Adds);
+
+    private Press? pressed;
 
     /// <summary>The window the design is shown in, whose screen's pixels it is drawn for.</summary>
     private TopLevel? shownOn;
@@ -94,7 +98,7 @@ public sealed partial class FormDesignPane : DockPanel
         view.DoubleTapped += (_, e) =>
         {
             // A double click on a tab brings its page as a click does, and hooks nothing.
-            if (design.Frame is not null && ComponentAt(e.GetPosition(image)) is { DefaultEvent: not null } box && TabAt(box, e.GetPosition(image)) is null)
+            if (design.Frame is not null && e.KeyModifiers == KeyModifiers.None && ComponentAt(e.GetPosition(image)) is { DefaultEvent: not null } box && TabAt(box, e.GetPosition(image)) is null)
             {
                 e.Handled = true;
                 DefaultEventRequested?.Invoke(this, box);
@@ -187,6 +191,10 @@ public sealed partial class FormDesignPane : DockPanel
     {
         // Kept by its field, so one the frame does not draw yet (made, renamed) is chosen as the next frame draws it.
         wanted = field;
+        if (Chosen?.Field != field)
+        {
+            beside.Clear();
+        }
         // One drawn nowhere (a menu's item, a column, a tab page not shown) is chosen too, outlined nowhere.
         Chosen = field is null ? null : design.Components.FirstOrDefault(c => c.Field == field);
         ShowOutline();
@@ -194,15 +202,15 @@ public sealed partial class FormDesignPane : DockPanel
 
     /// <summary>The deepest component drawn at a point of the frame, in its pixels, under the front-most of those that hold it;
     /// the root where none other is.</summary>
-    public DesignedBox? ComponentAt(Point point) => Under(point, null).LastOrDefault();
+    public DesignedBox? ComponentAt(Point point) => Under(point, []).LastOrDefault();
 
     /// <summary>The components drawn at a point, from the root inward: of each one's boxes, listed front first as Windows Forms
-    /// orders a holder's controls, the first there (one being moved passed over, with what it holds).</summary>
-    private List<DesignedBox> Under(Point point, string? passing)
+    /// orders a holder's controls, the first there (those being moved passed over, with what they hold).</summary>
+    private List<DesignedBox> Under(Point point, IReadOnlyCollection<string> passing)
     {
         List<DesignedBox> under = [];
         for (DesignedBox? at = design.Components.FirstOrDefault(c => c.Parent is null && There(c)); at is not null;
-            at = design.Components.FirstOrDefault(c => c.Parent == at.Field && c.Field != passing && There(c)))
+            at = design.Components.FirstOrDefault(c => c.Parent == at.Field && !passing.Contains(c.Field) && There(c)))
         {
             under.Add(at);
         }
@@ -231,7 +239,7 @@ public sealed partial class FormDesignPane : DockPanel
             // The menu that follows is of the component pressed, as the design has the keys.
             if (ComponentAt(e.GetPosition(image)) is { } under && under.Field != Chosen?.Field)
             {
-                Picked(under);
+                PickedAmong(under);
             }
             Focus();
             return;
@@ -241,39 +249,63 @@ public sealed partial class FormDesignPane : DockPanel
             return;
         }
         Point at = e.GetPosition(image);
-        int handle = HandleAt(at);
-        if (handle < 0 && ComponentAt(at) is { } chosen)
-        {
-            if (TabAt(chosen, at) is { Width: 0 } page)
-            {
-                design.Bring(page);
-            }
-            Picked(chosen);
-        }
-        else if (handle < 0)
+        bool adds = (e.KeyModifiers & (KeyModifiers.Shift | (CommandKey.IsCmd ? KeyModifiers.Meta : KeyModifiers.Control))) != 0;
+        int handle = adds ? -1 : HandleAt(at);
+        DesignedBox? on = handle < 0 ? ComponentAt(at) : Chosen;
+        if (on is null)
         {
             return;
         }
         e.Handled = true;
+        bool frames = handle < 0 && Frames(on);
+        if (handle < 0)
+        {
+            if (TabAt(on, at) is { Width: 0 } page)
+            {
+                design.Bring(page);
+            }
+            if (!adds)
+            {
+                PickedAmong(on);
+            }
+            else if (!Toggled(on))
+            {
+                // On the ground those chosen stand on, a frame adds to them.
+                adds = frames && Chosen?.Parent == on.Field;
+                if (!adds)
+                {
+                    Picked(on);
+                }
+            }
+            else
+            {
+                return;
+            }
+        }
         TakeKeys();
-        pressed = (Chosen!, handle, at, false);
+        pressed = new Press(on, handle, at, false, frames, adds);
         e.Pointer.Capture((IInputElement?)sender);
     }
 
     private void OnFrameMoved(object? sender, PointerEventArgs e)
     {
+        Point at = e.GetPosition(image);
         if (pressed is not { } press)
         {
+            ((Control)sender!).Cursor = PointerFor(at);
             return;
         }
-        Point at = e.GetPosition(image);
-        if (!press.Dragging && (!Docking.DragGesture.Drags(at - press.Start) || press.Handle < 0 && press.Box.Parent is null))
+        if (!press.Dragging && (!Docking.DragGesture.Drags(at - press.Start) || press.Handle < 0 && press.Box.Parent is null && !press.Frames))
         {
             return;
         }
         pressed = press with { Dragging = true };
-        (Rect box, IReadOnlyList<DesignSnapping.Guide> met) = Held(press, at);
+        (Rect box, IReadOnlyList<DesignSnapping.Guide> met) = press.Frames ? (Drawn(press, at), []) : Held(press, at);
         ShowGuides(met);
+        if (!press.Frames && press.Handle < 0)
+        {
+            ShowBeside(box.X - press.Box.X, box.Y - press.Box.Y);
+        }
         Canvas.SetLeft(ghost, box.X);
         Canvas.SetTop(ghost, box.Y);
         ghost.Width = Math.Max(1, box.Width);
@@ -289,9 +321,14 @@ public sealed partial class FormDesignPane : DockPanel
             return;
         }
         Point at = e.GetPosition(image);
-        Rect box = Held(press, at).Box;
+        Rect box = press.Frames ? Drawn(press, at) : Held(press, at).Box;
         EndDrag();
         e.Handled = true;
+        if (press.Frames)
+        {
+            Framed(press.Box, box, press.Adds);
+            return;
+        }
         if (press.Handle >= 0)
         {
             EditRequested?.Invoke(this, new DesignEdit(DesignEditKinds.Resize)
@@ -300,8 +337,27 @@ public sealed partial class FormDesignPane : DockPanel
             });
             return;
         }
-        string? into = ContainerAt(at, press.Box) is { } container && container.Field != press.Box.Parent ? container.Field : null;
-        EditRequested?.Invoke(this, new DesignEdit(DesignEditKinds.Move) { Components = [press.Box.Field], X = (int)(box.X - press.Box.X), Y = (int)(box.Y - press.Box.Y), Parent = into });
+        string? into = ContainerAt(at) is { } container && container.Field != press.Box.Parent ? container.Field : null;
+        MoveChosen((int)(box.X - press.Box.X), (int)(box.Y - press.Box.Y), into);
+    }
+
+    /// <summary>Whether a drag from a component draws a frame on its ground: what holds controls, but for one that is chosen
+    /// already, which moves, where it can (the form, a tab page and a holder's own part never do).</summary>
+    private bool Frames(DesignedBox on) => on.Holds && (!FormArranging.Joins(on) || on.Tab is not null || AllChosen.All(c => c.Field != on.Field));
+
+    /// <summary>The handles' pointers, in the order of <see cref="Places"/>.</summary>
+    private static readonly StandardCursorType[] Sizing = [StandardCursorType.TopLeftCorner, StandardCursorType.TopSide, StandardCursorType.TopRightCorner, StandardCursorType.RightSide,
+        StandardCursorType.BottomRightCorner, StandardCursorType.BottomSide, StandardCursorType.BottomLeftCorner, StandardCursorType.LeftSide];
+
+    private readonly Dictionary<StandardCursorType, Cursor> pointers = [];
+
+    /// <summary>What a press at a point would begin, by its pointer: a control's move, a side's or a corner's, a frame's drawing;
+    /// the usual one where a drag does nothing.</summary>
+    private Cursor? PointerFor(Point at)
+    {
+        StandardCursorType? kind = design.Frame is null ? null : HandleAt(at) is >= 0 and var handle ? Sizing[handle]
+            : ComponentAt(at) is not { } on ? null : Frames(on) ? StandardCursorType.Cross : FormArranging.Joins(on) ? StandardCursorType.SizeAll : null;
+        return kind is not { } shown ? null : pointers.TryGetValue(shown, out Cursor? made) ? made : pointers[shown] = new Cursor(shown);
     }
 
     private void EndDrag()
@@ -309,17 +365,20 @@ public sealed partial class FormDesignPane : DockPanel
         pressed = null;
         ghost.IsVisible = false;
         ShowGuides([]);
+        ShowBeside(0, 0);
     }
 
     /// <summary>A pressed box as the pointer has dragged it, held to the snap lines near it in the holder it would be dropped in
     /// (a resize's, its own holder), and the lines it met.</summary>
-    private (Rect Box, IReadOnlyList<DesignSnapping.Guide> Guides) Held((DesignedBox Box, int Handle, Point Start, bool Dragging) press, Point at)
+    private (Rect Box, IReadOnlyList<DesignSnapping.Guide> Guides) Held(Press press, Point at)
     {
         DesignedBox? own = design.Components.FirstOrDefault(c => c.Field == press.Box.Parent);
-        DesignedBox? holder = press.Handle < 0 ? ContainerAt(at, press.Box) ?? own : own;
+        DesignedBox? holder = press.Handle < 0 ? ContainerAt(at) ?? own : own;
         DesignSnapping.Sides sides = press.Handle < 0 ? DesignSnapping.Sides.All
             : Places[press.Handle] is var (x, y) ? new DesignSnapping.Sides(x == 0, y == 0, x == 1, y == 1) : DesignSnapping.Sides.All;
-        return DesignSnapping.Snapped(design.Components, press.Box, holder, Dragged(press, at), sides);
+        // Those that move with it hold it to nothing.
+        IReadOnlyList<DesignedBox> others = beside.Count == 0 || press.Handle >= 0 ? design.Components : [.. design.Components.Where(c => !beside.Contains(c.Field))];
+        return DesignSnapping.Snapped(others, press.Box, holder, Dragged(press, at), sides);
     }
 
     /// <summary>The snap lines a drag met drawn over the frame, a hairline each; the rest hidden.</summary>
@@ -348,7 +407,7 @@ public sealed partial class FormDesignPane : DockPanel
     }
 
     /// <summary>A pressed box as the pointer has dragged it: moved whole, or by the handle taken, in whole units of the frame.</summary>
-    private static Rect Dragged((DesignedBox Box, int Handle, Point Start, bool Dragging) press, Point at)
+    private static Rect Dragged(Press press, Point at)
     {
         double dx = Math.Round(at.X - press.Start.X);
         double dy = Math.Round(at.Y - press.Start.Y);
@@ -378,9 +437,9 @@ public sealed partial class FormDesignPane : DockPanel
         return -1;
     }
 
-    /// <summary>The deepest component holding controls at a point of the frame that a box dropped there may go into: never the
-    /// box itself nor one it holds.</summary>
-    private DesignedBox? ContainerAt(Point at, DesignedBox moved) => Under(at, moved.Field).LastOrDefault(c => c.Holds);
+    /// <summary>The deepest component holding controls at a point of the frame that those chosen, dropped there, may go into: never
+    /// one of them nor one they hold.</summary>
+    private DesignedBox? ContainerAt(Point at) => Under(at, [.. AllChosen.Select(c => c.Field)]).LastOrDefault(c => c.Holds);
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -424,19 +483,17 @@ public sealed partial class FormDesignPane : DockPanel
         e.Handled = true;
         if (e.KeyModifiers == KeyModifiers.Shift)
         {
-            EditRequested?.Invoke(this, new DesignEdit(DesignEditKinds.Resize)
-            {
-                Components = [box.Field], X = (int)box.X, Y = (int)box.Y, Width = (int)Math.Max(1, box.Width + dx), Height = (int)Math.Max(1, box.Height + dy),
-            });
+            SizeChosen(dx, dy);
         }
         else if (box.Parent is not null)
         {
-            EditRequested?.Invoke(this, new DesignEdit(DesignEditKinds.Move) { Components = [box.Field], X = dx, Y = dy });
+            MoveChosen(dx, dy, into: null);
         }
     }
 
     private void Picked(DesignedBox chosen)
     {
+        beside.Clear();
         Chosen = chosen;
         wanted = chosen.Field;
         ShowOutline();
@@ -450,6 +507,7 @@ public sealed partial class FormDesignPane : DockPanel
     private void ShowOutline()
     {
         ShowStrips();
+        ShowBeside(0, 0);
         foreach (ToggleButton toggle in tray.Children.OfType<ToggleButton>())
         {
             toggle.IsChecked = Chosen is { } held && toggle.Tag as string == held.Field;

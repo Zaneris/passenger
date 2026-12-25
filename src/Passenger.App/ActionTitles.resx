@@ -2020,6 +2020,50 @@
     <value>Move Down</value>
     <comment>The title of the action app.design.moveDown, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="FormAlignLefts" xml:space="preserve">
+    <value>Align Left Edges</value>
+    <comment>The title of the action app.design.alignLefts, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormAlignCenters" xml:space="preserve">
+    <value>Align Centers in a Column</value>
+    <comment>The title of the action app.design.alignCenters, as the menus, Find Action and its tips show it. The controls stand one above another, their centers on one vertical line.</comment>
+  </data>
+  <data name="FormAlignRights" xml:space="preserve">
+    <value>Align Right Edges</value>
+    <comment>The title of the action app.design.alignRights, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormAlignTops" xml:space="preserve">
+    <value>Align Top Edges</value>
+    <comment>The title of the action app.design.alignTops, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormAlignMiddles" xml:space="preserve">
+    <value>Align Centers in a Row</value>
+    <comment>The title of the action app.design.alignMiddles, as the menus, Find Action and its tips show it. The controls stand side by side, their centers on one horizontal line.</comment>
+  </data>
+  <data name="FormAlignBottoms" xml:space="preserve">
+    <value>Align Bottom Edges</value>
+    <comment>The title of the action app.design.alignBottoms, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSameWidth" xml:space="preserve">
+    <value>Make Same Width</value>
+    <comment>The title of the action app.design.sameWidth, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSameHeight" xml:space="preserve">
+    <value>Make Same Height</value>
+    <comment>The title of the action app.design.sameHeight, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSameSize" xml:space="preserve">
+    <value>Make Same Width and Height</value>
+    <comment>The title of the action app.design.sameSize, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSpaceAcross" xml:space="preserve">
+    <value>Space Evenly Across</value>
+    <comment>The title of the action app.design.spaceAcross, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="FormSpaceDown" xml:space="preserve">
+    <value>Space Evenly Down</value>
+    <comment>The title of the action app.design.spaceDown, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="SvgPreview" xml:space="preserve">
     <value>SVG Preview</value>
     <comment>The title of the action app.editor.svgPreview, as the menus, Find Action and its tips show it.</comment>

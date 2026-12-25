@@ -107,6 +107,21 @@
         <target state="translated" state-qualifier="leveraged-mt">未选择窗体的组件：请在其设计中单击一个组件</target>
         <note>A design's action on its chosen components while none is chosen.</note>
       </trans-unit>
+      <trans-unit id="TwoControlsChosen">
+        <source>Choose two or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先选择两个或更多控件：在它们周围画一个框，或按住 Shift 逐个单击</target>
+        <note>An arrangement (Align Left Edges, Make Same Width) asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="ThreeControlsChosen">
+        <source>Choose three or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先选择三个或更多控件：在它们周围画一个框，或按住 Shift 逐个单击</target>
+        <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="OneControlCopied">
+        <source>Cut and Copy take one control at a time: choose it alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">剪切和复制一次只处理一个控件：请只选择它</target>
+        <note>Cut or Copy asked of a design with several controls chosen.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">窗体本身既不能删除，也不能置于顶层或底层</target>

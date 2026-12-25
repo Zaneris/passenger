@@ -229,7 +229,7 @@ public sealed partial class FormDesignPane
             opened.Add(made);
             menus.Children.Insert(menus.Children.IndexOf(under), made);
         }
-        bool takes = Chosen is { Items: not null } && design.WhyNotAdded is null && design.Frame is not null;
+        bool takes = Chosen is { Items: not null } && beside.Count == 0 && design.WhyNotAdded is null && design.Frame is not null;
         // Laid out for what was chosen before, it is shown once the drawing of what is chosen now has come; it has the keys at once.
         DesignField? field = (renaming is not null ? design.Over : takes ? design.Next : null) is { } laid && laid.Owner == Chosen?.Field ? laid : null;
         double wide = field is null ? 0 : Math.Max(field.At.Width, field.Text.X + FormsLook.Width(TextOf(), field.Look) + ArrowRoom);
@@ -509,7 +509,7 @@ public sealed partial class FormDesignPane
     /// what is chosen is of no strip.</summary>
     private bool Walked(Key key)
     {
-        if (Chosen is not { } at)
+        if (Chosen is not { } at || this.beside.Count > 0)
         {
             return false;
         }

@@ -75,6 +75,103 @@ public static class DesignedForms
             + "    #endregion\n}\n",
             $"namespace FormsTreeApp;\n\npublic partial class {form} : Form\n{{\n    public {form}()\n    {{\n        InitializeComponent();\n    }}\n}}\n");
 
+    /// <summary>A form of three buttons, an auto-sized label and a panel with a check box in it, none in line with another.</summary>
+    public static readonly string Scattered = AsWritten("""
+        namespace FormsTreeApp;
+
+        partial class Scattered
+        {
+            private void InitializeComponent()
+            {
+                one = new Button();
+                two = new Button();
+                three = new Button();
+                note = new Label();
+                box = new Panel();
+                inside = new CheckBox();
+                box.SuspendLayout();
+                SuspendLayout();
+                //
+                // one
+                //
+                one.Location = new Point(20, 20);
+                one.Name = "one";
+                one.Size = new Size(75, 23);
+                one.TabIndex = 0;
+                one.Text = "One";
+                one.UseVisualStyleBackColor = true;
+                //
+                // two
+                //
+                two.Location = new Point(127, 31);
+                two.Name = "two";
+                two.Size = new Size(90, 30);
+                two.TabIndex = 1;
+                two.Text = "Two";
+                two.UseVisualStyleBackColor = true;
+                //
+                // three
+                //
+                three.Location = new Point(290, 45);
+                three.Name = "three";
+                three.Size = new Size(60, 40);
+                three.TabIndex = 2;
+                three.Text = "Three";
+                three.UseVisualStyleBackColor = true;
+                //
+                // note
+                //
+                note.AutoSize = true;
+                note.Location = new Point(33, 120);
+                note.Name = "note";
+                note.Size = new Size(33, 15);
+                note.TabIndex = 3;
+                note.Text = "Note";
+                //
+                // box
+                //
+                box.BorderStyle = BorderStyle.FixedSingle;
+                box.Controls.Add(inside);
+                box.Location = new Point(150, 120);
+                box.Name = "box";
+                box.Size = new Size(220, 150);
+                box.TabIndex = 4;
+                //
+                // inside
+                //
+                inside.Location = new Point(10, 110);
+                inside.Name = "inside";
+                inside.Size = new Size(80, 24);
+                inside.TabIndex = 0;
+                inside.Text = "Inside";
+                inside.UseVisualStyleBackColor = true;
+                //
+                // Scattered
+                //
+                AutoScaleDimensions = new SizeF(7F, 15F);
+                AutoScaleMode = AutoScaleMode.Font;
+                ClientSize = new Size(400, 300);
+                Controls.Add(box);
+                Controls.Add(note);
+                Controls.Add(three);
+                Controls.Add(two);
+                Controls.Add(one);
+                Name = "Scattered";
+                Text = "Scattered";
+                box.ResumeLayout(false);
+                ResumeLayout(false);
+                PerformLayout();
+            }
+
+            private Button one;
+            private Button two;
+            private Button three;
+            private Label note;
+            private Panel box;
+            private CheckBox inside;
+        }
+        """);
+
     /// <summary>A form whose list's items and tree's nodes are locals of its code, as .NET's designer writes them.</summary>
     public static readonly string Items = AsWritten("""
         namespace FormsTreeApp;

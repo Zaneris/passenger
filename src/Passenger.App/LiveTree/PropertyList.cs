@@ -221,7 +221,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
     public T? Chosen() => List.SelectedItem as T;
 
     /// <summary>Whose properties the list shows, over them; null for none.</summary>
-    public void Title(string? whose) => title.Text = whose;
+    public void Title(Words? whose) => ShownWords.Set(title, TextBlock.TextProperty, whose);
 
     /// <summary>The rows to show, narrowed by the filter and the Defaults toggle. Where the same properties stay in the same order
     /// their rows are kept, only a row <paramref name="same"/> finds changed handed its new value, so a read again never takes an

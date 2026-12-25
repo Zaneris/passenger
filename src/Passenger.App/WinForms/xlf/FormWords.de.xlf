@@ -107,6 +107,36 @@
         <target state="translated" state-qualifier="leveraged-mt">Element hinzufügen</target>
         <note>A design's right-click menu on a strip or a menu: opens to the kinds of item it takes, each adding one.</note>
       </trans-unit>
+      <trans-unit id="AlignMenu">
+        <source>Align</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ausrichten</target>
+        <note>A design's right-click menu with several controls chosen: opens to Align Left Edges and the like.</note>
+      </trans-unit>
+      <trans-unit id="SameSizeMenu">
+        <source>Make Same Size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Größe angleichen</target>
+        <note>A design's right-click menu with several controls chosen: opens to Make Same Width, Make Same Height and Make Same Width and Height.</note>
+      </trans-unit>
+      <trans-unit id="SpaceMenu">
+        <source>Space Evenly</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gleichmäßig verteilen</target>
+        <note>A design's right-click menu with several controls chosen: opens to Space Evenly Across and Space Evenly Down.</note>
+      </trans-unit>
+      <trans-unit id="ChosenTogether">
+        <source>{count, plural, one {# control} other {# controls}} chosen, {last} last</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Steuerelement} other {# Steuerelemente}} ausgewählt, {last} zuletzt</target>
+        <note>Told to a screen reader as several controls are chosen on a form's design; {last} is the name of the one the others are lined up with.</note>
+      </trans-unit>
+      <trans-unit id="ControlsCounted">
+        <source>{count, plural, one {# control} other {# controls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Steuerelement} other {# Steuerelemente}}</target>
+        <note>Stands for the names of the components in an Undo name where they are many: Move 7 controls.</note>
+      </trans-unit>
+      <trans-unit id="OnlyOneOf">
+        <source>Of {count} chosen, only {component}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Von {count} ausgewählten nur {component}</target>
+        <note>Over the Properties window's rows while several controls are chosen on a form's design: they are the last chosen one's alone, and so is what is changed there; {component} is its name and type ("button1: Button").</note>
+      </trans-unit>
       <trans-unit id="EditAddTyped">
         <source>Add ''{text}'' to {owner}</source>
         <target state="translated" state-qualifier="leveraged-mt">„{text}“ zu {owner} hinzufügen</target>

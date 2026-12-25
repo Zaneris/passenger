@@ -520,14 +520,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>What of the form's code kept the model from making an edit of it, with its line; null where the code is not why.</summary>
     private static DesignEdited? Hindered(string text, FormFiles files, DesignEdit edit, string found)
     {
-        if (edit.Kind is not (DesignEditKinds.Move or DesignEditKinds.Resize or DesignEditKinds.Front or DesignEditKinds.Back or DesignEditKinds.Add)
+        if (edit.Kind is not (DesignEditKinds.Move or DesignEditKinds.Resize or DesignEditKinds.Arrange or DesignEditKinds.Front or DesignEditKinds.Back or DesignEditKinds.Add)
             || DesignerCode.Read(text, files.Class) is not { } source)
         {
             return null;
         }
         FormModel model = new(source.Statements, source.Fields, source.Layout.Qualified);
         return FormEdits.Hindering(model, edit.Kind == DesignEditKinds.Add ? [] : edit.Components, edit.Kind == DesignEditKinds.Resize ? null : edit.Parent,
-            places: edit.Kind is DesignEditKinds.Move or DesignEditKinds.Resize) is { } keeping
+            places: edit.Kind is DesignEditKinds.Move or DesignEditKinds.Resize or DesignEditKinds.Arrange) is { } keeping
             ? new DesignEdited(Said(files.Class, keeping), null) { Place = PlaceIn(found, files, model, keeping.At) } : null;
     }
 
@@ -587,7 +587,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return new DesignEdited(misread, null);
         }
         List<XamlFileChange> changes = [];
-        if (made.Changes.Count > 0)
+        if (made.Changes.Count > 0 || made.Whole is not null)
         {
             changes.Add(new XamlFileChange(files.Designer, now => now == was ? EditsOf(now, files.Class, made) : []));
         }
@@ -615,6 +615,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// it made first (<see cref="FormEdits.MadeFirst"/>).</summary>
     private static IReadOnlyList<TextEdit> EditsOf(string was, string cls, ModelEdit made)
     {
+        if (made.Whole is { } whole)
+        {
+            return whole == was ? [] : [TextEdit.Between(was, whole)];
+        }
         IReadOnlyList<TextEdit> edits = DesignerWriter.Edits(was, made.Source, made.Changes);
         string now = TextEdit.Applied(was, edits);
         return DesignerCode.Read(now, cls) is { } read && FormEdits.MadeFirst(new FormModel(read.Statements, read.Fields, read.Layout.Qualified)) is { Count: > 0 } first
@@ -649,6 +653,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// model makes none of it.</summary>
     private async Task<ModelEdit?> MadeAsync(DesignEdit edit, string was)
     {
+        if (edit is { Components: [_, _, ..], Kind: DesignEditKinds.Front or DesignEditKinds.Back } or { Components: [_, _, ..], Kind: DesignEditKinds.Move, Parent: not null })
+        {
+            return await MadeInTurnAsync(edit, was);
+        }
         FormFiles files = Files;
         IReadOnlyList<DesignedBox> drawn = Components;
         FormScale scale = Scale;
@@ -726,6 +734,26 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         IReadOnlyDictionary<string, DesignBounds> measured = Bounds(laid);
         return made.Measures.Any(m => !measured.ContainsKey(m)) ? null
             : await BackgroundWork.Run(() => Modelled(was, files.Class, edit, drawn, listed, CultureInfo.CurrentCulture, usings, toolbox, laid, scale, reading));
+    }
+
+    /// <summary>An edit of several controls the model makes one at a time (brought to the front, put into another container), each
+    /// made on the code the one before it leaves, written as one; null where one of them isn't made.</summary>
+    private async Task<ModelEdit?> MadeInTurnAsync(DesignEdit edit, string was)
+    {
+        string text = was;
+        List<DesignResourceChange> resources = [];
+        ModelEdit? last = null;
+        foreach (string component in edit.Kind == DesignEditKinds.Move ? edit.Components : FormArranging.Restacked(Components, edit.Components, edit.Kind == DesignEditKinds.Front))
+        {
+            last = await MadeAsync(edit with { Components = [component] }, text);
+            if (last is not { Refused: null })
+            {
+                return last;
+            }
+            text = TextEdit.Applied(text, EditsOf(text, Files.Class, last));
+            resources.AddRange(last.Resources);
+        }
+        return last! with { Changes = [], Whole = text == was ? null : text, Resources = resources, Chosen = edit.Components[^1] };
     }
 
     /// <summary>What a change made the form fail with as the designer tried it: a line it brought that threw, or a control there
@@ -1054,6 +1082,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return Laid(rearranged);
         }
+        if (edit is { Kind: DesignEditKinds.Arrange, Each: { } each })
+        {
+            return Arranged(model, each, drawn, measured is not null) is not { } arranging ? null
+                : Laid(arranging with { Chosen = edit.Components[^1] }) is var done && done.Changes.Count == 0 && (measured is not null || !done.LaysOut) && each.Select(e => Following(model, e)).FirstOrDefault(f => f is not null) is { } following
+                    ? done with { Refused = following } : done;
+        }
         if (edit is { Kind: DesignEditKinds.Resize, Components: [var sized] })
         {
             return Resized(model, sized, edit, drawn, measured is not null) is not { } resized ? null
@@ -1310,6 +1344,36 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             ? FormEdits.MoveInto(model, moved, into, at.Item1 + edit.X + (int)fromX - (int)toX, at.Item2 + edit.Y + (int)fromY - (int)toY, Bounds(drawn), measured, CellsOf(model, drawn, into))
             : null;
 
+    /// <summary>Several controls' moves and resizes as one edit of the model, one that its dock or its layout panel places left as
+    /// it is; null where the model makes one of them not.</summary>
+    private static FormEdited? Arranged(FormModel model, IReadOnlyList<DesignEdit> each, IReadOnlyList<DesignedBox> drawn, bool measured)
+    {
+        List<DesignerChange> changes = [];
+        bool laysOut = false;
+        foreach (DesignEdit one in each)
+        {
+            FormEdited? made = one.Kind == DesignEditKinds.Resize ? Resized(model, one.Components[0], one, drawn, measured)
+                : FormEdits.Move(model, one.Components, one.X, one.Y) is { } moved ? new FormEdited(moved, null) : null;
+            if (made is null)
+            {
+                return null;
+            }
+            changes.AddRange(made.Changes);
+            laysOut |= made.LaysOut;
+        }
+        return new FormEdited(changes, null) { LaysOut = laysOut };
+    }
+
+    /// <summary>What a control's place or size follows in place of its own, in words, for a move or a resize it kept from being made.</summary>
+    private static Words? Following(FormModel model, DesignEdit edit)
+    {
+        string component = edit.Components[0];
+        return edit.Kind == DesignEditKinds.Move
+            ? FormEdits.Places(model, component) is { } places ? Refusals.FollowsSetting(Words.Verbatim($"{component}.Location"), Words.Verbatim(places)) : null
+            : (FormEdits.Decides(model, component, across: true) ?? FormEdits.Decides(model, component, across: false)) is { } decides
+                ? Refusals.FollowsSetting(Words.Verbatim($"{component}.Size"), Words.Verbatim($"{component}.{decides}")) : null;
+    }
+
     /// <summary>A resize's box in the frame as its control's place in its holder's client area and its size; the form's own,
     /// its client area's size under its title bar.</summary>
     private static FormEdited? Resized(FormModel model, string sized, DesignEdit edit, IReadOnlyList<DesignedBox> drawn, bool measured)
@@ -1561,6 +1625,9 @@ public sealed record CodeRead(IReadOnlySet<int> Undrawn, IReadOnlyCollection<str
 public sealed record ModelEdit(DesignerSource Source, IReadOnlyList<DesignerChange> Changes, string? Chosen, (string Method, string Declaration)? Handler)
 {
     public Words? Refused { get; init; }
+
+    /// <summary>The designer file's text it makes, for one made in several turns, in place of its changes; none for any other.</summary>
+    public string? Whole { get; init; }
 
     /// <summary>The statement of <see cref="Source"/> that keeps it from being made; none for a refusal no line is behind.</summary>
     public int? KeptAt { get; init; }

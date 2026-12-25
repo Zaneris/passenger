@@ -225,6 +225,9 @@ public sealed record DesignEdit(string Kind)
     public int Width { get; init; }
 
     public int Height { get; init; }
+
+    /// <summary>The moves and resizes, one a control, an <see cref="DesignEditKinds.Arrange"/> is made of; none for any other.</summary>
+    public IReadOnlyList<DesignEdit>? Each { get; init; }
 }
 
 /// <summary>The kinds of <see cref="DesignEdit"/>.</summary>
@@ -236,6 +239,9 @@ public static class DesignEditKinds
     public const string Move = "move";
 
     public const string Resize = "resize";
+
+    /// <summary>Several controls each moved or resized in its holder at once (<see cref="DesignEdit.Each"/>).</summary>
+    public const string Arrange = "arrange";
 
     public const string Delete = "delete";
 

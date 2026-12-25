@@ -107,6 +107,21 @@
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਰਮ ਦਾ ਕੋਈ ਕੰਪੋਨੈਂਟ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ: ਉਸ ਦੇ ਡਿਜ਼ਾਈਨ ਵਿੱਚ ਕਿਸੇ 'ਤੇ ਕਲਿੱਕ ਕਰੋ</target>
         <note>A design's action on its chosen components while none is chosen.</note>
       </trans-unit>
+      <trans-unit id="TwoControlsChosen">
+        <source>Choose two or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਦੋ ਜਾਂ ਵੱਧ ਕੰਟਰੋਲ ਚੁਣੋ: ਉਹਨਾਂ ਦੁਆਲੇ ਫਰੇਮ ਖਿੱਚੋ, ਜਾਂ Shift ਦਬਾ ਕੇ ਹਰ ਇੱਕ ’ਤੇ ਕਲਿੱਕ ਕਰੋ</target>
+        <note>An arrangement (Align Left Edges, Make Same Width) asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="ThreeControlsChosen">
+        <source>Choose three or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਤਿੰਨ ਜਾਂ ਵੱਧ ਕੰਟਰੋਲ ਚੁਣੋ: ਉਹਨਾਂ ਦੁਆਲੇ ਫਰੇਮ ਖਿੱਚੋ, ਜਾਂ Shift ਦਬਾ ਕੇ ਹਰ ਇੱਕ ’ਤੇ ਕਲਿੱਕ ਕਰੋ</target>
+        <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="OneControlCopied">
+        <source>Cut and Copy take one control at a time: choose it alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੱਟ ਅਤੇ ਕਾਪੀ ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਕੰਟਰੋਲ ਲੈਂਦੇ ਹਨ: ਸਿਰਫ਼ ਉਸੇ ਨੂੰ ਚੁਣੋ</target>
+        <note>Cut or Copy asked of a design with several controls chosen.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਰਮ ਖ਼ੁਦ ਨਾ ਤਾਂ ਹਟਾਇਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਨਾ ਕਿਸੇ ਚੀਜ਼ ਦੇ ਅੱਗੇ ਜਾਂ ਪਿੱਛੇ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ</target>

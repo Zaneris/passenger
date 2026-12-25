@@ -96,6 +96,30 @@
     <value>Add Item</value>
     <comment>A design's right-click menu on a strip or a menu: opens to the kinds of item it takes, each adding one.</comment>
   </data>
+  <data name="AlignMenu" xml:space="preserve">
+    <value>Align</value>
+    <comment>A design's right-click menu with several controls chosen: opens to Align Left Edges and the like.</comment>
+  </data>
+  <data name="SameSizeMenu" xml:space="preserve">
+    <value>Make Same Size</value>
+    <comment>A design's right-click menu with several controls chosen: opens to Make Same Width, Make Same Height and Make Same Width and Height.</comment>
+  </data>
+  <data name="SpaceMenu" xml:space="preserve">
+    <value>Space Evenly</value>
+    <comment>A design's right-click menu with several controls chosen: opens to Space Evenly Across and Space Evenly Down.</comment>
+  </data>
+  <data name="ChosenTogether" xml:space="preserve">
+    <value>{count, plural, one {# control} other {# controls}} chosen, {last} last</value>
+    <comment>Told to a screen reader as several controls are chosen on a form's design; {last} is the name of the one the others are lined up with.</comment>
+  </data>
+  <data name="ControlsCounted" xml:space="preserve">
+    <value>{count, plural, one {# control} other {# controls}}</value>
+    <comment>Stands for the names of the components in an Undo name where they are many: Move 7 controls.</comment>
+  </data>
+  <data name="OnlyOneOf" xml:space="preserve">
+    <value>Of {count} chosen, only {component}</value>
+    <comment>Over the Properties window's rows while several controls are chosen on a form's design: they are the last chosen one's alone, and so is what is changed there; {component} is its name and type ("button1: Button").</comment>
+  </data>
   <data name="EditAddTyped" xml:space="preserve">
     <value>Add ''{text}'' to {owner}</value>
     <comment>The name in Undo of an item typed onto a menu or tool bar of a form's design; {text} what was typed, as File, {owner} the strip or menu it went into, as menuStrip1.</comment>

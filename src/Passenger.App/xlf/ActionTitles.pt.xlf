@@ -2512,6 +2512,61 @@
         <target state="translated" state-qualifier="leveraged-mt">Mover para Baixo</target>
         <note>The title of the action app.design.moveDown, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="FormAlignLefts">
+        <source>Align Left Edges</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alinhar bordas esquerdas</target>
+        <note>The title of the action app.design.alignLefts, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignCenters">
+        <source>Align Centers in a Column</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alinhar centros em coluna</target>
+        <note>The title of the action app.design.alignCenters, as the menus, Find Action and its tips show it. The controls stand one above another, their centers on one vertical line.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignRights">
+        <source>Align Right Edges</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alinhar bordas direitas</target>
+        <note>The title of the action app.design.alignRights, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignTops">
+        <source>Align Top Edges</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alinhar bordas superiores</target>
+        <note>The title of the action app.design.alignTops, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignMiddles">
+        <source>Align Centers in a Row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alinhar centros em linha</target>
+        <note>The title of the action app.design.alignMiddles, as the menus, Find Action and its tips show it. The controls stand side by side, their centers on one horizontal line.</note>
+      </trans-unit>
+      <trans-unit id="FormAlignBottoms">
+        <source>Align Bottom Edges</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alinhar bordas inferiores</target>
+        <note>The title of the action app.design.alignBottoms, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSameWidth">
+        <source>Make Same Width</source>
+        <target state="translated" state-qualifier="leveraged-mt">Igualar largura</target>
+        <note>The title of the action app.design.sameWidth, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSameHeight">
+        <source>Make Same Height</source>
+        <target state="translated" state-qualifier="leveraged-mt">Igualar altura</target>
+        <note>The title of the action app.design.sameHeight, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSameSize">
+        <source>Make Same Width and Height</source>
+        <target state="translated" state-qualifier="leveraged-mt">Igualar largura e altura</target>
+        <note>The title of the action app.design.sameSize, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSpaceAcross">
+        <source>Space Evenly Across</source>
+        <target state="translated" state-qualifier="leveraged-mt">Espaçar igualmente na largura</target>
+        <note>The title of the action app.design.spaceAcross, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="FormSpaceDown">
+        <source>Space Evenly Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Espaçar igualmente na altura</target>
+        <note>The title of the action app.design.spaceDown, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="SvgPreview">
         <source>SVG Preview</source>
         <target state="translated" state-qualifier="leveraged-mt">Visualização de SVG</target>

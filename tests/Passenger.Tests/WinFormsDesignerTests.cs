@@ -73,6 +73,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Flow.StepApart("a picture chosen for a picture box goes into a resx made for the form and a timers place in the tray goes there too", () => new WinFormsDesignerTests(app),
             t => t.A_picture_chosen_for_a_picture_box_goes_into_a_resx_made_for_the_form_and_a_timers_place_in_the_tray_goes_there_too());
         Flow.StepApart("a control dragged near another snaps to its edge", () => new WinFormsDesignerTests(app), t => t.A_control_dragged_near_another_snaps_to_its_edge());
+        Flow.StepApart("controls chosen by a frame or with shift are lined up made alike spaced and moved together", () => new WinFormsDesignerTests(app),
+            t => t.Controls_chosen_by_a_frame_or_with_shift_are_lined_up_made_alike_spaced_and_moved_together());
         Flow.StepApart("a form made localizable keeps its values in its resx and a text given in french goes to its french resx", () => new WinFormsDesignerTests(app),
             t => t.A_form_made_localizable_keeps_its_values_in_its_resx_and_a_text_given_in_french_goes_to_its_french_resx());
         Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
@@ -1340,9 +1342,111 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         // Bold's left edge dropped 5 pixels short of Counter's, at 119 where Counter's is at 124; taken by a corner its label leaves free.
         Point from = new(bold.X + bold.Width - 20, bold.Y + bold.Height - 6);
         Assert.Equal("Bold", pane.ComponentAt(from)?.Field);
+        // A panel moves by a drag once it is chosen, which draws a frame in it before.
+        Ui.Click(pane.Frame, from);
         Ui.Drag(window, pane.Frame.TranslatePoint(from, window)!.Value, pane.Frame.TranslatePoint(from + new Vector(107, 0), window)!.Value);
         Ui.WaitFor(() => File.ReadAllText(file).Contains("Bold.Location = new Point(124, ", StringComparison.Ordinal),
             () => $"Bold's left edge to snap to Counter's, not [{string.Join(" | ", File.ReadAllLines(file).Where(l => l.Contains("Bold.Location", StringComparison.Ordinal)))}], where the status bar says {window.Status}");
+        window.Close();
+    }
+
+    /// <summary>A drag from a container's ground draws a frame that chooses what it touches there, Shift and a click adds one or
+    /// takes it out, and Select All takes a container's every control; the last chosen is the one the others are lined up with,
+    /// made as large as and spaced between, each one step of Undo, and they move and go into a container together, their code
+    /// what Windows Forms' own serializers write.</summary>
+    private void Controls_chosen_by_a_frame_or_with_shift_are_lined_up_made_alike_spaced_and_moved_together()
+    {
+        string file = app.PathOf("Scattered.Designer.cs");
+        File.WriteAllText(file, DesignedForms.Scattered);
+        File.WriteAllText(app.PathOf("Scattered.cs"), DesignedForms.Blank("Scattered").Code);
+        MainWindow window = app.Open(app.PathOf("Scattered.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        DesignedBox form = Component(pane, string.Empty);
+        List<string> unlike = [];
+        string Chosen() => string.Join(", ", pane.AllChosen.Select(c => c.Field));
+        Point Client(double x, double y) => new(form.ClientX!.Value + x, form.ClientY!.Value + y);
+        void Drag(Point from, Point to) => Ui.Drag(window, pane.Frame.TranslatePoint(from, window)!.Value, pane.Frame.TranslatePoint(to, window)!.Value);
+        void Click(string field, RawInputModifiers held = RawInputModifiers.None)
+        {
+            DesignedBox box = Component(pane, field);
+            Ui.Click(pane.Frame, new Point(box.X + (box.Width / 2), box.Y + box.Height - 4), held);
+        }
+        string Places(string property) => string.Join(" ", new[] { "one", "two", "three", "note", "inside" }.Select(c =>
+            File.ReadAllLines(file).Single(l => l.TrimStart().StartsWith($"{c}.{property} = ", StringComparison.Ordinal)).Split('(')[1].Split(')')[0].Replace(", ", ",", StringComparison.Ordinal)));
+        void Asked(string action, string property, string places)
+        {
+            string before = File.ReadAllText(file);
+            string chosen = Chosen();
+            Assert.True(window.Perform(action), $"{action} did not run with {chosen} chosen");
+            Ui.WaitFor(() => File.ReadAllText(file) != before && !pane.Design.Editing, () => $"{action} to be written, where the status bar says {window.Status}");
+            Assert.Equal(places, Places(property));
+            Assert.Equal(chosen, Chosen());
+            Compared(pane, file, "FormsTreeApp.Scattered", action, unlike);
+            Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+            Ui.WaitFor(() => File.ReadAllText(file) == before && !pane.Design.Editing, () => $"one Undo to take {action} back, where the status bar says {window.Status}");
+        }
+
+        // From the form's ground over the three buttons, the label under them left out; the one nearest the top left is the last.
+        Drag(Client(5, 5), Client(300, 100));
+        Assert.Equal("three, two, one", Chosen());
+        Asked(AppActions.FormAlignTops, "Location", "20,20 127,20 290,20 33,120 10,110");
+        Asked(AppActions.FormAlignBottoms, "Location", "20,20 127,13 290,3 33,120 10,110");
+        Asked(AppActions.FormSameSize, "Size", "75,23 75,23 75,23 33,15 80,24");
+        Asked(AppActions.FormSpaceAcross, "Location", "20,20 148,31 290,45 33,120 10,110");
+        Click("two");
+        Assert.Equal("three, one, two", Chosen());
+        // What is typed in Properties is the last one's alone, which it says over its rows.
+        Assert.Equal((3, "two"), (window.FormProperties!.Among, pane.Design.Inspected));
+        Asked(AppActions.FormAlignCenters, "Location", "135,20 127,31 142,45 33,120 10,110");
+
+        // An auto-sized label follows its text, whatever size the others are made.
+        Click("note", RawInputModifiers.Shift);
+        Click("three", RawInputModifiers.Shift);
+        Click("two", RawInputModifiers.Shift);
+        Click("two", RawInputModifiers.Shift);
+        Assert.Equal("one, note, two", Chosen());
+        Asked(AppActions.FormSameWidth, "Size", "90,23 90,30 60,40 33,15 80,24");
+
+        Click("three");
+        Assert.Equal("three", Chosen());
+        Assert.False(window.Perform(AppActions.FormAlignLefts), "Align ran with one control chosen");
+        Ui.Press(window, Ui.Shortcut(EditorActions.SelectAll));
+        Assert.Equal("box, note, three, two, one", Chosen());
+
+        // Backspace deletes them all as Delete does, whose keys the menu shows, and one Undo brings them back.
+        Assert.Equal(window.Actions.Shortcut(EditorActions.Delete), window.Actions.Shortcut(AppActions.FormDelete));
+        string whole = File.ReadAllText(file);
+        Ui.Press(window, "BACK_SPACE");
+        Ui.WaitFor(() => !File.ReadAllText(file).Contains("new Button()", StringComparison.Ordinal) && !pane.Design.Editing, () => $"Backspace to delete all that is chosen, where the status bar says {window.Status}");
+        Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+        Ui.WaitFor(() => File.ReadAllText(file) == whole && !pane.Design.Editing && pane.Design.Components.Any(c => c is { Field: "one", Width: > 0 }), () => $"one Undo to bring them back, where the status bar says {window.Status}");
+        pane.Choose(string.Empty);
+        Ui.Press(window, Ui.Shortcut(EditorActions.SelectAll));
+
+        // A click on one of those chosen keeps them all, that one the last; Escape goes to the container that holds them.
+        Click("three");
+        Assert.Equal("box, note, two, one, three", Chosen());
+        Ui.Press(window, "ESCAPE");
+        Assert.Equal(string.Empty, Chosen());
+
+        // A frame begun on a panel that isn't chosen is of what it holds; the arrows move all that is chosen.
+        Drag(Client(160, 130), Client(200, 260));
+        Assert.Equal("inside", Chosen());
+        Drag(Client(5, 5), Client(150, 50));
+        Assert.Equal("two, one", Chosen());
+        Ui.Press(window, "DOWN");
+        Ui.WaitFor(() => Places("Location") == "20,21 127,32 290,45 33,120 10,110" && !pane.Design.Editing && Component(pane, "one").Y == form.ClientY + 21,
+            () => $"the arrow to move both, not {Places("Location")}, where the status bar says {window.Status}");
+
+        // Dragged by one, both go into the panel, as they stood to one another.
+        Drag(Client(50, 38), Client(190, 170));
+        Ui.WaitFor(() => File.ReadAllText(file) is var text && text.Contains("box.Controls.Add(one);", StringComparison.Ordinal) && text.Contains("box.Controls.Add(two);", StringComparison.Ordinal) && !pane.Design.Editing,
+            () => $"both buttons to go into the panel, where the status bar says {window.Status}");
+        int[] at = [.. Places("Location").Split(' ').Take(2).SelectMany(p => p.Split(',')).Select(int.Parse)];
+        Assert.Equal((107, 11), (at[2] - at[0], at[3] - at[1]));
+        Assert.Equal("two, one", Chosen());
+        Compared(pane, file, "FormsTreeApp.Scattered", "two buttons dragged into a panel", unlike);
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
         window.Close();
     }
 

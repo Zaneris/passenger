@@ -243,7 +243,7 @@ public partial class MainWindow
         designs[document] = shown;
         pane.ComponentChosen += (_, chosen) =>
         {
-            announcer.Tell(Said(chosen), Urgency.Polite, pane);
+            announcer.Tell(pane.AllChosen is { Count: > 1 } all ? FormWords.ChosenTogether(count: all.Count, last: Words.Verbatim(chosen.Field)) : Said(chosen), Urgency.Polite, pane);
             FollowChoice(shown, chosen.Field);
         };
         pane.EditRequested += (_, edit) => IdeErrors.Observe(EditDesignAsync(shown, edit));
@@ -350,6 +350,7 @@ public partial class MainWindow
             formProperties.AddItemRequested += (_, item) => DesignShown(shown => EditDesignAsync(shown, Edit(shown, DesignEditKinds.AddItem, item.Property, null) with { Type = item.Type }));
             formProperties.PictureRequested += (_, property) => DesignShown(shown => PictureAsync(shown, Edit(shown, DesignEditKinds.Picture, property, null)));
         }
+        formProperties.Among = shown.Pane.AllChosen.Count;
         formProperties.Show(shown.Design);
         return formProperties;
 
@@ -490,6 +491,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(A.FormDelete, ActionTitles.FormDelete, ActionGroups.Design, context => Edit(context, DesignEditKinds.Delete))
         {
             WhyNot = context => DesignWhyNot(context),
+            KeysOf = () => Passenger.Editor.EditorActions.Delete,
             Words = ["Delete Component", "Remove Control"],
         });
         actions.Add(new IdeAction(A.FormBringToFront, ActionTitles.FormBringToFront, ActionGroups.Design, context => Edit(context, DesignEditKinds.Front))
@@ -523,14 +525,57 @@ public partial class MainWindow
             },
             Words = ["Move Item Down", "Order"],
         });
+        foreach ((string id, Words title, FormArrangement how, IReadOnlyList<string> words) in Arrangements)
+        {
+            actions.Add(new IdeAction(id, title, ActionGroups.Design, context =>
+            {
+                if (DesignWith(context) is { } shown)
+                {
+                    Arrange(shown, how, title);
+                }
+            })
+            {
+                WhyNot = context => DesignWhyNot(context) ?? (DesignWith(context)!.Pane.AllChosen.Count >= FormArranging.Least(how) ? null
+                    : FormArranging.Least(how) > 2 ? Refusals.ThreeControlsChosen : Refusals.TwoControlsChosen),
+                Words = words,
+            });
+        }
 
         void Edit(ActionContext context, string kind, int by = 0)
         {
             if (DesignWith(context) is { } shown && shown.Pane.Chosen is { } chosen)
             {
-                IdeErrors.Observe(EditDesignAsync(shown, new DesignEdit(kind) { Components = [chosen.Field], X = by }));
+                IdeErrors.Observe(EditDesignAsync(shown, new DesignEdit(kind) { Components = kind == DesignEditKinds.Order ? [chosen.Field] : [.. shown.Pane.AllChosen.Select(c => c.Field)], X = by }));
             }
         }
+    }
+
+    /// <summary>What lines up, sizes alike and spaces out the controls chosen in a design, in its menu's order.</summary>
+    private static readonly IReadOnlyList<(string Id, Words Title, FormArrangement How, IReadOnlyList<string> Words)> Arrangements =
+    [
+        (A.FormAlignLefts, ActionTitles.FormAlignLefts, FormArrangement.Lefts, ["Align Lefts"]),
+        (A.FormAlignCenters, ActionTitles.FormAlignCenters, FormArrangement.Centers, ["Align Centers Vertically", "Center Horizontally"]),
+        (A.FormAlignRights, ActionTitles.FormAlignRights, FormArrangement.Rights, ["Align Rights"]),
+        (A.FormAlignTops, ActionTitles.FormAlignTops, FormArrangement.Tops, ["Align Tops"]),
+        (A.FormAlignMiddles, ActionTitles.FormAlignMiddles, FormArrangement.Middles, ["Align Middles", "Center Vertically"]),
+        (A.FormAlignBottoms, ActionTitles.FormAlignBottoms, FormArrangement.Bottoms, ["Align Bottoms"]),
+        (A.FormSameWidth, ActionTitles.FormSameWidth, FormArrangement.SameWidth, ["Same Width"]),
+        (A.FormSameHeight, ActionTitles.FormSameHeight, FormArrangement.SameHeight, ["Same Height"]),
+        (A.FormSameSize, ActionTitles.FormSameSize, FormArrangement.SameSize, ["Same Size"]),
+        (A.FormSpaceAcross, ActionTitles.FormSpaceAcross, FormArrangement.SpaceAcross, ["Horizontal Spacing", "Distribute Horizontally"]),
+        (A.FormSpaceDown, ActionTitles.FormSpaceDown, FormArrangement.SpaceDown, ["Vertical Spacing", "Distribute Vertically"]),
+    ];
+
+    /// <summary>The controls chosen in a design arranged by the one chosen last, one command of Undo.</summary>
+    private void Arrange(ShownDesign shown, FormArrangement how, Words title)
+    {
+        IReadOnlyList<DesignedBox> chosen = shown.Pane.AllChosen;
+        if (FormArranging.Edits(how, chosen) is not { Count: > 0 } each)
+        {
+            Refuse(Refusals.DesignChangesNothing);
+            return;
+        }
+        IdeErrors.Observe(EditDesignAsync(shown, FormDesignPane.Arranging(chosen, each), title));
     }
 
     /// <summary>The design with the keys, as an action is asked of it.</summary>
@@ -547,18 +592,26 @@ public partial class MainWindow
         : !shown.Design.Running ? shown.Design.Status
         : null;
 
-    /// <summary>A design's menu: Delete, Bring to Front, Send to Back, Move Up, Move Down, then View Code.</summary>
+    /// <summary>A design's menu: with several controls chosen how they are arranged, Cut, Copy, Paste and Delete, Bring to Front,
+    /// Send to Back, Move Up, Move Down, then View Code.</summary>
     private void ShowDesignMenu(FormDesignPane pane)
     {
         ActionContext context = actions!.Context();
         MenuEntry separator = new(null);
-        List<Control> items = [.. new[] { new MenuEntry(A.FormDelete), separator, new MenuEntry(A.FormBringToFront), new MenuEntry(A.FormSendToBack),
+        List<Control> items = [.. new[] { new MenuEntry(Passenger.Editor.EditorActions.Cut), new MenuEntry(Passenger.Editor.EditorActions.Copy), new MenuEntry(Passenger.Editor.EditorActions.Paste),
+            new MenuEntry(A.FormDelete), separator, new MenuEntry(A.FormBringToFront), new MenuEntry(A.FormSendToBack),
             new MenuEntry(A.FormMoveUp), new MenuEntry(A.FormMoveDown), separator, new MenuEntry(A.FormCodeOnly) }.Select(entry => FlyoutEntry(entry, context))];
         if (designs.Values.FirstOrDefault(d => d.Pane == pane) is { } shown && ItemKindsOf(shown) is { Count: > 0 } kinds)
         {
             items.InsertRange(0, [ToolWindows.ListMenus.Sub(FormWords.AddItemMenu, kinds), new Separator()]);
         }
+        if (pane.AllChosen.Count > 1)
+        {
+            items.InsertRange(0, [Arranging(FormWords.AlignMenu, 0, 6), Arranging(FormWords.SameSizeMenu, 6, 3), Arranging(FormWords.SpaceMenu, 9, 2), new Separator()]);
+        }
         Open(new ContextMenu { ItemsSource = items, PlacementTarget = pane }, pane);
+
+        MenuItem Arranging(Words title, int from, int count) => ToolWindows.ListMenus.Sub(title, Arrangements.Skip(from).Take(count).Select(a => FlyoutEntry(new MenuEntry(a.Id), context)));
     }
 
     /// <summary>The kinds of item the strip or menu chosen in a design takes, a row each, its usual one first; none for any other
@@ -577,6 +630,7 @@ public partial class MainWindow
         {
             [var only] => only.Length == 0 ? FormWords.TheForm : Words.Verbatim(only),
             [] => Words.Verbatim(string.Empty),
+            { Count: > 3 } many => FormWords.ControlsCounted(many.Count),
             _ => Words.Names(edit.Components).Aggregate(Clauses.Beside),
         };
         Words member = Words.Verbatim(edit.Member ?? string.Empty);
@@ -585,6 +639,7 @@ public partial class MainWindow
         {
             DesignEditKinds.Add => FormWords.EditAdd(type),
             DesignEditKinds.Move => edit.Parent is { } into ? FormWords.EditMoveInto(named, into.Length == 0 ? FormWords.TheForm : Words.Verbatim(into)) : FormWords.EditMove(named),
+            DesignEditKinds.Arrange => edit.Each is [{ Kind: DesignEditKinds.Resize }, ..] ? FormWords.EditResize(named) : FormWords.EditMove(named),
             DesignEditKinds.Resize => FormWords.EditResize(named),
             DesignEditKinds.Delete => FormWords.EditDelete(named),
             DesignEditKinds.Front => FormWords.EditFront(named),
@@ -684,8 +739,14 @@ public partial class MainWindow
         {
             case Passenger.Editor.EditorActions.Undo or Passenger.Editor.EditorActions.Redo:
                 return UndoDesign(pane, action == Passenger.Editor.EditorActions.Redo);
-            case Passenger.Editor.EditorActions.Delete:
+            // The field typed in tells an erased word's last Backspace from one that deletes.
+            case Passenger.Editor.EditorActions.Backspace when pane.Field is { IsKeyboardFocusWithin: true }:
+                return false;
+            case Passenger.Editor.EditorActions.Delete or Passenger.Editor.EditorActions.Backspace:
                 Request(A.FormDelete);
+                return true;
+            case Passenger.Editor.EditorActions.SelectAll:
+                pane.ChooseAll();
                 return true;
             case Passenger.Editor.EditorActions.Copy or Passenger.Editor.EditorActions.Cut:
                 IdeErrors.Observe(CopyDesignAsync(pane, action == Passenger.Editor.EditorActions.Cut));
@@ -710,6 +771,11 @@ public partial class MainWindow
         if (chosen.Field.Length == 0)
         {
             Refuse(Refusals.FormItselfStays);
+            return;
+        }
+        if (pane.AllChosen.Count > 1)
+        {
+            Refuse(Refusals.OneControlCopied);
             return;
         }
         if (await shown.Design.CopiedAsync(chosen.Field) is not { } copied)

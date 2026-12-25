@@ -50,6 +50,10 @@ public sealed class FormUnits
     /// edit as made.</summary>
     public DesignEdit Written(DesignEdit edit)
     {
+        if (edit.Each is { } each)
+        {
+            return edit with { Each = [.. each.Select(one => Written(one))] };
+        }
         if (edit.Components is not [var changed, ..] || !drawn.TryGetValue(changed, out DesignedBox? box) || units[changed] is not { } unit)
         {
             return edit;

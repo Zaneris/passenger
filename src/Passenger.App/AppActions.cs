@@ -956,6 +956,19 @@ public static class AppActions
     public const string FormSendToBack = "app.design.sendToBack";
     public const string FormMoveUp = "app.design.moveUp";
     public const string FormMoveDown = "app.design.moveDown";
+
+    // Several controls chosen in a design lined up, made alike or spaced out by the one chosen last. No keymap of Rider's has them.
+    public const string FormAlignLefts = "app.design.alignLefts";
+    public const string FormAlignCenters = "app.design.alignCenters";
+    public const string FormAlignRights = "app.design.alignRights";
+    public const string FormAlignTops = "app.design.alignTops";
+    public const string FormAlignMiddles = "app.design.alignMiddles";
+    public const string FormAlignBottoms = "app.design.alignBottoms";
+    public const string FormSameWidth = "app.design.sameWidth";
+    public const string FormSameHeight = "app.design.sameHeight";
+    public const string FormSameSize = "app.design.sameSize";
+    public const string FormSpaceAcross = "app.design.spaceAcross";
+    public const string FormSpaceDown = "app.design.spaceDown";
     public const string ShowToolbox = "app.showToolbox";
     public const string ShowProperties = "app.showProperties";
 

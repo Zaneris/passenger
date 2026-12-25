@@ -107,6 +107,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Nenhum componente do formulário está selecionado: clique em um no design dele</target>
         <note>A design's action on its chosen components while none is chosen.</note>
       </trans-unit>
+      <trans-unit id="TwoControlsChosen">
+        <source>Choose two or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escolha antes dois ou mais controles: desenhe uma moldura em volta deles ou clique em cada um com Shift pressionada</target>
+        <note>An arrangement (Align Left Edges, Make Same Width) asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="ThreeControlsChosen">
+        <source>Choose three or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escolha antes três ou mais controles: desenhe uma moldura em volta deles ou clique em cada um com Shift pressionada</target>
+        <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="OneControlCopied">
+        <source>Cut and Copy take one control at a time: choose it alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recortar e Copiar pegam um controle por vez: escolha só ele</target>
+        <note>Cut or Copy asked of a design with several controls chosen.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">O próprio formulário não é excluído nem colocado à frente ou atrás de nada</target>

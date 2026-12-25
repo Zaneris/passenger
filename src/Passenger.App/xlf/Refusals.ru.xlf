@@ -107,6 +107,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Компонент формы не выбран: щёлкните его в конструкторе</target>
         <note>A design's action on its chosen components while none is chosen.</note>
       </trans-unit>
+      <trans-unit id="TwoControlsChosen">
+        <source>Choose two or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сначала выберите два элемента управления или больше: обведите их рамкой или щёлкните каждый, удерживая Shift</target>
+        <note>An arrangement (Align Left Edges, Make Same Width) asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="ThreeControlsChosen">
+        <source>Choose three or more controls first: draw a frame around them, or click each with Shift held</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сначала выберите три элемента управления или больше: обведите их рамкой или щёлкните каждый, удерживая Shift</target>
+        <note>Space Evenly Across or Down asked of a design with fewer chosen.</note>
+      </trans-unit>
+      <trans-unit id="OneControlCopied">
+        <source>Cut and Copy take one control at a time: choose it alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">«Вырезать» и «Копировать» берут по одному элементу управления: выберите только его</target>
+        <note>Cut or Copy asked of a design with several controls chosen.</note>
+      </trans-unit>
       <trans-unit id="FormItselfStays">
         <source>The form itself is neither deleted nor put in front of or behind anything</source>
         <target state="translated" state-qualifier="leveraged-mt">Саму форму не удаляют и не помещают перед чем-либо или за чем-либо</target>

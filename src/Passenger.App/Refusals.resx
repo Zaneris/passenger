@@ -96,6 +96,18 @@
     <value>No component of the form is chosen: click one in its design</value>
     <comment>A design's action on its chosen components while none is chosen.</comment>
   </data>
+  <data name="TwoControlsChosen" xml:space="preserve">
+    <value>Choose two or more controls first: draw a frame around them, or click each with Shift held</value>
+    <comment>An arrangement (Align Left Edges, Make Same Width) asked of a design with fewer chosen.</comment>
+  </data>
+  <data name="ThreeControlsChosen" xml:space="preserve">
+    <value>Choose three or more controls first: draw a frame around them, or click each with Shift held</value>
+    <comment>Space Evenly Across or Down asked of a design with fewer chosen.</comment>
+  </data>
+  <data name="OneControlCopied" xml:space="preserve">
+    <value>Cut and Copy take one control at a time: choose it alone</value>
+    <comment>Cut or Copy asked of a design with several controls chosen.</comment>
+  </data>
   <data name="FormItselfStays" xml:space="preserve">
     <value>The form itself is neither deleted nor put in front of or behind anything</value>
     <comment>Delete, Bring to Front or Send to Back asked of the form itself.</comment>

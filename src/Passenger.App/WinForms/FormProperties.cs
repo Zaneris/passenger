@@ -160,6 +160,9 @@ public sealed class FormProperties : DockPanel
     /// <summary>The design shown, and its component inspected; none for none.</summary>
     public FormDesign? Shown { get; private set; }
 
+    /// <summary>How many controls are chosen in the design, of which only the one inspected is listed and changed here.</summary>
+    public int Among { get; set; } = 1;
+
     /// <summary>Whether the rows are the events, rather than the properties.</summary>
     public bool ShowsEvents
     {
@@ -295,7 +298,8 @@ public sealed class FormProperties : DockPanel
     {
         FormDesign? design = Shown;
         DesignedBox? box = design?.Inspected is { } field ? design.Components.FirstOrDefault(c => c.Field == field) : null;
-        properties.Title(box is null ? null : $"{(box.Field.Length == 0 ? design!.Files.Class[(design.Files.Class.LastIndexOfAny(['.', '+']) + 1)..] : box.Field)}: {box.Type}");
+        Words? whose = box is null ? null : Words.Verbatim($"{(box.Field.Length == 0 ? design!.Files.Class[(design.Files.Class.LastIndexOfAny(['.', '+']) + 1)..] : box.Field)}: {box.Type}");
+        properties.Title(whose is null || Among < 2 ? whose : FormWords.OnlyOneOf(count: Numbers.Words(Among), component: whose));
         List<FormPropertyRow> now = [];
         if (design is not null && ShowsEvents)
         {
