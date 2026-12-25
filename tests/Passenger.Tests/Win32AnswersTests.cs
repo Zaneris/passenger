@@ -61,6 +61,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("windows")]
     [InlineData("fronts")]
     [InlineData("clicks")]
+    [InlineData("bars")]
     [InlineData(Boxes)]
     [InlineData(Dark)]
     [InlineData("controls")]

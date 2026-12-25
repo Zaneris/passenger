@@ -8,7 +8,18 @@ internal sealed class ScrollBarControl(Window window) : SystemControl(window)
 
     public ScrollBar Bar { get; } = new();
 
-    protected override nint? Answer(uint message, nint w, nint l) => null;
+    protected override bool TakesKeys => false;
+
+    protected override nint? Answer(uint message, nint w, nint l)
+    {
+        if (message is not (Wm.LeftButtonDown or Wm.LeftButtonDoubleClick))
+        {
+            return null;
+        }
+        Point corner = Window.ClientCorner;
+        BarPress.Take(Window, Bar, Window.Has(Upright), () => Client.Offset(Window.ClientCorner.X, Window.ClientCorner.Y), Window.Parent ?? Window, Window.Handle, new Point(corner.X + (short)l, corner.Y + (short)(l >> 16)));
+        return 0;
+    }
 
     protected override void Draw(DeviceContext context)
     {

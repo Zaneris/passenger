@@ -102,6 +102,17 @@ internal static class Shown
         DrawMine(atOnce: true);
     }
 
+    /// <summary>The calling thread's caret went somewhere, or away: the system is told where a person types, which is where its input method
+    /// shows what is being composed.</summary>
+    public static void CaretWent(Window window, Rect? place)
+    {
+        if (WindowSystem.It is { } system && Told.ContainsKey(window.Top.Handle))
+        {
+            Rect face = FaceOf(window.Top);
+            system.Caret(window.Top.Handle, window.IsComposedIn && place is { } at ? at.Offset(-face.Left, -face.Top) : null);
+        }
+    }
+
     private static bool Same(Rect one, Rect other) => (one.Left, one.Top, one.Right, one.Bottom) == (other.Left, other.Top, other.Right, other.Bottom);
 
     /// <summary>The system made a window small, large or itself again.</summary>
@@ -178,7 +189,10 @@ internal static class Shown
                 SKRectI part = SKRectI.Round(new SKRect(face.Left * pixels.Scale, face.Top * pixels.Scale, face.Right * pixels.Scale, face.Bottom * pixels.Scale));
                 if (SKRectI.Intersect(part, pixels.Bitmap.Info.Rect) is { IsEmpty: false } shown)
                 {
+                    Caret caret = Desk.Mine.Caret;
+                    caret.Lay(window, pixels.Bitmap, pixels.Scale);
                     system.Draw(window.Handle, pixels.Bitmap, shown, pixels.Scale);
+                    caret.Lay(window, pixels.Bitmap, pixels.Scale);
                 }
             }
         }

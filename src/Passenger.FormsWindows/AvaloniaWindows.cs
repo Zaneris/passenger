@@ -150,6 +150,8 @@ internal sealed class AvaloniaWindows : WindowSystem
         }
     }
 
+    public override void Caret(nint window, Win32.Rect? place) => With(window, form => form.Face.TypesAt(place));
+
     public override void Cursor(int? cursor) => Do(() =>
     {
         this.cursor = cursor is int number ? CursorOf(number) : StandardCursorType.None;

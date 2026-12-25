@@ -77,6 +77,10 @@ internal static unsafe class DefaultProcedure
                 return Frames.HitAt(window, new Point((short)l, (short)(l >> 16)));
             case Wm.MouseActivate:
                 return window.Parent is { } holder && Desk.Send(holder, message, w, l) is not 0 and nint does ? does : Activates;
+            case Wm.NcLeftButtonDown or Wm.NcLeftButtonDoubleClick when (int)w is Hit.Across or Hit.Down:
+                bool upright = (int)w == Hit.Down;
+                BarPress.Take(window, window.Bars[upright ? 1 : 0], upright, () => Frames.BarOf(window, upright), window, 0, new Point((short)l, (short)(l >> 16)));
+                return 0;
             case Wm.SetCursor:
                 return SetCursor(window, w, l);
             case Wm.CancelMode:

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.TextInput;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -20,12 +21,30 @@ internal sealed class Face : Control
     private (int Key, HeldKeys Held, string Text)? pressed;
     private double turnedDown;
     private double turnedAcross;
+    private readonly Composing composing;
 
     public Face(nint window, Pixels pixels)
     {
         (this.window, this.pixels) = (window, pixels);
         Focusable = true;
+        composing = new Composing(window, this);
+        TextInputMethodClientRequested += (_, asked) => asked.Client = composing;
+        TypesAt(null);
         RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.None);
+    }
+
+    /// <summary>Where the program types now; none where what is typed is no text, so no input method takes the keys from it.</summary>
+    public void TypesAt(Win32.Rect? place)
+    {
+        if (place is not { } at)
+        {
+            composing.Discard();
+            InputMethod.SetIsInputMethodEnabled(this, false);
+            return;
+        }
+        composing.At = new Rect(at.Left, at.Top, at.Width, at.Height);
+        InputMethod.SetIsInputMethodEnabled(this, true);
+        composing.Follow();
     }
 
     public override void Render(DrawingContext context)
@@ -43,7 +62,10 @@ internal sealed class Face : Control
     /// <summary>The keys held, as Windows names them: a Mac's Command does what Control does on Windows, as well as its own Control.</summary>
     private static HeldKeys Held(KeyModifiers keys) =>
         (keys.HasFlag(KeyModifiers.Shift) ? HeldKeys.Shift : 0) | (keys.HasFlag(KeyModifiers.Alt) ? HeldKeys.Alt : 0)
-        | (keys.HasFlag(KeyModifiers.Control) || (OperatingSystem.IsMacOS() && keys.HasFlag(KeyModifiers.Meta)) ? HeldKeys.Control : 0);
+        | (keys.HasFlag(KeyModifiers.Control) || (IsMac && keys.HasFlag(KeyModifiers.Meta)) ? HeldKeys.Control : 0)
+        | (IsMac && keys.HasFlag(KeyModifiers.Meta) ? HeldKeys.Command : 0) | (IsMac && keys.HasFlag(KeyModifiers.Alt) ? HeldKeys.Option : 0);
+
+    private static readonly bool IsMac = OperatingSystem.IsMacOS();
 
     protected override void OnPointerMoved(PointerEventArgs e) => Heard.Moved(window, At(e), Held(e.KeyModifiers));
 
@@ -129,6 +151,11 @@ internal sealed class Face : Control
         if (e.Text is not { Length: > 0 } text)
         {
             return;
+        }
+        if (composing.Composition.Length > 0)
+        {
+            Heard.Composed(window, string.Empty, 0);
+            composing.Committed();
         }
         if (pressed is var (key, held, before))
         {

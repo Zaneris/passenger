@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 
 namespace Win32Asks;
 
@@ -18,15 +17,19 @@ internal static class Program
         ["drawing"] = Drawing.Ask,
         ["metrics"] = Metrics.Ask,
         ["dark"] = Boxes.AskDark,
+        ["bars"] = Bars.Ask,
     };
 
-    private static readonly StringBuilder Written = new();
+    /// <summary>The file the area asked now is told into, line by line, so one that never ends says how far it came.</summary>
+    private static string into = string.Empty;
 
     [STAThread]
     private static int Main(string[] args)
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         ApplicationConfiguration.Initialize();
+        // A window that waits for a hand that never comes would hold the desktop for good.
+        using System.Threading.Timer most = new(_ => Environment.Exit(3), null, TimeSpan.FromMinutes(4), Timeout.InfiniteTimeSpan);
         Application.ThreadException += (_, thrown) => Console.Error.WriteLine(thrown.Exception);
         if (args[0] == "pictures")
         {
@@ -71,7 +74,8 @@ internal static class Program
         }
         foreach (string area in args[0] == "all" ? [.. Areas.Keys] : (string[])[args[0]])
         {
-            Written.Clear();
+            into = args[0] == "all" ? Path.Combine(args[1], area + ".txt") : args[1];
+            File.WriteAllText(into, string.Empty);
             try
             {
                 Areas[area]();
@@ -80,11 +84,10 @@ internal static class Program
             {
                 Tell("failed", e);
             }
-            File.WriteAllText(args[0] == "all" ? Path.Combine(args[1], area + ".txt") : args[1], Written.ToString());
         }
         return 0;
     }
 
     /// <summary>One question and its answer.</summary>
-    public static void Tell(string asked, object? told) => Written.Append(asked).Append(" = ").Append(Convert.ToString(told, CultureInfo.InvariantCulture)).Append('\n');
+    public static void Tell(string asked, object? told) => File.AppendAllText(into, $"{asked} = {Convert.ToString(told, CultureInfo.InvariantCulture)}\n");
 }

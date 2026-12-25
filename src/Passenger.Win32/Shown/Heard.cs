@@ -74,6 +74,9 @@ internal static class Heard
         Add(window, new KeyPressed(key, down, text) { Held = held });
     }
 
+    /// <summary>What an input method composes where the program types.</summary>
+    public static void Composed(nint window, string text, int at) => Add(window, new TextComposed(text, at));
+
     /// <summary>An icon in the notification area was pressed at a point of the screen and let go; twice where that made a double click of it.</summary>
     public static void IconPressed(IconKey icon, PointerButton button, bool twice, Point at)
     {
@@ -154,6 +157,10 @@ internal enum HeldKeys
     Shift = 1,
     Control = 2,
     Alt = 4,
+
+    /// <summary>A Mac's own, by which its fields do more than Windows': Command, which is Control as well, and Option, which is Alt.</summary>
+    Command = 8,
+    Option = 16,
 }
 
 internal enum PointerButton
@@ -189,6 +196,10 @@ internal sealed record PointerLeft : Input;
 internal sealed record KeyPressed(int Key, bool IsDown, string Text) : Input;
 
 internal sealed record CloseRequest : Input;
+
+/// <summary>What an input method has composed so far, and where in it its cursor is; empty once it is done or given up, before what it came to
+/// is typed.</summary>
+internal sealed record TextComposed(string Text, int At) : Input;
 
 /// <summary>The mouse and the keys as they are this moment, whatever a program has taken of them yet (GetAsyncKeyState,
 /// GetCursorPos): the mouse is far from every window until it is heard of.</summary>

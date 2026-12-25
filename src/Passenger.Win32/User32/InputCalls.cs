@@ -79,20 +79,55 @@ internal static unsafe class InputCalls
         return 1;
     }
 
-    [Same]
-    public static int CreateCaret(nint window, nint bitmap, int width, int height) => 1;
+    /// <summary>The thread's one caret, of a picture's size where one is given (a grey one, by its number 1, is as any).</summary>
+    public static int CreateCaret(nint handle, nint bitmap, int width, int height)
+    {
+        if (Desk.Of(handle) is not { } window || window.Thread != Environment.CurrentManagedThreadId)
+        {
+            return 0;
+        }
+        (int across, int down) = Handles.Of<GdiBitmap>(bitmap) is { } picture ? (picture.Surface.Width, picture.Surface.Height) : (width, height);
+        Desk.Mine.Caret.Make(window, across, down);
+        return 1;
+    }
 
-    [Same]
-    public static int DestroyCaret() => 1;
+    public static int DestroyCaret()
+    {
+        bool had = Desk.Mine.Caret.Window is not null;
+        Desk.Mine.Caret.End();
+        return had ? 1 : 0;
+    }
 
-    [Same]
-    public static int SetCaretPos(int x, int y) => 1;
+    public static int SetCaretPos(int x, int y)
+    {
+        if (Desk.Mine.Caret.Window is null)
+        {
+            return 0;
+        }
+        Desk.Mine.Caret.Put(new Point(x, y));
+        return 1;
+    }
 
-    [Same]
-    public static int HideCaret(nint window) => 1;
+    public static int GetCaretPos(Point* into)
+    {
+        *into = Desk.Mine.Caret.At;
+        return 1;
+    }
 
-    [Same]
-    public static int ShowCaret(nint window) => 1;
+    public static int HideCaret(nint window) => Turn(window, shows: false);
+
+    public static int ShowCaret(nint window) => Turn(window, shows: true);
+
+    /// <summary>For a window named or for any of the thread's: one that isn't the caret's changes nothing.</summary>
+    private static int Turn(nint window, bool shows)
+    {
+        if (Desk.Mine.Caret.Window is not { } held || (window != 0 && window != held.Handle))
+        {
+            return 0;
+        }
+        Desk.Mine.Caret.Show(shows);
+        return 1;
+    }
 
     /// <summary>TRACKMOUSEEVENT.</summary>
     internal struct Tracking
@@ -139,7 +174,7 @@ internal static unsafe class InputCalls
 
     public static uint GetDoubleClickTime() => ThreadInput.DoubleClickTime;
 
-    public static uint GetCaretBlinkTime() => 530;
+    public static uint GetCaretBlinkTime() => Caret.Blink;
 
     public static uint GetMessagePos() => (uint)WindowKeeper.Pair(Desk.Mine.Input.At.X, Desk.Mine.Input.At.Y);
 

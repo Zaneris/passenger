@@ -47,10 +47,49 @@ internal static unsafe class Clicks
         return made;
     }
 
-    private static void Pump()
+    /// <summary>Whether the calling thread is a hand's, which looks at no messages.</summary>
+    [ThreadStatic] private static bool isHand;
+
+    internal static bool IsHand => isHand;
+
+    /// <summary>Does something with the mouse from a thread of its own while this one takes its messages: Windows holds a thread in a loop of its own while
+    /// a scroll bar is held, and what comes next must come from elsewhere.</summary>
+    internal static void Hand(Action does)
     {
+        Exception? failed = null;
+        Thread hand = new(() =>
+        {
+            isHand = true;
+            try
+            {
+                does();
+            }
+            catch (Exception e)
+            {
+                failed = e;
+            }
+        });
+        hand.Start();
+        while (!hand.Join(5))
+        {
+            Pump(1);
+        }
+        Pump();
+        if (failed is not null)
+        {
+            throw new InvalidOperationException("the hand failed", failed);
+        }
+    }
+
+    internal static void Pump(int quietFor = 8)
+    {
+        if (isHand)
+        {
+            Thread.Sleep(quietFor * 15);
+            return;
+        }
         // Until nothing more comes for a while: what is done to the desk reaches the program a moment later.
-        for (int quiet = 0; quiet < 8; quiet++)
+        for (int quiet = 0; quiet < quietFor; quiet++)
         {
             MSG message;
             while (PeekMessageW(&message, 0, 0, 0, 1) != 0)
@@ -72,20 +111,20 @@ internal static unsafe class Clicks
         Program.Tell(asked, string.Join(' ', Log));
     }
 
-    private static void At(nint window, int x, int y)
+    internal static void At(nint window, int x, int y)
     {
         POINT point = new() { X = x, Y = y };
         ClientToScreen(window, &point);
         SetCursorPos(point.X, point.Y);
     }
 
-    private static void Mouse(int does, int data = 0)
+    internal static void Mouse(int does, int data = 0)
     {
         INPUT input = new() { Type = 0, Flags = (uint)does, MouseData = data };
         SendInput(1, &input, sizeof(INPUT));
     }
 
-    private static void Press()
+    internal static void Press()
     {
         Mouse(LeftDown);
         Mouse(LeftUp);

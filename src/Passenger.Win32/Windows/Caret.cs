@@ -1,0 +1,116 @@
+using SkiaSharp;
+
+namespace Passenger.Win32;
+
+/// <summary>A thread's caret: in which window, how large and where, and whether it shows now, as it goes on and off while it stands. It is laid over a
+/// window's picture as that is shown, never drawn into what the program sees.</summary>
+internal sealed class Caret
+{
+    /// <summary>How long it shows and how long it doesn't, in milliseconds.</summary>
+    public const int Blink = 530;
+
+    private int width;
+    private int height;
+    private int hidden;
+    private long since;
+    private bool isOff;
+
+    /// <summary>What it goes on and off by.</summary>
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    public Window? Window { get; private set; }
+
+    /// <summary>Its corner, in its window's client area.</summary>
+    public Point At { get; private set; }
+
+    private bool IsShown => Window is { Destroyed: false } && hidden == 0;
+
+    /// <summary>Its place on its top window, in units; none where it isn't shown.</summary>
+    public Rect? Place => IsShown && Window is { IsShown: true } window
+        ? new Rect(0, 0, width, height).Offset(window.PixelCorner.X + window.Client.Left + At.X, window.PixelCorner.Y + window.Client.Top + At.Y) : null;
+
+    /// <summary>A window has it from now on, hidden until it is asked to show.</summary>
+    public void Make(Window window, int across, int down)
+    {
+        End();
+        (Window, width, height, hidden, At) = (window, Math.Max(1, across), Math.Max(1, down), 1, default);
+    }
+
+    public void End()
+    {
+        if (Window is { } before)
+        {
+            Window = null;
+            Changed(before);
+            Shown.CaretWent(before, null);
+        }
+    }
+
+    public void Put(Point at)
+    {
+        At = at;
+        Again();
+    }
+
+    /// <summary>Shown as many times as it was hidden, it shows.</summary>
+    public void Show(bool shows)
+    {
+        hidden = Math.Max(0, hidden + (shows ? -1 : 1));
+        Again();
+    }
+
+    /// <summary>It shows from now on for its time: where it went, a person looks for it.</summary>
+    private void Again()
+    {
+        (since, isOff) = (Clock.GetTimestamp(), false);
+        if (Window is { } window)
+        {
+            Changed(window);
+            Shown.CaretWent(window, Place);
+        }
+    }
+
+    private static void Changed(Window window)
+    {
+        if (!window.Destroyed && window.Top.Pixels is { } pixels)
+        {
+            pixels.IsDrawnOn = true;
+        }
+    }
+
+    /// <summary>The picture it is seen on; none where nobody sees it, as its window is hidden, made small or not drawn yet.</summary>
+    private Surface? Seen => WindowSystem.It is not null && Place is not null && Window!.Top is { Pixels: { } pixels } top && !top.Has(Style.Minimize) ? pixels : null;
+
+    /// <summary>How long until it goes on or off, in milliseconds; none where nobody sees it, or its thread would never rest.</summary>
+    public int? Due => Seen is not null ? (int)Math.Max(0, Blink - Clock.GetElapsedTime(since).TotalMilliseconds) : null;
+
+    /// <summary>Goes on or off once its time has come.</summary>
+    public void Look()
+    {
+        if (Due == 0 && Seen is { } pixels)
+        {
+            (since, isOff, pixels.IsDrawnOn) = (Clock.GetTimestamp(), !isOff, true);
+        }
+    }
+
+    /// <summary>Turns the colors where it stands on a top window's picture into their opposites, and done again back into themselves.</summary>
+    public void Lay(Window top, SKBitmap picture, float scale)
+    {
+        if (isOff || Window?.Top != top || Place is not { } place || Window is not { } window)
+        {
+            return;
+        }
+        Rect within = window.Client.Offset(window.PixelCorner.X, window.PixelCorner.Y);
+        SKRectI pixels = SKRectI.Round(new SKRect(place.Left * scale, place.Top * scale, place.Right * scale, place.Bottom * scale));
+        SKRectI seen = SKRectI.Round(new SKRect(within.Left * scale, within.Top * scale, within.Right * scale, within.Bottom * scale));
+        pixels = SKRectI.Intersect(SKRectI.Intersect(pixels, seen), picture.Info.Rect);
+        for (int y = pixels.Top; y < pixels.Bottom; y++)
+        {
+            for (int x = pixels.Left; x < pixels.Right; x++)
+            {
+                SKColor color = picture.GetPixel(x, y);
+                picture.SetPixel(x, y, new SKColor((byte)~color.Red, (byte)~color.Green, (byte)~color.Blue, color.Alpha));
+            }
+        }
+    }
+}

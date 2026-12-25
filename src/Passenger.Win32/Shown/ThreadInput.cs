@@ -33,6 +33,14 @@ internal sealed class ThreadInput
     private (nint Window, PointerButton Button, uint Time, Point At)? pressed;
     private (Message Of, string Text)? typed;
 
+    /// <summary>What an input method composes for the window with the keys now, and where its cursor is in it; nothing for most.</summary>
+    public (string Text, int At) Composed { get; private set; } = (string.Empty, 0);
+
+    private bool isComposing;
+
+    /// <summary>The Mac's own of the keys held as the message taken last came.</summary>
+    public HeldKeys Mac { get; private set; }
+
     /// <summary>What a message something done comes to is: for whom, where in that window it was done (HT), and whether the thing
     /// done waits on, as another message goes before its own.</summary>
     private readonly record struct Meaning(Message Message, Window For, int Hit = Hit.Client, bool Waits = false);
@@ -49,7 +57,18 @@ internal sealed class ThreadInput
         }
     }
 
-    public nint Focus { get; set; }
+    /// <summary>The window with the keys; what is composed in one ends there as it loses them.</summary>
+    public nint Focus
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                (field, isComposing, Composed) = (value, false, (string.Empty, 0));
+            }
+        }
+    }
 
     public nint Active { get; set; }
 
@@ -138,7 +157,7 @@ internal sealed class ThreadInput
     {
         foreach (Input input in Waiting)
         {
-            if (input is KeyPressed ? !Overlaps(Wm.KeyDown, Wm.LastKey) : !Overlaps(Wm.NcMouseMove, Wm.MouseLeave))
+            if (input is KeyPressed ? !Overlaps(Wm.KeyDown, Wm.LastKey) : input is TextComposed ? !Overlaps(Wm.StartComposition, Wm.Composition) : !Overlaps(Wm.NcMouseMove, Wm.MouseLeave))
             {
                 continue;
             }
@@ -179,9 +198,9 @@ internal sealed class ThreadInput
 
         void Set(int key, HeldKeys held)
         {
-            if (input is not (CloseRequest or PointerLeft))
+            if (input is not (CloseRequest or PointerLeft or TextComposed))
             {
-                down[key] = input.Held.HasFlag(held);
+                (down[key], Mac) = (input.Held.HasFlag(held), input.Held & (HeldKeys.Command | HeldKeys.Option));
             }
         }
 
@@ -198,11 +217,25 @@ internal sealed class ThreadInput
         PointerLeft when Capture != 0 => null,
         PointerLeft => Leaving(),
         KeyPressed key => MeaningOf(key),
+        TextComposed composed => MeaningOf(composed),
         PointerInput pointer => MeaningOf(pointer),
         _ => null,
     };
 
     private Meaning? Leaving() => Desk.Of(leaves) is { } left ? new Meaning(new Message { Window = leaves, Number = Wm.MouseLeave }, left) : null;
+
+    /// <summary>A composition begins with a message of its own, then has one for each change, and one as it ends.</summary>
+    private Meaning? MeaningOf(TextComposed input)
+    {
+        const nint Text = 0x8, Cursor = 0x80;
+        if (Desk.Of(Focus) is not { } window || (input.Text.Length == 0 && !isComposing))
+        {
+            return null;
+        }
+        return input.Text.Length == 0 ? new Meaning(new Message { Window = window.Handle, Number = Wm.EndComposition }, window)
+            : !isComposing ? new Meaning(new Message { Window = window.Handle, Number = Wm.StartComposition }, window, Waits: true)
+            : new Meaning(new Message { Window = window.Handle, Number = Wm.Composition, W = input.Text[^1], L = Text | Cursor }, window);
+    }
 
     private Meaning? MeaningOf(KeyPressed input)
     {
@@ -213,13 +246,17 @@ internal sealed class ThreadInput
             return null;
         }
         int key = Both(input.Key).LastOrDefault(input.Key);
-        bool alt = key == VirtualKey.Alt || input.Held.HasFlag(HeldKeys.Alt);
+        bool alt = (key == VirtualKey.Alt || input.Held.HasFlag(HeldKeys.Alt)) && !TypesByOption(input, window);
         bool system = (alt && !input.Held.HasFlag(HeldKeys.Control)) || key == VirtualKey.F10 || Focus == 0;
         bool extended = input.Key is VirtualKey.RightControl or VirtualKey.RightAlt or (>= VirtualKey.PageUp and <= VirtualKey.Down) or VirtualKey.Insert or VirtualKey.Delete or VirtualKey.Divide;
         bool before = !input.IsDown || down[key];
         uint told = Repeat | (extended ? Extended : 0) | (alt && (input.IsDown || key != VirtualKey.Alt) ? WithAlt : 0) | (before ? Before : 0) | (input.IsDown ? 0 : Up);
         return new Meaning(new Message { Window = window.Handle, Number = (input.IsDown ? Wm.KeyDown : Wm.KeyUp) + (system ? ToSystem : 0), W = key, L = (nint)told }, window);
     }
+
+    /// <summary>A Mac's Option types letters of its own where a caret stands, as å: no menu's letter there, as Alt's is on Windows.</summary>
+    private static bool TypesByOption(KeyPressed input, Window window) =>
+        input.Held.HasFlag(HeldKeys.Option) && !input.Held.HasFlag(HeldKeys.Control) && input.Text.Length > 0 && !char.IsControl(input.Text[0]) && Desk.Mine.Caret.Window == window;
 
     private Meaning? MeaningOf(PointerInput input)
     {
@@ -333,6 +370,12 @@ internal sealed class ThreadInput
         {
             leaves = 0;
             rests = null;
+            return true;
+        }
+        if (input is TextComposed composed)
+        {
+            isComposing = composed.Text.Length > 0;
+            Composed = number == Wm.StartComposition ? (string.Empty, 0) : (composed.Text, composed.At);
             return true;
         }
         if (input is KeyPressed key)

@@ -15,8 +15,15 @@ internal static unsafe class ShellCalls
     [Same]
     public static int SHAutoComplete(nint window, uint flags) => Results.Ok;
 
-    [Same]
-    public static nint ImmAssociateContext(nint window, nint context) => 0;
+    /// <summary>With none given, nothing typed in the window is composed: Windows Forms does so for a password's.</summary>
+    public static nint ImmAssociateContext(nint handle, nint context)
+    {
+        if (Desk.Of(handle) is { } window)
+        {
+            window.IsComposedIn = context != 0;
+        }
+        return 0;
+    }
 
     public static nint ImmGetContext(nint window) => 0;
 

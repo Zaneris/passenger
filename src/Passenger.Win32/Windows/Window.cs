@@ -90,6 +90,9 @@ internal sealed class Window
 
     public nint SmallIcon { get; set; }
 
+    /// <summary>Whether what is typed in it may be composed by an input method (ImmAssociateContext), which a password's is not.</summary>
+    public bool IsComposedIn { get; set; } = true;
+
     /// <summary>What a class of the system's own keeps of it.</summary>
     public object? State { get; set; }
 
@@ -143,6 +146,9 @@ internal sealed class ScrollBar
     public int Page { get; set; }
     public int Position { get; set; }
     public bool Disabled { get; set; }
+
+    /// <summary>Where a person has its thumb now, which its window may not have followed yet; none while nobody drags it.</summary>
+    public int? Dragged { get; set; }
 
     /// <summary>The last place it scrolls to: its most less all of its page but one.</summary>
     public int Last => Math.Max(Least, Most - Math.Max(Page - 1, 0));

@@ -125,6 +125,13 @@ internal static class Frames
         }
     }
 
+    /// <summary>Where on the screen a scroll bar of a window is.</summary>
+    public static Rect BarOf(Window window, bool upright)
+    {
+        Rect client = window.Client;
+        return (upright ? new Rect(client.Right, client.Top, client.Right + ScrollBar, client.Bottom) : new Rect(client.Left, client.Bottom, client.Right, client.Bottom + ScrollBar)).Offset(window.Corner.X, window.Corner.Y);
+    }
+
     /// <summary>The scroll bars its style gives it, each thumb at its place.</summary>
     private static void DrawBars(SKCanvas canvas, Window window)
     {
@@ -174,20 +181,16 @@ internal static class Frames
         Shapes.Box(canvas, bar, ground);
         Shapes.Box(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Left + 1, bar.Bottom) : new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + 1), light);
         float length = upright ? bar.Height : bar.Width;
-        int span = held.Most - held.Least + 1;
-        if (held.Disabled || held.Page >= span)
+        if (held.Disabled || held.Page >= held.Most - held.Least + 1)
         {
             Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Top, bar.Right, bar.Top + ScrollBar) : new SKRect(bar.Left, bar.Top, bar.Left + ScrollBar, bar.Bottom), upright ? Pointing.Up : Pointing.Left, arrows, ArrowHalf);
             Shapes.Arrow(canvas, upright ? new SKRect(bar.Left, bar.Bottom - ScrollBar, bar.Right, bar.Bottom) : new SKRect(bar.Right - ScrollBar, bar.Top, bar.Right, bar.Bottom), upright ? Pointing.Down : Pointing.Right, arrows, ArrowHalf);
             return;
         }
-        int room = (int)length - (2 * ScrollBar);
-        if (room < ScrollBar)
+        if (BarParts.Of(held, (int)length) is not var (_, thumb, at))
         {
             return;
         }
-        int thumb = Math.Max(ScrollBar, room * Math.Max(1, held.Page) / span);
-        int at = ScrollBar + ((room - thumb) * (held.Position - held.Least) / Math.Max(1, held.Last - held.Least));
         using SKPaint paint = new() { IsAntialias = true, Color = new SKColor(Thumb) };
         canvas.DrawRoundRect(upright ? SKRect.Create(bar.Left + Beside, bar.Top + at, Thin, thumb) : SKRect.Create(bar.Left + at, bar.Top + Beside, thumb, Thin), Thin / 2, Thin / 2, paint);
     }

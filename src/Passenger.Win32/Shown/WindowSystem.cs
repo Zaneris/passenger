@@ -29,6 +29,12 @@ internal abstract class WindowSystem
     /// <summary>The mouse's look over the program's windows: one of the system's cursors by its number (IDC_), or none.</summary>
     public abstract void Cursor(int? cursor);
 
+    /// <summary>Where on what a window shows a person types now, for an input method to show what it composes beside it; none where nothing typed
+    /// is text.</summary>
+    public virtual void Caret(nint window, Rect? place)
+    {
+    }
+
     public abstract void End(nint window);
 
     /// <summary>Whether icons of programs are shown now in what is this system's notification area; <see cref="Heard.IconsCame"/> says of each change.</summary>

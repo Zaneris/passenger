@@ -33,6 +33,8 @@ internal sealed class MessageQueue
     /// <summary>What the person does to the thread's windows, and which of them has the keys, the front and the mouse.</summary>
     public ThreadInput Input { get; } = new();
 
+    public Caret Caret { get; } = new();
+
     public void Wake() => woken.Set();
 
     /// <summary>Something the person did, from any thread.</summary>
@@ -104,6 +106,10 @@ internal sealed class MessageQueue
     public void Forget(nint window)
     {
         Input.Forget(window);
+        if (Caret.Window?.Handle == window)
+        {
+            Caret.End();
+        }
         lock (gate)
         {
             for (LinkedListNode<Message>? node = posted.First; node is not null;)
@@ -127,6 +133,7 @@ internal sealed class MessageQueue
     public bool Take(nint window, uint first, uint last, bool remove, out Message message)
     {
         RunSent();
+        Caret.Look();
         Shown.DrawMine(atOnce: false);
         Window? within = Desk.Of(window);
         bool every = first == 0 && last == 0;
@@ -221,6 +228,7 @@ internal sealed class MessageQueue
             }
         }
         most = Input.RestsIn is int rests ? Sooner(most, rests) : most;
+        most = Caret.Due is int blinks ? Sooner(most, blinks) : most;
         return woken.WaitOne(most) || most != asked;
 
         static int Sooner(int most, int due) => most < 0 ? due : Math.Min(most, due);

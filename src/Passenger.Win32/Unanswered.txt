@@ -20,7 +20,7 @@ a font from a file: AddFontResourceExW OleCreateFontIndirect
 what the theme says beside its parts: DrawThemeEdge GetThemeBackgroundRegion GetThemeDocumentationProperty GetThemeFilename GetThemePosition GetThemeString GetThemeSysBool GetThemeSysInt GetThemeTextMetrics HitTestThemeBackground
 keys and keyboards: ActivateKeyboardLayout CreateAcceleratorTableW DestroyAcceleratorTable IsAccelerator MapVirtualKeyW OemKeyScan SetKeyboardState TranslateMDISysAccel UnloadKeyboardLayout VkKeyScanW
 typing letters a keyboard has not (an input method): ImmDestroyContext ImmGetConversionStatus ImmNotifyIME ImmSetConversionStatus ImmSetOpenStatus
-the caret, scroll bars, menus and dialogs of a window: EnableScrollBar GetCaretPos GetDlgItemInt GetMenuItemInfoW GetScrollBarInfo IsDialogMessageW SendDlgItemMessageW SetClassLongW DestroyPropertySheetPage
+the caret, scroll bars, menus and dialogs of a window: EnableScrollBar GetDlgItemInt GetMenuItemInfoW GetScrollBarInfo IsDialogMessageW SendDlgItemMessageW SetClassLongW DestroyPropertySheetPage
 keeping a window out of pictures of the screen: GetWindowDisplayAffinity SetWindowDisplayAffinity
 a screen's modes and a person's desktop: EnumDisplaySettingsW CloseDesktop CloseWindowStation OpenInputDesktop
 another program's or thread's input: AttachThreadInput BlockInput WaitForInputIdle

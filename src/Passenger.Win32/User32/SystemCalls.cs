@@ -376,7 +376,7 @@ internal static unsafe class SystemCalls
         }
         into->Page = (into->Asked & AsksPage) != 0 ? (uint)held.Page : into->Page;
         into->Position = (into->Asked & AsksPosition) != 0 ? held.Position : into->Position;
-        into->Dragged = (into->Asked & AsksDragged) != 0 ? held.Position : into->Dragged;
+        into->Dragged = (into->Asked & AsksDragged) != 0 ? held.Dragged ?? held.Position : into->Dragged;
         return 1;
     }
 

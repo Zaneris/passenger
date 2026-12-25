@@ -17,7 +17,7 @@ public sealed unsafe class WindowInputTests
         [Wm.Activate] = "activate", [Wm.SetFocus] = "focus", [Wm.KillFocus] = "no focus", [Wm.Close] = "close", [Wm.MouseActivate] = "activates", [Wm.ParentNotify] = "parent told", [Wm.CaptureChanged] = "capture lost",
         [Wm.MouseMove] = "move", [Wm.LeftButtonDown] = "down", [Wm.LeftButtonUp] = "up", [Wm.LeftButtonDoubleClick] = "double", [Wm.RightButtonUp] = "right up", [Wm.ContextMenu] = "menu", [Wm.MouseWheel] = "wheel",
         [Wm.MouseLeave] = "leave", [Wm.KeyDown] = "key", [Wm.KeyUp] = "key up", [Wm.Char] = "char", [Wm.SystemKeyDown] = "alt key", [Wm.SystemChar] = "alt char", [Wm.User] = "posted", [Wm.Paint] = "paint",
-        [Wm.SystemCommand] = "command", [Wm.Size] = "size",
+        [Wm.SystemCommand] = "command", [Wm.Size] = "size", [Wm.StartComposition] = "composes", [Wm.Composition] = "composed", [Wm.EndComposition] = "composes no more", [Wm.VerticalScroll] = "scrolls",
     };
 
     /// <summary>What the windows of the running test were told, and the names they go by.</summary>
@@ -40,6 +40,10 @@ public sealed unsafe class WindowInputTests
         ("What is posted comes before what a person did and that before painting", () => Alone(What_is_posted_comes_before_what_a_person_did_and_that_before_painting)),
         ("A window a modal one stands over takes nothing and a press on it brings that forward", () => Alone(A_window_a_modal_one_stands_over_takes_nothing_and_a_press_on_it_brings_that_forward)),
         ("Each thread has its own window with the keys and the last of them all is in front", () => Alone(Each_thread_has_its_own_window_with_the_keys_and_the_last_of_them_all_is_in_front)),
+        ("What an input method composes comes as messages of its own before what it came to is typed", () => Alone(What_an_input_method_composes_comes_as_messages_of_its_own_before_what_it_came_to_is_typed)),
+        ("The caret lies over what the system shows and never in what the program drew", () => Alone(The_caret_lies_over_what_the_system_shows_and_never_in_what_the_program_drew)),
+        ("The caret goes on and off by its clock and wakes no thread where nobody sees it", () => Alone(The_caret_goes_on_and_off_by_its_clock_and_wakes_no_thread_where_nobody_sees_it)),
+        ("A scroll bar holds the mouse and tells its window what is asked of it", () => Alone(A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it)),
         ("The system shows what the program made and a place it gives is not asked back of it", () => Alone(The_system_shows_what_the_program_made_and_a_place_it_gives_is_not_asked_back_of_it)),
         ("A window made large fills what its screen leaves free and goes back to where it stood", () => Alone(A_window_made_large_fills_what_its_screen_leaves_free_and_goes_back_to_where_it_stood)));
 
@@ -88,7 +92,21 @@ public sealed unsafe class WindowInputTests
         {
         }
 
-        public override void Draw(nint window, SKBitmap pixels, SKRectI part, float scale) => Asked.Add($"draw {part.Width}x{part.Height} at {scale}");
+        /// <summary>What was shown last, and where a person was last said to type.</summary>
+        public SKBitmap? Picture { get; private set; }
+
+        public Rect? TypesAt { get; private set; }
+
+        public override void Draw(nint window, SKBitmap pixels, SKRectI part, float scale)
+        {
+            Asked.Add($"draw {part.Width}x{part.Height} at {scale}");
+            Picture?.Dispose();
+            Picture = new SKBitmap(part.Width, part.Height);
+            Assert.True(pixels.ExtractSubset(Picture, part), "the part shown is no part of the picture");
+            Picture = Picture.Copy();
+        }
+
+        public override void Caret(nint window, Rect? place) => TypesAt = place;
 
         public override void Cursor(int? cursor)
         {
@@ -106,7 +124,7 @@ public sealed unsafe class WindowInputTests
             string told = message switch
             {
                 Wm.MouseMove or Wm.LeftButtonDown or Wm.LeftButtonUp or Wm.LeftButtonDoubleClick => $" {(short)l},{(short)(l >> 16)} {w:X}", Wm.Char or Wm.SystemChar or Wm.KeyDown or Wm.KeyUp or Wm.SystemKeyDown => $" {w:X}",
-                Wm.Activate => $" {w}", Wm.MouseWheel => $" {(short)(w >> 16)}", Wm.Size => $" {w}", Wm.SystemCommand => $" {w:X}", _ => string.Empty,
+                Wm.Activate => $" {w}", Wm.MouseWheel => $" {(short)(w >> 16)}", Wm.Size => $" {w}", Wm.VerticalScroll => $" {w & 0xFFFF} {w >> 16}", Wm.Composition => $" {Desk.Mine.Input.Composed}", Wm.SystemCommand => $" {w:X}", _ => string.Empty,
             };
             Log.Add($"{name} {said}{told}");
         }
@@ -168,6 +186,151 @@ public sealed unsafe class WindowInputTests
         eats = true;
         Press(top, 15, 20, down: true);
         Assert.Equal("top parent told | one activates", Told().Split(" | top activate 2")[0]);
+    }
+
+    private void What_an_input_method_composes_comes_as_messages_of_its_own_before_what_it_came_to_is_typed()
+    {
+        const int Packet = 0xE7;
+        (nint top, nint one, nint two) = Shown();
+        InputCalls.SetFocus(one);
+        Told();
+        Heard.Composed(top, "k", 1);
+        Heard.Composed(top, "ka", 2);
+        Heard.Composed(top, string.Empty, 0);
+        Heard.Key(top, Packet, HeldKeys.None, true, "か");
+        Heard.Composed(top, string.Empty, 0);
+        Assert.Equal($"one composes | one composed (k, 1) | one composed (ka, 2) | one composes no more | one key {Packet:X} | one char {(int)'か':X}", Told());
+        Heard.Composed(top, "n", 1);
+        Told();
+        InputCalls.SetFocus(two);
+        Told();
+        Assert.True(Desk.Mine.Input.Composed.Text.Length == 0, "what was composed in one window goes on in the next");
+        Heard.Composed(top, "o", 1);
+        Assert.Equal("two composes | two composed (o, 1)", Told());
+    }
+
+    private void The_caret_lies_over_what_the_system_shows_and_never_in_what_the_program_drew()
+    {
+        const int Wide = 2, High = 12, At = 20, InOne = 10;
+        (nint top, nint one, _) = Shown();
+        Told();
+        Assert.Equal(1, InputCalls.CreateCaret(one, 0, Wide, High));
+        InputCalls.SetCaretPos(At, At);
+        Told();
+        Assert.True(system.TypesAt is null, "a caret nobody has shown is where a person types");
+        SKColor ground = Pixel(InOne + At, InOne + At);
+        InputCalls.ShowCaret(one);
+        Told();
+        Assert.True(system.TypesAt is { } place && (place.Left, place.Top, place.Width, place.Height) == (InOne + At, InOne + At, Wide, High), $"a person types at {system.TypesAt}");
+        SKColor turned = Pixel(InOne + At, InOne + At);
+        Assert.Equal(new SKColor((byte)~ground.Red, (byte)~ground.Green, (byte)~ground.Blue, ground.Alpha), turned);
+        Assert.Equal(ground, Pixel(InOne + At + Wide, InOne + At));
+        Assert.Equal(ground, Desk.Of(top)!.Pixels!.Bitmap.GetPixel(2 * (InOne + At + Desk.Of(top)!.Client.Left), 2 * (InOne + At + Desk.Of(top)!.Client.Top)));
+        InputCalls.DestroyCaret();
+        Told();
+        Assert.Equal(ground, Pixel(InOne + At, InOne + At));
+        Assert.True(system.TypesAt is null, "a person types where there is no caret any more");
+
+        // The screen has two pixels to a unit.
+        SKColor Pixel(int x, int y) => system.Picture!.GetPixel(2 * x, 2 * y);
+    }
+
+    /// <summary>A clock the test sets, in milliseconds.</summary>
+    private sealed class SetClock : TimeProvider
+    {
+        public long Now { get; set; }
+
+        public override long TimestampFrequency => 1000;
+
+        public override long GetTimestamp() => Now;
+    }
+
+    private void The_caret_goes_on_and_off_by_its_clock_and_wakes_no_thread_where_nobody_sees_it()
+    {
+        const int Hide = 0, Minimize = 6, Restore = 9, InWindow = 30;
+        SetClock clock = new();
+        Caret caret = Desk.Mine.Caret;
+        caret.Clock = clock;
+        try
+        {
+            (nint top, nint one, _) = Shown();
+            SKColor ground = Pixel();
+            InputCalls.CreateCaret(one, 0, 2, 12);
+            InputCalls.SetCaretPos(InWindow - 10, InWindow - 10);
+            InputCalls.ShowCaret(one);
+            foreach ((int goes, bool isOn) in new[] { (0, true), (Caret.Blink - 1, true), (1, false), (Caret.Blink - 1, false), (1, true), (Caret.Blink, false) })
+            {
+                clock.Now += goes;
+                Told();
+                Assert.True(Pixel() != ground == isOn, $"at {clock.Now} the caret is {(isOn ? "off" : "on")}");
+            }
+            InputCalls.SetCaretPos(InWindow - 10, InWindow - 10);
+            Told();
+            Assert.True(Pixel() != ground, "a caret put somewhere does not show at once");
+            foreach ((string what, Action unseen, Action seen) in new (string, Action, Action)[]
+            {
+                ("hidden", () => WindowCalls.ShowWindow(top, Hide), () => WindowCalls.ShowWindow(top, Show)),
+                ("made small", () => WindowCalls.ShowWindow(top, Minimize), () => WindowCalls.ShowWindow(top, Restore)),
+            })
+            {
+                unseen();
+                Told();
+                Rests(what);
+                seen();
+                Told();
+                Assert.True(caret.Due is not null, $"the caret of a window that was {what} goes on and off no more");
+            }
+            // Its picture is gone, and nothing has drawn it again yet.
+            Passenger.Win32.Shown.Scaled(Desk.Of(top)!, 1);
+            Rests("not drawn yet");
+        }
+        finally
+        {
+            caret.Clock = TimeProvider.System;
+        }
+
+        void Rests(string what)
+        {
+            const int AWhile = 20;
+            clock.Now += 2 * Caret.Blink;
+            // Whatever woke it before is heard first.
+            Desk.Mine.Wait(0);
+            Assert.True(caret.Due is null && !Desk.Mine.Wait(AWhile), $"the caret of a window that is {what} wakes its thread");
+        }
+
+        SKColor Pixel() => system.Picture!.GetPixel(2 * InWindow, 2 * InWindow);
+    }
+
+    private void A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it()
+    {
+        const uint Bar = 0x00200000;
+        const int Arrow = 17, Right = 95;
+        (nint top, _, _) = Shown();
+        nint long1 = Make("long", Child | Visible | Bar, 0, 80, 100, 134, top);
+        Scrolling range = new() { Asked = 7, Least = 0, Most = 99, Page = 10 };
+        SystemCalls.SetScrollInfo(long1, 1, &range, 1);
+        Told();
+        Press(top, Right, 80 + 130, down: true);
+        Press(top, Right, 80 + 130, down: false);
+        Assert.Equal("1 0 | 8 0", Scrolled());
+        Press(top, Right, 80 + 60, down: true);
+        Press(top, Right, 80 + 60, down: false);
+        Assert.Equal("3 0 | 8 0", Scrolled());
+        // A little past its end the thumb is at its last place, and far past it back where it was.
+        foreach ((int past, int comesTo) in new[] { (6, 90), (90, 0) })
+        {
+            Press(top, Right, 80 + Arrow + 5, down: true);
+            Heard.Moved(top, new Point(Right, 80 + 134 + past), HeldKeys.None);
+            Press(top, Right, 80 + 134 + past, down: false);
+            Assert.EndsWith($"{comesTo} | 4 {comesTo} | 8 0", Scrolled(), StringComparison.Ordinal);
+        }
+        Assert.True(Desk.Capture == 0, "the bar holds the mouse though its button is up");
+
+        static string Scrolled()
+        {
+            const string Mark = "long scrolls ";
+            return string.Join(" | ", Told().Split(" | ").Where(told => told.StartsWith(Mark, StringComparison.Ordinal)).Select(told => told[Mark.Length..]));
+        }
     }
 
     private void Only_a_second_press_near_the_first_is_a_double_click()
