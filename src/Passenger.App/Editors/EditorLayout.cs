@@ -15,10 +15,12 @@ public sealed record EditorLayout
     public bool Current { get; init; }
 }
 
-/// <summary>A tab as kept: its file, where its caret was (from 0), and whether it was pinned.</summary>
+/// <summary>A tab as kept: its file, where its caret was (from 0), whether it was pinned, and whether it was open to be
+/// read, in its preview alone (<see cref="EditorArea.OpenToRead"/>).</summary>
 public sealed record KeptTab(string Path, int Line, int Column)
 {
     public bool Pinned { get; init; }
+    public bool ToRead { get; init; }
 }
 
 /// <summary>An editor window as a folder keeps it: where it stood (its place in screen pixels, its size in its own

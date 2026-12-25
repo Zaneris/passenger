@@ -605,8 +605,8 @@ public sealed partial class BuildRunController
         }
     }
 
-    /// <summary>Whether a build opens the Build window as it starts, as Settings says: a test run's never; the status bar
-    /// says what builds either way.</summary>
+    /// <summary>Whether a build opens the Build window as it starts, as Settings says: a test run's and a new
+    /// solution's first never; the status bar says what builds either way.</summary>
     private bool OpensBuildWindow(BuildCause cause)
     {
         AppSettings settings = parts.Settings();

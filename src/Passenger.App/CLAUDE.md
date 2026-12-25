@@ -87,7 +87,9 @@ What the window, its actions, its state and its words keep to.
   session is bound (`MainWindow.WhileBound`); `KeepWorkspace` writes `WorkspaceState` whole, so a field added to it is
   added there too. A Passenger nobody sees (`ShowsNoWindow`) shows no first start, runs Godot, browsers and desktop
   apps unseen (`UnseenApps`) and plays no sound; a seen window draws on `DesktopPlatform`, an unseen one on
-  `HeadlessPlatform` (UiRulesTests); the system's request to end (SIGTERM) is taken only through `SystemEnd`, whose
+  `HeadlessPlatform` (UiRulesTests); what a folder shows first where it kept no tab is one file, chosen by `FirstFiles`
+  and opened by `MainWindow.ShowFirst` or `ShowMain`; the system's request to end (SIGTERM) is taken only through
+  `SystemEnd`, whose
   `Asked` means nothing is asked; a Linux display is taken by `NoDisplay`, never by unsetting `WAYLAND_DISPLAY`.
   Anything new on the toolbar goes inside `ToolbarStart` or `ToolbarEnd`, or Windows takes a press for the caption's,
   and into the toolbar's row (`MainWindow.FillTools`); what comes and goes with a run is a `PassingTool`, so nothing

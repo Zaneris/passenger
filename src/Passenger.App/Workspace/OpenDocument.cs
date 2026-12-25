@@ -130,6 +130,15 @@ public sealed class OpenDocument : Observable
         {
             return new OpenDocument(path, new FileText(string.Empty, new UTF8Encoding(false), false));
         }
+        return Of(Read(path, asBytes), options);
+    }
+
+    /// <summary>A text file's content as read from the disk, and when.</summary>
+    public readonly record struct FileRead(string Path, FileText Text, DiskStamp Stamp);
+
+    /// <summary>Reads a file as <see cref="Load"/> does one shown as text, on any thread, for <see cref="Of"/> to open.</summary>
+    public static FileRead Read(string path, bool asBytes = true)
+    {
         string name = System.IO.Path.GetFileName(path);
         DiskStamp stamp = DiskStamp.Of(new FileInfo(path));
         long length = stamp.Length;
@@ -138,8 +147,14 @@ public sealed class OpenDocument : Observable
             throw new FileRefusedException(WorkspaceWords.TooLargeToOpen(name, Sizes.Words(length), Sizes.Words(LargestText)));
         }
         FileText file = FileText.Load(path) ?? (asBytes ? FileText.Bytes(path) : throw new FileRefusedException(WorkspaceWords.LooksBinary(name)));
-        OpenDocument document = new(path, file, options);
-        document.ReadAt(stamp);
+        return new(path, file, stamp);
+    }
+
+    /// <summary>A file read already, open.</summary>
+    public static OpenDocument Of(FileRead read, CSharpParseOptions? options = null)
+    {
+        OpenDocument document = new(read.Path, read.Text, options);
+        document.ReadAt(read.Stamp);
         return document;
     }
 

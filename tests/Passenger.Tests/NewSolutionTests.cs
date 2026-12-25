@@ -338,11 +338,14 @@ public sealed class NewSolutionTests : IDisposable
         Assert.True(window.WorkspaceModel?.OpenedAs == solution, $"The new solution {solution} was made, but the window opened {window.WorkspaceModel?.OpenedAs ?? "nothing"}");
         Assert.Contains("static void Main", File.ReadAllText(Path.Combine(folder, "Greeter", "Program.cs")), StringComparison.Ordinal);
         Assert.Equal(["Greeter"], window.WorkspaceModel!.Projects.Select(p => p.Name));
+        Assert.True(window.EditorArea.Active?.Path == Path.Combine(folder, "Greeter", "Program.cs") && window.EditorArea.CodeEditor.IsKeyboardFocusWithin,
+            $"The new solution opened on {window.EditorArea.Active?.Path ?? "an empty editor"}, the keys with {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}, where its Program.cs takes them");
         Assert.Equal(solution, window.RecentSolutions[0].Path);
         Assert.Equal("Greeter", window.RecentSolutions[0].Title.Shown);
 
         Ui.WaitFor(() => !window.IsBuilding, "the new solution's build", TimeSpan.FromMinutes(3));
         Assert.True(File.Exists(Path.Combine(folder, "Greeter", "bin", "Debug", framework, "Greeter.dll")), $"The new solution was not built: {Ui.Said(window)}");
+        Assert.False(window.DockHost.IsShown(ToolWindowIds.Build), "The new solution's first build, which nobody asked for and which went well, opened the Build window");
         Assert.Equal(["Greeter"], window.Configurations.Select(c => c.Name));
         NewRepositoryHoldsItsFiles(window, folder, [$"Greeter.{dialog.SolutionFormat}", "Greeter/Greeter.csproj", "Greeter/Program.cs"]);
         Ui.Press(window, Ui.Shortcut(AppActions.RunProgram));

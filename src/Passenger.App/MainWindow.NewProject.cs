@@ -72,7 +72,7 @@ public partial class MainWindow
             else if (dialog.Created is { Game: true } game)
             {
                 // A Godot game of GDScript is its folder, which opens as the workspace.
-                Open(game.Folder, opened => opened.OfferGodotEditor(null));
+                IdeErrors.Observe(OpenNewGameAsync(game.Folder));
             }
             else if (dialog.Created is { Unity: true } unity)
             {
@@ -265,9 +265,9 @@ public partial class MainWindow
     private Task<Words?> ContainersWhyNot() =>
         BackgroundWork.Run(() => Engine.Look() is null ? WindowWords.NoDockerCommand : null);
 
-    /// <summary>The new solution with its project in it, opened as the workspace and built, ready to run: by the window
-    /// it opens in once its session there has begun, since Open may first ask where, open it in another window, or
-    /// leave this one's solution first, once the solution's file holds them.</summary>
+    /// <summary>The new solution with its project in it, opened as the workspace on its main file and built, ready to run: by
+    /// the window it opens in once its session there has begun, since Open may first ask where, open it in another window,
+    /// or leave this one's solution first, once the solution's file holds them.</summary>
     private async Task OpenNewSolutionAsync(string solution, CreatedProjects made)
     {
         IReadOnlyList<string> projects = made.Projects;
@@ -283,8 +283,10 @@ public partial class MainWindow
         {
             refused.Add(WindowWords.SolutionNotChanged(Path.GetFileNameWithoutExtension(solution), RefusedException.Of(unlanded)));
         }
+        string? main = await MainFileAsync([.. projects.Select(p => Path.GetDirectoryName(p)!)]);
         Open(solution, opened =>
         {
+            opened.ShowMain(main);
             if (refused.Count > 0)
             {
                 opened.status.Text = refused.Aggregate(Clauses.Then);
@@ -297,7 +299,17 @@ public partial class MainWindow
                 IdeErrors.Observe(setUp);
                 return;
             }
-            opened.BuildSolution(made.Game ? built => opened.OfferGodotEditor(built.Message) : null);
+            opened.BuildSolution(made.Game ? built => opened.OfferGodotEditor(built.Message) : null, BuildCause.NewSolution);
+        });
+    }
+
+    private async Task OpenNewGameAsync(string folder)
+    {
+        string? main = await MainFileAsync([folder]);
+        Open(folder, opened =>
+        {
+            opened.ShowMain(main);
+            opened.OfferGodotEditor(null);
         });
     }
 
@@ -317,7 +329,7 @@ public partial class MainWindow
             }
         }
         TaskCompletionSource<BuildOutcome> building = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        BuildSolution(ended => building.TrySetResult(ended));
+        BuildSolution(ended => building.TrySetResult(ended), BuildCause.NewSolution);
         BuildOutcome built = await building.Task;
         status.Say(Clauses.Then(said, built.Message), problem is null ? null : ProblemSeverity.Warning, buildRun.Place(built));
         return problem;

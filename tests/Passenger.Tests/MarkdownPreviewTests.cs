@@ -522,10 +522,6 @@ public sealed class MarkdownPreviewTests
         window.Close();
     }
 
-    /// <summary>A paragraph of 1,600 code spans (a rule's, a changelog's) shows at a few times what one of 400 allocates on
-    /// the window's thread, as its words are four times as many: each span added to a block already on its way to the page
-    /// had the block's whole text read again, sixteen times the cost for four times the spans. A file shown before them
-    /// takes what a first preview makes once.</summary>
     private void A_folder_with_no_kept_tabs_opens_its_top_README_in_preview_behind_Explorer()
     {
         foreach ((string name, string expected) in (ReadOnlySpan<(string, string)>)[("README.md", "Upper MD"), ("readme.md", "Lower MD"), ("README", "Extensionless")])
@@ -553,6 +549,29 @@ public sealed class MarkdownPreviewTests
         Assert.Empty(noReadme.EditorArea.Documents);
         noReadme.Close();
         Ui.Settle();
+
+        // A file opened as the folder opens is what the person sees, whichever is read first.
+        string busy = TestFolders.Create("readme-busy-");
+        File.WriteAllText(Path.Combine(busy, "README.md"), "# Busy\n");
+        string program = Path.Combine(busy, "Program.cs");
+        File.WriteAllText(program, "class Program { }\n");
+        MainWindow opening = Ui.OpenFolder(empty, width: 1400, height: 900, languageServer: false);
+        PassengerApp.OpenProject(busy, OpenTarget.ThisWindow, opening, into => into.OpenFile(program));
+        Ui.Settle();
+        Assert.Equal(PathNames.Canonical(program), Assert.Single(opening.EditorArea.Documents).Path);
+        opening.Close();
+        Ui.Settle();
+
+        // A link leading out of the folder is not followed for a person who asked for nothing.
+        if (!OperatingSystem.IsWindows())
+        {
+            string linked = TestFolders.Create("readme-linked-");
+            File.CreateSymbolicLink(Path.Combine(linked, "README.md"), Path.Combine(busy, "README.md"));
+            MainWindow outside = Ui.OpenFolder(linked, width: 1400, height: 900, languageServer: false);
+            Assert.Empty(outside.EditorArea.Documents);
+            outside.Close();
+            Ui.Settle();
+        }
 
         void Check(string name, string expected)
         {
@@ -584,7 +603,22 @@ public sealed class MarkdownPreviewTests
 
         MainWindow window = Started(state, first);
         Passenger.App.Workspace.OpenDocument doc = Assert.Single(window.EditorArea.Documents);
-        Assert.True(window.EditorArea.Close(doc));
+        window.Close();
+        Ui.Settle();
+
+        // The tab is the folder's own from then on, and is still there to be read.
+        window = Started(state, first);
+        doc = Assert.Single(window.EditorArea.Documents);
+        Assert.True(Shown(window.EditorArea.ActiveGroup).IsEffectivelyVisible && !window.EditorArea.ActiveGroup.Editor.IsEffectivelyVisible,
+            "The README a folder opened on came back beside its Markdown at the folder's next opening");
+        Assert.Null(window.EditorArea.Open(doc.Path, focus: true, behind: true));
+        Ui.Settle();
+        Assert.True(Shown(window.EditorArea.ActiveGroup).IsEffectivelyVisible && !window.EditorArea.ActiveGroup.Editor.IsEffectivelyVisible,
+            "A README being read turned into its editor as something opened it behind, unasked by the person");
+        Assert.Null(window.OpenFile(doc.Path));
+        Ui.Settle();
+        Assert.True(window.EditorArea.ActiveGroup.Editor.IsEffectivelyVisible, "A README opened by hand, as to edit it, stayed in its preview alone");
+        Assert.True(window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, doc));
         Ui.Settle();
         window.Close();
         Ui.Settle();
@@ -616,7 +650,7 @@ public sealed class MarkdownPreviewTests
         string state = TestFolders.Create("readme-off-state-");
         MainWindow person = Started(state, folder);
         person.ApplySettings(person.Settings with { ShowReadmeOnOpen = false });
-        Assert.True(person.EditorArea.Close(Assert.Single(person.EditorArea.Documents)));
+        Assert.True(person.EditorArea.CloseTab(person.EditorArea.ActiveGroup, Assert.Single(person.EditorArea.Documents)));
         Ui.Settle();
         person.Close();
         Ui.Settle();
@@ -633,6 +667,10 @@ public sealed class MarkdownPreviewTests
         Ui.Settle();
     }
 
+    /// <summary>A paragraph of 1,600 code spans (a rule's, a changelog's) shows at a few times what one of 400 allocates on
+    /// the window's thread, as its words are four times as many: each span added to a block already on its way to the page
+    /// had the block's whole text read again, sixteen times the cost for four times the spans. A file shown before them
+    /// takes what a first preview makes once.</summary>
     private void A_paragraph_of_many_code_spans_is_drawn_at_the_cost_of_its_words_not_their_square()
     {
         string folder = TestFolders.Create("markdown-spans-");

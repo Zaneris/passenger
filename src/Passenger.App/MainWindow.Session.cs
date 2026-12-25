@@ -177,12 +177,12 @@ public partial class MainWindow
         openAsked = AskedAt();
         if (ending.IsCompleted && reading.IsCompleted)
         {
-            Begin(opening, fileNamed ? named : null, opener is not null);
+            Begin(opening, fileNamed ? named : null, opener);
             opened?.Invoke();
             return Task.CompletedTask;
         }
         (this.opening, openingAt) = (opening, open);
-        return BeginOnceEndedAsync(open, opening, fileNamed ? named : null, opener is not null, reading, opened);
+        return BeginOnceEndedAsync(open, opening, fileNamed ? named : null, opener, reading, opened);
     }
 
     /// <summary>The folder open now, opened again: with the solution it has, read again; with another (a solution or project
@@ -203,7 +203,7 @@ public partial class MainWindow
         Remember(AskedAt());
     }
 
-    private async Task BeginOnceEndedAsync(int open, string folder, string? named, bool forAgent, Task reading, Action? opened)
+    private async Task BeginOnceEndedAsync(int open, string folder, string? named, Mcp.AgentConnection? opener, Task reading, Action? opened)
     {
         // Held while it waits, so a screenshot or a test finds the folder open rather than the moment between.
         using IDisposable held = BackgroundWork.Scope();
@@ -212,14 +212,15 @@ public partial class MainWindow
         await reading;
         if (open == opens && Ended is null)
         {
-            Begin(folder, named, forAgent);
+            Begin(folder, named, opener);
             opened?.Invoke();
         }
     }
 
     /// <summary>The folder's session made and the window bound to it: the Explorer, Git, the language server, the tests
-    /// found from code, what the store kept of the folder, and the folder among the recent ones.</summary>
-    private void Begin(string folder, string? named, bool forAgent = false)
+    /// found from code, what the store kept of the folder, the folder among the recent ones, and what is seen of it first
+    /// (<see cref="ShowFirst"/>), but for an agent's open (<paramref name="opener"/>).</summary>
+    private void Begin(string folder, string? named, Mcp.AgentConnection? opener)
     {
         // Begun, the folder is the session's: kept as opening, a Close Solution after would leave the window holding it.
         opening = null;
@@ -245,8 +246,7 @@ public partial class MainWindow
         Editors.ShowFolderHint();
         // Hidden while the folder is open; made again as it shows (Welcome).
         welcome = null;
-        RestoreWorkspace(forAgent);
-        openingWithFiles = false;
+        RestoreWorkspace();
         FollowUnsaved(opened);
         if (localHistoryView is { Shown: null } history && history.IsAttachedToVisualTree())
         {
@@ -264,6 +264,10 @@ public partial class MainWindow
             AskTrust(folder);
         }
         RunWaitingToOpen(folder);
+        if (opener is null)
+        {
+            ShowFirst(opened);
+        }
     }
 
     /// <summary>What the open folder had in the window goes, kept with it in the store first: its editors close, each saved
@@ -274,17 +278,9 @@ public partial class MainWindow
         KeepWorkspace();
         // A folder gone keeps nothing where it was.
         leftOpen = gone ? session.State?.Workspace.Value : null;
-        leavingFolder = true;
-        try
+        if (!Editors.CloseAll(keepUnsaved: gone) && !gone)
         {
-            if (!Editors.CloseAll(keepUnsaved: gone) && !gone)
-            {
-                return false;
-            }
-        }
-        finally
-        {
-            leavingFolder = false;
+            return false;
         }
         Editors.Commands.Clear();
         return true;

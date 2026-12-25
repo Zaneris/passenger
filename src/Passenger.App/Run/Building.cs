@@ -115,6 +115,9 @@ public enum BuildCause
 
     /// <summary>A test run's, which opens no Build window whatever the settings say.</summary>
     Tests,
+
+    /// <summary>A solution's first, begun as New Solution made it: nobody asked for it, so it opens no Build window either.</summary>
+    NewSolution,
 }
 
 /// <summary>Reads MSBuild's error and warning lines ("File.cs(12,5): error CS0103: ... [Project.csproj]")
