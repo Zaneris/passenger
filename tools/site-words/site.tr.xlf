@@ -1642,9 +1642,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ekran okuyucuyla kullanabilir miyim?</target>
         <note>index: summary 7</note>
       </trans-unit>
-      <trans-unit id="e22431bbcd6a">
-        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads little of Passenger so far. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Evet, Windows ve macOS’ta: Narrator, NVDA, JAWS ve VoiceOver kod düzenleyicisini ve terminali karakter, sözcük ve satır olarak okur; kod tamamlamayı, durum iletilerini ve ağaçları duyurur. Linux’ta Orca şimdilik Passenger’ın çok azını okur. &lt;a href="/accessibility"&gt;Her sistemin aldıkları&lt;/a&gt; ve henüz olmayanlar.</target>
+      <trans-unit id="5de67c944aec">
+        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the code editor, the terminal and dialogs, not menus and completion yet. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Evet, Windows ve macOS’ta: Narrator, NVDA, JAWS ve VoiceOver kod düzenleyicisini ve terminali karakter, sözcük ve satır olarak okur; kod tamamlamayı, durum iletilerini ve ağaçları duyurur. Linux’ta Orca kod düzenleyicisini, terminali ve iletişim kutularını okur, menüleri ve kod tamamlamayı henüz okumaz. &lt;a href="/accessibility"&gt;Her sistemin aldıkları&lt;/a&gt; ve henüz olmayanlar.</target>
         <note>index: p 126</note>
       </trans-unit>
       <trans-unit id="fbd45fb333a7">
@@ -1812,9 +1812,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ekran okuyucuyla Passenger: ücretsiz bir C# IDE’sinde erişilebilirlik</target>
         <note>accessibility: title 1</note>
       </trans-unit>
-      <trans-unit id="b766ec5147fe">
-        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA or JAWS, from the keyboard, and at readable contrast: system by system.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA veya JAWS ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem.</target>
+      <trans-unit id="61e35245e1b6">
+        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA, JAWS veya Orca ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem.</target>
         <note>accessibility: meta description 1</note>
       </trans-unit>
       <trans-unit id="9046da16aea9">
@@ -1847,9 +1847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ekran okuyucunuzun okuyabileceği bir C# IDE’si</target>
         <note>accessibility: h1 1</note>
       </trans-unit>
-      <trans-unit id="44cb40a0a414">
-        <source>On Windows and macOS, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows ve macOS’ta bir ekran okuyucu, Passenger’ın kod düzenleyicisini ve terminalini bir metin alanını okuduğu gibi okur, Passenger’ın size söylediklerini duyar ve klavyeden pencerede yolunu bulur. Bu sayfa her sistemin bugün neler aldığını ve henüz neyin olmadığını söyler.</target>
+      <trans-unit id="af8061b1c4ce">
+        <source>A screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir ekran okuyucu, Passenger’ın kod düzenleyicisini ve terminalini bir metin alanını okuduğu gibi okur, Passenger’ın size söylediklerini duyar ve klavyeden pencerede yolunu bulur. Bu sayfa her sistemin bugün neler aldığını ve henüz neyin olmadığını söyler.</target>
         <note>accessibility: p 2</note>
       </trans-unit>
       <trans-unit id="6a4b5ee11d67">
@@ -1867,9 +1867,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ekran okuyucunuz, sistem sistem</target>
         <note>accessibility: h2 1</note>
       </trans-unit>
-      <trans-unit id="ac1b0078f754">
-        <source>Passenger draws its own editor and terminal, so on Windows and macOS it gives the screen reader their text itself, through the system's own accessibility interfaces.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger kendi düzenleyicisini ve terminalini çizer, bu nedenle Windows ve macOS’ta ekran okuyucuya metinlerini kendisi, sistemin kendi erişilebilirlik arabirimleri üzerinden verir.</target>
+      <trans-unit id="c3d5d39f5214">
+        <source>Passenger draws its own editor and terminal, so it gives each system's screen reader their text itself, through the system's own accessibility interfaces.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger kendi düzenleyicisini ve terminalini çizer, bu nedenle her sistemin ekran okuyucusuna metinlerini kendisi, sistemin kendi erişilebilirlik arabirimleri üzerinden verir.</target>
         <note>accessibility: p 3</note>
       </trans-unit>
       <trans-unit id="ef1c2e430e26">
@@ -1897,19 +1897,19 @@
         <target state="translated" state-qualifier="leveraged-mt">Kod düzenleyicisi ve terminal bir sistem metin alanı olarak okunur: karakter, sözcük ve satır olarak; seçimi izleyip duyurarak, herhangi bir satırı gözden geçirerek ve her tuşun neyi yazdığını veya sildiğini ve imlecin nereye gittiğini duyarak.</target>
         <note>accessibility: p 6</note>
       </trans-unit>
-      <trans-unit id="4ce6e420c624">
-        <source>Linux: Orca, very little so far</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca, şimdilik çok az</target>
+      <trans-unit id="543a6fa81bc1">
+        <source>Linux: Orca, all but menus and completion</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca, menüler ve tamamlama dışında hepsi</target>
         <note>accessibility: h3 3</note>
       </trans-unit>
-      <trans-unit id="03d4a0b7780e">
-        <source>Tried with Orca 50.2 on Ubuntu 26.04, Orca reads the Explorer's tree, each row with its level and whether it is open, and in the code editor the line the caret is on as you come to it and as you type.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ubuntu 26.04’te Orca 50.2 ile denendi: Orca, Gezgin’in ağacını, her satırı düzeyiyle ve açık olup olmadığıyla okur; kod düzenleyicisinde ise imlecin bulunduğu satırı, o satıra geldiğinizde ve yazarken okur.</target>
+      <trans-unit id="8a3e478618ad">
+        <source>Heard with Orca 50.2 on Ubuntu 26.04: the code editor by character, word and line, with what you select, type and delete; the terminal, what you type and what comes out; the Explorer's tree; and a dialog's fields and buttons as you go through them with Tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ubuntu 26.04’te Orca 50.2 ile duyulanlar: seçtiğiniz, yazdığınız ve sildiğiniz metinle birlikte karakter, sözcük ve satır olarak kod düzenleyicisi; yazdıklarınız ve çıkanlarla terminal; Gezgin’in ağacı; ve Tab ile gezerken bir iletişim kutusunun alanları ve düğmeleri.</target>
         <note>accessibility: p 8</note>
       </trans-unit>
-      <trans-unit id="8861027e27bd">
-        <source>Moving the caret is silent, and so are menus, the completion list, the controls of a dialog and what the terminal prints. With a screen reader on Linux, Passenger can't really be used yet. We are &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;working on it&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">İmleci hareket ettirmek sessizdir; menüler, tamamlama listesi, bir iletişim kutusunun denetimleri ve terminalin yazdıkları da öyle. Linux’ta bir ekran okuyucuyla Passenger henüz gerçekten kullanılamıyor. &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;Üzerinde çalışıyoruz&lt;/a&gt;.</target>
+      <trans-unit id="8056cf369dbf">
+        <source>Menus and the completion list are silent still.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Menüler ve tamamlama listesi hâlâ sessizdir.</target>
         <note>accessibility: p 9</note>
       </trans-unit>
       <trans-unit id="d66999e5d92b">
@@ -2152,9 +2152,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Bir ekran okuyucu kullanıcısının 0.5.10’da hâlâ karşılaştıkları. Önünüze başka bir şey çıkarsa lütfen sisteminizi ve ekran okuyucunuzu adlandıran &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;bir sorun açın&lt;/a&gt;.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
-      <trans-unit id="2ab6db00b57e">
-        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, nearly all of what is heard on Windows and macOS: the moving caret, menus, completion, dialogs and the terminal are silent.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux’ta&lt;/strong&gt; Windows ve macOS’ta duyulanların neredeyse tamamı: hareket eden imleç, menüler, kod tamamlama, iletişim kutuları ve terminal sessizdir.</target>
+      <trans-unit id="3dfdb58a799d">
+        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, menus and the completion list, and hearing what Passenger tells you for certain.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux’ta&lt;/strong&gt; menüler ve tamamlama listesi, ve Passenger’ın size söylediklerini kesin olarak duyma.</target>
         <note>accessibility: li 1</note>
       </trans-unit>
       <trans-unit id="03966e94f03d">
@@ -4342,9 +4342,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Araç çubuğu, Windows ve macOS’taki gibi pencerenin başlık çubuğudur; pencerenin düğmeleri sağındadır. Bunun yerine pencere yöneticinizin kendi başlık çubuğunu kullanmak için Ayarlar | Görünüm | Düzen | Ana menüyü pencere başlığıyla birleştir’i kapatın. WSL ve döşemeli pencere yöneticileri altında pencere yöneticisinin başlık çubuğu kalır.</target>
         <note>linux: p 8</note>
       </trans-unit>
-      <trans-unit id="66120aa7f3c8">
-        <source>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bir ekran okuyucuyla Passenger Linux’ta henüz gerçekten kullanılamıyor: Orca şimdilik çok azını okur. &lt;a href="/accessibility"&gt;Erişilebilirlik&lt;/a&gt; her sistemin ekran okuyucusunun neler aldığını söyler.</target>
+      <trans-unit id="198f1070134b">
+        <source>With Orca, Passenger reads the code editor, the terminal and dialogs; menus and the completion list are silent still. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Orca ile Passenger, kod düzenleyicisini, terminali ve iletişim kutularını okur; menüler ve tamamlama listesi hâlâ sessizdir. &lt;a href="/accessibility"&gt;Erişilebilirlik&lt;/a&gt; her sistemin ekran okuyucusunun neler aldığını söyler.</target>
         <note>linux: p 9</note>
       </trans-unit>
       <trans-unit id="0b5260e1b405">

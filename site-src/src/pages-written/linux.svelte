@@ -79,8 +79,8 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
         your window manager's own title bar instead, turn off Settings | Appearance | Layout | Merge main menu with
         window title. Under WSL and tiling window managers, the window manager's stays.</p>
 
-    <p>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far.
-        <a href="/accessibility">Accessibility</a> says what each system's screen reader gets.</p>
+    <p>With Orca, Passenger reads the code editor, the terminal and dialogs; menus and the completion list are
+        silent still. <a href="/accessibility">Accessibility</a> says what each system's screen reader gets.</p>
 
     <h2>Updating</h2>
     <p>Installed with <code>install.sh</code>, Passenger updates itself. It downloads a newer release in the background

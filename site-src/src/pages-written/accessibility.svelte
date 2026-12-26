@@ -1,6 +1,6 @@
 <script module>
     export const title = "Passenger with a screen reader: accessibility in a free C# IDE";
-    export const description = "What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA or JAWS, from the keyboard, and at readable contrast: system by system.";
+    export const description = "What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.";
     export const modified = "2026-12-26";
     export const nav = {
         label: "Pages",
@@ -22,7 +22,7 @@
         <div class="wrap">
             <p class="kicker">Accessibility</p>
             <h1>A C# IDE your screen reader can read</h1>
-            <p class="lede">On Windows and macOS, a screen reader reads Passenger's code editor and terminal as it reads a text field,
+            <p class="lede">A screen reader reads Passenger's code editor and terminal as it reads a text field,
                 hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what
                 each system gets today, and what isn't there yet.</p>
             <div class="actions">
@@ -35,8 +35,8 @@
     <div class="wrap page-body">
         <section id="systems">
             <h2>Your screen reader, system by system</h2>
-            <p class="intro">Passenger draws its own editor and terminal, so on Windows and macOS it gives the screen reader
-                their text itself, through the system's own accessibility interfaces.</p>
+            <p class="intro">Passenger draws its own editor and terminal, so it gives each system's screen reader their text
+                itself, through the system's own accessibility interfaces.</p>
             <div class="grid">
                 <Card title="Windows: Narrator, NVDA and JAWS">
                     <p>The code editor and the terminal are read through UI Automation's text pattern, as a system text field
@@ -50,13 +50,11 @@
                         deleted and where the caret went.</p>
                     <p>What Passenger tells you, the code's popups and every tree are heard too.</p>
                 </Card>
-                <Card title="Linux: Orca, very little so far">
-                    <p>Tried with Orca 50.2 on Ubuntu 26.04, Orca reads the Explorer's tree, each row with its level and
-                        whether it is open, and in the code editor the line the caret is on as you come to it and as you
-                        type.</p>
-                    <p>Moving the caret is silent, and so are menus, the completion list, the controls of a dialog and what
-                        the terminal prints. With a screen reader on Linux, Passenger can't really be used yet. We are
-                        <a href="https://github.com/Zaneris/passenger/issues/3764">working on it</a>.</p>
+                <Card title="Linux: Orca, all but menus and completion">
+                    <p>Heard with Orca 50.2 on Ubuntu 26.04: the code editor by character, word and line, with what you
+                        select, type and delete; the terminal, what you type and what comes out; the Explorer's tree; and
+                        a dialog's fields and buttons as you go through them with Tab.</p>
+                    <p>Menus and the completion list are silent still.</p>
                 </Card>
             </div>
         </section>
@@ -206,8 +204,8 @@
                 <a href="https://github.com/Zaneris/passenger/issues">open an issue</a> naming your system and screen
                 reader.</p>
             <ul class="limits">
-                <li><strong>On Linux</strong>, nearly all of what is heard on Windows and macOS: the moving caret, menus,
-                    completion, dialogs and the terminal are silent.</li>
+                <li><strong>On Linux</strong>, menus and the completion list, and hearing what Passenger tells you for
+                    certain.</li>
             </ul>
         </section>
     </div>

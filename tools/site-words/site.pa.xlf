@@ -1642,9 +1642,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਮੈਂ ਇਸਨੂੰ ਸਕ੍ਰੀਨ ਰੀਡਰ ਨਾਲ ਵਰਤ ਸਕਦਾ ਹਾਂ?</target>
         <note>index: summary 7</note>
       </trans-unit>
-      <trans-unit id="e22431bbcd6a">
-        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads little of Passenger so far. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਹਾਂ, Windows ਅਤੇ macOS 'ਤੇ: ਨੈਰੇਟਰ, NVDA, JAWS ਅਤੇ VoiceOver ਕੋਡ ਐਡੀਟਰ ਅਤੇ ਟਰਮੀਨਲ ਨੂੰ ਅੱਖਰ, ਸ਼ਬਦ ਅਤੇ ਲਾਈਨ ਮੁਤਾਬਕ ਪੜ੍ਹਦੇ ਹਨ, ਅਤੇ ਕੰਪਲੀਸ਼ਨ, ਸਟੇਟਸ ਸੁਨੇਹੇ ਅਤੇ ਟ੍ਰੀ ਸੁਣਾਉਂਦੇ ਹਨ। Linux 'ਤੇ Orca ਅਜੇ Passenger ਦਾ ਬਹੁਤ ਘੱਟ ਹਿੱਸਾ ਪੜ੍ਹਦਾ ਹੈ। &lt;a href="/accessibility"&gt;ਹਰ ਸਿਸਟਮ ਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ&lt;/a&gt;, ਅਤੇ ਕੀ ਅਜੇ ਨਹੀਂ ਹੈ।</target>
+      <trans-unit id="5de67c944aec">
+        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the code editor, the terminal and dialogs, not menus and completion yet. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਾਂ, Windows ਅਤੇ macOS 'ਤੇ: ਨੈਰੇਟਰ, NVDA, JAWS ਅਤੇ VoiceOver ਕੋਡ ਐਡੀਟਰ ਅਤੇ ਟਰਮੀਨਲ ਨੂੰ ਅੱਖਰ, ਸ਼ਬਦ ਅਤੇ ਲਾਈਨ ਮੁਤਾਬਕ ਪੜ੍ਹਦੇ ਹਨ, ਅਤੇ ਕੰਪਲੀਸ਼ਨ, ਸਟੇਟਸ ਸੁਨੇਹੇ ਅਤੇ ਟ੍ਰੀ ਸੁਣਾਉਂਦੇ ਹਨ। Linux 'ਤੇ Orca ਕੋਡ ਐਡੀਟਰ, ਟਰਮੀਨਲ ਅਤੇ ਡਾਇਲਾਗ ਪੜ੍ਹਦਾ ਹੈ, ਮੀਨੂ ਅਤੇ ਕੰਪਲੀਸ਼ਨ ਅਜੇ ਨਹੀਂ। &lt;a href="/accessibility"&gt;ਹਰ ਸਿਸਟਮ ਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ&lt;/a&gt;, ਅਤੇ ਕੀ ਅਜੇ ਨਹੀਂ ਹੈ।</target>
         <note>index: p 126</note>
       </trans-unit>
       <trans-unit id="fbd45fb333a7">
@@ -1812,9 +1812,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਕ੍ਰੀਨ ਰੀਡਰ ਨਾਲ Passenger: ਇੱਕ ਮੁਫ਼ਤ C# IDE ਵਿੱਚ ਪਹੁੰਚਯੋਗਤਾ</target>
         <note>accessibility: title 1</note>
       </trans-unit>
-      <trans-unit id="b766ec5147fe">
-        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA or JAWS, from the keyboard, and at readable contrast: system by system.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਮੁਫ਼ਤ C# ਅਤੇ .NET IDE, Passenger, ਤੁਹਾਨੂੰ VoiceOver, ਨੈਰੇਟਰ, NVDA ਜਾਂ JAWS ਨਾਲ, ਕੀਬੋਰਡ ਤੋਂ, ਅਤੇ ਪੜ੍ਹਨਯੋਗ ਕੰਟ੍ਰਾਸਟ 'ਤੇ ਕੀ ਦਿੰਦਾ ਹੈ: ਸਿਸਟਮ-ਦਰ-ਸਿਸਟਮ।</target>
+      <trans-unit id="61e35245e1b6">
+        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਮੁਫ਼ਤ C# ਅਤੇ .NET IDE, Passenger, ਤੁਹਾਨੂੰ VoiceOver, ਨੈਰੇਟਰ, NVDA, JAWS ਜਾਂ Orca ਨਾਲ, ਕੀਬੋਰਡ ਤੋਂ, ਅਤੇ ਪੜ੍ਹਨਯੋਗ ਕੰਟ੍ਰਾਸਟ 'ਤੇ ਕੀ ਦਿੰਦਾ ਹੈ: ਸਿਸਟਮ-ਦਰ-ਸਿਸਟਮ।</target>
         <note>accessibility: meta description 1</note>
       </trans-unit>
       <trans-unit id="9046da16aea9">
@@ -1847,9 +1847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅਜਿਹਾ C# IDE ਜਿਸਨੂੰ ਤੁਹਾਡਾ ਸਕ੍ਰੀਨ ਰੀਡਰ ਪੜ੍ਹ ਸਕੇ</target>
         <note>accessibility: h1 1</note>
       </trans-unit>
-      <trans-unit id="44cb40a0a414">
-        <source>On Windows and macOS, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows ਅਤੇ macOS 'ਤੇ ਸਕ੍ਰੀਨ ਰੀਡਰ Passenger ਦੇ ਕੋਡ ਐਡੀਟਰ ਅਤੇ ਟਰਮੀਨਲ ਨੂੰ ਟੈਕਸਟ ਫ਼ੀਲਡ ਵਾਂਗ ਪੜ੍ਹਦਾ ਹੈ, Passenger ਜੋ ਦੱਸਦਾ ਹੈ ਉਹ ਸੁਣਾਉਂਦਾ ਹੈ, ਅਤੇ ਕੀਬੋਰਡ ਤੋਂ ਵਿੰਡੋ ਵਿੱਚ ਘੁੰਮਦਾ ਹੈ। ਇਹ ਪੇਜ ਦੱਸਦਾ ਹੈ ਕਿ ਅੱਜ ਹਰ ਸਿਸਟਮ ਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ, ਅਤੇ ਕੀ ਅਜੇ ਨਹੀਂ ਹੈ।</target>
+      <trans-unit id="af8061b1c4ce">
+        <source>A screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਕ੍ਰੀਨ ਰੀਡਰ Passenger ਦੇ ਕੋਡ ਐਡੀਟਰ ਅਤੇ ਟਰਮੀਨਲ ਨੂੰ ਟੈਕਸਟ ਫ਼ੀਲਡ ਵਾਂਗ ਪੜ੍ਹਦਾ ਹੈ, Passenger ਜੋ ਦੱਸਦਾ ਹੈ ਉਹ ਸੁਣਾਉਂਦਾ ਹੈ, ਅਤੇ ਕੀਬੋਰਡ ਤੋਂ ਵਿੰਡੋ ਵਿੱਚ ਘੁੰਮਦਾ ਹੈ। ਇਹ ਪੇਜ ਦੱਸਦਾ ਹੈ ਕਿ ਅੱਜ ਹਰ ਸਿਸਟਮ ਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ, ਅਤੇ ਕੀ ਅਜੇ ਨਹੀਂ ਹੈ।</target>
         <note>accessibility: p 2</note>
       </trans-unit>
       <trans-unit id="6a4b5ee11d67">
@@ -1867,9 +1867,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡਾ ਸਕ੍ਰੀਨ ਰੀਡਰ, ਸਿਸਟਮ-ਦਰ-ਸਿਸਟਮ</target>
         <note>accessibility: h2 1</note>
       </trans-unit>
-      <trans-unit id="ac1b0078f754">
-        <source>Passenger draws its own editor and terminal, so on Windows and macOS it gives the screen reader their text itself, through the system's own accessibility interfaces.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਆਪਣਾ ਐਡੀਟਰ ਅਤੇ ਟਰਮੀਨਲ ਖ਼ੁਦ ਬਣਾਉਂਦਾ ਹੈ, ਇਸ ਲਈ Windows ਅਤੇ macOS 'ਤੇ ਉਹ ਉਹਨਾਂ ਦਾ ਟੈਕਸਟ ਖ਼ੁਦ ਸਕ੍ਰੀਨ ਰੀਡਰ ਨੂੰ ਦਿੰਦਾ ਹੈ, ਸਿਸਟਮ ਦੇ ਆਪਣੇ ਪਹੁੰਚਯੋਗਤਾ ਇੰਟਰਫੇਸਾਂ ਰਾਹੀਂ।</target>
+      <trans-unit id="c3d5d39f5214">
+        <source>Passenger draws its own editor and terminal, so it gives each system's screen reader their text itself, through the system's own accessibility interfaces.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਆਪਣਾ ਐਡੀਟਰ ਅਤੇ ਟਰਮੀਨਲ ਖ਼ੁਦ ਬਣਾਉਂਦਾ ਹੈ, ਇਸ ਲਈ ਉਹ ਉਹਨਾਂ ਦਾ ਟੈਕਸਟ ਖ਼ੁਦ ਹਰ ਸਿਸਟਮ ਦੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਨੂੰ ਦਿੰਦਾ ਹੈ, ਸਿਸਟਮ ਦੇ ਆਪਣੇ ਪਹੁੰਚਯੋਗਤਾ ਇੰਟਰਫੇਸਾਂ ਰਾਹੀਂ।</target>
         <note>accessibility: p 3</note>
       </trans-unit>
       <trans-unit id="ef1c2e430e26">
@@ -1897,19 +1897,19 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ ਐਡੀਟਰ ਅਤੇ ਟਰਮੀਨਲ ਸਿਸਟਮ ਦੇ ਟੈਕਸਟ ਏਰੀਆ ਵਾਂਗ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ: ਅੱਖਰ, ਸ਼ਬਦ ਅਤੇ ਲਾਈਨ ਮੁਤਾਬਕ, ਚੋਣ ਦੇ ਨਾਲ ਚੱਲਦੇ ਅਤੇ ਉਸਨੂੰ ਸੁਣਾਉਂਦੇ ਹੋਏ, ਕਿਸੇ ਵੀ ਲਾਈਨ ਦੀ ਸਮੀਖਿਆ, ਅਤੇ ਹਰ ਕੁੰਜੀ ਨੇ ਕੀ ਟਾਈਪ ਕੀਤਾ ਜਾਂ ਮਿਟਾਇਆ ਅਤੇ ਕਰਸਰ ਕਿੱਥੇ ਗਿਆ, ਇਹ ਸੁਣਨਾ।</target>
         <note>accessibility: p 6</note>
       </trans-unit>
-      <trans-unit id="4ce6e420c624">
-        <source>Linux: Orca, very little so far</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca, ਅਜੇ ਬਹੁਤ ਘੱਟ</target>
+      <trans-unit id="543a6fa81bc1">
+        <source>Linux: Orca, all but menus and completion</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca, ਮੀਨੂ ਅਤੇ ਕੰਪਲੀਸ਼ਨ ਨੂੰ ਛੱਡ ਕੇ ਸਭ</target>
         <note>accessibility: h3 3</note>
       </trans-unit>
-      <trans-unit id="03d4a0b7780e">
-        <source>Tried with Orca 50.2 on Ubuntu 26.04, Orca reads the Explorer's tree, each row with its level and whether it is open, and in the code editor the line the caret is on as you come to it and as you type.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ubuntu 26.04 'ਤੇ Orca 50.2 ਨਾਲ ਅਜ਼ਮਾਉਣ 'ਤੇ Orca ਐਕਸਪਲੋਰਰ ਦਾ ਟ੍ਰੀ ਪੜ੍ਹਦਾ ਹੈ, ਹਰ ਕਤਾਰ ਨੂੰ ਉਸਦੇ ਪੱਧਰ ਨਾਲ ਅਤੇ ਇਹ ਦੱਸ ਕੇ ਕਿ ਉਹ ਖੁੱਲ੍ਹੀ ਹੈ ਜਾਂ ਨਹੀਂ, ਅਤੇ ਕੋਡ ਐਡੀਟਰ ਵਿੱਚ ਉਹ ਲਾਈਨ ਜਿਸ 'ਤੇ ਕਰਸਰ ਹੈ, ਜਦੋਂ ਤੁਸੀਂ ਉਸ 'ਤੇ ਆਉਂਦੇ ਹੋ ਅਤੇ ਜਦੋਂ ਤੁਸੀਂ ਟਾਈਪ ਕਰਦੇ ਹੋ।</target>
+      <trans-unit id="8a3e478618ad">
+        <source>Heard with Orca 50.2 on Ubuntu 26.04: the code editor by character, word and line, with what you select, type and delete; the terminal, what you type and what comes out; the Explorer's tree; and a dialog's fields and buttons as you go through them with Tab.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ubuntu 26.04 'ਤੇ Orca 50.2 ਨਾਲ ਸੁਣਿਆ ਗਿਆ: ਕੋਡ ਐਡੀਟਰ ਅੱਖਰ, ਸ਼ਬਦ ਅਤੇ ਲਾਈਨ ਮੁਤਾਬਕ, ਅਤੇ ਜੋ ਤੁਸੀਂ ਚੁਣਦੇ, ਟਾਈਪ ਕਰਦੇ ਅਤੇ ਮਿਟਾਉਂਦੇ ਹੋ; ਟਰਮੀਨਲ, ਜੋ ਤੁਸੀਂ ਟਾਈਪ ਕਰਦੇ ਹੋ ਅਤੇ ਜੋ ਆਉਟਪੁੱਟ ਆਉਂਦਾ ਹੈ; ਐਕਸਪਲੋਰਰ ਦਾ ਟ੍ਰੀ; ਅਤੇ ਡਾਇਲਾਗ ਦੇ ਫ਼ੀਲਡ ਅਤੇ ਬਟਨ, ਜਦੋਂ ਤੁਸੀਂ Tab ਨਾਲ ਉਹਨਾਂ 'ਤੇ ਜਾਂਦੇ ਹੋ।</target>
         <note>accessibility: p 8</note>
       </trans-unit>
-      <trans-unit id="8861027e27bd">
-        <source>Moving the caret is silent, and so are menus, the completion list, the controls of a dialog and what the terminal prints. With a screen reader on Linux, Passenger can't really be used yet. We are &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;working on it&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਰਸਰ ਹਿਲਾਉਣ 'ਤੇ ਕੁਝ ਸੁਣਾਈ ਨਹੀਂ ਦਿੰਦਾ, ਅਤੇ ਮੀਨੂ, ਕੰਪਲੀਸ਼ਨ ਦੀ ਸੂਚੀ, ਡਾਇਲਾਗ ਦੇ ਕੰਟਰੋਲ ਅਤੇ ਟਰਮੀਨਲ ਜੋ ਦਿਖਾਉਂਦਾ ਹੈ, ਉਹ ਵੀ ਸੁਣਾਈ ਨਹੀਂ ਦਿੰਦੇ। Linux 'ਤੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਨਾਲ Passenger ਅਜੇ ਸੱਚਮੁੱਚ ਵਰਤਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ। ਅਸੀਂ &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;ਇਸ 'ਤੇ ਕੰਮ ਕਰ ਰਹੇ ਹਾਂ&lt;/a&gt;।</target>
+      <trans-unit id="8056cf369dbf">
+        <source>Menus and the completion list are silent still.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੀਨੂ ਅਤੇ ਕੰਪਲੀਸ਼ਨ ਦੀ ਸੂਚੀ ਅਜੇ ਵੀ ਸੁਣਾਈ ਨਹੀਂ ਦਿੰਦੇ।</target>
         <note>accessibility: p 9</note>
       </trans-unit>
       <trans-unit id="d66999e5d92b">
@@ -2152,9 +2152,9 @@
         <target state="translated" state-qualifier="leveraged-mt">0.5.10 ਵਿੱਚ ਸਕ੍ਰੀਨ ਰੀਡਰ ਯੂਜ਼ਰ ਨੂੰ ਅਜੇ ਕੀ ਝੱਲਣਾ ਪੈਂਦਾ ਹੈ। ਜੇ ਕੁਝ ਹੋਰ ਤੁਹਾਡੇ ਰਾਹ ਵਿੱਚ ਆਉਂਦਾ ਹੈ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਸਿਸਟਮ ਅਤੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਦੇ ਨਾਮ ਨਾਲ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;ਇਸ਼ੂ ਖੋਲ੍ਹੋ&lt;/a&gt;।</target>
         <note>accessibility: p 13</note>
       </trans-unit>
-      <trans-unit id="2ab6db00b57e">
-        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, nearly all of what is heard on Windows and macOS: the moving caret, menus, completion, dialogs and the terminal are silent.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux 'ਤੇ&lt;/strong&gt;, ਲਗਭਗ ਉਹ ਸਭ ਜੋ Windows ਅਤੇ macOS 'ਤੇ ਸੁਣਾਈ ਦਿੰਦਾ ਹੈ: ਕਰਸਰ ਦਾ ਹਿੱਲਣਾ, ਮੀਨੂ, ਕੰਪਲੀਸ਼ਨ, ਡਾਇਲਾਗ ਅਤੇ ਟਰਮੀਨਲ ਸੁਣਾਈ ਨਹੀਂ ਦਿੰਦੇ।</target>
+      <trans-unit id="3dfdb58a799d">
+        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, menus and the completion list, and hearing what Passenger tells you for certain.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux 'ਤੇ&lt;/strong&gt;, ਮੀਨੂ ਅਤੇ ਕੰਪਲੀਸ਼ਨ ਦੀ ਸੂਚੀ, ਅਤੇ Passenger ਜੋ ਦੱਸਦਾ ਹੈ ਉਸਨੂੰ ਪੱਕਾ ਸੁਣਨਾ।</target>
         <note>accessibility: li 1</note>
       </trans-unit>
       <trans-unit id="03966e94f03d">
@@ -4342,9 +4342,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਟੂਲਬਾਰ ਹੀ ਵਿੰਡੋ ਦੀ ਟਾਈਟਲ ਬਾਰ ਹੈ, ਜਿਵੇਂ Windows ਅਤੇ macOS 'ਤੇ, ਵਿੰਡੋ ਦੇ ਬਟਨ ਉਸਦੇ ਸੱਜੇ ਪਾਸੇ। ਆਪਣੇ ਵਿੰਡੋ ਮੈਨੇਜਰ ਦੀ ਆਪਣੀ ਟਾਈਟਲ ਬਾਰ ਲਈ ਸੈਟਿੰਗਾਂ | ਦਿੱਖ | ਲੇਆਉਟ | ਮੁੱਖ ਮੀਨੂ ਨੂੰ ਵਿੰਡੋ ਸਿਰਲੇਖ ਨਾਲ ਮਿਲਾਓ ਬੰਦ ਕਰੋ। WSL ਅਤੇ ਟਾਈਲਿੰਗ ਵਿੰਡੋ ਮੈਨੇਜਰਾਂ ਅਧੀਨ ਵਿੰਡੋ ਮੈਨੇਜਰ ਵਾਲੀ ਰਹਿੰਦੀ ਹੈ।</target>
         <note>linux: p 8</note>
       </trans-unit>
-      <trans-unit id="66120aa7f3c8">
-        <source>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਕ੍ਰੀਨ ਰੀਡਰ ਨਾਲ Passenger ਅਜੇ Linux 'ਤੇ ਸੱਚਮੁੱਚ ਵਰਤਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ: Orca ਅਜੇ ਇਸਦਾ ਬਹੁਤ ਘੱਟ ਹਿੱਸਾ ਪੜ੍ਹਦਾ ਹੈ। &lt;a href="/accessibility"&gt;ਪਹੁੰਚਯੋਗਤਾ&lt;/a&gt; ਦੱਸਦੀ ਹੈ ਕਿ ਹਰ ਸਿਸਟਮ ਦੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ।</target>
+      <trans-unit id="198f1070134b">
+        <source>With Orca, Passenger reads the code editor, the terminal and dialogs; menus and the completion list are silent still. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Orca ਨਾਲ Passenger ਕੋਡ ਐਡੀਟਰ, ਟਰਮੀਨਲ ਅਤੇ ਡਾਇਲਾਗ ਪੜ੍ਹਦਾ ਹੈ; ਮੀਨੂ ਅਤੇ ਕੰਪਲੀਸ਼ਨ ਦੀ ਸੂਚੀ ਅਜੇ ਵੀ ਸੁਣਾਈ ਨਹੀਂ ਦਿੰਦੇ। &lt;a href="/accessibility"&gt;ਪਹੁੰਚਯੋਗਤਾ&lt;/a&gt; ਦੱਸਦੀ ਹੈ ਕਿ ਹਰ ਸਿਸਟਮ ਦੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ।</target>
         <note>linux: p 9</note>
       </trans-unit>
       <trans-unit id="0b5260e1b405">

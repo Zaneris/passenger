@@ -867,7 +867,7 @@
                     <summary>Can I use it with a screen reader?</summary>
                     <p>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by
                         character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads
-                        little of Passenger so far. <a href="/accessibility">What each system gets</a>, and what isn't there
+                        the code editor, the terminal and dialogs, not menus and completion yet. <a href="/accessibility">What each system gets</a>, and what isn't there
                         yet.</p>
                 </details>
                 <details>

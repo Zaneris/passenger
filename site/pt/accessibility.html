@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger com leitor de tela: acessibilidade em um IDE de C# gratuito</title>
-    <meta name="description" content="O que o Passenger, um IDE de C# e .NET gratuito, oferece com VoiceOver, Narrador, NVDA ou JAWS, pelo teclado e com contraste legível: sistema por sistema."/>
+    <meta name="description" content="O que o Passenger, um IDE de C# e .NET gratuito, oferece com VoiceOver, Narrador, NVDA, JAWS ou Orca, pelo teclado e com contraste legível: sistema por sistema."/>
     <link rel="canonical" href="https://passenger-ide.net/pt/accessibility"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
@@ -36,7 +36,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/pt/accessibility"/>
     <meta property="og:title" content="Passenger com leitor de tela: acessibilidade em um IDE de C# gratuito"/>
-    <meta property="og:description" content="O que o Passenger, um IDE de C# e .NET gratuito, oferece com VoiceOver, Narrador, NVDA ou JAWS, pelo teclado e com contraste legível: sistema por sistema."/>
+    <meta property="og:description" content="O que o Passenger, um IDE de C# e .NET gratuito, oferece com VoiceOver, Narrador, NVDA, JAWS ou Orca, pelo teclado e com contraste legível: sistema por sistema."/>
     <meta property="og:image" content="https://passenger-ide.net/images/pt/social-a7dd6039.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -46,7 +46,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger com leitor de tela: acessibilidade em um IDE de C# gratuito"/>
-    <meta name="twitter:description" content="O que o Passenger, um IDE de C# e .NET gratuito, oferece com VoiceOver, Narrador, NVDA ou JAWS, pelo teclado e com contraste legível: sistema por sistema."/>
+    <meta name="twitter:description" content="O que o Passenger, um IDE de C# e .NET gratuito, oferece com VoiceOver, Narrador, NVDA, JAWS ou Orca, pelo teclado e com contraste legível: sistema por sistema."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/pt/social-a7dd6039.png"/>
     <meta name="twitter:image:alt" content="Código C# no depurador do Passenger, parado em um ponto de interrupção: o código que os valores atuais não vão executar aparece esmaecido e os próximos valores aparecem ao lado, junto ao texto “Depuração com passo atrás. A IDE gratuita para C# e .NET.”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -122,7 +122,7 @@
         <div class="wrap">
             <p class="kicker">Acessibilidade</p>
             <h1>Um IDE de C# que seu leitor de tela consegue ler</h1>
-            <p class="lede">No Windows e no macOS, um leitor de tela lê o editor de código e o terminal do Passenger como lê um campo de texto, anuncia o que o Passenger diz e percorre a janela pelo teclado. Esta página diz o que cada sistema recebe hoje, e o que ainda falta.</p>
+            <p class="lede">Um leitor de tela lê o editor de código e o terminal do Passenger como lê um campo de texto, anuncia o que o Passenger diz e percorre a janela pelo teclado. Esta página diz o que cada sistema recebe hoje, e o que ainda falta.</p>
             <div class="actions">
                 <a class="button primary" href="/pt/#download">Baixar o Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/issues">Conte o que atrapalha você</a>
@@ -133,7 +133,7 @@
     <div class="wrap page-body">
         <section id="systems">
             <h2>Seu leitor de tela, sistema por sistema</h2>
-            <p class="intro">O Passenger desenha o próprio editor e o próprio terminal, então, no Windows e no macOS, ele mesmo entrega o texto deles ao leitor de tela, pelas interfaces de acessibilidade do próprio sistema.</p>
+            <p class="intro">O Passenger desenha o próprio editor e o próprio terminal, então ele mesmo entrega o texto deles ao leitor de tela de cada sistema, pelas interfaces de acessibilidade do próprio sistema.</p>
             <div class="grid">
                 <div class="card">
     <h3>Windows: Narrador, NVDA e JAWS</h3>
@@ -150,9 +150,9 @@
 </div>
 
                 <div class="card">
-    <h3>Linux: Orca, muito pouco por enquanto</h3>
-                    <p>Testado com o Orca 50.2 no Ubuntu 26.04, o Orca lê a árvore do Explorador, cada linha com seu nível e se está aberta, e no editor de código a linha em que o cursor está quando você chega a ela e enquanto digita.</p>
-                    <p>Mover o cursor não produz fala, e o mesmo vale para os menus, a lista de preenchimento, os controles de uma caixa de diálogo e o que o terminal imprime. Com um leitor de tela no Linux, ainda não dá para usar o Passenger de verdade. <a href="https://github.com/Zaneris/passenger/issues/3764">Estamos trabalhando nisso</a>.</p>
+    <h3>Linux: Orca, tudo menos os menus e o preenchimento</h3>
+                    <p>Ouvido com o Orca 50.2 no Ubuntu 26.04: o editor de código por caractere, palavra e linha, com o que você seleciona, digita e exclui; o terminal, o que você digita e o que sai; a árvore do Explorador; e os campos e botões de uma caixa de diálogo quando você passa por eles com Tab.</p>
+                    <p>Os menus e a lista de preenchimento ainda ficam mudos.</p>
                 
 </div>
 
@@ -264,7 +264,7 @@
             <h2>Ainda não</h2>
             <p class="intro">O que um usuário de leitor de tela ainda encontra na 0.5.10. Se outra coisa atrapalhar você, <a href="https://github.com/Zaneris/passenger/issues">abra um issue</a> informando seu sistema e seu leitor de tela.</p>
             <ul class="limits">
-                <li><strong>No Linux</strong>, quase tudo o que se ouve no Windows e no macOS: o movimento do cursor, os menus, o preenchimento, as caixas de diálogo e o terminal ficam mudos.</li>
+                <li><strong>No Linux</strong>, os menus e a lista de preenchimento, e ouvir com certeza o que o Passenger diz.</li>
             </ul>
         </section>
     </div>
