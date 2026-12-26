@@ -66,13 +66,29 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
     {
         if (Desk.Of(edit) is { } text)
         {
-            WindowKeeper.Put(text, 0, new Rect(Inset, Inset, Math.Max(Inset, Client.Width - Inset - (IsSimple ? 0 : Arrow)), Math.Max(Inset, FieldHeight - Inset)), Place.NoZOrder | Place.NoActivate);
+            WindowKeeper.Put(text, 0, WordsOf(new Rect(0, 0, Client.Width, FieldHeight)), Place.NoZOrder | Place.NoActivate);
         }
         if (Desk.Of(list) is { } under)
         {
             WindowKeeper.Put(under, 0, new Rect(0, FieldHeight, Client.Width, Math.Max(FieldHeight, Client.Height)), Place.NoZOrder | Place.NoActivate);
         }
     }
+
+    /// <summary>Whether it is read from the right, its arrow at the left.</summary>
+    private bool IsTurned => Window.HasExtended(ExtendedStyle.RightToLeft);
+
+    /// <summary>How it is read, which its edit box and its list are as well.</summary>
+    private uint Reads => Window.ExtendedStyle & (ExtendedStyle.Right | ExtendedStyle.RightToLeft | ExtendedStyle.BarAtLeft);
+
+    /// <summary>The words' part of its field: all but the arrow and the edges, never less than nothing.</summary>
+    private Rect WordsOf(Rect field)
+    {
+        int arrow = IsSimple ? 0 : Arrow, left = Inset + (IsTurned ? arrow : 0);
+        return new Rect(left, Inset, Math.Max(left, field.Right - Inset - (IsTurned ? 0 : arrow)), Math.Max(Inset, field.Bottom - Inset));
+    }
+
+    /// <summary>The arrow's part of it, between its edges.</summary>
+    private Rect ArrowOf(Rect field) => IsTurned ? new Rect(1, 1, Arrow + 1, field.Bottom - 1) : new Rect(field.Right - Arrow - 1, 1, field.Right - 1, field.Bottom - 1);
 
     private static nint Make(Window holder, string className, nint id, uint style, uint extended) => Builtin.Part(holder, className, id, style, extended)?.Handle ?? 0;
 
@@ -91,13 +107,13 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
         {
             const uint InCombo = 0x8000, Tells = 1;
             uint style = InCombo | Tells | ListStyle.HasStrings | (IsOwnerDrawn ? ListStyle.OwnerDrawn : 0) | (Window.Has(ComboStyle.NotWholeRows) ? ListStyle.NotWholeRows : 0);
-            list = Make(Window, "ComboLBox", ListId, Style.ClipSiblings | Style.VerticalScroll | style, ExtendedStyle.ClientEdge);
+            list = Make(Window, "ComboLBox", ListId, Style.ClipSiblings | Style.VerticalScroll | style, ExtendedStyle.ClientEdge | Reads);
         }
         if (Kind != ComboStyle.DropDownList)
         {
             // Selected text kept hidden or shown, and letters as typed (ES_NOHIDESEL, ES_OEMCONVERT's neighbor).
             const uint KeepsSelection = 0x100, Combo = 0x200;
-            edit = Make(Window, "Edit", EditId, EditStyle.AutoScrollAcross | KeepsSelection | Combo, 0);
+            edit = Make(Window, "Edit", EditId, EditStyle.AutoScrollAcross | KeepsSelection | Combo | (IsTurned ? EditStyle.Right : 0), Reads);
             if (Builtin.Of<EditBox>(Desk.Of(edit)) is { } field)
             {
                 field.KeysFirst = TakeKey;
@@ -311,7 +327,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
     {
         MakeList();
         Rect field = new(0, 0, Client.Width, Math.Min(Client.Height, FieldHeight));
-        *into = new Described { Size = into->Size, Combo = Window.Handle, Edit = edit, List = list, Item = new Rect(Inset, Inset, field.Right - Inset - Arrow, field.Bottom - Inset), Button = new Rect(field.Right - Arrow - 1, 1, field.Right - 1, field.Bottom - 1) };
+        *into = new Described { Size = into->Size, Combo = Window.Handle, Edit = edit, List = list, Item = WordsOf(field), Button = ArrowOf(field) };
     }
 
     protected override void Draw(DeviceContext context)
@@ -339,14 +355,14 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
             {
                 if (Window.HasDarkTheme && !chosenOnly)
                 {
-                    Shapes.Box(canvas, new SKRect(field.Right - Arrow - 1, 1, field.Right - 1, field.Bottom - 1), DarkParts.ButtonGround);
+                    Shapes.Box(canvas, ArrowOf(field), DarkParts.ButtonGround);
                 }
-                Shapes.Chevron(canvas, new Rect(field.Right - Arrow - 1, 0, field.Right - 1, field.Bottom), (Window.HasDarkTheme, Window.IsEnabled) switch { (true, true) => DarkParts.Chevron, (true, false) => DarkParts.OffChevron, (false, true) => 0xFF6E6E6E, _ => 0xFFBFBFBF }, 1.1f);
+                Shapes.Chevron(canvas, ArrowOf(field) with { Top = 0, Bottom = field.Bottom }, (Window.HasDarkTheme, Window.IsEnabled) switch { (true, true) => DarkParts.Chevron, (true, false) => DarkParts.OffChevron, (false, true) => 0xFF6E6E6E, _ => 0xFFBFBFBF }, 1.1f);
             }
         });
         if (chosenOnly && current >= 0)
         {
-            DrawChosen(context, new Rect(Inset, Inset, field.Right - Arrow - Inset, field.Bottom - Inset));
+            DrawChosen(context, WordsOf(field));
         }
     }
 
@@ -359,6 +375,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
             return;
         }
         const int Indent = 1;
-        Write(context, rows[current].Text, new Rect(at.Left + Indent, at.Top, at.Right, at.Bottom), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix, Window.HasDarkTheme ? new SKColor(Window.IsEnabled ? DarkParts.Ink : DarkParts.OffInk) : SystemColors.Of(Window.IsEnabled ? SystemColor.WindowText : SystemColor.GrayText));
+        Rect words = IsTurned ? at with { Right = at.Right - Indent } : at with { Left = at.Left + Indent };
+        Write(context, rows[current].Text, words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | (IsTurned ? TextFormat.Right : 0), Window.HasDarkTheme ? new SKColor(Window.IsEnabled ? DarkParts.Ink : DarkParts.OffInk) : SystemColors.Of(Window.IsEnabled ? SystemColor.WindowText : SystemColor.GrayText));
     }
 }

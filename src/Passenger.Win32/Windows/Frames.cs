@@ -25,8 +25,9 @@ internal static class Frames
     public static Rect Inner(Rect outer, uint style, uint extended)
     {
         Rect around = Around(style, extended);
-        (int left, int top) = (outer.Left + around.Left, outer.Top + around.Top);
-        int right = outer.Right - around.Right - ((style & Style.VerticalScroll) != 0 ? ScrollBar : 0);
+        (int beside, bool atLeft) = ((style & Style.VerticalScroll) != 0 ? ScrollBar : 0, (extended & ExtendedStyle.BarAtLeft) != 0);
+        (int left, int top) = (outer.Left + around.Left + (atLeft ? beside : 0), outer.Top + around.Top);
+        int right = outer.Right - around.Right - (atLeft ? 0 : beside);
         int bottom = outer.Bottom - around.Bottom - ((style & Style.HorizontalScroll) != 0 ? ScrollBar : 0);
         return new Rect(left, top, Math.Max(left, right), Math.Max(top, bottom));
     }
@@ -37,6 +38,9 @@ internal static class Frames
         Rect around = Around(style, extended);
         return new Rect(client.Left - around.Left, client.Top - around.Top - (menu ? Menu : 0), client.Right + around.Right, client.Bottom + around.Bottom);
     }
+
+    /// <summary>Where a window's bar that goes down begins: beside its client area at the right, or at the left in one read from the right.</summary>
+    private static int DownBar(Window window) => window.HasExtended(ExtendedStyle.BarAtLeft) ? window.Client.Left - ScrollBar : window.Client.Right;
 
     /// <summary>Where on a window a point of the screen is (WM_NCHITTEST).</summary>
     public static int HitAt(Window window, Point at)
@@ -49,7 +53,7 @@ internal static class Frames
         }
         bool besideRows = y >= client.Top && y < client.Bottom;
         bool belowColumns = x >= client.Left && x < client.Right;
-        return window.Has(Style.VerticalScroll) && besideRows && x >= client.Right && x < client.Right + ScrollBar ? Hit.Down
+        return window.Has(Style.VerticalScroll) && besideRows && x >= DownBar(window) && x < DownBar(window) + ScrollBar ? Hit.Down
             : window.Has(Style.HorizontalScroll) && belowColumns && y >= client.Bottom && y < client.Bottom + ScrollBar ? Hit.Across : Hit.Border;
     }
 
@@ -129,7 +133,7 @@ internal static class Frames
     public static Rect BarOf(Window window, bool upright)
     {
         Rect client = window.Client;
-        return (upright ? new Rect(client.Right, client.Top, client.Right + ScrollBar, client.Bottom) : new Rect(client.Left, client.Bottom, client.Right, client.Bottom + ScrollBar)).Offset(window.Corner.X, window.Corner.Y);
+        return (upright ? new Rect(DownBar(window), client.Top, DownBar(window) + ScrollBar, client.Bottom) : new Rect(client.Left, client.Bottom, client.Right, client.Bottom + ScrollBar)).Offset(window.Corner.X, window.Corner.Y);
     }
 
     /// <summary>The scroll bars its style gives it, each thumb at its place.</summary>
@@ -138,7 +142,7 @@ internal static class Frames
         (Rect client, bool down, bool across) = (window.Client, window.Has(Style.VerticalScroll), window.Has(Style.HorizontalScroll));
         if (down)
         {
-            SKRect bar = new(client.Right, client.Top, client.Right + ScrollBar, client.Bottom);
+            SKRect bar = new(DownBar(window), client.Top, DownBar(window) + ScrollBar, client.Bottom);
             DrawBar(canvas, window.Bars[1], bar, upright: true, window.HasDarkTheme);
         }
         if (across)
@@ -148,10 +152,10 @@ internal static class Frames
         }
         if (down && across)
         {
-            Shapes.Box(canvas, new SKRect(client.Right, client.Bottom, client.Right + ScrollBar, client.Bottom + ScrollBar), window.HasDarkTheme ? DarkParts.Bar : 0xFFF0F0F0);
+            Shapes.Box(canvas, new SKRect(DownBar(window), client.Bottom, DownBar(window) + ScrollBar, client.Bottom + ScrollBar), window.HasDarkTheme ? DarkParts.Bar : 0xFFF0F0F0);
             if (window.Has(Style.SizeFrame))
             {
-                DrawGrip(canvas, client.Right, client.Bottom);
+                DrawGrip(canvas, DownBar(window), client.Bottom);
             }
         }
     }

@@ -37,7 +37,7 @@ internal sealed unsafe partial class ComboBox
         (drop, made.IsKept) = (made, true);
         made.Told = (message, w, l) => Answer(message, w, l) ?? 0;
         uint kind = Window.Has(ComboStyle.OwnerDrawnVariable) ? ListStyle.OwnerDrawnVariable : IsOwnerDrawn ? ListStyle.OwnerDrawn : 0;
-        list = Make(made.Window, ListBox.OfCombo, ListId, Style.Border | Style.VerticalScroll | kind | (HasStrings ? ListStyle.HasStrings : 0) | ListStyle.NotWholeRows, 0);
+        list = Make(made.Window, ListBox.OfCombo, ListId, Style.Border | Style.VerticalScroll | kind | (HasStrings ? ListStyle.HasStrings : 0) | ListStyle.NotWholeRows, Reads);
         SendTo(list, Wm.SetFont, FontHandle, 0);
         if (kind != ListStyle.OwnerDrawnVariable)
         {
@@ -351,7 +351,7 @@ internal sealed unsafe partial class ComboBox
                 return WantsArrows | WantsCharacters;
             case Wm.KeyDown or Wm.SystemKeyDown or Wm.Char when edit == 0:
                 return TakeKey(message, (int)w) ? 0 : null;
-            case Wm.LeftButtonDown or Wm.LeftButtonDoubleClick when !IsSimple && (edit == 0 || (short)l >= Client.Width - Arrow - 1):
+            case Wm.LeftButtonDown or Wm.LeftButtonDoubleClick when !IsSimple && (edit == 0 || IsOnArrow((short)l)):
                 Open();
                 return 0;
             case Wm.LeftButtonDown or Wm.LeftButtonDoubleClick:
@@ -370,6 +370,8 @@ internal sealed unsafe partial class ComboBox
                 return null;
         }
     }
+
+    private bool IsOnArrow(int x) => ArrowOf(new Rect(0, 0, Client.Width, FieldHeight)) is var arrow && (IsTurned ? x < arrow.Right : x >= arrow.Left);
 
     private void HasKeys(bool has)
     {

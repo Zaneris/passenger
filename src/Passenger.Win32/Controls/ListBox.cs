@@ -391,6 +391,7 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
     protected override void Draw(DeviceContext context)
     {
         context.Fill(Client, Ground(context, Window.IsEnabled ? Wm.ColorListBox : Wm.ColorStatic, SystemColor.Window));
+        uint stands = Window.HasExtended(ExtendedStyle.Right) ? TextFormat.Right : 0;
         for (int i = first; i < rows.Count; i++)
         {
             Rect at = RowAt(i);
@@ -411,7 +412,8 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
             }
             SKColor color = rows[i].Chosen ? SystemColors.Of(SystemColor.HighlightText) : Window.IsEnabled ? context.State.TextColor : SystemColors.Of(SystemColor.GrayText);
             uint tabs = Window.Has(ListStyle.UsesTabs) ? TextFormat.ExpandTabs : 0;
-            Write(context, rows[i].Text, new Rect(at.Left + (IsMultiColumn ? 0 : TextLeft), at.Top, at.Right, at.Bottom), TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | tabs, color);
+            Rect words = new(at.Left + (IsMultiColumn ? 0 : TextLeft), at.Top, at.Right - (stands == 0 ? 0 : TextLeft), at.Bottom);
+            Write(context, rows[i].Text, words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | tabs | stands, color);
             if (isCaret)
             {
                 context.Draw(canvas =>

@@ -13,7 +13,7 @@ internal static class Style
 /// <summary>Extended window styles (WS_EX_).</summary>
 internal static class ExtendedStyle
 {
-    public const uint DialogFrame = 0x1, NoParentNotify = 0x4, Topmost = 0x8, Transparent = 0x20, ToolWindow = 0x80, ClientEdge = 0x200, RightToLeft = 0x2000, ControlParent = 0x10000, StaticEdge = 0x20000,
+    public const uint DialogFrame = 0x1, NoParentNotify = 0x4, Topmost = 0x8, Transparent = 0x20, ToolWindow = 0x80, ClientEdge = 0x200, Right = 0x1000, RightToLeft = 0x2000, BarAtLeft = 0x4000, ControlParent = 0x10000, StaticEdge = 0x20000,
         AppWindow = 0x40000, Layered = 0x80000, RightToLeftLayout = 0x400000, NoActivate = 0x08000000;
 }
 

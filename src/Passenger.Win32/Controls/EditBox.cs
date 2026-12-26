@@ -172,7 +172,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>Where a line's text begins across, as its alignment has it.</summary>
     protected virtual int LeftOf((int Start, int Length) line)
     {
-        int room = Client.Width - Origin.X - Before - left - right;
+        int room = Client.Width - Origin.X - (IsMultiline ? Origin.X : Before) - left - right;
         int width = Along(line, line.Length);
         return Origin.X + left - across + ((Window.Style & EditStyle.AlignMask) switch { EditStyle.Center => Math.Max(0, (room - width) / 2), EditStyle.Right => Math.Max(0, room - width), _ => 0 });
     }
