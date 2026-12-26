@@ -137,7 +137,7 @@ public sealed class MauiPreviewTests
         Ui.WaitFor(() => window.XamlValuesShown is { Shown.Element: "Button #CounterBtn" },
             () => $"the button's own values in the Properties window, where it shows {window.XamlValuesShown?.Shown.Element}");
         XamlValues values = window.XamlValuesShown!;
-        Assert.Contains(("Text", "Click me", "Local"), values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
+        Assert.Contains(("Text", "Click me", ""), values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
         Assert.Contains(values.Shown.Values, v => v.Property == "HorizontalOptions" && v.Value == "Fill");
         XamlPreview preview = window.PreviewOf(document)!;
         Ui.WaitFor(() => preview.Frame is not null, () => $"the page's frame beside it ({preview.Status} {preview.Error})", FirstFrame);

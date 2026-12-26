@@ -57,7 +57,7 @@ public interface IPropertyList
 /// (<see cref="FilterIn"/>); its rows <see cref="PropertyRow"/>s laid out by its <see cref="Columns"/>; one menu of a row
 /// (<see cref="PropertyActs"/>: Copy Value, Go to Source, Reset where the list writes the value, Break When Value Changes
 /// where a running app gives it) and one set of its keys: Enter and F2 edit the value where it is written here, Enter else
-/// going where it is set, as F4 does. The list's owner hands it every row (<see cref="Show"/>), which it narrows.</summary>
+/// going where it is set, as F4 does; a double click edits it too, and does nothing to one only read here. The list's owner hands it every row (<see cref="Show"/>), which it narrows.</summary>
 public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
 {
     private readonly TextBlock title = new() { Classes = { StyleClasses.PaneTitle }, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -119,7 +119,8 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         ListFilter.Over(filter, list);
         Keys = new ListActs
         {
-            Open = () => Chosen(a => (a.Edit ?? a.GoToSource)?.Invoke()),
+            Open = () => Chosen(a => a.Edit?.Invoke()),
+            Enter = () => Chosen(a => (a.Edit ?? a.GoToSource)?.Invoke()),
             Source = () => Chosen(a => a.GoToSource?.Invoke()),
             Edit = () => Chosen(a => a.Edit?.Invoke()),
         };

@@ -2866,24 +2866,32 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             () => $"the title's own values in the Properties window, where it shows {window.XamlValuesShown?.Shown.Element}");
         Passenger.App.Xaml.XamlValues values = window.XamlValuesShown!;
         Assert.True(window.DockHost.IsShown(ToolWindowIds.Properties) && window.PropertiesWindow.Shown == values, "The Properties window did not come beside the preview with the title's values");
-        Assert.Equal([("Name", "Title", "Local"), ("Text", "{Binding Greeting}", "Binding · Greeting")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
+        Assert.Equal([("Name", "Title", ""), ("Text", "{Binding Greeting}", "Binding · Greeting")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
 
         Ui.PlaceAfter(editor, "<Button Name=\"G");
         Ui.WaitFor(() => values.Shown.Element == "Button #Go", () => $"the button's own values in the Properties window, not {values.Shown.Element}'s");
-        Assert.Equal([("Name", "Go", "Local"), ("Content", "Go", "Local"), ("Background", "{StaticResource Accent}", "Resource · Accent")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
+        Assert.Equal([("Name", "Go", ""), ("Content", "Go", ""), ("Background", "{StaticResource Accent}", "Resource · Accent")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
         // The widest name, measured in the list's own font, has its value beside it, as every narrower one has.
         Ui.WaitFor(() => values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Count(r => r.IsEffectivelyVisible) == 3,
             "the button's three rows in the Properties window");
         Assert.All(values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Where(r => r.IsEffectivelyVisible),
             row => Assert.False(row.Stacked, $"{row.Label.Text}'s value dropped to the line under its name in a list {row.Bounds.Width} wide"));
-        // The one list of the Properties window: its filter, and Go to Source, F4 and the row's link to where the value is written.
+        // Only read here: no click on a value takes the keys to the code; the one link, beside the element's name, does.
+        Assert.Equal("MainWindow.axaml:12", values.Place.Content as string);
+        editor.GoTo(new TextPosition(11, 30));
+        Ui.WaitFor(() => values.Shown.Element == "Button #Go", "the caret still in the button");
+        Selection stood = editor.Selections.Primary;
+        Avalonia.Controls.ListBox listed = values.List.List;
+        Ui.DoubleClick((Avalonia.Controls.Control)listed.ContainerFromItem(values.Rows[1])!, new Point(listed.Bounds.Width - 30, 8));
+        Assert.True(editor.Selections.Primary == stood && !editor.IsKeyboardFocusWithin, $"A double click on a value put the caret at {editor.CaretPosition} and {(editor.IsKeyboardFocusWithin ? "gave" : "left")} the code the keys");
+        Ui.Click(values.Place);
+        Assert.True(editor.CaretPosition == new TextPosition(11, 9) && editor.IsKeyboardFocusWithin, $"The link beside the element's name went to {editor.CaretPosition}");
+        // The one list of the Properties window: its filter, and Go to Source and F4 to where the value is written.
         values.List.Filter.Text = "back";
         Ui.WaitFor(() => values.Rows.Select(v => v.Property).SequenceEqual(["Background"]), () => $"the filter to leave Background alone, not {string.Join(", ", values.Rows.Select(v => v.Property))}");
         values.List.List.SelectedItem = values.Rows[0];
         Ui.Settle();
         Assert.Equal(["Copy Value", "Go to Source"], values.List.List.ContextMenu?.ItemsSource?.OfType<Avalonia.Controls.MenuItem>().Select(m => m.Header as string) ?? []);
-        Passenger.App.LiveTree.PropertyRow background = values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Single(r => r.IsEffectivelyVisible);
-        Assert.Equal("MainWindow.axaml:12", background.Place?.Content as string);
         Passenger.App.ListKeys.Hold(values.List.List);
         Ui.Press(window, "F4");
         Assert.EndsWith("Background=\"{StaticResource Accent}\" />", editor.Document.Snapshot.GetLineText(editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)), StringComparison.Ordinal);

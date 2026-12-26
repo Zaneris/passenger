@@ -253,9 +253,9 @@
         <note>The title over a XAML file's preview.</note>
       </trans-unit>
       <trans-unit id="FromElsewhere">
-        <source>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</source>
-        <target state="translated" state-qualifier="leveraged-mt">जो इसे स्टाइल, थीम या टेम्पलेट देता है, जो यह इनहेरिट करता है और इसके डिफ़ॉल्ट, इसके ऐप के चलने पर लाइव विज़ुअल ट्री में दिखते हैं।</target>
-        <note>Under a XAML element's own values in the Properties window: where the rest of its values show.</note>
+        <source>Values are changed in the XAML. What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">मान XAML में बदले जाते हैं। जो इसे स्टाइल, थीम या टेम्पलेट देता है, जो यह इनहेरिट करता है और इसके डिफ़ॉल्ट, इसके ऐप के चलने पर लाइव विज़ुअल ट्री में दिखते हैं।</target>
+        <note>Under a XAML element's own values in the Properties window, which are only read there: where they are changed and where the rest show.</note>
       </trans-unit>
       <trans-unit id="MarkupExtension">
         <source>Markup extension</source>

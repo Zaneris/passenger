@@ -213,8 +213,8 @@
     <comment>The title over a XAML file's preview.</comment>
   </data>
   <data name="FromElsewhere" xml:space="preserve">
-    <value>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</value>
-    <comment>Under a XAML element's own values in the Properties window: where the rest of its values show.</comment>
+    <value>Values are changed in the XAML. What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</value>
+    <comment>Under a XAML element's own values in the Properties window, which are only read there: where they are changed and where the rest show.</comment>
   </data>
   <data name="MarkupExtension" xml:space="preserve">
     <value>Markup extension</value>

@@ -144,7 +144,8 @@ public partial class MainWindow
         IReadOnlyList<XamlDiagnostic> found = session.Xaml.For(document) is { } xaml && xaml.DiagnosedVersion == document.Text.Version ? xaml.Diagnostics : [];
         if (PreviewPaneOf(document) is not null)
         {
-            ShowXamlValues(live || element is null ? null : Named(element), live || element is null ? [] : ValuesOf(text, tree, element, found), document.Path);
+            ShowXamlValues(live || element is null ? null : Named(element), live || element is null ? [] : ValuesOf(text, tree, element, found), document.Path,
+                element is null ? default : (element.NameStart, text.GetLineFromOffset(element.NameStart) + 1));
         }
         if (live && element is not null)
         {
@@ -153,7 +154,7 @@ public partial class MainWindow
     }
 
     /// <summary>What an element of a file sets itself shown in the Properties window, or none there (null).</summary>
-    private void ShowXamlValues(string? element, IReadOnlyList<Xaml.XamlValue> values, string? path = null)
+    private void ShowXamlValues(string? element, IReadOnlyList<Xaml.XamlValue> values, string? path = null, (int Offset, int Line) at = default)
     {
         if (element is null)
         {
@@ -162,7 +163,7 @@ public partial class MainWindow
             return;
         }
         xamlValues ??= new Xaml.XamlValues(GoToXamlValue);
-        xamlValues.Show(element, values, path);
+        xamlValues.Show(element, values, path, at);
         // The workspace brings the window beside the preview; a preview alone reaches it by its header.
         ShowProperties(xamlValues, offer: settings.XamlWorkspace);
     }
@@ -207,8 +208,8 @@ public partial class MainWindow
             XamlValueKind.Resource => Words.Verbatim(v.Source is { Length: > 0 } key ? $"Resource · {key}" : "Resource"),
             XamlValueKind.Extension => v.Source is { } extension ? Words.Verbatim(extension) : Xaml.XamlWords.MarkupExtension,
             XamlValueKind.Element => Xaml.XamlWords.PropertyElement,
-            _ => InspectorSays.Source(ValueSources.Local).Said,
-        }) is var value && WrittenAt(element, v) is int at && at <= text.Length ? value with { Offset = at, Line = text.GetLineFromOffset(at) + 1 } : value)];
+            _ => Words.Verbatim(string.Empty),
+        }) is var value && WrittenAt(element, v) is int at && at <= text.Length ? value with { Offset = at } : value)];
 
     /// <summary>Where an element's text writes a value it sets: its attribute's name, or its property element's tag; null where
     /// neither is found.</summary>
