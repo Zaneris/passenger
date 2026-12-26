@@ -483,7 +483,7 @@ public sealed class CredentialProviderTests : NuGetFeedsFolder
           [ "$type" = "Request" ] || continue
           case "$method" in
             Handshake) payload='{"ResponseCode":"Success","ProtocolVersion":"2.0.0"}' ;;
-            GetOperationClaims) payload='{"ResponseCode":"Success","Claims":["Authentication"]}' ;;
+            GetOperationClaims) payload='{"Claims":["Authentication"]}' ;;
             GetAuthenticationCredentials) payload='{"ResponseCode":"Success","Username":"{{{user}}}","Password":"{{{password}}}","AuthenticationTypes":["Basic"]}' ;;
             Close) exit 0 ;;
             *) payload='{"ResponseCode":"Success"}' ;;
