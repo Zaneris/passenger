@@ -225,6 +225,18 @@ public static class Wordings
     public static Wording GivenTwice(string line) =>
         Of($"it does not build there: its code-behind and its new folder both give it {line}, which a class takes only once", nameof(GivenTwice), Text("line", line));
 
+    public static Wording HelperLost(string helper) =>
+        Of($"its tags that {helper} ran for go to the browser as they are written", nameof(HelperLost), Text("helper", helper));
+
+    public static Wording HelpersPrefixed(string line) =>
+        Of($"its tag helpers do not run there: {line} of its new folder asks for a prefix its tags lack", nameof(HelpersPrefixed), Text("line", line));
+
+    public static Wording PageStartLost(string file) =>
+        Of($"{file} no longer runs before it, where its layout may be set", nameof(PageStartLost), Text("file", file));
+
+    public static Wording PageStartThere(string file) =>
+        Of($"{file} runs before it there and may set another layout", nameof(PageStartThere), Text("file", file));
+
     public static Wording ComponentOutOfReach(string type, string project, string user) =>
         Of($"a use of {type}, which is in {project} now, and {user} does not reference it", nameof(ComponentOutOfReach), Text("type", type), Text("project", project), Text("user", user));
 

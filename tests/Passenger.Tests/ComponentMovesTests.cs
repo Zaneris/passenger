@@ -10,7 +10,7 @@ using Passenger.Lsp;
 
 namespace Passenger.Tests;
 
-/// <summary>A Razor component moved to another folder takes that folder's namespace, and everything that names it goes on
+/// <summary>A Razor component or page moved to another folder goes on working. A component takes that folder's namespace, and everything that names it goes on
 /// compiling: a tag brought by a using, one written whole, C#'s own names, an alias of it, its code-behind and what it
 /// names itself, all of it one command of Undo; a folder of components renamed alike; and what a project it comes to cannot see is said.</summary>
 public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<BlazorModesApp>
@@ -19,6 +19,11 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
     private const string Stores = "Orchard/Components/Pages/Stores";
     private const string Admin = "Orchard/Components/Pages/Admin";
     private const string Lobby = "Orchard/Components/Pages/Lobby";
+    private const string Staff = "Orchard/Pages/Staff";
+    private const string Yard = "Orchard/Pages/Yard";
+    private const string RotaTop = "@page\n@model RotaModel\n";
+    private const string RotaRest = "\n<stamp></stamp>\n<ink-blot></ink-blot>\n<p>@Clock.Now @Model.Week @CultureInfo.InvariantCulture.Name</p>\n";
+    private const string Blot = "@addTagHelper Orchard.InkBlot*, Orchard\n";
     private const string Guarded = "@attribute [Authorize(Roles = \"Keeper\")]";
 
     /// <summary>The files that name a jar or are one, with their texts before any move.</summary>
@@ -41,6 +46,15 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         ["Orchard/Ledger.cs"] = "namespace Orchard;\n\npublic sealed class Ledger;\n",
         ["Orchard/Jars.cs"] = "using Orchard.Components.Shelf;\nusing Crock = Orchard.Components.Shelf.Jar;\n\nnamespace Orchard.Counting;\n\npublic static class Jars\n{\n    public static Type Kind => typeof(Jar);\n\n"
             + "    public static Type Other => typeof(Crock);\n}\n",
+        ["Orchard/Stamps.cs"] = "using Microsoft.AspNetCore.Razor.TagHelpers;\n\nnamespace Orchard;\n\npublic sealed class StampTagHelper : TagHelper;\n\npublic sealed class InkBlotTagHelper : TagHelper;\n",
+        ["Orchard/Pages/_ViewImports.cshtml"] = "@using Orchard\n@namespace Orchard.Pages\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n",
+        [Staff + "/_ViewImports.cshtml"] = "@using System.Globalization\n@using Microsoft.AspNetCore.Authorization\n" + Guarded + "\n@inject Orchard.Clock Clock\n@inject Orchard.Ledger Ledger\n"
+            + "@addTagHelper *, Orchard\n@removeTagHelper Orchard.InkBlotTagHelper, Orchard\n@*\n@attribute [AllowAnonymous]\n*@\n",
+        [Staff + "/Rota.cshtml"] = RotaTop + RotaRest,
+        [Staff + "/Rota.cshtml.cs"] = "using Microsoft.AspNetCore.Mvc.RazorPages;\n\nnamespace Orchard.Pages.Staff;\n\npublic class RotaModel : PageModel\n{\n    public int Week => 7;\n}\n",
+        [Staff + "/Tally.cshtml"] = "@page\n" + Blot + "\n<stamp></stamp>\n<ink-blot></ink-blot>\n",
+        [Yard + "/_ViewImports.cshtml"] = "@using Microsoft.AspNetCore.Authorization\n@attribute [AllowAnonymous]\n@tagHelperPrefix th:\n",
+        [Yard + "/_ViewStart.cshtml"] = "@{ Layout = null; }\n",
         ["Orchard/Components/Pages/Pantry.razor"] = "@page \"/pantry\"\n@using Orchard.Components.Shelf\n\n<Jar Size=\"3\" />\n<Lid />\n",
         ["Orchard/Components/Pages/Cellar.razor"] = "@page \"/cellar\"\n\n<Orchard.Components.Shelf.Jar Size=\"1\"></Orchard.Components.Shelf.Jar>\n",
     };
@@ -61,6 +75,7 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
             Flow.Step(nameof(A_folder_of_components_renamed_takes_its_usings_with_it), () => A_folder_of_components_renamed_takes_its_usings_with_it(window));
             Flow.Step(nameof(A_page_keeps_what_its_folder_gave_it_its_protection_first), () => A_page_keeps_what_its_folder_gave_it_its_protection_first(window));
             Flow.Step(nameof(A_page_open_or_shut_by_its_new_folder_is_warned_of), () => A_page_open_or_shut_by_its_new_folder_is_warned_of(window));
+            Flow.Step(nameof(A_page_of_Razor_Pages_keeps_what_its_ViewImports_gave_it), () => A_page_of_Razor_Pages_keeps_what_its_ViewImports_gave_it(window));
             Flow.Step(nameof(A_component_moved_to_a_project_that_lacks_what_it_names_says_so), () => A_component_moved_to_a_project_that_lacks_what_it_names_says_so(window));
         }
         finally
@@ -170,6 +185,34 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         Undone(window);
     }
 
+    private void A_page_of_Razor_Pages_keeps_what_its_ViewImports_gave_it(MainWindow window)
+    {
+        // Its model's class stays where it was; the tag it runs a helper for keeps it, the one its folder kept plain stays plain.
+        const string Usings = "@using Microsoft.AspNetCore.Authorization\n@using Orchard.Pages.Staff\n@using System.Globalization\n";
+        const string Given = "@inject Orchard.Clock Clock\n@addTagHelper *, Orchard\n@removeTagHelper Orchard.InkBlotTagHelper, Orchard\n";
+        Assert.Equal(3, Ui.Await(window.PutAsync([app.PathOf(Staff + "/Rota.cshtml"), app.PathOf(Staff + "/Tally.cshtml")], app.PathOf("Orchard/Pages"), copy: false), "the pages' move").Count);
+        Ui.Settle();
+        Assert.Equal(RotaTop + Usings + Guarded + "\n" + Given + RotaRest, Read(window, "Orchard/Pages/Rota.cshtml"));
+        // A page's own lines of tag helpers run after those of its folders, so what it is given goes over them.
+        Assert.Equal("@page\n@addTagHelper *, Orchard\n" + Blot + "@using Microsoft.AspNetCore.Authorization\n" + Guarded + "\n\n<stamp></stamp>\n<ink-blot></ink-blot>\n", Read(window, "Orchard/Pages/Tally.cshtml"));
+        Assert.True(window.MovedPagesSaid is null && window.Status?.Contains(Guarded, StringComparison.Ordinal) == true, $"What the page was given is not said: {window.Status}, {window.MovedPagesSaid}");
+        Compiles(window, "after the pages left the folder that gives them their lines");
+        Undone(window);
+
+        Put(window, Staff + "/Rota.cshtml", Yard, copy: false);
+        Assert.True(window.MovedPagesSaid?.Contains("AllowAnonymous", StringComparison.Ordinal) == true, $"Nothing warns that anybody can open the page: {window.MovedPagesSaid}");
+        Assert.True(window.MovedPagesSaid?.Contains("@tagHelperPrefix th:", StringComparison.Ordinal) == true, $"Nothing warns that the page's tags run no helper there: {window.MovedPagesSaid}");
+        Assert.True(window.Status?.Contains("Pages/Yard/_ViewStart.cshtml", StringComparison.Ordinal) == true, $"Nothing says that another file may set the page's layout: {window.Status}");
+        Undone(window);
+
+        // Renamed, the folder takes its lines along, and its pages still find their models.
+        Assert.Null(Ui.Await(window.RenameAsync(app.PathOf(Staff), "Crew"), "the folder of pages' rename"));
+        Ui.Settle();
+        Assert.Equal(RotaTop + "@using Orchard.Pages.Staff\n" + RotaRest, Read(window, "Orchard/Pages/Crew/Rota.cshtml"));
+        Compiles(window, "after the folder of pages was renamed");
+        Undone(window);
+    }
+
     private async Task<string?> ToldOfAsync(MainWindow window, string what, string into)
     {
         await using AgentCall call = AgentCall.Begin(null, null, null, McpTools.IdeAction, "an agent's move", Words.Verbatim("an agent"), "a test", traced: false);
@@ -195,7 +238,7 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
     /// <summary>Every file that names a jar or is one has no error, wherever it is now, once the projects loaded with it there.</summary>
     private void Compiles(MainWindow window, string when)
     {
-        foreach (string name in Files.Keys.Where(f => !f.EndsWith("_Imports.razor", StringComparison.Ordinal)).Select(f => Path.GetFileName(f)!))
+        foreach (string name in Files.Keys.Where(f => !Path.GetFileName(f).StartsWith('_')).Select(f => Path.GetFileName(f)!))
         {
             string path = Directory.EnumerateFiles(app.Folder, name, SearchOption.AllDirectories).Single(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
             window.OpenFile(path);

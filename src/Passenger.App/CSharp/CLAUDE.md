@@ -48,7 +48,8 @@ Roslyn's server itself is src/Passenger.Lsp.
   where a Blazor component runs only through the extension's `BlazorModes`, from the C# Razor's generator makes and the
   projects `ProjectModel.InBrowser` names, unknown (so nothing said) at any way of showing it that can't be read;
   what uses a component moved follows it only through `CSharpAssist.ComponentsMovingAsync`, asked before the move, and
-  `ComponentsFollowAsync`, in its command, a copy's too, what its old folder's _Imports.razor gave it with it
-  (`ComponentMoves.CarriedAsync`) and its protection lost or gained warned of (`MainWindow.WarnOfMoved`);
+  `ComponentsFollowAsync`, in its command, a copy's too, what its old folder's _Imports.razor gave it with it, or a
+  page's _ViewImports.cshtml, tag helpers too (`ComponentMoves.CarriedAsync`, `HelpersAsync`), and its
+  protection lost or gained warned of (`MainWindow.WarnOfMoved`);
   a Razor tag's place in its file is `RazorTags`', used only where the file's tags and those of the C# made of it match
   one for one.

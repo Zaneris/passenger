@@ -10,7 +10,7 @@ using static Passenger.Roslyn.Extension.SyntaxReads;
 
 namespace Passenger.Roslyn.Extension;
 
-/// <summary>What follows Razor components moved to other folders (<see cref="ComponentMoves"/>), asked before they move.</summary>
+/// <summary>What follows Razor components and pages moved to other folders (<see cref="ComponentMoves"/>), asked before they move.</summary>
 public sealed class ComponentsMoved : IExtensionWorkspaceMessageHandler<ComponentsMoving, ComponentsFollow>
 {
     public Task<ComponentsFollow> ExecuteAsync(ComponentsMoving message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken) =>
@@ -39,6 +39,9 @@ internal sealed partial class ComponentMoves
     private const string Static = "static ";
     private const string Is = " = ";
     private const string ImportsName = "_Imports.razor";
+
+    /// <summary>The namespace Razor puts a page's class in where nothing gives one.</summary>
+    private const string PagesSpace = "AspNetCoreGeneratedDocument";
 
     private readonly Solution solution;
     private readonly IReadOnlyList<(string From, string To)> moves;
@@ -136,11 +139,15 @@ internal sealed partial class ComponentMoves
     private static Project? HolderOf(IEnumerable<Project> projects, string path) =>
         projects.Where(p => PathNames.IsUnder(path, Path.GetDirectoryName(p.FilePath!)!)).MaxBy(static p => Path.GetDirectoryName(p.FilePath!)!.Length);
 
-    private static bool IsImports(string path) => Path.GetFileName(path).Equals(ImportsName, StringComparison.OrdinalIgnoreCase);
+    private static bool IsImports(string path) =>
+        Path.GetFileName(path) is { } name && (name.Equals(ImportsName, StringComparison.OrdinalIgnoreCase) || name.Equals(PageImportsName, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>What the file is called whose lines reach a Razor file from the folders over it.</summary>
+    private static string ImportsNameOf(RazorFile file) => IsPage(file.Path) ? PageImportsName : ImportsName;
 
     /// <summary>The namespace a Razor file gives its class, now or once moved: its own <c>@namespace</c>, else that of the
-    /// nearest _Imports.razor giving one with the folders below it, else its project's root namespace with the folders below
-    /// the project's.</summary>
+    /// nearest file of imports giving one with the folders below it, else its project's root namespace with the folders below
+    /// the project's, which a page does not take.</summary>
     private string SpaceOf(RazorFile file, bool moving)
     {
         if (SpaceIn(file.Text) is { } own)
@@ -149,21 +156,27 @@ internal sealed partial class ComponentMoves
         }
         string folder = Path.GetDirectoryName(moving ? file.To : file.Path)!;
         Project project = moving ? file.Target : file.Project;
-        foreach ((string at, RazorFile imports) in ImportsOver(folder, project, moving))
+        foreach ((string at, RazorFile imports) in ImportsOver(file, moving))
         {
             if (SpaceIn(imports.Text) is { } space)
             {
                 return Below(space, at, folder);
             }
         }
-        return Below(RootOf(project), Path.GetDirectoryName(project.FilePath!)!, folder);
+        return IsPage(file.Path) ? PagesSpace : Below(RootOf(project), Path.GetDirectoryName(project.FilePath!)!, folder);
     }
 
-    /// <summary>The _Imports.razor files that reach a folder, the nearest first, each with its folder, now or once moved.</summary>
-    private IEnumerable<(string Folder, RazorFile File)> ImportsOver(string folder, Project project, bool moving)
+    /// <summary>The _Imports.razor files that reach a component, or the _ViewImports.cshtml files a page, the nearest first, each
+    /// with its folder, now or once moved.</summary>
+    private IEnumerable<(string Folder, RazorFile File)> ImportsOver(RazorFile file, bool moving) =>
+        FilesOver(file, path => Path.GetFileName(path).Equals(ImportsNameOf(file), StringComparison.OrdinalIgnoreCase), moving);
+
+    /// <summary>The Razor files of a name in a file's folder and those over it in its project, the nearest first.</summary>
+    private IEnumerable<(string Folder, RazorFile File)> FilesOver(RazorFile file, Func<string, bool> named, bool moving)
     {
-        string top = Path.GetDirectoryName(project.FilePath!)!;
-        return files.Values.Where(f => IsImports(f.Path)).Select(f => (Folder: Path.GetDirectoryName(moving ? f.To : f.Path)!, File: f))
+        string folder = Path.GetDirectoryName(moving ? file.To : file.Path)!;
+        string top = Path.GetDirectoryName((moving ? file.Target : file.Project).FilePath!)!;
+        return files.Values.Where(f => named(f.Path)).Select(f => (Folder: Path.GetDirectoryName(moving ? f.To : f.Path)!, File: f))
             .Where(f => PathNames.Within(folder, f.Folder) && PathNames.Within(f.Folder, top)).OrderByDescending(static f => f.Folder.Length);
     }
 
@@ -172,7 +185,7 @@ internal sealed partial class ComponentMoves
         project.AnalyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? given) && given is { Length: > 0 } ? given
         : project.DefaultNamespace is { Length: > 0 } root ? root : project.AssemblyName;
 
-    private static string? SpaceIn(SourceText text) => text.Lines.Select(static l => NamespaceLine().Match(l.ToString())).LastOrDefault(static m => m.Success)?.Groups[1].Value;
+    private static string? SpaceIn(SourceText text) => Written(text).Select(static l => NamespaceLine().Match(l.ToString())).LastOrDefault(static m => m.Success)?.Groups[1].Value;
 
     /// <summary>A namespace with the folders from one down to another after it, each made an identifier as Razor makes it.</summary>
     private static string Below(string space, string from, string to) => PathNames.Same(from, to) || PathNames.Relative(to, from) is not { } below ? space
@@ -213,8 +226,15 @@ internal sealed partial class ComponentMoves
     private async Task<Dictionary<string, IReadOnlyList<string>>> GoneAsync()
     {
         Dictionary<string, IReadOnlyList<string>> gone = new(StringComparer.Ordinal);
-        // Razor makes a class of an _Imports.razor as well, which goes with its folder and which nothing names.
+        // Razor makes a class of an _Imports.razor and of a page as well, which goes with its folder and which nothing names.
         HashSet<string> imports = new(files.Values.Where(static f => f.To != f.Path && IsImports(f.Path)).Select(f => $"{SpaceOf(f, moving: false)}.{Path.GetFileNameWithoutExtension(f.Path)}"), StringComparer.Ordinal);
+        foreach (RazorFile page in files.Values.Where(static f => f.To != f.Path && IsPage(f.Path)))
+        {
+            foreach (SourceGeneratedDocument made in page.Made)
+            {
+                imports.UnionWith((await made.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!.DescendantNodes().OfType<ClassDeclarationSyntax>().Take(1).Select(c => $"{SpaceOf(page, moving: false)}.{c.Identifier.ValueText}"));
+            }
+        }
         foreach (IGrouping<string, Moved> leaving in moved.Values.Where(m => !copies && m.From.Length > 0 && m.From != m.Space).GroupBy(static m => m.From, StringComparer.Ordinal))
         {
             bool stands = false;
@@ -248,10 +268,9 @@ internal sealed partial class ComponentMoves
                 }
             }
         }
-        string folder = Path.GetDirectoryName(moving ? file.To : file.Path)!;
-        foreach (SourceText text in ImportsOver(folder, moving ? file.Target : file.Project, moving).Select(static f => f.File.Text).Append(file.Text))
+        foreach (SourceText text in ImportsOver(file, moving).Select(static f => f.File.Text).Append(file.Text))
         {
-            foreach (Match line in text.Lines.Select(static l => UsingLine().Match(l.ToString())).Where(static m => m.Success))
+            foreach (Match line in Written(text).Select(static l => UsingLine().Match(l.ToString())).Where(static m => m.Success))
             {
                 usings.UnionWith(moving ? After(PayloadOf(line), gone) : [PayloadOf(line)]);
             }
@@ -306,7 +325,11 @@ internal sealed partial class ComponentMoves
     {
         HashSet<string> needed = new(StringComparer.Ordinal);
         bool moves = file.To != file.Path;
-        IReadOnlyList<Imported> carried = moves && !IsImports(file.Path) && file.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase) ? await CarriedAsync(file).ConfigureAwait(false) : [];
+        IReadOnlyList<Imported> carried = moves && !IsImports(file.Path) && !IsPageStart(file.Path) ? await CarriedAsync(file).ConfigureAwait(false) : [];
+        if (moves && IsPage(file.Path) && !IsImports(file.Path) && !IsPageStart(file.Path))
+        {
+            SayStarts(file);
+        }
         Scope? was = moves ? await ScopeAsync(file, moving: false, gone).ConfigureAwait(false) : null;
         foreach (SourceGeneratedDocument made in file.Made)
         {
@@ -331,7 +354,8 @@ internal sealed partial class ComponentMoves
                     }
                     continue;
                 }
-                if (Named(model.GetSymbolInfo(name, cancel).Symbol) is not { } named)
+                // A page's class is named by no one but the code made of it, whose names of it go with it.
+                if (Named(model.GetSymbolInfo(name, cancel).Symbol) is not { } named || IsPage(file.Path) && named.Type.DeclaringSyntaxReferences.Any(r => r.SyntaxTree.FilePath == root.SyntaxTree.FilePath))
                 {
                     continue;
                 }
@@ -343,7 +367,7 @@ internal sealed partial class ComponentMoves
                 (AdditionalDocument File, SourceText Text, TextSpan Span)? source = await MadeCode.SourceOfAsync(solution, made, name.Span, cancel).ConfigureAwait(false);
                 if (source is { } other && other.File.Id != file.Document.Id)
                 {
-                    // An _Imports.razor's own name, found as that file is, but on a line the file is to have itself now.
+                    // An imports file's own name, found as that file is, but on a line the file is to have itself now.
                     int line = other.Text.Lines.GetLineFromPosition(other.Span.Start).LineNumber;
                     if (named.Payload is { } brought && was?.Has(brought) == true && Bare(name) && carried.Any(c => c.File.Document.Id == other.File.Id && c.Line == line))
                     {
@@ -365,15 +389,22 @@ internal sealed partial class ComponentMoves
                     }
                     needed.Add(follows.Space);
                 }
-                else if (was is not null && named.Payload is { } payload && was.Has(payload) && (!written || Bare(name)))
+                else if (was is not null && named.Payload is { } payload && was.Has(payload) && (!written && !IsPage(file.Path) || Bare(name)))
                 {
+                    if (source is { } own && await IsHiddenAsync(file, named.Type, model.GetSymbolInfo(name, cancel).Symbol).ConfigureAwait(false))
+                    {
+                        EditsOf(file).Replace(new TextSpan(own.Span.Start, 0), Interfaces.Namespace(named.Type) + ".");
+                        continue;
+                    }
                     needed.Add(payload);
                 }
             }
         }
+        // A page's own lines of tag helpers run after those its folders gave it, and still do.
+        int helpers = DirectivesIn(file).Where(static d => d.Kind is AddHelper or RemoveHelper).Select(static d => d.Line).DefaultIfEmpty(-1).First();
         foreach (Imported line in carried)
         {
-            EditsOf(file).Give(line.Written);
+            EditsOf(file).Give(line.Written, line.Kind is AddHelper or RemoveHelper && helpers >= 0 ? helpers : null);
         }
         if (carried.Count > 0)
         {
@@ -389,6 +420,15 @@ internal sealed partial class ComponentMoves
         {
             EditsOf(file).Use(payload);
         }
+    }
+
+    /// <summary>Whether another type of a type's name stands in the namespace a file comes to, which its bare name would then mean
+    /// whatever its usings: a page's <c>@model EditModel</c> among another folder's pages.</summary>
+    private async Task<bool> IsHiddenAsync(RazorFile file, INamedTypeSymbol type, ISymbol? named)
+    {
+        string space = SpaceOf(file, moving: true);
+        return named is INamedTypeSymbol or IMethodSymbol { MethodKind: MethodKind.Constructor } && Interfaces.Namespace(type) != space && !moved.ContainsKey(Joined(space, type.MetadataName))
+            && (await file.Target.GetCompilationAsync(cancel).ConfigureAwait(false))?.GetTypeByMetadataName(Joined(space, type.MetadataName)) is not null;
     }
 
     /// <summary>Whether a type a file names is out of reach of the other project the file comes to, kept to be said.</summary>
@@ -648,6 +688,16 @@ internal sealed partial class ComponentMoves
         return after;
     }
 
+    /// <summary>A Razor file's lines but for those within a comment, where a directive gives nothing.</summary>
+    private static IEnumerable<TextLine> Written(SourceText text)
+    {
+        MatchCollection comments = CommentBlock().Matches(text.ToString());
+        return text.Lines.Where(l => !comments.Any(c => c.Index < l.Start && l.Start < c.Index + c.Length));
+    }
+
+    [GeneratedRegex(@"@\*.*?\*@", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex CommentBlock();
+
     [GeneratedRegex(@"^\s*@namespace\s+([\w.]+)\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex NamespaceLine();
 
@@ -665,13 +715,22 @@ internal sealed partial class ComponentMoves
 
         public void Use(string payload) => usings.Add("@using " + payload);
 
-        /// <summary>A directive the file is to have itself, under its usings.</summary>
-        public void Give(string directive) => lines.Add(directive);
+        /// <summary>A directive the file is to have itself: over the line given, else under its usings.</summary>
+        public void Give(string directive, int? over = null)
+        {
+            if (over is { } line)
+            {
+                TextSpan at = new(text.Lines[line].Start, 0);
+                replaced[at] = replaced.GetValueOrDefault(at) + directive + TypeMoves.LineBreakOf(text);
+                return;
+            }
+            lines.Add(directive);
+        }
 
         public SourceText Changed()
         {
             // In turn, as a line taken out may be the one the others go under.
-            SourceText now = text.WithChanges(replaced.OrderBy(static r => r.Key.Start).Select(static r => new TextChange(r.Key, r.Value)));
+            SourceText now = text.WithChanges(replaced.OrderBy(static r => r.Key.Start).ThenBy(static r => r.Key.Length).Select(static r => new TextChange(r.Key, r.Value)));
             if (usings.Count + lines.Count == 0)
             {
                 return now;

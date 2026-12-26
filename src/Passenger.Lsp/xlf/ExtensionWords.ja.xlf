@@ -377,6 +377,26 @@
         <target state="translated" state-qualifier="leveraged-mt">移動先ではビルドできません。分離コードと新しいフォルダーの両方が {line} を与えていますが、クラスは一度しか受け付けません</target>
         <note>Said of a Razor component moved to another folder, as a clause after its file's name: {line} the attribute as written.</note>
       </trans-unit>
+      <trans-unit id="HelperLost">
+        <source>its tags that {helper} ran for go to the browser as they are written</source>
+        <target state="translated" state-qualifier="leveraged-mt">{helper} が処理していたタグは、書かれたままブラウザーに送られます</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {helper} a tag helper's class (AnchorTagHelper), which made the page's tags and does not reach it there.</note>
+      </trans-unit>
+      <trans-unit id="HelpersPrefixed">
+        <source>its tag helpers do not run there: {line} of its new folder asks for a prefix its tags lack</source>
+        <target state="translated" state-qualifier="leveraged-mt">移動先ではタグ ヘルパーが実行されません。新しいフォルダーの {line} が求める接頭辞が、このページのタグにありません</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {line} the line of the new folder's _ViewImports.cshtml as written, such as @tagHelperPrefix th:, after which only tags beginning with th: run a tag helper.</note>
+      </trans-unit>
+      <trans-unit id="PageStartLost">
+        <source>{file} no longer runs before it, where its layout may be set</source>
+        <target state="translated" state-qualifier="leveraged-mt">レイアウトを設定している可能性がある {file} は、このファイルの前に実行されなくなりました</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of the folder it left, whose code ran before the page's and may set its layout.</note>
+      </trans-unit>
+      <trans-unit id="PageStartThere">
+        <source>{file} runs before it there and may set another layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">移動先では {file} がこのファイルの前に実行され、別のレイアウトを設定する可能性があります</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of its new folder, whose code runs before the page's and may set its layout.</note>
+      </trans-unit>
       <trans-unit id="ComponentOutOfReach">
         <source>a use of {type}, which is in {project} now, and {user} does not reference it</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} の使用箇所。{type} は現在 {project} にあり、{user} はそれを参照していません</target>

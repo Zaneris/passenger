@@ -18,7 +18,10 @@ internal sealed record ComponentsFollowed(IReadOnlyList<string> Changed, IReadOn
 /// it where each lacks one, the component's code-behind and its own usings, within the command that moves it.</summary>
 internal sealed partial class CSharpAssist
 {
-    /// <summary>What follows the Razor components among files and folders about to move, or be copied (<paramref name="copies"/>),
+    private const string ComponentImports = "_Imports.razor";
+    private const string PageImports = "_ViewImports.cshtml";
+
+    /// <summary>What follows the Razor components and pages among files and folders about to move, or be copied (<paramref name="copies"/>),
     /// asked of Passenger's extension before they are; null where no component comes to another folder.</summary>
     internal async Task<ComponentsPlan?> ComponentsMovingAsync(IReadOnlyList<(string From, string To)> moving, bool copies = false)
     {
@@ -47,13 +50,16 @@ internal sealed partial class CSharpAssist
         }
     }
 
-    /// <summary>Whether an _Imports.razor over a component gives its class attributes, as [Authorize] may be: what a move Passenger
-    /// could not follow may have lost.</summary>
-    private bool AttributesOver(string component)
+    /// <summary>Whether a Razor file moved out of the reach of a file of imports that may have mattered to it, which a move
+    /// Passenger could not follow has then lost: attributes, as [Authorize] may be, and any line for a page, whose tag helpers
+    /// go with nothing said. What a folder moved holds goes with it, so any name in it stands for its files.</summary>
+    private bool LostImports(string from, string to)
     {
-        foreach (string folder in FoldersUp.From(Path.GetDirectoryName(component)!))
+        bool page = from.EndsWith(RazorFiles.Page, StringComparison.OrdinalIgnoreCase);
+        string name = page ? PageImports : ComponentImports;
+        foreach (string folder in FoldersUp.From(Path.GetDirectoryName(from)!).Where(Directory.Exists))
         {
-            if (context.ReadOpenOrDisk(Path.Combine(folder, "_Imports.razor")).Contains("@attribute", StringComparison.Ordinal))
+            if (!PathNames.Within(to, folder) && context.ReadOpenOrDisk(Path.Combine(folder, name)).Contains(page ? "@" : "@attribute", StringComparison.Ordinal))
             {
                 return true;
             }
@@ -65,11 +71,12 @@ internal sealed partial class CSharpAssist
         return false;
     }
 
-    /// <summary>The names of the Razor components a file is or a folder holds.</summary>
+    /// <summary>The Razor files a file is or a folder holds whose move is followed: a component by its name, a page or view by
+    /// its file's; none that only gives others its lines.</summary>
     private static IEnumerable<string> ComponentsAt(string path) =>
         (Directory.Exists(path) ? PathNames.FilesUnder(path, static folder => Path.GetFileName(folder) is not ("bin" or "obj")).SelectMany(static f => f.Files) : [path])
-            .Where(static f => f.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase) && !f.EndsWith("_Imports.razor", StringComparison.OrdinalIgnoreCase))
-            .Select(static f => Path.GetFileNameWithoutExtension(f));
+            .Where(static f => RazorFiles.Is(f) && Path.GetFileName(f) is not (ComponentImports or PageImports or "_ViewStart.cshtml"))
+            .Select(static f => f.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase) ? Path.GetFileNameWithoutExtension(f) : Path.GetFileName(f));
 
     /// <summary>What was worked out of components now moved made in their command, each file by its path now: the files changed
     /// and what a person is told of it, a file edited since left as it is and said.</summary>
@@ -83,8 +90,11 @@ internal sealed partial class CSharpAssist
         }
         if (plan.Why is { } why)
         {
-            return new ComponentsFollowed([], [AssistWords.ComponentUsesUnfollowed(FewNames.Of(plan.Components), why)],
-                [.. moved.Where(m => m.From.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase) && AttributesOver(m.From)).Select(m => (m.To, AssistWords.ImportsUnfollowed(file: Words.Verbatim(Path.GetFileName(m.To)), why: why)))]);
+            // Nothing names a page's class, so only what it had from its folder may be lost.
+            string[] named = [.. plan.Components.Where(static c => !RazorFiles.Is(c))];
+            return new ComponentsFollowed([], named.Length == 0 ? [] : [AssistWords.ComponentUsesUnfollowed(FewNames.Of(named), why)],
+                [.. moved.Where(m => Directory.Exists(m.To) ? plan.Components.Select(static c => RazorFiles.Is(c) ? c : c + RazorFiles.Component).Any(c => LostImports(Path.Combine(m.From, c), Path.Combine(m.To, c)))
+                    : RazorFiles.Is(m.From) && LostImports(m.From, m.To)).Select(m => (m.To, AssistWords.ImportsUnfollowed(file: Words.Verbatim(Path.GetFileName(m.To)), why: why)))]);
         }
         Dictionary<string, string?> texts = plan.Follow.Texts.ToDictionary(t => t.Path, t => t.Hash, StringComparer.Ordinal);
         List<FileChange> changes = [];

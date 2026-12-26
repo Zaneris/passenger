@@ -6,10 +6,11 @@ using Passenger.Core;
 
 namespace Passenger.Roslyn.Extension;
 
-/// <summary>What an _Imports.razor gives the components under it besides usings, which one that leaves its reach would lose
-/// with nothing said: a page's [Authorize], its layout, the class it inherits, a service it uses. Razor has a component's own
-/// layout, base class and service win over its folder's, but gives a class every attribute and interface of both, where one
-/// that may stand once doesn't compile twice; and [AllowAnonymous] opens a page whatever else asks for authorization.</summary>
+/// <summary>What an _Imports.razor gives the components under it besides usings, and a _ViewImports.cshtml its pages, which one
+/// that leaves its reach would lose with nothing said: a page's [Authorize], its layout, the class it inherits, a service it
+/// uses. Razor has a file's own layout, base class and service win over its folder's, but gives a class every attribute and
+/// interface of both, where one that may stand once doesn't compile twice; and [AllowAnonymous] opens a page whatever else
+/// asks for authorization.</summary>
 internal sealed partial class ComponentMoves
 {
     private const string Attribute = "attribute";
@@ -39,18 +40,19 @@ internal sealed partial class ComponentMoves
         IReadOnlyList<Imported> own = DirectivesIn(file);
         IReadOnlyList<Imported> before = Over(file, moving: false);
         IReadOnlyList<Imported> after = Over(file, moving: true);
-        (Gives behind, string? derives) = await BehindAsync(file).ConfigureAwait(false);
+        (Gives behind, string? derives) = IsPage(file.Path) ? (await ByModelAsync(file).ConfigureAwait(false), null) : await BehindAsync(file).ConfigureAwait(false);
+        bool guarded = IsGuarded(file);
         Dictionary<Imported, Gives> gives = [];
         foreach (Imported each in own.Concat(before).Concat(after).Where(static d => d.Kind == Attribute))
         {
             gives[each] = await GivenByAsync(each).ConfigureAwait(false);
         }
-        bool Opens(IEnumerable<Imported> lines) => behind.Opens || lines.Any(l => gives.TryGetValue(l, out Gives? each) && each.Opens);
-        bool Guards(IEnumerable<Imported> lines) => behind.Guards || lines.Any(l => gives.TryGetValue(l, out Gives? each) && each.Guards);
+        bool Opens(IEnumerable<Imported> lines) => guarded && (behind.Opens || lines.Any(l => gives.TryGetValue(l, out Gives? each) && each.Opens));
+        bool Guards(IEnumerable<Imported> lines) => guarded && (behind.Guards || lines.Any(l => gives.TryGetValue(l, out Gives? each) && each.Guards));
         Imported? Twice(IReadOnlyList<INamedTypeSymbol> once) => after.FirstOrDefault(a => gives.TryGetValue(a, out Gives? there) && there.Once.Any(t => once.Contains(t, SymbolEqualityComparer.Default)));
 
         List<Imported> carried = [];
-        foreach (Imported given in before.DistinctBy(static d => d.Written))
+        foreach (Imported given in before.Where(static d => d.Kind is not (AddHelper or RemoveHelper or HelperPrefix)).DistinctBy(static d => d.Written))
         {
             bool lacks = given.Kind is Attribute or Implements or Inject
                 ? !after.Concat(own).Any(d => d.Written == given.Written)
@@ -61,7 +63,7 @@ internal sealed partial class ComponentMoves
             }
             if (given.Given.Count(static c => c is '[' or '(') != given.Given.Count(static c => c is ']' or ')'))
             {
-                Warn(file, Wordings.ImportLineLeft(given.Written, ImportsName));
+                Warn(file, Wordings.ImportLineLeft(given.Written, ImportsNameOf(file)));
             }
             else if (given.Kind == Attribute && gives[given].Opens && Guards(after.Concat(own)))
             {
@@ -85,6 +87,10 @@ internal sealed partial class ComponentMoves
         {
             // Its code-behind names its base class, which Razor's half must name too.
             carried.Add(new Imported(Inherits, derives, file, -1));
+        }
+        if (IsPage(file.Path))
+        {
+            carried.AddRange(await HelpersAsync(file, own, before, after).ConfigureAwait(false));
         }
         return carried;
 
@@ -113,12 +119,12 @@ internal sealed partial class ComponentMoves
 
     private void Warn(RazorFile file, Wording why) => warned.Add(new UseLeft(file.Path, new Place(0, 0), why));
 
-    /// <summary>The directives that reach a file from the _Imports.razor files over it, the farthest first, now or once moved.</summary>
+    /// <summary>The directives that reach a file from the files of imports over it, the farthest first, now or once moved.</summary>
     private IReadOnlyList<Imported> Over(RazorFile file, bool moving) =>
-        [.. ImportsOver(Path.GetDirectoryName(moving ? file.To : file.Path)!, moving ? file.Target : file.Project, moving).Reverse().SelectMany(static f => DirectivesIn(f.File))];
+        [.. ImportsOver(file, moving).Reverse().SelectMany(static f => DirectivesIn(f.File))];
 
     private static IReadOnlyList<Imported> DirectivesIn(RazorFile file) =>
-        [.. file.Text.Lines.Select(static l => (l.LineNumber, Match: ImportedLine().Match(l.ToString()))).Where(static l => l.Match.Success)
+        [.. Written(file.Text).Select(static l => (l.LineNumber, Match: ImportedLine().Match(l.ToString()))).Where(static l => l.Match.Success)
             .Select(l => new Imported(l.Match.Groups[1].Value, string.Join(' ', l.Match.Groups[2].Value.Split(' ', '\t').Where(static w => w.Length > 0)), file, l.LineNumber))];
 
     /// <summary>What an attribute line gives, its names read as the file that writes it reads them.</summary>
@@ -182,7 +188,7 @@ internal sealed partial class ComponentMoves
     /// <summary>Whether a component names a service it is given, in its markup, its <c>@code</c> or its code-behind.</summary>
     private async Task<bool> UsesAsync(RazorFile file, string service)
     {
-        foreach (Document document in file.Made.Concat(SyntaxReads.DocumentIdsOf(solution, file.Path + ".cs").Select(solution.GetDocument).OfType<Document>()))
+        foreach (Document document in file.Made.Concat(IsPage(file.Path) ? [] : SyntaxReads.DocumentIdsOf(solution, file.Path + ".cs").Select(solution.GetDocument).OfType<Document>()))
         {
             if (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is { } root && root.DescendantTokens().Any(t => t.IsKind(SyntaxKind.IdentifierToken) && t.ValueText == service
                 && t.Parent?.FirstAncestorOrSelf<PropertyDeclarationSyntax>()?.Identifier.ValueText != service))
@@ -193,6 +199,6 @@ internal sealed partial class ComponentMoves
         return false;
     }
 
-    [GeneratedRegex(@"^\s*@(attribute|inherits|implements|layout|inject)\s+(\S.*?)\s*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\s*@(attribute|inherits|implements|layout|inject|model|addTagHelper|removeTagHelper|tagHelperPrefix)\s+(\S.*?)\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex ImportedLine();
 }

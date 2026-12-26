@@ -312,6 +312,22 @@
     <value>it does not build there: its code-behind and its new folder both give it {line}, which a class takes only once</value>
     <comment>Said of a Razor component moved to another folder, as a clause after its file's name: {line} the attribute as written.</comment>
   </data>
+  <data name="HelperLost" xml:space="preserve">
+    <value>its tags that {helper} ran for go to the browser as they are written</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {helper} a tag helper's class (AnchorTagHelper), which made the page's tags and does not reach it there.</comment>
+  </data>
+  <data name="HelpersPrefixed" xml:space="preserve">
+    <value>its tag helpers do not run there: {line} of its new folder asks for a prefix its tags lack</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {line} the line of the new folder's _ViewImports.cshtml as written, such as @tagHelperPrefix th:, after which only tags beginning with th: run a tag helper.</comment>
+  </data>
+  <data name="PageStartLost" xml:space="preserve">
+    <value>{file} no longer runs before it, where its layout may be set</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of the folder it left, whose code ran before the page's and may set its layout.</comment>
+  </data>
+  <data name="PageStartThere" xml:space="preserve">
+    <value>{file} runs before it there and may set another layout</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of its new folder, whose code runs before the page's and may set its layout.</comment>
+  </data>
   <data name="ComponentOutOfReach" xml:space="preserve">
     <value>a use of {type}, which is in {project} now, and {user} does not reference it</value>
     <comment>What moving a Razor component's file to another project left as it was, after the file's name; {type} the component, {project} the project it is in now, {user} the project of the file that uses it.</comment>
