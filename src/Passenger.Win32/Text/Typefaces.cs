@@ -16,7 +16,7 @@ internal static class Typefaces
 
     /// <summary>The families every Windows 11 has, by Microsoft's list of them: a font naming one is of it, whatever face this
     /// machine draws it in.</summary>
-    private static readonly HashSet<string> Windows = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> Windows = new(StringComparer.OrdinalIgnoreCase)
     {
         "Arial", "Arial Black", "Bahnschrift", "Calibri", "Calibri Light", "Cambria", "Cambria Math", "Candara", "Candara Light", "Comic Sans MS", "Consolas", "Constantia", "Corbel", "Corbel Light",
         "Courier New", "Ebrima", "Franklin Gothic Medium", "Gabriola", "Gadugi", "Georgia", "Impact", "Ink Free", "Javanese Text", "Leelawadee UI", "Leelawadee UI Semilight", "Lucida Console",

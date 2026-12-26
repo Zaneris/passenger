@@ -79,6 +79,16 @@ public sealed class SurfaceTests
         Assert.Single(told);
     }
 
+    /// <summary>A font whose own face isn't here is drawn in another's letters, and has to stay as high as an app laid it out for: a letter in a small round button is cut in half by a
+    /// line a few pixels higher.</summary>
+    [Fact]
+    public void Every_family_a_windows_has_is_as_high_here_as_there()
+    {
+        const int Small = 20;
+        string[] unmeasured = [.. Typefaces.Windows.Where(family => Metrics.Of(family, bold: false, italic: false)?.At(Small) is null)];
+        Assert.True(unmeasured.Length == 0, $"An app may name these, and they are as high as whatever stands in for them: {string.Join(", ", unmeasured)}");
+    }
+
     private static Surface Blank()
     {
         Surface made = Surface.Of(Wide, High, 1, opaque: true);

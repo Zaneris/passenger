@@ -15,9 +15,13 @@ internal static unsafe class Metrics
 
     private static readonly string[] Families =
     [
-        "Segoe UI", "Segoe UI Light", "Segoe UI Semilight", "Segoe UI Semibold", "Segoe UI Black", "Microsoft Sans Serif", "Tahoma", "Arial", "Arial Black", "Arial Narrow", "Bahnschrift", "Calibri", "Calibri Light", "Cambria",
-        "Candara", "Century Gothic", "Comic Sans MS", "Consolas", "Constantia", "Corbel", "Courier New", "Franklin Gothic Medium", "Gadugi", "Georgia", "Impact", "Lucida Console", "Lucida Sans Unicode", "MS Gothic", "Palatino Linotype",
-        "Sylfaen", "Symbol", "Times New Roman", "Trebuchet MS", "Verdana", "Cascadia Code", "Cascadia Mono", "Webdings", "Wingdings", "Wingdings 2", "Wingdings 3", "Marlett",
+        "Segoe UI", "Segoe UI Light", "Segoe UI Semilight", "Segoe UI Semibold", "Segoe UI Black", "Microsoft Sans Serif", "Tahoma", "Arial", "Arial Black", "Arial Narrow", "Bahnschrift", "Calibri", "Calibri Light", "Cambria", "Candara",
+        "Century Gothic", "Comic Sans MS", "Consolas", "Constantia", "Corbel", "Courier New", "Franklin Gothic Medium", "Gadugi", "Georgia", "Impact", "Lucida Console", "Lucida Sans Unicode", "MS Gothic", "Palatino Linotype", "Sylfaen",
+        "Symbol", "Times New Roman", "Trebuchet MS", "Verdana", "Cascadia Code", "Cascadia Mono", "Cambria Math", "Candara Light", "Corbel Light", "Ebrima", "Gabriola", "Ink Free", "Javanese Text", "Leelawadee UI",
+        "Leelawadee UI Semilight", "Malgun Gothic", "Malgun Gothic Semilight", "Microsoft Himalaya", "Microsoft JhengHei", "Microsoft JhengHei UI", "Microsoft New Tai Lue", "Microsoft PhagsPa", "Microsoft Tai Le", "Microsoft YaHei",
+        "Microsoft YaHei UI", "Microsoft Yi Baiti", "MingLiU-ExtB", "Mongolian Baiti", "MS PGothic", "MS UI Gothic", "MV Boli", "Myanmar Text", "Nirmala UI", "Nirmala UI Semilight", "Segoe Fluent Icons", "Segoe MDL2 Assets",
+        "Segoe Print", "Segoe Script", "Segoe UI Emoji", "Segoe UI Historic", "Segoe UI Symbol", "Segoe UI Variable Display", "Segoe UI Variable Small", "Segoe UI Variable Text", "SimSun", "NSimSun", "Sitka Banner", "Sitka Display",
+        "Sitka Heading", "Sitka Small", "Sitka Subheading", "Sitka Text", "Webdings", "Wingdings", "Yu Gothic", "Yu Gothic Light", "Yu Gothic Medium", "Yu Gothic UI", "Wingdings 2", "Wingdings 3", "Marlett",
     ];
 
     /// <summary>The spaces a language writes in its numbers and times or an app between its words, past those measured with the letters.</summary>
