@@ -1,6 +1,7 @@
-# Passenger's packages on nuget.org (nuget/), by hand only (Actions > NuGet > Run workflow). nuget.org trusts this file by
-# its name and its environment, both named in the owner's policy there, and hands it a key that lasts an hour, so no key is
-# kept here. A run packs and logs in; it pushes only where that is asked for, as nuget.org deletes no version once pushed.
+# Passenger's packages on nuget.org, by hand only (Actions > NuGet > Run workflow). nuget.org trusts this file by its name and
+# its environment, both named in the owner's policy there, and hands it a key that lasts an hour, so no key is kept here. A
+# run gathers each system's native entries, packs, looks into what it packed and logs in; it pushes only where that is asked
+# for, as nuget.org deletes no version once pushed.
 name: NuGet
 
 on:
@@ -18,23 +19,97 @@ concurrency:
   group: nuget
 
 jobs:
+  # What answers to Windows' functions by their names (src/Passenger.Win32.Entries, Rust), for the systems each runner builds.
+  entries:
+    name: Entries (${{ matrix.for }})
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            for: osx-arm64 osx-x64
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+          - os: ubuntu-26.04
+            for: linux-x64 linux-arm64
+            targets: x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: .NET
+        uses: ./.github/actions/dotnet
+
+      - name: Rust for each processor
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          rustup target add $TARGETS
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+            echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build them
+        env:
+          FOR: ${{ matrix.for }}
+        run: |
+          dotnet build src/Passenger.FormsHost -c Release -p:ContinuousIntegrationBuild=true
+          for rid in $FOR; do
+            dotnet msbuild src/Passenger.FormsHost -t:GetFormsEntries -p:Configuration=Release -p:ContinuousIntegrationBuild=true "-p:FormsRuntime=$rid" -getTargetResult:GetFormsEntries > result.json
+            mkdir -p "entries/$rid"
+            cp "$(jq -r '.TargetResults.GetFormsEntries.Items[0].FullPath' result.json)" "entries/$rid/"
+          done
+          ls -lR entries
+
+      - name: Hand them on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: entries-${{ matrix.os }}
+          path: entries/
+          if-no-files-found: error
+          retention-days: 1
+
   push:
+    needs: entries
     runs-on: ubuntu-26.04
     environment: nuget
-    timeout-minutes: 5
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: .NET
         uses: ./.github/actions/dotnet
 
+      - name: The entries of every system
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: entries-*
+          merge-multiple: true
+          path: entries
+
+      # None of its own: every system's are those handed on, this runner's among them.
       - name: Pack
         run: |
-          for package in nuget/*/*.nuspec; do dotnet pack "$package" -o packed; done
+          dotnet pack src/Passenger.FormsPackage -c Release -o packed -p:ContinuousIntegrationBuild=true -p:EntriesFor=none "-p:EntriesFolder=$PWD/entries"
           ls -l packed
+
+      - name: Look into it
+        run: python3 -I tools/check-forms-package.py packed/*.nupkg
+
+      - name: Keep it to look at
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Passenger.WindowsForms
+          path: packed/
+          if-no-files-found: error
 
       - name: Log in to nuget.org
         id: login
