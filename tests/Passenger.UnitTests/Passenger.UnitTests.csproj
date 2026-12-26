@@ -30,6 +30,12 @@
     <RoslynServerAssembly Include="System.Composition.AttributedModel;System.Composition.Convention;System.Composition.Hosting;System.Composition.Runtime;System.Composition.TypedParts"
                           Private="true" />
   </ItemGroup>
+  <!-- Visual Basic's compiler as it is carried beside the server, for what reads both languages. -->
+  <Target Name="ReferenceRoslynVisualBasic" AfterTargets="ReferenceRoslynServer">
+    <ItemGroup>
+      <Reference Include="@(RoslynVisualBasicAssembly)" Condition="'%(Filename)' == 'Microsoft.CodeAnalysis.VisualBasic'" Private="true" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
@@ -83,6 +89,7 @@
     <Compile Include="../../src/Passenger.App/Welcome/RecentPlaces.cs" Link="App/RecentPlaces.cs" />
     <!-- The suppressors Passenger's extension gives a Unity project, held to what they suppress in code compiled in memory. -->
     <ProjectReference Include="../../src/Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" />
+    <ProjectReference Include="../../src/Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj" />
     <!-- Where completion offers Unity's messages in a script and how it writes one, from the extension's own reading. -->
     <Compile Include="../../src/Passenger.Roslyn.Extension/UnityMessagePlaces.cs" Link="Roslyn/UnityMessagePlaces.cs" />
     <!-- How a title or message of Roslyn's server is matched against its wording in a language and said in English. -->

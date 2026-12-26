@@ -28,6 +28,15 @@
     <PassengerFormsHost Condition="'$(PassengerFormsHost)' == ''">dotnet</PassengerFormsHost>
   </PropertyGroup>
 
+  <!-- What the app calls that only Windows does is told where it is written: a suggestion on Windows, a warning in a build that is to
+       run elsewhere, and never an error, so a project that takes warnings for errors builds as it did. -->
+  <PropertyGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);PWF1001;PWF1002;PWF1003;PWF1004</WarningsNotAsErrors>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Passenger.WindowsForms.globalconfig" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true'">
     <Reference Include="Passenger.WindowsForms" HintPath="$(PassengerFormsHelpers)" Private="true" Visible="false" />
   </ItemGroup>
@@ -111,6 +120,12 @@
       <ResolvedFileToPublish Include="@(PassengerFormsCarried->'%(FullPath)')" RelativePath="Passenger.WindowsForms.SqlServer.scripts/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
       <ResolvedFileToPublish Include="$(PassengerFormsLeft)" RelativePath="Passenger.WindowsForms.SqlServer.left" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" Condition="Exists('$(PassengerFormsLeft)')" />
     </ItemGroup>
+  </Target>
+
+  <!-- dotnet's MSBuild makes no assembly of a component's types, on Windows neither, and stops at one with MSB4803 naming none. One
+       made once stands for it everywhere, and what makes the component is then told where it is written. -->
+  <Target Name="TellComReferences" BeforeTargets="ResolveComReferences" Condition="'@(COMReference)' != '' And '$(MSBuildRuntimeType)' == 'Core'">
+    <Warning Code="PWF1004" File="$(MSBuildProjectFullPath)" Text="The project references Windows components (COM) by COMReference: @(COMReference, ', '). dotnet can't build that on any system. Build the project once with Visual Studio's MSBuild on Windows, reference the Interop.*.dll it leaves in obj as an assembly in place of each COMReference, and it builds everywhere; the components themselves are there on Windows alone." />
   </Target>
 
   <!-- Once for each time the compiler writes the assembly: one it left alone was changed already. -->

@@ -10,5 +10,5 @@ internal static class WindowsLibraries
         "api-ms-win-core-winrt-l1-1-0", "api-ms-win-core-winrt-string-l1-1-0", "crypt32", "cryptui", "wevtapi", "winmm", "pdh", "psapi", "wininet",
     };
 
-    public static bool Has(string name) => All.Contains(name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name);
+    public static bool Has(string name) => All.Contains(name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - 4) : name);
 }

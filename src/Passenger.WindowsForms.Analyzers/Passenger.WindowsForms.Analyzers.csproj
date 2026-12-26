@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What a Windows Forms app calls that only Windows does, said where it is written, before the app runs elsewhere: goes with the package
+       Passenger.WindowsForms, and with Passenger itself for a project without it. It reads C# and Visual Basic alike, by what the
+       compiler makes of both. -->
+  <PropertyGroup>
+    <!-- What the compiler loads an analyzer as, whichever host runs it. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- The SDK's C#, which netstandard2.0 would otherwise hold at 7.3. -->
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Passenger.WindowsForms.Analyzers</RootNamespace>
+    <PassengerPlainWords>true</PassengerPlainWords>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The compiler of the oldest SDK the package serves, as an analyzer made for a newer one isn't loaded. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.Common" VersionOverride="$(OldestSdkRoslynVersion)" PrivateAssets="all" />
+    <!-- At an MIT release: netstandard2.0's library takes 1.1.0, under Microsoft's .NET Library terms, not an open licence. -->
+    <PackageReference Include="Microsoft.NETCore.Platforms" PrivateAssets="all" />
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md;AnalyzerReleases.Unshipped.md" />
+    <InternalsVisibleTo Include="Passenger.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Passenger.Win32/WindowsLibraries.cs" Link="WindowsLibraries.cs" />
+    <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <!-- The functions answered, read from the assembly that answers them. -->
+  <Target Name="ListAnswered" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences"
+          Inputs="$(ArtifactsPath)/bin/Passenger.Win32/$(Configuration.ToLowerInvariant())/Passenger.Win32.dll" Outputs="$(IntermediateOutputPath)Answered.txt">
+    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(ArtifactsPath)/bin/Passenger.WindowsForms.Build/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.Build.dll&quot; answered &quot;$(ArtifactsPath)/bin/Passenger.Win32/$(Configuration.ToLowerInvariant())/Passenger.Win32.dll&quot; &quot;$(IntermediateOutputPath)Answered.txt&quot;" />
+  </Target>
+  <Target Name="EmbedAnswered" BeforeTargets="AssignTargetPaths" AfterTargets="ListAnswered">
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)Answered.txt" LogicalName="Answered.txt" />
+      <FileWrites Include="$(IntermediateOutputPath)Answered.txt" />
+    </ItemGroup>
+  </Target>
+</Project>

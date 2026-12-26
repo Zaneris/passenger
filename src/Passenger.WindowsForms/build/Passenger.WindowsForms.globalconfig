@@ -1,0 +1,7 @@
+# What the analyzers tell of an app built to run off Windows, where each is a warning; below any setting of the project's own.
+is_global = true
+global_level = -100
+
+dotnet_diagnostic.PWF1001.severity = warning
+dotnet_diagnostic.PWF1002.severity = warning
+dotnet_diagnostic.PWF1003.severity = warning

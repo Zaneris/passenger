@@ -38,6 +38,7 @@
     <Project Path="src/Passenger.Vcs/Passenger.Vcs.csproj" />
     <Project Path="src/Passenger.Workspace/Passenger.Workspace.csproj" />
     <Project Path="src/Passenger.Win32/Passenger.Win32.csproj" />
+    <Project Path="src/Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj" />
     <Project Path="src/Passenger.WindowsForms/Passenger.WindowsForms.csproj" />
     <Project Path="src/Passenger.WindowsForms.SqlServer/Passenger.WindowsForms.SqlServer.csproj" />
     <Project Path="src/Passenger.WinFormsDesigner/Passenger.WinFormsDesigner.csproj" />

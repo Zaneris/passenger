@@ -150,6 +150,8 @@
     <NetFrameworkUnsafeVersion>6.0.0</NetFrameworkUnsafeVersion>
     <NetFrameworkTaskExtensionsVersion>4.5.4</NetFrameworkTaskExtensionsVersion>
     <NetFrameworkValueTupleVersion>4.5.0</NetFrameworkValueTupleVersion>
+    <!-- The compiler of .NET 10's first SDK (10.0.100), the oldest whose apps take Passenger.WindowsForms' analyzers. -->
+    <OldestSdkRoslynVersion>5.0.0</OldestSdkRoslynVersion>
     <!-- What a project Upgrade .NET Framework Projects wrote resolves for the pictures in its resources, for UpgradeFrameworkTests: the
          package that builds them, at the version it writes (ClassicConversion.PicturesVersion), and what that brings. -->
     <NetFrameworkPicturesVersion>11.0.1</NetFrameworkPicturesVersion>

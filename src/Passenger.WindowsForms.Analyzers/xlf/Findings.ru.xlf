@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../Findings.resx">
+    <body>
+      <trans-unit id="UnansweredTitle">
+        <source>A function of Windows' that isn't there on macOS or Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">Функция Windows, которой нет в macOS и Linux</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code.</note>
+      </trans-unit>
+      <trans-unit id="Unanswered">
+        <source>{function} ({library}) isn't there on macOS or Linux, so this call fails there: ask OperatingSystem.IsWindows() first, and do it another way elsewhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">{function} ({library}) нет в macOS и Linux, поэтому там этот вызов завершится ошибкой: сначала проверьте OperatingSystem.IsWindows(), а в других системах сделайте это иначе</target>
+        <note>A problem at a call in a program's code. {function} is the function's name, {library} the library it is in, such as user32.dll.</note>
+      </trans-unit>
+      <trans-unit id="LibraryTitle">
+        <source>A library made for Windows</source>
+        <target state="translated" state-qualifier="leveraged-mt">Библиотека, созданная для Windows</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code.</note>
+      </trans-unit>
+      <trans-unit id="Library">
+        <source>{function} is in {library}, a library made for Windows: bring its build for macOS and Linux with the app, or ask OperatingSystem.IsWindows() before this call</source>
+        <target state="translated" state-qualifier="leveraged-mt">{function} находится в {library}, библиотеке для Windows: добавьте в приложение её сборку для macOS и Linux или проверьте OperatingSystem.IsWindows() перед этим вызовом</target>
+        <note>A problem at a call in a program's code. {function} is the function's name, {library} the library's file, such as Scale.dll.</note>
+      </trans-unit>
+      <trans-unit id="ComponentTitle">
+        <source>A component of Windows'</source>
+        <target state="translated" state-qualifier="leveraged-mt">Компонент Windows</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code. A component is a COM object, such as Excel or a media player control.</note>
+      </trans-unit>
+      <trans-unit id="Component">
+        <source>{component} is a component of Windows' (COM), which macOS and Linux don't have: ask OperatingSystem.IsWindows() before making it, and do without it elsewhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">{component} — компонент Windows (COM), которого нет в macOS и Linux: проверьте OperatingSystem.IsWindows(), прежде чем создавать его, а в других системах обойдитесь без него</target>
+        <note>A problem where a program's code makes such an object. {component} is the class's name.</note>
+      </trans-unit>
+      <trans-unit id="Help">
+        <source>Code that only ever runs on Windows can say so: with [SupportedOSPlatform("windows")] on its method or its class, nothing in it is reported here.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Код, который выполняется только в Windows, может об этом сказать: если у его метода или класса стоит [SupportedOSPlatform("windows")], здесь о нём ничего не сообщается.</target>
+        <note>The longer explanation of a rule that finds calls in a program's code which only work on Windows. [SupportedOSPlatform("windows")] is written in code just so.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

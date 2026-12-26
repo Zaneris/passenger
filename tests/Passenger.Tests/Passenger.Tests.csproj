@@ -168,6 +168,8 @@
 
   <!-- What asks Windows and Passenger's answers the same questions (Win32AnswersTests): built first, never linked. -->
   <ItemGroup>
+    <!-- What the build of an app tells of its code (FormsFindingsTests). -->
+    <ProjectReference Include="../../src/Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../../src/Passenger.WindowsForms.SqlServer/Passenger.WindowsForms.SqlServer.csproj" />
     <ProjectReference Include="../Win32Asks/Win32Asks.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>

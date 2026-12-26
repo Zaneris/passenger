@@ -32,6 +32,12 @@
       "below": "12.0.0"
     },
     {
+      "pin": "nuget:Microsoft.CodeAnalysis.Common (OldestSdkRoslynVersion)",
+      "why": "the compiler of .NET 10's first SDK, the oldest that loads Passenger.WindowsForms' analyzers",
+      "reasoned": "2026-12-25",
+      "line": "5.0"
+    },
+    {
       "pin": "nuget:Microsoft.EntityFrameworkCore.Design (EfCoreVersion)",
       "why": "EF Core of the tests' net10.0 target",
       "reasoned": "2026-12-12",
