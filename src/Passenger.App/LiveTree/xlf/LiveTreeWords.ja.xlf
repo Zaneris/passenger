@@ -107,6 +107,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{app} のインスペクターは Passenger のプロトコルのバージョン {wanted, number} ではなく {version, number} を使用しています</target>
         <note>Why the Live Visual Tree could not look at an app: the app's inspector is of another Passenger.</note>
       </trans-unit>
+      <trans-unit id="LeaveOutPartsTip">
+        <source>Leave Out Template Parts: list the app's own controls without the parts their templates make</source>
+        <target state="translated" state-qualifier="leveraged-mt">テンプレート パーツの除外: テンプレートが作成するパーツを除き、アプリ自身のコントロールを一覧表示します</target>
+        <note>The Live Visual Tree window: the tip of the toggle that leaves out the parts control templates make.</note>
+      </trans-unit>
+      <trans-unit id="MadeByNoTemplates">
+        <source>The Live Visual Tree tells no template parts of {app}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ライブ ビジュアル ツリーは {app} のテンプレート パーツを示しません</target>
+        <note>Why Leave Out Template Parts is greyed: the app or game followed is of a framework whose tree names no parts made by a template. {app} is its name.</note>
+      </trans-unit>
       <trans-unit id="SelectElementTip">
         <source>Select Element: point at a control in the app, or a node in the game, and click it</source>
         <target state="translated" state-qualifier="leveraged-mt">要素の選択: アプリのコントロールまたはゲームのノードをポイントしてクリックします</target>

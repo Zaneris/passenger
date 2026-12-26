@@ -2757,6 +2757,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਾਰੇ Unity ਪੈਕੇਜ ਅੱਪਡੇਟ ਕਰੋ</target>
         <note>The title of the action app.unity.packages.updateAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="LiveTreeParts">
+        <source>Leave Out Template Parts</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਮਪਲੇਟ ਦੇ ਹਿੱਸੇ ਛੱਡੋ</target>
+        <note>The title of the action app.liveTree.leaveOutParts, a choice turned on and off: the Live Visual Tree lists the app's own controls without the parts their templates make.</note>
+      </trans-unit>
       <trans-unit id="LiveTreeRefresh">
         <source>Refresh Live Visual Tree</source>
         <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ ਰੀਫ੍ਰੈਸ਼ ਕਰੋ</target>

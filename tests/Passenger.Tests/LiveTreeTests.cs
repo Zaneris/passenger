@@ -202,6 +202,17 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
             "the control clicked in the app to be chosen in the tree", TimeSpan.FromSeconds(30));
         Assert.Equal("ContentPresenter", window.LiveDetails.Details!.Type);
         Assert.Contains(window.LiveDetails.Details.Styles, s => s.Kind.Key == StyleKinds.TemplatedParentTheme && s.Selector.StartsWith("Button:pointerover", StringComparison.Ordinal));
+        // The parts left out: the one chosen shows its way in all the same, and goes once a control of the app's own is chosen.
+        long part = window.LiveDetails.Details.Id;
+        Ui.Click(tree.Parts);
+        Ui.Settle();
+        Assert.True(tree.Parts.IsChecked == true && (tree.Tree.SelectedItem as LiveTreeRow)?.Element.Id == part && window.LiveDetails.Details?.Id == part,
+            "Leaving out the template parts let go of the part chosen in the app");
+        Choose(window, "Greeting");
+        Ui.Click(tree.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == AppActions.LiveTreeRefresh));
+        Ui.WaitFor(() => !tree.Rows.Any(r => r.Element.FromTemplate), () => $"no template part in the tree: {string.Join(", ", tree.Rows.Where(r => r.Element.FromTemplate).Select(r => r.Element.Type))}");
+        Assert.Contains(tree.Rows, r => r.Element.Name == "Save");
+        Ui.Click(tree.Parts);
         // The click that picked reached nothing in the app: one after it, on Delete, the app says it tapped, and never Save.
         Ui.TypeToDebugged(window, $"click {deleting.X + 3},{deleting.Y + 3}");
         Ui.WaitFor(() => Console(window).Contains("Tapped Delete", StringComparison.Ordinal), () => $"the app to say the click after the pick tapped Delete ({Console(window)})",

@@ -311,7 +311,8 @@ internal sealed class Inspector : Inspecting<DependencyObject>
             Words.TypeName(element.GetType()),
             framed?.Name is { Length: > 0 } name ? name : null,
             [],
-            framed?.TemplatedParent is not null,
+            // What the app's own data template makes stands in a ContentPresenter: the app's, no control's part.
+            framed?.TemplatedParent is not null && !(framed.TemplatedParent is ContentPresenter && Sources.Place(element) is not null),
             Sources.Place(element) is not null,
             element is not UIElement { Visibility: not Visibility.Visible },
             children);

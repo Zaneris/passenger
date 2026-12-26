@@ -96,6 +96,14 @@
     <value>{app}'s inspector speaks version {version, number} of Passenger's protocol, not {wanted, number}</value>
     <comment>Why the Live Visual Tree could not look at an app: the app's inspector is of another Passenger.</comment>
   </data>
+  <data name="LeaveOutPartsTip" xml:space="preserve">
+    <value>Leave Out Template Parts: list the app's own controls without the parts their templates make</value>
+    <comment>The Live Visual Tree window: the tip of the toggle that leaves out the parts control templates make.</comment>
+  </data>
+  <data name="MadeByNoTemplates" xml:space="preserve">
+    <value>The Live Visual Tree tells no template parts of {app}</value>
+    <comment>Why Leave Out Template Parts is greyed: the app or game followed is of a framework whose tree names no parts made by a template. {app} is its name.</comment>
+  </data>
   <data name="SelectElementTip" xml:space="preserve">
     <value>Select Element: point at a control in the app, or a node in the game, and click it</value>
     <comment>The Live Visual Tree window: its Select Element button's tip.</comment>

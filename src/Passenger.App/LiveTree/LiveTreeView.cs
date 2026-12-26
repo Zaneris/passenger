@@ -42,7 +42,7 @@ public sealed class LiveTreeRow(Element element, int depth, bool expanded, strin
 }
 
 /// <summary>The Live Visual Tree window: Select Element and Refresh atop the app's windows and their visual trees (a
-/// control's type, #name, what it says and .classes; a template's parts dimmed; at first open down to the app's own XAML),
+/// control's type, #name, what it says and .classes; a template's parts dimmed, or left out; at first open down to the app's own XAML),
 /// each row cut in the window's width, never scrolled sideways; for a Godot
 /// game, what Select Element picks (2D or 3D) and Pause Game Loop and Next Frame beside them. The element chosen shows in
 /// the Properties window (<see cref="LiveDetailsView"/>), whose button the window offers; its place keeps its bars and a few
@@ -58,6 +58,9 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
     private readonly Banner banner = Banner.Wrapping();
     private readonly Panel treePane;
 
+    /// <summary>The bar's buttons and, after them, what is shown.</summary>
+    private readonly DockPanel top = new() { Margin = new Thickness(Gaps.Small, 0) };
+
     /// <summary>Rows the person opened or closed themselves, which keep that over the tree's own choice.</summary>
     private readonly HashSet<long> opened = [];
     private readonly HashSet<long> closed = [];
@@ -71,6 +74,8 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
         SelectElement = ToolButtons.Toggle(IconKeys.SelectElement, LiveTreeWords.SelectElementTip);
         SelectElement.Click += (_, _) => PickRequested?.Invoke(this, SelectElement.IsChecked == true);
         Button refresh = ToolButtons.Of(AppActions.LiveTreeRefresh, IconKeys.Rerun, ActionTitles.LiveTreeRefresh, _ => RefreshRequested?.Invoke(this, EventArgs.Empty));
+        Parts = ToolButtons.Toggle(AppActions.LiveTreeParts, IconKeys.Filter, LiveTreeWords.LeaveOutPartsTip, _ => PartsRequested?.Invoke(this, EventArgs.Empty));
+        Parts.IsVisible = false;
         status = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         sources = new ToolDropDown { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0), IsVisible = false };
         sources[ShownWords.NameProperty] = LiveTreeWords.RunningGame;
@@ -99,13 +104,13 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
         NextFrame = ToolButtons.Of(AppActions.NextFrame, IconKeys.NextFrame, LiveTreeWords.NextFrameTip, action => LoopRequested?.Invoke(this, action));
         NextFrame.IsVisible = false;
         Button properties = ToolButtons.Of(AppActions.ShowProperties, IconKeys.Properties, ToolWindowTitles.Properties, _ => PropertiesRequested?.Invoke(this, EventArgs.Empty));
-        DockPanel top = new() { Margin = new Thickness(Gaps.Small, 0) };
+        // What comes and goes with the tree stands after the rest, which it would move from under a press.
         StackPanel buttons = new()
         {
             Orientation = Orientation.Horizontal,
             Spacing = Gaps.Hair,
             VerticalAlignment = VerticalAlignment.Center,
-            Children = { SelectElement, PickIn, refresh, PauseLoop, NextFrame, properties, sources },
+            Children = { SelectElement, PickIn, refresh, PauseLoop, NextFrame, properties, Parts, sources },
         };
         DockPanel.SetDock(buttons, Dock.Left);
         top.Children.Add(buttons);
@@ -304,6 +309,8 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
             part.Measure(new Size(availableSize.Width, double.PositiveInfinity));
             above += part.IsVisible ? part.DesiredSize.Height : 0;
         }
+        // Measured here at a height that is not its place's, it would not be arranged again for a button come or gone.
+        top.InvalidateArrange();
         double room = availableSize.Height - above - 1;
         double chartsRoom = Math.Min(room - TreeKept, Math.Max(ChartsMost, room - RowsHeight));
         double chartsHigh = ChartsHigh(chartsRoom);
@@ -393,6 +400,44 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
 
     /// <summary>Refresh pressed: its action asked for.</summary>
     public event EventHandler? RefreshRequested;
+
+    /// <summary>Leave Out Template Parts pressed: its action asked for.</summary>
+    public event EventHandler? PartsRequested;
+
+    /// <summary>Leave Out Template Parts, pressed while they are left out: shown where the tree holds some.</summary>
+    public ToggleButton Parts { get; }
+
+    /// <summary>The app's tree without the parts templates made, or with them.</summary>
+    public void LeaveOutParts(bool leaves)
+    {
+        Parts.IsChecked = leaves;
+        if (leaves != leavesOut)
+        {
+            leavesOut = leaves;
+            long? chosen = (tree.SelectedItem as LiveTreeRow)?.Element.Id;
+            KeepParts(shown is not null && chosen is long id ? AppQuery.Path(shown.Roots, id) : null);
+            Rebuild(chosen);
+        }
+    }
+
+    private bool leavesOut;
+
+    /// <summary>The app's windows as the tree lists them: <see cref="shown"/>'s, less the parts left out.</summary>
+    private IReadOnlyList<Element> listed = [];
+
+    /// <summary>The parts shown all the same: the element chosen, where it is one, and those between it and the app's own that holds it.</summary>
+    private readonly HashSet<long> partsKept = [];
+
+    /// <summary>The parts that end the way in to the element chosen, itself the last, shown from now, and no other: none for one
+    /// of the app's own.</summary>
+    private void KeepParts(List<Element>? path)
+    {
+        partsKept.Clear();
+        partsKept.UnionWith(Enumerable.Reverse(path ?? []).TakeWhile(element => element.FromTemplate).Select(element => element.Id));
+        Prune();
+    }
+
+    private void Prune() => listed = shown is null ? [] : leavesOut ? AppQuery.WithoutParts(shown.Roots, partsKept) : shown.Roots;
 
     /// <summary>Properties pressed: the element chosen asked shown in the Properties window.</summary>
     public event EventHandler? PropertiesRequested;
@@ -565,6 +610,8 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
     public void ShowTree(AppTree? tree)
     {
         shown = tree;
+        Parts.IsVisible = tree is not null && AppTree.Walk(tree.Roots).Any(walked => walked.Element.FromTemplate);
+        Prune();
         sourced = tree is not null && HoldsSourced(tree.Roots);
         // Read anew, the elements may say something else by now.
         asked.Clear();
@@ -575,6 +622,7 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
             opened.Clear();
             closed.Clear();
             says.Clear();
+            partsKept.Clear();
         }
     }
 
@@ -591,6 +639,7 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
             opened.Add(ancestor.Id);
             closed.Remove(ancestor.Id);
         }
+        KeepParts(path);
         Rebuild(id);
         if (rows.FirstOrDefault(r => r.Element.Id == id) is { } row)
         {
@@ -604,7 +653,7 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
         choosing = true;
         try
         {
-            rows.Show([.. RowsOf(shown?.Roots ?? [], 0)]);
+            rows.Show([.. RowsOf(listed, 0)]);
             if (select is long id && rows.FirstOrDefault(r => r.Element.Id == id) is { } row)
             {
                 tree.SelectedItem = row;

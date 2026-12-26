@@ -91,6 +91,11 @@ public sealed partial class LiveTreeController
         {
             WhyNot = _ => WhyNotAsk(),
         });
+        parts.Actions.Add(new IdeAction(AppActions.LiveTreeParts, ActionTitles.LiveTreeParts, ActionGroups.Debug, _ => LeaveOutParts(!splits.LeavesOutParts))
+        {
+            IsChecked = _ => splits.LeavesOutParts,
+            WhyNot = _ => app is null or LiveApp { Kind: LiveAppKind.Avalonia or LiveAppKind.Wpf or LiveAppKind.WinUI } ? null : LiveTreeWords.MadeByNoTemplates(app.Name),
+        });
         parts.Actions.Add(new IdeAction(AppActions.SelectIn3D, ActionTitles.SelectIn3D, ActionGroups.Debug, context => IdeErrors.Observe(PickInAsync(!pickIn3D)))
         {
             IsChecked = _ => pickIn3D,
@@ -119,6 +124,7 @@ public sealed partial class LiveTreeController
         splits = kept;
         keepSplits = keep;
         FollowHalf();
+        view?.LeaveOutParts(splits.LeavesOutParts);
     }
 
     /// <summary>What the window asks of its side's split while a source is followed: the share the person dragged for its
@@ -138,10 +144,17 @@ public sealed partial class LiveTreeController
         FollowHalf();
     }
 
+    private void LeaveOutParts(bool leaves)
+    {
+        splits = splits with { LeavesOutParts = leaves };
+        keepSplits?.Invoke(splits);
+        view?.LeaveOutParts(leaves);
+    }
+
     /// <summary>Every split kept, for every kind of source, forgotten as Restore Default Layout forgets the person's drags.</summary>
     private void ForgetSplits()
     {
-        splits = new LiveTreeState();
+        splits = new LiveTreeState { LeavesOutParts = splits.LeavesOutParts };
         keepSplits?.Invoke(splits);
         FollowHalf();
     }
@@ -189,6 +202,14 @@ public sealed partial class LiveTreeController
                 parts.Refuse(why);
             }
         };
+        made.PartsRequested += (_, _) =>
+        {
+            if (parts.Actions.Run(AppActions.LiveTreeParts) is { } why)
+            {
+                parts.Refuse(why);
+            }
+        };
+        made.LeaveOutParts(splits.LeavesOutParts);
         made.GoToRequested += (_, place) => GoTo(place);
         made.SourceOf = id => details.Details is { Source: { } source } shown && shown.Id == id ? source : null;
         made.PropertiesRequested += (_, _) =>

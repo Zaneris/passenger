@@ -107,6 +107,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{app} का इंस्पेक्टर Passenger के प्रोटोकॉल का वर्ज़न {version, number} बोलता है, {wanted, number} नहीं</target>
         <note>Why the Live Visual Tree could not look at an app: the app's inspector is of another Passenger.</note>
       </trans-unit>
+      <trans-unit id="LeaveOutPartsTip">
+        <source>Leave Out Template Parts: list the app's own controls without the parts their templates make</source>
+        <target state="translated" state-qualifier="leveraged-mt">टेम्पलेट के हिस्से छोड़ें: ऐप के अपने कंट्रोल उन हिस्सों के बिना दिखाएँ जो उनके टेम्पलेट बनाते हैं</target>
+        <note>The Live Visual Tree window: the tip of the toggle that leaves out the parts control templates make.</note>
+      </trans-unit>
+      <trans-unit id="MadeByNoTemplates">
+        <source>The Live Visual Tree tells no template parts of {app}</source>
+        <target state="translated" state-qualifier="leveraged-mt">लाइव विज़ुअल ट्री {app} के कोई टेम्पलेट हिस्से नहीं बताता</target>
+        <note>Why Leave Out Template Parts is greyed: the app or game followed is of a framework whose tree names no parts made by a template. {app} is its name.</note>
+      </trans-unit>
       <trans-unit id="SelectElementTip">
         <source>Select Element: point at a control in the app, or a node in the game, and click it</source>
         <target state="translated" state-qualifier="leveraged-mt">एलिमेंट चुनें: ऐप में किसी कंट्रोल, या गेम में किसी नोड, पर पॉइंट करके क्लिक करें</target>

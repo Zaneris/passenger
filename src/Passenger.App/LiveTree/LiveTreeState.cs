@@ -5,7 +5,8 @@ namespace Passenger.App.LiveTree;
 
 /// <summary>The Live Visual Tree's split with the window sharing its side, by default the Properties window showing the
 /// element chosen, as the person dragged it for each kind of source, in the store's liveTree.json, every folder alike: the
-/// tree's share of the side, or null where the split follows what is shown (<see cref="Docking.ToolWindow.Half"/>).</summary>
+/// tree's share of the side, or null where the split follows what is shown (<see cref="Docking.ToolWindow.Half"/>); and
+/// whether the tree leaves out the parts templates make.</summary>
 public sealed record LiveTreeState : IStateDocument<LiveTreeState>
 {
     /// <summary>The least share either side of the split is kept at: a drag past it reads as a slip of the pointer.</summary>
@@ -22,6 +23,8 @@ public sealed record LiveTreeState : IStateDocument<LiveTreeState>
     public double? WinForms { get; init; }
 
     public double? Godot { get; init; }
+
+    public bool LeavesOutParts { get; init; }
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 

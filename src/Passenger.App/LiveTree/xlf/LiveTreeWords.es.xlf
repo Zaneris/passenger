@@ -107,6 +107,16 @@
         <target state="translated" state-qualifier="leveraged-mt">El inspector de {app} habla la versión {version, number} del protocolo de Passenger, no la {wanted, number}</target>
         <note>Why the Live Visual Tree could not look at an app: the app's inspector is of another Passenger.</note>
       </trans-unit>
+      <trans-unit id="LeaveOutPartsTip">
+        <source>Leave Out Template Parts: list the app's own controls without the parts their templates make</source>
+        <target state="translated" state-qualifier="leveraged-mt">Omitir partes de plantillas: muestra los controles propios de la aplicación sin las partes que crean sus plantillas</target>
+        <note>The Live Visual Tree window: the tip of the toggle that leaves out the parts control templates make.</note>
+      </trans-unit>
+      <trans-unit id="MadeByNoTemplates">
+        <source>The Live Visual Tree tells no template parts of {app}</source>
+        <target state="translated" state-qualifier="leveraged-mt">El árbol visual dinámico no indica partes de plantillas de {app}</target>
+        <note>Why Leave Out Template Parts is greyed: the app or game followed is of a framework whose tree names no parts made by a template. {app} is its name.</note>
+      </trans-unit>
       <trans-unit id="SelectElementTip">
         <source>Select Element: point at a control in the app, or a node in the game, and click it</source>
         <target state="translated" state-qualifier="leveraged-mt">Seleccionar elemento: señale un control en la aplicación, o un nodo en el juego, y haga clic en él</target>

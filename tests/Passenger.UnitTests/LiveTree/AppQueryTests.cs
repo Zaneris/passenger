@@ -22,6 +22,7 @@ public sealed class AppQueryTests
     [Fact]
     public void An_apps_tree_is_walked_on_a_small_stack_however_deep_and_queried_step_by_step_and_by_type() => Cases.All(
         ("every walk of a tree nested past what a stack holds finishes on a small stack", Every_walk_of_a_tree_nested_past_what_a_stack_holds_finishes_on_a_small_stack),
+        ("a tree without its template parts keeps what they hold of the app's own in their place, and the parts named", A_tree_without_its_template_parts_keeps_what_they_hold_in_their_place),
         ("a query finds the outermost matches inside what its last step found", A_query_finds_the_outermost_matches_inside_what_its_last_step_found),
         ("a query by a type finds an element of a type derived from it", A_query_by_a_type_finds_an_element_of_a_type_derived_from_it),
         ("a query waited on finds none until its nth match is there, and one naming nothing is refused", A_query_waited_on_finds_none_until_its_nth_match_is_there_and_one_naming_nothing_is_refused));
@@ -50,6 +51,25 @@ public sealed class AppQueryTests
         Assert.Equal(AppQuery.MostLines + 1, lines.Length);
         Assert.Equal($"{new string(' ', 2 * (AppQuery.MostLines - 1))}Border#Link{AppQuery.MostLines - 1} @{AppQuery.MostLines - 1}", lines[^2]);
         Assert.Equal($"... and {Passenger.Core.Numbers.Said(Deep - AppQuery.MostLines)} more elements: narrow it with control, filter or depth", lines[^1]);
+    }
+
+    private void A_tree_without_its_template_parts_keeps_what_they_hold_in_their_place()
+    {
+        long next = 0;
+        Element Own(string type, params Element[] held) => new(++next, type, null, [], false, true, true, held);
+        Element Part(string type, params Element[] held) => new(++next, type, null, [], true, false, true, held);
+        Element glyph = Part("Path");
+        Element border = Part("Border", Part("ContentPresenter", Own("Image"), glyph, Own("TextBlock")));
+        Element window = Own("Window", Part("Panel", Part("Layer"), Own("StackPanel", Own("Button", border), Own("Label"))));
+        Assert.Equal("Window(StackPanel(Button(Image TextBlock) Label))", Said(AppQuery.WithoutParts([window], new HashSet<long>())));
+        // A part chosen shows, with the parts it is in.
+        HashSet<long> way = [.. AppQuery.Path([window], glyph.Id)!.Select(element => element.Id)];
+        Assert.Equal("Window(Panel(StackPanel(Button(Border(ContentPresenter(Image Path TextBlock))) Label)))", Said(AppQuery.WithoutParts([window], way)));
+        int deepest = 0;
+        SmallStack.Run(() => deepest = AppQuery.Flatten(AppQuery.WithoutParts([Chain(100_000)], new HashSet<long>())).Count);
+        Assert.Equal(100_000, deepest);
+
+        static string Said(IReadOnlyList<Element> level) => string.Join(' ', level.Select(e => e.Children.Count == 0 ? e.Type : $"{e.Type}({Said(e.Children)})"));
     }
 
     private void A_query_finds_the_outermost_matches_inside_what_its_last_step_found()

@@ -1053,6 +1053,7 @@ public static class AppActions
     public const string NuGetUpdateEverywhere = "app.nuget.updateEverywhere";
     public const string NuGetUpdateSelected = "app.nuget.updateSelected";
     public const string LiveTreeRefresh = "app.liveTree.refresh";
+    public const string LiveTreeParts = "app.liveTree.leaveOutParts";
 
     // The breakpoints' windows, the window's to show.
     public const string EditBreakpoint = "app.breakpoints.edit";

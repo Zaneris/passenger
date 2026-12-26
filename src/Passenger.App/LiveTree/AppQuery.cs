@@ -86,6 +86,32 @@ public static class AppQuery
         return found;
     }
 
+    /// <summary>A tree without the parts its controls' templates made, what a part holds of the app's own standing in its
+    /// place; those <paramref name="kept"/> names stay.</summary>
+    public static IReadOnlyList<Element> WithoutParts(IReadOnlyList<Element> roots, IReadOnlySet<long> kept)
+    {
+        // What is listed at each depth of what holds it, the last first: the tree is made from its end, holders after what they hold.
+        List<List<Element>> listed = [[]];
+        foreach ((Element element, int depth, _) in AppTree.Walk(roots).Reverse())
+        {
+            while (listed.Count < depth + 2)
+            {
+                listed.Add([]);
+            }
+            List<Element> held = listed[depth + 1];
+            if (element.FromTemplate && !kept.Contains(element.Id))
+            {
+                listed[depth].AddRange(held);
+            }
+            else
+            {
+                listed[depth].Add(element.Children.Count == 0 ? element : element with { Children = [.. Enumerable.Reverse(held)] });
+            }
+            held.Clear();
+        }
+        return [.. Enumerable.Reverse(listed[0])];
+    }
+
     /// <summary>The elements from a root down to the first with an id, in tree order; null where none has it.</summary>
     public static List<Element>? Path(IReadOnlyList<Element> roots, long id)
     {

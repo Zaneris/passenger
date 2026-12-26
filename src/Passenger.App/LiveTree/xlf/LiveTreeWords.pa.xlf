@@ -107,6 +107,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{app} ਦਾ ਇੰਸਪੈਕਟਰ Passenger ਦੇ ਪ੍ਰੋਟੋਕੋਲ ਦਾ ਵਰਜਨ {version, number} ਬੋਲਦਾ ਹੈ, {wanted, number} ਨਹੀਂ</target>
         <note>Why the Live Visual Tree could not look at an app: the app's inspector is of another Passenger.</note>
       </trans-unit>
+      <trans-unit id="LeaveOutPartsTip">
+        <source>Leave Out Template Parts: list the app's own controls without the parts their templates make</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੈਮਪਲੇਟ ਦੇ ਹਿੱਸੇ ਛੱਡੋ: ਐਪ ਦੇ ਆਪਣੇ ਕੰਟਰੋਲ ਉਹਨਾਂ ਹਿੱਸਿਆਂ ਤੋਂ ਬਿਨਾਂ ਦਿਖਾਓ ਜੋ ਉਹਨਾਂ ਦੇ ਟੈਮਪਲੇਟ ਬਣਾਉਂਦੇ ਹਨ</target>
+        <note>The Live Visual Tree window: the tip of the toggle that leaves out the parts control templates make.</note>
+      </trans-unit>
+      <trans-unit id="MadeByNoTemplates">
+        <source>The Live Visual Tree tells no template parts of {app}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲਾਈਵ ਵਿਜ਼ੂਅਲ ਟ੍ਰੀ {app} ਦੇ ਕੋਈ ਟੈਮਪਲੇਟ ਹਿੱਸੇ ਨਹੀਂ ਦੱਸਦਾ</target>
+        <note>Why Leave Out Template Parts is greyed: the app or game followed is of a framework whose tree names no parts made by a template. {app} is its name.</note>
+      </trans-unit>
       <trans-unit id="SelectElementTip">
         <source>Select Element: point at a control in the app, or a node in the game, and click it</source>
         <target state="translated" state-qualifier="leveraged-mt">ਐਲੀਮੈਂਟ ਚੁਣੋ: ਐਪ ਵਿੱਚ ਕਿਸੇ ਕੰਟਰੋਲ, ਜਾਂ ਗੇਮ ਵਿੱਚ ਕਿਸੇ ਨੋਡ, 'ਤੇ ਪੁਆਇੰਟ ਕਰਕੇ ਕਲਿੱਕ ਕਰੋ</target>
