@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.Loader;
 using Passenger.Win32;
 
 namespace Passenger.FormsHost;
@@ -12,6 +13,9 @@ internal static class Unanswered
 {
     private static readonly ConcurrentDictionary<string, bool> Told = new(StringComparer.Ordinal);
 
+    /// <summary>How many times each thing was asked for that is told only to who asks for it by hand.</summary>
+    private static readonly ConcurrentDictionary<string, int> Asked = new(StringComparer.Ordinal);
+
     /// <summary>Whether the thread is in the midst of saying so: what is thrown meanwhile is not told of.</summary>
     [ThreadStatic]
     private static bool isTelling;
@@ -21,6 +25,17 @@ internal static class Unanswered
     {
         Answers.Missing = (name, purpose) => Tell(name, $"{name}, which is Windows' for {purpose} and isn't answered here yet: it fails, and the program goes on");
         Answers.Broke = (name, thrown) => Tell($"{name} {thrown}", $"{name}, whose answer here breaks, and the program goes on without it: {Places(thrown)}");
+        Answers.SaidToCaller = what =>
+        {
+            const int Enough = 50;
+            // Windows Forms asks for some of it at every turn, and who asks is no cheap question.
+            if (isTelling || Asked.AddOrUpdate(what, 1, (_, times) => times + 1) > Enough || !IsOwnCall() || Caller() is not { } own)
+            {
+                return false;
+            }
+            tell($"passenger-forms: {own} calls {what}");
+            return true;
+        };
         AppDomain.CurrentDomain.FirstChanceException += (_, thrown) =>
         {
             if (thrown.Exception is EntryPointNotFoundException or DllNotFoundException)
@@ -41,7 +56,7 @@ internal static class Unanswered
             {
                 if (Told.TryAdd(once, true))
                 {
-                    tell($"passenger-forms: {Caller()} calls {called}");
+                    tell($"passenger-forms: {Caller() ?? "Windows Forms"} calls {called}");
                 }
             }
             finally
@@ -59,12 +74,21 @@ internal static class Unanswered
         return $"{thrown.GetType().Name} in {string.Join(", in ", places.Take(Most))}";
     }
 
-    /// <summary>The program's own method that led to the call, as it is the one its author knows; Windows Forms where none did.</summary>
-    private static string Caller()
+    /// <summary>The program's own method that led to the call, as it is the one its author knows; null where Windows Forms asks for itself.</summary>
+    private static string? Caller()
     {
         MethodBase? own = new StackTrace().GetFrames().Select(frame => frame.GetMethod()).FirstOrDefault(IsOwn);
-        return own is null ? "Windows Forms" : $"{own.DeclaringType?.FullName}.{own.Name}";
+        return own is null ? null : $"{own.DeclaringType?.FullName}.{own.Name}";
     }
+
+    /// <summary>What a call goes through on its way here, which is not who made it: .NET's registry, and the helpers a program's build puts in the place of .NET's calls.</summary>
+    private static readonly HashSet<string> Between = ["Microsoft.Win32.Registry", "Passenger.WindowsForms"];
+
+    /// <summary>Whether the program's own code made the call under way, and not Windows Forms, which the program may well be calling itself, nor a package
+    /// of Microsoft's beside it.</summary>
+    private static bool IsOwnCall() => new StackTrace().GetFrames().Select(frame => frame.GetMethod()?.DeclaringType?.Assembly)
+        .FirstOrDefault(each => each is { IsDynamic: false } && each != typeof(object).Assembly && each != typeof(Unanswered).Assembly && AssemblyLoadContext.GetLoadContext(each) is not AnswersContext && !Between.Contains(each.GetName().Name!)) is { Location: { Length: > 0 } from } asks
+        && Path.GetDirectoryName(from) is { } folder && !Provided.Contains(folder) && asks.GetName().Name is { } name && !name.StartsWith("System.", StringComparison.Ordinal) && !name.StartsWith("Microsoft.", StringComparison.Ordinal);
 
     /// <summary>Whether it is code of the program's, and not only its word for the function called.</summary>
     private static bool IsOwn(MethodBase? method) =>

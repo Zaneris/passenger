@@ -20,7 +20,7 @@ internal static class FilePanels
         }
         catch (Exception e)
         {
-            Answers.Log?.Invoke($"the system's panel for files could not be shown: {e}");
+            Failures.Tell($"the system's panel for files could not be shown: {e}");
         }
         finally
         {
@@ -63,7 +63,7 @@ internal static class FilePanels
         string[] paths = [.. items.Select(item => item.TryGetLocalPath()).OfType<string>()];
         if (paths.Length < items.Count)
         {
-            Answers.Log?.Invoke($"{items.Count - paths.Length} of {items.Count} files chosen are where this machine has no path to them, so the program isn't told of them");
+            Failures.Tell($"{items.Count - paths.Length} of {items.Count} files chosen are where this machine has no path to them, so the program isn't told of them");
         }
         return paths;
     }

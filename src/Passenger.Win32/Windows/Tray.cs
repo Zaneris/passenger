@@ -34,7 +34,7 @@ internal static class Tray
         }
         else
         {
-            Failures.Once("this system shows no icons in a notification area, so the program's isn't there; a window it hides stays in the list of windows");
+            Failures.Tell("this system shows no icons in a notification area, so the program's isn't there; a window it hides stays in the list of windows");
         }
         Keep();
         return isShown;

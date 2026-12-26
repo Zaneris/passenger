@@ -7,7 +7,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] arguments)
     {
-        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered", WindowsPaths = "paths", KeepsInRegistry = "registry", StartsOthers = "starts", StartsAtLogin = "login", AsksManagement = "management", CallsByHand = "hand";
+        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered", GetsLess = "less", WindowsPaths = "paths", KeepsInRegistry = "registry", StartsOthers = "starts", StartsAtLogin = "login", AsksManagement = "management", CallsByHand = "hand";
         ApplicationConfiguration.Initialize();
         Application.ThreadException += (_, thrown) => Say($"failed {thrown.Exception}");
         if (arguments is [FormOnceMainEnds])
@@ -35,6 +35,11 @@ internal static class Program
                 Application.DoEvents();
                 Say($"{mode} goes on, {(Application.IsDarkModeEnabled ? "dark" : "light")}");
             }
+            return;
+        }
+        if (arguments is [GetsLess])
+        {
+            ByHand.GetsLess();
             return;
         }
         if (arguments is [CallsUnanswered])

@@ -29,6 +29,23 @@ internal static class ByHand
     }
 
     [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool AddClipboardFormatListener(IntPtr window);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AllocConsole();
+
+    /// <summary>Asks twice each for something the system gives less of, and for something that is nothing here.</summary>
+    public static void GetsLess()
+    {
+        using Form form = new();
+        for (int i = 0; i < 2; i++)
+        {
+            AddClipboardFormatListener(form.Handle);
+            AllocConsole();
+        }
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
     public static extern bool UnregisterHotKey(IntPtr window, int id);
 
     [DllImport("user32.dll")]

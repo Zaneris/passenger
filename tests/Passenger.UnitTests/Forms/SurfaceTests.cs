@@ -4,6 +4,7 @@ using SkiaSharp;
 namespace Passenger.UnitTests.Forms;
 
 /// <summary>What is drawn in part of a Windows Forms program's window leaves the rest of it to be drawn on.</summary>
+[Collection(FailuresTests.Hearing)]
 public sealed class SurfaceTests
 {
     private const int Wide = 60, High = 20, Base = 15;

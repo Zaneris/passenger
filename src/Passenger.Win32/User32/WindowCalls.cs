@@ -359,7 +359,7 @@ internal static unsafe class WindowCalls
                 window.UserData = value;
                 break;
             default:
-                Failures.Once($"SetWindowLongPtr does not keep what is at {index}");
+                Failures.Tell($"SetWindowLongPtr does not keep what is at {index}");
                 break;
         }
         return before;
@@ -401,7 +401,7 @@ internal static unsafe class WindowCalls
         }
         if ((flags & Color) != 0)
         {
-            Failures.Once("SetLayeredWindowAttributes lets no one color be seen through (Form.TransparencyKey)");
+            Failures.Tell("SetLayeredWindowAttributes lets no one color be seen through (Form.TransparencyKey)");
         }
         window.Opacity = (flags & Alpha) != 0 ? alpha / (double)byte.MaxValue : 1;
         Shown.Follow(window);

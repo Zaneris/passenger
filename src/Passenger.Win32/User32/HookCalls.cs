@@ -44,7 +44,7 @@ internal static unsafe class HookCalls
         }
         else if (kind is not (OfKeys or OfTaken or OfSent or OfWindows or OfMouse or OfAnswered))
         {
-            Failures.Once($"a hook of kind {kind} is taken and never called");
+            Failures.Tell($"a hook of kind {kind} is taken and never called");
         }
         // A thread by .NET's old name for it (AppDomain.GetCurrentThreadId) is the system's number, which is none of ours: the one that asks is meant.
         int mine = Environment.CurrentManagedThreadId;

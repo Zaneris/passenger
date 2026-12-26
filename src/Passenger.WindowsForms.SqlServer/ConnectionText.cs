@@ -40,7 +40,7 @@ internal static class ConnectionText
         : Path.IsPathRooted(named) ? named : throw new InvalidOperationException($"{FolderVariable} is no absolute path: {named}");
 
     /// <summary>Says something of its databases where the app tells what its author is to know.</summary>
-    public static void Tell(string said) => Console.Error.WriteLine($"Passenger.WindowsForms: {said}");
+    public static void Tell(string said) => App.Tell(said);
 
     /// <summary>The string to open by in place of an app's own; the same where it isn't for this server.</summary>
     public static string Turned(string? text) => Turned(text, Own);

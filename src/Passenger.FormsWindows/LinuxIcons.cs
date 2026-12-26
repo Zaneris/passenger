@@ -57,7 +57,7 @@ internal sealed class LinuxIcons : TrayIcons
         }
         catch (Exception e) when (e is DBusConnectionException or DBusErrorReplyException or IOException)
         {
-            Answers.Log?.Invoke($"no session bus to show icons by: {e.Message}");
+            Failures.Tell($"no session bus to show icons by: {e.Message}");
         }
         finally
         {
@@ -200,7 +200,7 @@ internal sealed class LinuxIcons : TrayIcons
         }
         catch (Exception e) when (e is DBusConnectionException or DBusErrorReplyException or DBusConnectionClosedException)
         {
-            Answers.Log?.Invoke($"a note to the person could not be shown: {e.Message}");
+            Failures.Tell($"a note to the person could not be shown: {e.Message}");
         }
 
         MessageBuffer Says(DBusConnection connection)
@@ -267,7 +267,7 @@ internal sealed class LinuxIcon(ShownIcon icon, int number) : IPathMethodHandler
         }
         catch (Exception e) when (e is DBusConnectionException or DBusErrorReplyException or DBusConnectionClosedException or IOException)
         {
-            Answers.Log?.Invoke($"an icon could not be shown: {e.Message}");
+            Failures.Tell($"an icon could not be shown: {e.Message}");
         }
 
         MessageBuffer Registers(string name)

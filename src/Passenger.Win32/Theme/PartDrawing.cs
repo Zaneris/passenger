@@ -99,7 +99,7 @@ internal static class PartDrawing
                 BarDrawing.Tip(canvas, part, at);
                 break;
             default:
-                Failures.Once($"The theme's {windowClass} part {part} is drawn as a plain ground");
+                Failures.Tell($"The theme's {windowClass} part {part} is drawn as a plain ground");
                 Shapes.Box(canvas, at, Ground);
                 break;
         }

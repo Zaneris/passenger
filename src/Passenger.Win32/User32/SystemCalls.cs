@@ -123,7 +123,7 @@ internal static unsafe class SystemCalls
                 *(int*)into = 0;
                 return 1;
             default:
-                Failures.Once($"SystemParametersInfo does not answer 0x{action:X}");
+                Failures.Tell($"SystemParametersInfo does not answer 0x{action:X}");
                 return 0;
         }
     }
@@ -270,8 +270,8 @@ internal static unsafe class SystemCalls
         return 1;
     }
 
-    /// <summary>A box in a window of its own, which waits for the person. Where no window is shown to anybody, as in the form designer, what
-    /// it would say is written to the log, and it is answered as its first button, or its cancel where it has one.</summary>
+    /// <summary>A box in a window of its own, which waits for the person. Where no window is shown to anybody, as in the form designer, that is
+    /// told, and it is answered as its first button, or its cancel where it has one.</summary>
     public static int MessageBoxW(nint owner, char* text, char* caption, uint kind)
     {
         if (WindowSystem.It is not null)
@@ -280,7 +280,7 @@ internal static unsafe class SystemCalls
         }
         const int Ok = 1, Cancel = 2, Abort = 3, No = 7;
         const uint Buttons = 0xF;
-        Failures.Once($"A message box: {new string(caption)}: {new string(text)}");
+        Failures.Tell("a message box is answered by itself, as nobody sees this program's windows");
         return (kind & Buttons) switch { 0 => Ok, 2 => Abort, 4 => No, _ => Cancel };
     }
 

@@ -172,7 +172,7 @@ internal abstract unsafe class SystemControl(Window window)
         // A control's own message, or one every common control shares.
         if (message is (>= 0xB0 and <= 0xFF) or (>= 0x140 and <= 0x1FF) or (>= Wm.User and <= Common.LastOfAll))
         {
-            Failures.Unknown(Window.Class.Name, message);
+            Failures.Tell($"a control of the class {Window.Class.Name} does not know message 0x{message:X}");
         }
         return DefaultProcedure.Answer(Window, message, w, l);
     }

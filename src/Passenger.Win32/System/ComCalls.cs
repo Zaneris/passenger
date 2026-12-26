@@ -90,7 +90,7 @@ internal static unsafe class ComCalls
         {
             return Face(new Completing(), face, made);
         }
-        Failures.Once($"no class {*which} is registered");
+        Failures.Tell($"no class {*which} is registered");
         *made = 0;
         return Results.NotRegistered;
     }

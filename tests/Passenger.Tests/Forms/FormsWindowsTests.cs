@@ -1049,16 +1049,18 @@ public sealed class FormsWindowsTests
     }
 
     /// <summary>An app started from the desktop has an error output nobody reads: what its author is to know is in a file beside its data then,
-    /// of the last start alone, and there is none where the error output is read.</summary>
-    [Fact]
-    public async Task What_nobody_reads_on_the_error_output_is_kept_in_a_file_beside_the_apps_data()
+    /// of the last start alone, and there is none where the error output is read. So it is of a function nobody answers, and of what the app gets less of here.</summary>
+    [Theory]
+    [InlineData("unanswered", "PassengerAnswersNoSuchFunction", "HitTestThemeBackground")]
+    [InlineData("less", "", "AllocConsole")]
+    public async Task What_an_apps_author_is_to_know_is_told_once_where_a_person_reads_it(string asked, string first, string second)
     {
+        const string Read = "2>&1", Unread = "2>/dev/null", Ours = "passenger-forms: ";
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows answers its own functions");
         string home = PathNames.Canonical(TestFolders.Create("forms-log-"));
-        string[] kept = [];
-        foreach (string where in new[] { "2>&1", "2>/dev/null", "2>/dev/null" })
+        foreach (string where in new[] { Read, Unread, Unread })
         {
-            ProcessStartInfo app = FormsAppRun.Command("unanswered"), start = new("/bin/sh") { ArgumentList = { "-c", $"exec \"$0\" \"$@\" {where}", app.FileName } };
+            ProcessStartInfo app = FormsAppRun.Command(asked), start = new("/bin/sh") { ArgumentList = { "-c", $"exec \"$0\" \"$@\" {where}", app.FileName } };
             Array.ForEach([.. app.ArgumentList], start.ArgumentList.Add);
             foreach ((string name, string? value) in app.Environment)
             {
@@ -1067,11 +1069,11 @@ public sealed class FormsWindowsTests
             FormsAppRun.AtHome(start, home);
             ChildResult ended = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
             Assert.True(ended.ExitCode == 0, $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
-            kept = [.. Directory.EnumerateFiles(home, "passenger-forms.log", SearchOption.AllDirectories)];
-            Assert.True(kept.Length == (where == "2>&1" ? 0 : 1), $"with {where} there are {kept.Length} files");
+            string[] kept = [.. Directory.EnumerateFiles(home, "passenger-forms.log", SearchOption.AllDirectories)];
+            Assert.True(kept.Length == (where == Read ? 0 : 1), $"with {where} there are {kept.Length} files");
+            string[] lines = [.. (where == Read ? ended.Output.Split('\n') : await File.ReadAllLinesAsync(kept[0], TestContext.Current.CancellationToken)).Where(line => line.StartsWith(Ours, StringComparison.Ordinal))];
+            Assert.True(lines.Length == 2 && lines[0].Contains(first, StringComparison.Ordinal) && lines[1].Contains(second, StringComparison.Ordinal), $"with {where} the two aren't told once each: {string.Join('\n', lines)}");
         }
-        string[] lines = await File.ReadAllLinesAsync(kept[0], TestContext.Current.CancellationToken);
-        Assert.True(lines.Length == 2 && lines[1].Contains("HitTestThemeBackground", StringComparison.Ordinal), $"the file does not hold the last start's two lines: {string.Join('\n', lines)}");
     }
 
     /// <summary>A program's dialogs for files and folders are the system's own panels, off-screen a stand-in for them; what the program says

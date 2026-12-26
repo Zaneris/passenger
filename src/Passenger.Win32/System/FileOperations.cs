@@ -152,7 +152,7 @@ internal static unsafe partial class FileOperations
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                Failures.Once($"{folder.From} is left, empty, as it can't be deleted: {e.Message}");
+                Failures.Tell($"{folder.From} is left, empty, as it can't be deleted: {e.Message}");
             }
         }
     }

@@ -13,7 +13,7 @@ internal static unsafe class RegistryCalls
     private const uint Classes = 0x80000000, Person = 0x80000001, OfMachine = 0x80000002, Counts = 0x80000004, Roots = 10;
 
     /// <summary>Where the person's apps keep it.</summary>
-    private static readonly Lazy<RegistryFiles> Persons = new(() => new RegistryFiles(Path.Combine(SharedFiles.Folder, "Registry"), Say));
+    private static readonly Lazy<RegistryFiles> Persons = new(() => new RegistryFiles(Path.Combine(SharedFiles.Folder, "Registry"), Failures.Tell));
 
     /// <summary>What of the person's part is Windows' own to go by: written here it would change nothing, and seem to have.</summary>
     private static readonly string[][] OfWindows = [["Control Panel"], ["Environment"], ["Keyboard Layout"], ["Printers"], ["Software", "Policies"], ["Software", "Microsoft", "Windows"], ["Software", "Microsoft", "Windows NT"]];
@@ -22,9 +22,6 @@ internal static unsafe class RegistryCalls
     internal static readonly string[] Run = ["Software", "Microsoft", "Windows", "CurrentVersion", "Run"];
 
     private static bool IsRun(string[] path) => path.SequenceEqual(Run, StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>What was said already.</summary>
-    private static readonly HashSet<string> Told = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Kinds of files are the person's own where they are any's, and else the machine's.</summary>
     private static readonly string[] ClassesPath = ["Software", "Classes"];
@@ -41,27 +38,13 @@ internal static unsafe class RegistryCalls
 
     private static readonly HashSet<Opened> Open = [];
 
-    /// <summary>Says something to the program's author, once.</summary>
-    private static void Say(string words)
-    {
-        lock (Told)
-        {
-            if (!Told.Add(words))
-            {
-                return;
-            }
-        }
-        Failures.Once(words);
-        Answers.Said?.Invoke(words);
-    }
-
     /// <summary>Whether a key is one of those Windows goes by, which is said where it is to be changed.</summary>
     private static bool IsWindows(string[] path)
     {
         bool isWindows = !IsRun(path) && OfWindows.Any(each => path.Length >= each.Length && path.AsSpan(0, each.Length).SequenceEqual(each, StringComparer.OrdinalIgnoreCase));
         if (isWindows)
         {
-            Say($@"the registry's {RegistryFiles.Top}\{string.Join('\\', path)} is Windows' own to go by and changes nothing here: writing it fails, and the program goes on");
+            Failures.Tell($@"the registry's {RegistryFiles.Top}\{string.Join('\\', path)} is Windows' own to go by and changes nothing here: writing it fails, and the program goes on");
         }
         return isWindows;
     }
@@ -101,7 +84,7 @@ internal static unsafe class RegistryCalls
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {
-            Failures.Once($"the registry's files: {failed.Message}");
+            Failures.Tell($"the registry's files: {failed.Message}");
             return Denied;
         }
     }
@@ -167,7 +150,7 @@ internal static unsafe class RegistryCalls
             {
                 if (!from.IsPersons)
                 {
-                    Failures.Once($@"the registry has no {from.Root}\{string.Join('\\', path)}");
+                    Failures.TellCaller($@"for the registry's {from.Root}\{string.Join('\\', path)}, which isn't there");
                 }
                 return NotFound;
             }
@@ -349,7 +332,7 @@ internal static unsafe class RegistryCalls
         RegistryValue value = new(named, kind, new ReadOnlySpan<byte>(data, length).ToArray());
         if (from.Path.Length > ClassesPath.Length && from.Path.AsSpan(0, ClassesPath.Length).SequenceEqual(ClassesPath, StringComparer.OrdinalIgnoreCase))
         {
-            Say("the kinds of files and addresses the program registers are kept in the registry, but the system doesn't open them with it");
+            Failures.Tell("the kinds of files and addresses the program registers are kept in the registry, but the system doesn't open them with it");
         }
         return Trying(() =>
         {
@@ -388,7 +371,7 @@ internal static unsafe class RegistryCalls
         }
         if (Answers.AtLogin(command) is not { } starts)
         {
-            Say($"what is to start at login as {value.Name} names no program that is here: writing it fails, and the program goes on");
+            Failures.Tell($"what is to start at login as {value.Name} names no program that is here: writing it fails, and the program goes on");
             return false;
         }
         LoginItems.Persons.Put(value.Name, starts.Program, starts.Arguments);

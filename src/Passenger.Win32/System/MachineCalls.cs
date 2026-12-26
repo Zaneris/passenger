@@ -114,7 +114,7 @@ internal static unsafe class MachineCalls
         const uint AsksIcon = 0x100, AsksName = 0x200, AsksKind = 0x400, AsksAttributes = 0x800, AsksList = 0x4000, ByItem = 0x8, ByLooks = 0x10, Folder = 0x10;
         if ((what & (ByItem | AsksList)) != 0 || file == null)
         {
-            Failures.Once("SHGetFileInfo answers for a file by its path, with an icon of its own and not by its place in the system's list");
+            Failures.Tell("SHGetFileInfo answers for a file by its path, with an icon of its own and not by its place in the system's list");
             return 0;
         }
         string path = new(file), at = Answers.PathAt(path);

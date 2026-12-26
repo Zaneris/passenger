@@ -10,7 +10,11 @@ internal static class Telling
     /// <summary>The file's name, in the program's own folder among the person's app data.</summary>
     private const string FileName = "passenger-forms.log";
 
+    /// <summary>The most the file holds, in letters: a start that goes on for months keeps to it.</summary>
+    private const int Most = 1_000_000;
+
     private static readonly Lock Writing = new();
+    private static int written;
 
     /// <summary>The file, made anew by the first line of a start; none where the error output is read, or it can't be made.</summary>
     private static readonly Lazy<StreamWriter?> Kept = new(Made);
@@ -20,7 +24,11 @@ internal static class Telling
         Console.Error.WriteLine(line);
         lock (Writing)
         {
-            Kept.Value?.WriteLine(line);
+            if (written < Most)
+            {
+                written += line.Length;
+                Kept.Value?.WriteLine(written < Most ? line : "passenger-forms: this file is full, and what comes after isn't kept");
+            }
         }
     }
 

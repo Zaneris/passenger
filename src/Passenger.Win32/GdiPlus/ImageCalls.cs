@@ -265,7 +265,7 @@ internal static unsafe class ImageCalls
         }
         if (PixelFormat.BitsOf(format) is not (24 or 32))
         {
-            Failures.Once($"GdipBitmapLockBits does not answer format {format}");
+            Failures.Tell($"GdipBitmapLockBits does not answer format {format}");
             return InvalidParameter;
         }
         int stride = Dib.StrideOf(part.Width, PixelFormat.BitsOf(format));

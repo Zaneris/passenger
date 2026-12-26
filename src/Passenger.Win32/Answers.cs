@@ -11,8 +11,8 @@ internal sealed class AnswersAttribute : Attribute
     public int Failed { get; init; }
 }
 
-/// <summary>A function answered the same whatever it is asked, as what it speaks of is not here: it says so to the log at its
-/// first call, so a wrong answer can be found.</summary>
+/// <summary>A function answered the same whatever it is asked, as what it speaks of is not here: the author of a
+/// program that calls it by hand is told so.</summary>
 [AttributeUsage(AttributeTargets.Method)]
 internal sealed class SameAttribute : Attribute;
 
@@ -47,9 +47,6 @@ public static unsafe class Answers
 
     private static readonly Lazy<nint> OfC = new(() => NativeLibrary.TryLoad(OperatingSystem.IsMacOS() ? "/usr/lib/libSystem.B.dylib" : "libc.so.6", out nint found) ? found : 0);
 
-    /// <summary>Where each answer's failure, each unknown message and each answer that never varies is written, once each.</summary>
-    public static Action<string>? Log { get => Failures.Log; set => Failures.Log = value; }
-
     /// <summary>Where a path lies that the program gives, and how one it is answered with is written: as they are, unless what runs the
     /// program reads Windows' paths (Passenger.WindowsForms' Here).</summary>
     public static Func<string, string> PathAt { get; set; } = path => path;
@@ -73,6 +70,12 @@ public static unsafe class Answers
 
     /// <summary>Hears of what a program's author or the person is to know, in words: something of Windows' that can't be changed here, a file that can't be read.</summary>
     public static Action<string>? Said { get; set; }
+
+    /// <summary>Tells a limit as the answers do (<see cref="Failures.Tell"/>), for what stands beside them.</summary>
+    public static void Tell(string limit) => Failures.Tell(limit);
+
+    /// <summary>Hears of what is worth knowing only where the program's own code asked for it, as the call it is told in comes from there; whether it did.</summary>
+    public static Func<string, bool>? SaidToCaller { get; set; }
 
     /// <summary>Hears of each function called that nobody answers, once: its name, and what it is for.</summary>
     public static Action<string, string>? Missing { get; set; }

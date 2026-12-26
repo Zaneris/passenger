@@ -53,7 +53,9 @@ public sealed partial class Win32AnswersTests
             start.Environment[PipeVariable] = Nobody;
         }
         ChildResult result = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
-        Assert.True(result.ExitCode == 0 && result.Error.Length == 0, $"Win32Asks {string.Join(' ', arguments)} ended with {result.ExitCode}: {result.Error}{result.Output}");
+        // It asks for what there are limits to as well, each of which is told as to any program.
+        string[] errors = [.. result.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(line => !line.StartsWith("passenger-forms: ", StringComparison.Ordinal))];
+        Assert.True(result.ExitCode == 0 && errors.Length == 0, $"Win32Asks {string.Join(' ', arguments)} ended with {result.ExitCode}: {result.Error}{result.Output}");
     }
 
     private static void HoldToList(string area, List<(string Question, string Why)> differing)

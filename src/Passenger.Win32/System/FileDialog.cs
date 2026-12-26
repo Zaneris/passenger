@@ -138,7 +138,7 @@ internal abstract unsafe partial class FileDialog : IFileDialog
         FilesChosen none = new([], null);
         if (WindowSystem.It is not { } system)
         {
-            Failures.Once("a dialog for files is left at once, as nobody sees this program's windows");
+            Failures.Tell("a dialog for files is left at once, as nobody sees this program's windows");
             return none;
         }
         if (For == FilesAskedFor.Folder && Folder is not null && Name is { Length: > 0 } && Path.Combine(Folder, Name) is var whole && Directory.Exists(whole))

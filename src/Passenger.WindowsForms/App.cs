@@ -20,8 +20,15 @@ public static class App
     /// that program, for an app that starts itself again or another of its own (<see cref="ProgramPlaces.RunBy"/>).</summary>
     public const string RunByData = "Passenger.Forms.RunBy";
 
+    /// <summary>AppContext's name for how what the app gets less of here is told (an <see cref="Action{String}"/>). Set by what runs the app, whose way it is.</summary>
+    public const string TellsData = "Passenger.Forms.Tells";
+
     /// <summary>The main thread's room for its calls, which the thread the app's Main runs on in its place has too.</summary>
     private const int MainStack = 8 * 1024 * 1024;
+
+    /// <summary>Tells the app's author, once a run, what the app gets less of here or otherwise, as the answers to Windows' functions do: for an assembly that lies beside the app
+    /// in the place of one of .NET's. Nothing where nobody runs the app but .NET, as on Windows.</summary>
+    public static void Tell(string limit) => (AppContext.GetData(TellsData) as Action<string>)?.Invoke(limit);
 
     /// <summary>Runs an app's own Main, which its build has handed here; what it returns. An app that is only started here runs it as it is;
     /// where the main thread is the windows', Main has a thread of its own and the main one serves them until Main, every

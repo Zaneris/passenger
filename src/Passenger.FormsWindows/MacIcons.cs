@@ -126,5 +126,5 @@ internal unsafe class MacIcons(Func<int> screenHeight) : TrayIcons
         }
     }
 
-    public override void Note(ShownNote note) => Answers.Log?.Invoke($"a note to the person is not shown on macOS yet: {note.Title}");
+    public override void Note(ShownNote note) => Failures.Tell($"a note to the person is not shown on macOS yet: {note.Title}");
 }

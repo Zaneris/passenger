@@ -84,7 +84,7 @@ internal static unsafe class Drawing
                 (paint.Color, paint.BlendMode) = (new SKColor((byte)~paint.Color.Red, (byte)~paint.Color.Green, (byte)~paint.Color.Blue), SKBlendMode.Difference);
                 break;
             default:
-                Failures.Once($"SetROP2's mode {state.MixMode} is drawn as the pen's own color");
+                Failures.Tell($"SetROP2's mode {state.MixMode} is drawn as the pen's own color");
                 break;
         }
     }
@@ -142,7 +142,7 @@ internal static unsafe class Drawing
                 Turn(brush.Color);
                 break;
             default:
-                Failures.Once($"PatBlt does not answer operation 0x{operation:X8}");
+                Failures.Tell($"PatBlt does not answer operation 0x{operation:X8}");
                 return 0;
         }
         return 1;
@@ -212,7 +212,7 @@ internal static unsafe class Drawing
         };
         if (paint is null && asked != SourceCopy)
         {
-            Failures.Once($"StretchBlt draws operation 0x{operation:X8} as a plain copy");
+            Failures.Tell($"StretchBlt draws operation 0x{operation:X8} as a plain copy");
         }
         Copy(to, new Rect(x, y, x + width, y + height), from, new Rect(sourceX, sourceY, sourceX + sourceWidth, sourceY + sourceHeight), paint);
         return 1;
@@ -230,7 +230,7 @@ internal static unsafe class Drawing
         }
         if (blend >> 24 != 0)
         {
-            Failures.Once("GdiAlphaBlend takes its source's own alpha as whole");
+            Failures.Tell("GdiAlphaBlend takes its source's own alpha as whole");
         }
         using SKPaint paint = new() { Color = SKColors.White.WithAlpha((byte)(blend >> 16)) };
         Copy(to, new Rect(x, y, x + width, y + height), from, new Rect(sourceX, sourceY, sourceX + sourceWidth, sourceY + sourceHeight), paint);

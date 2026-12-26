@@ -14,9 +14,6 @@ public static class Program
 {
     private const string Forms = "winforms", Helpers = "Passenger.WindowsForms", Management = "System.Management";
 
-    /// <summary>The variable naming a file what the answers cannot do is written to; none where it names none.</summary>
-    private const string LogVariable = "PASSENGER_FORMS_LOG";
-
     /// <summary>What .NET keeps a program's folder under (AppContext.BaseDirectory).</summary>
     private const string FolderData = "APP_CONTEXT_BASE_DIRECTORY";
 
@@ -71,19 +68,10 @@ public static class Program
     /// <summary>Puts the answers in place of Windows' libraries, before anything asks for one.</summary>
     private static void Start(string own)
     {
-        if (Environment.GetEnvironmentVariable(LogVariable) is { Length: > 0 } log)
-        {
-            Answers.Log = told =>
-            {
-                lock (Forms)
-                {
-                    File.AppendAllText(log, told + Environment.NewLine);
-                }
-            };
-        }
         Unanswered.Follow(Telling.Say);
         Answers.AtLogin = command => ProgramPlan.OfCommand(Environment.ExpandEnvironmentVariables(command), ProgramPlaces.Here);
         Answers.Said = words => Telling.Say($"passenger-forms: {words}");
+        AppContext.SetData(WindowsForms.App.TellsData, (Action<string>)Answers.Tell);
         (Answers.PathAt, Answers.PathShown) = (path => Here.At(path), path => Here.Shown(path));
         (Answers.PanelStart, Answers.PanelUsed) = (PanelFolders.Start, PanelFolders.Used);
         (Answers.IconMenu, Answers.IconMenuChosen) = (IconMenus.Rows, IconMenus.Chosen);

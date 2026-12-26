@@ -224,7 +224,7 @@ internal static unsafe class Contexts
         }
         if (mode != DeviceContextState.TextMode)
         {
-            Failures.Once($"SetMapMode does not answer mode {mode}");
+            Failures.Tell($"SetMapMode does not answer mode {mode}");
             return 0;
         }
         return DeviceContextState.TextMode;
@@ -354,7 +354,7 @@ internal static unsafe class Contexts
             case Pattern:
                 return CreatePatternBrush(((nint*)described)[1]);
             default:
-                Failures.Once($"CreateBrushIndirect does not answer style {described[0]}");
+                Failures.Tell($"CreateBrushIndirect does not answer style {described[0]}");
                 return 0;
         }
     }

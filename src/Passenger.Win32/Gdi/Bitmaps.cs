@@ -20,7 +20,7 @@ internal static unsafe class Bitmaps
             uint* monochrome = stackalloc uint[] { 0x000000, 0xFFFFFF };
             if (bits is not (1 or 32))
             {
-                Failures.Once($"CreateBitmap does not read {bits} bits a pixel");
+                Failures.Tell($"CreateBitmap does not read {bits} bits a pixel");
                 return 0;
             }
             for (int y = 0; y < height; y++)
@@ -76,7 +76,7 @@ internal static unsafe class Bitmaps
         }
         if (header->BitCount != 32)
         {
-            Failures.Once($"GetDIBits does not write {header->BitCount} bits a pixel");
+            Failures.Tell($"GetDIBits does not write {header->BitCount} bits a pixel");
             return 0;
         }
         held.Read();
@@ -105,7 +105,7 @@ internal static unsafe class Bitmaps
         }
         if (held.BitCount is not (1 or 32))
         {
-            Failures.Once($"GetBitmapBits does not write {held.BitCount} bits a pixel");
+            Failures.Tell($"GetBitmapBits does not write {held.BitCount} bits a pixel");
             return 0;
         }
         held.Read();
