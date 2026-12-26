@@ -488,7 +488,8 @@ internal sealed class ThreadInput
         {
             return false;
         }
-        if (typed is var (of, text) && of.Window == message.Window && of.Number == message.Number && of.W == message.W && Desk.Of(message.Window) is { } window)
+        // A program may have turned the key to another window meanwhile, as Windows Forms does to a menu that is open: what it types goes there too.
+        if (typed is var (of, text) && of.Number == message.Number && of.W == message.W && Desk.Of(message.Window) is { } window)
         {
             typed = null;
             foreach (char each in text)

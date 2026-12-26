@@ -38,6 +38,7 @@ public sealed unsafe class WindowInputTests
         ("A wheel and a right click nothing takes are passed to the window round it", () => Alone(A_wheel_and_a_right_click_nothing_takes_are_passed_to_the_window_round_it)),
         ("A key goes to the window with the keys and what it types comes right behind it", () => Alone(A_key_goes_to_the_window_with_the_keys_and_what_it_types_comes_right_behind_it)),
         ("Alt let go opens the menu only where no key went down since, in a text box too", () => Alone(Alt_let_go_opens_the_menu_only_where_no_key_went_down_since_in_a_text_box_too)),
+        ("What a key types goes to the window a program turned the key to", () => Alone(What_a_key_types_goes_to_the_window_a_program_turned_the_key_to)),
         ("A key is down to a program from its own message on and to one that asks of this moment at once", () => Alone(A_key_is_down_to_a_program_from_its_own_message_on_and_to_one_that_asks_of_this_moment_at_once)),
         ("What is posted comes before what a person did and that before painting", () => Alone(What_is_posted_comes_before_what_a_person_did_and_that_before_painting)),
         ("A window a modal one stands over takes nothing and a press on it brings that forward", () => Alone(A_window_a_modal_one_stands_over_takes_nothing_and_a_press_on_it_brings_that_forward)),
@@ -742,6 +743,20 @@ public sealed unsafe class WindowInputTests
             Assert.DoesNotContain("command", Told());
         }
         Assert.Equal("@text", Desk.Of(text)?.Text);
+    }
+
+    private void What_a_key_types_goes_to_the_window_a_program_turned_the_key_to()
+    {
+        (nint top, nint one, nint two) = Shown();
+        InputCalls.SetFocus(one);
+        Told();
+        Heard.Key(top, 'R', HeldKeys.None, true, "r");
+        Message message;
+        Assert.NotEqual(0, MessageCalls.PeekMessageW(&message, 0, 0, 0, 1));
+        message.Window = two;
+        MessageCalls.TranslateMessage(&message);
+        MessageCalls.DispatchMessageW(&message);
+        Assert.Equal("two key 52 | two char 72", Told());
     }
 
     private void A_key_is_down_to_a_program_from_its_own_message_on_and_to_one_that_asks_of_this_moment_at_once()
