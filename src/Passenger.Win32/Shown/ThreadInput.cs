@@ -149,6 +149,14 @@ internal sealed class ThreadInput
         }
     }
 
+    /// <summary>Whether the system has the mouse's left button now, which is held: whoever was pressed hears nothing of its going up.</summary>
+    public bool GiveUpPress()
+    {
+        bool isHeld = down[VirtualKey.LeftButton];
+        (down[VirtualKey.LeftButton], closes) = (false, isHeld ? PointerButton.Left : closes);
+        return isHeld;
+    }
+
     /// <summary>GetKeyState's word: whether a key was down at the message taken last, and whether it has been pressed an odd number of times.</summary>
     public short Ask(int key) => key is < 0 or >= Keys ? (short)0 : (short)((down[key] ? 0x8000 : 0) | (toggled[key] ? 1 : 0));
 
@@ -345,6 +353,8 @@ internal sealed class ThreadInput
             closes = null;
             return true;
         }
+        // Not every system tells of the going up it kept for itself.
+        closes = button.IsDown && closes == button.Button ? null : closes;
         if (!button.IsDown || Dropped is not { } open || top == open.Window)
         {
             return false;

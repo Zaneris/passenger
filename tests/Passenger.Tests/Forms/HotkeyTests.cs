@@ -143,6 +143,44 @@ public sealed class HotkeyTests
         Assert.Contains(await app.ErrorsAsync(), line => line.Contains("FlashWindow", StringComparison.Ordinal));
     }
 
+    /// <summary>A program that draws its own title bar hands the press on it to the system, which moves the window; so does one that is sized by a corner of its own. The bar hears of
+    /// the press alone, as on Windows, and of the next one again.</summary>
+    [Theory]
+    [InlineData("None")]
+    [InlineData("Sizable")]
+    public async Task A_window_without_a_title_bar_is_moved_and_sized_by_what_the_program_makes_one(string frame)
+    {
+        const string Left = "Left";
+        const int Moves = 8, SizesFootRight = 4;
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "An X server's desktop is Linux's");
+        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen: true);
+        Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
+        await app.SaysAsync("there");
+        await app.AskAsync($"bare {frame}");
+        SKRectI at = FormsAppRun.Place(await app.SaysAsync("bare there "));
+        XHands hands = (XHands)app.Hands;
+        // The app says it is there before the server has it on the screen, and a press until then is the root's.
+        await Waiting.UntilAsync(() => hands.Shows(at), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        hands.HearAsked();
+        List<string> heard = [];
+        foreach ((string? bar, int x, int y, int asked) in new[] { ("command", 50, 30, Moves), ("title", 150, 30, Moves), ("command", 50, 30, Moves), (null, at.Width - 14, at.Height - 14, SizesFootRight) })
+        {
+            await hands.ButtonAsync(Left, down: true, at.Left + x, at.Top + y);
+            if (bar is not null)
+            {
+                await app.SaysAsync($"bar {bar} taken", heard);
+            }
+            int? along = null;
+            await Waiting.UntilAsync(() => (along = hands.AskedAlong()) is not null, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.Equal(asked, along);
+            await hands.ButtonAsync(Left, down: false, at.Left + x, at.Top + y);
+        }
+        await app.AskAsync("where");
+        await app.SaysAsync("form at ", heard);
+        Assert.DoesNotContain(heard, line => line.StartsWith("bar ", StringComparison.Ordinal) && line.EndsWith(" up", StringComparison.Ordinal));
+        await app.AskAsync("close");
+    }
+
     /// <summary>An X session gives any program the whole screen; below a Wayland desktop the app has its own windows, black round them, which is said.</summary>
     [Theory]
     [InlineData(false)]

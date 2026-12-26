@@ -63,6 +63,9 @@ internal sealed class Face : Control
     /// <summary>The press what is dragged began with, which the system goes on from.</summary>
     private PointerPressedEventArgs? began;
 
+    /// <summary>The press of the left button that is still held; null for none.</summary>
+    public PointerPressedEventArgs? HeldPress => began?.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed ? began : null;
+
     /// <summary>Drags something on over other programs' windows: what was done with it is told once it is, after the button's going up, which only the system
     /// has heard of.</summary>
     public async Task DragAsync(Clipped what, uint allowed, Action<uint> done)
@@ -157,7 +160,11 @@ internal sealed class Face : Control
         Press(e, down: true);
     }
 
-    protected override void OnPointerReleased(PointerReleasedEventArgs e) => Press(e, down: false);
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        began = null;
+        Press(e, down: false);
+    }
 
     private PointerButton? ButtonOf(PointerEventArgs e) => e.GetCurrentPoint(this).Properties.PointerUpdateKind switch
     {

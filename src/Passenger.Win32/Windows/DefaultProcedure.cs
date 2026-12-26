@@ -100,6 +100,12 @@ internal static unsafe class DefaultProcedure
             case Wm.NcLeftButtonDown or Wm.NcLeftButtonDoubleClick when ChildPress.Takes(window, (int)w):
                 ChildPress.Press(window, (int)w, new Point((short)l, (short)(l >> 16)), twice: message == Wm.NcLeftButtonDoubleClick);
                 return 0;
+            case Wm.NcLeftButtonDown when window.Parent is null && (short)w is Hit.Title:
+                return Desk.Send(window, Wm.SystemCommand, SystemCommand.Move + Hit.Title, l);
+            case Wm.NcLeftButtonDown when (short)w is >= Hit.Left and <= Hit.FootRight && SizedBy(window) is { } sized:
+                return Desk.Send(sized, Wm.SystemCommand, SystemCommand.Size | ((short)w - Hit.Left + 1), l);
+            case Wm.NcLeftButtonDoubleClick when window.Parent is null && (short)w is Hit.Title && window.Has(Style.MaximizeBox):
+                return Desk.Send(window, Wm.SystemCommand, window.Has(Style.Maximize) ? SystemCommand.Restore : SystemCommand.Maximize, l);
             case Wm.SetCursor:
                 return SetCursor(window, w, l);
             case Wm.CancelMode:
@@ -132,6 +138,9 @@ internal static unsafe class DefaultProcedure
         }
     }
 
+    /// <summary>The top window a press on an edge sizes: its own, or that of a part without edges to size it by, as a status bar's grip; null for none.</summary>
+    private static Window? SizedBy(Window window) => window.Parent is null ? window : !window.Has(Style.SizeFrame) && window.Top.Has(Style.SizeFrame) ? window.Top : null;
+
     private const nint LargeIcon = 1;
 
     private static nint SetIcon(Window window, nint which, nint icon)
@@ -148,6 +157,11 @@ internal static unsafe class DefaultProcedure
         const int Maximized = 3, Minimized = 6, Restored = 9;
         switch (command & SystemCommand.Mask)
         {
+            case SystemCommand.Move or SystemCommand.Size when (command & ~SystemCommand.Mask) is not 0 and int by && window is { Parent: null, IsVisible: true } && Desk.Mine.Input.GiveUpPress():
+                // The person holds it, by a bar of the program's own: the system takes it along, as by its title bar.
+                Desk.CaptureBy(0);
+                WindowSystem.It?.TakeAlong(window.Handle, (command & SystemCommand.Mask) == SystemCommand.Move ? 0 : by);
+                return 0;
             case SystemCommand.Move or SystemCommand.Size:
                 ChildPress.Drag(window, command);
                 return 0;

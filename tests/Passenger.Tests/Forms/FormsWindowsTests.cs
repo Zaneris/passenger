@@ -1191,6 +1191,28 @@ public sealed class FormsWindowsTests
         Assert.Equal(Enumerable.Repeat("com System.__ComObject True True COMException 80040154", 3), told);
     }
 
+    /// <summary>One made large has all of its screen, the desktop's bars too, and is where it was once it is itself again.</summary>
+    [Theory]
+    [InlineData("None")]
+    [InlineData("Sizable")]
+    public async Task A_window_without_a_title_bar_is_as_large_as_the_screen_and_itself_again(string frame)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows' own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        await app.SaysAsync("there");
+        await app.AskAsync($"bare {frame}");
+        string[] first = (await app.SaysAsync("bare there ")).Split(' ');
+        await app.AskAsync("bare Maximized");
+        string[] large = (await app.SaysAsync("bare Maximized ")).Split(' ');
+        await app.AskAsync("bare Normal");
+        string[] again = (await app.SaysAsync("bare Normal ")).Split(' ');
+        // bare WHEN BOUNDS client CLIENT of SCREEN
+        Assert.Equal(large[6], large[4]);
+        Assert.Equal(first[2], again[2]);
+        Assert.Equal(first[4], again[4]);
+        await app.AskAsync("close");
+    }
+
     /// <summary>A program's dialogs for files and folders are the system's own panels, off-screen a stand-in for them; what the program says
     /// to an answer (FileOk) and adds to it holds as on Windows.</summary>
     [Fact]

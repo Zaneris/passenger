@@ -96,6 +96,26 @@ internal sealed unsafe partial class XHands(string display) : IHands
         return found;
     }
 
+    /// <summary>Whether the server shows a window that takes up just that place, whatever its title: one with none can be known by nothing else.</summary>
+    public bool Shows(SKRectI place)
+    {
+        nint root, parent;
+        nint* children;
+        uint count;
+        bool isThere = false;
+        if (XQueryTree(server, XDefaultRootWindow(server), &root, &parent, &children, &count) != 0)
+        {
+            for (uint i = 0; i < count; i++)
+            {
+                int x, y;
+                uint width, height, border, depth;
+                isThere |= IsShown(children[i]) && XGetGeometry(server, children[i], &root, &x, &y, &width, &height, &border, &depth) != 0 && SKRectI.Create(x, y, (int)width, (int)height) == place;
+            }
+            XFree(children);
+        }
+        return isThere;
+    }
+
     private nint Named(string title) => Titled().Last(each => each.Told.Title == title).Window;
 
     public Task<IReadOnlyList<SystemWindow>> WindowsAsync() => Task.FromResult<IReadOnlyList<SystemWindow>>([.. Titled().Select(each => each.Told)]);
@@ -246,6 +266,23 @@ internal sealed unsafe partial class XHands(string display) : IHands
             if (told[4] == Named(title) && told[8] == XInternAtom(server, "_NET_WM_STATE_DEMANDS_ATTENTION", 0))
             {
                 return told[7] != 0;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>What a program asked a desktop to do with the mouse it holds since it was last looked (_NET_WM_MOVERESIZE's directions): 8 to move a window, 0 to 7 to size it by an
+    /// edge, from its top left round; null for neither.</summary>
+    public int? AskedAlong()
+    {
+        const int ClientMessage = 33, Longs = 24, Kind = 5, Direction = 9;
+        nint* told = stackalloc nint[Longs];
+        XSync(server, 0);
+        while (XCheckTypedEvent(server, ClientMessage, told) != 0)
+        {
+            if (told[Kind] == XInternAtom(server, "_NET_WM_MOVERESIZE", 0))
+            {
+                return (int)told[Direction];
             }
         }
         return null;

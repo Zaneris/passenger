@@ -33,6 +33,11 @@ internal abstract class ShownForm(ShownWindow window, Pixels pixels)
     {
     }
 
+    /// <summary>Goes along with the mouse, whose left button is held, or an edge of it does (<see cref="WindowSystem.TakeAlong"/>).</summary>
+    public virtual void TakeAlong(int edge)
+    {
+    }
+
     public virtual void Icon(byte[]? png)
     {
     }
@@ -165,8 +170,10 @@ internal sealed class WindowForm : ShownForm
         (ShownWindow before, now, puts) = (now, asked, true);
         shell.Title = asked.Title;
         shell.WindowDecorations = asked.Frame == ShownFrame.None ? WindowDecorations.None : WindowDecorations.Full;
-        shell.CanResize = asked.Frame == ShownFrame.Sizable;
-        (shell.CanMinimize, shell.CanMaximize) = (asked.CanMinimize, asked.CanMaximize && asked.Frame == ShownFrame.Sizable);
+        // A desktop makes no window large, nor a large one itself again, that isn't to be sized.
+        bool isLarge = asked.State == ShownState.Maximized || before.State == ShownState.Maximized;
+        shell.CanResize = isLarge || IsSized;
+        (shell.CanMinimize, shell.CanMaximize) = (asked.CanMinimize, isLarge || (asked.CanMaximize && asked.Frame == ShownFrame.Sizable));
         X11Properties.SetNetWmWindowType(shell, asked.Frame != ShownFrame.None && !asked.CanMinimize && !asked.CanMaximize ? X11NetWmWindowType.Dialog : X11NetWmWindowType.Normal);
         (shell.ShowInTaskbar, shell.Topmost) = (asked.IsListed, asked.IsTopmost);
         (shell.MinWidth, shell.MinHeight) = (asked.Least.Width, asked.Least.Height);
@@ -184,7 +191,7 @@ internal sealed class WindowForm : ShownForm
         {
             Begin();
         }
-        shell.WindowState = asked.State switch { ShownState.Minimized => WindowState.Minimized, ShownState.Maximized => WindowState.Maximized, _ => WindowState.Normal };
+        shell.WindowState = asked.State switch { ShownState.Minimized => WindowState.Minimized, ShownState.Maximized => Large, _ => WindowState.Normal };
         if (asked.IsShown && !shell.IsVisible)
         {
             // Said as it comes: a desktop gives no keys to a window that says it wants none, and may take what is asked of it after that for a call for the person's eye.
@@ -211,6 +218,13 @@ internal sealed class WindowForm : ShownForm
 
         static double Most(int most) => most == 0 ? double.PositiveInfinity : most;
     }
+
+    /// <summary>Whether a person sizes it by its edges, or the program lets them by one of its own: a window without a frame has none on Linux whatever it says, and a Mac
+    /// gives it some.</summary>
+    private bool IsSized => now.Frame == ShownFrame.Sizable || (now.Frame == ShownFrame.None && OperatingSystem.IsLinux());
+
+    /// <summary>One without a title bar covers the desktop's own bars as well, as Windows' does; a Mac keeps those to itself, but in a space of the window's own.</summary>
+    private WindowState Large => now.Frame == ShownFrame.None && OperatingSystem.IsLinux() ? WindowState.FullScreen : WindowState.Maximized;
 
     private static bool Same(Rect one, Rect other) => (one.Left, one.Top, one.Right, one.Bottom) == (other.Left, other.Top, other.Right, other.Bottom);
 
@@ -248,6 +262,7 @@ internal sealed class WindowForm : ShownForm
             return;
         }
         settling.Stop();
+        shell.CanResize = now.State == ShownState.Maximized || IsSized;
         PixelVector frame = shell.PointToScreen(default) - asked;
         if (!isThere && IsBeingFramed && frame != inFrame)
         {
@@ -300,6 +315,28 @@ internal sealed class WindowForm : ShownForm
     public override void Call(bool does) => Attention.Call(shell.TryGetPlatformHandle(), does);
 
     public override void Front() => shell.Activate();
+
+    public override void TakeAlong(int edge)
+    {
+        const int Edges = 9;
+        ReadOnlySpan<WindowEdge?> edges = [null, WindowEdge.West, WindowEdge.East, WindowEdge.North, WindowEdge.NorthWest, WindowEdge.NorthEast, WindowEdge.South, WindowEdge.SouthWest, WindowEdge.SouthEast];
+        if (Face.HeldPress is not { } press || edge is < 0 or >= Edges)
+        {
+            return;
+        }
+        if (edges[edge] is not { } side)
+        {
+            shell.BeginMoveDrag(press);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            Failures.Tell("a window the program lets a person size by an edge of its own keeps its size on macOS, which gives a program no such way");
+        }
+        else
+        {
+            shell.BeginResizeDrag(side, press);
+        }
+    }
 
     public override void Icon(byte[]? png)
     {

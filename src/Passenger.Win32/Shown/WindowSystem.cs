@@ -60,6 +60,12 @@ internal abstract class WindowSystem
     /// (DROPEFFECT_), said on any thread.</summary>
     public virtual void DragOut(nint window, Clipped what, uint allowed, Action<uint> done) => done(0);
 
+    /// <summary>Takes a window along with the mouse whose left button the person holds, until it is let go of, or one of its edges.</summary>
+    /// <param name="edge">Which edge (WMSZ_): the left 1, the right 2, and either with the top 3 or the foot 6 more; 0 moves the window.</param>
+    public virtual void TakeAlong(nint window, int edge)
+    {
+    }
+
     /// <summary>Asks for a key wherever the person is, each time told by its number (<see cref="Heard.Hotkey"/>): what the system makes of that, which is waited for a
     /// moment.</summary>
     /// <param name="withSystems">Whether the system's own key is held with it: Windows', a Mac's Command.</param>

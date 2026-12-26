@@ -86,6 +86,8 @@ internal sealed class MainForm : Form
         }
     }
 
+    private Bare? bare;
+
     private async Task Do(string[] asked)
     {
         switch (asked[0])
@@ -371,6 +373,16 @@ internal sealed class MainForm : Form
                     taken.Save(asked[1]);
                     Program.Say($"screen taken {taken.Width},{taken.Height}");
                 }
+                break;
+            case "bare":
+                // bare Sizable|None, or the state it is to have
+                if (Enum.TryParse(asked[1], out FormWindowState state))
+                {
+                    bare!.Stand(state);
+                    break;
+                }
+                bare = new Bare(isSized: asked[1] == "Sizable");
+                bare.Show();
                 break;
             case "flash":
                 Program.Say($"flash {asked[1]} {ByHand.Flash(Handle, asked[1] == "on")}");

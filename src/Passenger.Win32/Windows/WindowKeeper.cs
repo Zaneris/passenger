@@ -203,7 +203,7 @@ internal static unsafe class WindowKeeper
         window.Style = (window.Style & ~(Style.Minimize | Style.Maximize)) | style;
         Rect place = state switch
         {
-            ShownState.Maximized => Around(window, Screen.All[Screen.IndexOf(stood)].Work), ShownState.Normal => window.Normal ?? stood, _ => stood,
+            ShownState.Maximized => Around(window, Screen.All[Screen.IndexOf(stood)]), ShownState.Normal => window.Normal ?? stood, _ => stood,
         };
         bool sized = (place.Width, place.Height) != (stood.Width, stood.Height);
         Put(window, 0, place, Place.NoZOrder | Place.NoActivate | Place.FrameChanged);
@@ -218,11 +218,14 @@ internal static unsafe class WindowKeeper
         }
     }
 
-    /// <summary>Where a large window stands on its screen's free part: its frame's sides and foot past the edges.</summary>
-    private static Rect Around(Window window, Rect work)
+    /// <summary>Where a large window stands on its screen's free part: its frame's sides and foot past the edges. One without a title bar has all of the screen, its frame
+    /// past every edge.</summary>
+    private static Rect Around(Window window, ShownScreen screen)
     {
+        Rect work = screen.Work;
         Rect frame = Frames.Around(window.Style, window.ExtendedStyle);
-        return window.Has(Style.Caption) ? new Rect(work.Left - frame.Left, work.Top, work.Right + frame.Right, work.Bottom + frame.Bottom) : work;
+        return window.Has(Style.Caption) ? new Rect(work.Left - frame.Left, work.Top, work.Right + frame.Right, work.Bottom + frame.Bottom) : window.Has(Style.SizeFrame)
+            ? new Rect(screen.Whole.Left - frame.Left, screen.Whole.Top - frame.Top, screen.Whole.Right + frame.Right, screen.Whole.Bottom + frame.Bottom) : screen.Whole;
     }
 
     /// <summary>A window's size and place as it is first known by them (WM_SIZE, WM_MOVE).</summary>
