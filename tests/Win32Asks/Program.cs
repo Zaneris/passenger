@@ -49,6 +49,8 @@ internal static class Program
         ["emoji"] = Emoji.Ask,
         ["headings"] = Headings.Ask,
         ["sent"] = Sent.Ask,
+        ["buttons"] = Buttons.Ask,
+        ["strips"] = Strips.Ask,
         ["loads"] = Loads.Ask,
         ["loads-groups"] = Loads.AskGroups,
         ["colors"] = Choosers.AskColors,

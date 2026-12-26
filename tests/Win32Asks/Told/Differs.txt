@@ -110,9 +110,6 @@ views | turned: its chosen one's ground in LargeIcon | the same
 views | turned: a short one's in LargeIcon | the same
 views | written: one chosen in Tile | the ground of a long name is a pixel lower
 views | turned: its chosen one's ground in Tile | the same
-dialogs | Tab from 11 | a radio button gone to by Tab is not told as pressed: one already chosen stays as it is
-dialogs | left from 20 | a radio button gone to by an arrow is told as pressed once, where Windows tells it twice
-dialogs | right from 2 | a radio button gone to by an arrow is told as pressed once, where Windows tells it twice
 fonts | the looks of Arial | Arial Black is a family of its own here
 fonts | Arial Bold 8.25 | a dialog that was left leaves the font as the program gave it, weight and all
 fonts | left | a dialog that was left leaves the font as the program gave it, weight and all
@@ -132,6 +129,7 @@ setups | copies "40000" | more copies than a program can hold (32,767) are refus
 setups | a page past the last | an error is told before anything comes up, where Windows shows a window and takes it away
 setups | a margin "-5" | a margin that is no length is said to be none, where Windows takes it for no margin
 setups | a margin "abc" | a margin that is no length is said to be none, where Windows takes it for no margin
+strips | text: pressed, dragged to an item and let go | the mouse at rest is told of again to what a closed menu lay over, which the unseen system the test runs on doesn't
 mdi | the frame in front again, told | a top window brought to the front is not told of its place, nothing of which changes
 mdi | the next while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
 mdi | closed while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's

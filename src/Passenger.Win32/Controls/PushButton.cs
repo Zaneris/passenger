@@ -28,7 +28,7 @@ internal sealed class PushButton(Window window) : SystemControl(window)
 
     protected override nint? Answer(uint message, nint w, nint l)
     {
-        const int Clicked = 0, Pushed = 4;
+        const int Clicked = 0, PressedTwice = 5, Pushed = 4;
         switch (message)
         {
             case Wm.GetDialogCode:
@@ -66,6 +66,10 @@ internal sealed class PushButton(Window window) : SystemControl(window)
                 picture = l;
                 Repaint();
                 return before;
+            case Wm.LeftButtonDoubleClick when IsRadio:
+                // Chosen by the first press already.
+                Tell(PressedTwice);
+                return 0;
             case Wm.LeftButtonDown or Wm.LeftButtonDoubleClick when Kind != ButtonStyle.Group:
                 Desk.CaptureBy(Window.Handle);
                 Press(true);
@@ -86,6 +90,15 @@ internal sealed class PushButton(Window window) : SystemControl(window)
             case Wm.KeyUp when w == VirtualKey.Space && isPressed:
                 Press(false);
                 return Answer(Bm.Click, 0, 0);
+            case Wm.KillFocus when isPressed && Desk.Capture != Window.Handle:
+                // Held down by the space bar as the keys go on: it does what it does all the same.
+                Press(false);
+                Answer(Bm.Click, 0, 0);
+                return null;
+            case Wm.SetFocus when IsRadio && mark == Off && InputCalls.GetKeyState(VirtualKey.LeftButton) >= 0:
+                // The keys come to one that isn't chosen as if to choose it.
+                Tell(Clicked);
+                return null;
             case Bm.Click:
                 mark = Kind switch { ButtonStyle.AutoCheckBox => mark == Off ? On : Off, ButtonStyle.AutoThreeState => (mark + 1) % (Between + 1), ButtonStyle.AutoRadio => On, _ => mark };
                 if (Kind == ButtonStyle.AutoRadio)
