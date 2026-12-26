@@ -26,9 +26,9 @@ public sealed record ReleaseFeed(Uri Listing, TimeSpan Timeout)
     /// <summary>The releases page, for a release that names neither its own page nor a download for this system.</summary>
     public static readonly Uri GitHubReleases = new("https://github.com/Zaneris/passenger/releases");
 
-    /// <summary>Long enough for GitHub over a slow line, short enough that a network that swallows the request costs
-    /// nothing a person waits on.</summary>
-    public static readonly TimeSpan ShortTimeout = TimeSpan.FromSeconds(10);
+    /// <summary>How long a check waits for its answers: long enough for GitHub over a slow line, where ten seconds were too
+    /// few for a good third of checks. Nothing waits on it meanwhile, a check a person asked for saying it is under way.</summary>
+    public static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(30);
 
     /// <summary>Where a release's files download from, each under its tag (v0.2.0/SHA256SUMS): GitHub's for GitHub's feed,
     /// else the same path on the feed's own host.</summary>
@@ -40,7 +40,7 @@ public sealed record ReleaseFeed(Uri Listing, TimeSpan Timeout)
 
     /// <summary>GitHub's, or the one <c>PASSENGER_RELEASES</c> names (<see cref="EnvironmentValues.Address(string, string)"/>).</summary>
     public static ReleaseFeed Default =>
-        new(EnvironmentValues.Address(Variable, "of the releases as GitHub's API lists them") ?? GitHub, ShortTimeout);
+        new(EnvironmentValues.Address(Variable, "of the releases as GitHub's API lists them") ?? GitHub, AnswerLimit);
 }
 
 /// <summary>A release newer than the running Passenger: its version ("0.2.0"), its tag ("v0.2.0"), and what its link

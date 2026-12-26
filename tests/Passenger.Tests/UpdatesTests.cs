@@ -477,7 +477,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         window.Close();
     }
 
-    /// <summary>A release answered late, as a cold start's first request on a busy machine may be, is announced once its
+    /// <summary>A release answered late, as over a slow line, where more than ten seconds are common, is announced once its
     /// answer comes within the feed's limit; until then the status bar shows nothing, and its notice comes with its words.</summary>
     private void A_release_answered_late_is_announced_as_its_answer_comes_and_the_notice_never_shows_without_its_words()
     {
@@ -490,13 +490,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         using IDisposable following = FollowNotice(window, shown);
         window.WatchForUpdates();
         Ui.PumpUntil(() => github.Checks == 1, "the window to ask for the latest release as it started");
-        Ui.Hold(TimeSpan.FromSeconds(2), "an answer later than a second, which a busy machine's first request may take");
+        Ui.Hold(TimeSpan.FromSeconds(11), "an answer later than ten seconds, which a slow line may take");
         Assert.True(Notice(window) is null, $"The window shows a notice while its check still waits for the answer: {UpdatesSaid(window)}");
 
         github.Let();
         Ui.Settle();
         Assert.True(Notice(window) == $"Passenger {newer} available",
-            $"v{newer} was answered 2 s after the window asked, well within its feed's limit, yet {UpdatesSaid(window)}");
+            $"v{newer} was answered 11 s after the window asked, well within its feed's limit, yet {UpdatesSaid(window)}");
         Assert.True(shown.SequenceEqual([$"Passenger {newer} available"]),
             $"The notice's button came into view {shown.Count} time(s), with [{string.Join(", ", shown.Select(words => words is null ? "no words" : $"'{words}'"))}], not once with its words");
         Assert.True(github.Checks == 1, $"The window asked for the latest release {github.Checks} times, not once");
@@ -772,7 +772,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Made("v0.4.1", body: "Passenger 0.4.1 fixes what 0.4.0 left.\n\n## Fixed\n\n- A fix.\n"),
             Made("v0.4.0", body: SecurityNotes("0.4.0")),
             Made("v0.3.4", body: "Passenger 0.3.4 fixes things.\n"));
-        ReleaseFeed feed = new(github.Listing, ReleaseFeed.ShortTimeout.Scaled());
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
 
         ReleaseAnswer older = (await Releases.AskAsync(feed, "0.3.4", GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
         Assert.True(older is ReleaseAnswer.Newer { Release: { Version: "0.4.1", Security: SecurityFixes } },
@@ -1020,7 +1020,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         // A Passenger of 0.0.2 still running, which holds its own.
         using FileStream? running = ReleaseAssets.Held(tools, "0.0.2");
         Assert.NotNull(running);
-        ReleaseFeed feed = new(github.Listing, ReleaseFeed.ShortTimeout.Scaled());
+        ReleaseFeed feed = new(github.Listing, ReleaseFeed.AnswerLimit.Scaled());
         MainWindow window = new()
         {
             Width = 1200, Height = 800, StateFolder = settings, Releases = feed, StartsLanguageServer = false,
@@ -2430,7 +2430,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     private MainWindow Started(Updater? updater = null, TimeSpan? feedLimit = null, TimeProvider? clock = null, TimeSpan? look = null, UpdatedElsewhere? elsewhere = null,
         IReadOnlyList<TimeSpan>? retries = null)
     {
-        ReleaseFeed feed = new(github.Listing, feedLimit ?? ReleaseFeed.ShortTimeout.Scaled());
+        ReleaseFeed feed = new(github.Listing, feedLimit ?? ReleaseFeed.AnswerLimit.Scaled());
         MainWindow window = new()
         {
             Width = 1200, Height = 800, StateFolder = settings, Releases = feed, SelfUpdate = updater, UpdatesElsewhere = elsewhere,
