@@ -47,6 +47,7 @@ internal static class Program
         ["trees"] = Trees.Ask,
         ["grids"] = Grids.Ask,
         ["emoji"] = Emoji.Ask,
+        ["headings"] = Headings.Ask,
         ["loads"] = Loads.Ask,
         ["loads-groups"] = Loads.AskGroups,
         ["colors"] = Choosers.AskColors,
@@ -114,6 +115,11 @@ internal static class Program
             {
                 Application.SetColorMode(only == "common" ? SystemColorMode.Classic : SystemColorMode.Dark);
                 Common.Picture(args[1], dark: only == "dark-common");
+            }
+            if (only is "dark-keys" or "dark-combo-open")
+            {
+                Application.SetColorMode(SystemColorMode.Dark);
+                Controls.Pictures(args[1], only["dark-".Length..], "dark-");
             }
             if (only is "choosers" or "dark-choosers")
             {

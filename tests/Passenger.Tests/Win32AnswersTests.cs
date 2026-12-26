@@ -112,6 +112,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("prints")]
     [InlineData("setups")]
     [InlineData("emoji")]
+    [InlineData("headings")]
     [InlineData(Boxes)]
     [InlineData(Dark)]
     [InlineData("controls")]
@@ -157,7 +158,7 @@ public sealed partial class Win32AnswersTests
         string folder = TestFolders.Create("win32-pictures-");
         await AskAsync("pictures", folder);
         // An app is dark from its start on, so each of these is one of its own.
-        foreach (string only in new[] { Boxes, Common, DarkCommon, "dark-theme", Lists, DarkLists, Turned, Mdi, DarkMdi })
+        foreach (string only in new[] { Boxes, Common, DarkCommon, "dark-theme", "dark-keys", "dark-combo-open", Lists, DarkLists, Turned, Mdi, DarkMdi })
         {
             await AskAsync("pictures", folder, only);
         }

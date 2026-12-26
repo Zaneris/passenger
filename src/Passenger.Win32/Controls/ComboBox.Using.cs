@@ -35,7 +35,8 @@ internal sealed unsafe partial class ComboBox
             return;
         }
         (drop, made.IsKept) = (made, true);
-        made.Told = (message, w, l) => Answer(message, w, l) ?? 0;
+        // The colors of its list are its own to say, which its program answers for the box.
+        made.Told = (message, w, l) => message == Wm.ColorListBox ? Desk.Send(Window, message, w, l) : Answer(message, w, l) ?? 0;
         uint kind = Window.Has(ComboStyle.OwnerDrawnVariable) ? ListStyle.OwnerDrawnVariable : IsOwnerDrawn ? ListStyle.OwnerDrawn : 0;
         list = Make(made.Window, ListBox.OfCombo, ListId, Style.Border | Style.VerticalScroll | kind | (HasStrings ? ListStyle.HasStrings : 0) | ListStyle.NotWholeRows, Reads);
         SendTo(list, Wm.SetFont, FontHandle, 0);

@@ -10,7 +10,7 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
     /// <summary>Its styles (DTS_).</summary>
     private const uint Spins = 0x1, ShowsNone = 0x2, LongDate = 0x4, TimeOfDay = 0x8, FormMask = 0xC;
 
-    private const uint Edging = 0xFF8D8D8D, OffEdging = 0xFFC8C8C8, OffGround = 0xFFFEFEFE, Arrows = 0xFF606060;
+    private const uint Edging = 0xFF8D8D8D, KeysEdging = 0xFF0078D4, OffEdging = 0xFFC8C8C8, OffGround = 0xFFFEFEFE, Arrows = 0xFF606060;
 
     private const int Pad = 2, CheckSize = 13, CheckLeft = 5, CheckRoom = 15, CalendarRoom = 33, ArrowRoom = 17, SpinWidth = 17;
 
@@ -127,7 +127,7 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
 
     protected override void Draw(DeviceContext context)
     {
-        (uint ground, uint edging) = Window.IsEnabled ? ((uint)SystemColors.Of(SystemColor.Window), Edging) : (OffGround, OffEdging);
+        (uint ground, uint edging) = Window.IsEnabled ? ((uint)SystemColors.Of(SystemColor.Window), HasKeys ? KeysEdging : Edging) : (OffGround, OffEdging);
         GdiBrush behind = Ground(context, Wm.ColorStatic, SystemColor.ButtonFace);
         context.Fill(Client, behind);
         context.Draw(canvas => Shapes.Rounded(canvas, Client, 1.5f, ground, edging, edging));

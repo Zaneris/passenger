@@ -349,7 +349,7 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
         const int Normal = 1, Down = 3, Disabled = 4, BorderPart = 4, ReadOnlyPart = 5;
         bool chosenOnly = Kind == ComboStyle.DropDownList;
         // One whose list always shows is drawn as one opened.
-        int state = !Window.IsEnabled ? Disabled : IsSimple || IsOpen ? Down : Normal;
+        int state = !Window.IsEnabled ? Disabled : IsSimple || IsOpen || (edit != 0 && Desk.Focus == edit) ? Down : Normal;
         Rect field = new(0, 0, Client.Width, Math.Min(Client.Height, FieldHeight));
         GdiBrush behind = Ground(context, Wm.ColorStatic, SystemColor.ButtonFace);
         context.Fill(Client, behind);
@@ -381,6 +381,16 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
         {
             // Its ground is drawn over the list that stands on it, so that is drawn after it.
             Painter.Invalidate(open, frame: true);
+        }
+        if (chosenOnly && !IsOwnerDrawn && !IsOpen && Desk.Focus == Window.Handle)
+        {
+            Rect line = WordsOf(field);
+            context.Draw(canvas =>
+            {
+                // Two pixels wide, one row of dots beside the other.
+                Shapes.Dotted(canvas, line);
+                Shapes.Dotted(canvas, new Rect(line.Left + 1, line.Top + 1, line.Right - 1, line.Bottom - 1));
+            });
         }
     }
 

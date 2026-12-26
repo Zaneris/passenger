@@ -134,6 +134,10 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
                 }
             }
             DrawThumb(canvas);
+            if (Desk.Focus == Window.Handle)
+            {
+                Shapes.Dotted(canvas, Client);
+            }
         });
     }
 

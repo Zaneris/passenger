@@ -28,6 +28,10 @@ internal sealed unsafe partial class TrackBar
         const int WantsArrows = 0x1;
         switch (message)
         {
+            case Wm.SetFocus or Wm.KillFocus:
+                // The line round it shows where the keys are.
+                Repaint();
+                return 0;
             case Wm.GetDialogCode:
                 return WantsArrows;
             case Wm.KeyDown when WhatOf((int)w) is { } what:

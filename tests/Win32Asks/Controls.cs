@@ -359,16 +359,21 @@ internal static unsafe class Controls
     }
 
     /// <summary>Each control drawn at rest, a picture each in the folder named, or only those whose names begin as asked.</summary>
-    public static void Pictures(string into, string only)
+    public static void Pictures(string into, string only, string before = "")
     {
         Directory.CreateDirectory(into);
         using Form form = new() { ClientSize = new Size(900, 700), Font = Body, StartPosition = FormStartPosition.Manual, Location = new Point(10, 10), ShowInTaskbar = false };
         form.Show();
-        foreach ((string name, Func<Control> make) in Shown.All.Where(each => each.Name.StartsWith(only, StringComparison.Ordinal)))
+        form.Activate();
+        foreach ((string name, Func<Control> make) in Shown.All.Concat(Shown.WithKeys).Where(each => each.Name.StartsWith(only, StringComparison.Ordinal)))
         {
             Control control = make();
             form.Controls.Add(control);
             control.Location = new Point(20, 20);
+            if (name.StartsWith(Shown.Keys, StringComparison.Ordinal))
+            {
+                control.Focus();
+            }
             // A calendar goes over to another view in its time.
             for (int i = 0; i < (name.StartsWith("month-", StringComparison.Ordinal) ? 60 : 6); i++) { Application.DoEvents(); Thread.Sleep(15); }
             nint taken = name.StartsWith("combo-open", StringComparison.Ordinal) ? Dropped((ComboBox)control) : name == "date-open" ? Opened(control) : control.Handle;
@@ -381,7 +386,7 @@ internal static unsafe class Controls
                 PrintWindow(taken, hdc, 2);
                 g.ReleaseHdc(hdc);
             }
-            picture.Save(Path.Combine(into, name + ".png"), ImageFormat.Png);
+            picture.Save(Path.Combine(into, before + name + ".png"), ImageFormat.Png);
             form.Controls.Clear();
             control.Dispose();
         }
@@ -428,6 +433,28 @@ internal static class Shown
 
     private static TabControl Tabbed(TabAlignment side, TabAppearance look = TabAppearance.Normal) => Filled(new TabControl { Size = new Size(220, 110), Alignment = side, Appearance = look }, tabs => tabs.TabPages.AddRange([new TabPage("First"), new TabPage("Second"), new TabPage("Third")]));
 
+    /// <summary>A grid with buttons in its cells: as they are, in a color of the app's own and flat, the first with the keys.</summary>
+    private static DataGridView Buttoned()
+    {
+        DataGridView grid = new() { Size = new Size(340, 110), RowHeadersVisible = false, AllowUserToAddRows = false };
+        foreach ((string name, Color back, FlatStyle style) in new[] { ("Plain", Color.Empty, FlatStyle.Standard), ("Dark", Color.FromArgb(44, 62, 80), FlatStyle.Standard), ("Flat", Color.FromArgb(44, 62, 80), FlatStyle.Flat) })
+        {
+            DataGridViewButtonColumn column = new() { HeaderText = name, Text = "Open", UseColumnTextForButtonValue = true, FlatStyle = style };
+            (column.DefaultCellStyle.BackColor, column.DefaultCellStyle.ForeColor) = (back, back.IsEmpty ? Color.Empty : Color.White);
+            grid.Columns.Add(column);
+        }
+        grid.HandleCreated += (_, _) => grid.BeginInvoke(() => grid.Rows.Add(2));
+        return grid;
+    }
+
+    /// <summary>How the name begins of a control's picture with the keys in it.</summary>
+    public const string Keys = "keys-";
+
+    /// <summary>Those a person types and chooses in, each with the keys.</summary>
+    public static IEnumerable<(string Name, Func<Control> Make)> WithKeys =>
+        new[] { "text", "text-lines", "text-single", "text-read-only", "number", "combo", "combo-list", "date", "list", "track", "button", "button-system", "check-system", "radio-system" }
+            .SelectMany(name => All.Where(each => each.Name == name).Select(each => (Keys + name, each.Make)));
+
     /// <summary>A calendar gone out to a year (1), ten years (2) or a hundred (3).</summary>
     private static MonthCalendar Viewed(int view)
     {
@@ -465,6 +492,7 @@ internal static class Shown
         ("combo-simple", () => Filled(new ComboBox { Size = new Size(120, 110), DropDownStyle = ComboBoxStyle.Simple }, combo => { combo.Items.AddRange(["One", "Two", "Three", "Four", "Five", "Six", "Seven"]); combo.SelectedIndex = 1; })),
         ("combo-off", () => Filled(new ComboBox { Width = 120, Enabled = false }, combo => { combo.Items.Add("One"); combo.SelectedIndex = 0; })),
         ("combo-open", () => Filled(new ComboBox { Width = 120, DropDownStyle = ComboBoxStyle.DropDownList }, combo => { combo.Items.AddRange(["One", "Two", "Three", "Four"]); combo.SelectedIndex = 1; })),
+        ("combo-open-colored", () => Filled(new ComboBox { Width = 120, BackColor = Color.LightYellow, ForeColor = Color.DarkGreen }, combo => { combo.Items.AddRange(["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"]); combo.SelectedIndex = 1; })),
         ("combo-open-long", () => Filled(new ComboBox { Width = 120, IntegralHeight = false, DropDownHeight = 90 }, combo => { combo.Items.AddRange([.. Enumerable.Range(1, 40).Select(row => $"Row {row}")]); combo.SelectedIndex = 6; })),
         ("number", () => new NumericUpDown { Width = 100, Value = 42 }),
         ("domain", () => Filled(new DomainUpDown { Width = 100 }, d => { d.Items.Add("One"); d.SelectedIndex = 0; })),
@@ -559,6 +587,7 @@ internal static class Shown
         ("menu", () => Filled(new MenuStrip { Dock = DockStyle.None, AutoSize = false, Size = new Size(200, 24) }, menu => menu.Items.AddRange([new ToolStripMenuItem("&File"), new ToolStripMenuItem("&Edit")]))),
         ("status", () => Filled(new StatusStrip { Dock = DockStyle.None, AutoSize = false, Size = new Size(200, 22) }, status => status.Items.AddRange([new ToolStripStatusLabel("Ready"), new ToolStripProgressBar { Value = 50 }]))),
         ("data-grid", () => Filled(new DataGridView { Size = new Size(260, 110) }, grid => { grid.Columns.Add("Name", "Name"); grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "On" }); grid.Rows.Add("One", true); grid.Rows.Add("Two", false); })),
+        ("grid-buttons", () => Buttoned()),
         ("property-grid", () => new PropertyGrid { Size = new Size(220, 200), SelectedObject = new Point(1, 2) }),
     ];
 }

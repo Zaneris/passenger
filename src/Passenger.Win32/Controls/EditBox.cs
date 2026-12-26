@@ -11,7 +11,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>What a line past the last is told as: a word of 32 bits, not as long as a message's answer.</summary>
     private static readonly nint NoLine = unchecked((nint)0xFFFFFFFF);
 
-    private const uint FootColor = 0xFF838383, SideColor = 0xFFECECEC, InnerColor = 0xFFFEFEFE;
+    private const uint FootColor = 0xFF838383, KeysFootColor = 0xFF0067C0, SideColor = 0xFFECECEC, InnerColor = 0xFFFEFEFE;
 
     /// <summary>Where the choosing began, and where the caret is, which is its other end.</summary>
     protected int anchor;
@@ -38,7 +38,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     protected int end => Math.Max(anchor, caret);
 
     /// <summary>How many whole lines show, and the last that can be the first of them.</summary>
-    protected virtual int Rows => Math.Max(1, (Client.Height - Origin.Y) / Math.Max(1, Face.Height));
+    protected virtual int Rows => Math.Max(1, (Client.Height - (2 * Origin.Y)) / Math.Max(1, Face.Height));
 
     protected virtual int LastFirst => IsMultiline ? Math.Max(0, Lines.Count - Rows) : 0;
 
@@ -64,7 +64,7 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
     /// <summary>Where its words begin: one within another control, with no edge of its own, at its very side.</summary>
     protected virtual Point Origin => IsMultiline ? new Point(Around, Before) : new Point(Edge is null && !Window.Has(Style.Border) ? 0 : Before, 0);
 
-    protected override ControlEdge? Edge => !Window.HasExtended(ExtendedStyle.ClientEdge) ? null : Window.IsEnabled ? new ControlEdge(SideColor, InnerColor, FootColor) : new ControlEdge(SideColor, 0xFFFBFBFB, 0xFFEDEDED);
+    protected override ControlEdge? Edge => !Window.HasExtended(ExtendedStyle.ClientEdge) ? null : Window.IsEnabled ? Desk.Focus == Window.Handle ? new ControlEdge(SideColor, InnerColor, KeysFootColor, FootHeight: 2) : new ControlEdge(SideColor, InnerColor, FootColor) : new ControlEdge(SideColor, 0xFFFBFBFB, 0xFFEDEDED);
 
     /// <summary>A single line in a box of its own lies one row lower than it says.</summary>
     private int Lowered => !IsMultiline && (Window.HasExtended(ExtendedStyle.ClientEdge) || Window.Has(Style.Border)) ? 1 : 0;

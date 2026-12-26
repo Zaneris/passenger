@@ -36,6 +36,11 @@ internal sealed class Lines
         this.right = right;
         spacing = face.Height + (Asks(TextFormat.ExternalLeading) ? face.ExternalLeading : 0);
         int room = Math.Max(0, area.Width - left - right);
+        if (Asks(TextFormat.WordBreak) && Asks(TextFormat.CalculateOnly) && !Asks(TextFormat.EditControl))
+        {
+            // The rectangle asked for grows to the longest word first, and the lines break by that.
+            room = Math.Max(room, (Asks(TextFormat.NoPrefix) ? text : WithoutPrefix(text).Text).Split(' ', '\r', '\n').Max(word => face.Width(word, kerned: true)));
+        }
         foreach (string each in Asks(TextFormat.SingleLine) ? [text.Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", string.Empty, StringComparison.Ordinal)] : text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None))
         {
             (string shown, int mnemonic) = Asks(TextFormat.NoPrefix) ? (each, -1) : WithoutPrefix(each);

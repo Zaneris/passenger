@@ -419,11 +419,8 @@ internal sealed unsafe partial class ListBox(Window window) : SystemControl(wind
                 context.Draw(canvas =>
                 {
                     Shapes.Dotted(canvas, at);
-                    if (Picked is not null)
-                    {
-                        // In a list that opens the line is two pixels wide, one row of dots beside the other.
-                        Shapes.Dotted(canvas, new Rect(at.Left + 1, at.Top + 1, at.Right - 1, at.Bottom - 1));
-                    }
+                    // Two pixels wide, one row of dots beside the other.
+                    Shapes.Dotted(canvas, new Rect(at.Left + 1, at.Top + 1, at.Right - 1, at.Bottom - 1));
                 });
             }
         }

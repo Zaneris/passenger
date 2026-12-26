@@ -61,7 +61,8 @@ internal unsafe partial class EditBox
                 Window.RefusesComposing = IsSecret || ReadOnly;
                 PutCaret();
                 InputCalls.ShowCaret(Window.Handle);
-                Repaint();
+                // The foot of its edge shows where the keys are.
+                Painter.Invalidate(Window, frame: true);
                 Tell(EditStyle.GotKeys);
                 return 0;
             case Wm.Destroy when Completes is not null:
@@ -71,7 +72,7 @@ internal unsafe partial class EditBox
                 Completes?.Rest();
                 (goesOn, composed) = (false, (string.Empty, 0));
                 InputCalls.DestroyCaret();
-                Repaint();
+                Painter.Invalidate(Window, frame: true);
                 Tell(EditStyle.LostKeys);
                 return 0;
             case Wm.KeyDown or Wm.SystemKeyDown or Wm.Char when Desk.Mine.Input.Composed.Text.Length == 0 && KeysFirst?.Invoke(message, (int)w) == true:

@@ -240,5 +240,5 @@ internal abstract unsafe class SystemControl(Window window)
     }
 }
 
-/// <summary>The lines round a themed control with a sunken edge: its outer one, an inner one, and the outer one's foot.</summary>
-internal readonly record struct ControlEdge(uint Line, uint Inner, uint Foot);
+/// <summary>The lines round a themed control with a sunken edge: its outer one, an inner one, and the outer one's foot, so many pixels high.</summary>
+internal readonly record struct ControlEdge(uint Line, uint Inner, uint Foot, int FootHeight = 1);

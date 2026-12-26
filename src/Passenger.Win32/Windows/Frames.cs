@@ -110,7 +110,7 @@ internal static class Frames
             {
                 Shapes.Box(canvas, whole, 0, themed.Line);
                 Shapes.Box(canvas, new SKRect(1, 1, whole.Width - 1, whole.Height - 1), 0, themed.Inner);
-                Shapes.Box(canvas, new SKRect(0, whole.Height - 1, whole.Width, whole.Height), themed.Foot);
+                Shapes.Box(canvas, new SKRect(0, whole.Height - themed.FootHeight, whole.Width, whole.Height), themed.Foot);
             }
             else
             {
@@ -187,7 +187,7 @@ internal static class Frames
         }
         if (down && across)
         {
-            Shapes.Box(canvas, new SKRect(DownBar(window), client.Bottom, DownBar(window) + ScrollBar, client.Bottom + ScrollBar), window.HasDarkTheme ? DarkParts.Bar : 0xFFF0F0F0);
+            Shapes.Box(canvas, new SKRect(DownBar(window), client.Bottom, DownBar(window) + ScrollBar, client.Bottom + ScrollBar), window.HasDarkTheme ? DarkParts.ButtonGround : 0xFFF0F0F0);
             if (window.Has(Style.SizeFrame))
             {
                 DrawGrip(canvas, DownBar(window), client.Bottom);
