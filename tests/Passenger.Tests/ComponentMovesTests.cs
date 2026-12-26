@@ -280,6 +280,16 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
             Warned("Night", Staff + "/Night", "Orchard/Pages");
             // What gave the pages their lines goes with them.
             Warned(null, Staff, Yard);
+            // No imports are lost here, but the program says who opens a page by where it lies.
+            string startup = TestFolders.Write(app.Folder, "Orchard/Startup.cs", "// pages.AuthorizeFolder(\"/Vaults\");\n");
+            try
+            {
+                Warned("Till.cshtml", "Orchard/Pages/Vaults/Till.cshtml", "Orchard/Pages");
+            }
+            finally
+            {
+                File.Delete(startup);
+            }
         }
         finally
         {
@@ -308,6 +318,8 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         Holds("a page out of a protected folder", [("/Vaults/Till", "/Till")], "AuthorizeFolder(\"/Vaults\")");
         Put(window, "Orchard/Pages/Vaults/Till.cshtml", "Orchard/Pages/Vaults/Porch", copy: false);
         Holds("a page into a folder open to anybody", [("/Vaults/Till", "/Vaults/Porch/Till")], "AllowAnonymousToFolder(\"/Vaults/Porch/\")");
+        Put(window, "Orchard/Areas/Books/Pages/Entries/Entry.cshtml", "Orchard.Client", copy: false);
+        Holds("a page into another project", [], "AuthorizeAreaFolder(\"Books\", \"/Entries\")");
 
         void Named(string what, string path, string name, (string Was, string Now)[] calls, string? warned)
         {
