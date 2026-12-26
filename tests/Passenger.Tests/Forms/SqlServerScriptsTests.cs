@@ -104,6 +104,25 @@ public sealed class SqlServerScriptsTests
         Assert.Equal(2, SqlServerRig.Ask(connection, "SELECT SUM(id) FROM a"));
     }
 
+    /// <summary>An app may end at any moment, between a database's being noted and its file's being there too: its next start goes on from there, by
+    /// its script as by its own CREATE DATABASE.</summary>
+    [Fact]
+    public void An_app_that_ends_as_its_database_is_made_finds_a_way_on_at_its_next_start()
+    {
+        SqlServerRig rig = Rig(("shop.sql", "CREATE DATABASE Shop\nGO\nUSE Shop\nCREATE TABLE goods (id int)"));
+        rig.Instance.Between = static () => throw new IOException("ended");
+        Assert.ThrowsAny<DbException>(() => rig.Again(SqlServerRig.Newer, "Shop"));
+        using (DbConnection master = rig.Open(SqlServerRig.Newer, SqlServerRig.LocalServer))
+        {
+            Assert.ThrowsAny<DbException>(() => SqlServerRig.Do(master, "CREATE DATABASE Own"));
+        }
+
+        SqlServerRig next = new(rig.Folder);
+        using DbConnection own = next.Made(SqlServerRig.Newer, "Own"), shop = next.Again(SqlServerRig.Newer, "Shop");
+        Assert.Equal("goods", SqlServerRig.Ask(shop, "SELECT name FROM sys.tables"));
+        Assert.Empty(Directory.GetDirectories(next.Data));
+    }
+
     [Fact]
     public void Of_two_scripts_that_make_a_database_neither_is_run()
     {

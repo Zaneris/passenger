@@ -854,16 +854,16 @@ internal sealed partial class Session : IDisposable
     /// <summary>SELECT @a = @a + name FROM …: each row's values are made from those of the row before it, and each value from those left of it.</summary>
     private Action<IHears> Gathered(QuerySpecification query, List<SelectSetVariable> sets)
     {
-        if (query.OrderByClause is not null || query.GroupByClause is not null || query.UniqueRowFilter == UniqueRowFilter.Distinct || query.WhereClause is not null && Follows.Any(sets, query.WhereClause))
+        // In which order the rows are gathered is not SQL Server's to promise, but a server asked follows one by columns of a single table.
+        if (query.OrderByClause is { } order && !(query.TopRowFilter is null && query.FromClause?.TableReferences is [NamedTableReference] && order.OrderByElements.All(each => each.Expression is ColumnReferenceExpression)) || query.GroupByClause is not null || query.UniqueRowFilter == UniqueRowFilter.Distinct || query.WhereClause is not null && Follows.Any(sets, query.WhereClause))
         {
-            // In which order the rows are gathered then is not even SQL Server's to promise.
             throw Binder.No(query);
         }
         gathered.Clear();
         gathered.AddRange(sets.Select(each => each.Variable.Name).Distinct(StringComparer.OrdinalIgnoreCase));
         try
         {
-            QuerySpecification plain = new() { FromClause = query.FromClause, WhereClause = query.WhereClause, TopRowFilter = query.TopRowFilter };
+            QuerySpecification plain = new() { FromClause = query.FromClause, WhereClause = query.WhereClause, TopRowFilter = query.TopRowFilter, OrderByClause = query.OrderByClause };
             foreach (SelectSetVariable each in sets)
             {
                 plain.SelectElements.Add(new SelectScalarExpression { Expression = Assigned(each.AssignmentKind, each.Variable, each.Expression) });

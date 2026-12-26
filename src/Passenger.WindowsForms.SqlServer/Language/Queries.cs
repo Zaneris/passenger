@@ -63,6 +63,12 @@ internal sealed partial class Binder
             fields.AddRange(key.Columns.Where(name => !fields.Any(each => each.From.Column == table.Of(name))).Select(name => source.Fields.First(each => each.From.Column == table.Of(name)) with { IsHidden = true }));
         }
         string having = query.HavingClause is null ? string.Empty : $" HAVING {Test(query.HavingClause.SearchCondition, scope)}";
+        if (Puts is not null && outer is null && query.OrderByClause is not null)
+        {
+            // Put in order before any value is made of them: SQLite makes a row's values as it meets it, and orders what they came to. With a limit it takes the inner query as it stands.
+            from = $" FROM (SELECT *{from}{where}{Order(query.OrderByClause, [], scope)} LIMIT -1) AS {Catalog.Quoted(scope.Sources[0].Name)}";
+            return new Asked($"SELECT {string.Join(',', fields.Select((each, i) => $"{Puts(i, each.From)} AS {Numbered(i)}"))}{from}", fields);
+        }
         string sql = $"SELECT {(isOnce ? "DISTINCT " : string.Empty)}{string.Join(',', fields.Select((each, i) => $"{(Puts is not null && outer is null ? Puts(i, each.From) : isOnce ? each.From.Ordered : each.From.Sql)} AS {Numbered(i)}"))}{from}{where}{group}{having}";
         sql += Order(query.OrderByClause, fields, scope);
         return new Asked(sql + Limit(query.TopRowFilter, query.OffsetClause), fields);

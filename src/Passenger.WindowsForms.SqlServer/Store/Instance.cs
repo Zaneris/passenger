@@ -15,7 +15,7 @@ internal sealed class Instance(string folder, string beside, Func<string, string
 {
     public const string First = "master";
 
-    private const string Extension = ".mdf", DataDirectory = "|DataDirectory|";
+    private const string Aside = "script-", Extension = ".mdf", DataDirectory = "|DataDirectory|";
 
     private static ReadOnlySpan<byte> Header => "SQLite format 3\0"u8;
 
@@ -25,6 +25,9 @@ internal sealed class Instance(string folder, string beside, Func<string, string
 
     /// <summary>For the databases a script makes: the file it names for each. They lie in the folder until the script has ended.</summary>
     private readonly Dictionary<string, string>? wanted;
+
+    /// <summary>Called between a database's being noted and its file's being there: a test's way to an app that ends just then.</summary>
+    internal Action? Between { get; set; }
 
     /// <summary>What is done to each connection's store as it opens: a test's way to a disk that is full, or to one that ends a transaction.</summary>
     internal Action<Sqlite>? Opening { get; set; }
@@ -125,21 +128,26 @@ internal sealed class Instance(string folder, string beside, Func<string, string
         {
             throw new SqlFault(5133, $"Directory lookup for the file \"{named ?? file}\" failed with the operating system error 3(The system cannot find the path specified.).") { IsRunning = true };
         }
-        using (Sqlite made = new(file))
-        {
-            made.Run("PRAGMA journal_mode=WAL");
-            _ = new Catalog(made);
-        }
+        // Noted first: one whose app ends before its file is there is passed over, where a file without a note would be in the way for good.
         Note(name, file);
+        Between?.Invoke();
+        using Sqlite made = new(file);
+        made.Run("PRAGMA journal_mode=WAL");
+        _ = new Catalog(made);
     }
 
     private void Note(string name, string file) => _ = Known(master => master.Run("INSERT INTO \"~databases\" VALUES (?1,?2) ON CONFLICT(name) DO UPDATE SET file=excluded.file", name, file));
 
-    /// <summary>An instance beside this one with no databases yet, for a script to run in.</summary>
+    /// <summary>An instance beside this one with no databases yet, for a script to run in. One is made at a time (<see cref="Scripts"/>), so that
+    /// another there is what an app has left that ended meanwhile.</summary>
     public Instance Apart()
     {
         Directory.CreateDirectory(folder);
-        return new Instance(Directory.CreateDirectory(Path.Combine(folder, $"script-{Guid.NewGuid():N}")).FullName, beside, at, isOfScript: true);
+        foreach (string left in Directory.EnumerateDirectories(folder, Aside + "*"))
+        {
+            Directory.Delete(left, recursive: true);
+        }
+        return new Instance(Directory.CreateDirectory(Path.Combine(folder, $"{Aside}{Guid.NewGuid():N}")).FullName, beside, at, isOfScript: true);
     }
 
     private Instance(string folder, string beside, Func<string, string> at, bool isOfScript)
@@ -152,9 +160,10 @@ internal sealed class Instance(string folder, string beside, Func<string, string
         foreach (string name in apart.Names.Where(each => apart.Find(each) is not null && !each.Equals(First, StringComparison.OrdinalIgnoreCase) && Find(each) is null))
         {
             string file = apart.wanted!.TryGetValue(name, out string? named) && Directory.Exists(Path.GetDirectoryName(named)) && !File.Exists(named) ? named : Path.Combine(folder, name + Extension);
+            Note(name, file);
+            Between?.Invoke();
             // As its last connection was let go of, all of it went into the one file.
             File.Move(apart.Find(name)!.File, file, overwrite: false);
-            Note(name, file);
         }
     }
 

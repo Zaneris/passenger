@@ -23,9 +23,10 @@ internal sealed class SqlServerRig
 
     private readonly Lazy<(Door, Instance)> own;
 
-    public SqlServerRig()
+    /// <param name="folder">That of another, for its databases as an app's next start finds them.</param>
+    public SqlServerRig(string? folder = null)
     {
-        Folder = TestFolders.Create("sql-");
+        Folder = folder ?? TestFolders.Create("sql-");
         Door = new Door("/tmp");
         Instance = new Instance(Path.Combine(Folder, "data"), Path.Combine(Folder, "app"), path => path is [_, ':', ..] ? Path.Combine([Folder, "drives", .. path[3..].Split('\\')]) : path);
         own = new((Door, Instance));
