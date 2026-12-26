@@ -69,6 +69,9 @@ internal abstract unsafe partial class FileDialog : IFileDialog
     private string? extension;
     private int? closed;
 
+    /// <summary>Whether the name is what the program proposes, not yet looked at.</summary>
+    private bool isProposed;
+
     protected abstract FilesAskedFor For { get; }
 
     protected IReadOnlyList<string> Chosen { get; private set; } = [];
@@ -83,6 +86,11 @@ internal abstract unsafe partial class FileDialog : IFileDialog
     public int Show(nint owner)
     {
         closed = null;
+        if (isProposed && Name is { } given)
+        {
+            (Folder, Name) = SaveNames.Proposed(given, Folder, Answers.PathAt);
+            isProposed = false;
+        }
         while (true)
         {
             FilesChosen chosen = Wait(owner);
@@ -243,17 +251,10 @@ internal abstract unsafe partial class FileDialog : IFileDialog
 
     public int GetCurrentSelection(nint* item) => GetResult(item);
 
-    /// <summary>A name, or a whole path, whose folder it opens on then.</summary>
+    /// <summary>A name, or a path, whose folder it opens on then; which of them is told as it is shown, by the folder it opens on else.</summary>
     public int SetFileName(char* name)
     {
-        string given = new(name);
-        if (given.Contains('/', StringComparison.Ordinal) || given.Contains('\\', StringComparison.Ordinal))
-        {
-            string at = Answers.PathAt(given);
-            Folder = Path.GetDirectoryName(at) is { Length: > 0 } folder && Directory.Exists(folder) ? folder : Folder;
-            given = Path.GetFileName(at);
-        }
-        Name = given;
+        (Name, isProposed) = (new string(name), true);
         return Results.Ok;
     }
 

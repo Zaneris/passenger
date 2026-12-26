@@ -1146,6 +1146,11 @@ public sealed class FormsWindowsTests
         Assert.StartsWith($"Folder one;Where;{folder};", await hands.ChooseAsync(kind: null, folder));
         await app.SaysAsync($"folder said OK {folder}");
 
+        // A name with a date in it is no path: it stands in the panel whole.
+        await app.AskAsync($"save {folder} 25/12/2026");
+        Assert.StartsWith($"Save one;;{folder};25/12/2026;", await hands.ChooseAsync(kind: null));
+        await app.SaysAsync("save said Cancel");
+
         // A file on the app's own drive is handed back as the app names it.
         await app.AskAsync(@"save C:\ C:\list.csv");
         await hands.ChooseAsync(kind: null, Path.Combine(folder, "kept.csv"));
