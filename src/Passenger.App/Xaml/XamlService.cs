@@ -382,7 +382,8 @@ public sealed class XamlService : IDisposable
                             ? editor.Source.Give(builder, file, editor.Text, editor.Version)
                             : builder.SourceChanged(file, null)) ?? made;
                     }
-                    else if (builder.Owns(file) && !open.Contains(file))
+                    // A referenced project's dictionary is taken as it is on disk, open or not: what a build takes.
+                    else if (builder.Merges(file) || (builder.Owns(file) && !open.Contains(file)))
                     {
                         made = builder.XamlChanged(file, null);
                     }
@@ -581,10 +582,11 @@ public sealed class XamlService : IDisposable
         {
             return Reading(path);
         }
-        return (RestoredFor(path) ?? Loaded(path)) is { } owner ? [owner] : [];
+        IEnumerable<XamlLoading> owner = (RestoredFor(path) ?? Loaded(path)) is { } of ? [of] : [];
+        return IsXaml(path) ? owner.Concat(Reading(path)).Distinct() : owner;
     }
 
-    /// <summary>The projects whose XAML may read a C# file: each read whose folder or a referenced project's holds it (an
+    /// <summary>The projects whose XAML may read a C# file, or merge a XAML one: each read whose folder or a referenced project's holds it (an
     /// app's XAML binding to App.Core's view models), and each still loading, whose references are not known yet; none
     /// whose XAML Passenger does not read. Each builder says off the UI thread whether it compiles the file.</summary>
     private IEnumerable<XamlLoading> Reading(string path) =>

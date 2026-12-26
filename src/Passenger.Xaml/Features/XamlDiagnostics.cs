@@ -548,7 +548,7 @@ public static class XamlDiagnostics
             return;
         }
         // A library's merged dictionary may define it unread, and a WPF or MAUI library takes its resources from its application.
-        if (project.ResourceScopes(own).Any(s => s.ForeignIncludes) || (file.Dialect.ResourcesFromApplication && project.Application is null))
+        if (project.ResourceScopes(own).Any(project.MergesUnread) || (file.Dialect.ResourcesFromApplication && project.Application is null))
         {
             return;
         }

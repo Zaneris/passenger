@@ -116,7 +116,7 @@ public static class Colours
         }
         string trimmed = written.Trim();
         if (steps > 0 && trimmed.StartsWith('{') && MarkupExtension.Parse(trimmed, 0, trimmed.Length) is { TakesResource: true } named
-            && named.Argument(null) is { Value.Length: > 0 } next && project.Files.TryGetValue(chosen.Path, out XamlFileSummary? defining))
+            && named.Argument(null) is { Value.Length: > 0 } next && project.FileAt(chosen.Path) is { } defining)
         {
             return Resource(project, defining, next.Value, variant, steps - 1);
         }

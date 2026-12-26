@@ -47,7 +47,10 @@ public sealed class XamlProjectBuilder
     /// (<see cref="AssemblyTypes.MadeOutside"/>), as the load read them: whole types, and members of the C#'s types.</summary>
     private IReadOnlyList<MadeOutsideCode> beyond = [];
     private ProjectInputs inputs;
-    private List<(ProjectInputs Inputs, List<string> Files)> referenced = [];
+    private List<ProjectInputs> referenced = [];
+
+    /// <summary>What each XAML file of a project referenced that the project's own come to says; null for one not there.</summary>
+    private readonly Dictionary<string, XamlFileSummary?> theirs = new(StringComparer.Ordinal);
     private IReadOnlyList<AssemblyTypes> assemblies = [];
     private IReadOnlySet<string> themeKeys = new HashSet<string>();
     private IReadOnlyList<string> assets = [];
@@ -158,17 +161,18 @@ public sealed class XamlProjectBuilder
             referenced = [];
             CollectReferences(inputs, new HashSet<string>(PathNames.Comparer) { inputs.ProjectPath });
             beyond = [.. new[] { Reading(() => Beyond(inputs, own: true, ParsingOf(inputs))) }
-                .Concat(referenced.Select(r => Reading(() => Beyond(r.Inputs, own: false, ParsingOf(r.Inputs))))).OfType<MadeOutsideCode>()];
+                .Concat(referenced.Select(r => Reading(() => Beyond(r, own: false, ParsingOf(r))))).OfType<MadeOutsideCode>()];
             written = Written();
             sources.Clear();
             List<(string Path, ProjectInputs Project)> cs = [.. inputs.SourceFiles.Select(f => (f, inputs))];
-            cs.AddRange(referenced.SelectMany(r => r.Inputs.SourceFiles.Select(f => (f, r.Inputs))));
+            cs.AddRange(referenced.SelectMany(r => r.SourceFiles.Select(f => (f, r))));
             foreach (SourceTypes read in cs.AsParallel().Select(f => Reading(() => SourceTypes.Read(f.Path, open?.Invoke(f.Path) ?? ReadText(f.Path), f.Project.AssemblyName,
                 ParsingOf(f.Project)))).OfType<SourceTypes>())
             {
                 sources[read.Path] = read;
             }
             files.Clear();
+            theirs.Clear();
             assets = [.. Dialect.AssetItems.SelectMany(inputs.Items).Distinct(StringComparer.Ordinal)];
             List<string> xaml = [.. XamlFilesUnder(inputs.Folder)];
             XamlProject shell = Make();
@@ -241,7 +245,7 @@ public sealed class XamlProjectBuilder
         {
             lock (gate)
             {
-                return [inputs.ProjectPath, .. referenced.Select(r => r.Inputs.ProjectPath)];
+                return [inputs.ProjectPath, .. referenced.Select(r => r.ProjectPath)];
             }
         }
     }
@@ -298,12 +302,17 @@ public sealed class XamlProjectBuilder
         [.. inputs.Made.Where(File.Exists).Select(path => Reading(() => SourceTypes.Attributing(path, SourceTypes.AssemblyAttributesOf(path, ReadText(path), ParsingOf(inputs)))))
             .OfType<SourceTypes>().Where(w => w.Attributes.Count > 0)];
 
-    /// <summary>A XAML file's text changed: its summary is made again; a file deleted goes.</summary>
+    /// <summary>A XAML file's text changed: its summary is made again; a file deleted goes, and one merged from a project
+    /// referenced (<see cref="Merges"/>) is read from the disk again.</summary>
     public XamlProject XamlChanged(string path, string? text, XmlTree? tree = null)
     {
         lock (gate)
         {
-            if (text is null && tree is null && !File.Exists(path))
+            if (theirs.Remove(path))
+            {
+                // Read again as the project is made.
+            }
+            else if (text is null && tree is null && !File.Exists(path))
             {
                 files.Remove(path);
             }
@@ -335,7 +344,7 @@ public sealed class XamlProjectBuilder
 
     /// <summary>Which project compiles a C# file, of this one and those it references; null for none.</summary>
     private ProjectInputs? Compiling(string path) =>
-        new[] { inputs }.Concat(referenced.Select(r => r.Inputs)).FirstOrDefault(project => project.Compiles(path));
+        new[] { inputs }.Concat(referenced).FirstOrDefault(project => project.Compiles(path));
 
     /// <summary>What a project's C# files are parsed with: what its evaluation says, else what a project with none takes.</summary>
     private CSharpParseOptions ParsingOf(ProjectInputs project) => project.Parsing ?? unevaluated;
@@ -365,9 +374,53 @@ public sealed class XamlProjectBuilder
     /// <summary>The project after a XAML file changed: its types kept unless the files' classes changed.</summary>
     private XamlProject Remake() => built is null || ClassesSaid() != classes ? Make() : With(built.Types);
 
-    private XamlProject With(TypeSystem types) =>
-        new(inputs, types, Dialect, new Dictionary<string, XamlFileSummary>(files, StringComparer.Ordinal), assets, themeKeys,
-            [.. referenced.Select(r => (r.Inputs.AssemblyName, r.Inputs.Folder))]);
+    private XamlProject With(TypeSystem types)
+    {
+        Dictionary<string, XamlFileSummary> own = new(files, StringComparer.Ordinal);
+        IReadOnlyList<(string AssemblyName, string Folder)> beside = [.. referenced.Select(r => (r.AssemblyName, r.Folder))];
+        XamlProject alone = new(inputs, types, Dialect, own, assets, themeKeys, beside);
+        return beside.Count == 0 ? alone : new XamlProject(inputs, types, Dialect, own, assets, themeKeys, beside) { Merged = MergedBy(alone) };
+    }
+
+    /// <summary>The files of the projects referenced that the project's own include, and those they do in turn, each read from
+    /// the disk once until it changes there.</summary>
+    private Dictionary<string, XamlFileSummary> MergedBy(XamlProject project)
+    {
+        Dictionary<string, XamlFileSummary> found = new(StringComparer.Ordinal);
+        Stack<string> included = new(files.Values.SelectMany(f => f.Includes));
+        while (included.TryPop(out string? path))
+        {
+            if (found.ContainsKey(path) || project.IsOwn(path))
+            {
+                continue;
+            }
+            if (!theirs.TryGetValue(path, out XamlFileSummary? summary))
+            {
+                theirs[path] = summary = File.Exists(path)
+                    ? Reading(() => XamlFileSummary.Of(path, XmlTree.Parse(ReadText(path)), project.ResolveSource)) : null;
+            }
+            if (summary is null)
+            {
+                continue;
+            }
+            found[path] = summary;
+            foreach (string next in summary.Includes)
+            {
+                included.Push(next);
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Whether a XAML file is one of a project referenced that this one's resources are merged from, or would be were
+    /// it there.</summary>
+    public bool Merges(string path)
+    {
+        lock (gate)
+        {
+            return theirs.ContainsKey(path);
+        }
+    }
 
     /// <summary>What the XAML files say of their classes, to tell when the type system must be made again.</summary>
     private string ClassesSaid() =>
@@ -425,7 +478,7 @@ public sealed class XamlProjectBuilder
                 continue;
             }
             ProjectInputs read = ProjectInputs.Read(project, dotnet, evaluations?.Invoke(project));
-            referenced.Add((read, [.. XamlFilesUnder(read.Folder)]));
+            referenced.Add(read);
             CollectReferences(read, seen);
         }
     }
