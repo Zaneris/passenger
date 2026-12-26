@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito</title>
-    <meta name="description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema."/>
+    <meta name="description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA o JAWS, desde el teclado y con un contraste legible: sistema por sistema."/>
     <link rel="canonical" href="https://passenger-ide.net/es/accessibility"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
@@ -36,7 +36,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/es/accessibility"/>
     <meta property="og:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito"/>
-    <meta property="og:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema."/>
+    <meta property="og:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA o JAWS, desde el teclado y con un contraste legible: sistema por sistema."/>
     <meta property="og:image" content="https://passenger-ide.net/images/es/social-62d8daeb.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -46,7 +46,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito"/>
-    <meta name="twitter:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema."/>
+    <meta name="twitter:description" content="Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA o JAWS, desde el teclado y con un contraste legible: sistema por sistema."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-62d8daeb.png"/>
     <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -122,7 +122,7 @@
         <div class="wrap">
             <p class="kicker">Accesibilidad</p>
             <h1>Un IDE de C# que su lector de pantalla puede leer</h1>
-            <p class="lede">Desde la 0.4.0, un lector de pantalla lee el editor de código y el terminal de Passenger como lee un campo de texto, anuncia lo que Passenger le dice y recorre la ventana desde el teclado. Esta página indica lo que recibe cada sistema hoy, y lo que aún falta.</p>
+            <p class="lede">En Windows y macOS, un lector de pantalla lee el editor de código y el terminal de Passenger como lee un campo de texto, anuncia lo que Passenger le dice y recorre la ventana desde el teclado. Esta página indica lo que recibe cada sistema hoy, y lo que aún falta.</p>
             <div class="actions">
                 <a class="button primary" href="/es/#download">Descargar Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/issues">Díganos qué le estorba</a>
@@ -133,7 +133,7 @@
     <div class="wrap page-body">
         <section id="systems">
             <h2>Su lector de pantalla, sistema por sistema</h2>
-            <p class="intro">Passenger dibuja su propio editor y su propio terminal, así que entrega él mismo su texto al lector de pantalla de cada sistema, mediante las interfaces de accesibilidad del propio sistema.</p>
+            <p class="intro">Passenger dibuja su propio editor y su propio terminal, así que en Windows y macOS entrega él mismo su texto al lector de pantalla, mediante las interfaces de accesibilidad del propio sistema.</p>
             <div class="grid">
                 <div class="card">
     <h3>Windows: Narrador, NVDA y JAWS</h3>
@@ -150,9 +150,9 @@
 </div>
 
                 <div class="card">
-    <h3>Linux: Orca, en parte</h3>
-                    <p>Orca lee la línea donde está el cursor en el editor de código y el terminal, de nuevo cuando el cursor pasa a otra línea o la línea cambia, y cada árbol con el nivel y la posición de cada fila.</p>
-                    <p>La lectura por carácter y palabra y el seguimiento de la selección aún no están en Linux, y lo que Passenger le dice solo llega a Orca como texto cambiado, que puede no leer en voz alta.</p>
+    <h3>Linux: Orca, muy poco por ahora</h3>
+                    <p>Probado con Orca 50.2 en Ubuntu 26.04, Orca lee el árbol del Explorador, cada fila con su nivel y si está abierta, y en el editor de código la línea donde está el cursor cuando llega a ella y cuando escribe.</p>
+                    <p>Al mover el cursor no se oye nada, y tampoco se oyen los menús, la lista de autocompletado, los controles de un cuadro de diálogo ni lo que muestra el terminal. Con un lector de pantalla en Linux, Passenger aún no se puede usar de verdad. <a href="https://github.com/Zaneris/passenger/issues/3764">Estamos trabajando en ello</a>.</p>
                 
 </div>
 
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>Anunciado mientras trabaja</h2>
-            <p class="intro">Lo que cambia en la pantalla mientras trabaja se comunica a su lector de pantalla, en el idioma en que lee Passenger, mientras las teclas se quedan donde está usted.</p>
+            <p class="intro">En Windows y macOS, lo que cambia en la pantalla mientras trabaja se comunica a su lector de pantalla, en el idioma en que lee Passenger, mientras las teclas se quedan donde está usted.</p>
             <dl class="facts">
                 <div>
                     <dt>Lo que Passenger le dice</dt>
@@ -208,7 +208,7 @@
             <dl class="facts">
                 <div>
                     <dt>Áreas</dt>
-                    <dd>Siguiente área (Ctrl+Alt+` en Windows y Linux, Ctrl+Cmd+` en el Mac) y Área anterior, lo mismo con Mayús, recorren la barra de herramientas, las ventanas de herramientas, los editores y la barra de estado en el orden en que están, cada uno nombrado al entrar: «Explorador, ventana de herramientas», «Notes.txt, editor».</dd>
+                    <dd>Siguiente área (Ctrl+Alt+` en Windows y Linux, Ctrl+Cmd+` en el Mac) y Área anterior, lo mismo con Mayús, recorren la barra de herramientas, las ventanas de herramientas, los editores y la barra de estado en el orden en que están, cada uno nombrado al entrar en Windows y macOS: «Explorador, ventana de herramientas», «Notes.txt, editor».</dd>
                 </div>
                 <div>
                     <dt>Cada acción por su nombre</dt>
@@ -264,7 +264,7 @@
             <h2>Todavía no</h2>
             <p class="intro">Lo que un usuario de lector de pantalla aún encuentra en la 0.5.10. Si algo más se le interpone, <a href="https://github.com/Zaneris/passenger/issues">abra una incidencia</a> indicando su sistema y su lector de pantalla.</p>
             <ul class="limits">
-                <li><strong>En Linux</strong>, la lectura por carácter y palabra, el seguimiento de la selección y oír con certeza lo que Passenger le dice.</li>
+                <li><strong>En Linux</strong>, casi todo lo que se oye en Windows y macOS: el movimiento del cursor, los menús, el autocompletado, los cuadros de diálogo y el terminal no se oyen.</li>
             </ul>
         </section>
     </div>

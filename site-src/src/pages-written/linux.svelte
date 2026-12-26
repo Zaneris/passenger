@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger on Linux: install the free C# and .NET IDE";
     export const description = "How to install Passenger, an IDE for C# and .NET, on Linux: what it needs, then download, install, update and uninstall.";
-    export const modified = "2026-12-23";
+    export const modified = "2026-12-26";
     export const nav = {
         label: "Pages",
         links: [
@@ -79,7 +79,7 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
         your window manager's own title bar instead, turn off Settings | Appearance | Layout | Merge main menu with
         window title. Under WSL and tiling window managers, the window manager's stays.</p>
 
-    <p>With Orca, Passenger reads the line the caret is on in the code editor and the terminal;
+    <p>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far.
         <a href="/accessibility">Accessibility</a> says what each system's screen reader gets.</p>
 
     <h2>Updating</h2>

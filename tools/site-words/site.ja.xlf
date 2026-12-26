@@ -1642,9 +1642,9 @@
         <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーで使えますか?</target>
         <note>index: summary 7</note>
       </trans-unit>
-      <trans-unit id="bef7fa38648e">
-        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the line the caret is on. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">はい、Windows と macOS で使えます。ナレーター、NVDA、JAWS、VoiceOver がコード エディターとターミナルを文字、単語、行単位で読み上げ、補完、ステータス メッセージ、ツリーも読み上げます。Linux では Orca がキャレットのある行を読み上げます。&lt;a href="/accessibility"&gt;各システムで使えるもの&lt;/a&gt;と、まだ対応していないもの。</target>
+      <trans-unit id="e22431bbcd6a">
+        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads little of Passenger so far. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">はい、Windows と macOS で使えます。ナレーター、NVDA、JAWS、VoiceOver がコード エディターとターミナルを文字、単語、行単位で読み上げ、補完、ステータス メッセージ、ツリーも読み上げます。Linux では、Orca が読み上げるのは今のところ Passenger のごく一部です。&lt;a href="/accessibility"&gt;各システムで使えるもの&lt;/a&gt;と、まだ対応していないもの。</target>
         <note>index: p 126</note>
       </trans-unit>
       <trans-unit id="fbd45fb333a7">
@@ -1812,9 +1812,9 @@
         <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーで使う Passenger: 無料の C# IDE のアクセシビリティ</target>
         <note>accessibility: title 1</note>
       </trans-unit>
-      <trans-unit id="61e35245e1b6">
-        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.</source>
-        <target state="translated" state-qualifier="leveraged-mt">無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS、Orca で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。</target>
+      <trans-unit id="b766ec5147fe">
+        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA or JAWS, from the keyboard, and at readable contrast: system by system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">無料の C# と .NET の IDE、Passenger が VoiceOver、ナレーター、NVDA、JAWS で、キーボードから、読みやすいコントラストで提供するもの: システムごとに。</target>
         <note>accessibility: meta description 1</note>
       </trans-unit>
       <trans-unit id="9046da16aea9">
@@ -1847,9 +1847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーで読める C# IDE</target>
         <note>accessibility: h1 1</note>
       </trans-unit>
-      <trans-unit id="9cd3cd8cf5b9">
-        <source>From 0.4.0, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.4.0 から、スクリーン リーダーは Passenger のコード エディターとターミナルをテキスト フィールドと同じように読み上げ、Passenger が伝えることを読み上げ、キーボードでウィンドウ内を移動できます。このページでは、各システムで現在使えるものと、まだ対応していないものを説明します。</target>
+      <trans-unit id="44cb40a0a414">
+        <source>On Windows and macOS, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows と macOS では、スクリーン リーダーは Passenger のコード エディターとターミナルをテキスト フィールドと同じように読み上げ、Passenger が伝えることを読み上げ、キーボードでウィンドウ内を移動できます。このページでは、各システムで現在使えるものと、まだ対応していないものを説明します。</target>
         <note>accessibility: p 2</note>
       </trans-unit>
       <trans-unit id="6a4b5ee11d67">
@@ -1867,9 +1867,9 @@
         <target state="translated" state-qualifier="leveraged-mt">システムごとのスクリーン リーダー</target>
         <note>accessibility: h2 1</note>
       </trans-unit>
-      <trans-unit id="c3d5d39f5214">
-        <source>Passenger draws its own editor and terminal, so it gives each system's screen reader their text itself, through the system's own accessibility interfaces.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger は独自のエディターとターミナルを描画するため、各システム自身のアクセシビリティ インターフェイスを通じて、そのテキストを各システムのスクリーン リーダーに自ら提供します。</target>
+      <trans-unit id="ac1b0078f754">
+        <source>Passenger draws its own editor and terminal, so on Windows and macOS it gives the screen reader their text itself, through the system's own accessibility interfaces.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger は独自のエディターとターミナルを描画するため、Windows と macOS では、システム自身のアクセシビリティ インターフェイスを通じて、そのテキストをスクリーン リーダーに自ら提供します。</target>
         <note>accessibility: p 3</note>
       </trans-unit>
       <trans-unit id="ef1c2e430e26">
@@ -1897,19 +1897,19 @@
         <target state="translated" state-qualifier="leveraged-mt">コード エディターとターミナルはシステムのテキスト領域と同じように読み上げられます: 文字、単語、行の単位で、選択範囲に追従してそれを読み上げ、任意の行を確認し、各キーで入力または削除したものとキャレットの移動先を読み上げます。</target>
         <note>accessibility: p 6</note>
       </trans-unit>
-      <trans-unit id="d9d468d109e4">
-        <source>Linux: Orca, in part</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca (一部)</target>
+      <trans-unit id="4ce6e420c624">
+        <source>Linux: Orca, very little so far</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca (今のところごくわずか)</target>
         <note>accessibility: h3 3</note>
       </trans-unit>
-      <trans-unit id="7e3115378efa">
-        <source>Orca reads the line the caret is on in the code editor and the terminal, again as the caret moves to another line or the line changes, and every tree with each row's level and place.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Orca は、コード エディターとターミナルでキャレットのある行を読み上げ、キャレットが別の行に移るか行が変わると再度読み上げます。すべてのツリーも各行のレベルと位置とともに読み上げます。</target>
+      <trans-unit id="03d4a0b7780e">
+        <source>Tried with Orca 50.2 on Ubuntu 26.04, Orca reads the Explorer's tree, each row with its level and whether it is open, and in the code editor the line the caret is on as you come to it and as you type.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ubuntu 26.04 の Orca 50.2 で試したところ、Orca はエクスプローラーのツリーを、各行のレベルと開いているかどうかとともに読み上げます。コード エディターでは、キャレットのある行を、その行に移ったときと入力したときに読み上げます。</target>
         <note>accessibility: p 8</note>
       </trans-unit>
-      <trans-unit id="084501910718">
-        <source>Reading by character and word and following the selection aren't there yet on Linux, and what Passenger tells you reaches Orca only as changed text, which it may not read out.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux では、文字と単語単位の読み上げと選択範囲への追従はまだ対応しておらず、Passenger が伝えることは変更されたテキストとしてのみ Orca に届くため、読み上げられない場合があります。</target>
+      <trans-unit id="8861027e27bd">
+        <source>Moving the caret is silent, and so are menus, the completion list, the controls of a dialog and what the terminal prints. With a screen reader on Linux, Passenger can't really be used yet. We are &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;working on it&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">キャレットを動かしても読み上げはなく、メニュー、補完リスト、ダイアログのコントロール、ターミナルの出力も読み上げられません。Linux でスクリーン リーダーを使う場合、Passenger はまだ実用になりません。&lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;対応を進めています&lt;/a&gt;。</target>
         <note>accessibility: p 9</note>
       </trans-unit>
       <trans-unit id="d66999e5d92b">
@@ -1917,9 +1917,9 @@
         <target state="translated" state-qualifier="leveraged-mt">作業中に読み上げ</target>
         <note>accessibility: h2 2</note>
       </trans-unit>
-      <trans-unit id="026e793f75aa">
-        <source>What changes on the screen as you work is told to your screen reader, in the language you read Passenger in, while the keys stay where you are.</source>
-        <target state="translated" state-qualifier="leveraged-mt">作業中に画面上で変わることはPassenger の表示言語でスクリーン リーダーに伝えられ、キー入力の位置はそのまま保たれます。</target>
+      <trans-unit id="b4beb487c5c4">
+        <source>On Windows and macOS, what changes on the screen as you work is told to your screen reader, in the language you read Passenger in, while the keys stay where you are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows と macOS では、作業中に画面上で変わることは Passenger の表示言語でスクリーン リーダーに伝えられ、キー入力の位置はそのまま保たれます。</target>
         <note>accessibility: p 10</note>
       </trans-unit>
       <trans-unit id="62677c857a6c">
@@ -2027,9 +2027,9 @@
         <target state="translated" state-qualifier="leveraged-mt">領域</target>
         <note>accessibility: dt 10</note>
       </trans-unit>
-      <trans-unit id="b33440cfd3a0">
-        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
-        <target state="translated" state-qualifier="leveraged-mt">次の領域 (Windows と Linux では Ctrl+Alt+`、Mac では Ctrl+Cmd+`) と前の領域 (同じキーに Shift) で、ツール バー、ツール ウィンドウ、エディター、ステータス バーを並び順に巡回し、入るたびに名前が読み上げられます: “エクスプローラー、ツール ウィンドウ”、“Notes.txt、エディター”。</target>
+      <trans-unit id="11e2b1813216">
+        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named on Windows and macOS as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
+        <target state="translated" state-qualifier="leveraged-mt">次の領域 (Windows と Linux では Ctrl+Alt+`、Mac では Ctrl+Cmd+`) と前の領域 (同じキーに Shift) で、ツール バー、ツール ウィンドウ、エディター、ステータス バーを並び順に巡回し、Windows と macOS では入るたびに名前が読み上げられます: “エクスプローラー、ツール ウィンドウ”、“Notes.txt、エディター”。</target>
         <note>accessibility: dd 10</note>
       </trans-unit>
       <trans-unit id="253603ecc18f">
@@ -2152,9 +2152,9 @@
         <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーのユーザーが 0.5.10 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issue を作成&lt;/a&gt;してください。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
-      <trans-unit id="89ef1e8ad1a8">
-        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, reading by character and word, following the selection, and hearing what Passenger tells you for certain.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux では&lt;/strong&gt;、文字と単語単位の読み上げ、選択範囲への追従、Passenger が伝えることの確実な読み上げ。</target>
+      <trans-unit id="2ab6db00b57e">
+        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, nearly all of what is heard on Windows and macOS: the moving caret, menus, completion, dialogs and the terminal are silent.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Linux では&lt;/strong&gt;、Windows と macOS で読み上げられることのほぼすべて。キャレットの移動、メニュー、補完、ダイアログ、ターミナルは読み上げられません。</target>
         <note>accessibility: li 1</note>
       </trans-unit>
       <trans-unit id="03966e94f03d">
@@ -4342,9 +4342,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ツール バーは Windows や macOS と同じくウィンドウのタイトル バーで、右端にウィンドウのボタンがあります。ウィンドウ マネージャー自身のタイトル バーを使うには、[設定] の [外観] の [レイアウト] の [メイン メニューをウィンドウ タイトルと統合する] をオフにします。WSL とタイル型ウィンドウ マネージャーでは、ウィンドウ マネージャーのものが残ります。</target>
         <note>linux: p 8</note>
       </trans-unit>
-      <trans-unit id="4f06b7f601f3">
-        <source>With Orca, Passenger reads the line the caret is on in the code editor and the terminal; &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Orca を使うと、Passenger はコード エディターとターミナルでキャレットのある行を読み上げます。各システムのスクリーン リーダーで使えるものは&lt;a href="/accessibility"&gt;アクセシビリティ&lt;/a&gt;にあります。</target>
+      <trans-unit id="66120aa7f3c8">
+        <source>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーを使う場合、Passenger は Linux ではまだ実用になりません。Orca が読み上げるのは今のところごく一部です。各システムのスクリーン リーダーで使えるものは&lt;a href="/accessibility"&gt;アクセシビリティ&lt;/a&gt;にあります。</target>
         <note>linux: p 9</note>
       </trans-unit>
       <trans-unit id="0b5260e1b405">

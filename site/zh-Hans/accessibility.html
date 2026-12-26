@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能</title>
-    <meta name="description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。"/>
+    <meta name="description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA 或 JAWS 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。"/>
     <link rel="canonical" href="https://passenger-ide.net/zh-Hans/accessibility"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
@@ -36,7 +36,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/zh-Hans/accessibility"/>
     <meta property="og:title" content="配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能"/>
-    <meta property="og:description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。"/>
+    <meta property="og:description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA 或 JAWS 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。"/>
     <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-661f2148.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -46,7 +46,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能"/>
-    <meta name="twitter:description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。"/>
+    <meta name="twitter:description" content="Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA 或 JAWS 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。"/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-661f2148.png"/>
     <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -122,7 +122,7 @@
         <div class="wrap">
             <p class="kicker">辅助功能</p>
             <h1>一款屏幕阅读器能读的 C# IDE</h1>
-            <p class="lede">从 0.4.0 起，屏幕阅读器可以像读取文本框一样读取 Passenger 的代码编辑器和终端，播报 Passenger 告诉你的内容，并能用键盘在窗口中四处移动。本页说明各系统目前的支持情况，以及尚未支持的内容。</p>
+            <p class="lede">在 Windows 和 macOS 上，屏幕阅读器可以像读取文本框一样读取 Passenger 的代码编辑器和终端，播报 Passenger 告诉你的内容，并能用键盘在窗口中四处移动。本页说明各系统目前的支持情况，以及尚未支持的内容。</p>
             <div class="actions">
                 <a class="button primary" href="/zh-Hans/#download">下载 Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/issues">告诉我们哪里不方便</a>
@@ -133,7 +133,7 @@
     <div class="wrap page-body">
         <section id="systems">
             <h2>你的屏幕阅读器，逐个系统说明</h2>
-            <p class="intro">Passenger 自行绘制编辑器和终端，因此它通过系统自身的辅助功能接口，亲自把这些文本交给各系统的屏幕阅读器。</p>
+            <p class="intro">Passenger 自行绘制编辑器和终端，因此在 Windows 和 macOS 上，它通过系统自身的辅助功能接口，亲自把这些文本交给屏幕阅读器。</p>
             <div class="grid">
                 <div class="card">
     <h3>Windows：讲述人、NVDA 和 JAWS</h3>
@@ -150,9 +150,9 @@
 </div>
 
                 <div class="card">
-    <h3>Linux：Orca，部分支持</h3>
-                    <p>Orca 会朗读代码编辑器和终端中光标所在的行，光标移到另一行或该行变化时会再次朗读，还会读出每棵树中每一行的层级和位置。</p>
-                    <p>在 Linux 上，按字符和单词朗读以及跟随选择尚不支持，Passenger 告诉你的内容只会以更改的文本形式到达 Orca，它未必会读出来。</p>
+    <h3>Linux：Orca，目前支持很少</h3>
+                    <p>我们在 Ubuntu 26.04 上用 Orca 50.2 试过：Orca 会朗读资源管理器的树，包括每一行的层级以及是否展开；在代码编辑器中，当你来到某一行以及输入时，会朗读光标所在的行。</p>
+                    <p>移动光标时没有声音，菜单、补全列表、对话框中的控件以及终端输出的内容也都没有声音。在 Linux 上使用屏幕阅读器时，Passenger 目前还无法真正使用。我们<a href="https://github.com/Zaneris/passenger/issues/3764">正在改进</a>。</p>
                 
 </div>
 
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>工作时随时播报</h2>
-            <p class="intro">你工作时屏幕上的变化会用你使用 Passenger 的语言告诉你的屏幕阅读器，而按键焦点仍停留在你所在的位置。</p>
+            <p class="intro">在 Windows 和 macOS 上，你工作时屏幕上的变化会用你使用 Passenger 的语言告诉你的屏幕阅读器，而按键焦点仍停留在你所在的位置。</p>
             <dl class="facts">
                 <div>
                     <dt>Passenger 告诉你的内容</dt>
@@ -208,7 +208,7 @@
             <dl class="facts">
                 <div>
                     <dt>区域</dt>
-                    <dd>“下一个区域”（Windows 和 Linux 上为 Ctrl+Alt+`，Mac 上为 Ctrl+Cmd+`）和“上一个区域”（再加 Shift）会按顺序在工具栏、工具窗口、编辑器和状态栏之间切换，进入时会播报名称：“资源管理器，工具窗口”“Notes.txt，编辑器”。</dd>
+                    <dd>“下一个区域”（Windows 和 Linux 上为 Ctrl+Alt+`，Mac 上为 Ctrl+Cmd+`）和“上一个区域”（再加 Shift）会按顺序在工具栏、工具窗口、编辑器和状态栏之间切换，在 Windows 和 macOS 上，进入时会播报名称：“资源管理器，工具窗口”“Notes.txt，编辑器”。</dd>
                 </div>
                 <div>
                     <dt>按名称运行任何操作</dt>
@@ -264,7 +264,7 @@
             <h2>尚未支持</h2>
             <p class="intro">屏幕阅读器用户在 0.5.10 中仍会遇到的问题。如果还有其他困扰，请<a href="https://github.com/Zaneris/passenger/issues">提交 issue</a>，并注明你的系统和屏幕阅读器。</p>
             <ul class="limits">
-                <li><strong>在 Linux 上</strong>，按字符和单词朗读、跟随选择，以及可靠地听到 Passenger 告诉你的内容。</li>
+                <li><strong>在 Linux 上</strong>，在 Windows 和 macOS 上能听到的内容几乎都还没有：移动光标、菜单、补全、对话框和终端都没有声音。</li>
             </ul>
         </section>
     </div>

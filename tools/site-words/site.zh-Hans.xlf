@@ -1642,9 +1642,9 @@
         <target state="translated" state-qualifier="leveraged-mt">能配合屏幕阅读器使用吗？</target>
         <note>index: summary 7</note>
       </trans-unit>
-      <trans-unit id="bef7fa38648e">
-        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the line the caret is on. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">可以，在 Windows 和 macOS 上：讲述人、NVDA、JAWS 和 VoiceOver 会按字符、单词和行朗读代码编辑器和终端，并播报补全、状态消息和各种树。在 Linux 上，Orca 会朗读光标所在的行。&lt;a href="/accessibility"&gt;各系统支持情况&lt;/a&gt;，以及尚未支持的内容。</target>
+      <trans-unit id="e22431bbcd6a">
+        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads little of Passenger so far. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">可以，在 Windows 和 macOS 上：讲述人、NVDA、JAWS 和 VoiceOver 会按字符、单词和行朗读代码编辑器和终端，并播报补全、状态消息和各种树。在 Linux 上，Orca 目前只能朗读 Passenger 的少量内容。&lt;a href="/accessibility"&gt;各系统支持情况&lt;/a&gt;，以及尚未支持的内容。</target>
         <note>index: p 126</note>
       </trans-unit>
       <trans-unit id="fbd45fb333a7">
@@ -1812,9 +1812,9 @@
         <target state="translated" state-qualifier="leveraged-mt">配合屏幕阅读器使用 Passenger：免费 C# IDE 中的辅助功能</target>
         <note>accessibility: title 1</note>
       </trans-unit>
-      <trans-unit id="61e35245e1b6">
-        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA、JAWS 或 Orca 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。</target>
+      <trans-unit id="b766ec5147fe">
+        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA or JAWS, from the keyboard, and at readable contrast: system by system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 这款免费的 C# 与 .NET IDE 能配合 VoiceOver、讲述人、NVDA 或 JAWS 提供什么，键盘操作如何，对比度是否清晰：逐个系统说明。</target>
         <note>accessibility: meta description 1</note>
       </trans-unit>
       <trans-unit id="9046da16aea9">
@@ -1847,9 +1847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">一款屏幕阅读器能读的 C# IDE</target>
         <note>accessibility: h1 1</note>
       </trans-unit>
-      <trans-unit id="9cd3cd8cf5b9">
-        <source>From 0.4.0, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">从 0.4.0 起，屏幕阅读器可以像读取文本框一样读取 Passenger 的代码编辑器和终端，播报 Passenger 告诉你的内容，并能用键盘在窗口中四处移动。本页说明各系统目前的支持情况，以及尚未支持的内容。</target>
+      <trans-unit id="44cb40a0a414">
+        <source>On Windows and macOS, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 Windows 和 macOS 上，屏幕阅读器可以像读取文本框一样读取 Passenger 的代码编辑器和终端，播报 Passenger 告诉你的内容，并能用键盘在窗口中四处移动。本页说明各系统目前的支持情况，以及尚未支持的内容。</target>
         <note>accessibility: p 2</note>
       </trans-unit>
       <trans-unit id="6a4b5ee11d67">
@@ -1867,9 +1867,9 @@
         <target state="translated" state-qualifier="leveraged-mt">你的屏幕阅读器，逐个系统说明</target>
         <note>accessibility: h2 1</note>
       </trans-unit>
-      <trans-unit id="c3d5d39f5214">
-        <source>Passenger draws its own editor and terminal, so it gives each system's screen reader their text itself, through the system's own accessibility interfaces.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 自行绘制编辑器和终端，因此它通过系统自身的辅助功能接口，亲自把这些文本交给各系统的屏幕阅读器。</target>
+      <trans-unit id="ac1b0078f754">
+        <source>Passenger draws its own editor and terminal, so on Windows and macOS it gives the screen reader their text itself, through the system's own accessibility interfaces.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 自行绘制编辑器和终端，因此在 Windows 和 macOS 上，它通过系统自身的辅助功能接口，亲自把这些文本交给屏幕阅读器。</target>
         <note>accessibility: p 3</note>
       </trans-unit>
       <trans-unit id="ef1c2e430e26">
@@ -1897,19 +1897,19 @@
         <target state="translated" state-qualifier="leveraged-mt">代码编辑器和终端像系统文本区域一样被读取：可按字符、单词和行读取，跟随并播报选择，浏览任意一行，还能听到每个按键输入或删除了什么、光标移到了哪里。</target>
         <note>accessibility: p 6</note>
       </trans-unit>
-      <trans-unit id="d9d468d109e4">
-        <source>Linux: Orca, in part</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux：Orca，部分支持</target>
+      <trans-unit id="4ce6e420c624">
+        <source>Linux: Orca, very little so far</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux：Orca，目前支持很少</target>
         <note>accessibility: h3 3</note>
       </trans-unit>
-      <trans-unit id="7e3115378efa">
-        <source>Orca reads the line the caret is on in the code editor and the terminal, again as the caret moves to another line or the line changes, and every tree with each row's level and place.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Orca 会朗读代码编辑器和终端中光标所在的行，光标移到另一行或该行变化时会再次朗读，还会读出每棵树中每一行的层级和位置。</target>
+      <trans-unit id="03d4a0b7780e">
+        <source>Tried with Orca 50.2 on Ubuntu 26.04, Orca reads the Explorer's tree, each row with its level and whether it is open, and in the code editor the line the caret is on as you come to it and as you type.</source>
+        <target state="translated" state-qualifier="leveraged-mt">我们在 Ubuntu 26.04 上用 Orca 50.2 试过：Orca 会朗读资源管理器的树，包括每一行的层级以及是否展开；在代码编辑器中，当你来到某一行以及输入时，会朗读光标所在的行。</target>
         <note>accessibility: p 8</note>
       </trans-unit>
-      <trans-unit id="084501910718">
-        <source>Reading by character and word and following the selection aren't there yet on Linux, and what Passenger tells you reaches Orca only as changed text, which it may not read out.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 Linux 上，按字符和单词朗读以及跟随选择尚不支持，Passenger 告诉你的内容只会以更改的文本形式到达 Orca，它未必会读出来。</target>
+      <trans-unit id="8861027e27bd">
+        <source>Moving the caret is silent, and so are menus, the completion list, the controls of a dialog and what the terminal prints. With a screen reader on Linux, Passenger can't really be used yet. We are &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;working on it&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">移动光标时没有声音，菜单、补全列表、对话框中的控件以及终端输出的内容也都没有声音。在 Linux 上使用屏幕阅读器时，Passenger 目前还无法真正使用。我们&lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;正在改进&lt;/a&gt;。</target>
         <note>accessibility: p 9</note>
       </trans-unit>
       <trans-unit id="d66999e5d92b">
@@ -1917,9 +1917,9 @@
         <target state="translated" state-qualifier="leveraged-mt">工作时随时播报</target>
         <note>accessibility: h2 2</note>
       </trans-unit>
-      <trans-unit id="026e793f75aa">
-        <source>What changes on the screen as you work is told to your screen reader, in the language you read Passenger in, while the keys stay where you are.</source>
-        <target state="translated" state-qualifier="leveraged-mt">你工作时屏幕上的变化会用你使用 Passenger 的语言告诉你的屏幕阅读器，而按键焦点仍停留在你所在的位置。</target>
+      <trans-unit id="b4beb487c5c4">
+        <source>On Windows and macOS, what changes on the screen as you work is told to your screen reader, in the language you read Passenger in, while the keys stay where you are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 Windows 和 macOS 上，你工作时屏幕上的变化会用你使用 Passenger 的语言告诉你的屏幕阅读器，而按键焦点仍停留在你所在的位置。</target>
         <note>accessibility: p 10</note>
       </trans-unit>
       <trans-unit id="62677c857a6c">
@@ -2027,9 +2027,9 @@
         <target state="translated" state-qualifier="leveraged-mt">区域</target>
         <note>accessibility: dt 10</note>
       </trans-unit>
-      <trans-unit id="b33440cfd3a0">
-        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“下一个区域”（Windows 和 Linux 上为 Ctrl+Alt+`，Mac 上为 Ctrl+Cmd+`）和“上一个区域”（再加 Shift）会按顺序在工具栏、工具窗口、编辑器和状态栏之间切换，进入时会播报名称：“资源管理器，工具窗口”“Notes.txt，编辑器”。</target>
+      <trans-unit id="11e2b1813216">
+        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named on Windows and macOS as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“下一个区域”（Windows 和 Linux 上为 Ctrl+Alt+`，Mac 上为 Ctrl+Cmd+`）和“上一个区域”（再加 Shift）会按顺序在工具栏、工具窗口、编辑器和状态栏之间切换，在 Windows 和 macOS 上，进入时会播报名称：“资源管理器，工具窗口”“Notes.txt，编辑器”。</target>
         <note>accessibility: dd 10</note>
       </trans-unit>
       <trans-unit id="253603ecc18f">
@@ -2152,9 +2152,9 @@
         <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器用户在 0.5.10 中仍会遇到的问题。如果还有其他困扰，请&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;提交 issue&lt;/a&gt;，并注明你的系统和屏幕阅读器。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
-      <trans-unit id="89ef1e8ad1a8">
-        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, reading by character and word, following the selection, and hearing what Passenger tells you for certain.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;在 Linux 上&lt;/strong&gt;，按字符和单词朗读、跟随选择，以及可靠地听到 Passenger 告诉你的内容。</target>
+      <trans-unit id="2ab6db00b57e">
+        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, nearly all of what is heard on Windows and macOS: the moving caret, menus, completion, dialogs and the terminal are silent.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;在 Linux 上&lt;/strong&gt;，在 Windows 和 macOS 上能听到的内容几乎都还没有：移动光标、菜单、补全、对话框和终端都没有声音。</target>
         <note>accessibility: li 1</note>
       </trans-unit>
       <trans-unit id="03966e94f03d">
@@ -4342,9 +4342,9 @@
         <target state="translated" state-qualifier="leveraged-mt">工具栏就是窗口的标题栏，与 Windows 和 macOS 上一样，窗口按钮位于右侧。若想改用窗口管理器自己的标题栏，请关闭“设置” | “外观” | “布局” | “将主菜单与窗口标题合并”。在 WSL 和平铺式窗口管理器下，会保留窗口管理器的标题栏。</target>
         <note>linux: p 8</note>
       </trans-unit>
-      <trans-unit id="4f06b7f601f3">
-        <source>With Orca, Passenger reads the line the caret is on in the code editor and the terminal; &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">配合 Orca 使用时，Passenger 会朗读代码编辑器和终端中光标所在的行；&lt;a href="/accessibility"&gt;辅助功能&lt;/a&gt;页面介绍了各系统屏幕阅读器的支持情况。</target>
+      <trans-unit id="66120aa7f3c8">
+        <source>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 Linux 上使用屏幕阅读器时，Passenger 目前还无法真正使用：Orca 只能朗读其中的少量内容。&lt;a href="/accessibility"&gt;辅助功能&lt;/a&gt;页面介绍了各系统屏幕阅读器的支持情况。</target>
         <note>linux: p 9</note>
       </trans-unit>
       <trans-unit id="0b5260e1b405">

@@ -156,7 +156,7 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
 
     <p>La barra de herramientas es la barra de título de la ventana, como en Windows y macOS, con los botones de la ventana a la derecha. Para tener en su lugar la barra de título de su gestor de ventanas, desactive Configuración | Apariencia | Diseño | Combinar el menú principal con el título de la ventana. Con WSL y con gestores de ventanas en mosaico, se queda la del gestor de ventanas.</p>
 
-    <p>Con Orca, Passenger lee la línea donde está el cursor en el editor de código y el terminal; <a href="/es/accessibility">Accesibilidad</a> dice lo que recibe el lector de pantalla de cada sistema.</p>
+    <p>Con un lector de pantalla, Passenger aún no se puede usar de verdad en Linux: por ahora Orca lee poco de él. <a href="/es/accessibility">Accesibilidad</a> dice lo que recibe el lector de pantalla de cada sistema.</p>
 
     <h2>Actualizar</h2>
     <p>Instalado con <code>install.sh</code>, Passenger se actualiza solo. Descarga una versión más reciente en segundo plano (Ayuda | Buscar actualizaciones pregunta al instante), la comprueba frente a las sumas SHA-256 de la versión y la coloca al cerrarse, o al instante con Reiniciar para actualizar, conservando su configuración. Instalado para todos, no necesita contraseña donde <code>sudo</code> no la pide, como en una distrobox, pide la de un administrador donde su escritorio puede pedirla, o le da el comando que debe ejecutar. La versión reemplazada se conserva hasta que se inicia la nueva.</p>

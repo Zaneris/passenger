@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
-    export const modified = "2026-12-25";
+    export const modified = "2026-12-26";
     export const nav = {
         label: "Sections",
         links: [
@@ -866,8 +866,8 @@
                 <details>
                     <summary>Can I use it with a screen reader?</summary>
                     <p>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by
-                        character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the
-                        line the caret is on. <a href="/accessibility">What each system gets</a>, and what isn't there
+                        character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads
+                        little of Passenger so far. <a href="/accessibility">What each system gets</a>, and what isn't there
                         yet.</p>
                 </details>
                 <details>

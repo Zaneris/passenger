@@ -156,7 +156,7 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
 
     <p>Die Symbolleiste ist die Titelleiste des Fensters, wie unter Windows und macOS, mit den Fensterschaltflächen rechts. Wenn du lieber die Titelleiste deines Fenstermanagers möchtest, schalte Einstellungen | Darstellung | Layout | Hauptmenü mit Fenstertitel zusammenführen aus. Unter WSL und Tiling-Fenstermanagern bleibt die des Fenstermanagers.</p>
 
-    <p>Mit Orca liest Passenger die Zeile, in der der Cursor steht, im Code-Editor und im Terminal; <a href="/de/accessibility">Barrierefreiheit</a> sagt, was die Bildschirmsprachausgabe jedes Systems bekommt.</p>
+    <p>Mit einer Bildschirmsprachausgabe lässt sich Passenger unter Linux noch nicht wirklich benutzen: Orca liest bisher wenig davon. <a href="/de/accessibility">Barrierefreiheit</a> sagt, was die Bildschirmsprachausgabe jedes Systems bekommt.</p>
 
     <h2>Aktualisieren</h2>
     <p>Mit <code>install.sh</code> installiert, aktualisiert sich Passenger selbst. Es lädt ein neueres Release im Hintergrund herunter (Hilfe | Nach Updates suchen fragt sofort), prüft es gegen die SHA-256-Summen des Releases und setzt es beim Schließen ein, oder sofort mit „Zum Aktualisieren neu starten“, wobei deine Einstellungen erhalten bleiben. Für alle installiert, braucht es kein Kennwort, wo <code>sudo</code> keines verlangt, etwa in einer Distrobox, fragt nach dem Kennwort eines Administrators, wo dein Desktop fragen kann, oder nennt dir den auszuführenden Befehl. Das ersetzte Release bleibt erhalten, bis das neue startet.</p>

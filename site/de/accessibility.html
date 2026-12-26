@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger mit Bildschirmsprachausgabe: Barrierefreiheit in einer kostenlosen C#-IDE</title>
-    <meta name="description" content="Was Passenger, eine kostenlose IDE für C# und .NET, dir mit VoiceOver, der Windows-Sprachausgabe, NVDA, JAWS oder Orca bietet, per Tastatur und mit gut lesbarem Kontrast: System für System."/>
+    <meta name="description" content="Was Passenger, eine kostenlose IDE für C# und .NET, dir mit VoiceOver, der Windows-Sprachausgabe, NVDA oder JAWS bietet, per Tastatur und mit gut lesbarem Kontrast: System für System."/>
     <link rel="canonical" href="https://passenger-ide.net/de/accessibility"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
@@ -36,7 +36,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/de/accessibility"/>
     <meta property="og:title" content="Passenger mit Bildschirmsprachausgabe: Barrierefreiheit in einer kostenlosen C#-IDE"/>
-    <meta property="og:description" content="Was Passenger, eine kostenlose IDE für C# und .NET, dir mit VoiceOver, der Windows-Sprachausgabe, NVDA, JAWS oder Orca bietet, per Tastatur und mit gut lesbarem Kontrast: System für System."/>
+    <meta property="og:description" content="Was Passenger, eine kostenlose IDE für C# und .NET, dir mit VoiceOver, der Windows-Sprachausgabe, NVDA oder JAWS bietet, per Tastatur und mit gut lesbarem Kontrast: System für System."/>
     <meta property="og:image" content="https://passenger-ide.net/images/de/social-707a3ba7.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -46,7 +46,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger mit Bildschirmsprachausgabe: Barrierefreiheit in einer kostenlosen C#-IDE"/>
-    <meta name="twitter:description" content="Was Passenger, eine kostenlose IDE für C# und .NET, dir mit VoiceOver, der Windows-Sprachausgabe, NVDA, JAWS oder Orca bietet, per Tastatur und mit gut lesbarem Kontrast: System für System."/>
+    <meta name="twitter:description" content="Was Passenger, eine kostenlose IDE für C# und .NET, dir mit VoiceOver, der Windows-Sprachausgabe, NVDA oder JAWS bietet, per Tastatur und mit gut lesbarem Kontrast: System für System."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-707a3ba7.png"/>
     <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -122,7 +122,7 @@
         <div class="wrap">
             <p class="kicker">Barrierefreiheit</p>
             <h1>Eine C#-IDE, die deine Bildschirmsprachausgabe lesen kann</h1>
-            <p class="lede">Seit 0.4.0 liest eine Bildschirmsprachausgabe den Code-Editor und das Terminal von Passenger wie ein Textfeld, gibt wieder, was Passenger dir mitteilt, und findet per Tastatur durch das Fenster. Diese Seite sagt, was jedes System heute bekommt – und was noch fehlt.</p>
+            <p class="lede">Unter Windows und macOS liest eine Bildschirmsprachausgabe den Code-Editor und das Terminal von Passenger wie ein Textfeld, gibt wieder, was Passenger dir mitteilt, und findet per Tastatur durch das Fenster. Diese Seite sagt, was jedes System heute bekommt – und was noch fehlt.</p>
             <div class="actions">
                 <a class="button primary" href="/de/#download">Passenger herunterladen</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/issues">Sage uns, was dir im Weg steht</a>
@@ -133,7 +133,7 @@
     <div class="wrap page-body">
         <section id="systems">
             <h2>Deine Bildschirmsprachausgabe, System für System</h2>
-            <p class="intro">Passenger zeichnet Editor und Terminal selbst und gibt deshalb deren Text selbst an die Bildschirmsprachausgabe jedes Systems weiter, über die Barrierefreiheitsschnittstellen des Systems.</p>
+            <p class="intro">Passenger zeichnet Editor und Terminal selbst und gibt deshalb unter Windows und macOS deren Text selbst an die Bildschirmsprachausgabe weiter, über die Barrierefreiheitsschnittstellen des Systems.</p>
             <div class="grid">
                 <div class="card">
     <h3>Windows: Sprachausgabe, NVDA und JAWS</h3>
@@ -150,9 +150,9 @@
 </div>
 
                 <div class="card">
-    <h3>Linux: Orca, teilweise</h3>
-                    <p>Orca liest im Code-Editor und im Terminal die Zeile, in der der Cursor steht, erneut, sobald der Cursor in eine andere Zeile geht oder sich die Zeile ändert, und jede Struktur mit Ebene und Position jeder Zeile.</p>
-                    <p>Zeichen- und wortweises Lesen und das Verfolgen der Auswahl gibt es unter Linux noch nicht, und was Passenger dir mitteilt, erreicht Orca nur als geänderter Text, den es womöglich nicht vorliest.</p>
+    <h3>Linux: Orca, bisher sehr wenig</h3>
+                    <p>Ausprobiert mit Orca 50.2 unter Ubuntu 26.04: Orca liest die Struktur des Explorers, jede Zeile mit ihrer Ebene und ob sie geöffnet ist, und im Code-Editor die Zeile, in der der Cursor steht, wenn du in sie kommst und während du tippst.</p>
+                    <p>Beim Bewegen des Cursors bleibt es still, ebenso bei Menüs, der Vervollständigungsliste, den Steuerelementen eines Dialogfelds und dem, was das Terminal ausgibt. Mit einer Bildschirmsprachausgabe lässt sich Passenger unter Linux noch nicht wirklich benutzen. Wir <a href="https://github.com/Zaneris/passenger/issues/3764">arbeiten daran</a>.</p>
                 
 </div>
 
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>Hören, während du arbeitest</h2>
-            <p class="intro">Was sich beim Arbeiten auf dem Bildschirm ändert, wird deiner Bildschirmsprachausgabe in der Sprache mitgeteilt, in der du Passenger liest, während die Tasten bleiben, wo du bist.</p>
+            <p class="intro">Unter Windows und macOS wird deiner Bildschirmsprachausgabe mitgeteilt, was sich beim Arbeiten auf dem Bildschirm ändert, in der Sprache, in der du Passenger liest, während die Tasten bleiben, wo du bist.</p>
             <dl class="facts">
                 <div>
                     <dt>Was Passenger dir mitteilt</dt>
@@ -208,7 +208,7 @@
             <dl class="facts">
                 <div>
                     <dt>Bereiche</dt>
-                    <dd>„Nächster Bereich“ (Ctrl+Alt+` unter Windows und Linux, Ctrl+Cmd+` auf dem Mac) und „Vorheriger Bereich“, dasselbe mit Shift, gehen in ihrer Reihenfolge durch Symbolleiste, Toolfenster, Editoren und Statusleiste, jeder beim Betreten benannt: „Explorer, Toolfenster“, „Notes.txt, Editor“.</dd>
+                    <dd>„Nächster Bereich“ (Ctrl+Alt+` unter Windows und Linux, Ctrl+Cmd+` auf dem Mac) und „Vorheriger Bereich“, dasselbe mit Shift, gehen in ihrer Reihenfolge durch Symbolleiste, Toolfenster, Editoren und Statusleiste, jeder unter Windows und macOS beim Betreten benannt: „Explorer, Toolfenster“, „Notes.txt, Editor“.</dd>
                 </div>
                 <div>
                     <dt>Jede Aktion beim Namen</dt>
@@ -264,7 +264,7 @@
             <h2>Noch nicht da</h2>
             <p class="intro">Worauf ein Nutzer einer Bildschirmsprachausgabe in 0.5.10 noch stößt. Wenn dir etwas anderes im Weg steht, <a href="https://github.com/Zaneris/passenger/issues">eröffne bitte ein Issue</a> und nenne dein System und deine Bildschirmsprachausgabe.</p>
             <ul class="limits">
-                <li><strong>Unter Linux</strong> zeichen- und wortweises Lesen, das Verfolgen der Auswahl und das sichere Hören dessen, was Passenger dir mitteilt.</li>
+                <li><strong>Unter Linux</strong> fast alles, was unter Windows und macOS zu hören ist: Beim Bewegen des Cursors, bei Menüs, Codevervollständigung, Dialogfeldern und im Terminal bleibt es still.</li>
             </ul>
         </section>
     </div>
