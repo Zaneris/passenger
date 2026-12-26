@@ -38,6 +38,7 @@ public sealed class SmallestWindowTests
         Flow.StepApart<SmallestWindowTests>("at the smallest width a refusal stands whole in front of a deep files path", t => t.At_the_smallest_width_a_refusal_stands_whole_in_front_of_a_deep_files_path());
         Flow.StepApart<SmallestWindowTests>("at the smallest window the commit windows empty state never draws over its form which scrolls to commit", t => t.At_the_smallest_window_the_commit_windows_empty_state_never_draws_over_its_form_which_scrolls_to_commit());
         Flow.StepApart<SmallestWindowTests>("a path cut short shows whole in a tip only while cut short and a control over it keeps a tip of its own", t => t.A_path_cut_short_shows_whole_in_a_tip_only_while_cut_short_and_a_control_over_it_keeps_a_tip_of_its_own());
+        Flow.StepApart<SmallestWindowTests>("at the smallest width projects of one long beginning read apart in the Explorer and no detail is cut to a scrap", t => t.At_the_smallest_width_projects_of_one_long_beginning_read_apart_in_the_Explorer_and_no_detail_is_cut_to_a_scrap());
         Flow.StepApart<SmallestWindowTests>("in the pseudo locale at the smallest width a filter chips and New Solutions progress words end in an ellipsis whole in their tips", t => t.In_the_pseudo_locale_at_the_smallest_width_a_filter_chips_and_New_Solutions_progress_words_end_in_an_ellipsis_whole_in_their_tips());
         Flow.StepApart<SmallestWindowTests>("in the pseudo locale at the smallest width wrapping words break only between words one wider than its room ending in an ellipsis whole in its tip", t => t.In_the_pseudo_locale_at_the_smallest_width_wrapping_words_break_only_between_words_one_wider_than_its_room_ending_in_an_ellipsis_whole_in_its_tip());
     }
@@ -275,6 +276,50 @@ public sealed class SmallestWindowTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>Projects whose names share a long beginning keep their ends as the Explorer cuts them, giving up the middle, and a
+    /// row's detail is shown whole or not at all, gone before its name gives a letter; the row's tip has both whole (#3561).</summary>
+    private void At_the_smallest_width_projects_of_one_long_beginning_read_apart_in_the_Explorer_and_no_detail_is_cut_to_a_scrap()
+    {
+        string folder = Passenger.Core.PathNames.Canonical(TestFolders.Create("smallest-names-"));
+        const string Beginning = "Contoso.Enterprise.Warehousing.Fulfilment.Integration.";
+        string[] names = [Beginning + "Abstractions", Beginning + "Implementation", "Shop"];
+        foreach (string name in names)
+        {
+            TestFolders.Write(folder, $"{name}/{name}.csproj", TestProjects.Library());
+        }
+        TestFolders.Write(folder, "Warehouse.slnx", $"<Solution>\n{string.Concat(names.Select(n => $"  <Project Path=\"{n}/{n}.csproj\" />\n"))}</Solution>\n");
+        MainWindow window = Ui.OpenFolder(folder, MainWindow.SmallestWidth, MainWindow.SmallestHeight, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Count(r => r.Kind == Passenger.App.Explorer.NodeKind.Project && r.Detail is not null) == names.Length, "the projects shown, their framework beside them");
+            Ui.Settle();
+            Passenger.App.Explorer.ErrorName[] shown = [.. names.Select(n => Label<Passenger.App.Explorer.ErrorName>(n))];
+            string[] read = [.. shown.Select(n => string.Concat(n.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString())))];
+            Assert.True(TrimmedTip.IsCutShort(shown[0]) && read[0].EndsWith("Abstractions", StringComparison.Ordinal) && read[1].EndsWith("Implementation", StringComparison.Ordinal)
+                && read.Take(2).All(r => r.StartsWith("Contoso…", StringComparison.Ordinal)), $"The Explorer shows two projects of one long beginning as '{read[0]}' and '{read[1]}'");
+            Assert.Equal("Shop", read[2]);
+            foreach (string name in names)
+            {
+                TextBlock detail = Label<Passenger.App.Explorer.ErrorName>(name).FindAncestorOfType<ShrinkingRow>()!.Children.OfType<TextBlock>().Last();
+                Assert.True(detail.Text == TestProjects.Framework && !TrimmedTip.IsCutShort(detail) && detail.Opacity == (name == "Shop" ? 1 : 0),
+                    $"{name}'s framework beside it, '{detail.Text}', is {(TrimmedTip.IsCutShort(detail) ? "cut to a scrap" : detail.Opacity == 0 ? "not shown" : "shown")}");
+            }
+            Ui.Hover(shown[0]);
+            Control row = shown[0].FindAncestorOfType<ShrinkingRow>()!;
+            Ui.WaitFor(() => ToolTip.GetIsOpen(row), "the tip of a project's row");
+            string tip = Ui.TipWords(row).Text!;
+            Assert.True(tip.Contains(TrimmedTip.Parted(names[0]), StringComparison.Ordinal) && tip.Contains(TrimmedTip.Parted(TestProjects.Framework), StringComparison.Ordinal),
+                $"The tip of a project's row whose name is cut and whose framework has no room says '{tip}'");
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+
+        T Label<T>(string name) where T : TextBlock => window.ExplorerView.GetVisualDescendants().OfType<T>().Single(t => t.Text == name && t.IsEffectivelyVisible);
     }
 
     private void At_the_smallest_window_every_Welcome_tile_scrolls_into_view_uncovered_and_takes_a_click()

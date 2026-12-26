@@ -66,17 +66,19 @@ public sealed class PathTrimming : TextTrimming
             return new TextLeadingPrefixCharacterEllipsis(Ellipsis, start, width, properties, direction).Collapse(textLine);
         }
 
-        /// <summary>How far into the line a character of it starts.</summary>
-        private static double At(TextLine line, int index) => line.GetDistanceFromCharacterHit(new CharacterHit(line.FirstTextSourceIndex + index));
+    }
 
-        private static string TextOf(TextLine line)
+    /// <summary>How far into a line a character of it starts.</summary>
+    internal static double At(TextLine line, int index) => line.GetDistanceFromCharacterHit(new CharacterHit(line.FirstTextSourceIndex + index));
+
+    /// <summary>A line's text, its runs' together.</summary>
+    internal static string TextOf(TextLine line)
+    {
+        StringBuilder text = new();
+        foreach (TextRun run in line.TextRuns)
         {
-            StringBuilder text = new();
-            foreach (TextRun run in line.TextRuns)
-            {
-                text.Append(run.Text.Span);
-            }
-            return text.ToString();
+            text.Append(run.Text.Span);
         }
+        return text.ToString();
     }
 }

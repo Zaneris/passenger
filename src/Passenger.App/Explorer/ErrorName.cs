@@ -1,13 +1,14 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Rendering;
 using Passenger.Editor;
 
 namespace Passenger.App.Explorer;
 
 /// <summary>A row's name, with the wave the editor draws under an error drawn under it in the error's colour while what the
 /// row stands for has errors (<see cref="ErrorFiles"/>).</summary>
-public sealed class ErrorName : TextBlock
+public sealed class ErrorName : TextBlock, ICustomHitTest
 {
     public static readonly StyledProperty<bool> HasErrorsProperty = AvaloniaProperty.Register<ErrorName, bool>(nameof(HasErrors));
 
@@ -28,6 +29,10 @@ public sealed class ErrorName : TextBlock
         get => GetValue(HasErrorsProperty);
         set => SetValue(HasErrorsProperty, value);
     }
+
+    /// <summary>The pointer is on the name anywhere in its room, over the ellipsis in its middle too, which draws nothing where a
+    /// pointer level with the letters is.</summary>
+    public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
 
     protected override void RenderTextLayout(DrawingContext context, Point origin)
     {

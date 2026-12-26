@@ -47,8 +47,18 @@ public static class ListRow
     };
 
     /// <summary>Where a row's detail is cut with an ellipsis: at its end, or, <paramref name="inMiddle"/>, its first letters and
-    /// its end kept, where its end must be read (a host's tells it from a look-alike).</summary>
-    public static TextTrimming CutOf(bool inMiddle) => inMiddle ? TextTrimming.PrefixCharacterEllipsis : TextTrimming.CharacterEllipsis;
+    /// its end kept (<see cref="MiddleTrimming"/>), where its end must be read (a host's tells it from a look-alike).</summary>
+    public static TextTrimming CutOf(bool inMiddle) => inMiddle ? MiddleTrimming.Shared : TextTrimming.CharacterEllipsis;
+
+    /// <summary>Has a row whose names run long and differ at their ends (the Explorer's projects) keep its name whole while it
+    /// can: the detail beside it is shown whole or not at all, gone before the name gives a letter, and the name then gives
+    /// its middle (<see cref="CutOf"/>). Both stay whole in the row's tip (<see cref="TrimmedTip"/>).</summary>
+    public static void NameFirst(TextBlock name, TextBlock detail)
+    {
+        name.TextTrimming = CutOf(inMiddle: true);
+        ShrinkingRow.SetKeepsWidth(name, true);
+        ShrinkingRow.SetGoesWhole(detail, true);
+    }
 
     /// <summary>A row's detail as every row shows it, last in its <see cref="ShrinkingRow"/>: muted at the caption's size, at
     /// the row's end (<see cref="Detail"/>), and the first to give way, so its name stays whole while the row has room for

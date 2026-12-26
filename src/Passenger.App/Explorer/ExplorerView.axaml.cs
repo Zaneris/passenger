@@ -728,7 +728,8 @@ public partial class ExplorerView : UserControl
     }
 
     /// <summary>A row for whichever file or folder the list hands its container: its chevron, icon, name (waved where it
-    /// has errors, quieter and marked where its file is generated code) and detail.</summary>
+    /// has errors, quieter and marked where its file is generated code) and detail, the name kept before the detail
+    /// (<see cref="ListRow.NameFirst"/>).</summary>
     private Control Row()
     {
         RowGlyphs glyphs = new();
@@ -742,15 +743,14 @@ public partial class ExplorerView : UserControl
         // How version control says the file changed, as its name's colour does (ChangedFileRow's letter).
         TextBlock change = new() { Classes = { StyleClasses.Caption, StyleClasses.Strong }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         TextBlock detail = ListRow.BesideText();
-        ShrinkingRow.SetKeepsWidth(glyphs, true);
-        ShrinkingRow.SetKeepsWidth(generated, true);
-        ShrinkingRow.SetKeepsWidth(change, true);
+        ListRow.NameFirst(name, detail);
+        // The marks, each of a width of its own, stay whole as the name gives way.
+        ShrinkingRow.SetLeast(change, RowIcon.Size);
         // A migration its database has not got yet.
         RowIcon waits = RowIcon.Glyph(IconKeys.Update);
         waits.ForegroundKey = TokenKeys.TextMuted;
         waits.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         waits.VerticalAlignment = VerticalAlignment.Center;
-        ShrinkingRow.SetKeepsWidth(waits, true);
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { glyphs, name, generated, waits, change, detail } };
         return row.Showing<ExplorerNode>(node =>
         {

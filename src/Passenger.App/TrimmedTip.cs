@@ -14,9 +14,9 @@ namespace Passenger.App;
 
 /// <summary>Words cut short are shown whole in a tip, every label's one way, installed once for all: the control whose tip
 /// the pointer meets (the nearest with one, as the tooltip service finds it) shows above its own words the whole words of
-/// each label inside it that ends in an ellipsis, but those its words already say, and a label cut short under no tip is
-/// its own while the pointer is on it. A tip that is no words (a control) is shown as it is. The words wrap at the tip's
-/// own width, a name or path at its parts (<see cref="Parted"/>).</summary>
+/// each label inside it that ends in an ellipsis or has gone from its row, but those its words already say, and a label cut
+/// short under no tip is its own while the pointer is on it. A tip that is no words (a control) is shown as it is. The
+/// words wrap at the tip's own width, a name or path at its parts (<see cref="Parted"/>).</summary>
 public static class TrimmedTip
 {
     /// <summary>A tip laid over a control's own words while it shows, taken back as it closes.</summary>
@@ -188,8 +188,8 @@ public static class TrimmedTip
         }
     }
 
-    /// <summary>The whole words of the labels cut short in a control (itself among them), one to a line, but those its tip's
-    /// words say already; a control inside it with a tip of its own is that tip's.</summary>
+    /// <summary>The whole words of the labels cut short in a control (itself among them), or gone from a row with no room for
+    /// them, one to a line, but those its tip's words say already; a control inside it with a tip of its own is that tip's.</summary>
     private static string WholeWords(Control host, string words)
     {
         List<string> whole = [];
@@ -198,7 +198,7 @@ public static class TrimmedTip
 
         void Gather(Visual visual)
         {
-            if (visual is TextBlock label && IsCutShort(label) && WordsOf(label) is { } said && !words.Contains(said, StringComparison.Ordinal)
+            if (visual is TextBlock label && (IsCutShort(label) || HasGone(label)) && WordsOf(label) is { Length: > 0 } said && !words.Contains(said, StringComparison.Ordinal)
                 && Parted(said) is { } parted && !whole.Contains(parted))
             {
                 whole.Add(parted);
@@ -212,6 +212,9 @@ public static class TrimmedTip
             }
         }
     }
+
+    /// <summary>Whether a label has gone from its row for want of room, one standing in for another part apart, as that part shows.</summary>
+    private static bool HasGone(TextBlock label) => ShrinkingRow.HasGone(label) && ShrinkingRow.GetStandsInFor(label) is null;
 
     /// <summary>Whether the tooltip service would show a tip of a label's.</summary>
     private static bool Shows(Control control) => ToolTip.GetServiceEnabled(control) && (control.IsEffectivelyEnabled || ToolTip.GetShowOnDisabled(control));
