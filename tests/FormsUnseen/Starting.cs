@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Pipes;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -31,6 +32,7 @@ public static class Starting
         // Avalonia's dispatcher is of the first thread that asks for it, never the pipe's: that is followed once the windows' own has it.
         TaskCompletionSource stands = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Hands.Opened(opened));
+        Window.WindowStateProperty.Changed.AddClassHandler<Window>((window, changed) => Desktop.Stood(window, changed.GetNewValue<WindowState>()));
         Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AfterSetup(_ => stands.SetResult()), hasPopups: false);
         (AvaloniaWindows.Panels, AvaloniaWindows.Icons, PageView.Made) = (Panels.Ask, Icons.Held, UnseenPage.Make);
         string pipe = Environment.GetEnvironmentVariable(PipeVariable) ?? throw new InvalidOperationException($"{PipeVariable} names no pipe");
@@ -39,6 +41,37 @@ public static class Starting
             await stands.Task;
             await Hands.FollowAsync(pipe);
         });
+    }
+}
+
+/// <summary>What a desktop does as a window is made large or itself again, which Avalonia's headless windows only say of themselves: it stands on all of the screen's free part, or
+/// of the screen, and goes back to where it was.</summary>
+internal static class Desktop
+{
+    private static readonly ConditionalWeakTable<Window, object> Before = [];
+
+    public static void Stood(Window window, WindowState state)
+    {
+        if (!window.IsVisible)
+        {
+            // Made so once it is there (Hands.Opened), as a desktop has nothing to do with it before.
+            return;
+        }
+        if (state is WindowState.Maximized or WindowState.FullScreen && window.Screens.Primary is { } screen)
+        {
+            Before.TryAdd(window, (window.Position, window.Width, window.Height));
+            // A title bar takes its part of it, as high as the program reckons one to be.
+            const int TitleBar = 31;
+            PixelRect all = state == WindowState.FullScreen ? screen.Bounds : screen.WorkingArea;
+            int bar = window.WindowDecorations == WindowDecorations.None ? 0 : (int)(TitleBar * screen.Scaling);
+            all = new PixelRect(all.X, all.Y + bar, all.Width, all.Height - bar);
+            (window.Position, window.Width, window.Height) = (all.Position, all.Width / screen.Scaling, all.Height / screen.Scaling);
+        }
+        else if (state == WindowState.Normal && Before.TryGetValue(window, out object? held) && held is (PixelPoint at, double width, double height))
+        {
+            Before.Remove(window);
+            (window.Position, window.Width, window.Height) = (at, width, height);
+        }
     }
 }
 
@@ -168,6 +201,7 @@ internal static class Hands
     /// <summary>A window has opened: one that did where the mouse rests is told of it, as a system does.</summary>
     public static void Opened(Window opened) => Dispatcher.UIThread.Post(() =>
     {
+        Desktop.Stood(opened, opened.WindowState);
         if (rests is { } at && Under(at) == opened)
         {
             try

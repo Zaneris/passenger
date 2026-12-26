@@ -65,6 +65,11 @@ internal static unsafe class WindowKeeper
         {
             TellParent(window, Wm.Create);
         }
+        else if (window.Has(Style.Maximize) && WindowSystem.It is not null)
+        {
+            // Before it is shown: a form lays itself out as it loads.
+            Stand(window, ShownState.Maximized);
+        }
         if ((asked.Style & Style.Visible) != 0)
         {
             Show(window, true);
@@ -188,12 +193,13 @@ internal static unsafe class WindowKeeper
     {
         uint style = state switch { ShownState.Minimized => Style.Minimize, ShownState.Maximized => Style.Maximize, _ => 0 };
         uint before = window.Style & (Style.Minimize | Style.Maximize);
-        if (before == style)
+        // One made large from the start (WS_MAXIMIZE) stands nowhere yet as such.
+        if (before == style && (state != ShownState.Maximized || window.Normal is not null))
         {
             return;
         }
         Rect stood = window.Bounds;
-        window.Normal = before == 0 ? stood : window.Normal;
+        window.Normal = before == 0 || window.Normal is null ? stood : window.Normal;
         window.Style = (window.Style & ~(Style.Minimize | Style.Maximize)) | style;
         Rect place = state switch
         {

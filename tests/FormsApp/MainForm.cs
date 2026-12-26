@@ -115,6 +115,9 @@ internal sealed class MainForm : Form
                 opens.Start();
                 Visible = asked[1] == "stays";
                 break;
+            case "large":
+                Large.Do(asked);
+                break;
             case "quiet":
                 new Quiet { Text = "Quiet" }.Show();
                 break;

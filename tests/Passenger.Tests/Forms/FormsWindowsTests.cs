@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Passenger.Core;
 using SkiaSharp;
 
@@ -1142,6 +1143,34 @@ public sealed class FormsWindowsTests
         string[] told = [.. ended.Output.Split('\n').Select(line => line.Trim()).Distinct()];
         Assert.True(told.Contains("all asked"), $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
         Assert.True(always.Count > 0 && !told.Any(always.Contains), $"Empty here, and Questions.txt says there is always one: {string.Join(", ", told.Where(always.Contains))}");
+    }
+
+    /// <summary>What its designer has as large from the start is so as it is first drawn, with all that is laid out in it, and has the designer's size once it is itself again.</summary>
+    [Fact]
+    public async Task A_form_large_from_its_start_is_laid_out_as_large_as_its_window()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows' own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        await app.SaysAsync("there");
+        await app.AskAsync("large");
+        await HoldAsync("loads Maximized", isLarge: true);
+        await HoldAsync("shown Maximized", isLarge: true);
+        await app.AskAsync("large Normal");
+        await HoldAsync("Normal Normal", isLarge: false);
+        await app.AskAsync("large Maximized");
+        await HoldAsync("Maximized Maximized", isLarge: true);
+        await app.AskAsync("close");
+
+        async Task HoldAsync(string when, bool isLarge)
+        {
+            string[] told = (await app.SaysAsync($"large {when} ")).Split(' ');
+            SKSizeI client = Size(told[3]);
+            Assert.Equal(client, Size(told[5]));
+            Assert.Equal(isLarge ? int.Parse(told[7], CultureInfo.InvariantCulture) : 400, client.Width);
+            await UntilAsync(async () => (await app.Hands.WindowsAsync()).Any(window => window.Title == "Large" && window.Place.Size == client), $"the window isn't as large as its form, {client}");
+        }
+
+        static SKSizeI Size(string told) => told.Split(',') is [var width, var height] ? new SKSizeI(int.Parse(width, CultureInfo.InvariantCulture), int.Parse(height, CultureInfo.InvariantCulture)) : default;
     }
 
     /// <summary>A program's dialogs for files and folders are the system's own panels, off-screen a stand-in for them; what the program says
