@@ -42,7 +42,7 @@ internal static class Counted
         Tell("Processor Information: its instances", () => string.Join(" ", new PerformanceCounterCategory("Processor Information").GetInstanceNames().Order(StringComparer.Ordinal).Where(name => name is "0,0" or "0,_Total" or "_Total")));
         Tell("LogicalDisk: its instances", () => string.Join(" ", new PerformanceCounterCategory("LogicalDisk").GetInstanceNames().Order(StringComparer.Ordinal).Where(name => name is "C:" or "_Total")));
         Tell("Process: its instances", () => string.Join(" ", new PerformanceCounterCategory("Process").GetInstanceNames().Order(StringComparer.Ordinal).Where(name => name is "_Total" or "Idle")));
-        Tell("Process: this one's number", () => new PerformanceCounterCategory("Process").GetInstanceNames().Where(name => name.Split('#')[0] == Own()).Any(name => new PerformanceCounter("Process", "ID Process", name).RawValue == Environment.ProcessId));
+        Tell("Process: this one's number", () => Enumerable.Range(0, 20).Any(_ => IsAmongThem()));
         Tell("a category in other letters", () => PerformanceCounterCategory.Exists("memory"));
         Tell("a counter in other letters", () => new PerformanceCounter("memory", "available mbytes").NextValue() > 0);
         Tell("a category that isn't there", () => PerformanceCounterCategory.Exists("Win32Asks"));
@@ -57,6 +57,20 @@ internal static class Counted
 
     /// <summary>This program's instance of Process: its name without its ending, one of several of that name.</summary>
     private static string Own() => Process.GetCurrentProcess().ProcessName;
+
+    /// <summary>Whether one of the programs of this one's name has its number. Another of them may end between the question who there is and the one for its number, and
+    /// those after it are numbered anew then, so it is asked again.</summary>
+    private static bool IsAmongThem()
+    {
+        try
+        {
+            return new PerformanceCounterCategory("Process").GetInstanceNames().Where(name => name.Split('#')[0] == Own()).Any(name => new PerformanceCounter("Process", "ID Process", name).RawValue == Environment.ProcessId);
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
 
     private static void Tell(string asked, Func<object?> asks)
     {
