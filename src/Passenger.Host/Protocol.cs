@@ -330,6 +330,9 @@ public static class CarriedProperties
     /// asks for project capabilities only in a project restored.</summary>
     public const string RestoreSuccess = "RestoreSuccess";
 
+    /// <summary>"true" for a Windows Forms app that is its own program off Windows, as the Passenger.WindowsForms package says of one that has it, by a library it references too.</summary>
+    public const string PassengerFormsOwnProgram = "PassengerFormsOwnProgram";
+
     public static readonly IReadOnlyList<string> Names =
     [
         EnableDefaultItems, EnableDefaultCompileItems, EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
@@ -337,7 +340,7 @@ public static class CarriedProperties
         NuGetPackageRoot, NuGetPackageFolders, TargetPath, NuGetLockFilePath, RootNamespace, PublishProfileRootFolder, ManagePackageVersionsCentrally,
         DirectoryPackagesPropsPath, CentralPackageTransitivePinningEnabled, RestoreLockedMode, GodotProjectDir, GodotProjectDirBase64, UsingGodotNETSdk, StaticWebAssetBasePath, PackageId, AspireHostingSDKVersion,
         AndroidApplication, Configurations, Platforms, AzureFunctionsVersion, EnableAvaloniaXamlCompilation, MSBuildNames.UseMaui,
-        MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, MSBuildNames.ImplicitUsings, XamlDebuggingInformation, UnityPlatformInclude, RestoreSuccess,
+        MSBuildNames.EnableMsixTooling, MSBuildNames.WindowsPackageType, Nullable, MSBuildNames.ImplicitUsings, XamlDebuggingInformation, UnityPlatformInclude, RestoreSuccess, PassengerFormsOwnProgram,
     ];
 }
 

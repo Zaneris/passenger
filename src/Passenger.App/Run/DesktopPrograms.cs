@@ -54,6 +54,7 @@ public static class DesktopPrograms
     [
         (AvaloniaAssembly, Avalonia, AvaloniaPackage), (WinUIAssembly, LaunchWords.WinUIApp, "Microsoft.WindowsAppSDK"), ("Microsoft.Maui.dll", Maui, "Microsoft.Maui.Controls"),
         ("Uno.UI.dll", LaunchWords.UnoApp, "Uno.WinUI"), ("Eto.dll", LaunchWords.EtoApp, "Eto.Forms"), ("GtkSharp.dll", LaunchWords.GtkApp, "GtkSharp"),
+        (Path.Combine(ProjectModel.FormsPackage, "Passenger.FormsLayer.dll"), WindowsDesktop, ProjectModel.FormsPackage),
     ];
 
     /// <summary>The libraries that open a macOS program's windows, as each is named or begins, for a program that links one.</summary>

@@ -39,6 +39,10 @@ public sealed class DesktopProgramsTests : IDisposable
         Write("gtk/GtkSharp.dll");
         DesktopProgram? found = DesktopPrograms.Started(program, [], root, built: null, target: null, declared: null);
         Assert.True(found is { } read && read.Called.English == "a GTK app" && read.File == program, $"A named GTK program read as {found}, so a Passenger nobody sees would start it on the person's screen");
+        // A Windows Forms app off Windows, whose runtime configuration names no desktop.
+        string forms = Write("forms/Till");
+        Write("forms/Passenger.WindowsForms/Passenger.FormsLayer.dll");
+        Assert.Equal(LaunchWords.WindowsDesktopApp, DesktopPrograms.Started(forms, [], root, built: null, target: null, declared: null)?.Called);
     }
 
     [Fact]

@@ -563,7 +563,7 @@ public sealed record ProjectModel(
             List<(string, string)> found = [];
             foreach (FrameworkDependencies framework in Evaluated.Dependencies)
             {
-                if ((framework.Framework ?? TargetFrameworks.FirstOrDefault()) is { } name && Desktop(framework.FrameworkReferences) is { } desktop)
+                if ((framework.Framework ?? TargetFrameworks.FirstOrDefault()) is { } name && Desktop(framework.FrameworkReferences) is { } desktop && !(desktop == FormsAlone && TakesFormsAlong(framework)))
                 {
                     found.Add((name, desktop));
                 }
@@ -571,6 +571,15 @@ public sealed record ProjectModel(
             return found;
         }
     }
+
+    /// <summary>Whether what Windows Forms runs over elsewhere goes with its app: it names the package, restored or not, or has it by way of a library, as its evaluation then says.</summary>
+    private bool TakesFormsAlong(FrameworkDependencies framework) => framework.Packages.Any(each => each.Name.Equals(FormsPackage, StringComparison.OrdinalIgnoreCase))
+        || string.Equals(Property(CarriedProperties.PassengerFormsOwnProgram), "true", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The package that has a Windows Forms app run on macOS and Linux (src/Passenger.FormsPackage).</summary>
+    public const string FormsPackage = "Passenger.WindowsForms";
+
+    private const string FormsAlone = "Windows Forms";
 
     /// <summary>Why its program cannot run here, as Run, Debug and Profile say it ("WPF runs only on Windows", ".NET Framework
     /// (net48) runs only on Windows"), for the framework given or <see cref="RunFramework"/>; null when it can.</summary>
@@ -585,7 +594,7 @@ public sealed record ProjectModel(
         {
             if (running is null || string.Equals(name, running, StringComparison.OrdinalIgnoreCase))
             {
-                return ProjectWords.RunsOnlyOnWindows(desktop switch { "WPF" => "wpf", "Windows Forms" => "forms", _ => "both" });
+                return ProjectWords.RunsOnlyOnWindows(desktop switch { "WPF" => "wpf", FormsAlone => "forms", _ => "both" });
             }
         }
         return null;
@@ -629,7 +638,7 @@ public sealed record ProjectModel(
         {
             (true, true) => "WPF and Windows Forms",
             (true, false) => "WPF",
-            (false, true) => "Windows Forms",
+            (false, true) => FormsAlone,
             _ => null,
         };
 
