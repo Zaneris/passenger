@@ -40,7 +40,6 @@
     </ItemGroup>
     <PropertyGroup>
       <PassengerFormsHelpers Condition="'@(PassengerFormsClientFound)' != ''">$(PassengerFormsHelpers);$(PassengerFormsSqlServer)</PassengerFormsHelpers>
-      <PassengerFormsBuilt>$(IntermediateOutputPath)Passenger.WindowsForms.SqlServer.built</PassengerFormsBuilt>
     </PropertyGroup>
     <!-- An app that brings SQLite's library by a package keeps its own. -->
     <ItemGroup>
@@ -56,11 +55,7 @@
       <PassengerFormsLibrary Include="@(PassengerFormsSystem->'$(PassengerFormsSqlite)%(Identity)/native/%(File)')" Place="runtimes/%(PassengerFormsSystem.Identity)/native/%(PassengerFormsSystem.File)" />
       <None Include="@(PassengerFormsLibrary)" Link="%(PassengerFormsLibrary.Place)" Condition="'$(RuntimeIdentifier)' == ''" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
       <None Include="@(PassengerFormsLibrary)" Link="%(Filename)%(Extension)" Condition="'$(RuntimeIdentifier)' != ''" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
-      <!-- By this file beside it an app knows it runs as it was built, not as it was published, and keeps its databases beside it. -->
-      <None Include="$(PassengerFormsBuilt)" Link="Passenger.WindowsForms.SqlServer.built" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Visible="false" />
-      <FileWrites Include="$(PassengerFormsBuilt)" />
     </ItemGroup>
-    <WriteLinesToFile Condition="'@(PassengerFormsClientFound)' != '' And !Exists('$(PassengerFormsBuilt)')" File="$(PassengerFormsBuilt)" Lines="The app beside this file runs as it was built. A published app has no such file." />
   </Target>
 
   <!-- Once for each time the compiler writes the assembly: one it left alone was changed already. -->

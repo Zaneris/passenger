@@ -9,13 +9,13 @@ namespace Passenger.Tests.Forms;
 [Collection(Beside.Name)]
 public sealed class FormsTargetsTests
 {
-    private const string Mark = "Passenger.WindowsForms.SqlServer.built", SqlServer = "Passenger.WindowsForms.SqlServer";
+    private const string SqlServer = "Passenger.WindowsForms.SqlServer";
 
     /// <summary>What stands in for SQL Server goes with an app that has a client of it, with SQLite's library for the systems the build is for, unless the app has its own.</summary>
     [Theory]
-    [InlineData("System.Data.SqlClient", "", "", new[] { "runtimes/linux-arm64/native/libe_sqlite3.so", "runtimes/linux-x64/native/libe_sqlite3.so", "runtimes/osx-arm64/native/libe_sqlite3.dylib", "runtimes/osx-x64/native/libe_sqlite3.dylib", Mark })]
-    [InlineData("Microsoft.Data.SqlClient", "linux-arm64", "", new[] { "libe_sqlite3.so", Mark })]
-    [InlineData("System.Data.SqlClient", "", "libe_sqlite3", new[] { Mark })]
+    [InlineData("System.Data.SqlClient", "", "", new[] { "runtimes/linux-arm64/native/libe_sqlite3.so", "runtimes/linux-x64/native/libe_sqlite3.so", "runtimes/osx-arm64/native/libe_sqlite3.dylib", "runtimes/osx-x64/native/libe_sqlite3.dylib" })]
+    [InlineData("Microsoft.Data.SqlClient", "linux-arm64", "", new[] { "libe_sqlite3.so" })]
+    [InlineData("System.Data.SqlClient", "", "libe_sqlite3", new string[0])]
     [InlineData("Another.Client", "", "", new string[0])]
     public async Task An_app_with_a_client_of_sql_server_has_what_stands_in_for_it(string client, string system, string own, string[] beside)
     {
@@ -44,9 +44,8 @@ public sealed class FormsTargetsTests
         Assert.True(asked.ExitCode == 0, asked.Output + asked.Error);
         using JsonDocument told = JsonDocument.Parse(asked.Output);
         Assert.Equal(beside.Order(StringComparer.Ordinal), Of("None", "Link").Order(StringComparer.Ordinal));
-        Assert.Equal(beside.Length > 0, Of("Reference", "Identity").Contains(SqlServer));
-        // A publish leaves the mark out, by which an app knows it runs as it was built.
-        Assert.All(told.RootElement.GetProperty("Items").GetProperty("None").EnumerateArray(), item => Assert.Equal(item.GetProperty("Link").GetString() == Mark ? "Never" : "PreserveNewest", item.GetProperty("CopyToPublishDirectory").GetString()));
+        Assert.Equal(client != "Another.Client", Of("Reference", "Identity").Contains(SqlServer));
+        Assert.All(told.RootElement.GetProperty("Items").GetProperty("None").EnumerateArray(), item => Assert.Equal("PreserveNewest", item.GetProperty("CopyToPublishDirectory").GetString()));
 
         IEnumerable<string> Of(string kind, string metadata) => told.RootElement.GetProperty("Items").GetProperty(kind).EnumerateArray().Select(item => item.GetProperty(metadata).GetString()!);
     }

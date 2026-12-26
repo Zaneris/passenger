@@ -11,9 +11,8 @@ namespace Passenger.WindowsForms.SqlServer;
 [DebuggerNonUserCode]
 internal static class ConnectionText
 {
-    /// <summary>The file a build puts beside the app and a publish leaves out: where it is, databases that name no place lie beside the app
-    /// too, as while a person works on it, and else in their own app data, where an app's update leaves them be.</summary>
-    public const string BuiltMark = "Passenger.WindowsForms.SqlServer.built";
+    /// <summary>Names another folder for the databases that name none (an absolute path): a test's own, or where a person wants theirs.</summary>
+    public const string FolderVariable = "PASSENGER_FORMS_DATABASES";
 
     private const string LocalServer = "(localdb)";
 
@@ -30,10 +29,15 @@ internal static class ConnectionText
     {
         // Where the app itself lies: run by a host of Passenger's, .NET's base directory is that one's.
         string beside = Assembly.GetEntryAssembly()?.Location is { Length: > 0 } app ? Path.GetDirectoryName(app)! : AppContext.BaseDirectory;
-        Instance made = new(File.Exists(Path.Combine(beside, BuiltMark)) ? beside : Path.Combine(Here.Places.Drives, "Databases"), beside, Here.At);
-        Tell($"this app's SQL Server databases are kept in SQLite files, in {made.Folder} where it names no place for one");
+        Instance made = new(Folder(Environment.GetEnvironmentVariable(FolderVariable)), beside, Here.At);
+        Tell($"SQL Server databases that name no file of their own are kept in {made.Folder}, for all of a person's apps, as LocalDB keeps them ({FolderVariable} names another folder)");
         return made;
     }
+
+    /// <summary>Where databases lie that name no file: in the person's own data, one folder for every app, so that two programs of one solution find
+    /// the same, and none is lost with an app's build.</summary>
+    internal static string Folder(string? named) => string.IsNullOrEmpty(named) ? Path.Combine(Here.Places.Local, "Passenger.WindowsForms", "Databases")
+        : Path.IsPathRooted(named) ? named : throw new InvalidOperationException($"{FolderVariable} is no absolute path: {named}");
 
     /// <summary>Says something of its databases where the app tells what its author is to know.</summary>
     public static void Tell(string said) => Console.Error.WriteLine($"Passenger.WindowsForms: {said}");

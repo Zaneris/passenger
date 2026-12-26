@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data;
 using System.Data.Common;
 using System.Diagnostics;
@@ -5,7 +6,10 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using Passenger.Core;
+using Passenger.WindowsForms;
 using Passenger.WindowsForms.SqlServer;
+using Passenger.WindowsForms.SqlServer.Language;
+using Passenger.WindowsForms.SqlServer.Store;
 using Passenger.WindowsForms.SqlServer.Wire;
 
 namespace Passenger.Tests.Forms;
@@ -25,33 +29,24 @@ public sealed class SqlServerAppsTests
         return new SqlServerRig();
     }
 
-    /// <summary>tests/ShopApp, as its author on Windows wrote it: its build has turned its connections, and nothing else of it. A published app
-    /// lacks the mark a build puts beside it, and keeps what names no place where an update of it can't reach.</summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_Windows_Forms_app_makes_its_database_and_finds_it_again_at_its_next_start(bool isPublished)
+    /// <summary>tests/ShopApp, as its author on Windows wrote it: its build has turned its connections, and nothing else of it.</summary>
+    [Fact]
+    public async Task A_Windows_Forms_app_makes_its_database_and_finds_it_again_at_its_next_start()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), SqlServerRig.OnWindows);
-        string home = PathNames.Canonical(TestFolders.Create("shop-home-")), app = PathNames.Canonical(TestFolders.Create("shop-app-"));
+        string home = PathNames.Canonical(TestFolders.Create("shop-home-")), app = FormsAppRun.Built("ShopApp");
         // As a person's home has them: .NET names no folder that isn't there.
         Directory.CreateDirectory(Path.Combine(home, "Library", "Application Support"));
         Directory.CreateDirectory(Path.Combine(home, "config"));
-        string built = Path.GetDirectoryName(FormsAppRun.Built("ShopApp"))!;
-        foreach (string file in Directory.EnumerateFiles(built, "*", SearchOption.AllDirectories).Where(each => !(isPublished && Path.GetFileName(each) == ConnectionText.BuiltMark) && !each.Contains(".mdf", StringComparison.Ordinal)))
-        {
-            string to = Path.Combine(app, Path.GetRelativePath(built, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            File.Copy(file, to);
-        }
         Assert.Equal(["made", "added 1", "Novák 19.99 2024-05-06", "its own string: True"], await RunAsync("Novák"));
         Assert.Equal(["added 1", "Adam 19.99 2024-05-06", "Novák 19.99 2024-05-06", "its own string: True"], await RunAsync("Adam"));
-        Assert.Equal(isPublished ? 0 : 1, Directory.GetFiles(app, "master.mdf").Length);
-        Assert.Equal(isPublished ? 1 : 0, Directory.GetFiles(home, "master.mdf", SearchOption.AllDirectories).Length);
+        // Nothing beside the app, which a person deletes to build it anew.
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(app)!, "*.mdf*", SearchOption.AllDirectories));
+        Assert.Single(Directory.GetFiles(home, "master.mdf", SearchOption.AllDirectories));
 
         async Task<string[]> RunAsync(string customer)
         {
-            ProcessStartInfo start = ChildProcesses.FormsCommand(Path.Combine(app, "ShopApp.dll"), [customer]);
+            ProcessStartInfo start = ChildProcesses.FormsCommand(app, [customer]);
             FormsAppRun.AtHome(start, home);
             ChildResult ended = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
             Assert.True(ended.ExitCode == 0, $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
@@ -108,6 +103,63 @@ public sealed class SqlServerAppsTests
         File.WriteAllBytes(theirs, [1, 15, .. new byte[8190]]);
         Assert.Equal(5120, SqlServerRig.Refused(() => rig.Open(SqlServerRig.Newer, $"{SqlServerRig.LocalServer}AttachDbFilename={theirs}")));
         Assert.Equal(8192, new FileInfo(theirs).Length);
+    }
+
+    [Fact]
+    public void Databases_that_name_no_file_lie_among_the_persons_own_data()
+    {
+        Assert.Equal(Path.Combine(Here.Places.Local, "Passenger.WindowsForms", "Databases"), ConnectionText.Folder(null));
+        Assert.Equal("/elsewhere", ConnectionText.Folder("/elsewhere"));
+        Assert.Throws<InvalidOperationException>(() => ConnectionText.Folder("elsewhere"));
+    }
+
+    /// <summary>Two programs of one solution, or one started twice, over the same database: each in a process of its own, and one of them killed
+    /// as it writes.</summary>
+    [Fact]
+    public async Task Two_apps_write_to_one_database_and_one_is_killed_at_it()
+    {
+        SqlServerRig rig = Rig();
+        using (DbConnection made = rig.Made(SqlServerRig.Newer, "Both"))
+        {
+            SqlServerRig.Do(made, "CREATE TABLE pairs (id int IDENTITY PRIMARY KEY, who varchar(9) NOT NULL, turn int NOT NULL); CREATE INDEX by_turn ON pairs(who, turn); CREATE TABLE turns (who varchar(9) PRIMARY KEY, n int NOT NULL); INSERT INTO turns VALUES ('one', 0), ('other', 0)");
+        }
+        ConcurrentQueue<string> errors = new();
+        (int saved, int others) = (0, 0);
+        using Process one = await StartAsync("one", line => Volatile.Write(ref saved, int.Parse(line, CultureInfo.InvariantCulture)));
+        using Process other = await StartAsync("other", line => Volatile.Write(ref others, int.Parse(line, CultureInfo.InvariantCulture)));
+        await UntilAsync(() => Volatile.Read(ref saved) >= 30 && Volatile.Read(ref others) >= 30);
+        ChildProcesses.Kill(one);
+        await one.WaitForExitAsync(TestContext.Current.CancellationToken);
+        int then = Volatile.Read(ref others);
+        await UntilAsync(() => Volatile.Read(ref others) >= then + 30);
+        ChildProcesses.Kill(other);
+        await other.WaitForExitAsync(TestContext.Current.CancellationToken);
+
+        using DbConnection after = rig.Again(SqlServerRig.Newer, "Both");
+        foreach ((string who, int said) in ((string, int)[])[("one", saved), ("other", others)])
+        {
+            int kept = (int)SqlServerRig.Ask(after, "SELECT n FROM turns WHERE who = @who", ("@who", who))!;
+            // The last may have been saved, and its process ended before it could say so.
+            Assert.InRange(kept, said, said + 1);
+            Assert.Equal((kept * 2, kept), ((int)SqlServerRig.Ask(after, "SELECT COUNT(*) FROM pairs WHERE who = @who", ("@who", who))!, (int)SqlServerRig.Ask(after, "SELECT COUNT(DISTINCT turn) FROM pairs WHERE who = @who", ("@who", who))!));
+        }
+        using Sqlite beneath = new(rig.File("Both"));
+        Scalars.AddTo(beneath);
+        Assert.Equal("ok", beneath.One("PRAGMA integrity_check"));
+
+        async Task<Process> StartAsync(string who, Action<string> says)
+        {
+            ProcessStartInfo start = ChildProcesses.FormsCommand(FormsAppRun.Built("ShopApp"), ["--pairs", who]);
+            FormsAppRun.AtHome(start, PathNames.Canonical(TestFolders.Create("pairs-home-")));
+            start.Environment[SqlServerRig.FolderVariable] = rig.Data;
+            (start.RedirectStandardOutput, start.RedirectStandardError) = (true, true);
+            Process started = await ChildProcesses.StartAsync(start);
+            _ = ChildProcesses.Hear(started, says, errors.Enqueue);
+            return started;
+        }
+
+        async Task UntilAsync(Func<bool> isSo) =>
+            Assert.True(await Waiting.UntilAsync(isSo, TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken), $"the two came to {saved} and {others}: {string.Join('\n', errors)}");
     }
 
     /// <summary>What an app has for a server on its author's own Windows machine, at a port where nothing is, or where something listens.</summary>

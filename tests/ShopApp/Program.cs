@@ -11,6 +11,11 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--pairs", { } who])
+        {
+            Pairs(who);
+            return;
+        }
         string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Shop");
         Directory.CreateDirectory(folder);
         string file = Path.Combine(folder, "Shop.mdf");
@@ -50,6 +55,26 @@ internal static class Program
             Console.WriteLine($"{row.Cells[0].Value} {row.Cells[1].Value} {row.Cells[2].Value:yyyy-MM-dd}");
         }
         Console.WriteLine($"its own string: {connection.ConnectionString == shop}");
+    }
+
+    /// <summary>Saves two rows and their count at a time, over and over, and says each once it is saved: until the program is ended.</summary>
+    private static void Pairs(string who)
+    {
+        for (int turn = 1; ; turn++)
+        {
+            using SqlConnection connection = new($"{Server};Initial Catalog=Both");
+            connection.Open();
+            using SqlTransaction transaction = connection.BeginTransaction();
+            foreach (string sql in (string[])["INSERT INTO pairs(who, turn) VALUES (@who, @turn)", "UPDATE turns SET n = n + 1 WHERE who = @who", "INSERT INTO pairs(who, turn) VALUES (@who, @turn)"])
+            {
+                using SqlCommand command = new(sql, connection, transaction);
+                command.Parameters.AddWithValue("@who", who);
+                command.Parameters.AddWithValue("@turn", turn);
+                command.ExecuteNonQuery();
+            }
+            transaction.Commit();
+            Console.WriteLine(turn);
+        }
     }
 
     private static void Run(SqlConnection connection, string sql)

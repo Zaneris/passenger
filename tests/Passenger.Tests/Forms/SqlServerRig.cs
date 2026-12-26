@@ -12,6 +12,8 @@ internal sealed class SqlServerRig
 {
     public const string OnWindows = "SQL Server's clients go to LocalDB itself on Windows";
 
+    public const string FolderVariable = ConnectionText.FolderVariable;
+
     public const string LocalServer = @"Data Source=(LocalDB)\MSSQLLocalDB;Integrated Security=True;Connect Timeout=30;";
 
     public static readonly DbProviderFactory Newer = Microsoft.Data.SqlClient.SqlClientFactory.Instance;
@@ -31,6 +33,9 @@ internal sealed class SqlServerRig
     }
 
     public string Folder { get; }
+
+    /// <summary>Where its databases lie that name no file.</summary>
+    public string Data => Path.Combine(Folder, "data");
 
     public Door Door { get; }
 
