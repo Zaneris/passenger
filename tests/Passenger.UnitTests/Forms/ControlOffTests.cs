@@ -18,7 +18,7 @@ public sealed class ControlOffTests
 
         public partial class Form1 : System.Windows.Forms.Control
         {
-            [DllImport("user32.dll")] static extern bool BlockInput(bool on);
+            [DllImport("user32.dll")] static extern bool PassengerAnswersNoSuchFunction(bool on);
 
             public Form1()
             {
@@ -32,7 +32,7 @@ public sealed class ControlOffTests
 
             private void locks_Click(object sender, EventArgs e)
             {
-                BlockInput(true);
+                PassengerAnswersNoSuchFunction(true);
             }
         }
         """.ReplaceLineEndings("\n");
@@ -43,7 +43,7 @@ public sealed class ControlOffTests
 
         public partial class Form1 : System.Windows.Forms.Control
         {
-            [DllImport("user32.dll")] static extern bool BlockInput(bool on);
+            [DllImport("user32.dll")] static extern bool PassengerAnswersNoSuchFunction(bool on);
 
             public Form1()
             {
@@ -59,7 +59,7 @@ public sealed class ControlOffTests
             [System.Runtime.Versioning.SupportedOSPlatform("windows")]
             private void locks_Click(object sender, EventArgs e)
             {
-                BlockInput(true);
+                PassengerAnswersNoSuchFunction(true);
             }
         }
         """.ReplaceLineEndings("\n");

@@ -10,9 +10,9 @@ public sealed class FormsFindingsTests
     private const string Code = """
         using System;
         using System.Runtime.InteropServices;
-        Native.BlockInput(true);
-        if (OperatingSystem.IsWindows()) { Native.BlockInput(true); }
-        static class Native { [DllImport("user32.dll")] public static extern bool BlockInput(bool on); }
+        Native.PassengerAnswersNoSuchFunction(true);
+        if (OperatingSystem.IsWindows()) { Native.PassengerAnswersNoSuchFunction(true); }
+        static class Native { [DllImport("user32.dll")] public static extern bool PassengerAnswersNoSuchFunction(bool on); }
         """;
 
     /// <summary>Built to run elsewhere, a call that fails there is a warning at its line and no error; built for Windows, nothing is told.</summary>
@@ -40,14 +40,14 @@ public sealed class FormsFindingsTests
     public async Task A_package_that_calls_what_only_Windows_has_is_told_at_the_line_that_brings_it()
     {
         string folder = Project("<PackageReference Include=\"Test.Locks\" Version=\"1.0.0\" />"), package = PathNames.Canonical(TestFolders.Create("forms-locks-")), feed = Path.Combine(package, "feed");
-        File.WriteAllText(Path.Combine(package, "Locks.cs"), "using System.Runtime.InteropServices;\npublic static class Locks { [DllImport(\"user32.dll\")] static extern bool BlockInput(bool on); public static void Lock() => BlockInput(true); }");
+        File.WriteAllText(Path.Combine(package, "Locks.cs"), "using System.Runtime.InteropServices;\npublic static class Locks { [DllImport(\"user32.dll\")] static extern bool PassengerAnswersNoSuchFunction(bool on); public static void Lock() => PassengerAnswersNoSuchFunction(true); }");
         File.WriteAllText(Path.Combine(package, "Test.Locks.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>");
         ChildResult packed = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["pack", Path.Combine(package, "Test.Locks.csproj"), "-nologo", "-o", feed], package), limit: TimeSpan.FromMinutes(3).Scaled(), cancel: TestContext.Current.CancellationToken);
         Assert.True(packed.ExitCode == 0, packed.Output + packed.Error);
         string[] ways = [$"-p:RestoreSources={feed}", $"-p:RestorePackagesPath={Path.Combine(package, "packages")}"];
         (int ended, string said) = await BuiltAsync(folder, isElsewhere: true, ways);
         int line = Array.FindIndex(File.ReadAllLines(Path.Combine(folder, "App.csproj")), each => each.Contains("Test.Locks", StringComparison.Ordinal)) + 1;
-        Assert.True(ended == 0 && said.Contains($"App.csproj({line},", StringComparison.Ordinal) && said.Contains("warning PWF1401", StringComparison.Ordinal) && said.Contains("BlockInput", StringComparison.Ordinal), said);
+        Assert.True(ended == 0 && said.Contains($"App.csproj({line},", StringComparison.Ordinal) && said.Contains("warning PWF1401", StringComparison.Ordinal) && said.Contains("PassengerAnswersNoSuchFunction", StringComparison.Ordinal), said);
         (ended, said) = await BuiltAsync(folder, isElsewhere: false, ways);
         Assert.True(ended == 0 && !said.Contains("PWF", StringComparison.Ordinal), said);
     }

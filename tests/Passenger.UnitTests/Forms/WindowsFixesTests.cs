@@ -128,9 +128,9 @@ public sealed class WindowsFixesTests
     }
 
     private static string Written(string code, bool isCSharp) => isCSharp
-        ? "using System;\nusing System.Runtime.InteropServices;\nusing System.Threading.Tasks;\nclass C\n{\n    [DllImport(\"user32.dll\", EntryPoint = \"BlockInput\")] static extern int Call(int on = 0);\n    [DllImport(\"user32.dll\", EntryPoint = \"BlockInput\")] static extern bool Get(out int on);\n    [DllImport(\"user32.dll\", EntryPoint = \"BlockInput\")] static extern int Ask(out int on);\n"
+        ? "using System;\nusing System.Runtime.InteropServices;\nusing System.Threading.Tasks;\nclass C\n{\n    [DllImport(\"user32.dll\", EntryPoint = \"PassengerAnswersNoSuchFunction\")] static extern int Call(int on = 0);\n    [DllImport(\"user32.dll\", EntryPoint = \"PassengerAnswersNoSuchFunction\")] static extern bool Get(out int on);\n    [DllImport(\"user32.dll\", EntryPoint = \"PassengerAnswersNoSuchFunction\")] static extern int Ask(out int on);\n"
             + $"    static void Use(int on) {{ }}\n    static IDisposable Hold(int on) => null!;\n    static void M(string text)\n    {{\n        {Indented(code)}\n    }}\n}}\n"
-        : "Imports System\nClass C\n    Declare Auto Function Ask Lib \"user32\" Alias \"BlockInput\" (ByVal flag As Boolean) As Boolean\n    Declare Auto Function Find Lib \"user32\" Alias \"BlockInput\" (ByRef place As Integer) As Boolean\n    Declare Auto Function Tell Lib \"user32\" Alias \"BlockInput\" (ByRef name As String) As Boolean\n    Shared Sub Use(flag As Integer)\n    End Sub\n    Shared Sub M(text As String)\n        "
+        : "Imports System\nClass C\n    Declare Auto Function Ask Lib \"user32\" Alias \"PassengerAnswersNoSuchFunction\" (ByVal flag As Boolean) As Boolean\n    Declare Auto Function Find Lib \"user32\" Alias \"PassengerAnswersNoSuchFunction\" (ByRef place As Integer) As Boolean\n    Declare Auto Function Tell Lib \"user32\" Alias \"PassengerAnswersNoSuchFunction\" (ByRef name As String) As Boolean\n    Shared Sub Use(flag As Integer)\n    End Sub\n    Shared Sub M(text As String)\n        "
             + $"{Indented(code)}\n    End Sub\nEnd Class\n";
 
     private static string Indented(string code) => code.Replace("\n", "\n        ", StringComparison.Ordinal).Replace("        \n", "\n", StringComparison.Ordinal);
