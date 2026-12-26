@@ -52,6 +52,26 @@
         <target state="translated" state-qualifier="leveraged-mt">ライブ。{notes}</target>
         <note>A preview while its previewer draws the XAML but for what it notes; {notes} are its notes.</note>
       </trans-unit>
+      <trans-unit id="BlankData">
+        <source>Bound texts are blank: {type} can't be made without arguments</source>
+        <target state="translated" state-qualifier="leveraged-mt">バインドされたテキストは空白です: {type} は引数なしでは作成できません</target>
+        <note>A preview that draws a page whose bindings have no data: {type} is the class they read, whose constructor takes arguments.</note>
+      </trans-unit>
+      <trans-unit id="AddDataTip">
+        <source>Bound texts are blank: add a {type} for the preview to draw them from</source>
+        <target state="translated" state-qualifier="leveraged-mt">バインドされたテキストは空白です: プレビューの描画元となる {type} を追加します</target>
+        <note>The tip of the preview's Add Design-Time Data: {type} is the class the page's bindings read.</note>
+      </trans-unit>
+      <trans-unit id="DataFailed">
+        <source>Drawn without data: making {type} failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">データなしで描画しています: {type} を作成できませんでした: {why}</target>
+        <note>A preview whose page's design-time data, a {type}, threw as it was made; {why} is the exception's message.</note>
+      </trans-unit>
+      <trans-unit id="DataHung">
+        <source>Drawn without data: making {type} took longer than {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">データなしで描画しています: {type} の作成に {limit} より長くかかりました</target>
+        <note>A preview whose page's design-time data, a {type}, was not made in time; {limit} is a time ("20 s").</note>
+      </trans-unit>
       <trans-unit id="NotLoaded">
         <source>The XAML did not load</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML が読み込まれませんでした</target>

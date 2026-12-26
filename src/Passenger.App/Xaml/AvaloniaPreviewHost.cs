@@ -45,8 +45,15 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// still setting up, holding what comes and handing it over in a race that may lose a message or give it out of order.</summary>
     private bool session;
 
-    /// <summary>The texts sent and not yet answered, in order, as the host answers them: what an answer's line is read in.</summary>
-    private readonly Queue<TextSnapshot> unanswered = new();
+    /// <summary>The texts sent and not yet answered, in order, as the host answers them: what an answer's line is read in, and
+    /// the design-time data each was sent with.</summary>
+    private readonly Queue<Sent> unanswered = new();
+
+    /// <summary>A text as sent, and where the design-time data sent with it is; none where it has none or it was left out.</summary>
+    private sealed record Sent(TextSnapshot Text, (TextRange Range, string Type)? Data);
+
+    /// <summary>Ends what waits on the previewer as it ends.</summary>
+    private readonly CancellationTokenSource ending = new();
 
     /// <summary>Passenger's inspector in the host, which says where its frame shows each element; null where it cannot be
     /// loaded.</summary>
@@ -165,8 +172,20 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         // The load's first frame lets the hold go, at whatever scale its window takes.
         preview.Hold();
         TextSnapshot text = preview.Document.Document.Text.Snapshot;
-        unanswered.Enqueue(text);
-        string xaml = preview.Size is { } size ? size.Sized(text.ToString()) : text.ToString();
+        string written = text.ToString();
+        (TextRange Range, string Type)? data = preview.DataOf(written, Build);
+        if (data is { } left && preview.WithoutData)
+        {
+            written = Passenger.Xaml.Features.DesignData.Without(written, left.Range);
+            data = null;
+        }
+        Sent sent = new(text, data);
+        unanswered.Enqueue(sent);
+        if (data is not null)
+        {
+            IdeErrors.Observe(HearDataAsync(sent));
+        }
+        string xaml = preview.Size is { } size ? size.Sized(written) : written;
         IdeErrors.Observe(open.Send(new UpdateXamlMessage { Xaml = xaml, AssemblyPath = xamlAssembly, XamlFileProjectPath = preview.ProjectPath() }));
     }
 
@@ -191,6 +210,20 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             }
         }
         Update();
+    }
+
+    /// <summary>A text whose design-time data is never made (its constructor waits on what does not come) holds the previewer for
+    /// good: past the limit another is started, and draws the page without.</summary>
+    private async Task HearDataAsync(Sent sent)
+    {
+        TimeSpan limit = preview.DataLimit;
+        await BackgroundWork.Unheld(() => Task.Delay(Waits.Of(limit), ending.Token)).Ended();
+        if (disposed || sent.Data is not { } data || !unanswered.Any(u => ReferenceEquals(u, sent)))
+        {
+            return;
+        }
+        preview.Refuse(sent.Text.ToString(), data.Range, Build, XamlWords.DataHung(Words.Verbatim(data.Type), Durations.Words(limit)));
+        await preview.RestartAsync();
     }
 
     /// <summary>The host's window made again at a scale, the text loaded afresh where it has one drawn (none before its first
@@ -267,9 +300,17 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 empty = resize.Width < 1 || resize.Height < 1;
                 break;
             case UpdateXamlResultMessage result:
-                TextSnapshot answered = unanswered.TryDequeue(out TextSnapshot? sent) ? sent : preview.Document.Document.Text.Snapshot;
+                Sent asked = unanswered.TryDequeue(out Sent? sent) ? sent : new Sent(preview.Document.Document.Text.Snapshot, null);
+                TextSnapshot answered = asked.Text;
                 if (result.Error is { Length: > 0 })
                 {
+                    // A failure that is none of the XAML's is its data's, which it is drawn without: the text alone then says.
+                    if (asked.Data is { } data && result.Exception is { LineNumber: null } thrown && !OfXaml(thrown))
+                    {
+                        preview.Refuse(answered.ToString(), data.Range, Build, XamlWords.DataFailed(Words.Verbatim(data.Type), Words.Verbatim(ChildResult.FirstLineOf(thrown.Message))));
+                        Update();
+                        break;
+                    }
                     Fail(result, answered);
                 }
                 else
@@ -287,7 +328,15 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                     IdeErrors.Observe(from.Send(new ClientRenderInfoMessage { DpiX = scale, DpiY = scale }));
                 }
                 unplaced = preview.Error is null ? answered : null;
-                preview.Status = preview.Error is null ? XamlWords.Live : XamlWords.NotLoaded;
+                if (preview.Error is null)
+                {
+                    preview.Status = XamlWords.Live;
+                    IdeErrors.Observe(preview.ReadDataAsync());
+                }
+                else
+                {
+                    preview.Status = XamlWords.NotLoaded;
+                }
                 if (preview.Error is null && empty)
                 {
                     preview.Frame = null;
@@ -391,9 +440,12 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
         Words message = Words.Verbatim(details.LineNumber is null ? details.Message : BuildOutput.Unplaced(details.Message));
         Words named = Words.Verbatim($"{details.ExceptionType}: {message.English}");
-        bool ofXaml = details.ExceptionType is { } type && (type.StartsWith("Xaml", StringComparison.Ordinal) || type.StartsWith("Xml", StringComparison.Ordinal));
-        preview.Fail(named, sent, details.LineNumber, details.LinePosition, ofXaml ? message : null);
+        preview.Fail(named, sent, details.LineNumber, details.LinePosition, OfXaml(details) ? message : null);
     }
+
+    /// <summary>Whether what a load failed on is the XAML itself, not code it ran.</summary>
+    private static bool OfXaml(ExceptionDetails thrown) =>
+        thrown.ExceptionType is { } type && (type.StartsWith("Xaml", StringComparison.Ordinal) || type.StartsWith("Xml", StringComparison.Ordinal));
 
     /// <summary>Has <paramref name="ended"/> run once on the window's thread after a previewer's process ends, an end
     /// before this listened too (a process raises Exited once, and one that died as it started may have raised it already),
@@ -508,6 +560,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     public void Dispose()
     {
         disposed = true;
+        ending.Cancel();
         inspector?.Dispose();
         inspector = null;
         connection?.Dispose();

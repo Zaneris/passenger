@@ -3,6 +3,7 @@ using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 using Passenger.Workspace;
@@ -47,6 +48,14 @@ public partial class MainWindow
             WhyNot = context => WhyNotPreview(context, PaneKind.Xaml)
                 ?? (ProjectModel.Owning(session.Projects, context.File!.Path) is null ? Refusals.PreviewIsFor(PaneKind.Xaml) : Untrusted()),
             Words = ["preview", "build", "framework"],
+        });
+        actions!.Add(new IdeAction(A.AddDesignData, ActionTitles.AddDesignData, ActionGroups.Editor, context => IdeErrors.Observe(AddDesignDataAsync(context.File!)))
+        {
+            WhyNot = context => WhyNotPreview(context, PaneKind.Xaml)
+                ?? (PreviewOf(context.File!)?.Missing is not { } missing ? Refusals.NoDesignDataToAdd
+                    : missing.Add is null ? XamlWords.BlankData(Words.Verbatim(missing.Type))
+                    : context.File!.ReadOnlyWhy),
+            Words = ["preview", "data context", "binding", "blank"],
         });
         Editors.HasXamlPreview = document => session.Xaml.For(document) is { IsLibrary: false };
         Editors.XamlPaneOf = document => session.Xaml.For(document) is { IsLibrary: false } xaml ? PaneFor(document, xaml) : null;
@@ -227,6 +236,21 @@ public partial class MainWindow
         }
         TextSnapshot text = group.Editor.Document.Snapshot;
         group.Editor.GoTo(text.GetPosition(Math.Min(at, text.Length)));
+        group.FocusShown();
+    }
+
+    /// <summary>Add Design-Time Data: the page read as it stands and given its data as one change.</summary>
+    private async Task AddDesignDataAsync(OpenDocument document)
+    {
+        TextSnapshot text = document.Text.Snapshot;
+        if (session.Xaml.For(document) is not { } xaml || await xaml.FileAsync() is not { } file
+            || await BackgroundWork.Run(() => Passenger.Xaml.Features.DesignData.Missing(file)) is not { Add: { } add }
+            || document.Text.Snapshot != text || Editors.Groups.FirstOrDefault(g => g.Active == document) is not { } group)
+        {
+            return;
+        }
+        group.Editor.ApplyEdits(LineEndings.Fit(text, [add], document.LineEnding));
+        // The button that asked goes with what it offered: the keys go to the page, where Undo takes it back.
         group.FocusShown();
     }
 

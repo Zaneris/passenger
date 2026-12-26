@@ -47,6 +47,11 @@
         <target state="translated" state-qualifier="leveraged-mt">未打开窗体：请打开 Windows Forms 窗体或用户控件的代码，或其 .Designer.cs</target>
         <note>A form's layout asked for of a file that is no Windows Forms form's.</note>
       </trans-unit>
+      <trans-unit id="NoDesignDataToAdd">
+        <source>This is for a page drawn in the Avalonia XAML preview whose bindings have a data type and no design-time data</source>
+        <target state="translated" state-qualifier="leveraged-mt">此操作适用于在 Avalonia XAML 预览中绘制、绑定有数据类型但没有设计时数据的页面</target>
+        <note>Why Add Design-Time Data is greyed: the file has no preview, or its preview lacks no data.</note>
+      </trans-unit>
       <trans-unit id="PreviewIsForKinds">
         <source>The preview is for {kinds}</source>
         <target state="translated" state-qualifier="leveraged-mt">预览仅适用于 {kinds}</target>

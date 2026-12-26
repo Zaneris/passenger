@@ -932,6 +932,9 @@ public static class AppActions
     /// <summary>The XAML file's project built for what its preview draws alone: no key of Rider's.</summary>
     public const string BuildForPreview = "app.editor.buildForPreview";
 
+    /// <summary>The previewed page given design-time data for its bindings: no key of Rider's.</summary>
+    public const string AddDesignData = "app.editor.addDesignData";
+
     // A Markdown file's preview beside its editor, under View and on the editor's tab strip: the Visual Studio keymaps and
     // their parents give IntelliJ's Editor and Preview layout (TextEditorWithPreview.Layout.EditorAndPreview) no keys; its
     // VSCode keymaps give it Ctrl+K, V (Cmd+K, V on macOS).

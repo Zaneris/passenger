@@ -212,10 +212,15 @@ public sealed class SourceTypes
                 return new ClrTypeDetails(TypeRef.Named("System.Enum"), [], attributes, members, false, false, IsVisible(declaration.Modifiers, type.IsNested), false, []);
             }
             TypeDeclarationSyntax typed = (TypeDeclarationSyntax)declaration;
+            // A primary constructor stands in the default one's place.
+            if (typed.ParameterList is { } primary)
+            {
+                anyConstructor = true;
+                defaultConstructor = primary.Parameters.Count == 0;
+            }
             // A record's positional parameters are its properties.
             if (typed is RecordDeclarationSyntax { ParameterList: { } positional })
             {
-                anyConstructor = true;
                 foreach (ParameterSyntax parameter in positional.Parameters)
                 {
                     if (parameter.Type is { } parameterType)

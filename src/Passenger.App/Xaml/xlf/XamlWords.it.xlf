@@ -52,6 +52,26 @@
         <target state="translated" state-qualifier="leveraged-mt">In tempo reale. {notes}</target>
         <note>A preview while its previewer draws the XAML but for what it notes; {notes} are its notes.</note>
       </trans-unit>
+      <trans-unit id="BlankData">
+        <source>Bound texts are blank: {type} can't be made without arguments</source>
+        <target state="translated" state-qualifier="leveraged-mt">I testi con binding sono vuoti: {type} non può essere creato senza argomenti</target>
+        <note>A preview that draws a page whose bindings have no data: {type} is the class they read, whose constructor takes arguments.</note>
+      </trans-unit>
+      <trans-unit id="AddDataTip">
+        <source>Bound texts are blank: add a {type} for the preview to draw them from</source>
+        <target state="translated" state-qualifier="leveraged-mt">I testi con binding sono vuoti: aggiungi un {type} da cui l’anteprima li disegni</target>
+        <note>The tip of the preview's Add Design-Time Data: {type} is the class the page's bindings read.</note>
+      </trans-unit>
+      <trans-unit id="DataFailed">
+        <source>Drawn without data: making {type} failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Disegnato senza dati: la creazione di {type} non è riuscita: {why}</target>
+        <note>A preview whose page's design-time data, a {type}, threw as it was made; {why} is the exception's message.</note>
+      </trans-unit>
+      <trans-unit id="DataHung">
+        <source>Drawn without data: making {type} took longer than {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Disegnato senza dati: la creazione di {type} ha richiesto più di {limit}</target>
+        <note>A preview whose page's design-time data, a {type}, was not made in time; {limit} is a time ("20 s").</note>
+      </trans-unit>
       <trans-unit id="NotLoaded">
         <source>The XAML did not load</source>
         <target state="translated" state-qualifier="leveraged-mt">Lo XAML non è stato caricato</target>

@@ -606,6 +606,30 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         OpenDocument main = window.EditorArea.Active!;
         try
         {
+            // View models a preview can't make, each its own way, in the build the previews draw.
+            app.Write("ViewModels/Unmade.cs", """
+                namespace Gallery.ViewModels;
+
+                public class NeedingModel(string name)
+                {
+                    public string Greeting { get; set; } = name;
+                }
+
+                public class FailingModel
+                {
+                    public FailingModel() => throw new System.InvalidOperationException("No shop is open");
+
+                    public string Greeting { get; set; } = "Hello";
+                }
+
+                public class HangingModel
+                {
+                    public HangingModel() => System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
+
+                    public string Greeting { get; set; } = "Hello";
+                }
+
+                """);
             Ui.Run(window, AppActions.Build);
             Ui.Settle();
             Flow.Step("the preview draws a window from the last build, follows its text as it is typed and draws styles as their PreviewWith", () =>
@@ -628,6 +652,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
                 An_avalonia_preview_outlines_the_carets_element_and_a_click_on_one_selects_its_start_tag(window));
             Flow.Step("an Avalonia preview is drawn dark, light or in the app's own theme and at the zoom its bar chooses, by the previewer that runs", () =>
                 An_avalonia_preview_is_drawn_in_the_theme_and_at_the_zoom_its_bar_chooses(window));
+            Flow.Step("an Avalonia preview offers a page's bindings design-time data, and says why it draws without where none can be made", () =>
+                An_avalonia_preview_offers_design_time_data_and_says_why_it_draws_without(window));
             Flow.Step("an Avalonia preview draws its root at a phone's and a tablet's size beside its design size", () =>
             {
                 An_avalonia_preview_draws_its_root_at_a_phones_and_a_tablets_size_beside_its_design_size(window);
@@ -2961,6 +2987,56 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.WaitFor(() => pane.Frame.TranslatePoint(default, window)!.Value.X < left, "a frame larger than the pane scrolled");
         pane.Fit();
         Ui.WaitFor(() => Math.Abs(pane.Zoom - fitted) < 0.001 && Math.Abs(preview.Scaling - (window.RenderScaling * fitted)) < 0.01, () => $"the whole frame in the pane again, not at {pane.Zoom:P0}");
+    }
+
+    /// <summary>A page whose bindings name their type and have no data (#3634): the bar's button writes Avalonia's own design-time
+    /// data into it as one change, from which the bound text is drawn. Where the type takes arguments nothing is offered, and
+    /// one that throws or never ends as it is made leaves the page drawn without, each saying so.</summary>
+    private static void An_avalonia_preview_offers_design_time_data_and_says_why_it_draws_without(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
+        Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+        double Title() => preview.Elements.FirstOrDefault(e => editor.Document.Snapshot.ToString()[e.Tag.Start..].StartsWith("<TextBlock Name=\"Title\"", StringComparison.Ordinal))?.Box.Height ?? -1;
+        string written = editor.Document.Snapshot.ToString();
+        Ui.WaitFor(() => pane.AddData.IsVisible, () => $"design-time data offered ({preview.Status}; {preview.Missing})", TimeSpan.FromSeconds(60));
+        Ui.Click(pane.AddData);
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString() != written, "the data written into the page");
+        string given = editor.Document.Snapshot.ToString();
+        Assert.Contains("Title=\"Gallery\">\n    <Design.DataContext>\n        <vm:MainViewModel />\n    </Design.DataContext>\n    <StackPanel", given, StringComparison.Ordinal);
+        Ui.Run(window, EditorActions.Undo);
+        Assert.True(editor.Document.Snapshot.ToString() == written, "One Undo left some of the data written");
+        Ui.Run(window, EditorActions.Redo);
+        Assert.Equal(given, editor.Document.Snapshot.ToString());
+        Ui.WaitFor(() => !pane.AddData.IsVisible && preview.Error is null && preview.Status.English == Passenger.App.Xaml.XamlWords.Live.English, () => $"the page drawn from its data ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(30));
+
+        // Drawn all the same, the bar saying what it is without.
+        void DrawnSaying(string model, Words said)
+        {
+            Ui.WaitFor(() => pane.DataSaid == said.Shown && preview.Status.English == Passenger.App.Xaml.XamlWords.Live.English && preview.Error is null && Title() >= 0,
+                () => $"the page of a {model} drawn, saying \"{said.English}\", not \"{pane.DataSaid}\" ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(60));
+        }
+        Replace(editor, "<vm:MainViewModel />", "<vm:FailingModel />");
+        DrawnSaying("FailingModel", Passenger.App.Xaml.XamlWords.DataFailed(Words.Verbatim("FailingModel"), Words.Verbatim("No shop is open")));
+        preview.DataLimit = TimeSpan.FromSeconds(3);
+        Replace(editor, "<vm:FailingModel />", "<vm:HangingModel />");
+        DrawnSaying("HangingModel", Passenger.App.Xaml.XamlWords.DataHung(Words.Verbatim("HangingModel"), Durations.Words(preview.DataLimit)));
+        preview.DataLimit = TimeSpan.FromSeconds(20);
+        Replace(editor, "<vm:HangingModel />", "<vm:MainViewModel />");
+        Assert.Equal(given, editor.Document.Snapshot.ToString());
+        Ui.WaitFor(() => pane.DataSaid is null && preview.Status.English == Passenger.App.Xaml.XamlWords.Live.English && preview.Error is null, () => $"data that can be made drawn from again ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(60));
+
+        for (int undone = 0; undone < 8 && editor.Document.Snapshot.ToString() != written; undone++)
+        {
+            Ui.Run(window, EditorActions.Undo);
+        }
+        Assert.Equal(written, editor.Document.Snapshot.ToString());
+        Replace(editor, "x:DataType=\"vm:MainViewModel\"", "x:DataType=\"vm:NeedingModel\"");
+        DrawnSaying("NeedingModel", Passenger.App.Xaml.XamlWords.BlankData(Words.Verbatim("NeedingModel")));
+        Assert.False(pane.AddData.IsVisible, "Data that can't be made is offered");
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => pane.AddData.IsVisible, "data offered again");
     }
 
     /// <summary>An Avalonia preview draws its root at a phone's and a tablet's size beside its design's (#1549): chosen

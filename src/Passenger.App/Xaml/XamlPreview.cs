@@ -113,6 +113,57 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
 
     internal XamlDocument Document => document;
 
+    /// <summary>Why the page's bound texts are blank, and the design-time data that would fill them; null where they lack none.</summary>
+    public Passenger.Xaml.Features.DesignData? Missing { get; private set; }
+
+    /// <summary>How long the page's design-time data may take to be made before the previewer is taken to hang in it.</summary>
+    public TimeSpan DataLimit { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>The design-time data the previewer could not make, and what is said of it; drawn without while the page and the
+    /// build have the same.</summary>
+    private (string Markup, DateTime Built, Words Said)? refused;
+
+    /// <summary>The page's design-time data as a text holds it; what was refused of other data, or of another build's, is
+    /// forgotten.</summary>
+    internal (TextRange Range, string Type)? DataOf(string text, PreviewedBuild build)
+    {
+        if (Passenger.Xaml.Features.DesignData.In(text) is not { } data)
+        {
+            refused = null;
+            return null;
+        }
+        if (refused is { } no && (no.Built != build.Written || !text.AsSpan(data.Range.Start, data.Range.Length).SequenceEqual(no.Markup)))
+        {
+            refused = null;
+        }
+        return data;
+    }
+
+    /// <summary>Whether the page's design-time data was refused, so it is drawn without.</summary>
+    internal bool WithoutData => refused is not null;
+
+    /// <summary>The page's design-time data could not be made: it is drawn without from now, saying so.</summary>
+    internal void Refuse(string text, TextRange data, PreviewedBuild build, Words said) =>
+        refused = (text.Substring(data.Start, data.Length), build.Written, said);
+
+    /// <summary>Why the page is drawn without data where none can be added: its data could not be made, or takes arguments; null
+    /// where it lacks none, or it can be added.</summary>
+    public Words? WithoutDataFor => refused?.Said ?? (Missing is { Add: null } blank ? XamlWords.BlankData(Words.Verbatim(blank.Type)) : null);
+
+    /// <summary>What the page's bindings lack read again, off the window's thread, as its text was drawn.</summary>
+    internal async Task ReadDataAsync()
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        XamlFile? file = await document.FileAsync();
+        Passenger.Xaml.Features.DesignData? missing = file is null ? null : await BackgroundWork.Run(() => Passenger.Xaml.Features.DesignData.Missing(file));
+        if (disposed || missing == Missing)
+        {
+            return;
+        }
+        Missing = missing;
+        Tell();
+    }
+
     /// <summary>Starts the previewer of the file's framework on the project's last build, once the project's XAML has been
     /// read; or says why there is none, the folder not trusted among them.</summary>
     public async Task StartAsync()

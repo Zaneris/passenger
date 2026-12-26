@@ -47,6 +47,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਫ਼ਾਰਮ ਖੁੱਲ੍ਹਾ ਨਹੀਂ ਹੈ: ਕਿਸੇ Windows Forms ਫ਼ਾਰਮ ਜਾਂ ਯੂਜ਼ਰ ਕੰਟਰੋਲ ਦਾ ਕੋਡ ਜਾਂ ਉਸ ਦੀ .Designer.cs ਖੋਲ੍ਹੋ</target>
         <note>A form's layout asked for of a file that is no Windows Forms form's.</note>
       </trans-unit>
+      <trans-unit id="NoDesignDataToAdd">
+        <source>This is for a page drawn in the Avalonia XAML preview whose bindings have a data type and no design-time data</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ Avalonia XAML ਪੂਰਵਦਰਸ਼ਨ ਵਿੱਚ ਬਣੇ ਅਜਿਹੇ ਪੰਨੇ ਲਈ ਹੈ ਜਿਸ ਦੀਆਂ ਬਾਈਂਡਿੰਗਾਂ ਦੀ ਡੇਟਾ ਟਾਈਪ ਹੈ ਪਰ ਡਿਜ਼ਾਈਨ-ਟਾਈਮ ਡੇਟਾ ਨਹੀਂ</target>
+        <note>Why Add Design-Time Data is greyed: the file has no preview, or its preview lacks no data.</note>
+      </trans-unit>
       <trans-unit id="PreviewIsForKinds">
         <source>The preview is for {kinds}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪੂਰਵਦਰਸ਼ਨ {kinds} ਲਈ ਹੈ</target>

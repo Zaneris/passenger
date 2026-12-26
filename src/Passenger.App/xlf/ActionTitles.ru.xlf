@@ -2457,6 +2457,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Собрать для предпросмотра XAML</target>
         <note>The title of the action app.xaml.buildForPreview, which the XAML preview's link shows too.</note>
       </trans-unit>
+      <trans-unit id="AddDesignData">
+        <source>Add Design-Time Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить design-time данные</target>
+        <note>The title of the action app.editor.addDesignData, a button on the XAML preview's bar too: it writes Design.DataContext, the data a page is drawn with while it is designed, into the page.</note>
+      </trans-unit>
       <trans-unit id="MarkdownPreview">
         <source>Markdown Preview</source>
         <target state="translated" state-qualifier="leveraged-mt">Предпросмотр Markdown</target>

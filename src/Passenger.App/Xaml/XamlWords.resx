@@ -52,6 +52,22 @@
     <value>Live. {notes}</value>
     <comment>A preview while its previewer draws the XAML but for what it notes; {notes} are its notes.</comment>
   </data>
+  <data name="BlankData" xml:space="preserve">
+    <value>Bound texts are blank: {type} can't be made without arguments</value>
+    <comment>A preview that draws a page whose bindings have no data: {type} is the class they read, whose constructor takes arguments.</comment>
+  </data>
+  <data name="AddDataTip" xml:space="preserve">
+    <value>Bound texts are blank: add a {type} for the preview to draw them from</value>
+    <comment>The tip of the preview's Add Design-Time Data: {type} is the class the page's bindings read.</comment>
+  </data>
+  <data name="DataFailed" xml:space="preserve">
+    <value>Drawn without data: making {type} failed: {why}</value>
+    <comment>A preview whose page's design-time data, a {type}, threw as it was made; {why} is the exception's message.</comment>
+  </data>
+  <data name="DataHung" xml:space="preserve">
+    <value>Drawn without data: making {type} took longer than {limit}</value>
+    <comment>A preview whose page's design-time data, a {type}, was not made in time; {limit} is a time ("20 s").</comment>
+  </data>
   <data name="NotLoaded" xml:space="preserve">
     <value>The XAML did not load</value>
     <comment>A preview whose previewer could not load the XAML as it stands.</comment>

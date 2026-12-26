@@ -48,6 +48,10 @@
     <value>No form is open: open a Windows Forms form's or user control's code or its .Designer.cs</value>
     <comment>A form's layout asked for of a file that is no Windows Forms form's.</comment>
   </data>
+  <data name="NoDesignDataToAdd" xml:space="preserve">
+    <value>This is for a page drawn in the Avalonia XAML preview whose bindings have a data type and no design-time data</value>
+    <comment>Why Add Design-Time Data is greyed: the file has no preview, or its preview lacks no data.</comment>
+  </data>
   <data name="PreviewIsForKinds" xml:space="preserve">
     <value>The preview is for {kinds}</value>
     <comment>Why a preview's action is greyed (Editor Only, Editor and Preview, Preview Only; Markdown, SVG, HTML or XAML Preview; Build for XAML Preview): the file shown is of no kind the action takes. {kinds} lists the kinds it takes, each in its own words: "Markdown files", or "Markdown files, SVG files, HTML files and the XAML of an Avalonia, WPF or .NET MAUI project".</comment>

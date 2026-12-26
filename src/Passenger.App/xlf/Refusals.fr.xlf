@@ -47,6 +47,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Aucun formulaire n’est ouvert : ouvrez le code d’un formulaire ou d’un contrôle utilisateur Windows Forms, ou son .Designer.cs</target>
         <note>A form's layout asked for of a file that is no Windows Forms form's.</note>
       </trans-unit>
+      <trans-unit id="NoDesignDataToAdd">
+        <source>This is for a page drawn in the Avalonia XAML preview whose bindings have a data type and no design-time data</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ceci concerne une page dessinée dans l’aperçu XAML d’Avalonia dont les liaisons ont un type de données mais pas de données au moment du design</target>
+        <note>Why Add Design-Time Data is greyed: the file has no preview, or its preview lacks no data.</note>
+      </trans-unit>
       <trans-unit id="PreviewIsForKinds">
         <source>The preview is for {kinds}</source>
         <target state="translated" state-qualifier="leveraged-mt">L’aperçu est prévu pour {kinds}</target>

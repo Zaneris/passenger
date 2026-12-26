@@ -56,6 +56,12 @@ public sealed class XamlPreviewPane : DockPanel, IZoomed, IOwnKeys
     /// <summary>The zoom's bar, whole in one row, shown while there is a frame.</summary>
     private readonly StackPanel zoomBar;
 
+    /// <summary>Add Design-Time Data, shown where the page's bound texts are blank for want of it.</summary>
+    private readonly Button addData;
+
+    /// <summary>Why the page is drawn without data where that can't be added, whole under the bar's choosers.</summary>
+    private readonly TextBlock dataSaid = MutedText.Summary();
+
     /// <summary>The bar of those choosers and the zoom, under the header.</summary>
     private readonly Border looks;
 
@@ -125,8 +131,11 @@ public sealed class XamlPreviewPane : DockPanel, IZoomed, IOwnKeys
         // A bar of their own under the header, so in a narrow pane they wrap to rows rather than crowd the header out.
         zoomBar = ZoomBar.Of(this);
         ToolWindows.ToolFlow choosers = new() { Margin = new Thickness(ListRow.TextStart, Gaps.Hair), Spacing = Gaps.Small };
-        choosers.Children.AddRange([screens, platforms, themes, zoomBar]);
-        looks = ToolWindows.ToolBars.OverEditor(choosers);
+        addData = ToolButtons.Of(AppActions.AddDesignData, IconKeys.Add, ActionTitles.AddDesignData, action => ActionRequested?.Invoke(this, action));
+        ToolButtons.Word(addData, ActionTitles.AddDesignData);
+        choosers.Children.AddRange([screens, platforms, themes, zoomBar, addData]);
+        dataSaid.Margin = new Thickness(ListRow.TextStart, Gaps.Hair, ListRow.TextStart, Gaps.Small);
+        looks = ToolWindows.ToolBars.OverEditor(new StackPanel { Children = { choosers, dataSaid } });
         looks.IsVisible = false;
         image = new Image { Stretch = Stretch.Fill };
         // The element at the caret, drawn over the frame in the frame's own units, so it shrinks with it.
@@ -241,6 +250,12 @@ public sealed class XamlPreviewPane : DockPanel, IZoomed, IOwnKeys
 
     /// <summary>The chooser of the size the root is drawn at.</summary>
     public ComboBox Sizes => sizes;
+
+    /// <summary>Why the page is drawn without data, as the bar says it; null where it says nothing.</summary>
+    public string? DataSaid => dataSaid.IsVisible ? dataSaid.Text : null;
+
+    /// <summary>The button that adds the page design-time data, shown where it is offered.</summary>
+    public Button AddData => addData;
 
     /// <summary>The choosers of a MAUI page's screen and platform, and of any preview's theme.</summary>
     public ComboBox Screens => screens;
@@ -422,6 +437,12 @@ public sealed class XamlPreviewPane : DockPanel, IZoomed, IOwnKeys
         sizes.IsVisible = preview.TakesSizes;
         screens.IsVisible = platforms.IsVisible = preview.TakesLooks;
         themes.IsVisible = preview.TakesThemes;
+        addData.IsVisible = preview.Missing is { Add: not null };
+        if (preview.Missing is { } missing && addData.IsVisible)
+        {
+            ToolButtons.Tip(addData, XamlWords.AddDataTip(Words.Verbatim(missing.Type)));
+        }
+        MutedText.Say(dataSaid, preview.Frame is null ? null : preview.WithoutDataFor);
         zoomBar.IsVisible = preview.Frame is not null;
         looks.IsVisible = screens.IsVisible || themes.IsVisible || preview.Frame is not null;
         MauiLook look = preview.Look;

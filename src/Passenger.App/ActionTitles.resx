@@ -1976,6 +1976,10 @@
     <value>Build for XAML Preview</value>
     <comment>The title of the action app.xaml.buildForPreview, which the XAML preview's link shows too.</comment>
   </data>
+  <data name="AddDesignData" xml:space="preserve">
+    <value>Add Design-Time Data</value>
+    <comment>The title of the action app.editor.addDesignData, a button on the XAML preview's bar too: it writes Design.DataContext, the data a page is drawn with while it is designed, into the page.</comment>
+  </data>
   <data name="MarkdownPreview" xml:space="preserve">
     <value>Markdown Preview</value>
     <comment>The title of the action app.editor.markdownPreview, as the menus, Find Action and its tips show it.</comment>
