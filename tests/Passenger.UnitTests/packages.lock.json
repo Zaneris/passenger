@@ -516,7 +516,7 @@
       "passenger.dap": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )"
         }
       },
       "passenger.debugger": {
@@ -527,9 +527,9 @@
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
           "Microsoft.Diagnostics.DbgShim": "[10.0.750501, )",
           "Microsoft.Diagnostics.NETCore.Client": "[0.2.756701, )",
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Dap": "[0.5.9, )",
-          "Passenger.Debugger.Interop": "[0.5.9, )",
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Dap": "[0.5.10, )",
+          "Passenger.Debugger.Interop": "[0.5.10, )",
           "ZLinq": "[1.6.1, )"
         }
       },
@@ -540,8 +540,8 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.2, )",
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Text": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Text": "[0.5.10, )"
         }
       },
       "passenger.nodepackages": {
@@ -551,9 +551,9 @@
         "type": "Project",
         "dependencies": {
           "NuGet.Configuration": "[8.0.1, )",
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Text": "[0.5.9, )",
-          "Passenger.Workspace": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Text": "[0.5.10, )",
+          "Passenger.Workspace": "[0.5.10, )"
         }
       },
       "passenger.profiler": {
@@ -562,21 +562,21 @@
           "Microsoft.Diagnostics.NETCore.Client": "[0.2.756701, )",
           "Microsoft.Diagnostics.Runtime": "[4.2.751201, )",
           "Microsoft.Diagnostics.Tracing.TraceEvent": "[4.0.2, )",
-          "Passenger.Core": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )"
         }
       },
       "passenger.terminal": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.2, )",
-          "Passenger.Editor": "[0.5.9, )",
+          "Passenger.Editor": "[0.5.10, )",
           "Porta.Pty": "[2.2.6, )"
         }
       },
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )"
         }
       },
       "passenger.unity.analyzers": {
@@ -585,8 +585,8 @@
       "passenger.vcs": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Text": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Text": "[0.5.10, )"
         }
       },
       "passenger.win32": {
@@ -605,21 +605,24 @@
       "passenger.windowsforms.build": {
         "type": "Project"
       },
+      "passenger.windowsforms.fixes": {
+        "type": "Project"
+      },
       "passenger.workspace": {
         "type": "Project",
         "dependencies": {
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Text": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Text": "[0.5.10, )"
         }
       },
       "passenger.xaml": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.9, )",
-          "Passenger.Packages": "[0.5.9, )",
-          "Passenger.Text": "[0.5.9, )"
+          "Passenger.Core": "[0.5.10, )",
+          "Passenger.Packages": "[0.5.10, )",
+          "Passenger.Text": "[0.5.10, )"
         }
       },
       "Avalonia": {
