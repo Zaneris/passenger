@@ -84,7 +84,7 @@ public static class App
         }
         catch (Exception e) when (e is IOException or BadImageFormatException or TypeLoadException or TargetInvocationException)
         {
-            Console.Error.WriteLine($"Passenger.WindowsForms: connections to SQL Server that a library opens go where they say: {(e.InnerException ?? e).Message}");
+            Tell($"connections to SQL Server that a library opens go where they say: {(e.InnerException ?? e).Message}");
         }
     }
 
