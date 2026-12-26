@@ -6,6 +6,9 @@
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <OutputType>Exe</OutputType>
     <TargetFramework>net48</TargetFramework>
+    <!-- What the SDK gives such a program by itself on Windows alone: said on every system, or the lock files a Mac writes fail
+         the locked restore there (NU1004). -->
+    <RuntimeIdentifiers>win-x86</RuntimeIdentifiers>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>14</LangVersion>
