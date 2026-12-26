@@ -8,7 +8,7 @@ namespace Passenger.Win32;
 internal sealed unsafe partial class DateBox(Window window) : SystemControl(window)
 {
     /// <summary>Its styles (DTS_).</summary>
-    private const uint Spins = 0x1, ShowsNone = 0x2, LongDate = 0x4, TimeOfDay = 0x9, FormMask = 0xC;
+    private const uint Spins = 0x1, ShowsNone = 0x2, LongDate = 0x4, TimeOfDay = 0x8, FormMask = 0xC;
 
     private const uint Edging = 0xFF8D8D8D, OffEdging = 0xFFC8C8C8, OffGround = 0xFFFEFEFE, Arrows = 0xFF606060;
 
@@ -24,9 +24,10 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
     private static DateTimeFormatInfo Names => CultureInfo.CurrentCulture.DateTimeFormat;
 
     /// <summary>Its form, a narrow space a culture puts in it an ordinary one, as Windows has it.</summary>
-    private string Pattern => (form ?? ((Window.Style & (FormMask | Spins)) == TimeOfDay ? Names.LongTimePattern : Window.Has(LongDate) ? Names.LongDatePattern : Names.ShortDatePattern)).Replace('\u202F', ' ');
+    private string Pattern => (form ?? ((Window.Style & FormMask) switch { TimeOfDay => Names.LongTimePattern, LongDate => Names.LongDatePattern, _ => Names.ShortDatePattern })).Replace('\u202F', ' ');
 
-    private string Text => In(Pattern, value);
+    /// <summary>What it says, which is its window's text to its program.</summary>
+    private string Text => string.Concat(Fields().Select(part => part.Text));
 
     private static string In(string form, DateTime time) => time.ToString(form.Length == 1 ? "%" + form : form, CultureInfo.CurrentCulture);
 
@@ -42,8 +43,15 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
             int end = i + 1;
             if (mark is '\'' or '"')
             {
-                end = pattern.IndexOf(mark, end) is > 0 and int closed ? closed + 1 : pattern.Length;
-                Add(pattern[(i + 1)..Math.Max(i + 1, end - 1)], null);
+                // Two of its marks in quoted words are one that is said, as in o'clock.
+                string words = string.Empty;
+                for (; end < pattern.Length && (pattern[end] != mark || (end + 1 < pattern.Length && pattern[end + 1] == mark)); end++)
+                {
+                    end += pattern[end] == mark ? 1 : 0;
+                    words += pattern[end];
+                }
+                end = Math.Min(end + 1, pattern.Length);
+                Add(words, null);
             }
             else
             {
@@ -88,7 +96,7 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
                 Repaint();
                 return 1;
             case Common.DateSetFormat:
-                form = l == 0 ? null : Net(new string((char*)l));
+                form = l == 0 || *(char*)l == 0 ? null : new string((char*)l);
                 Repaint();
                 return 1;
             case Common.DateSetRange:
@@ -102,6 +110,13 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
             case Common.DateCloseMonth:
                 drop?.Close();
                 return 0;
+            case Wm.GetText:
+                return Strings.Put(Text, (char*)l, (int)w);
+            case Wm.GetTextLength:
+                return Text.Length;
+            case Wm.SetText:
+                // Its words are its date's alone.
+                return -1;
             case Wm.NcCalcSize or Wm.NcPaint:
                 // It draws its own edge, whatever its style asks.
                 return 0;
@@ -109,10 +124,6 @@ internal sealed unsafe partial class DateBox(Window window) : SystemControl(wind
                 return Used(message, w, l);
         }
     }
-
-    /// <summary>A picture of a date as Windows writes one, in the marks .NET reads: they are the same but for what stands in
-    /// quotes.</summary>
-    private static string Net(string picture) => picture.Replace("''", "\\'", StringComparison.Ordinal);
 
     protected override void Draw(DeviceContext context)
     {

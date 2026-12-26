@@ -472,6 +472,7 @@ internal static class Shown
         ("date-open", () => new DateTimePicker { Value = new DateTime(2024, 2, 14), Width = 200 }),
         ("date-short", () => new DateTimePicker { Value = new DateTime(2024, 2, 14), Width = 120, Format = DateTimePickerFormat.Short, ShowCheckBox = true }),
         ("time", () => new DateTimePicker { Value = new DateTime(2024, 2, 14, 9, 30, 0), Width = 120, Format = DateTimePickerFormat.Time, ShowUpDown = true }),
+        ("time-drops", () => new DateTimePicker { Value = new DateTime(2024, 2, 14, 9, 30, 0), Width = 160, Format = DateTimePickerFormat.Time }),
         ("month", () => new MonthCalendar { SelectionStart = new DateTime(2024, 2, 14), SelectionEnd = new DateTime(2024, 2, 14), TodayDate = new DateTime(2024, 2, 10) }),
         ("track", () => new TrackBar { Maximum = 10, Value = 3, Width = 160 }),
         ("track-upright", () => new TrackBar { Maximum = 10, Value = 3, Orientation = Orientation.Vertical, Height = 120 }),

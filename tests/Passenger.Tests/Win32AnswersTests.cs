@@ -75,6 +75,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("typing")]
     [InlineData("steps")]
     [InlineData("dates")]
+    [InlineData("datewords")]
     [InlineData("rich")]
     [InlineData("registry")]
     [InlineData("counters")]
