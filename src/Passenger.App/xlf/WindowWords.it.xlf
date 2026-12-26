@@ -914,9 +914,9 @@ Arresta li rimuove {leaving, select, quit {all’uscita da Passenger} window {al
         <note>The title of a diff comparing two clones side by side: each clone's file and first line.</note>
       </trans-unit>
       <trans-unit id="NewItemTitle">
-        <source>New {kind}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nuovo: {kind}</target>
-        <note>The title of the box naming an item New Item makes from a template; {kind} is the template's name (Razor Component).</note>
+        <source>New {kind} in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nuovo in {folder}: {kind}</target>
+        <note>The title of the box naming an item Add makes from a template; {kind} is the template's name (Class, Razor Component), {folder} the name of the folder it goes in.</note>
       </trans-unit>
       <trans-unit id="ItemNotMade">
         <source>{name} was not made</source>
@@ -924,9 +924,9 @@ Arresta li rimuove {leaving, select, quit {all’uscita da Passenger} window {al
         <note>Why New Item made nothing: the box was closed while dotnet new ran.</note>
       </trans-unit>
       <trans-unit id="NewClassTitle">
-        <source>New Class/Interface</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nuova classe/interfaccia</target>
-        <note>The title of the box naming a C# type Add, Class/Interface makes, its kind chosen under it.</note>
+        <source>New Class/Interface in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nuova classe/interfaccia in {folder}</target>
+        <note>The title of the box naming a C# type Class/Interface… makes, its kind chosen under it; {folder} is the name of the folder it goes in.</note>
       </trans-unit>
       <trans-unit id="RenameTitle">
         <source>Rename</source>
@@ -1528,14 +1528,14 @@ Vuoi renderli scrivibili?</target>
         <note>The status bar while Undo or Redo waits for the design-time builds of the projects in the folders it moves.</note>
       </trans-unit>
       <trans-unit id="NewFileTitle">
-        <source>New File</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nuovo file</target>
-        <note>The title of the box naming a new file.</note>
+        <source>New File in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nuovo file in {folder}</target>
+        <note>The title of the box naming a new file; {folder} is the name of the folder it goes in.</note>
       </trans-unit>
       <trans-unit id="NewFolderTitle">
-        <source>New Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nuova cartella</target>
-        <note>The title of the box naming a new folder.</note>
+        <source>New Folder in {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nuova cartella in {folder}</target>
+        <note>The title of the box naming a new folder; {folder} is the name of the folder it goes in.</note>
       </trans-unit>
       <trans-unit id="NewSolutionFolderTitle">
         <source>New Solution Folder</source>
@@ -1677,15 +1677,20 @@ Vuoi renderli scrivibili?</target>
         <target state="translated" state-qualifier="leveraged-mt">Impossibile rinominare {name}</target>
         <note>Why Rename is greyed on an Explorer row nothing renames.</note>
       </trans-unit>
+      <trans-unit id="KindInMenu">
+        <source>{kind}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}…</target>
+        <note>A kind of file at the top of the Explorer's Add menu, which asks its name: {kind} is Class, Interface or a template's name.</note>
+      </trans-unit>
       <trans-unit id="ProjectItemsInMenu">
         <source>Project Items</source>
         <target state="translated" state-qualifier="leveraged-mt">Elementi di progetto</target>
-        <note>The greyed last item of Add | New on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</note>
+        <note>The greyed last kind of file in Add on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</note>
       </trans-unit>
       <trans-unit id="ProjectItemsFromRow">
         <source>A class, a form or a window goes into a project: choose the project's row</source>
         <target state="translated" state-qualifier="leveraged-mt">Una classe, un form o una finestra va in un progetto: scegli la riga del progetto</target>
-        <note>Why Project Items is greyed on the solution's row: Add | New on a project's row (or a folder in it) offers what that project takes.</note>
+        <note>Why Project Items is greyed on the solution's row: Add on a project's row (or a folder in it) offers what that project takes.</note>
       </trans-unit>
       <trans-unit id="NothingNewGoesIn">
         <source>Nothing new goes in {name}</source>

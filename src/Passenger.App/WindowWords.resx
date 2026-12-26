@@ -737,16 +737,16 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <comment>The title of a diff comparing two clones side by side: each clone's file and first line.</comment>
   </data>
   <data name="NewItemTitle" xml:space="preserve">
-    <value>New {kind}</value>
-    <comment>The title of the box naming an item New Item makes from a template; {kind} is the template's name (Razor Component).</comment>
+    <value>New {kind} in {folder}</value>
+    <comment>The title of the box naming an item Add makes from a template; {kind} is the template's name (Class, Razor Component), {folder} the name of the folder it goes in.</comment>
   </data>
   <data name="ItemNotMade" xml:space="preserve">
     <value>{name} was not made</value>
     <comment>Why New Item made nothing: the box was closed while dotnet new ran.</comment>
   </data>
   <data name="NewClassTitle" xml:space="preserve">
-    <value>New Class/Interface</value>
-    <comment>The title of the box naming a C# type Add, Class/Interface makes, its kind chosen under it.</comment>
+    <value>New Class/Interface in {folder}</value>
+    <comment>The title of the box naming a C# type Class/Interface… makes, its kind chosen under it; {folder} is the name of the folder it goes in.</comment>
   </data>
   <data name="RenameTitle" xml:space="preserve">
     <value>Rename</value>
@@ -1227,12 +1227,12 @@ Make them writable?</value>
     <comment>The status bar while Undo or Redo waits for the design-time builds of the projects in the folders it moves.</comment>
   </data>
   <data name="NewFileTitle" xml:space="preserve">
-    <value>New File</value>
-    <comment>The title of the box naming a new file.</comment>
+    <value>New File in {folder}</value>
+    <comment>The title of the box naming a new file; {folder} is the name of the folder it goes in.</comment>
   </data>
   <data name="NewFolderTitle" xml:space="preserve">
-    <value>New Folder</value>
-    <comment>The title of the box naming a new folder.</comment>
+    <value>New Folder in {folder}</value>
+    <comment>The title of the box naming a new folder; {folder} is the name of the folder it goes in.</comment>
   </data>
   <data name="NewSolutionFolderTitle" xml:space="preserve">
     <value>New Solution Folder</value>
@@ -1346,13 +1346,17 @@ Make them writable?</value>
     <value>{name} cannot be renamed</value>
     <comment>Why Rename is greyed on an Explorer row nothing renames.</comment>
   </data>
+  <data name="KindInMenu" xml:space="preserve">
+    <value>{kind}…</value>
+    <comment>A kind of file at the top of the Explorer's Add menu, which asks its name: {kind} is Class, Interface or a template's name.</comment>
+  </data>
   <data name="ProjectItemsInMenu" xml:space="preserve">
     <value>Project Items</value>
-    <comment>The greyed last item of Add | New on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</comment>
+    <comment>The greyed last kind of file in Add on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</comment>
   </data>
   <data name="ProjectItemsFromRow" xml:space="preserve">
     <value>A class, a form or a window goes into a project: choose the project's row</value>
-    <comment>Why Project Items is greyed on the solution's row: Add | New on a project's row (or a folder in it) offers what that project takes.</comment>
+    <comment>Why Project Items is greyed on the solution's row: Add on a project's row (or a folder in it) offers what that project takes.</comment>
   </data>
   <data name="NothingNewGoesIn" xml:space="preserve">
     <value>Nothing new goes in {name}</value>

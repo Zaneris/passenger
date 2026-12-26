@@ -73,11 +73,11 @@ public partial class MainWindow
     public static IReadOnlyList<string> TypeKinds => Templates.OwnTemplates.TypeKinds;
 
     /// <summary>Add, Class/Interface: a name, and the kind of type chosen under it with Up and Down, the C# types alone
-    /// whatever the project (a form or a window comes from Add's New, with the files made beside it).</summary>
+    /// whatever the project (a form or a window comes from the top of Add, with the files made beside it).</summary>
     private void AskType(string into)
     {
         Vcs.NamePopup? popup = null;
-        popup = new Vcs.NamePopup(WindowWords.NewClassTitle, string.Empty, name => Task.FromResult(CreateType(into, name, popup?.Kind ?? TypeKinds[0])),
+        popup = new Vcs.NamePopup(WindowWords.NewClassTitle(Path.GetFileName(into)), string.Empty, name => Task.FromResult(CreateType(into, name, popup?.Kind ?? TypeKinds[0])),
             [.. Templates.OwnTemplates.Types.Select(t => (t.Name, t.Titled, TypeBadge(t.Name)))]);
         popups.Show(popup, _ => { });
     }

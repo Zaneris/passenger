@@ -157,11 +157,6 @@
         <target state="translated" state-qualifier="leveraged-mt">打开的解决方案窗口</target>
         <note>The submenu Open Solution Windows, in the main menu or a context menu.</note>
       </trans-unit>
-      <trans-unit id="New">
-        <source>New</source>
-        <target state="translated" state-qualifier="leveraged-mt">新建</target>
-        <note>The submenu New, in the main menu or a context menu.</note>
-      </trans-unit>
       <trans-unit id="GoTo">
         <source>Go To</source>
         <target state="translated" state-qualifier="leveraged-mt">转到</target>

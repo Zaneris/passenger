@@ -765,7 +765,7 @@
       <trans-unit id="DesktopItemName">
         <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Form} FormsUserControl {Controllo utente} Window {Finestra} Page {Pagina} WpfUserControl {Controllo utente} ResourceDictionary {Dizionario risorse} other {Form}}</target>
-        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add | New's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
+        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
       </trans-unit>
       <trans-unit id="DesktopItemDescription">
         <source>{kind, select, Form {A Windows Forms form: its code and its designer's file, in the namespace of its folder} FormsUserControl {A Windows Forms user control: its code and its designer's file, in the namespace of its folder} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</source>
@@ -775,7 +775,7 @@
       <trans-unit id="OwnItemName">
         <source>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Interface {Interfaccia} Record {Record} Struct {Struct} Enum {Enumerazione} TextFile {File di testo} other {Classe}}</target>
-        <note>The name of one of Passenger's own item templates, a title: in New Item's list and heading, Add | New's menu and New Class/Interface's kinds. Interface, Record, Struct, Enum and Class are kinds of C# type.</note>
+        <note>The name of one of Passenger's own item templates, a title: in New Item's list and heading, Add's menu and New Class/Interface's kinds. Interface, Record, Struct, Enum and Class are kinds of C# type.</note>
       </trans-unit>
       <trans-unit id="ListFailed">
         <source>dotnet new list failed: {why}</source>
@@ -825,7 +825,7 @@
       <trans-unit id="ComponentTitle">
         <source>Razor Component</source>
         <target state="translated" state-qualifier="leveraged-mt">Componente Razor</target>
-        <note>The name of Passenger's Razor component in New Item and Add's New, as dotnet new names its own.</note>
+        <note>The name of Passenger's Razor component in New Item and Add, as dotnet new names its own.</note>
       </trans-unit>
       <trans-unit id="ComponentDescription">
         <source>A component of a Blazor app, or a page of it where it has a route</source>
@@ -935,7 +935,7 @@
       <trans-unit id="UnityScriptName">
         <source>{kind, select, MonoBehaviour {MonoBehaviour Script} ScriptableObject {ScriptableObject Script} Editor {Custom Editor Script} other {Editor Window Script}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, MonoBehaviour {Script MonoBehaviour} ScriptableObject {Script ScriptableObject} Editor {Script di Editor personalizzato} other {Script di finestra dell’editor}}</target>
-        <note>The name of a Unity script template, a title: in New Item's list and Add | New's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</note>
+        <note>The name of a Unity script template, a title: in New Item's list and Add's menu; MonoBehaviour and ScriptableObject are Unity's own class names, kept as written.</note>
       </trans-unit>
       <trans-unit id="UnityTemplateLabel">
         <source>Template</source>

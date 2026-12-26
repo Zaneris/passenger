@@ -40,6 +40,7 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
         Width = PopupFrame.Narrow;
         name = new TextBox { Text = initial };
         problem = new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, IsVisible = false };
+        Title = title;
         StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title }, name } };
         if (option is { } asked)
         {
@@ -98,6 +99,9 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
 
     /// <summary>Why the last name tried did not work, or null.</summary>
     public string? Problem => problem.IsVisible && !trying ? problem.Text : null;
+
+    /// <summary>What it is called over its field: what is named, and where that goes.</summary>
+    public Words Title { get; }
 
     /// <summary>The kind chosen, or null when there are none to choose from.</summary>
     public string? Kind => kinds is { SelectedIndex: >= 0 and var at } ? kindNames[at] : null;

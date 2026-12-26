@@ -157,11 +157,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Открытые окна решений</target>
         <note>The submenu Open Solution Windows, in the main menu or a context menu.</note>
       </trans-unit>
-      <trans-unit id="New">
-        <source>New</source>
-        <target state="translated" state-qualifier="leveraged-mt">Создать</target>
-        <note>The submenu New, in the main menu or a context menu.</note>
-      </trans-unit>
       <trans-unit id="GoTo">
         <source>Go To</source>
         <target state="translated" state-qualifier="leveraged-mt">Перейти к</target>

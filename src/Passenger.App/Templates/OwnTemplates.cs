@@ -67,7 +67,7 @@ public sealed record OwnTemplate(string Extension, Func<string, OwnStyle, string
 }
 
 /// <summary>Passenger's own templates, a source beside dotnet new's: its item templates, which New Item lists and searches
-/// as it does dotnet new's and Add's New offers where they fit, one more being one more entry in <see cref="All"/>, those
+/// as it does dotnet new's and Add offers where they fit, one more being one more entry in <see cref="All"/>, those
 /// of Windows Forms and WPF, which dotnet new has none of, in their projects alone; a Unity project's scripts
 /// (<see cref="UnityScriptsIn"/>); and its Godot 4 game, Unity project and WinUI app, which New Project lists beside dotnet
 /// new's project templates (<see cref="GodotGame"/>, <see cref="UnityProject"/>, <see cref="WinUIApp"/>).</summary>

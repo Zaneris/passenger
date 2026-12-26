@@ -9,11 +9,11 @@ using Passenger.Workspace;
 namespace Passenger.App;
 
 /// <summary>Add, New Item: dotnet new's item templates and Passenger's own in <see cref="NewItemDialog"/>, for the folder
-/// of the Explorer's row (or of the file shown, else the open folder); and Add's New, the common kinds among them made from
+/// of the Explorer's row (or of the file shown, else the open folder); and Add, the common kinds among them made from
 /// a name alone. What either makes is one command Undo takes back whole, its files opened.</summary>
 public partial class MainWindow
 {
-    /// <summary>The last New Item's or Add's New's adding of what dotnet new made, for a test to wait on: null once added,
+    /// <summary>The last New Item's or Add's adding of what dotnet new made, for a test to wait on: null once added,
     /// else why not.</summary>
     public Task<Words?>? ItemAdded { get; private set; }
 
@@ -59,7 +59,7 @@ public partial class MainWindow
         return dialog;
     }
 
-    /// <summary>What a folder takes, as New Item and Add's New read it: its project's language (C# but for an F# or VB
+    /// <summary>What a folder takes, as New Item and Add read it: its project's language (C# but for an F# or VB
     /// project's; none outside a project), how its code is written (<see cref="OwnStyleFor"/>), the items its project's
     /// kind puts first (a Unity project's scripts ahead of them), the project dotnet new finds for it, with its evaluation
     /// (<see cref="TemplateConstraints.ProjectFor"/>), and the Unity project whose assets or packages it holds.</summary>
@@ -102,8 +102,8 @@ public partial class MainWindow
     /// <summary>The folder whose SDK's templates are read: the solution's, else the open folder, else the one given.</summary>
     private string TemplatesFolder(string folder) => Solution is { } solution ? Path.GetDirectoryName(solution.Path)! : Folder ?? folder;
 
-    /// <summary>Add's New for a row, as its submenu opens: the common kinds its folder takes (<see cref="ItemKinds.Common"/>)
-    /// of the templates read so far, each asking a name alone and made where New Type and New Item make them, a group
+    /// <summary>The top of Add for a row, as it opens: the common kinds its folder takes (<see cref="ItemKinds.Common"/>) of the
+    /// templates read so far, a class first, each asking a name alone and made where New Type and New Item make them, a group
     /// apart from the one before; every one greyed saying why where nothing new goes. The solution's, and a solution
     /// folder's, end greyed saying a project's own items (a class, a form, a window) are made from its row.</summary>
     private IReadOnlyList<ListedItem> NewKinds(ExplorerNode? row)
@@ -118,7 +118,7 @@ public partial class MainWindow
         foreach (IReadOnlyList<ProjectTemplate> group in ItemKinds.Common(target, ProjectTemplates.Ready(TemplatesFolder(into))))
         {
             bool apart = kinds.Count > 0;
-            kinds.AddRange(group.Select((kind, at) => new ListedItem(kind.Titled, () => AskKind(target, kind)) { WhyNot = whyNot ?? ItemKinds.WhyNot(target, kind) ?? ItemKinds.Untrusted(target, kind), Apart = apart && at == 0 }));
+            kinds.AddRange(group.Select((kind, at) => new ListedItem(WindowWords.KindInMenu(kind.Titled), () => AskKind(target, kind)) { WhyNot = whyNot ?? ItemKinds.WhyNot(target, kind) ?? ItemKinds.Untrusted(target, kind), Apart = apart && at == 0 }));
         }
         if (row.Kind is NodeKind.Solution or NodeKind.SolutionFolder && Projects.Count > 0)
         {
@@ -127,26 +127,26 @@ public partial class MainWindow
         return kinds;
     }
 
-    /// <summary>A kind of Add's New chosen: its name asked alone, then made as New Type makes Passenger's own (<see
+    /// <summary>A kind at the top of Add chosen: its name asked alone, then made as New Type makes Passenger's own (<see
     /// cref="CreateOwn"/>), else by dotnet new as New Item runs it, with the template's defaults and the folder's
     /// namespace where it takes one, what it made added as New Item adds it.</summary>
     private void AskKind(ItemTarget target, ProjectTemplate kind)
     {
         if (kind.Own is { Beside.Count: 0 } own)
         {
-            AskName(WindowWords.NewItemTitle(kind.Titled), string.Empty, name => CreateOwn(target.Folder, name, own));
+            AskName(WindowWords.NewItemTitle(kind: kind.Titled, folder: Path.GetFileName(target.Folder)), string.Empty, name => CreateOwn(target.Folder, name, own));
             return;
         }
         if (kind.Own is { } several)
         {
-            AskName(WindowWords.NewItemTitle(kind.Titled), string.Empty, name => CreateOwnFilesAsync(target, kind.Titled, name, several));
+            AskName(WindowWords.NewItemTitle(kind: kind.Titled, folder: Path.GetFileName(target.Folder)), string.Empty, name => CreateOwnFilesAsync(target, kind.Titled, name, several));
             return;
         }
         TemplateVariant variant = kind.Variant(target.Language, null);
         string? space = ItemKinds.TakesNamespace(variant) ? target.Namespace : null;
         // Closed while dotnet new runs, what it made meanwhile goes.
         CancellationTokenSource closed = new();
-        Vcs.NamePopup popup = new(WindowWords.NewItemTitle(kind.Titled), string.Empty, async name =>
+        Vcs.NamePopup popup = new(WindowWords.NewItemTitle(kind: kind.Titled, folder: Path.GetFileName(target.Folder)), string.Empty, async name =>
         {
             if (ProjectNames.Problem(name, "Item", namesCode: false) is { } problem)
             {
@@ -175,7 +175,7 @@ public partial class MainWindow
     }
 
     /// <summary>One of Passenger's own templates that makes files beside its own (a form's designer file, a window's
-    /// code-behind), from Add's New: of the name given, a C# name where it declares a type, none of its files there yet, made
+    /// code-behind), from Add: of the name given, a C# name where it declares a type, none of its files there yet, made
     /// as New Item makes it (<see cref="AddItemAsync"/>), one command Undo takes back whole. Null once made, else why not.</summary>
     private async Task<Words?> CreateOwnFilesAsync(ItemTarget target, Words titled, string name, OwnTemplate own)
     {

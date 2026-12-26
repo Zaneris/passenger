@@ -25,8 +25,8 @@ namespace Passenger.Tests;
 /// <summary>The Solution view's file commands: Cut, Copy and Paste by their keys and its Edit menu, and drags, move or copy
 /// files and folders into another folder or another project's, an open file's tab, undo and edits going with it; Add,
 /// Reference... adds and takes out a project reference, however the others are laid out, which the Dependencies, the
-/// build and the language server follow, the rest of the project file as it was; Add's New writes each kind of type and a
-/// text file; Open In, Terminal starts a shell in the folder; and Tools' Compare shows two files' differences.</summary>
+/// build and the language server follow, the rest of the project file as it was; Add writes each kind of type; Open
+/// In, Terminal starts a shell in the folder; and Tools' Compare shows two files' differences.</summary>
 [AboutMacOS]
 public sealed class SolutionViewTests : IDisposable
 {
@@ -124,7 +124,7 @@ public sealed class SolutionViewTests : IDisposable
     [AvaloniaFact]
     public void The_gates_solution_view_edits_and_adds_hold_as_one_flow() => RunShared(
         ("a project file and the solution open with unsaved edits keep them through add reference and new solution folder with no question", (SolutionViewTests t, ref MainWindow? shared) => t.A_project_file_and_the_solution_open_with_unsaved_edits_keep_them_through_add_reference_and_new_solution_folder_with_no_question(ref shared)),
-        ("Add refused by its folder says why with no ide error and Adds New makes each kind of type and a text file from a name alone", (SolutionViewTests t, ref MainWindow? shared) => t.Add_refused_by_its_folder_says_why_with_no_ide_error_and_Adds_New_makes_each_kind_of_type_and_a_text_file_from_a_name_alone(ref shared)),
+        ("Add refused by its folder says why with no ide error and Add begins with each kind of type made from a name alone", (SolutionViewTests t, ref MainWindow? shared) => t.Add_refused_by_its_folder_says_why_with_no_ide_error_and_Add_begins_with_each_kind_of_type_made_from_a_name_alone(ref shared)),
         ("a file added keeps the open dependencies open and opens no other projects", (SolutionViewTests t, ref MainWindow? shared) => t.A_file_added_keeps_the_open_dependencies_open_and_opens_no_other_projects(ref shared)));
 
     /// <summary>The gate's checks of incremental row updates, menus, Compare, and Open In Terminal in the solution view,
@@ -947,16 +947,16 @@ public sealed class SolutionViewTests : IDisposable
     }
 
     /// <summary>A file, folder or class its folder refuses is refused in the popup saying why, with no IDE error; once the
-    /// folder takes them, Add's New, first in Add, offers a C# project's kinds of type and a text file, each asking a name
-    /// alone, writes each type in its folder's namespace and the text file by its name, its extension given or not.</summary>
-    private void Add_refused_by_its_folder_says_why_with_no_ide_error_and_Adds_New_makes_each_kind_of_type_and_a_text_file_from_a_name_alone(ref MainWindow? shared)
+    /// folder takes them, Add begins with a C# project's kinds of type, a line, then what makes anything else (#3559); each kind
+    /// asks a name alone in a box saying where it goes, and is written in its folder's namespace.</summary>
+    private void Add_refused_by_its_folder_says_why_with_no_ide_error_and_Add_begins_with_each_kind_of_type_made_from_a_name_alone(ref MainWindow? shared)
     {
         string models = Path.Combine(folder, "Shop.App", "Models");
         MainWindow window = OpenOrSwitch(ref shared);
         ExplorerNode row = Show(window, models);
         using (Unwritable(models))
         {
-            foreach ((string[] item, string name, string made) in new[] { (new[] { "New File…" }, "Notes.txt", "Notes.txt"), (["New Folder…"], "Drafts", "Drafts"), (["New", "Class"], "Invoice", "Invoice.cs") })
+            foreach ((string[] item, string name, string made) in new[] { (new[] { "New File…" }, "Notes.txt", "Notes.txt"), (["New Folder…"], "Drafts", "Drafts"), ([WindowWords.KindInMenu("Class").Shown], "Invoice", "Invoice.cs") })
             {
                 NamePopup popup = AskedName(window, row, ["Add", .. item]);
                 window.KeyTextInput(name);
@@ -973,13 +973,12 @@ public sealed class SolutionViewTests : IDisposable
         ContextMenu menu = window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException("A right-click on Models opened no menu");
         MenuItem add = menu.Items.OfType<MenuItem>().Single(i => (string?)i.Header == "Add");
         string[] adds = [.. add.Items.OfType<Control>().Select(Shown)];
-        string[] kinds = [.. add.Items.OfType<MenuItem>().First().Items.OfType<Control>().Select(Shown)];
         menu.Close();
         Ui.Settle();
-        Assert.True(adds.Take(4).SequenceEqual(["New", "New File…", "New Folder…", "New Item…"]) && !adds.Contains("Class/Interface…"),
-            $"A C# project's folder's Add is [{string.Join(", ", adds)}], not New first, then New File, New Folder and New Item");
-        Assert.True(kinds.SequenceEqual(["Class", "Interface", "Record", "Struct", "Enum", "—", "Text File"]),
-            $"A C# library's folder's Add | New offers [{string.Join(", ", kinds)}], not its kinds of type, then a text file");
+        string[] first = [.. MainWindow.TypeKinds.Select(k => WindowWords.KindInMenu(k).Shown), "—", .. ((string[])[AppActions.NewItem, AppActions.NewFile, AppActions.NewFolder]).Select(a => window.Actions[a]!.Title.Shown),
+            WindowWords.ExistingItemInMenu.Shown, "—"];
+        Assert.True(adds.Take(first.Length).SequenceEqual(first) && !adds.Contains(window.Actions[AppActions.NewType]!.Title.Shown),
+            $"A C# project's folder's Add is [{string.Join(", ", adds)}], not a class, an interface, a record, a struct and an enum first, then the rest of what makes a file");
 
         string[] declarations =
         [
@@ -992,8 +991,9 @@ public sealed class SolutionViewTests : IDisposable
         string[] names = ["Invoice", "IInvoice", "InvoiceLine", "Money", "Status"];
         for (int kind = 0; kind < names.Length; kind++)
         {
-            NamePopup popup = AskedName(window, Show(window, models), "Add", "New", MainWindow.TypeKinds[kind]);
-            Assert.Null(popup.Kind);
+            NamePopup popup = AskedName(window, Show(window, models), "Add", WindowWords.KindInMenu(MainWindow.TypeKinds[kind]).Shown);
+            Assert.True(popup.Kind is null && popup.Title.Shown == WindowWords.NewItemTitle(kind: MainWindow.TypeKinds[kind], folder: "Models").Shown,
+                $"The box naming a new {MainWindow.TypeKinds[kind]} is called '{popup.Title.Shown}', not by its kind and the folder it goes in");
             window.KeyTextInput(names[kind]);
             Ui.Press(window, "ENTER");
             Assert.False(window.IsPopupOpen, $"The {MainWindow.TypeKinds[kind]} {names[kind]} was refused: {popup.Problem}");
@@ -1020,16 +1020,6 @@ public sealed class SolutionViewTests : IDisposable
             $"A class made from the Explorer's row is {window.EditorArea.Active?.Name}, and the first key typed in it left:\n{window.EditorArea.CodeEditor.Document.Snapshot}");
         Ui.Press(window, "ESCAPE");
         Ui.Run(window, EditorActions.Undo);
-        foreach ((string name, string made) in new[] { ("Notes", "Notes.txt"), ("Drafts/Plan.txt", "Drafts/Plan.txt") })
-        {
-            NamePopup popup = AskedName(window, Show(window, models), "Add", "New", "Text File");
-            window.KeyTextInput(name);
-            Ui.Press(window, "ENTER");
-            Assert.False(window.IsPopupOpen, $"The text file {name} was refused: {popup.Problem}");
-            string written = Path.Combine(models, made.Replace('/', Path.DirectorySeparatorChar));
-            Assert.True(File.Exists(written) && File.ReadAllText(written).Length == 0, $"Add | New | Text File named {name} did not make an empty {made}");
-            Assert.Equal(written, window.EditorArea.Active?.Path);
-        }
 
         static string Shown(Control item) => item is MenuItem named ? (string)named.Header! : "—";
     }

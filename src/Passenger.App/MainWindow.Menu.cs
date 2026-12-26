@@ -456,7 +456,7 @@ public partial class MainWindow
 
     /// <summary>What a listed submenu holds as it opens where it opened: every tool window the dock has, one serving nothing
     /// in the open folder greyed with its action's why; the recent solutions, or, while they are not kept, that they aren't,
-    /// greyed, saying where they are kept again; the solution windows open; the kinds Add's New makes where the Explorer's
+    /// greyed, saying where they are kept again; the solution windows open; the kinds Add's top makes where the Explorer's
     /// row is; or the frameworks of the project whose row it is.</summary>
     private IReadOnlyList<ListedItem> Listed(string submenu, ActionContext context) => submenu switch
     {
@@ -577,7 +577,10 @@ public partial class MainWindow
                     IReadOnlyList<ListedItem> listed = Listed(item.Title!, context);
                     if (listed.Count > 0)
                     {
-                        menu.Items.Add(new Separator());
+                        if (menu.Items.LastOrDefault() is not (null or Separator))
+                        {
+                            menu.Items.Add(new Separator());
+                        }
                         foreach (Control each in Grouped<Control>(listed, FlyoutListed, () => new Separator()))
                         {
                             menu.Items.Add(each);
@@ -585,7 +588,11 @@ public partial class MainWindow
                     }
                     continue;
                 }
-                menu.Items.Add(FlyoutEntry(item, context));
+                // A list that came to nothing leaves no line of its own.
+                if (!item.IsSeparator || menu.Items.LastOrDefault() is not (null or Separator))
+                {
+                    menu.Items.Add(FlyoutEntry(item, context));
+                }
             }
             return menu;
         }

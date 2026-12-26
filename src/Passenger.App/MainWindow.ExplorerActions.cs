@@ -26,8 +26,8 @@ public partial class MainWindow
     private void AddExplorerActions()
     {
         Explorer.MenuFor = ExplorerMenu;
-        Row(A.NewFile, ActionTitles.NewFile, row => AskName(WindowWords.NewFileTitle, string.Empty, name => CreateFile(NewGoesIn(row)!, name, string.Empty)), Holds);
-        Row(A.NewFolder, ActionTitles.NewFolder, row => AskName(WindowWords.NewFolderTitle, string.Empty, name => CreateFolderAsync(NewGoesIn(row)!, name)), Holds);
+        Row(A.NewFile, ActionTitles.NewFile, row => AskName(WindowWords.NewFileTitle(Path.GetFileName(NewGoesIn(row)!)), string.Empty, name => CreateFile(NewGoesIn(row)!, name, string.Empty)), Holds);
+        Row(A.NewFolder, ActionTitles.NewFolder, row => AskName(WindowWords.NewFolderTitle(Path.GetFileName(NewGoesIn(row)!)), string.Empty, name => CreateFolderAsync(NewGoesIn(row)!, name)), Holds);
         // Class, Interface, Record, Struct and Enum share this place, chosen in its popup.
         Row(A.NewType, ActionTitles.NewType, row => AskType(NewGoesIn(row)!), Holds);
         AddNewItemAction();
@@ -490,7 +490,7 @@ public partial class MainWindow
                 {
                     add.Add(separator);
                 }
-                add.AddRange([new MenuEntry(null, MainMenu.NewKinds), Item(A.NewFile), Item(A.NewFolder), Item(A.NewItem)]);
+                add.AddRange([new MenuEntry(null, MainMenu.NewKinds) { Inline = true }, separator, Item(A.NewItem), Item(A.NewFile), Item(A.NewFolder)]);
                 // A project's or its folder's, a shared one's greyed saying why.
                 if (TakesExistingItems(node))
                 {
