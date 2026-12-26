@@ -30,8 +30,43 @@ internal sealed class GpImage(Surface surface)
 {
     public Surface Surface { get; set; } = surface;
     public int Format { get; init; } = PixelFormat.Argb32;
-    public float DpiX { get; set; } = GpGraphics.Dpi;
-    public float DpiY { get; set; } = GpGraphics.Dpi;
+    public float DpiX { get; set; } = GpGraphics.ScreenDots;
+    public float DpiY { get; set; } = GpGraphics.ScreenDots;
+
+    /// <summary>What records the steps of one that is drawn rather than painted (a metafile), and the printer whose page it is a picture of.</summary>
+    public SKPictureRecorder? Recorder { get; private set; }
+
+    public PrintJob? Page { get; init; }
+
+    private SKPicture? recorded;
+
+    /// <summary>Whether it is steps of drawing, and no pixels.</summary>
+    public bool IsDrawn => Page is not null;
+
+    /// <summary>The steps it was drawn with, whole once somebody asks for them; null for a painted one.</summary>
+    public SKPicture? Recorded
+    {
+        get
+        {
+            if (Recorder is { } recorder)
+            {
+                recorded = recorder.EndRecording();
+                Surface.Turn(null, Surface.Width, Surface.Height);
+                recorder.Dispose();
+                Recorder = null;
+            }
+            return recorded;
+        }
+    }
+
+    /// <summary>One so large in a printer's dots, whose steps are recorded from now on.</summary>
+    public static GpImage Recording(PrintJob page, int width, int height)
+    {
+        SKPictureRecorder recorder = new();
+        Surface surface = Surface.Page(width, height);
+        surface.Turn(recorder.BeginRecording(SKRect.Create(width, height)), width, height);
+        return new GpImage(surface) { Recorder = recorder, Page = page, DpiX = PrintMode.Dots, DpiY = PrintMode.Dots };
+    }
 
     /// <summary>The file format it was read from.</summary>
     public Guid File { get; init; } = FileFormat.Memory;
@@ -42,7 +77,24 @@ internal sealed class GpImage(Surface surface)
     /// <summary>The part of it whose bits a program holds (LockBits), and whether what it writes there is taken back.</summary>
     public (SKRectI Part, bool Writes)? Locked { get; set; }
 
-    public GpImage Clone() => new(new Surface(Surface.Bitmap.Copy(), Surface.Scale, Surface.IsOpaque)) { Format = Format, DpiX = DpiX, DpiY = DpiY, File = File };
+    /// <summary>Its pixels, as whoever keeps it in a file or cuts from it needs: one made of steps has them drawn, on nothing.</summary>
+    public SKBitmap Pixels
+    {
+        get
+        {
+            if (Recorded is not { } steps)
+            {
+                return Surface.Bitmap;
+            }
+            SKBitmap drawn = new(new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+            using SKCanvas canvas = new(drawn);
+            canvas.Clear(SKColors.Transparent);
+            canvas.DrawPicture(steps);
+            return drawn;
+        }
+    }
+
+    public GpImage Clone() => Recorded is { } steps ? new(Surface.Page(Width, Height)) { recorded = steps, Page = Page, DpiX = DpiX, DpiY = DpiY } : new(new Surface(Surface.Bitmap.Copy(), Surface.Scale, Surface.IsOpaque)) { Format = Format, DpiX = DpiX, DpiY = DpiY, File = File };
 }
 
 /// <summary>How a picture's colors are changed as it is drawn (ImageAttributes).</summary>

@@ -20,6 +20,9 @@ internal sealed class DeviceContext(Surface surface, int x, int y, SKRegion? vis
 
     public Window? Window { get; init; }
 
+    /// <summary>What it prints, where it is a printer's; null for a screen's.</summary>
+    public PrintJob? Printing { get; init; }
+
     /// <summary>One of memory alone, drawing on the bitmap chosen into it.</summary>
     public bool IsMemory { get; init; }
 

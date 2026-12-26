@@ -52,22 +52,30 @@ internal static unsafe class Choosers
     private static extern int ChooseFontW(CHOOSEFONTW* asked);
 
     [DllImport("comdlg32")]
-    private static extern uint CommDlgExtendedError();
+    internal static extern uint CommDlgExtendedError();
 
     [DllImport("user32")]
-    private static extern nint SendDlgItemMessageW(nint dialog, int id, uint message, nint w, nint l);
+    internal static extern nint SendDlgItemMessageW(nint dialog, int id, uint message, nint w, nint l);
 
     private static readonly uint ColorOk = RegisterWindowMessageW("commdlg_ColorOK"), SetRgb = RegisterWindowMessageW("commdlg_SetRGBColor"), HelpAsked = RegisterWindowMessageW("commdlg_help");
-    private static readonly List<string> Heard = [];
+    internal static readonly List<string> Heard = [];
     private static readonly List<nint> Found = [];
     private static nint owner, asked, up;
+
+    /// <summary>The hook, for what else asks with a dialog; the window that owns one; and what a dialog under way was asked with, as its hook is told.</summary>
+    internal static nint Hook => (nint)(delegate* unmanaged<nint, uint, nint, nint, nint>)&Hooked;
+
+    internal static nint Owner => owner;
+
+    internal static void Asks(void* with) => asked = (nint)with;
+
     private static Action<nint>? does;
 
     /// <summary>How often the hook still refuses the color chosen.</summary>
     private static int refuses;
 
     /// <summary>Each message box a dialog shows over itself, which is told of and agreed to.</summary>
-    private static readonly List<string> Boxed = [];
+    internal static readonly List<string> Boxed = [];
 
     [UnmanagedCallersOnly]
     private static nint Hooked(nint window, uint message, nint w, nint l)
@@ -127,7 +135,7 @@ internal static unsafe class Choosers
         }
     }
 
-    private static int During(Func<int> ask, Action<nint> look)
+    internal static int During(Func<int> ask, Action<nint> look)
     {
         const uint Often = 30;
         (does, up) = (look, 0);
@@ -139,11 +147,11 @@ internal static unsafe class Choosers
         return answer;
     }
 
-    private static void Press(nint dialog, int id) => SendMessageW(GetDlgItem(dialog, id), Click, 0, 0);
+    internal static void Press(nint dialog, int id) => SendMessageW(GetDlgItem(dialog, id), Click, 0, 0);
 
-    private static bool IsUp(nint dialog) => IsWindow(dialog) != 0 && IsWindowVisible(dialog) != 0;
+    internal static bool IsUp(nint dialog) => IsWindow(dialog) != 0 && IsWindowVisible(dialog) != 0;
 
-    private static void Write(nint dialog, int id, string text)
+    internal static void Write(nint dialog, int id, string text)
     {
         fixed (char* words = text)
         {
@@ -151,7 +159,7 @@ internal static unsafe class Choosers
         }
     }
 
-    private static string Text(nint dialog, int id)
+    internal static string Text(nint dialog, int id)
     {
         const int Room = 256;
         char* text = stackalloc char[Room];
@@ -159,7 +167,7 @@ internal static unsafe class Choosers
     }
 
     /// <summary>What stands in a dialog by its numbers, each with its class and whether a person sees and can use it.</summary>
-    private static string Parts(nint dialog)
+    internal static string Parts(nint dialog)
     {
         const uint Visible = 0x10000000;
         Found.Clear();
@@ -193,7 +201,7 @@ internal static unsafe class Choosers
         }
     }
 
-    private static void WindowForOwner()
+    internal static void WindowForOwner()
     {
         const uint Shown = 0x10CF0000;
         owner = CreateWindowExW(0, "STATIC", "owner", Shown, 200, 200, 500, 400, 0, 0, 0, 0);
@@ -370,14 +378,20 @@ internal static unsafe class Choosers
         Program.Tell($"{name}, heard", string.Join(' ', [.. Heard, .. Boxed]));
     }
 
+    /// <summary>A form that owns the dialogs from now on: one is dark over a window that is, which a form of a dark program is and no plain window.</summary>
+    internal static Form OwnedByForm()
+    {
+        Form form = new() { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
+        form.Show();
+        owner = form.Handle;
+        return form;
+    }
+
     /// <summary>What both dialogs look like, their client areas alone, for a person to look at: they are drawn as Windows draws its newer ones.</summary>
     public static void Pictures(string into, bool dark)
     {
         string mode = dark ? "-dark" : string.Empty;
-        // A dialog is dark over a window that is, which a program's form is and no plain window.
-        using Form form = new() { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
-        form.Show();
-        owner = form.Handle;
+        using Form form = OwnedByForm();
         uint* custom = stackalloc uint[16];
         custom[0] = 0x3264C8;
         foreach ((string name, uint flags) in new[] { ("chooser-color", RgbInit), ("chooser-color-open", RgbInit | FullOpen | ShowsHelp) })
@@ -392,7 +406,7 @@ internal static unsafe class Choosers
         During(() => ChooseFontW((CHOOSEFONTW*)asked), dialog => Shot(dialog, Path.Combine(into, $"chooser-font{mode}.png")));
     }
 
-    private static void Shot(nint dialog, string file)
+    internal static void Shot(nint dialog, string file)
     {
         using (Bitmap inside = Boxes.Inside(dialog))
         {

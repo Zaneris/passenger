@@ -113,6 +113,19 @@ internal static unsafe partial class KernelCalls
 
     public static uint GetThreadLocale() => English;
 
+    /// <summary>What a country has it as (LOCALE_): here in what it measures, "0" for meters and "1" for inches, for the person's own; how many letters that is.</summary>
+    public static int GetLocaleInfoEx(char* name, uint what, char* into, int room)
+    {
+        const uint Measures = 0xD, WhatMask = 0xFFFF;
+        const int WrongFlags = 1004, Needed = 2;
+        if ((what & WhatMask) != Measures)
+        {
+            return LastError.Is(WrongFlags);
+        }
+        Strings.Put(global::System.Globalization.RegionInfo.CurrentRegion.IsMetric ? "0" : "1", into, room);
+        return Needed;
+    }
+
     public static uint GetSystemDefaultLCID() => English;
 
     /// <summary>The themed controls are the only ones here, so an activation context, which chooses them, changes nothing.</summary>

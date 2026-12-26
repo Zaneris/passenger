@@ -148,6 +148,9 @@ internal sealed class MainForm : Form
                     Program.Say($"font said {said} {font.Font.Name} {Math.Round(font.Font.SizeInPoints)} {font.Font.Style} {font.Color.ToArgb():X8}");
                 }
                 break;
+            case "print" or "printer" or "print-dialog" or "page-setup" or "preview" or "slip":
+                Printing.Do(this, asked);
+                break;
             case "open":
                 using (OpenFileDialog open = new() { Title = "Pick", InitialDirectory = asked[1], Filter = "Text|*.txt;*.md|All|*.*", FilterIndex = 2, Multiselect = true })
                 {

@@ -99,6 +99,26 @@ internal abstract unsafe class SystemDialog : SystemControl
 
     protected Window Button(string text, int id, Rect at, uint style = ButtonStyle.Push) => Part("Button", text, TabStop | style, id, at);
 
+    /// <summary>The row at its foot, which ends it: OK and Cancel at its right end, and Help where a program has some, out of sight elsewhere.</summary>
+    protected void Foot(int y, int end, int button, int helpAt, bool hasHelp)
+    {
+        Button(BoxWords.Of(BoxWords.Ok), Ok, new Rect(end - (2 * button) - Between, y, end - button - Between, y + ButtonHeight), ButtonStyle.DefaultPush | Group);
+        Button(BoxWords.Of(BoxWords.Cancel), Cancel, new Rect(end - button, y, end, y + ButtonHeight));
+        Button(BoxWords.Of(BoxWords.Help), HelpAsked, new Rect(helpAt, y, helpAt + button, y + ButtonHeight));
+        Hide(HelpAsked, !hasHelp);
+        Fit(end + Margin, y + ButtonHeight + Margin);
+    }
+
+    /// <summary>Has a part be out of sight and of reach, where it is asked to.</summary>
+    protected void Hide(int id, bool isGone)
+    {
+        if (isGone && Item(id) is { } part)
+        {
+            WindowKeeper.Enable(part, false);
+            WindowKeeper.Show(part, false);
+        }
+    }
+
     /// <summary>How wide words are drawn, without the mark of their letter.</summary>
     protected int Wide(string text) => Face.Width(text.Replace("&", string.Empty, StringComparison.Ordinal), kerned: true);
 
@@ -129,6 +149,28 @@ internal abstract unsafe class SystemDialog : SystemControl
         {
             Send(id, Wm.SetText, 0, (nint)words);
         }
+    }
+
+    /// <summary>Gives a combo box its rows, in place of those it has.</summary>
+    protected void Fill(int id, IEnumerable<string> rows)
+    {
+        Send(id, Cb.ResetContent);
+        foreach (string row in rows)
+        {
+            fixed (char* text = row)
+            {
+                Send(id, Cb.AddString, 0, (nint)text);
+            }
+        }
+    }
+
+    /// <summary>Says why it can't be agreed to, and goes to what is to be put right.</summary>
+    protected bool Refused(string why, int id)
+    {
+        const uint Warning = 0x30;
+        MessageBox.Ask(Window.Handle, why, Window.Text, Warning);
+        DialogKeys.Go(Window, Item(id)!);
+        return false;
     }
 
     /// <summary>What the hook answers to a message; 0 where there is none.</summary>

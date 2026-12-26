@@ -45,6 +45,8 @@ internal static class Program
         ["loads-groups"] = Loads.AskGroups,
         ["colors"] = Choosers.AskColors,
         ["fonts"] = Choosers.AskFonts,
+        ["prints"] = Prints.Ask,
+        ["setups"] = Setups.Ask,
         ["dialogs"] = DialogKeys.Ask,
     };
 
@@ -112,6 +114,11 @@ internal static class Program
             {
                 Common.Turned(args[1], mirrored: only == "mirrored");
             }
+            if (only is "setups" or "dark-setups")
+            {
+                Application.SetColorMode(only == "setups" ? SystemColorMode.Classic : SystemColorMode.Dark);
+                Setups.Pictures(args[1], dark: only == "dark-setups");
+            }
             if (only is "" or "look")
             {
                 Look.Picture(args[1]);
@@ -139,6 +146,12 @@ internal static class Program
         return 0;
     }
 
-    /// <summary>One question and its answer.</summary>
-    public static void Tell(string asked, object? told) => File.AppendAllText(into, $"{asked} = {Convert.ToString(told, CultureInfo.InvariantCulture)}\n");
+    /// <summary>One question and its answer; nowhere while only pictures are drawn.</summary>
+    public static void Tell(string asked, object? told)
+    {
+        if (into.Length > 0)
+        {
+            File.AppendAllText(into, $"{asked} = {Convert.ToString(told, CultureInfo.InvariantCulture)}\n");
+        }
+    }
 }

@@ -26,7 +26,7 @@ public sealed class LentLettersTests
             Assert.Equal(text.Sum(letter => face.Advance(letter)), face.Width(text, kerned: false));
             Apart("GDI", text, drawn => InkOf((surface, paint) => face.Draw(surface.Canvas, drawn, Left, Base, paint, kerned: false, SKFontEdging.Antialias)));
             GpFont font = new(new GpFamily("Segoe UI"), pixels, 0, Unit: 2);
-            Apart("GDI+", text, drawn => InkOf((surface, paint) => new Words(font, drawn, new RectF(Left, 0, 0, 0), new GpFormat(), GpGraphics.Dpi).Draw(new GpGraphics(surface, 0, 0, null), paint)));
+            Apart("GDI+", text, drawn => InkOf((surface, paint) => new Words(font, drawn, new RectF(Left, 0, 0, 0), new GpFormat(), pixels).Draw(new GpGraphics(surface, 0, 0, null), paint)));
         }
     }
 

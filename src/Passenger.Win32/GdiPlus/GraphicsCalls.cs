@@ -25,12 +25,12 @@ internal static unsafe class GraphicsCalls
     public static int GdipCreateFromHDC2(nint context, nint device, nint* g) => GdipCreateFromHDC(context, g);
     public static int GdipCreateFromHWND(nint window, nint* g) => Made(Of(Painter.ContextOf(Desk.Of(window) ?? Desk.Desktop, whole: false), owned: true), g);
     public static int GdipCreateFromHWNDICM(nint window, nint* g) => GdipCreateFromHWND(window, g);
-    public static int GdipGetImageGraphicsContext(nint image, nint* g) => Made(new GpGraphics(I(image).Surface, 0, 0, null), g);
+    public static int GdipGetImageGraphicsContext(nint image, nint* g) => Made(new GpGraphics(I(image).Surface, 0, 0, null) { Printing = I(image).Page }, g);
 
     private static GpGraphics Of(DeviceContext context, bool owned)
     {
         Point offset = context.Offset;
-        return new GpGraphics(context.Surface, offset.X, offset.Y, context.Clip is { } clip ? Painter.Moved(clip, -offset.X, -offset.Y) : null) { Context = context.Handle, OwnsContext = owned };
+        return new GpGraphics(context.Surface, offset.X, offset.Y, context.Clip is { } clip ? Painter.Moved(clip, -offset.X, -offset.Y) : null) { Printing = context.Printing, Context = context.Handle, OwnsContext = owned };
     }
 
     public static int GdipDeleteGraphics(nint g)
@@ -51,7 +51,7 @@ internal static unsafe class GraphicsCalls
         GpGraphics graphics = G(g);
         bool own = DeviceContext.Of(graphics.Context) is not null;
         return Give(context, own ? graphics.Context
-            : DeviceContext.Add(new DeviceContext(graphics.Surface, graphics.X, graphics.Y, graphics.Visible is { } visible ? Painter.Moved(visible, graphics.X, graphics.Y) : null)).Handle);
+            : DeviceContext.Add(new DeviceContext(graphics.Surface, graphics.X, graphics.Y, graphics.Visible is { } visible ? Painter.Moved(visible, graphics.X, graphics.Y) : null) { Printing = graphics.Printing }).Handle);
     }
 
     public static int GdipReleaseDC(nint g, nint context) => G(g).Context == context ? Ok : Free(context);
@@ -71,7 +71,7 @@ internal static unsafe class GraphicsCalls
     {
         GpGraphics graphics = G(g);
         uint state = graphics.Save();
-        float pixels = GpGraphics.UnitPixels(unit, GpGraphics.Dpi);
+        float pixels = GpGraphics.UnitPixels(unit, graphics.Dots);
         (float across, float down) = (to->Width / (from->Width * pixels), to->Height / (from->Height * pixels));
         graphics.State.World = graphics.State.World.PreConcat(new SKMatrix(across, 0, to->X - (from->X * pixels * across), 0, down, to->Y - (from->Y * pixels * down), 0, 0, 1));
         return Give(s, state);
@@ -83,8 +83,8 @@ internal static unsafe class GraphicsCalls
         return Ok;
     }
 
-    public static int GdipGetDpiX(nint g, float* dpi) => Give(dpi, GpGraphics.Dpi);
-    public static int GdipGetDpiY(nint g, float* dpi) => Give(dpi, GpGraphics.Dpi);
+    public static int GdipGetDpiX(nint g, float* dpi) => Give(dpi, G(g).Dots);
+    public static int GdipGetDpiY(nint g, float* dpi) => Give(dpi, G(g).Dots);
     public static int GdipGetSmoothingMode(nint g, int* m) => Give(m, G(g).State.Smoothing);
     public static int GdipSetSmoothingMode(nint g, int m) => Set(G(g).State.Smoothing = m switch { GpState.HighQuality => GpState.Antialiased, GpState.Antialiased => m, _ => GpState.None });
     public static int GdipGetPixelOffsetMode(nint g, int* m) => Give(m, G(g).State.PixelOffset);

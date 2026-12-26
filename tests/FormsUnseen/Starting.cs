@@ -273,6 +273,16 @@ internal static class Hands
                 // The person presses on another program: the window in front is so no longer.
                 Away();
                 return "done";
+            case "queue":
+                // queue there|gone|cups: whether the system has printers, which stand in for real ones; or CUPS' own library, where it is told of a server that does.
+                if (asked[1] == "cups" && Environment.GetEnvironmentVariable("CUPS_SERVER")?.StartsWith("127.0.0.1:", StringComparison.Ordinal) != true)
+                {
+                    return "the system's own printers are never asked here";
+                }
+                PrintSystem.It = asked[1] switch { "there" => Queue.Held, "cups" => new Cups(), _ => PrintSystem.None };
+                return "done";
+            case "printed":
+                return Queue.Held.Said();
             case "choose":
                 // Paths apart by bars, none to leave the panel; the kind's place first, or a dash.
                 string[] chosen = string.Join(' ', asked[1..]).Split('|');

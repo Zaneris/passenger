@@ -2,11 +2,15 @@ using SkiaSharp;
 
 namespace Passenger.Win32;
 
-/// <summary>Pixels a device context or a Graphics draws on, measured in units of 96 an inch, so many pixels to each.</summary>
+/// <summary>Pixels a device context or a Graphics draws on, measured in units of 96 an inch, so many pixels to each; or a page (<see cref="Page"/>), which keeps
+/// none: what is drawn goes to a canvas of somebody's, in the page's own dots.</summary>
 internal sealed class Surface : IDisposable
 {
     private SKSurface shown;
     private bool isDisposed;
+
+    /// <summary>The canvas of a page and how large that is; none for pixels.</summary>
+    private (SKCanvas Canvas, int Width, int Height)? page;
 
     public Surface(SKBitmap bitmap, float scale = 1, bool opaque = false)
     {
@@ -35,7 +39,7 @@ internal sealed class Surface : IDisposable
         get
         {
             IsDrawnOn = true;
-            return shown.Canvas;
+            return page?.Canvas ?? shown.Canvas;
         }
     }
 
@@ -47,9 +51,20 @@ internal sealed class Surface : IDisposable
 
     public float Scale { get; private set; }
 
-    public int Width => (int)(Bitmap.Width / Scale);
+    public int Width => page?.Width ?? (int)(Bitmap.Width / Scale);
 
-    public int Height => (int)(Bitmap.Height / Scale);
+    public int Height => page?.Height ?? (int)(Bitmap.Height / Scale);
+
+    /// <summary>A page so large, on nothing yet.</summary>
+    public static Surface Page(int width, int height)
+    {
+        Surface surface = Of(1, 1, 1, opaque: false);
+        surface.Turn(null, width, height);
+        return surface;
+    }
+
+    /// <summary>Has what is drawn on a page from here on go to another canvas, or nowhere.</summary>
+    public void Turn(SKCanvas? canvas, int width, int height) => page = (canvas ?? new SKNoDrawCanvas(width, height), width, height);
 
     /// <summary>Its pixels as a program reads and writes them, one to each of its units: one drawn finer is drawn so from here on.</summary>
     public SKBitmap Plain
@@ -125,6 +140,7 @@ internal sealed class Surface : IDisposable
             return;
         }
         int saved = Canvas.Save();
+        bool before = Glyphs.OnPage(page is not null);
         try
         {
             if (clip is not null)
@@ -147,6 +163,7 @@ internal sealed class Surface : IDisposable
         {
             // One drawing that fails leaves its clip to no other, or the window would show nothing more until it is sized.
             Canvas.RestoreToCount(saved);
+            Glyphs.OnPage(before);
         }
     }
 

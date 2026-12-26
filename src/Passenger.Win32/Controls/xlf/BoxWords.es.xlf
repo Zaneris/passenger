@@ -427,6 +427,176 @@
         <target state="translated" state-qualifier="leveraged-mt">No hay ninguna fuente con ese nombre. Elija una de la lista.</target>
         <note>Said in a box over the dialog for a font as it is agreed to.</note>
       </trans-unit>
+      <trans-unit id="PrintToPdf">
+        <source>Print to PDF</source>
+        <target state="translated" state-qualifier="leveraged-mt">Imprimir en PDF</target>
+        <note>The printer that is always there and writes a PDF, as a person reads its name; also the title of the panel that asks for the file.</note>
+      </trans-unit>
+      <trans-unit id="NotPrinted">
+        <source>The document was not printed: {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se imprimió el documento: {name}</target>
+        <note>Said once a finished document could not be handed over; {name} is what the system says of why.</note>
+      </trans-unit>
+      <trans-unit id="Envelope">
+        <source>Envelope {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sobre {name}</target>
+        <note>A size of paper; {name} is the size, as in C5 or #10.</note>
+      </trans-unit>
+      <trans-unit id="Print">
+        <source>Print</source>
+        <target state="translated" state-qualifier="leveraged-mt">Imprimir</target>
+        <note>The title of the dialog for printing.</note>
+      </trans-unit>
+      <trans-unit id="PrinterName">
+        <source>&amp;Printer:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Impresora:</target>
+        <note>A label in the dialog for printing, before the list of printers. &amp; marks its letter.</note>
+      </trans-unit>
+      <trans-unit id="PrintRange">
+        <source>Pages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Páginas</target>
+        <note>The title of the group that says which pages are printed.</note>
+      </trans-unit>
+      <trans-unit id="AllPages">
+        <source>&amp;All</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Todas</target>
+        <note>Every page is printed.</note>
+      </trans-unit>
+      <trans-unit id="ChosenPages">
+        <source>Pa&amp;ges</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pá&amp;ginas</target>
+        <note>Only the pages from one number to another, which stand after it, are printed.</note>
+      </trans-unit>
+      <trans-unit id="FromPage">
+        <source>&amp;from:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;de:</target>
+        <note>Before the number of the first page, after "Pages".</note>
+      </trans-unit>
+      <trans-unit id="ToPage">
+        <source>&amp;to:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;a:</target>
+        <note>Before the number of the last page.</note>
+      </trans-unit>
+      <trans-unit id="Selection">
+        <source>&amp;Selection</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Selección</target>
+        <note>Only what is selected in the program is printed.</note>
+      </trans-unit>
+      <trans-unit id="CurrentPage">
+        <source>C&amp;urrent page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Página act&amp;ual</target>
+        <note>Only the page shown in the program is printed.</note>
+      </trans-unit>
+      <trans-unit id="Copies">
+        <source>Copies</source>
+        <target state="translated" state-qualifier="leveraged-mt">Copias</target>
+        <note>The title of the group for how many copies are printed.</note>
+      </trans-unit>
+      <trans-unit id="CopyCount">
+        <source>&amp;Number of copies:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Número de copias:</target>
+        <note>Before the field for how many.</note>
+      </trans-unit>
+      <trans-unit id="Collate">
+        <source>C&amp;ollate</source>
+        <target state="translated" state-qualifier="leveraged-mt">Interca&amp;lar</target>
+        <note>Copies come out one whole document after another.</note>
+      </trans-unit>
+      <trans-unit id="BothSides">
+        <source>On &amp;both sides</source>
+        <target state="translated" state-qualifier="leveraged-mt">Por am&amp;bas caras</target>
+        <note>The paper is printed on both of its sides.</note>
+      </trans-unit>
+      <trans-unit id="IntoFile">
+        <source>Print to a fi&amp;le</source>
+        <target state="translated" state-qualifier="leveraged-mt">Imprimir en un arc&amp;hivo</target>
+        <note>What is printed becomes a file rather than paper.</note>
+      </trans-unit>
+      <trans-unit id="PagesBetween">
+        <source>The pages have to be between {least} and {most}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Las páginas tienen que estar entre {least} y {most}.</target>
+        <note>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</note>
+      </trans-unit>
+      <trans-unit id="CopiesBetween">
+        <source>The number of copies has to be between {least} and {most}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">El número de copias tiene que estar entre {least} y {most}.</target>
+        <note>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</note>
+      </trans-unit>
+      <trans-unit id="PageSetup">
+        <source>Page Setup</source>
+        <target state="translated" state-qualifier="leveraged-mt">Configurar página</target>
+        <note>The title of the dialog for a page's paper and margins.</note>
+      </trans-unit>
+      <trans-unit id="PaperGroup">
+        <source>Paper</source>
+        <target state="translated" state-qualifier="leveraged-mt">Papel</target>
+        <note>The title of the group for the paper.</note>
+      </trans-unit>
+      <trans-unit id="PaperSize">
+        <source>Si&amp;ze:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Tamaño:</target>
+        <note>Before the list of sizes of paper.</note>
+      </trans-unit>
+      <trans-unit id="Orientation">
+        <source>Orientation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Orientación</target>
+        <note>The title of the group for how the page lies.</note>
+      </trans-unit>
+      <trans-unit id="Upright">
+        <source>P&amp;ortrait</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Vertical</target>
+        <note>The page stands upright.</note>
+      </trans-unit>
+      <trans-unit id="Sideways">
+        <source>L&amp;andscape</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Horizontal</target>
+        <note>The page lies on its side.</note>
+      </trans-unit>
+      <trans-unit id="MarginsMillimeters">
+        <source>Margins (millimeters)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Márgenes (milímetros)</target>
+        <note>The title of the group for the margins, measured in millimeters.</note>
+      </trans-unit>
+      <trans-unit id="MarginsInches">
+        <source>Margins (inches)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Márgenes (pulgadas)</target>
+        <note>The title of the group for the margins, measured in inches.</note>
+      </trans-unit>
+      <trans-unit id="MarginLeft">
+        <source>&amp;Left:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Izquierdo:</target>
+        <note>Before the left margin.</note>
+      </trans-unit>
+      <trans-unit id="MarginTop">
+        <source>&amp;Top:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Superior:</target>
+        <note>Before the top margin.</note>
+      </trans-unit>
+      <trans-unit id="MarginRight">
+        <source>&amp;Right:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Derecho:</target>
+        <note>Before the right margin.</note>
+      </trans-unit>
+      <trans-unit id="MarginBottom">
+        <source>&amp;Bottom:</source>
+        <target state="translated" state-qualifier="leveraged-mt">In&amp;ferior:</target>
+        <note>Before the bottom margin.</note>
+      </trans-unit>
+      <trans-unit id="ChoosePrinter">
+        <source>&amp;Printer…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Im&amp;presora…</target>
+        <note>A button in the dialog for a page that opens the one for printing.</note>
+      </trans-unit>
+      <trans-unit id="MarginsTooWide">
+        <source>The margins leave no room on the page. Make them smaller.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Los márgenes no dejan espacio en la página. Redúcelos.</target>
+        <note>Said in a box over the dialog for a page as it is agreed to.</note>
+      </trans-unit>
+      <trans-unit id="MarginIsNoNumber">
+        <source>A margin has to be a number.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un margen tiene que ser un número.</target>
+        <note>Said in a box over the dialog for a page as it is agreed to.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

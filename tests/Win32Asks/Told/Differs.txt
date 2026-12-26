@@ -122,3 +122,12 @@ fonts | after it is given one | a font given while the dialog is up (WM_CHOOSEFO
 fonts | applied | a font given while the dialog is up (WM_CHOOSEFONT_SETLOGFONT) is taken whole, its face and size too
 fonts | begun with "Segoe UI" height -12 width 0 turned 0 0 weight 600 | Segoe UI Semibold is a family of its own here
 fonts | begun with "Symbol" | the face that stands in for Symbol says it is a sans serif one
+prints | its papers | the sizes nobody has paper of are left out: Windows' printer counts each a second time turned, and scores of envelopes
+prints | can papers | the sizes nobody has paper of are left out: Windows' printer counts each a second time turned, and scores of envelopes
+prints | can sizes | the sizes nobody has paper of are left out: Windows' printer counts each a second time turned, and scores of envelopes
+prints | is listed | the printer for a PDF is found by Windows' name for it, and listed under its own
+setups | the mode's copies, parts | copies are off where the printer is to make them and makes one alone
+setups | copies "40000" | more copies than a program can hold (32,767) are refused
+setups | a page past the last | an error is told before anything comes up, where Windows shows a window and takes it away
+setups | a margin "-5" | a margin that is no length is said to be none, where Windows takes it for no margin
+setups | a margin "abc" | a margin that is no length is said to be none, where Windows takes it for no margin

@@ -19,11 +19,18 @@ internal static unsafe class Contexts
 
     public static nint CreateCompatibleDC(nint context) => DeviceContext.Add(new DeviceContext(Surface.Of(1, 1, 1, opaque: true), 0, 0, null) { IsMemory = true }).Handle;
 
-    public static nint CreateDCW(char* driver, char* device, char* port, nint mode) => DeviceContext.Add(new DeviceContext(Surface.Of(1, 1, Screen.Scale, opaque: true), 0, 0, null)).Handle;
+    /// <summary>A screen's, or where a device is named that is no display, that printer's; zero where there is none.</summary>
+    public static nint CreateDCW(char* driver, char* device, char* port, nint mode) => device != null && new string(device) is var name && !name.StartsWith(@"\\.\DISPLAY", StringComparison.OrdinalIgnoreCase) ? PrintCalls.ContextOf(name, (PrintMode*)mode)
+        : DeviceContext.Add(new DeviceContext(Surface.Of(1, 1, Screen.Scale, opaque: true), 0, 0, null)).Handle;
 
     public static nint CreateICW(char* driver, char* device, char* port, nint mode) => CreateDCW(driver, device, port, mode);
 
-    public static int DeleteDC(nint context) => DeviceContext.Of(context) is not null && Handles.Remove(context) ? 1 : 0;
+    public static int DeleteDC(nint context)
+    {
+        // A document nobody ended is given up with its printer's context.
+        DeviceContext.Of(context)?.Printing?.Dispose();
+        return DeviceContext.Of(context) is not null && Handles.Remove(context) ? 1 : 0;
+    }
 
     public static nint GetStockObject(int index) => Stock.Of(index);
 
@@ -130,6 +137,10 @@ internal static unsafe class Contexts
         const int Technology = 2, HorizontalSize = 4, VerticalSize = 6, HorizontalPixels = 8, VerticalPixels = 10, BitsPixel = 12, Planes = 14, Colors = 24, RasterCaps = 38, DotsAcross = 88, DotsDown = 90,
             Refresh = 116, DesktopHeight = 117, DesktopWidth = 118;
         const int RasterDisplay = 1, AllRaster = 0x7E99, Dots = 96, TenthsOfMillimeters = 254;
+        if (DeviceContext.Of(context)?.Printing is { } printing)
+        {
+            return PrintCalls.CapsOf(printing, index);
+        }
         return index switch
         {
             Technology => RasterDisplay,

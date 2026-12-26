@@ -117,6 +117,20 @@ internal static unsafe class ImageCalls
     public static int GdipCreateHICONFromBitmap(nint image, nint* icon) => Give(icon, Handles.Add(new GdiIcon(I(image).Surface.Plain.Copy())));
     public static int GdipCloneImage(nint image, nint* to) => Made(I(image).Clone(), to);
     public static int GdipDisposeImage(nint image) => Free(image);
+
+    /// <summary>A metafile that records what is drawn on it, for a printer's page: its preview is made of these. One of a screen's is not made here.</summary>
+    public static int GdipRecordMetafile(nint context, int type, RectF* frame, int unit, char* description, nint* metafile)
+    {
+        const int Pixel = 2, Hundredths = 7;
+        if (DeviceContext.Of(context)?.Printing is not { } page || frame == null)
+        {
+            *metafile = 0;
+            return GenericError;
+        }
+        // Hundredths of a millimeter where it says so (GdiCompatible), else a unit of measure.
+        float dots = unit == Hundredths ? PrintMode.Dots / 2540f : unit == Pixel ? 1 : GpGraphics.UnitPixels(unit, PrintMode.Dots);
+        return Made(GpImage.Recording(page, Math.Max(1, (int)MathF.Round(frame->Width * dots)), Math.Max(1, (int)MathF.Round(frame->Height * dots))), metafile);
+    }
     public static int GdipImageForceValidation(nint image) => Set(I(image));
 
     private static int Part(nint image, SKRectI part, int format, nint* to)
@@ -156,13 +170,13 @@ internal static unsafe class ImageCalls
         const uint Side = 120;
         (w, h) = w == 0 || h == 0 ? (Side, Side) : (w, h);
         Surface made = Surface.Of((int)w, (int)h, 1, opaque: false);
-        using SKImage whole = SKImage.FromBitmap(I(image).Surface.Bitmap);
+        using SKImage whole = SKImage.FromBitmap(I(image).Pixels);
         made.Canvas.DrawImage(whole, new SKRect(0, 0, w, h), new SKSamplingOptions(SKCubicResampler.Mitchell), null);
         return Made(new GpImage(made) { Format = PixelFormat.PremultipliedArgb32 }, small);
     }
 
     /// <summary>A bitmap: no picture of drawing calls is read.</summary>
-    public static int GdipGetImageType(nint image, int* type) => Give(type, I(image) is null ? 0 : 1);
+    public static int GdipGetImageType(nint image, int* type) => Give(type, I(image) is not { } held ? 0 : held.IsDrawn ? 2 : 1);
 
     public static int GdipGetImageWidth(nint image, uint* w) => Give(w, (uint)I(image).Width);
     public static int GdipGetImageHeight(nint image, uint* h) => Give(h, (uint)I(image).Height);

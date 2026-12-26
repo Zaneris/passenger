@@ -26,6 +26,12 @@ internal static class BoxWords
     /// <summary>What stands in the place of a web page the system can't show.</summary>
     public const string NoWebView = nameof(NoWebView);
 
+    /// <summary>What printing says, and the dialog for it.</summary>
+    public const string PrintToPdf = nameof(PrintToPdf), NotPrinted = nameof(NotPrinted), Envelope = nameof(Envelope), Print = nameof(Print), PrinterName = nameof(PrinterName), PrintRange = nameof(PrintRange), AllPages = nameof(AllPages), ChosenPages = nameof(ChosenPages), FromPage = nameof(FromPage), ToPage = nameof(ToPage), Selection = nameof(Selection), CurrentPage = nameof(CurrentPage), Copies = nameof(Copies), CopyCount = nameof(CopyCount), Collate = nameof(Collate), BothSides = nameof(BothSides), IntoFile = nameof(IntoFile), PagesBetween = nameof(PagesBetween), CopiesBetween = nameof(CopiesBetween);
+
+    /// <summary>What the dialog for a page's paper and margins says.</summary>
+    public const string PageSetup = nameof(PageSetup), PaperGroup = nameof(PaperGroup), PaperSize = nameof(PaperSize), Orientation = nameof(Orientation), Upright = nameof(Upright), Sideways = nameof(Sideways), MarginsMillimeters = nameof(MarginsMillimeters), MarginsInches = nameof(MarginsInches), MarginLeft = nameof(MarginLeft), MarginTop = nameof(MarginTop), MarginRight = nameof(MarginRight), MarginBottom = nameof(MarginBottom), ChoosePrinter = nameof(ChoosePrinter), MarginsTooWide = nameof(MarginsTooWide), MarginIsNoNumber = nameof(MarginIsNoNumber);
+
     private static readonly ResourceManager Held = new("Passenger.Win32.Controls.BoxWords", typeof(BoxWords).Assembly);
     private static readonly Lazy<CultureInfo> Language = new(() => Of(SystemLanguages.Read()));
 

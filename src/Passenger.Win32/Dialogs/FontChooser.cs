@@ -173,18 +173,6 @@ internal sealed unsafe class FontChooser : SystemDialog
         }
     }
 
-    private void Fill(int id, IEnumerable<string> rows)
-    {
-        Send(id, Cb.ResetContent);
-        foreach (string row in rows)
-        {
-            fixed (char* text = row)
-            {
-                Send(id, Cb.AddString, 0, (nint)text);
-            }
-        }
-    }
-
     /// <summary>Chooses the row of a list that says something, in any case of its letters; false where none does.</summary>
     private bool Choose(int id, string text)
     {
@@ -317,15 +305,6 @@ internal sealed unsafe class FontChooser : SystemDialog
         return true;
 
         static int KindOf(string family) => Screen | (FontScripts.Of(family)[0].Set == FontScripts.Symbols ? 0 : Outline);
-    }
-
-    /// <summary>Says why it can't be agreed to, and goes to what is to be put right.</summary>
-    private bool Refused(string why, int id)
-    {
-        const uint Warning = 0x30;
-        MessageBox.Ask(Window.Handle, why, Window.Text, Warning);
-        DialogKeys.Go(Window, Item(id)!);
-        return false;
     }
 
     protected override nint? Answer(uint message, nint w, nint l)

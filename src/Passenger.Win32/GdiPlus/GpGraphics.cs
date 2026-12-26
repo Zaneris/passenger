@@ -5,7 +5,13 @@ namespace Passenger.Win32;
 /// <summary>A Graphics: what it draws on, from where, how its units lie, and how it draws.</summary>
 internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visible)
 {
-    public const float Dpi = 96;
+    /// <summary>The dots an inch of a screen, and of a picture that says none.</summary>
+    public const float ScreenDots = 96;
+
+    /// <summary>GraphicsUnit's for a screen's dots, or paper's hundredths of an inch.</summary>
+    private const int Display = 1;
+
+    private const float HundredthsOfInch = 100;
 
     private readonly List<(uint Id, GpState State)> saved = [];
     private uint next = 1;
@@ -19,6 +25,12 @@ internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visibl
 
     /// <summary>The device context it was made of.</summary>
     public nint Context { get; init; }
+
+    /// <summary>The printer whose page it draws on, or a picture of one; null for a screen's or a bitmap's.</summary>
+    public PrintJob? Printing { get; init; }
+
+    /// <summary>The dots an inch of what it draws on.</summary>
+    public float Dots => Printing is null ? ScreenDots : PrintMode.Dots;
 
     /// <summary>Whether that context was made for it alone, and goes with it.</summary>
     public bool OwnsContext { get; init; }
@@ -42,7 +54,10 @@ internal sealed class GpGraphics(Surface surface, int x, int y, SKRegion? visibl
     }
 
     /// <summary>How many pixels a page's unit is (GraphicsUnit).</summary>
-    public float PageUnit => State.PageScale * UnitPixels(State.PageUnit, Dpi);
+    public float PageUnit => State.PageScale * (Printing is not null && State.PageUnit == Display ? Dots / HundredthsOfInch : UnitPixels(State.PageUnit, Dots));
+
+    /// <summary>A font's em in its page's units: a point is as large whatever those are, and a size in the world's own units (World) is that.</summary>
+    public float EmOf(GpFont font) => font.Unit == 0 ? font.Size : font.Pixels(Dots) / PageUnit;
 
     /// <summary>How many pixels a unit of measure is at so many dots an inch (GraphicsUnit, Unit).</summary>
     public static float UnitPixels(int unit, float dpi)

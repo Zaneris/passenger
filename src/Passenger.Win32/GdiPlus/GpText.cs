@@ -30,8 +30,8 @@ internal sealed record GpFont(GpFamily Family, float Size, int Style, int Unit)
     /// <summary>Its em in pixels at so many dots an inch.</summary>
     public float Pixels(float dpi) => Size * GpGraphics.UnitPixels(Unit, dpi);
 
-    /// <summary>How far apart its lines are in pixels.</summary>
-    public float LineSpacing(float dpi) => Family.Metrics(Style) is var design ? Pixels(dpi) * design.LineSpacing / design.Em : 0;
+    /// <summary>How far apart its lines are where its em is so large.</summary>
+    public float LineSpacing(float em) => Family.Metrics(Style) is var design ? em * design.LineSpacing / design.Em : 0;
 }
 
 /// <summary>How text is laid out and drawn (StringFormat).</summary>

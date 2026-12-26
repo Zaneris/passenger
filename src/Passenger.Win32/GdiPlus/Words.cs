@@ -30,12 +30,11 @@ internal sealed class Words
     /// <summary>A line's text as drawn, how wide it is, and where in the whole text it begins.</summary>
     private readonly record struct Line(string Text, float Width, int Start);
 
-    public Words(GpFont given, string text, RectF area, GpFormat format, float dpi)
+    public Words(GpFont given, string text, RectF area, GpFormat format, float em)
     {
         this.format = format;
         this.area = area;
         style = given.Style;
-        float em = given.Pixels(dpi);
         font = Face.FontOf(Typefaces.Of(given.Family.Name, given.IsBold ? 700 : 400, given.IsItalic), em, given.IsBold || Typefaces.IsHeavy(given.Family.Name), given.IsItalic);
         metrics = Metrics.Of(given.Family.Name, given.IsBold, given.IsItalic);
         shaped = Face.Of(given.Family.Name, -Math.Max(1, (int)MathF.Round(em)), given.IsBold ? 700 : 400, given.IsItalic);
@@ -243,7 +242,7 @@ internal sealed class Words
             foreach (Line line in lines)
             {
                 float left = LeftOf(line.Width);
-                float baseline = turned ? y : MathF.Round(y);
+                float baseline = turned || graphics.Printing is not null ? y : MathF.Round(y);
                 foreach ((string piece, float at) in Pieces(line.Text))
                 {
                     if (IsShaped(piece))

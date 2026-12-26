@@ -17,7 +17,7 @@ internal static class Resolution
             [(byte)'B', (byte)'M', ..] when file.Length > 46 => (BinaryPrimitives.ReadInt32LittleEndian(file[38..]) * MetersToInches, BinaryPrimitives.ReadInt32LittleEndian(file[42..]) * MetersToInches),
             _ => default,
         };
-        return across > 0 && down > 0 ? (across, down) : (GpGraphics.Dpi, GpGraphics.Dpi);
+        return across > 0 && down > 0 ? (across, down) : (GpGraphics.ScreenDots, GpGraphics.ScreenDots);
     }
 
     /// <summary>Each chunk's length, name, data and check in turn, up to the pixels.</summary>

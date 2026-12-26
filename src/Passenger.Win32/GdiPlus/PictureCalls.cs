@@ -25,6 +25,11 @@ internal static unsafe class PictureCalls
         GpGraphics graphics = G(g);
         GpImage held = I(image);
         GpAttributes? changes = Handles.Of<GpAttributes>(attributes);
+        if (held.Recorded is { } steps)
+        {
+            Draw(graphics, steps, part, place, by ?? SKMatrix.Identity);
+            return Ok;
+        }
         SKBitmap picture = changes?.Changed(held.Surface.Bitmap) ?? held.Surface.Bitmap;
         using SKImage whole = SKImage.FromBitmap(picture);
         using SKPaint paint = new() { ColorFilter = changes?.Filter };
@@ -56,6 +61,21 @@ internal static unsafe class PictureCalls
         return Ok;
     }
 
+    /// <summary>A picture made of drawing steps, which are done again at the size asked, so its letters stay letters.</summary>
+    private static void Draw(GpGraphics graphics, SKPicture steps, SKRect part, SKRect place, SKMatrix by)
+    {
+        using SKPaint paint = new();
+        graphics.DrawAs(paint, canvas =>
+        {
+            canvas.Concat(in by);
+            canvas.ClipRect(place);
+            canvas.Translate(place.Left, place.Top);
+            canvas.Scale(place.Width / part.Width, place.Height / part.Height);
+            canvas.Translate(-part.Left, -part.Top);
+            canvas.DrawPicture(steps);
+        }, nudged: false);
+    }
+
     /// <summary>How far before its place a picture lies, in its own pixels, where each is drawn as so many.</summary>
     private static float Before(float scale) => scale <= 1 ? 0 : (scale - 1) / 2 / scale;
 
@@ -63,7 +83,7 @@ internal static unsafe class PictureCalls
 
     /// <summary>A picture at the size its own resolution gives it.</summary>
     public static int GdipDrawImage(nint g, nint image, float x, float y) =>
-        Draw(g, image, Whole(image), SKRect.Create(x, y, I(image).Width * GpGraphics.Dpi / I(image).DpiX, I(image).Height * GpGraphics.Dpi / I(image).DpiY));
+        Draw(g, image, Whole(image), SKRect.Create(x, y, I(image).Width * G(g).Dots / G(g).PageUnit / I(image).DpiX, I(image).Height * G(g).Dots / G(g).PageUnit / I(image).DpiY));
 
     public static int GdipDrawImageI(nint g, nint image, int x, int y) => GdipDrawImage(g, image, x, y);
     public static int GdipDrawImageRect(nint g, nint image, float x, float y, float w, float h) => Draw(g, image, Whole(image), SKRect.Create(x, y, w, h));

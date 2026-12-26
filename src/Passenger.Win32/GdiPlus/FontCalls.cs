@@ -95,13 +95,13 @@ internal static unsafe class FontCalls
     public static int GdipGetFontStyle(nint f, int* s) => Give(s, Of<GpFont>(f).Style);
     public static int GdipGetFontUnit(nint f, int* u) => Give(u, Of<GpFont>(f).Unit);
 
-    public static int GdipGetFontHeight(nint f, nint g, float* h) => Give(h, Of<GpFont>(f).LineSpacing(GpGraphics.Dpi));
-    public static int GdipGetFontHeightGivenDPI(nint f, float dpi, float* h) => Give(h, Of<GpFont>(f).LineSpacing(dpi));
+    public static int GdipGetFontHeight(nint f, nint g, float* h) => Give(h, Of<GpFont>(f) is var font && Handles.Of<GpGraphics>(g) is { } on ? font.LineSpacing(on.EmOf(font)) : font.LineSpacing(font.Pixels(GpGraphics.ScreenDots)));
+    public static int GdipGetFontHeightGivenDPI(nint f, float dpi, float* h) => Give(h, Of<GpFont>(f).LineSpacing(Of<GpFont>(f).Pixels(dpi)));
 
     public static int GdipGetLogFontW(nint f, nint g, FontDescribed* into)
     {
         GpFont font = Of<GpFont>(f);
-        FontDescribed described = FontDescribed.Of(font.Family.Name, -(int)MathF.Round(font.Pixels(GpGraphics.Dpi), MidpointRounding.AwayFromZero), font.IsBold ? 700 : 400, font.IsItalic);
+        FontDescribed described = FontDescribed.Of(font.Family.Name, -(int)MathF.Round(font.Pixels(Handles.Of<GpGraphics>(g)?.Dots ?? GpGraphics.ScreenDots), MidpointRounding.AwayFromZero), font.IsBold ? 700 : 400, font.IsItalic);
         described.Underline = (byte)((font.Style & GpFont.UnderlineStyle) != 0 ? 1 : 0);
         described.StrikeOut = (byte)((font.Style & GpFont.StrikeoutStyle) != 0 ? 1 : 0);
         return Give(into, described);
@@ -161,14 +161,14 @@ internal static unsafe class FontCalls
 
     public static int GdipGetStringFormatMeasurableCharacterRangeCount(nint f, int* n) => Give(n, F(f).Ranges.Length);
 
-    private static Words Laid(nint font, char* text, int length, RectF* area, nint format) =>
-        new(Of<GpFont>(font), Text(text, length), *area, Handles.Of<GpFormat>(format) ?? new GpFormat(), GpGraphics.Dpi);
+    private static Words Laid(nint g, nint font, char* text, int length, RectF* area, nint format) =>
+        new(Of<GpFont>(font), Text(text, length), *area, Handles.Of<GpFormat>(format) ?? new GpFormat(), G(g).EmOf(Of<GpFont>(font)));
 
     /// <summary>Where each of a format's ranges of characters lies in the text as it would be drawn, a rectangle a line.</summary>
     public static int GdipMeasureCharacterRanges(nint g, char* text, int length, nint font, RectF* area, nint format, int n, nint* regions)
     {
         (int First, int Length)[] ranges = Handles.Of<GpFormat>(format)?.Ranges ?? [];
-        Words words = Laid(font, text, length, area, format);
+        Words words = Laid(g, font, text, length, area, format);
         for (int i = 0; i < Math.Min(n, ranges.Length); i++)
         {
             GpRegion region = R(regions[i]);
@@ -184,13 +184,13 @@ internal static unsafe class FontCalls
     public static int GdipDrawString(nint g, char* text, int length, nint font, RectF* area, nint format, nint b)
     {
         using SKPaint paint = Of<GpBrush>(b).Paint();
-        Laid(font, text, length, area, format).Draw(G(g), paint);
+        Laid(g, font, text, length, area, format).Draw(G(g), paint);
         return Ok;
     }
 
     public static int GdipMeasureString(nint g, char* text, int length, nint font, RectF* area, nint format, RectF* bounds, int* fitted, int* lines)
     {
-        Words words = Laid(font, text, length, area, format);
+        Words words = Laid(g, font, text, length, area, format);
         if (fitted != null)
         {
             *fitted = words.Fitted;

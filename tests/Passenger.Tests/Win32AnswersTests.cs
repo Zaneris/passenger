@@ -101,6 +101,8 @@ public sealed partial class Win32AnswersTests
     [InlineData("dialogs")]
     [InlineData("colors")]
     [InlineData("fonts")]
+    [InlineData("prints")]
+    [InlineData("setups")]
     [InlineData(Boxes)]
     [InlineData(Dark)]
     [InlineData("controls")]

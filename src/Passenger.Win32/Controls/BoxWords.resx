@@ -352,4 +352,140 @@
     <value>There is no font of that name. Choose one from the list.</value>
     <comment>Said in a box over the dialog for a font as it is agreed to.</comment>
   </data>
+  <data name="PrintToPdf" xml:space="preserve">
+    <value>Print to PDF</value>
+    <comment>The printer that is always there and writes a PDF, as a person reads its name; also the title of the panel that asks for the file.</comment>
+  </data>
+  <data name="NotPrinted" xml:space="preserve">
+    <value>The document was not printed: {name}</value>
+    <comment>Said once a finished document could not be handed over; {name} is what the system says of why.</comment>
+  </data>
+  <data name="Envelope" xml:space="preserve">
+    <value>Envelope {name}</value>
+    <comment>A size of paper; {name} is the size, as in C5 or #10.</comment>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Print</value>
+    <comment>The title of the dialog for printing.</comment>
+  </data>
+  <data name="PrinterName" xml:space="preserve">
+    <value>&amp;Printer:</value>
+    <comment>A label in the dialog for printing, before the list of printers. &amp; marks its letter.</comment>
+  </data>
+  <data name="PrintRange" xml:space="preserve">
+    <value>Pages</value>
+    <comment>The title of the group that says which pages are printed.</comment>
+  </data>
+  <data name="AllPages" xml:space="preserve">
+    <value>&amp;All</value>
+    <comment>Every page is printed.</comment>
+  </data>
+  <data name="ChosenPages" xml:space="preserve">
+    <value>Pa&amp;ges</value>
+    <comment>Only the pages from one number to another, which stand after it, are printed.</comment>
+  </data>
+  <data name="FromPage" xml:space="preserve">
+    <value>&amp;from:</value>
+    <comment>Before the number of the first page, after "Pages".</comment>
+  </data>
+  <data name="ToPage" xml:space="preserve">
+    <value>&amp;to:</value>
+    <comment>Before the number of the last page.</comment>
+  </data>
+  <data name="Selection" xml:space="preserve">
+    <value>&amp;Selection</value>
+    <comment>Only what is selected in the program is printed.</comment>
+  </data>
+  <data name="CurrentPage" xml:space="preserve">
+    <value>C&amp;urrent page</value>
+    <comment>Only the page shown in the program is printed.</comment>
+  </data>
+  <data name="Copies" xml:space="preserve">
+    <value>Copies</value>
+    <comment>The title of the group for how many copies are printed.</comment>
+  </data>
+  <data name="CopyCount" xml:space="preserve">
+    <value>&amp;Number of copies:</value>
+    <comment>Before the field for how many.</comment>
+  </data>
+  <data name="Collate" xml:space="preserve">
+    <value>C&amp;ollate</value>
+    <comment>Copies come out one whole document after another.</comment>
+  </data>
+  <data name="BothSides" xml:space="preserve">
+    <value>On &amp;both sides</value>
+    <comment>The paper is printed on both of its sides.</comment>
+  </data>
+  <data name="IntoFile" xml:space="preserve">
+    <value>Print to a fi&amp;le</value>
+    <comment>What is printed becomes a file rather than paper.</comment>
+  </data>
+  <data name="PagesBetween" xml:space="preserve">
+    <value>The pages have to be between {least} and {most}.</value>
+    <comment>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</comment>
+  </data>
+  <data name="CopiesBetween" xml:space="preserve">
+    <value>The number of copies has to be between {least} and {most}.</value>
+    <comment>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</comment>
+  </data>
+  <data name="PageSetup" xml:space="preserve">
+    <value>Page Setup</value>
+    <comment>The title of the dialog for a page's paper and margins.</comment>
+  </data>
+  <data name="PaperGroup" xml:space="preserve">
+    <value>Paper</value>
+    <comment>The title of the group for the paper.</comment>
+  </data>
+  <data name="PaperSize" xml:space="preserve">
+    <value>Si&amp;ze:</value>
+    <comment>Before the list of sizes of paper.</comment>
+  </data>
+  <data name="Orientation" xml:space="preserve">
+    <value>Orientation</value>
+    <comment>The title of the group for how the page lies.</comment>
+  </data>
+  <data name="Upright" xml:space="preserve">
+    <value>P&amp;ortrait</value>
+    <comment>The page stands upright.</comment>
+  </data>
+  <data name="Sideways" xml:space="preserve">
+    <value>L&amp;andscape</value>
+    <comment>The page lies on its side.</comment>
+  </data>
+  <data name="MarginsMillimeters" xml:space="preserve">
+    <value>Margins (millimeters)</value>
+    <comment>The title of the group for the margins, measured in millimeters.</comment>
+  </data>
+  <data name="MarginsInches" xml:space="preserve">
+    <value>Margins (inches)</value>
+    <comment>The title of the group for the margins, measured in inches.</comment>
+  </data>
+  <data name="MarginLeft" xml:space="preserve">
+    <value>&amp;Left:</value>
+    <comment>Before the left margin.</comment>
+  </data>
+  <data name="MarginTop" xml:space="preserve">
+    <value>&amp;Top:</value>
+    <comment>Before the top margin.</comment>
+  </data>
+  <data name="MarginRight" xml:space="preserve">
+    <value>&amp;Right:</value>
+    <comment>Before the right margin.</comment>
+  </data>
+  <data name="MarginBottom" xml:space="preserve">
+    <value>&amp;Bottom:</value>
+    <comment>Before the bottom margin.</comment>
+  </data>
+  <data name="ChoosePrinter" xml:space="preserve">
+    <value>&amp;Printer…</value>
+    <comment>A button in the dialog for a page that opens the one for printing.</comment>
+  </data>
+  <data name="MarginsTooWide" xml:space="preserve">
+    <value>The margins leave no room on the page. Make them smaller.</value>
+    <comment>Said in a box over the dialog for a page as it is agreed to.</comment>
+  </data>
+  <data name="MarginIsNoNumber" xml:space="preserve">
+    <value>A margin has to be a number.</value>
+    <comment>Said in a box over the dialog for a page as it is agreed to.</comment>
+  </data>
 </root>

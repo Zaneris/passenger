@@ -50,7 +50,7 @@ internal sealed class FormsAppRun : IAsyncDisposable
     public static Task<FormsAppRun?> StartAsync(bool seen, params string[] arguments) => StartAsync(seen, home: null, arguments);
 
     /// <summary>One whose person has a home of the test's, where the app's own drives are.</summary>
-    public static async Task<FormsAppRun?> StartAsync(bool seen, string? home, string[] arguments)
+    public static async Task<FormsAppRun?> StartAsync(bool seen, string? home, string[] arguments, string? printServer = null)
     {
         const string PipeVariable = "PASSENGER_UNSEEN_PIPE", DisplayVariable = "DISPLAY";
         string? display = seen ? await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken) : null;
@@ -69,6 +69,10 @@ internal sealed class FormsAppRun : IAsyncDisposable
         {
             // Only what tells a program where it is: its windows are the X server's all the same.
             start.Environment["WAYLAND_DISPLAY"] = "nobody";
+        }
+        if (printServer is not null)
+        {
+            start.Environment["CUPS_SERVER"] = printServer;
         }
         AtHome(start, home ?? PathNames.Canonical(TestFolders.Create("forms-home-")));
         IHands hands = seen ? new XHands(display!) : new UnseenHands(pipe);

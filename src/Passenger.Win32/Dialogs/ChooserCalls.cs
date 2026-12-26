@@ -9,6 +9,9 @@ internal static unsafe class ChooserCalls
     [ThreadStatic]
     private static uint error;
 
+    /// <summary>Why the last dialog asked for on this thread could not be; 0 where it could.</summary>
+    internal static uint Error { get => error; set => error = value; }
+
     public static uint CommDlgExtendedError() => error;
 
     public static int ChooseColorW(ColorAsked* asked) =>

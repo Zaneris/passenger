@@ -13,6 +13,7 @@ public static class Starting
     /// thread's alone, on that, once the program's Main has another (Passenger.WindowsForms.App).</summary>
     public static void Start()
     {
+        PrintSystem.It = new Cups();
         AvaloniaWindows.Icons = OperatingSystem.IsMacOS() ? new MacIcons(() => WindowSystem.It?.Screens.FirstOrDefault().Whole.Height ?? 0) : new LinuxIcons();
         Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()).AfterPlatformServicesSetup(_ => ComposedKeys.Keep()));
     }

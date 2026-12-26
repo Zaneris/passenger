@@ -19,6 +19,18 @@ internal static class Glyphs
 
     private static readonly ConcurrentDictionary<Key, Mask> Made = new();
 
+    /// <summary>Whether what this thread draws on now is a page (<see cref="Surface.Page"/>), which keeps glyphs as letters, for whoever shows it to draw at any size.</summary>
+    [ThreadStatic]
+    private static bool isOnPage;
+
+    /// <summary>Has this thread's glyphs be a page's letters, or a screen's again; how it was before.</summary>
+    public static bool OnPage(bool page)
+    {
+        bool before = isOnPage;
+        isOnPage = page;
+        return before;
+    }
+
     private readonly record struct Key(nint Typeface, float Size, bool Bold, float Skew, bool Hinted, ushort Glyph, int Phase, bool Striped);
 
     /// <summary>A glyph's coverage round its origin, one byte for each stripe or each pixel.</summary>
@@ -30,6 +42,12 @@ internal static class Glyphs
         SKMatrix matrix = canvas.TotalMatrix;
         if (glyphs.IsEmpty)
         {
+            return;
+        }
+        if (isOnPage)
+        {
+            using SKFont letters = new(font.Typeface, font.Size, font.ScaleX, font.SkewX) { Edging = SKFontEdging.Antialias, Hinting = SKFontHinting.None, Subpixel = true, Embolden = font.Embolden };
+            Put(canvas, letters, glyphs, places, paint);
             return;
         }
         if (edging == SKFontEdging.Alias || matrix.SkewX != 0 || matrix.SkewY != 0 || matrix.ScaleX <= 0 || matrix.ScaleX != matrix.ScaleY)
@@ -169,9 +187,14 @@ internal static class Glyphs
             }
             return;
         }
-        using SKTextBlobBuilder builder = new();
         using SKFont plain = new(font.Typeface, font.Size, font.ScaleX, font.SkewX) { Edging = edging, Hinting = font.Hinting, Subpixel = font.Subpixel, Embolden = font.Embolden };
-        builder.AddPositionedRun(glyphs, plain, places);
+        Put(canvas, plain, glyphs, places, paint);
+    }
+
+    private static void Put(SKCanvas canvas, SKFont font, ReadOnlySpan<ushort> glyphs, ReadOnlySpan<SKPoint> places, SKPaint paint)
+    {
+        using SKTextBlobBuilder builder = new();
+        builder.AddPositionedRun(glyphs, font, places);
         using SKTextBlob? blob = builder.Build();
         if (blob is not null)
         {

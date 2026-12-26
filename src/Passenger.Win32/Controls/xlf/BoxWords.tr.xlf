@@ -427,6 +427,176 @@
         <target state="translated" state-qualifier="leveraged-mt">Bu adda bir yazı tipi yok. Listeden birini seçin.</target>
         <note>Said in a box over the dialog for a font as it is agreed to.</note>
       </trans-unit>
+      <trans-unit id="PrintToPdf">
+        <source>Print to PDF</source>
+        <target state="translated" state-qualifier="leveraged-mt">PDF Olarak Yazdır</target>
+        <note>The printer that is always there and writes a PDF, as a person reads its name; also the title of the panel that asks for the file.</note>
+      </trans-unit>
+      <trans-unit id="NotPrinted">
+        <source>The document was not printed: {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Belge yazdırılmadı: {name}</target>
+        <note>Said once a finished document could not be handed over; {name} is what the system says of why.</note>
+      </trans-unit>
+      <trans-unit id="Envelope">
+        <source>Envelope {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zarf {name}</target>
+        <note>A size of paper; {name} is the size, as in C5 or #10.</note>
+      </trans-unit>
+      <trans-unit id="Print">
+        <source>Print</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yazdır</target>
+        <note>The title of the dialog for printing.</note>
+      </trans-unit>
+      <trans-unit id="PrinterName">
+        <source>&amp;Printer:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ya&amp;zıcı:</target>
+        <note>A label in the dialog for printing, before the list of printers. &amp; marks its letter.</note>
+      </trans-unit>
+      <trans-unit id="PrintRange">
+        <source>Pages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sayfalar</target>
+        <note>The title of the group that says which pages are printed.</note>
+      </trans-unit>
+      <trans-unit id="AllPages">
+        <source>&amp;All</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Tümü</target>
+        <note>Every page is printed.</note>
+      </trans-unit>
+      <trans-unit id="ChosenPages">
+        <source>Pa&amp;ges</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sa&amp;yfalar</target>
+        <note>Only the pages from one number to another, which stand after it, are printed.</note>
+      </trans-unit>
+      <trans-unit id="FromPage">
+        <source>&amp;from:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;ilk:</target>
+        <note>Before the number of the first page, after "Pages".</note>
+      </trans-unit>
+      <trans-unit id="ToPage">
+        <source>&amp;to:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;son:</target>
+        <note>Before the number of the last page.</note>
+      </trans-unit>
+      <trans-unit id="Selection">
+        <source>&amp;Selection</source>
+        <target state="translated" state-qualifier="leveraged-mt">S&amp;eçim</target>
+        <note>Only what is selected in the program is printed.</note>
+      </trans-unit>
+      <trans-unit id="CurrentPage">
+        <source>C&amp;urrent page</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Geçerli sayfa</target>
+        <note>Only the page shown in the program is printed.</note>
+      </trans-unit>
+      <trans-unit id="Copies">
+        <source>Copies</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kopyalar</target>
+        <note>The title of the group for how many copies are printed.</note>
+      </trans-unit>
+      <trans-unit id="CopyCount">
+        <source>&amp;Number of copies:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Kopya sayısı:</target>
+        <note>Before the field for how many.</note>
+      </trans-unit>
+      <trans-unit id="Collate">
+        <source>C&amp;ollate</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Harmanla</target>
+        <note>Copies come out one whole document after another.</note>
+      </trans-unit>
+      <trans-unit id="BothSides">
+        <source>On &amp;both sides</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Çift taraflı</target>
+        <note>The paper is printed on both of its sides.</note>
+      </trans-unit>
+      <trans-unit id="IntoFile">
+        <source>Print to a fi&amp;le</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Dosyaya yazdır</target>
+        <note>What is printed becomes a file rather than paper.</note>
+      </trans-unit>
+      <trans-unit id="PagesBetween">
+        <source>The pages have to be between {least} and {most}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sayfalar {least} ile {most} arasında olmalı.</target>
+        <note>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</note>
+      </trans-unit>
+      <trans-unit id="CopiesBetween">
+        <source>The number of copies has to be between {least} and {most}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kopya sayısı {least} ile {most} arasında olmalı.</target>
+        <note>Said in a box over the dialog for printing as it is agreed to; both are whole numbers.</note>
+      </trans-unit>
+      <trans-unit id="PageSetup">
+        <source>Page Setup</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sayfa Yapısı</target>
+        <note>The title of the dialog for a page's paper and margins.</note>
+      </trans-unit>
+      <trans-unit id="PaperGroup">
+        <source>Paper</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kâğıt</target>
+        <note>The title of the group for the paper.</note>
+      </trans-unit>
+      <trans-unit id="PaperSize">
+        <source>Si&amp;ze:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Boyut:</target>
+        <note>Before the list of sizes of paper.</note>
+      </trans-unit>
+      <trans-unit id="Orientation">
+        <source>Orientation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yön</target>
+        <note>The title of the group for how the page lies.</note>
+      </trans-unit>
+      <trans-unit id="Upright">
+        <source>P&amp;ortrait</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Dikey</target>
+        <note>The page stands upright.</note>
+      </trans-unit>
+      <trans-unit id="Sideways">
+        <source>L&amp;andscape</source>
+        <target state="translated" state-qualifier="leveraged-mt">&amp;Yatay</target>
+        <note>The page lies on its side.</note>
+      </trans-unit>
+      <trans-unit id="MarginsMillimeters">
+        <source>Margins (millimeters)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kenar boşlukları (milimetre)</target>
+        <note>The title of the group for the margins, measured in millimeters.</note>
+      </trans-unit>
+      <trans-unit id="MarginsInches">
+        <source>Margins (inches)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kenar boşlukları (inç)</target>
+        <note>The title of the group for the margins, measured in inches.</note>
+      </trans-unit>
+      <trans-unit id="MarginLeft">
+        <source>&amp;Left:</source>
+        <target state="translated" state-qualifier="leveraged-mt">S&amp;ol:</target>
+        <note>Before the left margin.</note>
+      </trans-unit>
+      <trans-unit id="MarginTop">
+        <source>&amp;Top:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ü&amp;st:</target>
+        <note>Before the top margin.</note>
+      </trans-unit>
+      <trans-unit id="MarginRight">
+        <source>&amp;Right:</source>
+        <target state="translated" state-qualifier="leveraged-mt">S&amp;ağ:</target>
+        <note>Before the right margin.</note>
+      </trans-unit>
+      <trans-unit id="MarginBottom">
+        <source>&amp;Bottom:</source>
+        <target state="translated" state-qualifier="leveraged-mt">A&amp;lt:</target>
+        <note>Before the bottom margin.</note>
+      </trans-unit>
+      <trans-unit id="ChoosePrinter">
+        <source>&amp;Printer…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ya&amp;zıcı…</target>
+        <note>A button in the dialog for a page that opens the one for printing.</note>
+      </trans-unit>
+      <trans-unit id="MarginsTooWide">
+        <source>The margins leave no room on the page. Make them smaller.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kenar boşlukları sayfada yer bırakmıyor. Onları küçült.</target>
+        <note>Said in a box over the dialog for a page as it is agreed to.</note>
+      </trans-unit>
+      <trans-unit id="MarginIsNoNumber">
+        <source>A margin has to be a number.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kenar boşluğu bir sayı olmalı.</target>
+        <note>Said in a box over the dialog for a page as it is agreed to.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
