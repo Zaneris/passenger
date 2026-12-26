@@ -115,6 +115,8 @@
     <Project Path="tests/Debuggees/DebuggableConsoleAppNetFrameworkX86/DebuggableConsoleAppNetFrameworkX86.csproj" />
     <Project Path="tests/Debuggees/EdgeThread/EdgeThread.csproj" />
     <Project Path="tests/Debuggees/EditedConsoleApp/EditedConsoleApp.csproj" />
+    <Project Path="tests/Debuggees/NumberedFilesApp/NumberedFilesApp.csproj" />
+    <Project Path="tests/Debuggees/NumberedFilesLibrary/NumberedFilesLibrary.csproj" />
     <Project Path="tests/Debuggees/PathsConsoleApp/PathsConsoleApp.csproj" />
     <Project Path="tests/Debuggees/EditedLibrary/EditedLibrary.csproj" />
     <Project Path="tests/Debuggees/LinkedLibrary/LinkedLibrary.csproj" />

@@ -20,6 +20,11 @@ internal static class Program
             ends.Set();
             return;
         }
+        if (arguments is [Computers.Asked])
+        {
+            Computers.Say();
+            return;
+        }
         if (arguments is [EachColorMode])
         {
             foreach (SystemColorMode mode in Enum.GetValues<SystemColorMode>())

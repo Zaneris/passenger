@@ -348,6 +348,7 @@
                       Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <ProjectReference Include="../Debuggees/EdgeThread/EdgeThread.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/EditedConsoleApp/EditedConsoleApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../Debuggees/NumberedFilesApp/NumberedFilesApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../Debuggees/PathsConsoleApp/PathsConsoleApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../Debuggees/LoopingConsoleApp/LoopingConsoleApp.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Debuggees/LoopingConsoleAppOptimized/LoopingConsoleAppOptimized.csproj" ReferenceOutputAssembly="false" />

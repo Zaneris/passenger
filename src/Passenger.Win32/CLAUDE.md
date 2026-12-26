@@ -13,7 +13,8 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
 - `Passenger.WindowsForms` goes with an app off Windows and stands in for its calls (`[InsteadOf]`). A path the app gives
   reaches the disk only through `Here.At`, one it is answered with through `Here.Shown`, what a search finds through
   `PathPlaces.Back`; `File.WriteAll…` stands in `FileWrites.cs` alone. A member of .NET's that takes a path is stood in
-  for or left with a reason (PathCallsTests) (#3592).
+  for or left with a reason (PathCallsTests) (#3592). Visual Basic's file numbers stay .NET's, kept apart by the calling
+  assembly: `FileOpen` alone is stood in for, its call made in that assembly's name (`VisualBasicNumbers`) (#3701).
 - `Passenger.WindowsForms.SqlServer` stands for SQL Server LocalDB in an app off Windows (#3748): a server inside the
   app's process that speaks TDS to Microsoft's own clients over a socket file, its databases SQLite files. Nothing it
   answers is a guess: `tests/SqlServerAsks` asks a real server its `Cases/`, `Told/` keeps what that said, and

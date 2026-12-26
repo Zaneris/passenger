@@ -52,7 +52,6 @@ public sealed class PathCallsTests
         ["File.SetUnixFileMode"] = "of a system that is not Windows, whose paths an app that calls it writes",
         ["Path.TryJoin"] = "joins into room it is given, which no app of the study's does",
         ["File.CreateHardLink"] = NewerThanTheHelpers,
-        ["FileSystem.FileOpen"] = "a file goes by its number from then on, which each assembly has its own of: all the calls that take one would have to go to the helpers together",
     };
 
     /// <summary>The helpers are built for the oldest .NET whose apps they go with, which has no such member to do in its place.</summary>
