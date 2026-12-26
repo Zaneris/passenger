@@ -77,6 +77,7 @@ jobs:
               sys.exit("No test class is named " + ", ".join(absent))
           read = json.load(open("tools/supported-versions.json", encoding="utf-8"))
           images = " ".join(image for name, image in read["images"]["containers"].items() if not name.startswith("$"))
+          print("container-images=" + images)
           print("container-images-digest=" + hashlib.sha256(images.encode("utf-8")).hexdigest()[:16])
           print("vim=" + read["vim"]["tested"])
           PYTHON
@@ -127,12 +128,33 @@ jobs:
           path: ${{ runner.temp }}/container-images.tar
           key: container-images-${{ runner.os }}-${{ runner.arch }}-${{ steps.asked.outputs.container-images-digest }}
 
-      # No test pulls an image: without the cache's, the container tests skip, saying which is missing.
+      # No test pulls an image. A run's cache is its branch's alone (or main's), so what it lacks is pulled here, as in
+      # test.yml, and kept for the branch's next run; one that can't be pulled only has the container tests skip.
       - name: The container images the tests run on
+        id: pulled
         if: runner.os == 'Linux'
+        env:
+          IMAGES: ${{ runner.temp }}/container-images.tar
+          LISTED: ${{ steps.asked.outputs.container-images }}
         run: |
           echo "PASSENGER_TEST_PULL=never" >> "$GITHUB_ENV"
-          [ ! -f "$RUNNER_TEMP/container-images.tar" ] || docker load -q -i "$RUNNER_TEMP/container-images.tar"
+          [ ! -f "$IMAGES" ] || docker load -q -i "$IMAGES" || rm -f "$IMAGES"
+          missing=
+          for image in $LISTED; do
+            docker image inspect "$image" > /dev/null 2>&1 && continue
+            docker pull -q "$image" || { echo "::warning title=Container image::$image could not be pulled, so the container tests skip"; missing=1; }
+          done
+          if [ -z "$missing" ] && [ ! -f "$IMAGES" ]; then
+            docker save -o "$IMAGES" $LISTED
+            echo "saved=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache container images
+        if: runner.os == 'Linux' && steps.images.outputs.cache-hit != 'true' && steps.pulled.outputs.saved == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/container-images.tar
+          key: ${{ steps.images.outputs.cache-primary-key }}
 
       - name: Test
         timeout-minutes: 60
