@@ -215,6 +215,17 @@ internal static class Drawing
         Try("string format of types", () => { StringFormat s = StringFormat.GenericTypographic; return $"{s.FormatFlags} {s.Trimming}"; });
         Try("string's characters and lines", () => { g.MeasureString("The quick brown fox jumps over the lazy dog", body, new SizeF(100, 40), null, out int characters, out int lines); return $"{characters} {lines}"; });
         Try("string's ranges", () => { using StringFormat s = new(); s.SetMeasurableCharacterRanges([new CharacterRange(0, 4), new CharacterRange(5, 3)]); return string.Concat(g.MeasureCharacterRanges("Some text in a row", body, new RectangleF(10, 10, 200, 50), s).Select(r => At(r.GetBounds(g)))); });
+        // Ten of a space between two letters less the letters alone, those a language writes in its numbers and times among them.
+        foreach ((string name, int pixels) in new[] { ("Segoe UI", 12), ("Segoe UI", 16), ("Segoe UI", 100), ("Arial", 100), ("Microsoft Sans Serif", 11), ("Tahoma", 100) })
+        {
+            using Font f = new(name, pixels, GraphicsUnit.Pixel);
+            foreach (int space in new[] { 0x20, 0xA0, 0x2002, 0x2003, 0x2007, 0x2008, 0x2009, 0x200A, 0x200B, 0x202F, 0x3000 })
+            {
+                const int Many = 10;
+                string text = $"n{new string((char)space, Many)}n";
+                Try($"space {space:X4} of {name} {pixels}", () => $"{TextRenderer.MeasureText(g, text, f, Size.Empty, TextFormatFlags.NoPadding).Width - TextRenderer.MeasureText(g, "nn", f, Size.Empty, TextFormatFlags.NoPadding).Width} drawn {(g.MeasureString(text, f, 5000, StringFormat.GenericTypographic).Width - g.MeasureString("nn", f, 5000, StringFormat.GenericTypographic).Width) / Many:0.##}");
+            }
+        }
     }
 
     private static void Images()

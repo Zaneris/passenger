@@ -108,8 +108,13 @@ internal sealed class Shaped
     /// <summary>The language of a text as this person's system has it.</summary>
     public static string? LanguageOf(ReadOnlySpan<char> text) => LanguageOf(text, Languages.Value);
 
+    /// <summary>Whether a typeface draws a character, or need not, as HarfBuzz gives a space it has no glyph for the room it takes.</summary>
     private static bool Has(SKTypeface typeface, int point)
     {
+        if (point <= char.MaxValue && Spaces.Is((char)point))
+        {
+            return true;
+        }
         using SKFont font = new(typeface);
         return font.ContainsGlyph(point);
     }

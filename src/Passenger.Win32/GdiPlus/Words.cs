@@ -97,15 +97,21 @@ internal sealed class Words
     /// <summary>Whether a text is shaped: its letters join, or another face has to draw one of them.</summary>
     private bool IsShaped(string text) => Shaped.Needs(text) || shaped.Lacks(text);
 
-    private float Plain(string text) => (IsShaped(text) ? Shaped.Of(text, shaped, hinted: false).Width : metrics is null ? font.MeasureText(text) : text.Sum(Advance)) * apart;
+    private float Plain(string text) => (IsShaped(text) ? Shaped.Of(text, shaped, hinted: false).Width : IsPlain(text) ? font.MeasureText(text) : text.Sum(Advance)) * apart;
 
     /// <summary>A character's width in pixels, as Windows has it where it was asked of the face.</summary>
-    private float Advance(char character) => metrics?.WidthOf(character) is int width ? width * font.Size / metrics.Design.Em : font.MeasureText(character.ToString());
+    private float Advance(char character) => metrics?.WidthOf(character) is int width ? width * font.Size / metrics.Design.Em : HasNoGlyph(character) ? Spaces.Ems(character, each => Advance(each) / font.Size) * font.Size : font.MeasureText(character.ToString());
+
+    /// <summary>Whether a character is a space the face has none for, whose place stays empty.</summary>
+    private bool HasNoGlyph(char character) => character != ' ' && Spaces.Is(character) && !char.IsControl(character) && !font.ContainsGlyph(character);
+
+    /// <summary>Whether a text's characters are all as wide as the face says itself.</summary>
+    private bool IsPlain(string text) => metrics is null && !text.Any(HasNoGlyph);
 
     /// <summary>Where each of a text's characters stands on its line.</summary>
     private SKPoint[] Places(string text, SKPoint from)
     {
-        if (metrics is null)
+        if (IsPlain(text))
         {
             return font.GetGlyphPositions(text, from);
         }
@@ -246,7 +252,7 @@ internal sealed class Words
                     }
                     else
                     {
-                        Glyphs.Draw(canvas, font, font.GetGlyphs(piece), Places(piece, new SKPoint(left + at, baseline)), paint, edging);
+                        Glyphs.Draw(canvas, font, font.GetGlyphs(string.Concat(piece.Select(each => HasNoGlyph(each) ? ' ' : each))), Places(piece, new SKPoint(left + at, baseline)), paint, edging);
                     }
                 }
                 Rule(GpFont.UnderlineStyle, baseline + 1);

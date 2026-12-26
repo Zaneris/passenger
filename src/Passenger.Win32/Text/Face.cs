@@ -122,11 +122,14 @@ internal sealed class Face
             return advance;
         }
         return advances.GetOrAdd(character, static (asked, face) => char.IsLowSurrogate(asked) || char.IsControl(asked) ? 0
+            : Spaces.Is(asked) && !face.Font.ContainsGlyph(asked) ? (int)MathF.Round(Spaces.Ems(asked, face.Ems) * face.Pixels, MidpointRounding.AwayFromZero)
             : (int)MathF.Round(face.Lacks(asked) ? face.Lent(asked, Shaped.LanguageOf([asked])).Width : face.Font.MeasureText(asked.ToString())), this);
     }
 
+    private float Ems(char ordinary) => metrics?.WidthOf(ordinary) is int width ? width / (float)metrics.Design.Em : Font.MeasureText(ordinary.ToString()) / Pixels;
+
     /// <summary>Whether another face has to draw a character for this one, as with Chinese and Japanese in most.</summary>
-    private bool Lacks(char character) => !char.IsWhiteSpace(character) && !char.IsControl(character) && !Font.ContainsGlyph(character);
+    private bool Lacks(char character) => !Spaces.Is(character) && !char.IsControl(character) && !Font.ContainsGlyph(character);
 
     public bool Lacks(ReadOnlySpan<char> text)
     {
@@ -180,7 +183,7 @@ internal sealed class Face
                 const float DotSize = 0.23f, DotUp = 0.29f;
                 canvas.DrawCircle(x + (Advance(Dot) / 2f), baseline - (Pixels * DotUp), Pixels * DotSize, paint);
             }
-            else if (!char.IsWhiteSpace(text[i]) && !char.IsControl(text[i]))
+            else if (!Spaces.Is(text[i]) && !char.IsControl(text[i]))
             {
                 if (Font.GetGlyph(text[i]) is not 0 and ushort glyph)
                 {

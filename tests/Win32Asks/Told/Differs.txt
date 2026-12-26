@@ -18,6 +18,8 @@ drawing | measured as a label in 100 Segoe UI 20 Regular '&File>Edit' | a word i
 drawing | string's ranges | a range measures as wide as its text with its spaces
 drawing | image Format32bpp | a half seen pixel keeps its color to within one, and a pixel of no alpha reads as solid
 drawing | encoders | TIFF is neither read nor written, nor EMF and WMF drawn
+drawing | space 3000 | a Chinese letter's space is as wide as Segoe UI has it, whatever face lends it
+drawing | space 202F of Tahoma 100 | the narrow space is the stand-in's own there, wider by four hundredths of an em
 drawing | decoders | TIFF is neither read nor written, nor EMF and WMF drawn
 counters | Memory: Pages/sec | this system counts no pages for a program to read
 counters | Memory: Page Faults/sec | the same
