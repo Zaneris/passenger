@@ -35,17 +35,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: ${{ fromJSON(inputs.systems == 'both' && '["Linux", "Windows"]' || inputs.systems == 'windows' && '["Windows"]' || '["Linux"]') }}
-        # As test.yml's: how much longer a test takes on the runner than on the Mac its limits are written for.
-        include:
-          - system: Linux
-            os: ubuntu-26.04
-            time_scale: 2
-            processes: 2
-          - system: Windows
-            os: windows-latest
-            time_scale: 2.5
-            processes: 3
+        # An include that matches no system asked for would be a job of its own, so the whole of each is chosen here. As
+        # test.yml's: how much longer a test takes on the runner than on the Mac its limits are written for.
+        include: ${{ fromJSON(format('[{0}{1}{2}]',
+          inputs.systems != 'windows' && '{"system":"Linux","os":"ubuntu-26.04","time_scale":2,"processes":2}' || '',
+          inputs.systems == 'both' && ',' || '',
+          inputs.systems != 'ubuntu' && '{"system":"Windows","os":"windows-latest","time_scale":2.5,"processes":3}' || '')) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults:
