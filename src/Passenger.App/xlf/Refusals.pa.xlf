@@ -1452,6 +1452,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਲੱਭੇ ਜਾਂ ਚਲਾਏ ਨਹੀਂ ਜਾ ਰਹੇ</target>
         <note>Why the Unit Tests window's Stop is greyed.</note>
       </trans-unit>
+      <trans-unit id="NoTestChosen">
+        <source>No test is chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ</target>
+        <note>Why the Unit Tests window's Run and Debug, which take the tests chosen there, are greyed.</note>
+      </trans-unit>
       <trans-unit id="NoProfileShown">
         <source>No profile is shown yet</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਾਲੇ ਕੋਈ ਪ੍ਰੋਫਾਈਲ ਨਹੀਂ ਦਿਖਾਈ ਗਈ</target>

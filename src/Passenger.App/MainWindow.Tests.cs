@@ -50,7 +50,7 @@ public partial class MainWindow
             Sessions = [.. Bottom.TestTree.Sessions.Select(s => new Testing.KeptTestSession { Name = s.Name, Tests = [.. s.Tests], Left = [.. s.Left] })],
             Session = Bottom.TestTree.Shown?.Name,
         });
-        Bottom.Tests.ActionRequested += (_, action) => Request(action);
+        Bottom.Tests.ActionRequested += (_, action) => Request(action, TestsContext());
         Bottom.Tests.ActionItem = id => RowMenuItem(id, TestsContext);
         Bottom.Tests.GoToRequested += (_, node) => IdeErrors.Observe(GoToWrittenAsync(node.Written));
     }
@@ -72,7 +72,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Where the Unit Tests window's row menu runs its actions: on the rows chosen, as with the keys in the window.</summary>
+    /// <summary>Where the Unit Tests window's buttons and row menu run their actions: on the rows chosen, as with the keys there.</summary>
     private ActionContext TestsContext() => ToolContext(ToolWindowIds.Tests, Bottom.Tests);
 
     /// <summary>A session's test runner says what it does in the status bar and the Unit Tests window while it is the
@@ -140,7 +140,7 @@ public partial class MainWindow
             {
                 string label = ended.Aborted ? "Tests Broken Off" : ended.Outcomes.Any(o => o.State == Testing.TestState.Failed) ? "Tests Failed" : "Tests Passed";
                 next.LocalHistory?.Label(label, system: true);
-                Bottom.Tests.ShowFirstFailure(tests.RunMethods);
+                Bottom.Tests.ShowOutcome(tests.RunMethods, tests.RanAlone);
             }
         };
     }

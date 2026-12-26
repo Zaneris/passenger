@@ -1452,6 +1452,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">No se están buscando ni ejecutando pruebas</target>
         <note>Why the Unit Tests window's Stop is greyed.</note>
       </trans-unit>
+      <trans-unit id="NoTestChosen">
+        <source>No test is chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay ninguna prueba elegida</target>
+        <note>Why the Unit Tests window's Run and Debug, which take the tests chosen there, are greyed.</note>
+      </trans-unit>
       <trans-unit id="NoProfileShown">
         <source>No profile is shown yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Aún no se muestra ningún perfil</target>

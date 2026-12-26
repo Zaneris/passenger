@@ -751,7 +751,7 @@ public partial class MainWindow
         Words? NoTestHere(ActionContext context) => NeedsTestBuild(context)
             ?? (ChosenTests(context) is { } chosen ? session.Tests.NeverRuns(chosen) : ChosenProjects(context) is not null ? null
                 : ExplorerHasKeys(context) ? WindowWords.NoTestProjectChosen
-                : TestAtCaret(context) is null ? WindowWords.NoTestAtCaret : null);
+                : TestAtCaret(context) is not null ? null : context.ToolWindow?.Id == ToolWindowIds.Tests ? Refusals.NoTestChosen : WindowWords.NoTestAtCaret);
 
         // Stop is disabled with no run to end, its toolbar's button and its menu item alike.
         Words? NothingRunning(ActionContext context) => NeedsFolder(context) ?? (session.Tests.IsBusy ? null : WindowWords.NoTestsRunning);

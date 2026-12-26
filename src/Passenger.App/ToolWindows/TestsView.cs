@@ -68,11 +68,14 @@ public sealed class TestsView : DockPanel
     private readonly Panel detailsPane;
 
     /// <summary>The row chosen as the run under way began: its end chooses its first failure only while the person has chosen
-    /// no other since (<see cref="ShowFirstFailure"/>).</summary>
+    /// no other since (<see cref="ShowOutcome"/>).</summary>
     private TestNode? chosenAsBegun;
     private readonly TextBox search;
     private readonly Button groupBy;
     private readonly Button stop;
+
+    /// <summary>Run and Debug, which take the rows chosen (<see cref="GreyChosen"/>).</summary>
+    private readonly Button[] ofChosen;
 
     /// <summary>Continuous Testing's toggle, pressed while it is on (<see cref="ShowContinuous"/>).</summary>
     private readonly ToggleButton continuous;
@@ -96,7 +99,11 @@ public sealed class TestsView : DockPanel
             SelectionMode = SelectionMode.Multiple,
         };
         ReusedRows.Use(tree, () => new TestRow(model));
-        tree.SelectionChanged += (_, _) => ShowDetails();
+        tree.SelectionChanged += (_, _) =>
+        {
+            ShowDetails();
+            GreyChosen();
+        };
         ShownWords.Follow(this, ShowDetails);
         // A double click and Enter open or close a row with rows under it but a method's, and go to any other.
         TreeKeys.Attach<TestNode>(tree, model.Toggle, GoTo, new ListActs
@@ -193,7 +200,7 @@ public sealed class TestsView : DockPanel
         ShowPlaceholder();
         stop = ToolButtons.Of(AppActions.StopTests, IconKeys.Stop, ActionTitles.StopTests, Request);
         IsRunning = false;
-        continuous = ToolButtons.Toggle(IconKeys.History, ActionTitles.ContinuousTesting);
+        continuous = ToolButtons.Toggle(IconKeys.ContinuousTesting, ActionTitles.ContinuousTesting);
         ActionTips.Set(continuous, AppActions.ContinuousTesting, ActionTitles.ContinuousTesting);
         continuous.Click += (_, _) =>
         {
@@ -201,10 +208,16 @@ public sealed class TestsView : DockPanel
             // A click toggles the button itself; it shows how continuous testing stands, which the window says.
             continuous.IsChecked = continuousOn;
         };
-        Border leftBar = ToolBars.Side(
-            ToolButtons.Of(AppActions.RunAllTests, IconKeys.Run, ActionTitles.RunAllTests, Request),
+        ofChosen =
+        [
             ToolButtons.Of(AppActions.RunTests, IconKeys.RunOutline, ActionTitles.RunTests, Request),
             ToolButtons.Of(AppActions.DebugTests, IconKeys.Debug, ActionTitles.DebugTests, Request),
+        ];
+        GreyChosen();
+        Border leftBar = ToolBars.Side(
+            ToolButtons.Of(AppActions.RunAllTests, IconKeys.Run, ActionTitles.RunAllTests, Request),
+            ofChosen[0],
+            ofChosen[1],
             ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, ActionTitles.CoverAllTests, Request),
             continuous,
             ToolButtons.Of(AppActions.RerunFailedTests, IconKeys.Rerun, ActionTitles.RerunFailedTests, Request),
@@ -366,6 +379,15 @@ public sealed class TestsView : DockPanel
         tree.ScrollIntoView(node);
     }
 
+    /// <summary>Greys Run and Debug while no row is chosen for them to take.</summary>
+    private void GreyChosen()
+    {
+        foreach (Button button in ofChosen)
+        {
+            ToolButtons.Grey(button, tree.SelectedItem is TestNode ? null : Refusals.NoTestChosen, ActionTips.Said(button));
+        }
+    }
+
     /// <summary>A test's source to show.</summary>
     public event EventHandler<TestNode>? GoToRequested;
 
@@ -489,10 +511,10 @@ public sealed class TestsView : DockPanel
         }
     }
 
-    /// <summary>A run ended: the first of its tests that failed, in the tree's order, is chosen and its details shown, unless
-    /// the person chose another row while it ran or the row chosen already shows a failure of the run (a test of it that
-    /// failed again, a group with one under it), whose place the person keeps.</summary>
-    public void ShowFirstFailure(IEnumerable<TestNode> ran)
+    /// <summary>A run ended: the first of its tests that failed, in the tree's order, is chosen and its details shown, else the
+    /// test it ran <paramref name="alone"/>, unless the person chose another row while it ran or the row chosen already shows
+    /// what came of it (a test of it that failed again, a group with one under it), whose place the person keeps.</summary>
+    public void ShowOutcome(IEnumerable<TestNode> ran, TestNode? alone)
     {
         HashSet<TestNode> run = new(ran, ReferenceEqualityComparer.Instance);
         if (tree.SelectedItem is TestNode chosen && (chosen != chosenAsBegun || ShowsFailure(chosen)))
@@ -502,6 +524,10 @@ public sealed class TestsView : DockPanel
         if (Model.Methods.FirstOrDefault(ShowsFailure) is { } failed)
         {
             Choose(failed);
+        }
+        else if (alone is not null && tree.SelectedItem != alone && (tree.SelectedItem as TestNode)?.Parent != alone)
+        {
+            Choose(alone);
         }
 
         bool ShowsFailure(TestNode node) => node.Kind == TestNodeKind.Row

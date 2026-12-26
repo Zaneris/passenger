@@ -1452,6 +1452,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum teste está sendo procurado ou executado</target>
         <note>Why the Unit Tests window's Stop is greyed.</note>
       </trans-unit>
+      <trans-unit id="NoTestChosen">
+        <source>No test is chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum teste está selecionado</target>
+        <note>Why the Unit Tests window's Run and Debug, which take the tests chosen there, are greyed.</note>
+      </trans-unit>
       <trans-unit id="NoProfileShown">
         <source>No profile is shown yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum perfil é mostrado ainda</target>

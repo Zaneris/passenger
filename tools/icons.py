@@ -107,6 +107,8 @@ ICONS = [
     ("ExpandAll", "Arrow Expand All", "20_regular"),
     ("CollapseAll", "Arrow Collapse All", "20_regular"),
     ("GroupBy", "Group List", "20_regular"),
+    # Its Continuous Testing: the affected tests run again after each change.
+    ("ContinuousTesting", "Arrow Repeat All", "20_regular"),
     ("Pin", "Pin", "16_regular"),
     # The merge window's Apply All Non-Conflicting Changes (arrows meeting in the result) and Resolve Simple Conflicts.
     ("ApplyNonConflicts", "Arrow Minimize Vertical", "20_regular"),

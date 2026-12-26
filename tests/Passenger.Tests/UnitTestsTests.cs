@@ -205,6 +205,10 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Avalonia.Controls.Button runAll = Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(window.BottomPanel.Tests).OfType<Avalonia.Controls.Button>()
             .Single(b => ActionButtons.GetAction(b) == AppActions.RunAllTests);
         Assert.True(ActionButtons.IsWorking(runAll), "The Unit Tests window's Run All should show the run working, as the toolbar's buttons show theirs");
+        Button[] ofChosen = [.. Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(window.BottomPanel.Tests).OfType<Button>()
+            .Where(b => ActionButtons.GetAction(b) is AppActions.RunTests or AppActions.DebugTests)];
+        Assert.True(ofChosen.Length == 2 && ofChosen.All(b => !b.IsEnabled && ToolButtons.WhyGreyed(b) == Refusals.NoTestChosen),
+            $"With no test chosen the Unit Tests window's Run and Debug are not greyed saying so: {string.Join("; ", ofChosen.Select(b => $"{b.IsEnabled}, {ToolButtons.WhyGreyed(b)?.English}"))}");
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Two_and_two_make_four")?.State == TestState.Passed, "the run of every test", TimeSpan.FromSeconds(120));
         Assert.Null(window.Actions.Work.Of(AppActions.RunTests));
         Assert.True(window.DockHost.IsShown(ToolWindowIds.Tests), "After Run All the Unit Tests window was no longer in front, so its results had to be shown again");
@@ -231,6 +235,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         ListBox tree = Tree(window);
         tree.SelectedItem = Method(window, "Two_and_two_make_five");
         Ui.Settle();
+        Assert.True(ofChosen.All(b => b.IsEnabled), "With a test chosen the Unit Tests window's Run and Debug stay greyed");
         CodeEditor details = Details(window);
         string shown = Text(details);
         Assert.True(shown.Contains("SumTests.cs:line 17", StringComparison.Ordinal), $"The failed test's details have no frame at its line:\n{shown}");
@@ -274,6 +279,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.Run(window, AppActions.RunTests);
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Two_and_two_make_four")!.Results.FirstOrDefault() is { } fresh && fresh != four, "the run of one test", TimeSpan.FromSeconds(60));
         Assert.Equal(TestState.Passed, Method(window, "Two_and_two_make_four")!.State);
+        Ui.WaitFor(() => window.BottomPanel.Tests.Selected is [{ } alone] && alone == Method(window, "Two_and_two_make_four"),
+            () => $"the test run alone chosen, its result beside it, where [{string.Join(", ", window.BottomPanel.Tests.Selected.Select(n => n.Name))}] is");
         Assert.Same(five, Method(window, "Two_and_two_make_five")!.Results[0]);
         Assert.Equal(TestState.Failed, Method(window, "Two_and_two_make_five")!.State);
 

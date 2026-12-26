@@ -179,6 +179,11 @@ public sealed class TestController : IAsyncDisposable
     /// <summary>The methods the last run ran, or the run under way runs, each holding that run's results alone.</summary>
     public IReadOnlyList<TestNode> RunMethods { get; private set; } = [];
 
+    /// <summary>The test the last run was of, where it ran no other: the row it was asked for (an example of an outline, a data
+    /// row), else its one method, the first of those it is in several target frameworks; null for a run of several.</summary>
+    public TestNode? RanAlone => lastRun is [{ Kind: TestNodeKind.Row } row] ? row
+        : RunMethods is [{ } first, ..] && (RunMethods.Count == 1 || (first.FullName is not null && RunMethods.All(m => m.FullName == first.FullName))) ? first : null;
+
     /// <summary>Every outcome the last run told, which its tally counts whatever the tree shows meanwhile (a test renamed
     /// as it ran leaves the tree, its result with it); none while a run is under way.</summary>
     public IReadOnlyList<TestOutcome> RunOutcomes { get; private set; } = [];

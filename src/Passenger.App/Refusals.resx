@@ -1165,6 +1165,10 @@ The databases its files name</value>
     <value>No tests are being found or run</value>
     <comment>Why the Unit Tests window's Stop is greyed.</comment>
   </data>
+  <data name="NoTestChosen" xml:space="preserve">
+    <value>No test is chosen</value>
+    <comment>Why the Unit Tests window's Run and Debug, which take the tests chosen there, are greyed.</comment>
+  </data>
   <data name="NoProfileShown" xml:space="preserve">
     <value>No profile is shown yet</value>
     <comment>Why the Profiler's pages (Call Tree, Hot Spots, Flame Graph…) are greyed: no recording or snapshot is open in it.</comment>
