@@ -414,9 +414,9 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             return null;
         }
         using IDisposable held = BackgroundWork.Scope();
-        int line = text.GetLineFromOffset(element.NameStart);
+        PreviewPlace place = XamlPreview.PlaceOf(text, element);
         string? root = element.Parent is null ? Passenger.Xaml.XamlFile.Directive(element, "Class")?.Value : null;
-        Passenger.Inspector.XamlSpot spot = new(line + 1, element.NameStart - text.GetLineStart(line) + 1, root, []);
+        Passenger.Inspector.XamlSpot spot = new(place.Line, place.From + 1, root, []);
         try
         {
             Passenger.Inspector.XamlValues made = await live.MadeAsync(new Passenger.Inspector.XamlRead(preview.Document.Document.Path, [spot], null));

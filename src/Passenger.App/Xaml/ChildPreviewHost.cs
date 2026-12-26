@@ -6,6 +6,7 @@ using Avalonia.Media.Imaging;
 using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Inspector;
 using Passenger.Text;
 using Passenger.Xaml.Projects;
 
@@ -29,6 +30,10 @@ internal abstract class ChildPreviewHost : IPreviewHost
     private Stopwatch? starting;
     private int sequence;
     private bool disposed;
+
+    /// <summary>The element whose properties are asked for with each frame, and those last told, of the text drawn then.</summary>
+    private PreviewPlace? asked;
+    private (TextSnapshot Text, PreviewPlace Place, IReadOnlyList<PropertyValue> Values)? told;
 
     /// <param name="previewer">Whose previewer it is, as the log names it.</param>
     protected ChildPreviewHost(XamlPreview preview, XamlProjectBuilder builder, PreviewedBuild build, string assembly, string shadow, string previewer)
@@ -236,6 +241,29 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>Whether it draws another of the project's files from its text; none but MAUI's does.</summary>
     public virtual bool Includes(string path) => false;
 
+    /// <summary>Whether its frames tell the properties of an element asked for (<see cref="PreviewRequest.Asked"/>); none but MAUI's do.</summary>
+    protected virtual bool TellsProperties => false;
+
+    /// <summary>The properties told with the last frame where they are the element's; else asked for with the next, whose
+    /// elements placed say that they came.</summary>
+    public Task<IReadOnlyList<PropertyValue>?> PropertiesOfAsync(TextSnapshot text, Passenger.Xaml.Syntax.XmlElement element)
+    {
+        PreviewPlace place = XamlPreview.PlaceOf(text, element);
+        if (told is var (drawn, of, values) && drawn == text && of == place)
+        {
+            return Task.FromResult<IReadOnlyList<PropertyValue>?>(values);
+        }
+        if (TellsProperties && asked != place && text == Preview.Document.Document.Text.Snapshot)
+        {
+            asked = place;
+            Update();
+        }
+        return Task.FromResult<IReadOnlyList<PropertyValue>?>(null);
+    }
+
+    /// <summary>The element whose properties a request asks for.</summary>
+    protected PreviewPlace? Asked => asked;
+
     /// <summary>A request of the file's text as it stands, made on the window's thread with what else it is drawn as; the
     /// line it returns is written off it, given App.xaml's path and text where the project has one.</summary>
     protected abstract Func<(string Path, string Xaml)?, string> Request(int sequence, TextSnapshot text);
@@ -276,6 +304,8 @@ internal abstract class ChildPreviewHost : IPreviewHost
                 }
                 Preview.Frame = frame;
                 Preview.FrameSize = new Size(frame.PixelSize.Width / answer.Scale, frame.PixelSize.Height / answer.Scale);
+                told = sent is not null && answer is { Asked: { } place, Values: { } values } ? (sent, place,
+                    [.. values.Select(v => new PropertyValue(v.Name, string.Empty, false, string.Empty, v.Value, InspectorSays.Source(v.Given ? ValueSources.Local : ValueSources.Default), null, null))]) : null;
                 // Boxes placed on a text since typed over would land on the wrong elements: the next frame brings them.
                 Preview.Elements = sent == Preview.Document.Document.Text.Snapshot ? elements : [];
                 Preview.Loaded();

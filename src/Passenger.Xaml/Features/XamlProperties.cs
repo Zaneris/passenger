@@ -118,7 +118,7 @@ public static class XamlProperties
         {
             return given with { Choices = Truths };
         }
-        if (XamlCompletion.IsBrushOrColour(name))
+        if (XamlCompletion.IsBrushOrColour(name) || name is "Microsoft.Maui.Graphics.Color" or "Microsoft.Maui.Controls.Brush" or "Microsoft.Maui.Controls.SolidColorBrush")
         {
             return given with { IsColour = true };
         }

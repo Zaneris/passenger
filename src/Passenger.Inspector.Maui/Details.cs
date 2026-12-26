@@ -48,7 +48,7 @@ internal sealed class Details(Inspector inspector)
             : [];
 
     /// <summary>Every bindable property of the element's type and its bases, with its value: set on it, or its default.</summary>
-    private static List<PropertyValue> Properties(MauiElement element)
+    internal static List<PropertyValue> Properties(MauiElement element)
     {
         List<PropertyValue> values = [];
         foreach (BindableProperty property in Shown.Properties(element.GetType()))

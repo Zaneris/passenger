@@ -152,6 +152,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
         HashSet<string> unsaved = Preview.Document.Service.Unsaved();
         DateTime built = Build.Written;
         XamlProject project = Builder.Current;
+        PreviewPlace? asked = Asked;
         return application =>
         {
             XamlFile file = new(path, XmlTree.Parse(text.ToString()), project);
@@ -168,6 +169,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
                     unsaved.Contains(v.Path) || File.GetLastWriteTimeUtc(v.Path) > built))],
                 Application = application is { } app ? new PreviewSource(app.Path, MauiPreviewText.Declared(MauiPreviewText.WithOpenDictionaries(app.Xaml, source => Opened(project, open, app.Path, source)))) : null,
                 Scale = scale,
+                Asked = asked,
                 Width = screen.Width,
                 Height = screen.Height,
                 Platform = platform,
@@ -183,6 +185,8 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
     private IReadOnlyList<string> included = [];
 
     public override bool TakesThemes => true;
+
+    protected override bool TellsProperties => true;
 
     /// <summary>Whether the file's preview draws another of the project's files from its text, so an edit there draws it again.</summary>
     public override bool Includes(string path) => Volatile.Read(ref included).Any(i => PathNames.Same(i, path));

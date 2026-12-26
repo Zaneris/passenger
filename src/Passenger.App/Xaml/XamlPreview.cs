@@ -685,6 +685,14 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         return placed;
     }
 
+    /// <summary>Where a previewer knows an element of the text it was sent by, from its '&lt;' to its name's end (<see cref="PlacedIn"/>).</summary>
+    internal static PreviewPlace PlaceOf(TextSnapshot sent, XmlElement element)
+    {
+        Lsp.ServerLines lines = Lsp.ServerLines.OfXml(sent);
+        (Lsp.LspPosition from, Lsp.LspPosition to) = (lines.PositionOf(element.Start), lines.PositionOf(element.NameEnd));
+        return new PreviewPlace(from.Line + 1, from.Character + 1, to.Character + 1);
+    }
+
     /// <summary>What a previewer says of the XAML it was sent, at the line and column it names, from one, as the editor counts
     /// that text's lines; as it is with no line. Both previewers read the file as an XML reader does, a lone '\r' ending a
     /// line, so below one theirs run ahead of the editor's (<see cref="Lsp.ServerLines.OfXml"/>).</summary>

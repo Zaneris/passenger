@@ -141,12 +141,32 @@ public sealed class MauiPreviewTests
         Assert.Contains(values.Shown.Values, v => v.Property == "HorizontalOptions" && v.Value == "Fill");
         XamlPreview preview = window.PreviewOf(document)!;
         Ui.WaitFor(() => preview.Frame is not null, () => $"the page's frame beside it ({preview.Status} {preview.Error})", FirstFrame);
+        // What its XAML doesn't set stands beside it as the page is drawn with it, and a value given is written into the page.
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        XamlValue? Row(string property) => values.Rows.FirstOrDefault(r => r.Property == property);
+        Ui.WaitFor(() => Row("IsEnabled") is { IsSet: false, Value: "True" }, () => $"the button's IsEnabled as its preview draws it, not \"{Row("IsEnabled")?.Value}\" ({preview.Status})", FirstFrame);
+        Assert.True(Row("TextColor")?.Known?.IsColour, "A MAUI colour's row has no colour picker");
+        string original = document.Text.Snapshot.ToString();
+        values.List.List.SelectedItem = Row("Text");
+        values.RowOf("Text");
+        ListKeys.Hold(values.List.List);
+        Ui.Press(window, "Enter");
+        Ui.WaitFor(() => values.RowOf("Text")?.Box is { IsVisible: true, IsKeyboardFocusWithin: true }, () => $"the button's text to be typed over in its row, the Properties window shown {window.DockHost.IsShown(ToolWindowIds.Properties)} "
+            + $"with {values.List.List.SelectedItem} chosen of {values.Shown.Element}, {values.List.List.Bounds.Size} large, the keys in {window.FocusManager?.GetFocusedElement()}");
+        window.KeyTextInput("Press me");
+        Ui.Press(window, "Enter");
+        Ui.WaitFor(() => document.Text.Snapshot.ToString() == original.Replace("Text=\"Click me\"", "Text=\"Press me\"", StringComparison.Ordinal), () => $"the button's text alone changed in the page, which is now:\n{document.Text.Snapshot}");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Press(window, Ui.Command("Z"));
+        Assert.Equal(original, document.Text.Snapshot.ToString());
         window.ApplySettings(window.Settings with { XamlWorkspace = false });
         Ui.Settle();
         if (window.PreviewOf(document) is not null)
         {
             Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
         }
+        window.DockHost.Close(ToolWindowIds.Properties);
+        Ui.Settle();
     }
 
     /// <summary>A colour edited in Colors.xaml and not saved is drawn in the page that takes it through App.xaml's merged

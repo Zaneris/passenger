@@ -1,3 +1,5 @@
+extern alias inspector;
+
 using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -17,6 +19,9 @@ using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Controls.Xaml.Diagnostics;
 using Passenger.Core;
 using AvaloniaWindow = Avalonia.Controls.Window;
+using Element = Microsoft.Maui.Controls.Element;
+using InspectorDetails = inspector::Passenger.Inspector.Maui.Details;
+using Sources = inspector::Passenger.Inspector.ValueSources;
 using ContentPage = Microsoft.Maui.Controls.ContentPage;
 using MauiApplication = Microsoft.Maui.Controls.Application;
 using MauiNameScope = Microsoft.Maui.Controls.Internals.NameScope;
@@ -122,9 +127,10 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
                 return Error(request.Sequence, failure);
             }
             List<PreviewBox> boxes = [];
+            Uri? file = VisualDiagnostics.GetSourceInfo(root)?.SourceUri;
             if (root is IVisualTreeElement tree)
             {
-                Walk(tree, window, boxes, VisualDiagnostics.GetSourceInfo(root)?.SourceUri);
+                Walk(tree, window, boxes, file);
             }
             PixelSize pixels = new(Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
             using RenderTargetBitmap bitmap = new(pixels, new Vector(96 * scale, 96 * scale));
@@ -138,6 +144,8 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
                 Png = png.ToArray(),
                 Scale = scale,
                 Elements = boxes,
+                Asked = request.Asked,
+                Values = request.Asked is { } asked && root is IVisualTreeElement made && At(made, asked, file) is { } element ? ValuesOf(element) : null,
                 Notes = notes.Count > 0 ? notes : null,
             };
         }
@@ -539,6 +547,28 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
             Walk(child, window, boxes, file);
         }
     }
+
+    /// <summary>The first element MAUI made at a place of the file's text; null where it made none there.</summary>
+    private static Element? At(IVisualTreeElement element, PreviewPlace place, Uri? file)
+    {
+        if (element is Element made && VisualDiagnostics.GetSourceInfo(element) is { } source && source.SourceUri == file && source.LineNumber == place.Line
+            && place.From <= source.LinePosition && source.LinePosition <= place.To)
+        {
+            return made;
+        }
+        foreach (IVisualTreeElement child in element.GetVisualChildren())
+        {
+            if (At(child, place, file) is { } found)
+            {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Every bindable property of an element with its value, as the inspector in a running app tells them.</summary>
+    private static List<PreviewValue> ValuesOf(Element element) =>
+        [.. InspectorDetails.Properties(element).Select(v => new PreviewValue(v.Name, v.Value, v.Source.Key != Sources.Default))];
 
     /// <summary>An assembly's types that load here: a platform's build has types of its platform (an Android activity)
     /// that no plain .NET has, which no page needs.</summary>

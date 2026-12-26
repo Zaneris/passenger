@@ -24,7 +24,18 @@ public abstract record PreviewRequest
     public PreviewSource? Application { get; init; }
 
     public double Scale { get; init; } = 1;
+
+    /// <summary>The element whose properties are asked for with the frame; null for none.</summary>
+    public PreviewPlace? Asked { get; init; }
 }
+
+/// <summary>Where an element's start tag is in the text sent, from its '&lt;' to its name's end: its line and columns from 1, as
+/// XML readers count.</summary>
+public sealed record PreviewPlace(int Line, int From, int To);
+
+/// <summary>A property of an element as the frame draws it: its name, its value in the words a list shows, and whether the
+/// element was given it, rather than it being its default.</summary>
+public sealed record PreviewValue(string Name, string Value, bool Given);
 
 /// <summary>Another XAML file the drawing reads (App.xaml): its path, its text, open or on disk, and the URI it has in its
 /// project's assembly where the previewer resolves URIs in it against one.</summary>
@@ -51,6 +62,11 @@ public sealed record PreviewReply
     public int? Line { get; init; }
 
     public int? Column { get; init; }
+
+    /// <summary>The element whose properties were asked for, and each, where the frame has it (<see cref="PreviewRequest.Asked"/>).</summary>
+    public PreviewPlace? Asked { get; init; }
+
+    public IReadOnlyList<PreviewValue>? Values { get; init; }
 
     /// <summary>What the frame was drawn without (App.xaml's resources, a design-time data context that did not load).</summary>
     public IReadOnlyList<PreviewNote>? Notes { get; init; }

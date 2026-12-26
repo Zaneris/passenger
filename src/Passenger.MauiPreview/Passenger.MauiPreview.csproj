@@ -41,6 +41,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- An element's properties read as the inspector in a running app reads them; by a name of its own, as both compile the
+         same files of Core. -->
+    <ProjectReference Include="../Passenger.Inspector.Maui/Passenger.Inspector.Maui.csproj" Aliases="inspector" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Passenger's requests read as every JSON-lines peer reads its messages, and the wire every previewer shares: its
          answers, its start and the newest request waiting. -->
     <Compile Include="../Passenger.Core/JsonLines.cs" Link="JsonLines.cs" />
