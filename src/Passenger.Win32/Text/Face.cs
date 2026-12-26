@@ -25,6 +25,7 @@ internal sealed class Face
     private readonly ConcurrentDictionary<(char Letter, string? Language), Shaped> lent = new();
     private readonly Measured? measured;
     private readonly Metrics? metrics;
+    private readonly Signs? signs;
 
     private Face(string name, int pixels, int weight, bool italic)
     {
@@ -33,6 +34,7 @@ internal sealed class Face
         IsBold = weight >= Bold;
         IsItalic = italic;
         Font = FontOf(Typefaces.Of(name, weight, italic), pixels, IsBold || Typefaces.IsHeavy(name), italic, hinted: true);
+        signs = Signs.Of(name, Font.Typeface);
         string style = IsBold && italic ? "Bold, Italic" : IsBold ? "Bold" : italic ? "Italic" : "Regular";
         measured = MeasuredText.Carried.Faces.FirstOrDefault(face => face.Face.Equals(name, StringComparison.OrdinalIgnoreCase) && face.Pixels == pixels && face.Style == style);
         foreach (int[] pair in measured?.Kerning ?? [])
@@ -121,9 +123,22 @@ internal sealed class Face
         {
             return advance;
         }
-        return advances.GetOrAdd(character, static (asked, face) => char.IsLowSurrogate(asked) || char.IsControl(asked) ? 0
+        return advances.GetOrAdd(character, static (asked, face) => face.signs is not null ? (int)MathF.Round(face.SignOf(asked).Width) : char.IsLowSurrogate(asked) || char.IsControl(asked) ? 0
             : Spaces.Is(asked) && !face.Font.ContainsGlyph(asked) ? (int)MathF.Round(Spaces.Ems(asked, face.Ems) * face.Pixels, MidpointRounding.AwayFromZero)
             : (int)MathF.Round(face.Lacks(asked) ? face.Lent(asked, Shaped.LanguageOf([asked])).Width : face.Font.MeasureText(asked.ToString())), this);
+    }
+
+    /// <summary>Whether a text is drawn as it is shaped, or as this face's signs; else letter by letter, each at its own advance.</summary>
+    public bool Shapes(ReadOnlySpan<char> text) => signs is not null || Shaped.Needs(text);
+
+    /// <summary>The sign a face of signs has for a character, in the font it is drawn in; null for a face of letters.</summary>
+    public (SKFont Font, ushort Glyph, float Width)? SignFor(char character, bool hinted) => signs is null ? null : SignOf(character, hinted);
+
+    private (SKFont Font, ushort Glyph, float Width) SignOf(char character, bool hinted = true)
+    {
+        (SKTypeface typeface, ushort glyph) = signs![character];
+        SKFont font = FontOf(typeface, Pixels, IsBold, IsItalic, hinted);
+        return (font, glyph, font.GetGlyphWidths([glyph])[0]);
     }
 
     private float Ems(char ordinary) => metrics?.WidthOf(ordinary) is int width ? width / (float)metrics.Design.Em : Font.MeasureText(ordinary.ToString()) / Pixels;
@@ -152,7 +167,7 @@ internal sealed class Face
     /// <summary>How wide a run is: with the kerning DrawText applies, or with none, as TextOut lays one out.</summary>
     public int Width(ReadOnlySpan<char> text, bool kerned)
     {
-        if (Shaped.Needs(text))
+        if (Shapes(text))
         {
             return (int)MathF.Round(Shaped.Of(text, this).Width);
         }
@@ -164,10 +179,26 @@ internal sealed class Face
         return width;
     }
 
+    /// <summary>The glyphs of a run and where each stands from its start, for one whose characters this face has all.</summary>
+    public (ushort[] Glyphs, SKPoint[] Places) Laid(ReadOnlySpan<char> text)
+    {
+        ushort[] glyphs = new ushort[text.Length];
+        SKPoint[] places = new SKPoint[text.Length];
+        float x = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            x += i > 0 ? Kern(text[i - 1], text[i]) : 0;
+            // A space it has no glyph for is as empty as its own.
+            (glyphs[i], places[i]) = (Font.GetGlyph(Spaces.Is(text[i]) || char.IsControl(text[i]) ? ' ' : text[i]), new SKPoint(x, 0));
+            x += Advance(text[i]);
+        }
+        return (glyphs, places);
+    }
+
     /// <summary>A run drawn from its baseline's start, each glyph at its advance.</summary>
     public void Draw(SKCanvas canvas, ReadOnlySpan<char> text, float x, float baseline, SKPaint paint, bool kerned, SKFontEdging edging)
     {
-        if (Shaped.Needs(text))
+        if (Shapes(text))
         {
             Shaped.Of(text, this).Draw(canvas, x, baseline, paint, edging);
             return;

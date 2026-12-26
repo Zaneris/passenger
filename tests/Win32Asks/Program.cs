@@ -46,6 +46,7 @@ internal static class Program
         ["views"] = Views.Ask,
         ["trees"] = Trees.Ask,
         ["grids"] = Grids.Ask,
+        ["emoji"] = Emoji.Ask,
         ["loads"] = Loads.Ask,
         ["loads-groups"] = Loads.AskGroups,
         ["colors"] = Choosers.AskColors,

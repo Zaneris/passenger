@@ -94,7 +94,7 @@ internal sealed class Words
     }
 
     /// <summary>Whether a text is shaped: its letters join, or another face has to draw one of them.</summary>
-    private bool IsShaped(string text) => Shaped.Needs(text) || shaped.Lacks(text);
+    private bool IsShaped(string text) => shaped.Shapes(text) || shaped.Lacks(text);
 
     private float Plain(string text) => (IsShaped(text) ? Shaped.Of(text, shaped, hinted: false).Width : IsPlain(text) ? font.MeasureText(text) : text.Sum(Advance)) * apart;
 

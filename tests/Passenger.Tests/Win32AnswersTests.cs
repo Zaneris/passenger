@@ -111,6 +111,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("fonts")]
     [InlineData("prints")]
     [InlineData("setups")]
+    [InlineData("emoji")]
     [InlineData(Boxes)]
     [InlineData(Dark)]
     [InlineData("controls")]

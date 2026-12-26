@@ -20,6 +20,7 @@
          system without them draws in another; and the face that stands in for its own (Selawik, OFL). -->
     <EmbeddedResource Include="Theme/Parts.txt" LogicalName="Parts.txt" />
     <EmbeddedResource Include="Unanswered.txt" LogicalName="Unanswered.txt" />
+    <EmbeddedResource Include="Text/Signs.txt" LogicalName="Signs.txt" />
     <EmbeddedResource Include="Text/Metrics.txt.gz" LogicalName="Metrics.txt.gz" />
     <EmbeddedResource Include="Text/Faces.json.gz;Text/selawk.ttf;Text/selawkb.ttf" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>

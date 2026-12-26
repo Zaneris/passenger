@@ -19,8 +19,8 @@ internal sealed class Shaped
     private sealed record Run(SKFont Font, ushort[] Glyphs, SKPoint[] Places, float Width);
 
     /// <summary>A stretch of the text one typeface draws, and how deep in changes of direction it lies: 0 left to right, 1 right to
-    /// left, 2 a number among what reads right to left.</summary>
-    private readonly record struct Stretch(int Start, int Length, SKTypeface Typeface, int Level);
+    /// left, 2 a number among what reads right to left; and whether it is of emoji, each in the room Windows gives it.</summary>
+    private readonly record struct Stretch(int Start, int Length, SKTypeface Typeface, int Level, bool IsPicture);
 
     public float Width { get; private set; }
 
@@ -36,7 +36,15 @@ internal sealed class Shaped
     {
         Shaped shaped = new();
         string whole = text.ToString();
-        foreach (Stretch stretch in InOrder(Cut(whole, face, language)))
+        if (face.Shapes([]))
+        {
+            foreach (char character in whole)
+            {
+                shaped.AddSign(character, face, hinted);
+            }
+            return shaped;
+        }
+        foreach (Stretch stretch in InOrder(Cut(whole, face, language, hinted)))
         {
             shaped.Add(whole, stretch, face, hinted);
         }
@@ -55,7 +63,7 @@ internal sealed class Shaped
 
     /// <summary>The text cut where its direction or the typeface drawing it changes: a space or a sign goes with what is before it,
     /// right to left only between two that are.</summary>
-    private static List<Stretch> Cut(string text, Face face, string? language)
+    private static List<Stretch> Cut(string text, Face face, string? language, bool hinted)
     {
         List<Stretch> cut = [];
         for (int i = 0; i < text.Length;)
@@ -64,15 +72,19 @@ internal sealed class Shaped
             int before = cut.Count > 0 ? cut[^1].Level : 0;
             bool? turned = IsRightToLeft(point);
             int level = char.IsAsciiDigit(text[i]) ? (before > 0 ? 2 : 0) : turned ?? (before > 0 && NextIsRightToLeft(text, i + length)) ? 1 : 0;
-            SKTypeface typeface = turned is null && cut.Count > 0 && Has(cut[^1].Typeface, point) ? cut[^1].Typeface
+            // A space after an emoji is the text's own.
+            bool wasPicture = cut.Count > 0 && cut[^1].IsPicture, goesOn = wasPicture && Pictures.Goes(point);
+            SKTypeface typeface = goesOn || (turned is null && cut.Count > 0 && !wasPicture && Has(cut[^1].Typeface, point)) ? cut[^1].Typeface
                 : Has(face.Font.Typeface, point) ? face.Font.Typeface : Lender(point, face.IsBold, language) ?? face.Font.Typeface;
-            if (cut.Count > 0 && before == level && cut[^1].Typeface.Handle == typeface.Handle)
+            // GDI alone takes them from a face of its own; GDI+ has none for them.
+            bool isPicture = hinted && (goesOn || (Pictures.Has(point) && !Has(face.Font.Typeface, point)));
+            if (cut.Count > 0 && before == level && cut[^1].IsPicture == isPicture && cut[^1].Typeface.Handle == typeface.Handle)
             {
                 cut[^1] = cut[^1] with { Length = cut[^1].Length + length };
             }
             else
             {
-                cut.Add(new Stretch(i, length, typeface, level));
+                cut.Add(new Stretch(i, length, typeface, level, isPicture));
             }
             i += length;
         }
@@ -163,8 +175,33 @@ internal sealed class Shaped
         }
     }
 
+    /// <summary>A sign, in the room the face of signs has for it: one of another face stands in its middle, no wider than that.</summary>
+    private void AddSign(char character, Face face, bool hinted)
+    {
+        (SKFont font, ushort glyph, float width) = face.SignFor(character, hinted)!.Value;
+        const int Hair = 1;
+        float room = face.Advance(character);
+        if (width > room + Hair && room > 0)
+        {
+            font.Size *= room / width;
+            width = room;
+        }
+        runs.Add(new Run(font, [glyph], [new SKPoint((room - width) / 2, 0)], room));
+        Width += room;
+    }
+
     private void Add(string text, Stretch stretch, Face face, bool hinted)
     {
+        ReadOnlySpan<char> words = text.AsSpan(stretch.Start, stretch.Length);
+        if (hinted && stretch.Level != 1 && stretch.Typeface.Handle == face.Font.Typeface.Handle && !Needs(words))
+        {
+            // Letters of the face itself stand as they do in a text of them alone.
+            (ushort[] own, SKPoint[] at) = face.Laid(words);
+            float width = face.Width(words, kerned: true);
+            runs.Add(new Run(face.Font, own, at, width));
+            Width += width;
+            return;
+        }
         using Buffer buffer = new();
         buffer.AddUtf16(text.AsSpan(), stretch.Start, stretch.Length);
         buffer.GuessSegmentProperties();
@@ -175,14 +212,23 @@ internal sealed class Shaped
         ReadOnlySpan<GlyphPosition> positions = buffer.GetGlyphPositionSpan();
         ushort[] glyphs = new ushort[infos.Length];
         SKPoint[] places = new SKPoint[infos.Length];
-        float x = 0;
+        float x = 0, widest = 0;
+        foreach (GlyphPosition position in positions)
+        {
+            widest = Math.Max(widest, position.XAdvance / (float)Units);
+        }
+        int room = Pictures.WidthAt(face.Pixels, face.IsBold);
+        float scale = stretch.IsPicture && widest > room ? room / widest : 1;
         for (int i = 0; i < infos.Length; i++)
         {
+            float advance = positions[i].XAdvance * scale / Units;
+            // An emoji stands in the middle of its room.
+            float taken = stretch.IsPicture && advance > 0 ? room : advance;
             glyphs[i] = (ushort)infos[i].Codepoint;
-            places[i] = new SKPoint(x + (positions[i].XOffset / (float)Units), -positions[i].YOffset / (float)Units);
-            x += positions[i].XAdvance / (float)Units;
+            places[i] = new SKPoint(x + ((taken - advance) / 2) + (positions[i].XOffset * scale / Units), -positions[i].YOffset * scale / Units);
+            x += taken;
         }
-        runs.Add(new Run(Face.FontOf(stretch.Typeface, face.Pixels, face.IsBold || face.Font.Embolden, face.IsItalic, hinted), glyphs, places, x));
+        runs.Add(new Run(Face.FontOf(stretch.Typeface, face.Pixels * scale, face.IsBold || face.Font.Embolden, face.IsItalic, hinted), glyphs, places, x));
         Width += x;
     }
 
