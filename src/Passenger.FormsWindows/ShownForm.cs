@@ -94,6 +94,12 @@ internal sealed class WindowForm : ShownForm
     private readonly WindowForm? owner;
     private readonly Shell shell;
     private readonly DispatcherTimer settling;
+
+    /// <summary>Runs while the person moves or sizes the window: no system says when they let go of its frame, so it is once it has stood still so long.</summary>
+    private readonly DispatcherTimer moving;
+
+    private static readonly TimeSpan ToRest = TimeSpan.FromMilliseconds(400);
+
     private ShownWindow now;
     private PixelPoint asked;
     private Rect seen;
@@ -115,6 +121,8 @@ internal sealed class WindowForm : ShownForm
         shell = new Shell { Template = new FuncControlTemplate<Shell>((_, _) => new Panel { Children = { Face, Over } }), WindowStartupLocation = WindowStartupLocation.Manual, Background = Brushes.Transparent };
         settling = new DispatcherTimer(Look, DispatcherPriority.Background, (_, _) => Settle());
         settling.Stop();
+        moving = new DispatcherTimer(ToRest, DispatcherPriority.Background, (_, _) => Rest());
+        moving.Stop();
         shell.Resized += (_, _) => Moved();
         shell.PositionChanged += (_, _) => Moved();
         shell.ScalingChanged += (_, _) => Heard.Scaled(window.Handle, Scale);
@@ -307,8 +315,26 @@ internal sealed class WindowForm : ShownForm
         Rect place = Actual();
         if (shell.WindowState != WindowState.Minimized && !Same(place, now.Place))
         {
+            if (shell.WindowState == WindowState.Normal)
+            {
+                if (!moving.IsEnabled)
+                {
+                    Heard.Moves(now.Handle, true);
+                }
+                moving.Stop();
+                moving.Start();
+            }
             now = now with { Place = place };
             Heard.Placed(now.Handle, place);
+        }
+    }
+
+    private void Rest()
+    {
+        if (moving.IsEnabled)
+        {
+            moving.Stop();
+            Heard.Moves(now.Handle, false);
         }
     }
 
@@ -350,6 +376,7 @@ internal sealed class WindowForm : ShownForm
     {
         ends = true;
         settling.Stop();
+        moving.Stop();
         shell.Close();
     }
 }

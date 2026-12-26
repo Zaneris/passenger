@@ -418,6 +418,18 @@ internal sealed class MainForm : Form
         Program.Say("form deactivated");
     }
 
+    protected override void OnResizeBegin(EventArgs e)
+    {
+        base.OnResizeBegin(e);
+        Program.Say("form resize begins");
+    }
+
+    protected override void OnResizeEnd(EventArgs e)
+    {
+        base.OnResizeEnd(e);
+        Program.Say($"form resize ends at {ClientSize.Width},{ClientSize.Height}");
+    }
+
     protected override void OnClientSizeChanged(EventArgs e)
     {
         base.OnClientSizeChanged(e);

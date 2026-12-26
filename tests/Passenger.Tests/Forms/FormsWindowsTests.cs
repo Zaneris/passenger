@@ -115,8 +115,11 @@ public sealed class FormsWindowsTests
         });
         await Flow.StepAsync("the system sizes the window and the form is as large, never under its least", async () =>
         {
+            await Waiting.ForAsync(TimeSpan.FromSeconds(1.5), "a window that has only just come may still be getting its frame, which is no person's sizing", TestContext.Current.CancellationToken);
             await hands.SizeAsync("Forms app", 420, 330);
+            await app.SaysAsync("form resize begins");
             await app.SaysAsync("form size 420,330 Normal");
+            await app.SaysAsync("form resize ends at 420,330");
             await app.AskAsync("size 380 300");
             await app.SaysAsync("sized 380,300");
             await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Forms app" && window.Place.Size == new SKSizeI(380, 300)), "the window is not the size the form was given");
