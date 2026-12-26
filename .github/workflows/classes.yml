@@ -1,0 +1,153 @@
+# The test classes named, on Ubuntu and Windows (x64), for a commit that has landed: what a change's own machine can't say
+# of the other systems, without the whole suite (ci.yml). By hand only, and by the owner's leave as needed:
+#   gh workflow run classes.yml --ref 1.0.0 -f classes='TerminalTests|SettingsTests' -f systems=both
+# What needs a desktop, a phone, Godot or a real AppHost skips here, saying so. Nothing is kept but the results, a few days.
+# Actions are pinned to a release's commit.
+name: Classes
+
+on:
+  workflow_dispatch:
+    inputs:
+      classes:
+        description: The test classes, by name, "|" between them
+        type: string
+        required: true
+      systems:
+        description: Where they run
+        type: choice
+        options: [both, ubuntu, windows]
+        default: both
+
+run-name: ${{ inputs.systems }}, ${{ inputs.classes }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Avalonia's build task sends usage data from every build unless this is in the environment.
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  classes:
+    name: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON(inputs.systems == 'both' && '["Linux", "Windows"]' || inputs.systems == 'windows' && '["Windows"]' || '["Linux"]') }}
+        # As test.yml's: how much longer a test takes on the runner than on the Mac its limits are written for.
+        include:
+          - system: Linux
+            os: ubuntu-26.04
+            time_scale: 2
+            processes: 2
+          - system: Windows
+            os: windows-latest
+            time_scale: 2.5
+            processes: 3
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      CLASSES: ${{ inputs.classes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # A name no test class has would run nothing and pass unheard. Also the Vim and the container images test.yml caches,
+      # by the same keys.
+      - name: The classes are there
+        id: asked
+        run: |
+          python=python3
+          [ "$RUNNER_OS" != Windows ] || python=python
+          "$python" -I - <<'PYTHON' | tee -a "$GITHUB_OUTPUT"
+          import hashlib, json, os, pathlib, re, sys
+          names = os.environ["CLASSES"].split("|")
+          if not all(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) for name in names):
+              sys.exit('classes: names of test classes with "|" between them, nothing else')
+          text = "\n".join(file.read_text(encoding="utf-8-sig") for folder in ("Passenger.Tests", "Passenger.UnitTests")
+                           for file in pathlib.Path("tests", folder).rglob("*.cs"))
+          absent = [name for name in names if not re.search(rf"\bclass {name}\b", text)]
+          if absent:
+              sys.exit("No test class is named " + ", ".join(absent))
+          read = json.load(open("tools/supported-versions.json", encoding="utf-8"))
+          images = " ".join(image for name, image in read["images"]["containers"].items() if not name.startswith("$"))
+          print("container-images-digest=" + hashlib.sha256(images.encode("utf-8")).hexdigest()[:16])
+          print("vim=" + read["vim"]["tested"])
+          PYTHON
+
+      - name: .NET
+        uses: ./.github/actions/dotnet
+        with:
+          beside: 10.0.x
+
+      # As test.yml's, and Xvfb, an X server that draws to memory, for the tests that show real windows.
+      - name: The libraries Passenger needs on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends git libx11-6 libice6 libsm6 libfontconfig1 xvfb
+
+      - name: Restore the tests' Vim
+        if: runner.os == 'Linux'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: artifacts/vim
+          key: vim-${{ steps.asked.outputs.vim }}-${{ hashFiles('tools/vim.sh') }}-${{ matrix.os }}-${{ runner.arch }}
+
+      - name: Restore cached NuGet packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('global.json', '**/Directory.Packages.props', '**/Directory.Build.props', '**/*.csproj', '**/packages.lock.json') }}
+          restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Restore
+        run: dotnet restore --locked-mode
+
+      # The recorder a recorded program loads (src/Passenger.Recorder, Rust) is built with the runner's cargo.
+      - name: Rust for the recorder
+        run: cargo --version
+
+      - name: Build
+        run: |
+          dotnet build --no-restore -p:RunAnalyzers=false
+          dotnet build-server shutdown || echo "Not every build server the build left could be ended"
+
+      - name: Restore cached container images
+        id: images
+        if: runner.os == 'Linux'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/container-images.tar
+          key: container-images-${{ runner.os }}-${{ runner.arch }}-${{ steps.asked.outputs.container-images-digest }}
+
+      # No test pulls an image: without the cache's, the container tests skip, saying which is missing.
+      - name: The container images the tests run on
+        if: runner.os == 'Linux'
+        run: |
+          echo "PASSENGER_TEST_PULL=never" >> "$GITHUB_ENV"
+          [ ! -f "$RUNNER_TEMP/container-images.tar" ] || docker load -q -i "$RUNNER_TEMP/container-images.tar"
+
+      - name: Test
+        timeout-minutes: 60
+        env:
+          PASSENGER_TEST_TIME_SCALE: ${{ matrix.time_scale }}
+          PROCESSES: ${{ matrix.processes }}
+        run: |
+          python=python3
+          [ "$RUNNER_OS" != Windows ] || python=python
+          "$python" -I tools/test-run.py "$CLASSES" --processes "$PROCESSES" --no-build
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: classes-${{ matrix.system }}
+          path: artifacts/test-results/
+          retention-days: 7

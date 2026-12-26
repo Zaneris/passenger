@@ -51,8 +51,9 @@ Debug build, which a landing in a worktree never rebuilds). Ask Roslyn with `dia
   needed, never an install, a download or a download page's link. Passenger runs the ecosystem's own commands (`dotnet
   workload install`, a package's own manager, NuGet restore), downloads its own pieces and reads data as data (Open VSX
   themes, JSON schemas, symbol servers); RefusalsTests holds sources, site and README to it (#3000).
-- **Workflows run only by hand**: never `gh workflow run` unless the owner says; the one exception is `versions.yml`'s
-  weekly `just versions --check`.
+- **Workflows run only by hand**: never `gh workflow run` unless the owner says; the exceptions are `versions.yml`'s
+  weekly `just versions --check` and `classes.yml`, named test classes of a landed commit on Ubuntu and Windows, which
+  the session the owner talks to starts as needed, never a subagent.
 - **A test never checks exact wording** (#3306), and a test must earn its place (#2095).
 - **A warning is fixed at its cause**, never silenced, and no budget or limit is raised to pass.
 - **Agents never open windows on the person's screen**: `--mcp FOLDER` or a headless screenshot, never a bare
