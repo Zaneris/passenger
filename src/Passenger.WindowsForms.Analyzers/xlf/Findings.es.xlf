@@ -47,6 +47,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Aquí no se encuentra ningún \ en una ruta en macOS o Linux, donde / separa las carpetas: tome las partes de la ruta con Path.GetFileName y Path.GetDirectoryName</target>
         <note>A problem at a place in a program's code that looks for the sign \ in the path of a file or folder. Path.GetFileName and Path.GetDirectoryName are functions of .NET's.</note>
       </trans-unit>
+      <trans-unit id="ProgramTitle">
+        <source>A program of Windows' own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un programa propio de Windows</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code.</note>
+      </trans-unit>
+      <trans-unit id="Program">
+        <source>{program} is one of Windows' own programs and isn't started on macOS or Linux, even where they have another by that name: ask OperatingSystem.IsWindows() first, and do it another way elsewhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} es un programa de Windows y no se inicia en macOS ni Linux, aunque tengan otro con ese nombre: pregunte antes por OperatingSystem.IsWindows() y hágalo de otro modo en los demás sistemas</target>
+        <note>A problem at a place in a program's code that starts another program. {program} is that program's file, such as cmd.exe.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

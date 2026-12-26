@@ -17,6 +17,8 @@ internal static class Rules
 
     public static readonly DiagnosticDescriptor Component = Of("PWF1003", nameof(Component), "component");
 
+    public static readonly DiagnosticDescriptor Program = Of("PWF1201", nameof(Program), "program");
+
     public static readonly DiagnosticDescriptor Cut = Of("PWF1301", nameof(Cut));
 
     private static DiagnosticDescriptor Of(string id, string words, params string[] arguments) =>

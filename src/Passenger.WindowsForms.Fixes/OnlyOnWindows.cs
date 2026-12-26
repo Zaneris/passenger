@@ -15,7 +15,7 @@ using Microsoft.CodeAnalysis.Simplification;
 
 namespace Passenger.WindowsForms.Fixes;
 
-/// <summary>What a place that does its work on Windows alone can become (PWF1001 to PWF1003): run there only, with or without another way elsewhere, or
+/// <summary>What a place that does its work on Windows alone can become (PWF1001 to PWF1003, PWF1201): run there only, with or without another way elsewhere, or
 /// have its value there only, where the code around it still compiles; its method left at once elsewhere; or the method said to be Windows' alone, by
 /// which the compiler tells whoever calls it.</summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, LanguageNames.VisualBasic)]
@@ -24,7 +24,7 @@ public sealed class OnlyOnWindows : CodeFixProvider
 {
     private static readonly ResourceManager Names = new("Passenger.WindowsForms.Fixes.Titles", typeof(OnlyOnWindows).Assembly);
 
-    public override ImmutableArray<string> FixableDiagnosticIds => ["PWF1001", "PWF1002", "PWF1003"];
+    public override ImmutableArray<string> FixableDiagnosticIds => ["PWF1001", "PWF1002", "PWF1003", "PWF1201"];
 
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 

@@ -126,9 +126,9 @@ internal sealed partial record ProgramPlan(string Program, string[] First, bool 
     private const string Ending = ".exe";
 
     /// <summary>Windows' own programs of whose names another system has one that means something else by the same arguments.</summary>
-    private static readonly HashSet<string> OthersHere = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> OthersHere = new(StringComparer.OrdinalIgnoreCase)
     {
-        "arp", "at", "expand", "fc", "find", "ipconfig", "label", "mode", "net", "netstat", "ping", "print", "replace", "route", "sc", "shutdown", "sort", "write",
+        "arp", "at", "calc", "expand", "fc", "find", "ipconfig", "label", "mode", "net", "netstat", "ping", "print", "replace", "route", "sc", "shutdown", "sort", "timeout", "tracert", "write",
     };
 
     public static ProgramPlan Of(string name, string arguments, bool byShell, ProgramPlaces places)

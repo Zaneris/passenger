@@ -10,4 +10,5 @@ Rule ID | Category | Severity | Notes
 PWF1001 | OffWindows | Info | WindowsCalls
 PWF1002 | OffWindows | Info | WindowsCalls
 PWF1003 | OffWindows | Info | WindowsComponents
+PWF1201 | OffWindows | Info | WindowsPrograms
 PWF1301 | OffWindows | Info | CutPaths

@@ -31,7 +31,7 @@
   <!-- What the app calls that only Windows does is told where it is written: a suggestion on Windows, a warning in a build that is to
        run elsewhere, and never an error, so a project that takes warnings for errors builds as it did. -->
   <PropertyGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);PWF1001;PWF1002;PWF1003;PWF1004;PWF1301</WarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);PWF1001;PWF1002;PWF1003;PWF1004;PWF1201;PWF1301</WarningsNotAsErrors>
   </PropertyGroup>
   <ItemGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
     <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Passenger.WindowsForms.globalconfig" />

@@ -8,7 +8,7 @@ public sealed class ProgramPlanTests
     private const string App = "/app/", Own = "/app/Tool", Host = "/host/passenger-forms", Dotnet = "/usr/bin/dotnet", Opener = "xdg-open", MacOpener = "/usr/bin/open";
 
     private static readonly HashSet<string> Files = ["/c/notes/a list.txt", "/app/manual.pdf", "/app/helper", "/app/part.dll", "/app/part.runtimeconfig.json", "/app/old.exe", "/app/library.dll", Own];
-    private static readonly HashSet<string> Programs = ["/app/helper", Own, "/usr/bin/git", "/sbin/shutdown", "/usr/bin/find", Dotnet];
+    private static readonly HashSet<string> Programs = ["/app/helper", Own, "/usr/bin/git", "/usr/bin/timeout", "/sbin/shutdown", "/usr/bin/find", Dotnet];
 
     private static ProgramPlaces Places(bool isMac = false, params string[] runBy) => new()
     {
@@ -52,6 +52,7 @@ public sealed class ProgramPlanTests
             ("cmd.exe", "/c dir", false, "starts cmd.exe + its own"),
             ("powershell", "-c x", true, "starts powershell + its own"),
             ("shutdown", "/s /t 0", true, "starts shutdown.exe + its own"),
+            ("timeout", "/t 5", false, "starts timeout.exe + its own"),
             ("find.exe", "a b", false, "starts find.exe + its own"),
             ("git.exe", "status", false, "starts /usr/bin/git + its own"),
             ("helper.exe", "x", false, "starts /app/helper + its own"),
