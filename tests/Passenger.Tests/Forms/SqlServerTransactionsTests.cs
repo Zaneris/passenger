@@ -182,6 +182,50 @@ public sealed class SqlServerTransactionsTests
     }
 
     [Fact]
+    public void A_table_changed_in_a_transaction_is_as_it_was_once_that_is_undone()
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection changes = rig.Made(SqlServerRig.Newer, Shop), other = rig.Again(SqlServerRig.Newer, Shop);
+        SqlServerRig.Do(changes, "CREATE TABLE makers (id int PRIMARY KEY); CREATE TABLE goods (id int NOT NULL CONSTRAINT goods_key PRIMARY KEY, price int NULL, maker int NULL, note varchar(20) NULL); INSERT INTO makers VALUES (1); INSERT INTO goods VALUES (1, 5, 1, 'x'), (2, 7, 9, 'y')");
+        const string Changes = "ALTER TABLE goods ADD size int NOT NULL CONSTRAINT size_is DEFAULT 3; ALTER TABLE goods ALTER COLUMN price decimal(9,2) NOT NULL; ALTER TABLE goods ADD CONSTRAINT fair CHECK (price > 0); ALTER TABLE goods DROP CONSTRAINT goods_key";
+        foreach (bool isKept in (bool[])[false, true])
+        {
+            using (DbTransaction transaction = changes.BeginTransaction())
+            {
+                _ = Ask(transaction, Changes);
+                _ = Ask(transaction, "INSERT INTO goods(id, price) VALUES (1, 0.25)");
+                (isKept ? (Action)transaction.Commit : transaction.Rollback)();
+            }
+            // Each through a connection that knew the table as it was before.
+            Assert.Equal(isKept ? 0 : 2627, SqlServerRig.Refused(() => SqlServerRig.Do(other, "INSERT INTO goods(id, price) VALUES (1, 4)")));
+            Assert.Equal(isKept ? 547 : 0, SqlServerRig.Refused(() => SqlServerRig.Do(other, "UPDATE goods SET price = -1 WHERE id = 2")));
+            SqlServerRig.Do(other, "UPDATE goods SET price = 7 WHERE id = 2");
+            Assert.Equal(isKept ? 4 : 2, SqlServerRig.Ask(other, "SELECT COUNT(*) FROM goods"));
+        }
+        Assert.Equal(12, SqlServerRig.Ask(other, "SELECT SUM(size) FROM goods"));
+        Assert.Equal(547, SqlServerRig.Refused(() => SqlServerRig.Do(changes, "ALTER TABLE goods ADD CONSTRAINT leads FOREIGN KEY (maker) REFERENCES makers(id)")));
+        using Sqlite after = new(rig.File(Shop));
+        Scalars.AddTo(after);
+        Assert.Equal("ok", after.One("PRAGMA integrity_check"));
+    }
+
+    [Fact]
+    public async Task What_is_read_to_be_changed_is_nobody_elses_until_then()
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection one = rig.Made(SqlServerRig.Newer, Shop), other = rig.Again(SqlServerRig.Newer, Shop);
+        SqlServerRig.Do(one, "CREATE TABLE stock (id int PRIMARY KEY, left_ int); INSERT INTO stock VALUES (1, 10)");
+        using DbTransaction first = one.BeginTransaction();
+        Assert.Equal(10, Ask(first, "SELECT left_ FROM stock WITH (UPDLOCK, ROWLOCK) WHERE id = 1"));
+        using DbCommand second = SqlServerRig.Command(other, "BEGIN TRANSACTION; DECLARE @left int; SELECT @left = left_ FROM stock WITH (UPDLOCK) WHERE id = 1; UPDATE stock SET left_ = @left - 1 WHERE id = 1; COMMIT");
+        Task<int> waits = second.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        _ = Ask(first, "UPDATE stock SET left_ = 4 WHERE id = 1");
+        first.Commit();
+        await waits;
+        Assert.Equal(3, SqlServerRig.Ask(one, "SELECT left_ FROM stock"));
+    }
+
+    [Fact]
     public void An_identity_goes_on_from_the_furthest_number_given()
     {
         SqlServerRig rig = Rig();

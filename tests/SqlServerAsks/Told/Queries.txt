@@ -337,7 +337,7 @@ EXEC sp_who
   | 7 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 8 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 9 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 10 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 10 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_LEASE_RENEWAL_WORKER  ' | 0
   | 11 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 12 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 13 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
@@ -345,14 +345,14 @@ EXEC sp_who
   | 15 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 16 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 17 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 18 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_AADTOKEN_RENEWAL_TASK ' | 0
-  | 19 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_RETRY_WORKER          ' | 0
+  | 18 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 19 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 20 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 21 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 22 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_LEASE_RENEWAL_WORKER  ' | 0
-  | 23 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 22 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 23 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_AADTOKEN_RENEWAL_TASK ' | 0
   | 24 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
-  | 25 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
+  | 25 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XIO_RETRY_WORKER          ' | 0
   | 26 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 27 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'PARALLEL REDO TASK        ' | 0
   | 28 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'XTP_CKPT_AGENT            ' | 0
@@ -381,29 +381,29 @@ EXEC sp_who
   | 53 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
   | 54 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
   | 55 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 56 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'TASK MANAGER              ' | 0
+  | 56 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
   | 57 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
   | 58 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 59 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 59 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'TASK MANAGER              ' | 0
   | 60 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
   | 61 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
   | 62 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
   | 63 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
   | 64 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
   | 65 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 66 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TRACE QUEUE TASK          ' | 0
-  | 67 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'SYSTEM_HEALTH_MONITOR     ' | 0
-  | 68 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR EVENT HNDLR          ' | 0
-  | 69 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
-  | 70 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'CHECKPOINT                ' | 0
-  | 71 | 0 | 'runnable                      ' | 'sa' | 'Teddys-MacBook-Pro-4                                                                                                            ' | '0    ' | 'Cases' | 'SELECT                    ' | 0
-  | 72 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 73 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 74 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | '                          ' | 0
-  | 75 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 66 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 67 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 68 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 69 | 0 | 'sleeping                      ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 70 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TRACE QUEUE TASK          ' | 0
+  | 71 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | 'SYSTEM_HEALTH_MONITOR     ' | 0
+  | 72 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR EVENT HNDLR          ' | 0
+  | 73 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'TASK MANAGER              ' | 0
+  | 74 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'CHECKPOINT                ' | 0
+  | 75 | 0 | 'runnable                      ' | 'sa' | 'Teddys-MacBook-Pro-4                                                                                                            ' | '0    ' | 'Cases' | 'SELECT                    ' | 0
   | 76 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
   | 77 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  | 78 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 78 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | NULL | '                          ' | 0
   | 79 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
   | 80 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
   | 81 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
@@ -413,6 +413,43 @@ EXEC sp_who
   | 85 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
   | 86 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
   | 87 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
-  count 85
+  | 88 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 89 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 90 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  | 91 | 0 | 'background                    ' | 'sa' | '                                                                                                                                ' | '0    ' | 'master' | 'BRKR TASK                 ' | 0
+  count 89
 MERGE goods USING sales ON goods.id = sales.id WHEN MATCHED THEN DELETE;
   count 3
+CREATE TABLE sure (i int NOT NULL, v varchar(5) NOT NULL, n nvarchar(5) NULL, d datetime NOT NULL, f float NOT NULL, m decimal(5,2) NOT NULL); INSERT INTO sure VALUES (1,'a',NULL,'2024-05-06',1.5,2.5)
+  count 1
+SELECT CAST(i AS varchar(9)) AS a, 'x' + v AS b, v + 'x' AS c, CAST(i AS bigint) AS d, i + 1 AS e, f + 1 AS f, m + 1 AS g, ISNULL(n, 'x') AS h, ISNULL(n, v) AS i, COALESCE(n, 'x') AS j, COALESCE(n, v) AS k FROM sure
+  a varchar(9), b varchar(6) not null, c varchar(6) not null, d bigint, e int, f float not null, g decimal(6,2), h nvarchar(5) not null, i nvarchar(5) not null, j nvarchar(5), k nvarchar(5)
+  | '1' | 'xa' | 'ax' | 1 | 2 | 2.5 | 3.50 | 'x' | 'a' | 'x' | 'a'
+  count 1
+SELECT ISNULL(n, 'x' + CAST(i AS varchar)) AS a, ISNULL(n, CAST(i AS varchar)) AS b, CAST(v AS varchar(9)) AS c, CAST(v AS nvarchar(9)) AS d, UPPER(v) AS e, LEN(v) AS f, YEAR(d) AS g, CAST(d AS date) AS h, CONVERT(varchar(10), d, 104) AS i, -i AS j, ISNULL(i, 0) AS k, 5 AS l, -f AS m, -m AS n FROM sure
+  a nvarchar(5), b nvarchar(5), c varchar(9), d nvarchar(9), e varchar(5), f int, g int, h date, i varchar(10), j int, k int not null, l int not null, m float, n decimal(5,2)
+  | 'x1' | '1' | 'a' | 'a' | 'A' | 1 | 2024 | 2024-05-06 00:00:00.0000000 | '06.05.2024' | -1 | 1 | 5 | -1.5 | -2.50
+  count 1
+SELECT CASE WHEN i = 1 THEN 'x' ELSE 'y' END AS a, CASE WHEN i = 1 THEN 'x' END AS b, CASE WHEN i = 1 THEN v ELSE 'y' END AS c, CAST(m AS int) AS d, CAST(i AS decimal(9,2)) AS e, CAST(f AS decimal(9,2)) AS f, COUNT(*) AS g, SUM(i) AS h, MAX(v) AS i FROM sure GROUP BY i, v, m, f
+  a varchar(1) not null, b varchar(1), c varchar(5) not null, d int, e decimal(9,2), f decimal(9,2), g int, h int, i varchar(5)
+  | 'x' | 'x' | 'a' | 2 | 1.00 | 1.50 | 1 | 1 | 'a'
+  count 1
+SELECT v + ' ' + 'x' AS a, COUNT(*) AS n FROM sure GROUP BY v + ' ' + 'x'; SELECT i * 2 + 1 AS a FROM sure GROUP BY i * 2 + 1 HAVING i * 2 + 1 > 2 ORDER BY i * 2 + 1; SELECT DATEPART(month, d), ISNULL(n, 'none') FROM sure GROUP BY DATEPART(month, d), ISNULL(n, 'none')
+  a varchar(7) not null, n int
+  | 'a x' | 1
+  count 1
+  a int
+  | 3
+  count 1
+  ? int, ? nvarchar(5) not null
+  | 5 | 'none'
+  count 1
+SELECT v + ' ' + 'x' FROM sure GROUP BY v + ' ' + 'y'
+  error 8120, 16: Column 'sure.v' is invalid in the select list because it is not contained in either an aggregate function or the GROUP BY clause.
+SELECT ROUND(m, 1), SUM(i) FROM sure GROUP BY ROUND(m, 1); SELECT CASE WHEN i > 0 THEN 'some' ELSE 'none' END, COUNT(*) FROM sure GROUP BY CASE WHEN i > 0 THEN 'some' ELSE 'none' END
+  ? decimal(5,2) not null, ? int
+  | 2.50 | 1
+  count 1
+  ? varchar(4) not null, ? int
+  | 'some' | 1
+  count 1

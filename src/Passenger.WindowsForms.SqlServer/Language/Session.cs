@@ -46,6 +46,9 @@ internal sealed partial class Session : IDisposable
 
     public Catalog Catalog { get; private set; }
 
+    /// <summary>The databases there are, in the order of their numbers.</summary>
+    public IReadOnlyList<string> Databases => instance.Names;
+
     /// <summary>How many transactions are open, one inside another.</summary>
     public int Depth { get; private set; }
 
@@ -110,11 +113,18 @@ internal sealed partial class Session : IDisposable
         return Catalog.Quoted(name);
     }
 
+    /// <summary>The names of SQL Server's own that need no schema before them; an app's tables may begin alike.</summary>
+    private static readonly HashSet<string> Systems = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "sysaltfiles", "syscacheobjects", "syscharsets", "syscolumns", "syscomments", "sysconfigures", "sysconstraints", "syscurconfigs", "sysdatabases", "sysdepends", "sysdevices", "sysfilegroups", "sysfiles", "sysforeignkeys", "sysfulltextcatalogs",
+        "sysindexes", "sysindexkeys", "syslanguages", "syslockinfo", "syslogins", "sysmembers", "sysmessages", "sysobjects", "sysperfinfo", "syspermissions", "sysprocesses", "sysprotects", "sysreferences", "sysservers", "systypes", "sysusers",
+    };
+
     public Table Find(SchemaObjectName name)
     {
         string bare = name.BaseIdentifier.Value;
         if (name.ServerIdentifier is not null || bare.StartsWith('#') || name.DatabaseIdentifier is { } database && !database.Value.Equals(Database, StringComparison.OrdinalIgnoreCase)
-            || name.SchemaIdentifier is { } schema && schema.Value.ToUpperInvariant() is "SYS" or "INFORMATION_SCHEMA" || name.SchemaIdentifier is null && bare.StartsWith("sys", StringComparison.OrdinalIgnoreCase) && Catalog.Find(bare) is null)
+            || name.SchemaIdentifier is { } schema && schema.Value.ToUpperInvariant() is "SYS" or "INFORMATION_SCHEMA" || name.SchemaIdentifier is null && Systems.Contains(bare) && Catalog.Find(bare) is null)
         {
             throw Binder.No(name);
         }
@@ -156,7 +166,7 @@ internal sealed partial class Session : IDisposable
             Catalog.Refresh();
             if (statements.Count > 1)
             {
-                Foresee(statements);
+                _ = Foresee(statements);
             }
             Run(statements, hears);
         }
@@ -251,30 +261,47 @@ internal sealed partial class Session : IDisposable
     /// <summary>Whether the database's file is gone from where it was opened: nothing written now would be in one a person has.</summary>
     public bool IsGone => store.IsGone;
 
-    /// <summary>Binds each statement as far as that can be known before the first is run: a name one of them makes is no longer foreseen.</summary>
-    private void Foresee(List<TSqlStatement> statements)
+    /// <summary>Binds each statement before the first is run, so that a batch with a part that is refused changes nothing. Once one of them
+    /// makes or changes a table, only a refusal still counts: what is said of a name then may no longer be so as its turn comes. What
+    /// stands in a branch is left for its turn, as it may have none.</summary>
+    private bool Foresee(IEnumerable<TSqlStatement> statements, bool isChanged = false)
     {
         foreach (TSqlStatement statement in statements)
         {
-            if (statement is DeclareVariableStatement declared)
+            if (statement is UseStatement)
             {
-                Declare(declared, isRun: false);
-                continue;
+                return true;
             }
+            isChanged |= statement is SetIdentityInsertStatement || IsOfTables(statement);
             try
             {
-                if (!Bind(statement))
+                switch (statement)
                 {
-                    return;
+                    case DeclareVariableStatement declared:
+                        Declare(declared, isRun: false);
+                        break;
+                    case BeginEndBlockStatement block:
+                        isChanged = Foresee(block.StatementList.Statements, isChanged);
+                        break;
+                    case IfStatement choice:
+                        _ = new Binder(this).Test(choice.Predicate, new Scope());
+                        isChanged = true;
+                        break;
+                    default:
+                        isChanged |= !Bind(statement);
+                        break;
                 }
             }
-            catch (SqlFault fault) when (fault.Number == 208)
+            catch (SqlFault fault) when (fault.Number == 208 || isChanged && fault.Number != SqlFault.Unanswered)
             {
-                // Not there yet: SQL Server too says so only as the statement's turn comes.
-                return;
+                // Not there yet, or no longer: SQL Server too says so only as the statement's turn comes.
+                isChanged = true;
             }
         }
+        return isChanged;
     }
+
+    private static bool IsOfTables(TSqlStatement statement) => statement is CreateTableStatement or AlterTableStatement or DropTableStatement or CreateIndexStatement or DropIndexStatement or TruncateTableStatement or CreateDatabaseStatement or DropDatabaseStatement;
 
     /// <summary>Binds a statement and runs nothing; false where it changes what those after it would find.</summary>
     private bool Bind(TSqlStatement statement)
@@ -295,10 +322,10 @@ internal sealed partial class Session : IDisposable
                 return true;
             case SetVariableStatement or PredicateSetStatement or PrintStatement or TransactionStatement or SetTransactionIsolationLevelStatement:
                 return true;
-            case SetIdentityInsertStatement or CreateTableStatement or AlterTableStatement or DropTableStatement or CreateIndexStatement or DropIndexStatement or TruncateTableStatement or CreateDatabaseStatement or DropDatabaseStatement or UseStatement or IfStatement or BeginEndBlockStatement:
+            case SetIdentityInsertStatement or CreateDatabaseStatement or DropDatabaseStatement or UseStatement or IfStatement or BeginEndBlockStatement:
                 return false;
             default:
-                throw Refused(statement);
+                return Planned(statement) is null ? throw Refused(statement) : false;
         }
     }
 
@@ -427,9 +454,18 @@ internal sealed partial class Session : IDisposable
                 instance.Drop(drop, Database);
                 return;
             default:
-                if (!Change(statement))
+                try
                 {
-                    throw Refused(statement);
+                    if (!Change(statement))
+                    {
+                        throw Refused(statement);
+                    }
+                }
+                catch (SqlFault fault)
+                {
+                    fault.IsOfTable = fault.Number != SqlFault.Unanswered;
+                    fault.IsRunning |= fault.Number == SqlFault.Nothing;
+                    throw;
                 }
                 return;
         }
@@ -528,6 +564,7 @@ internal sealed partial class Session : IDisposable
         bool withKeys = AsksKeys, isShape = isShapeOnly;
         return hears => Running(() =>
         {
+            Keep(binder);
             hears.Fields(asked.Fields, withKeys);
             long count = 0;
             foreach (object?[] row in isShape ? [] : store.Ask(asked.Sql, binder.Given))
@@ -539,6 +576,16 @@ internal sealed partial class Session : IDisposable
             hears.Done(isCounted ? count : null);
             return count;
         });
+    }
+
+    /// <summary>Holds what a query reads against others' changes, where it asks for that and a transaction is open to do so.</summary>
+    private void Keep(Binder binder)
+    {
+        int bound = Catalog.Readings;
+        if (binder.HoldsRows && Depth > 0 && Hold() && Catalog.Readings != bound)
+        {
+            throw new StaleException();
+        }
     }
 
     /// <summary>SELECT @a = …: the last row's values are kept, and no answer is given.</summary>
@@ -557,6 +604,7 @@ internal sealed partial class Session : IDisposable
         List<Bound> casts = [.. asked.Fields.Select((each, i) => Binder.Cast(each.From, types[i]))];
         return _ => Running(() =>
         {
+            Keep(binder);
             long count = 0;
             foreach (object?[] row in store.Ask(asked.Sql, binder.Given))
             {

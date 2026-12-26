@@ -5,4 +5,5 @@ SELECT 'a' COLLATE Latin1_General_BIN
 SELECT QUOTENAME('a]b'), FORMAT(5,'00')
 SELECT ROW_NUMBER() OVER (ORDER BY price DESC) FROM goods
 SELECT STRING_AGG(x,',') FROM (VALUES ('a'),('b')) v(x)
+SELECT nothing FROM sys.tables
 WITH c AS (SELECT kind FROM goods) SELECT COUNT(*) FROM c

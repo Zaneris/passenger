@@ -318,6 +318,12 @@ public sealed class SqlServerAppsTests
         SqlServerRig.Do(connection, "CREATE TABLE log (who varchar(20))");
         Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO log VALUES ('first'); MERGE log USING log AS other ON 1 = 1 WHEN MATCHED THEN DELETE;")));
         Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM log"));
+        // Nor where one before it makes the table it is for, or it stands in a block.
+        Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "BEGIN TRANSACTION; CREATE TABLE made (a int); INSERT INTO made VALUES (1); BEGIN CREATE INDEX by_a ON made(a) WHERE a > 0; END; COMMIT")));
+        Assert.Equal((0, 0), ((int)SqlServerRig.Ask(connection, "SELECT @@TRANCOUNT")!, (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM sys.tables WHERE name = 'made'")!));
+        // What has no turn is no reason to refuse the rest.
+        SqlServerRig.Do(connection, "IF OBJECT_ID('reports', 'P') IS NOT NULL DROP PROCEDURE reports; INSERT INTO log VALUES ('kept')");
+        Assert.Equal(1, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM log"));
     }
 
     [Fact]

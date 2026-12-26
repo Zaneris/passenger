@@ -14,6 +14,8 @@ internal sealed partial class Binder(Session session)
     /// <summary>The values the statement's text leaves out, in the order of their marks.</summary>
     public List<object?> Given { get; } = [];
 
+    private readonly Dictionary<object, int> marks = [];
+
     /// <summary>The refusal of a part of a statement, told by its own words.</summary>
     public static SqlFault No(TSqlFragment part)
     {
@@ -35,8 +37,18 @@ internal sealed partial class Binder(Session session)
         {
             return new Bound(value switch { null => "NULL", string text => Text(text), byte[] bytes => $"X'{Convert.ToHexString(bytes)}'", double number => number.ToString("E17", CultureInfo.InvariantCulture), _ => Convert.ToString(value, CultureInfo.InvariantCulture)! }, type, isNull);
         }
-        Given.Add(value);
-        return new Bound($"?{Given.Count.ToString(CultureInfo.InvariantCulture)}", type, isNull);
+        // The same value is the same mark: what a query is grouped by is known again by its text.
+        int at = value is not (long or string) || !marks.TryGetValue(value, out int known) || known >= Given.Count || !value.Equals(Given[known]) ? -1 : known;
+        if (at < 0)
+        {
+            at = Given.Count;
+            Given.Add(value);
+            if (value is long or string)
+            {
+                marks[value] = at;
+            }
+        }
+        return new Bound($"?{(at + 1).ToString(CultureInfo.InvariantCulture)}", type, isNull);
     }
 
     /// <summary>A text within a statement's own, which SQLite reads as far as its first NUL: one with such a letter stands there as its bytes.</summary>
@@ -63,7 +75,7 @@ internal sealed partial class Binder(Session session)
             || source.Type is { IsWhole: true } && to is { IsWhole: true } && source.Type.Kind >= to.Kind || source.Type.Kind == SqlKind.SmallMoney && to.Kind == SqlKind.Money
             || source.Type is { Kind: SqlKind.VarChar or SqlKind.Char } && to is { Kind: SqlKind.NVarChar } && (to.IsMax || source.Type.Length <= to.Length && !source.Type.IsMax);
         string sql = isAlready ? source.Sql : $"s_{(isTried ? "try" : "cast")}({source.Sql},{Text(source.Type.ToString())},{Text(to.ToString())},{style.ToString(CultureInfo.InvariantCulture)})";
-        return new Bound(sql, to, source.IsNull || isTried);
+        return new Bound(sql, to, source.IsNull || isAsked || isTried);
     }
 
     public Bound Of(ScalarExpression expression, Scope scope)
@@ -216,7 +228,7 @@ internal sealed partial class Binder(Session session)
             return one with { Sql = $"(-{one.Sql})" };
         }
         Bound with = unary.UnaryExpressionType == UnaryExpressionType.Negative ? Value(one.Type.IsFloat ? 0d : Numbers.Places(one.Type) is var _ && one.Type.Kind == SqlKind.Decimal ? Numbers.Decimal(0, one.Type) : 0L, one.Type, false) : Value(-1L, SqlType.Int, false);
-        return new Bound(Sum(unary.UnaryExpressionType == UnaryExpressionType.Negative ? '-' : '^', with.Sql, one.Sql, one.Type, one.Type, one.Type), one.Type, one.IsNull) { Digits = one.Digits };
+        return new Bound(Sum(unary.UnaryExpressionType == UnaryExpressionType.Negative ? '-' : '^', with.Sql, one.Sql, one.Type, one.Type, one.Type), one.Type) { Digits = one.Digits };
     }
 
     private static string Sum(char sign, string one, string other, SqlType a, SqlType b, SqlType answer) => $"s_sum({Text(sign.ToString())},{one},{other},{Text(a.ToString())},{Text(b.ToString())},{Text(answer.ToString())})";
@@ -251,7 +263,8 @@ internal sealed partial class Binder(Session session)
             int most = isWide ? SqlType.LongestWide : SqlType.Longest;
             SqlType joined = new(isWide ? SqlKind.NVarChar : SqlKind.VarChar, a.IsMax || b.IsMax ? SqlType.Max : Math.Min(most, a.Length + b.Length));
             string sql = $"({Cast(one, a with { Kind = Wider(a, isWide) }).Sql}||{Cast(other, b with { Kind = Wider(b, isWide) }).Sql})";
-            return new Bound(!joined.IsMax && a.Length + b.Length > most ? $"substr{sql[..^1]},1,{most.ToString(CultureInfo.InvariantCulture)})" : sql, joined, isNull);
+            Bound whole = new(sql, joined, isNull);
+            return !joined.IsMax && a.Length + b.Length > most ? whole with { Sql = Function("LEFT", whole, new Bound(most.ToString(CultureInfo.InvariantCulture), SqlType.Int)) } : whole;
         }
         if (a.Kind is SqlKind.DateTime or SqlKind.SmallDateTime || b.Kind is SqlKind.DateTime or SqlKind.SmallDateTime)
         {
@@ -381,6 +394,7 @@ internal sealed partial class Binder(Session session)
             case InPredicate among:
                 return Among(among, scope);
             case ExistsPredicate exists:
+                isOnlySought = true;
                 return $"EXISTS({Query(exists.Subquery.QueryExpression, scope).Sql})";
             case LikePredicate like:
                 return Like(like, scope);

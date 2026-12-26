@@ -8,21 +8,25 @@ namespace Passenger.WindowsForms.SqlServer.Language;
 /// catalog as SQL Server has it.</summary>
 internal sealed partial class Session
 {
+    /// <summary>What a statement of a table's or an index's own is to do; null for one that isn't.</summary>
+    private Action? Planned(TSqlStatement statement) => statement switch
+    {
+        CreateTableStatement create => Made(create),
+        AlterTableAddTableElementStatement add => Added(add),
+        AlterTableDropTableElementStatement drop => Dropped(drop),
+        AlterTableAlterColumnStatement alter => Changed(alter),
+        AlterTableConstraintModificationStatement enforce => Enforced(enforce),
+        DropTableStatement drop => Dropped(drop),
+        CreateIndexStatement create => Made(create),
+        DropIndexStatement drop => Dropped(drop),
+        TruncateTableStatement truncate => Emptied(truncate),
+        _ => null,
+    };
+
     /// <summary>Runs a statement of a table's or an index's own; false for one that isn't.</summary>
     private bool Change(TSqlStatement statement)
     {
-        Action? work = statement switch
-        {
-            CreateTableStatement create => Made(create),
-            AlterTableAddTableElementStatement { ExistingRowsCheckEnforcement: _ } add => Added(add),
-            AlterTableDropTableElementStatement drop => Dropped(drop),
-            DropTableStatement drop => Dropped(drop),
-            CreateIndexStatement create => Made(create),
-            DropIndexStatement drop => Dropped(drop),
-            TruncateTableStatement truncate => Emptied(truncate),
-            _ => null,
-        };
-        if (work is null)
+        if (Planned(statement) is not { } work)
         {
             return false;
         }
@@ -61,54 +65,34 @@ internal sealed partial class Session
             throw Binder.No(create);
         }
         List<Key> keys = [];
-        List<string> declared = [], after = [];
-        bool isOrdered = false;
         foreach ((ConstraintDefinition rule, Column? of) in rules)
         {
-            Key key = Ruled(rule, of, table, columns);
-            keys.Add(key);
-            isOrdered |= key.Kind == KeyKind.Primary && rule is UniqueConstraintDefinition { Clustered: not false };
             // A key's columns take no NULL, whatever else they say.
-            columns = key.Kind == KeyKind.Primary ? [.. columns.Select(each => key.Columns.Contains(each.Name, StringComparer.OrdinalIgnoreCase) ? each with { IsNull = false } : each)] : columns;
+            columns = rule is UniqueConstraintDefinition { IsPrimaryKey: true } primary ? [.. columns.Select(each => each.Name == of?.Name || primary.Columns.Any(one => each.Name.Equals(one.Column.MultiPartIdentifier.Identifiers[^1].Value, StringComparison.OrdinalIgnoreCase)) ? each with { IsNull = false } : each)] : columns;
+            Key key = Ruled(rule, of, new Table(table, columns, keys));
+            // One kept in the order of its rows' making has its key in an index beside them, unless that is the number SQLite gives each.
+            keys.Add(key.Kind == KeyKind.Primary && rule is UniqueConstraintDefinition { Clustered: false } && new Table(table, columns, [key]).RowNumber is null ? key with { Theirs = [] } : key);
         }
         Table made = new(table, columns, keys);
-        // One kept in the order of its rows' making is named by SQLite's own number of a row, which the catalog says by its key's own name.
-        bool isNumbered = made.RowNumber is not null;
-        foreach (Column each in columns)
-        {
-            declared.Add(isNumbered && ReferenceEquals(each, made.RowNumber) ? $"{Catalog.Quoted(each.Name)} INTEGER PRIMARY KEY" : Declaration(each));
-        }
-        for (int i = 0; i < keys.Count; i++)
-        {
-            switch (keys[i].Kind)
-            {
-                case KeyKind.Primary when isNumbered:
-                    break;
-                case KeyKind.Primary when isOrdered:
-                    declared.Add($"PRIMARY KEY ({Listed(keys[i].Columns)})");
-                    break;
-                case KeyKind.Primary:
-                    after.Add(Indexed(made, keys[i]));
-                    keys[i] = keys[i] with { Theirs = [] };
-                    break;
-                case KeyKind.Unique:
-                    after.Add(Indexed(made, keys[i]));
-                    break;
-                case KeyKind.Foreign:
-                    declared.Add(Refers(keys[i], (ForeignKeyConstraintDefinition)rules[i].Rule));
-                    break;
-                default:
-                    declared.Add($"CONSTRAINT {Catalog.Quoted(keys[i].Name)} CHECK ({Tested((CheckConstraintDefinition)rules[i].Rule, made)})");
-                    break;
-            }
-        }
-        string sql = $"CREATE TABLE {Catalog.Quoted(table)} ({string.Join(", ", declared)}) STRICT{(isOrdered && !isNumbered ? ", WITHOUT ROWID" : string.Empty)}";
         return () =>
         {
-            store.Run(sql);
-            after.ForEach(each => store.Run(each));
-            Catalog.Keep(made with { Keys = keys });
+            store.Run(Composed(made, table));
+            foreach (Key each in keys.Where(each => each.Kind is KeyKind.Unique or KeyKind.Foreign || each is { Kind: KeyKind.Primary, Theirs: not null }).OrderBy(each => each.Kind == KeyKind.Foreign))
+            {
+                Prepare(made, each);
+            }
+            Catalog.Keep(made);
         };
+    }
+
+    /// <summary>A table's declaration to SQLite, under a name.</summary>
+    private static string Composed(Table table, string name)
+    {
+        List<string> declared = [.. table.Columns.Select(each => each == table.RowNumber ? $"{Catalog.Quoted(each.Name)} INTEGER PRIMARY KEY" : Declaration(each))];
+        bool isOrdered = table.Primary is { Theirs: null } && table.RowNumber is null;
+        declared.AddRange(isOrdered ? [$"PRIMARY KEY ({Listed(table.Primary!.Columns)})"] : []);
+        declared.AddRange(table.Keys.Select(each => each.Clause).OfType<string>());
+        return $"CREATE TABLE {Catalog.Quoted(name)} ({string.Join(", ", declared)}) STRICT{(isOrdered ? ", WITHOUT ROWID" : string.Empty)}";
     }
 
     private static string Listed(IEnumerable<string> names) => string.Join(',', names.Select(Catalog.Quoted));
@@ -133,7 +117,11 @@ internal sealed partial class Session
         {
             throw new SqlFault(2749, $"Identity column '{name}' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.");
         }
-        Column column = new(name, type, !isIdentity && each.Constraints.OfType<NullableConstraintDefinition>().All(rule => rule.Nullable), isIdentity, Counted(each.IdentityOptions?.IdentitySeed), Counted(each.IdentityOptions?.IdentityIncrement), preset is null ? null : Words(preset.Expression));
+        Column column = new(name, type, !isIdentity && each.Constraints.OfType<NullableConstraintDefinition>().All(rule => rule.Nullable), isIdentity, Counted(each.IdentityOptions?.IdentitySeed), Counted(each.IdentityOptions?.IdentityIncrement), preset is null ? null : Words(preset.Expression)) { Called = preset is null ? null : preset.ConstraintIdentifier?.Value ?? Catalog.MadeUp("DF", table, name) };
+        if (preset?.ConstraintIdentifier is { } named && IsTaken(named.Value))
+        {
+            throw Taken(named.Value);
+        }
         if (column.Default is not null)
         {
             // Refused now, where it can't be answered, and not as the first row is added.
@@ -153,28 +141,96 @@ internal sealed partial class Session
     /// <summary>A part of a statement in its own words.</summary>
     private static string Words(TSqlFragment part) => string.Concat(Enumerable.Range(part.FirstTokenIndex, part.LastTokenIndex - part.FirstTokenIndex + 1).Select(i => part.ScriptTokenStream[i].Text));
 
-    private Key Ruled(ConstraintDefinition rule, Column? of, string table, IReadOnlyList<Column> columns)
+    /// <summary>What stands before a check's condition in its words to SQLite.</summary>
+    private const string Checks = " CHECK (";
+
+    private bool IsTaken(string name) => Catalog.Tables.Any(each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase) || each.Columns.Any(column => name.Equals(column.Called, StringComparison.OrdinalIgnoreCase)) || each.Keys.Any(key => key.Kind is not (KeyKind.Index or KeyKind.UniqueIndex) && key.Name.Equals(name, StringComparison.OrdinalIgnoreCase)));
+
+    private static SqlFault Taken(string name) => SqlFault.Unmade(2714, $"There is already an object named '{name}' in the database.");
+
+    /// <summary>A key or a rule as a statement has it, of a table that has those before it already.</summary>
+    private Key Ruled(ConstraintDefinition rule, Column? of, Table table)
     {
         string? named = rule.ConstraintIdentifier?.Value;
-        string Known(string name) => columns.FirstOrDefault(each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Name ?? throw new SqlFault(1911, $"Column name '{name}' does not exist in the target table or view.");
+        if (named is not null && (IsTaken(named) || table.Keys.Any(each => each.Name.Equals(named, StringComparison.OrdinalIgnoreCase))))
+        {
+            throw Taken(named);
+        }
+        string Known(string name, Func<string, SqlFault> none) => table.Of(name)?.Name ?? throw none(name);
         switch (rule)
         {
             case UniqueConstraintDefinition unique:
-                KeyKind kind = unique.IsPrimaryKey ? KeyKind.Primary : KeyKind.Unique;
-                return new Key(kind, named ?? Catalog.MadeUp(unique.IsPrimaryKey ? "PK" : "UQ", table), [.. unique.Columns.Count == 0 ? [of!.Name] : unique.Columns.Select(each => Known(each.Column.MultiPartIdentifier.Identifiers[^1].Value))]);
+                if (unique.IndexOptions.OfType<IndexStateOption>().Any(each => each.OptionKind == IndexOptionKind.IgnoreDupKey && each.OptionState == OptionState.On))
+                {
+                    throw Binder.No(unique);
+                }
+                if (unique.IsPrimaryKey && table.Primary is not null)
+                {
+                    throw SqlFault.Unmade(1779, $"Table '{table.Name}' already has a primary key defined on it.");
+                }
+                return new Key(unique.IsPrimaryKey ? KeyKind.Primary : KeyKind.Unique, named ?? Catalog.MadeUp(unique.IsPrimaryKey ? "PK" : "UQ", table.Name),
+                    [.. unique.Columns.Count == 0 ? [of!.Name] : unique.Columns.Select(each => Known(each.Column.MultiPartIdentifier.Identifiers[^1].Value, static name => new SqlFault(1911, $"Column name '{name}' does not exist in the target table or view.")))]);
             case ForeignKeyConstraintDefinition foreign:
-                string other = foreign.ReferenceTableName.BaseIdentifier.Value;
-                IReadOnlyList<Column> there = other.Equals(table, StringComparison.OrdinalIgnoreCase) ? columns : Catalog.Find(other)?.Columns ?? throw new SqlFault(1767, $"Foreign key '{named ?? "FK"}' references invalid table '{other}'.");
-                IReadOnlyList<string> theirs = foreign.ReferencedTableColumns.Count > 0 ? [.. foreign.ReferencedTableColumns.Select(each => there.FirstOrDefault(column => column.Name.Equals(each.Value, StringComparison.OrdinalIgnoreCase))?.Name ?? throw new SqlFault(1770, $"Foreign key '{named ?? "FK"}' references invalid column '{each.Value}' in referenced table '{other}'."))]
-                    : Catalog.Find(other)?.Primary?.Columns ?? throw new SqlFault(1773, $"Foreign key '{named ?? "FK"}' has implicit reference to object '{other}' which does not have a primary key defined on it.");
-                return new Key(KeyKind.Foreign, named ?? Catalog.MadeUp("FK", table), [.. foreign.Columns.Count == 0 ? [of!.Name] : foreign.Columns.Select(each => Known(each.Value))], Catalog.Find(other)?.Name ?? table, theirs);
+                return Leading(foreign, named, foreign.Columns.Count == 0 ? [of!.Name] : [.. foreign.Columns.Select(each => Known(each.Value, name => SqlFault.Unmade(1769, $"Foreign key '{named ?? "FK"}' references invalid column '{name}' in referencing table '{table.Name}'.")))], table);
             case CheckConstraintDefinition check:
                 Mentioned mentions = new();
                 check.CheckCondition.Accept(mentions);
-                return new Key(KeyKind.Check, named ?? Catalog.MadeUp("CK", table), mentions.Names.Count == 1 ? [Known(mentions.Names.First())] : []);
+                string called = named ?? Catalog.MadeUp("CK", table.Name, of?.Name);
+                return new Key(KeyKind.Check, called, [.. mentions.Names.Select(each => Known(each, static name => SqlFault.NoColumn(name)))]) { Clause = $"CONSTRAINT {Catalog.Quoted(called)}{Checks}{Tested(check, table)})" };
             default:
                 throw Binder.No(rule);
         }
+    }
+
+    /// <summary>A foreign key, held to what it leads to: a key of just those columns, of the same types, and by no two ways whose rows would go together.</summary>
+    private Key Leading(ForeignKeyConstraintDefinition foreign, string? named, IReadOnlyList<string> columns, Table table)
+    {
+        string name = named ?? Catalog.MadeUp("FK", table.Name, columns[0]), other = foreign.ReferenceTableName.BaseIdentifier.Value;
+        Table there = other.Equals(table.Name, StringComparison.OrdinalIgnoreCase) ? table : Catalog.Find(other) ?? throw SqlFault.Unmade(1767, $"Foreign key '{name}' references invalid table '{other}'.");
+        IReadOnlyList<string> theirs = foreign.ReferencedTableColumns.Count > 0 ? [.. foreign.ReferencedTableColumns.Select(each => there.Of(each.Value)?.Name ?? throw SqlFault.Unmade(1770, $"Foreign key '{name}' references invalid column '{each.Value}' in referenced table '{other}'."))]
+            : there.Primary?.Columns ?? throw SqlFault.Unmade(1773, $"Foreign key '{name}' has implicit reference to object '{other}' which does not have a primary key defined on it.");
+        if (theirs.Count != columns.Count)
+        {
+            throw new SqlFault(8139, $"Number of referencing columns in foreign key differs from number of referenced columns, table '{table.Name}'.");
+        }
+        if (columns.Zip(theirs).FirstOrDefault(each => table.Of(each.First)!.Type.Kind != there.Of(each.Second)!.Type.Kind) is { First: { } mine, Second: { } its })
+        {
+            throw SqlFault.Unmade(1778, $"Column '{there.Name}.{its}' is not the same data type as referencing column '{table.Name}.{mine}' in foreign key '{name}'.");
+        }
+        if (Candidate(there, theirs) is null)
+        {
+            throw SqlFault.Unmade(1776, $"There are no primary or candidate keys in the referenced table '{there.Name}' that match the referencing column list in the foreign key '{name}'.");
+        }
+        bool follows = foreign.DeleteAction is not (DeleteUpdateAction.NotSpecified or DeleteUpdateAction.NoAction) || foreign.UpdateAction is not (DeleteUpdateAction.NotSpecified or DeleteUpdateAction.NoAction);
+        if (follows)
+        {
+            HashSet<string> above = Above(there.Name, table);
+            if (above.Contains(table.Name) || above.Overlaps(Above(table.Name, table).Where(each => !each.Equals(table.Name, StringComparison.OrdinalIgnoreCase))))
+            {
+                throw SqlFault.Unmade(1785, $"Introducing FOREIGN KEY constraint '{name}' on table '{table.Name}' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints.");
+            }
+        }
+        Key key = new(KeyKind.Foreign, name, columns, there.Name, theirs) { Follows = follows };
+        return key with { Clause = Refers(key, foreign) };
+    }
+
+    /// <summary>A table and all those whose rows take some of its own with them as they go.</summary>
+    private HashSet<string> Above(string name, Table changing)
+    {
+        HashSet<string> all = new(StringComparer.OrdinalIgnoreCase);
+        Stack<string> left = new([name]);
+        while (left.TryPop(out string? next))
+        {
+            Table? table = next.Equals(changing.Name, StringComparison.OrdinalIgnoreCase) ? changing : Catalog.Find(next);
+            if (all.Add(next) && table is not null)
+            {
+                foreach (Key each in table.Keys.Where(each => each.Follows))
+                {
+                    left.Push(each.Table!);
+                }
+            }
+        }
+        return all;
     }
 
     private sealed class Mentioned : TSqlFragmentVisitor
@@ -214,109 +270,6 @@ internal sealed partial class Session
 
     /// <summary>An index's name to SQLite, where two tables can't each have one of the same.</summary>
     private static string Physical(Table table, Key key) => key.Kind is KeyKind.Index or KeyKind.UniqueIndex ? $"{table.Name}.{key.Name}" : key.Name;
-
-    private Action Added(AlterTableAddTableElementStatement add)
-    {
-        Table table = Altered(add.SchemaObjectName);
-        if (add.Definition.Indexes.Count > 0)
-        {
-            throw Binder.No(add);
-        }
-        List<Column> columns = [.. table.Columns];
-        List<Key> keys = [.. table.Keys];
-        List<string> statements = [];
-        List<Column> fresh = [];
-        foreach (ColumnDefinition each in add.Definition.ColumnDefinitions)
-        {
-            Column column = Declared(each, table.Name, columns);
-            if (column.IsIdentity || each.Constraints.FirstOrDefault(rule => rule is not (NullableConstraintDefinition or DefaultConstraintDefinition or UniqueConstraintDefinition { IsPrimaryKey: false })) is not null)
-            {
-                throw Binder.No(each);
-            }
-            columns.Add(column);
-            fresh.Add(column);
-            keys.AddRange(each.Constraints.OfType<UniqueConstraintDefinition>().Select(rule => Ruled(rule, column, table.Name, columns)));
-        }
-        foreach (ConstraintDefinition rule in add.Definition.TableConstraints)
-        {
-            switch (rule)
-            {
-                case UniqueConstraintDefinition { IsPrimaryKey: false } unique:
-                    keys.Add(Ruled(unique, null, table.Name, columns));
-                    break;
-                case DefaultConstraintDefinition { Column: { } to } preset:
-                    int at = columns.FindIndex(each => each.Name.Equals(to.Value, StringComparison.OrdinalIgnoreCase));
-                    columns[at] = at < 0 ? throw SqlFault.NoColumn(to.Value) : columns[at] with { Default = Words(preset.Expression) };
-                    _ = Preset(columns[at], new Binder(this) { IsInline = true });
-                    break;
-                default:
-                    throw Binder.No(rule);
-            }
-        }
-        Table made = table with { Columns = columns, Keys = keys };
-        bool withValues = add.Definition.ColumnDefinitions.Any(each => each.DefaultConstraint is { WithValues: true });
-        return () =>
-        {
-            bool hasRows = store.One($"SELECT 1 FROM {Catalog.Quoted(table.Name)} LIMIT 1") is not null;
-            foreach (Column each in fresh)
-            {
-                string preset = string.Empty;
-                if (!each.IsNull || withValues)
-                {
-                    if (each.Default is null && hasRows)
-                    {
-                        throw new SqlFault(4901, $"ALTER TABLE only allows columns to be added that can contain nulls, or have a DEFAULT definition specified, or the column being added is an identity or timestamp column, or alternatively if none of the previous conditions are satisfied the table must be empty to allow addition of this column. Column '{each.Name}' cannot be added to non-empty table '{table.Name}' because it does not satisfy these conditions.");
-                    }
-                    // SQLite wants a value even where there is no row to have it.
-                    Binder binder = new(this) { IsInline = true };
-                    object? value = each.Default is null ? Empty(each.Type) : store.One($"SELECT {Preset(each, binder).Sql}");
-                    preset = $" DEFAULT ({binder.Value(value, each.Type).Sql})";
-                }
-                store.Run($"ALTER TABLE {Catalog.Quoted(table.Name)} ADD COLUMN {Declaration(each)}{preset}");
-            }
-            foreach (Key each in keys.Except(table.Keys))
-            {
-                store.Run(Indexed(made, each));
-            }
-            Catalog.Keep(made);
-        };
-
-        static object Empty(SqlType type) => Catalog.Kept(type) switch { "INTEGER" => 0L, "REAL" => 0d, "BLOB" => Array.Empty<byte>(), _ => string.Empty };
-    }
-
-    private Table Altered(SchemaObjectName name) => IsPlain(name) && Catalog.Find(name.BaseIdentifier.Value) is { } table ? table
-        : throw new SqlFault(4902, $"Cannot find the object \"{string.Join('.', name.Identifiers.Select(each => each.Value))}\" because it does not exist or you do not have permissions.");
-
-    private Action Dropped(AlterTableDropTableElementStatement drop)
-    {
-        Table table = Altered(drop.SchemaObjectName);
-        List<Column> gone = [];
-        foreach (AlterTableDropTableElement each in drop.AlterTableDropTableElements)
-        {
-            if (each.TableElementType != TableElementType.Column)
-            {
-                throw Binder.No(each);
-            }
-            Column? column = table.Of(each.Name.Value);
-            if (column is null && !each.IsIfExists)
-            {
-                throw new SqlFault(4924, $"ALTER TABLE DROP COLUMN failed because column '{each.Name.Value}' does not exist in table '{table.Name}'.");
-            }
-            if (column is not null)
-            {
-                gone.Add(column);
-            }
-        }
-        if (table.Keys.FirstOrDefault(key => key.Columns.Any(name => gone.Any(each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))) is { } holds)
-        {
-            throw new SqlFault(5074, $"The object '{holds.Name}' is dependent on column '{gone[0].Name}'.");
-        }
-        return () =>
-        {
-            gone.ForEach(each => store.Run($"ALTER TABLE {Catalog.Quoted(table.Name)} DROP COLUMN {Catalog.Quoted(each.Name)}"));
-            Catalog.Keep(table with { Columns = [.. table.Columns.Except(gone)] });
-        };
-    }
 
     private Action Dropped(DropTableStatement drop)
     {
@@ -365,14 +318,7 @@ internal sealed partial class Session
         string sql = Indexed(table, key, [.. create.Columns.Select(each => each.SortOrder == SortOrder.Descending ? " DESC" : string.Empty)]);
         return () =>
         {
-            try
-            {
-                store.Run(sql);
-            }
-            catch (SqliteFault fault) when ((fault.Code & 0xFF) == Native.Constraint)
-            {
-                throw new SqlFault(1505, $"The CREATE UNIQUE INDEX statement terminated because a duplicate key was found for the object name '{table.Shown}' and the index name '{key.Name}'.");
-            }
+            Unite(table, key, () => store.Run(sql));
             Catalog.Keep(table with { Keys = [.. table.Keys, key] });
         };
     }
@@ -393,11 +339,16 @@ internal sealed partial class Session
                 }
                 throw new SqlFault(3701, $"Cannot drop the index '{on.BaseIdentifier.Value}.{name}', because it does not exist or you do not have permission.", 11);
             }
+            if (Children(table).Any(each => Candidate(table, each.Key.Theirs!) == key))
+            {
+                throw Binder.No(each);
+            }
             gone.Add((table, key));
         }
         return () => gone.ForEach(each =>
         {
-            store.Run($"DROP INDEX {Catalog.Quoted($"{each.Table.Name}.{each.Key.Name}")}");
+            store.Run($"DROP INDEX {Catalog.Quoted(Physical(each.Table, each.Key))}");
+            store.Run($"DROP INDEX IF EXISTS {Catalog.Quoted(Beside(each.Table, each.Key))}");
             // As it is now: another index of the same table's may have gone just before.
             Catalog.Refresh();
             Table now = Catalog.Find(each.Table.Name)!;

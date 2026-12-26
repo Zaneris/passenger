@@ -44,6 +44,9 @@ internal sealed class Scope(Scope? outer = null)
 
     public bool IsInSum { get; set; }
 
+    /// <summary>The names of those that are views of the database itself, which have more columns on a real server.</summary>
+    public HashSet<string> Listings { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public Bound Find(IReadOnlyList<string> name)
     {
         string last = name[^1];
@@ -55,6 +58,10 @@ internal sealed class Scope(Scope? outer = null)
         }
         if (found.Count == 0)
         {
+            if (Listings.Count > 0 && (name.Count == 1 || Listings.Contains(name[^2])))
+            {
+                throw Refusals.Unanswered(string.Join('.', name));
+            }
             return outer?.Find(name) ?? throw (name.Count > 1 && !IsKnown(name[^2]) ? new SqlFault(4104, $"The multi-part identifier \"{string.Join('.', name)}\" could not be bound.") : SqlFault.NoColumn(last));
         }
         if (Groups is not null && !IsInSum && !Groups.Contains(found[0].Sql))

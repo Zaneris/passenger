@@ -27,8 +27,14 @@ internal sealed partial class Binder
         };
     }
 
+    /// <summary>Whether a table is read so that nobody else changes it until the transaction ends.</summary>
+    public bool HoldsRows { get; private set; }
+
+    private bool isOnlySought;
+
     private Asked One(QuerySpecification query, Scope? outer)
     {
+        (bool isSought, isOnlySought) = (isOnlySought, false);
         Scope scope = new(outer);
         string from = query.FromClause is null ? string.Empty : $" FROM {string.Join(" CROSS JOIN ", query.FromClause.TableReferences.Select(each => From(each, scope)))}";
         string where = Where(query.WhereClause, scope), group = string.Empty;
@@ -47,6 +53,10 @@ internal sealed partial class Binder
             scope.Groups = [];
         }
         bool isOnce = query.UniqueRowFilter == UniqueRowFilter.Distinct;
+        if (!isSought && scope.Listings.Count > 0 && query.SelectElements.FirstOrDefault(each => each is SelectStarExpression) is { } star)
+        {
+            throw No(star);
+        }
         List<Field> fields = [.. query.SelectElements.SelectMany(each => Chosen(each, scope))];
         if (session.AsksKeys && outer is null && scope is { Groups: null, Sources: [{ Table: { Primary: { } key } table } source] } && !isOnce)
         {
@@ -207,11 +217,15 @@ internal sealed partial class Binder
         return $"(({Cast(one, common).Sql}{order}) {(among.NotDefined ? "NOT " : string.Empty)}IN (SELECT {Cast(only.From with { Sql = "c1" }, common).Sql} FROM ({asked.Sql})))";
     }
 
-    private string From(TableReference reference, Scope scope)
+    public string From(TableReference reference, Scope scope)
     {
         switch (reference)
         {
+            case NamedTableReference { TemporalClause: null, TableSampleClause: null } named when List(named.SchemaObject) is { } listing:
+                return From(listing, named.Alias?.Value ?? named.SchemaObject.BaseIdentifier.Value, scope);
             case NamedTableReference { TemporalClause: null, TableSampleClause: null } named:
+                // Of all that a hint asks for only this changes what an app finds: that nobody writes between its reading and its own writing.
+                HoldsRows |= named.TableHints.Any(each => each.HintKind is TableHintKind.UpdLock or TableHintKind.XLock or TableHintKind.TabLockX or TableHintKind.HoldLock or TableHintKind.Serializable or TableHintKind.RepeatableRead);
                 Table table = session.Find(named.SchemaObject);
                 return Named(table, named.Alias?.Value ?? table.Name, scope);
             case QueryDerivedTable derived:

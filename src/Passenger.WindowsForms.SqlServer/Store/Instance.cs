@@ -51,6 +51,9 @@ internal sealed class Instance(string folder, string beside, Func<string, string
         return Known(master => master.Ask("SELECT name, file FROM \"~databases\" WHERE name=?1", name).Select(row => new Database((string)row[0]!, (string)row[1]!)).FirstOrDefault()) is { } found && File.Exists(found.File) ? found : null;
     }
 
+    /// <summary>The names of all there are, in the order of their numbers: the four a server has by itself come first.</summary>
+    public IReadOnlyList<string> Names => [First, "tempdb", "model", "msdb", .. Known(master => master.Ask("SELECT name, file FROM \"~databases\" ORDER BY rowid").Where(row => File.Exists((string)row[1]!)).Select(row => (string)row[0]!).ToList())];
+
     /// <summary>The database a connection asks for: by the file it attaches, by its name, or master where it names neither.</summary>
     public Database Open(string? name, string? file)
     {

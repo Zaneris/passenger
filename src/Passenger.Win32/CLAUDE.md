@@ -35,6 +35,8 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   - Another connection changes tables while one waits for its turn to write: what `Catalog.Keep` writes leaves a new
     mark every connection reads, and a statement bound before it is bound again.
   - `PRAGMA defer_foreign_keys=OFF` forgets what is missing: `Session.Loosely` asks first.
+  - What SQLite's own ALTER TABLE can't change of a table is written into its declaration by `Session.Redeclare` alone,
+    from the catalog (`Composed`); a script's question of what is there is answered by `Binder.List`, from the same.
   - A text's units are kept as they are, half a pair too: text and bytes meet only in `Units`, never in .NET's encodings.
 - **The form designer** (Passenger.Workspace): a design is `FormModel`, edited only through `FormEdits` and written
   only by `FormCode`, the one serializer, in the file's own style; the Windows helper edits no form

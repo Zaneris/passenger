@@ -343,3 +343,40 @@ SELECT * FROM child; SELECT id, up FROM parent
   | 11 | 12
   | 12 | NULL
   count 2
+CREATE TABLE with_id (id int IDENTITY(10,1), x int); CREATE TABLE without_id (x int); INSERT INTO with_id VALUES (1); SELECT SCOPE_IDENTITY(), @@IDENTITY
+  count 1
+  ? decimal(38,0), ? decimal(38,0)
+  | 10 | 10
+  count 1
+SELECT SCOPE_IDENTITY(), @@IDENTITY
+  ? decimal(38,0), ? decimal(38,0)
+  | 10 | 10
+  count 1
+INSERT INTO with_id VALUES (2); INSERT INTO without_id VALUES (1); SELECT SCOPE_IDENTITY(), @@IDENTITY
+  count 1
+  count 1
+  ? decimal(38,0), ? decimal(38,0)
+  | NULL | NULL
+  count 1
+SELECT SCOPE_IDENTITY(), @@IDENTITY
+  ? decimal(38,0), ? decimal(38,0)
+  | NULL | NULL
+  count 1
+INSERT INTO with_id VALUES (3); UPDATE without_id SET x = 2; SELECT SCOPE_IDENTITY(), @@IDENTITY; DELETE FROM without_id; SELECT SCOPE_IDENTITY(), @@IDENTITY; CREATE TABLE another (a int); SELECT SCOPE_IDENTITY(), @@IDENTITY
+  count 1
+  count 1
+  ? decimal(38,0), ? decimal(38,0)
+  | 12 | 12
+  count 1
+  count 1
+  ? decimal(38,0), ? decimal(38,0)
+  | 12 | 12
+  count 1
+  ? decimal(38,0), ? decimal(38,0)
+  | 12 | 12
+  count 1
+INSERT INTO with_id SELECT x FROM with_id WHERE x > 99; SELECT SCOPE_IDENTITY(), @@IDENTITY
+  count 0
+  ? decimal(38,0), ? decimal(38,0)
+  | 12 | 12
+  count 1

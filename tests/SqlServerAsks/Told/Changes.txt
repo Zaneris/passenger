@@ -1,0 +1,703 @@
+SET ANSI_NULLS ON
+SET QUOTED_IDENTIFIER ON
+CREATE TABLE [dbo].[makers]([id] [int] IDENTITY(1,1) NOT NULL, [name] [nvarchar](50) NOT NULL, [text] [ntext] NULL, CONSTRAINT [PK_makers] PRIMARY KEY CLUSTERED ([id] ASC)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+CREATE TABLE [dbo].[goods]([id] [int] NOT NULL, [maker] [int] NULL, [name] [varchar](10) NULL, [price] [int] NULL, [state] [varchar](10) NULL, [code] [char](3) NOT NULL) ON [PRIMARY]
+SET IDENTITY_INSERT [dbo].[makers] ON; INSERT [dbo].[makers] ([id], [name], [text]) VALUES (1, N'Ann', N'x'), (4, N'Bob', NULL); SET IDENTITY_INSERT [dbo].[makers] OFF
+  count 2
+INSERT [dbo].[goods] ([id], [maker], [name], [price], [code]) VALUES (1, 1, N'Pen', 5, 'a'), (2, 4, N'Ink', 7, 'b'), (3, NULL, NULL, NULL, 'c')
+  count 3
+ALTER TABLE [dbo].[goods] ADD CONSTRAINT [DF_goods_state] DEFAULT (N'new') FOR [state]
+ALTER TABLE [dbo].[goods] WITH CHECK ADD CONSTRAINT [FK_goods_makers] FOREIGN KEY([maker]) REFERENCES [dbo].[makers] ([id])
+ALTER TABLE [dbo].[goods] CHECK CONSTRAINT [FK_goods_makers]
+ALTER TABLE goods ADD CONSTRAINT PK_goods PRIMARY KEY (id)
+ALTER TABLE goods ADD CONSTRAINT CK_goods_price CHECK (price > 0)
+INSERT INTO goods(id, code) VALUES (4, 'd'); SELECT * FROM goods ORDER BY id
+  count 1
+  id int not null, maker int, name varchar(10), price int, state varchar(10), code char(3) not null
+  | 1 | 1 | 'Pen' | 5 | NULL | 'a  '
+  | 2 | 4 | 'Ink' | 7 | NULL | 'b  '
+  | 3 | NULL | NULL | NULL | NULL | 'c  '
+  | 4 | NULL | NULL | NULL | 'new' | 'd  '
+  count 4
+INSERT INTO goods(id, code) VALUES (4, 'e')
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK_goods'. Cannot insert duplicate key in object 'dbo.goods'. The duplicate key value is (4).
+  error 3621, 0: The statement has been terminated.
+INSERT INTO goods(id, maker, code) VALUES (5, 9, 'e')
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY constraint "FK_goods_makers". The conflict occurred in database "Cases", table "dbo.makers", column 'id'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO goods(id, price, code) VALUES (5, 0, 'e')
+  error 547, 16: The INSERT statement conflicted with the CHECK constraint "CK_goods_price". The conflict occurred in database "Cases", table "dbo.goods", column 'price'.
+  error 3621, 0: The statement has been terminated.
+DELETE FROM makers WHERE id = 1
+  error 547, 16: The DELETE statement conflicted with the REFERENCE constraint "FK_goods_makers". The conflict occurred in database "Cases", table "dbo.goods", column 'maker'.
+  error 3621, 0: The statement has been terminated.
+SELECT name, type FROM sys.objects WHERE parent_object_id = OBJECT_ID('goods') ORDER BY name
+  name nvarchar(128) not null, type char(2)
+  | 'CK_goods_price' | 'C '
+  | 'DF_goods_state' | 'D '
+  | 'FK_goods_makers' | 'F '
+  | 'PK_goods' | 'PK'
+  count 4
+ALTER TABLE goods ADD CONSTRAINT PK_again PRIMARY KEY (code)
+  error 1779, 16: Table 'goods' already has a primary key defined on it.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE goods ADD CONSTRAINT CK_goods_price CHECK (price > 1)
+  error 2714, 16: There is already an object named 'CK_goods_price' in the database.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE goods ADD CONSTRAINT CK_goods_dear CHECK (price > 6)
+  error 547, 16: The ALTER TABLE statement conflicted with the CHECK constraint "CK_goods_dear". The conflict occurred in database "Cases", table "dbo.goods", column 'price'.
+ALTER TABLE goods WITH NOCHECK ADD CONSTRAINT CK_goods_dear CHECK (price > 6); UPDATE goods SET name = 'Pens' WHERE id = 1; UPDATE goods SET price = 8 WHERE id = 1; SELECT name, price FROM goods WHERE id = 1
+  count 1
+  count 1
+  name varchar(10), price int
+  | 'Pens' | 8
+  count 1
+ALTER TABLE goods ADD CONSTRAINT FK_none FOREIGN KEY (price) REFERENCES makers(id)
+  error 547, 16: The ALTER TABLE statement conflicted with the FOREIGN KEY constraint "FK_none". The conflict occurred in database "Cases", table "dbo.makers", column 'id'.
+ALTER TABLE goods ADD CONSTRAINT FK_nowhere FOREIGN KEY (price) REFERENCES nowhere(id)
+  error 1767, 16: Foreign key 'FK_nowhere' references invalid table 'nowhere'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE goods ADD CONSTRAINT FK_notkey FOREIGN KEY (price) REFERENCES goods(price)
+  error 1776, 16: There are no primary or candidate keys in the referenced table 'goods' that match the referencing column list in the foreign key 'FK_notkey'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE doubles (a int NOT NULL, b int NULL); INSERT INTO doubles VALUES (1,1),(1,2); ALTER TABLE doubles ADD CONSTRAINT PK_doubles PRIMARY KEY (a)
+  count 2
+  error 1505, 16: The CREATE UNIQUE INDEX statement terminated because a duplicate key was found for the object name 'dbo.doubles' and the index name 'PK_doubles'. The duplicate key value is (1).
+  error 1750, 16: Could not create constraint or index. See previous errors.
+  error 3621, 0: The statement has been terminated.
+ALTER TABLE doubles ADD PRIMARY KEY (b)
+  error 8111, 16: Cannot define PRIMARY KEY constraint on nullable column in table 'doubles'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE doubles ADD CONSTRAINT UQ_doubles UNIQUE (a)
+  error 1505, 16: The CREATE UNIQUE INDEX statement terminated because a duplicate key was found for the object name 'dbo.doubles' and the index name 'UQ_doubles'. The duplicate key value is (1).
+  error 1750, 16: Could not create constraint or index. See previous errors.
+  error 3621, 0: The statement has been terminated.
+SELECT * FROM doubles
+  a int not null, b int
+  | 1 | 1
+  | 1 | 2
+  count 2
+ALTER TABLE goods DROP CONSTRAINT CK_goods_dear; UPDATE goods SET price = 2 WHERE id = 1; SELECT price FROM goods WHERE id = 1
+  count 1
+  price int
+  | 2
+  count 1
+ALTER TABLE goods DROP CONSTRAINT FK_goods_makers, DF_goods_state; INSERT INTO goods(id, maker, code) VALUES (5, 9, 'e'); SELECT maker, state FROM goods WHERE id = 5
+  count 1
+  maker int, state varchar(10)
+  | 9 | NULL
+  count 1
+ALTER TABLE goods DROP CONSTRAINT nothing
+  error 3728, 16: 'nothing' is not a constraint.
+  error 3727, 16: Could not drop constraint. See previous errors.
+ALTER TABLE goods DROP CONSTRAINT IF EXISTS nothing
+ALTER TABLE goods DROP CONSTRAINT PK_goods; INSERT INTO goods(id, code) VALUES (5, 'f'); SELECT COUNT(*) FROM goods WHERE id = 5
+  count 1
+  ? int
+  | 2
+  count 1
+CREATE TABLE keyed (a int NOT NULL CONSTRAINT PK_keyed PRIMARY KEY, b varchar(5) CONSTRAINT UQ_keyed UNIQUE); INSERT INTO keyed VALUES (1,'x'),(2,'y'); CREATE TABLE refers (a int CONSTRAINT FK_refers REFERENCES keyed(a))
+  count 2
+ALTER TABLE keyed DROP CONSTRAINT PK_keyed
+  error 3725, 16: The constraint 'PK_keyed' is being referenced by table 'refers', foreign key constraint 'FK_refers'.
+  error 3727, 16: Could not drop constraint. See previous errors.
+DROP TABLE refers; ALTER TABLE keyed DROP CONSTRAINT PK_keyed, UQ_keyed; INSERT INTO keyed VALUES (1,'x'); SELECT * FROM keyed ORDER BY a, b
+  count 1
+  a int not null, b varchar(5)
+  | 1 | 'x'
+  | 1 | 'x'
+  | 2 | 'y'
+  count 3
+CREATE TABLE wordy (w nvarchar(10) NOT NULL CONSTRAINT PK_wordy PRIMARY KEY, n int); INSERT INTO wordy VALUES (N'b',1),(N'a',2); ALTER TABLE wordy DROP CONSTRAINT PK_wordy; INSERT INTO wordy VALUES (N'a',3); SELECT * FROM wordy ORDER BY n
+  count 2
+  count 1
+  w nvarchar(10) not null, n int
+  | 'b' | 1
+  | 'a' | 2
+  | 'a' | 3
+  count 3
+ALTER TABLE goods ALTER COLUMN name nvarchar(100) NOT NULL
+  error 515, 16: Cannot insert the value NULL into column 'name', table 'Cases.dbo.goods'; column does not allow nulls. UPDATE fails.
+  error 3621, 0: The statement has been terminated.
+UPDATE goods SET name = 'none' WHERE name IS NULL; ALTER TABLE goods ALTER COLUMN name nvarchar(100) NOT NULL; INSERT INTO goods(id, code) VALUES (6, 'g')
+  count 4
+  error 515, 16: Cannot insert the value NULL into column 'name', table 'Cases.dbo.goods'; column does not allow nulls. INSERT fails.
+  error 3621, 0: The statement has been terminated.
+SELECT id, name FROM goods ORDER BY id; SELECT name, max_length, is_nullable FROM sys.columns WHERE object_id = OBJECT_ID('goods') ORDER BY column_id
+  id int not null, name nvarchar(100) not null
+  | 1 | 'Pens'
+  | 2 | 'Ink'
+  | 3 | 'none'
+  | 4 | 'none'
+  | 5 | 'none'
+  | 5 | 'none'
+  count 6
+  name nvarchar(128), max_length smallint not null, is_nullable bit
+  | 'id' | 4 | False
+  | 'maker' | 4 | True
+  | 'name' | 200 | False
+  | 'price' | 4 | True
+  | 'state' | 10 | True
+  | 'code' | 3 | False
+  count 6
+ALTER TABLE goods ALTER COLUMN name varchar(3)
+  error 2628, 16: String or binary data would be truncated in table 'Cases.dbo.goods', column 'name'. Truncated value: ''.
+  error 3621, 0: The statement has been terminated.
+ALTER TABLE goods ALTER COLUMN price decimal(9,2)
+  error 5074, 16: The object 'CK_goods_price' is dependent on column 'price'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN price failed because one or more objects access this column.
+ALTER TABLE goods DROP CONSTRAINT CK_goods_price; ALTER TABLE goods ALTER COLUMN price decimal(9,2) NULL; UPDATE goods SET price = price + 0.25; SELECT id, price FROM goods ORDER BY id
+  count 6
+  id int not null, price decimal(9,2)
+  | 1 | 2.25
+  | 2 | 7.25
+  | 3 | NULL
+  | 4 | NULL
+  | 5 | NULL
+  | 5 | NULL
+  count 6
+ALTER TABLE goods ALTER COLUMN price varchar(20); SELECT id, price FROM goods ORDER BY id
+  id int not null, price varchar(20)
+  | 1 | '2.25'
+  | 2 | '7.25'
+  | 3 | NULL
+  | 4 | NULL
+  | 5 | NULL
+  | 5 | NULL
+  count 6
+ALTER TABLE goods ALTER COLUMN price int
+  error 245, 16: Conversion failed when converting the varchar value '2.25' to data type int.
+  error 3621, 0: The statement has been terminated.
+UPDATE goods SET price = '12'; ALTER TABLE goods ALTER COLUMN price int; SELECT id, price + 1 FROM goods ORDER BY id
+  count 6
+  id int not null, ? int
+  | 1 | 13
+  | 2 | 13
+  | 3 | 13
+  | 4 | 13
+  | 5 | 13
+  | 5 | 13
+  count 6
+UPDATE goods SET state = '2024-05-06'; ALTER TABLE goods ALTER COLUMN state datetime; SELECT state FROM goods WHERE id = 1
+  count 6
+  state datetime
+  | 2024-05-06 00:00:00.000
+  count 1
+ALTER TABLE goods ALTER COLUMN code char(1); SELECT code + '|' FROM goods WHERE id = 1; ALTER TABLE goods ALTER COLUMN code char(5) NOT NULL; SELECT code + '|' FROM goods WHERE id = 1
+  ? varchar(2)
+  | 'a|'
+  count 1
+  ? varchar(6) not null
+  | 'a    |'
+  count 1
+ALTER TABLE goods ALTER COLUMN nothing int
+  error 4924, 16: ALTER TABLE ALTER COLUMN failed because column 'nothing' does not exist in table 'goods'.
+ALTER TABLE makers ALTER COLUMN id bigint
+  error 5074, 16: The object 'PK_makers' is dependent on column 'id'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN id failed because one or more objects access this column.
+ALTER TABLE makers ALTER COLUMN name nvarchar(80); INSERT INTO makers(name) VALUES (NULL); SELECT id, name FROM makers
+  count 1
+  id int not null identity, name nvarchar(80)
+  | 1 | 'Ann'
+  | 4 | 'Bob'
+  | 5 | NULL
+  count 3
+CREATE INDEX by_name ON makers(name); ALTER TABLE makers ALTER COLUMN name nvarchar(90); ALTER TABLE makers ALTER COLUMN name nvarchar(20); ALTER TABLE makers ALTER COLUMN name int
+  error 5074, 16: The index 'by_name' is dependent on column 'name'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN name failed because one or more objects access this column.
+CREATE TABLE preset (a int NOT NULL DEFAULT 5, b int); ALTER TABLE preset ALTER COLUMN a bigint; ALTER TABLE preset ALTER COLUMN a int NOT NULL; INSERT INTO preset(b) VALUES (1); SELECT a, b FROM preset
+  error 5074, 16: The object 'DF__preset__a__#' is dependent on column 'a'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN a failed because one or more objects access this column.
+CREATE TABLE rows (a int PRIMARY KEY); INSERT INTO rows VALUES (1),(2); ALTER TABLE rows ADD b int NOT NULL CONSTRAINT DF_b DEFAULT 7, c varchar(5) NULL CONSTRAINT CK_c CHECK (c <> 'no'), d int NULL CONSTRAINT FK_d REFERENCES rows(a)
+  count 2
+INSERT INTO rows(a, d) VALUES (3, 1); SELECT * FROM rows ORDER BY a
+  count 1
+  a int not null, b int not null, c varchar(5), d int
+  | 1 | 7 | NULL | NULL
+  | 2 | 7 | NULL | NULL
+  | 3 | 7 | NULL | 1
+  count 3
+INSERT INTO rows(a, c) VALUES (4, 'no')
+  error 547, 16: The INSERT statement conflicted with the CHECK constraint "CK_c". The conflict occurred in database "Cases", table "dbo.rows", column 'c'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO rows(a, d) VALUES (4, 9)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY SAME TABLE constraint "FK_d". The conflict occurred in database "Cases", table "dbo.rows", column 'a'.
+  error 3621, 0: The statement has been terminated.
+ALTER TABLE rows ADD CONSTRAINT CK_b CHECK (b > 0); ALTER TABLE rows DROP CONSTRAINT DF_b; SELECT * FROM rows ORDER BY a; INSERT INTO rows(a) VALUES (4)
+  a int not null, b int not null, c varchar(5), d int
+  | 1 | 7 | NULL | NULL
+  | 2 | 7 | NULL | NULL
+  | 3 | 7 | NULL | 1
+  count 3
+  error 515, 16: Cannot insert the value NULL into column 'b', table 'Cases.dbo.rows'; column does not allow nulls. INSERT fails.
+ALTER TABLE rows DROP COLUMN b
+  error 5074, 16: The object 'CK_b' is dependent on column 'b'.
+  error 4922, 16: ALTER TABLE DROP COLUMN b failed because one or more objects access this column.
+ALTER TABLE rows DROP CONSTRAINT CK_b; ALTER TABLE rows DROP COLUMN b; SELECT * FROM rows ORDER BY a
+  a int not null, c varchar(5), d int
+  | 1 | NULL | NULL
+  | 2 | NULL | NULL
+  | 3 | NULL | 1
+  count 3
+BEGIN TRAN; ALTER TABLE rows ADD CONSTRAINT UQ_c UNIQUE (c, a); ALTER TABLE rows ADD CONSTRAINT CK_a CHECK (a < 3); SELECT @@TRANCOUNT; ROLLBACK
+  error 547, 16: The ALTER TABLE statement conflicted with the CHECK constraint "CK_a". The conflict occurred in database "Cases", table "dbo.rows", column 'a'.
+INSERT INTO rows(a) VALUES (9); SELECT a FROM rows ORDER BY a
+  count 1
+  a int not null
+  | 1
+  | 2
+  | 3
+  | 9
+  count 4
+BEGIN TRAN; ALTER TABLE rows ALTER COLUMN c nvarchar(9); ALTER TABLE rows DROP CONSTRAINT CK_c; INSERT INTO rows(a, c) VALUES (10, 'no'); ROLLBACK; INSERT INTO rows(a, c) VALUES (10, 'no')
+  error 5074, 16: The object 'CK_c' is dependent on column 'c'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN c failed because one or more objects access this column.
+CREATE TABLE up (id int PRIMARY KEY, team int CONSTRAINT FK_up REFERENCES up(id) ON DELETE CASCADE)
+  error 1785, 16: Introducing FOREIGN KEY constraint 'FK_up' on table 'up' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE teams (id int PRIMARY KEY); CREATE TABLE folk (id int PRIMARY KEY, team int); INSERT INTO teams VALUES (1),(2); INSERT INTO folk VALUES (1,1),(2,2),(3,1); ALTER TABLE folk ADD CONSTRAINT FK_folk FOREIGN KEY (team) REFERENCES teams(id) ON DELETE CASCADE ON UPDATE CASCADE; ALTER TABLE teams ADD name varchar(9); ALTER TABLE teams ALTER COLUMN name nvarchar(9); SELECT COUNT(*) FROM folk; UPDATE teams SET id = 5 WHERE id = 2; DELETE FROM teams WHERE id = 1; SELECT id, team FROM folk
+  count 2
+  count 3
+  ? int
+  | 3
+  count 1
+  count 1
+  count 1
+  id int not null, team int
+  | 2 | 5
+  count 1
+CREATE TABLE a (id int NOT NULL CONSTRAINT akey PRIMARY KEY, n int NOT NULL); CREATE TABLE b (x int NULL, y int NULL CONSTRAINT ck CHECK (y > 0), w varchar(5) NULL, r int CONSTRAINT br REFERENCES a(id)); INSERT INTO a VALUES (1,1),(2,1); INSERT INTO b VALUES (7,1,'ab',1),(NULL,2,'ab',2)
+  count 2
+  count 2
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ADD CONSTRAINT f FOREIGN KEY (x) REFERENCES a(id); SELECT @@TRANCOUNT
+  count 1
+  error 547, 16: The ALTER TABLE statement conflicted with the FOREIGN KEY constraint "f". The conflict occurred in database "Cases", table "dbo.a", column 'id'.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ADD CONSTRAINT c CHECK (x < 5); SELECT @@TRANCOUNT
+  count 1
+  error 547, 16: The ALTER TABLE statement conflicted with the CHECK constraint "c". The conflict occurred in database "Cases", table "dbo.b", column 'x'.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ADD CONSTRAINT ck CHECK (y > 0); SELECT @@TRANCOUNT
+  count 1
+  error 2714, 16: There is already an object named 'ck' in the database.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b DROP CONSTRAINT nothing; SELECT @@TRANCOUNT
+  count 1
+  error 3728, 16: 'nothing' is not a constraint.
+  error 3727, 16: Could not drop constraint. See previous errors.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ALTER COLUMN y bigint; SELECT @@TRANCOUNT
+  count 1
+  error 5074, 16: The object 'ck' is dependent on column 'y'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN y failed because one or more objects access this column.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ADD CONSTRAINT u UNIQUE (w); SELECT @@TRANCOUNT
+  count 1
+  error 1505, 16: The CREATE UNIQUE INDEX statement terminated because a duplicate key was found for the object name 'dbo.b' and the index name 'u'. The duplicate key value is (ab).
+  error 1750, 16: Could not create constraint or index. See previous errors.
+  error 3621, 0: The statement has been terminated.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ALTER COLUMN x int NOT NULL; SELECT @@TRANCOUNT
+  count 1
+  error 515, 16: Cannot insert the value NULL into column 'x', table 'Cases.dbo.b'; column does not allow nulls. UPDATE fails.
+  error 3621, 0: The statement has been terminated.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ALTER COLUMN w varchar(1); SELECT @@TRANCOUNT
+  count 1
+  error 2628, 16: String or binary data would be truncated in table 'Cases.dbo.b', column 'w'. Truncated value: ''.
+  error 3621, 0: The statement has been terminated.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ALTER COLUMN w int; SELECT @@TRANCOUNT
+  count 1
+  error 245, 16: Conversion failed when converting the varchar value 'ab' to data type int.
+  error 3621, 0: The statement has been terminated.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ALTER COLUMN nothing int; SELECT @@TRANCOUNT
+  count 1
+  error 4924, 16: ALTER TABLE ALTER COLUMN failed because column 'nothing' does not exist in table 'b'.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE a ADD CONSTRAINT again PRIMARY KEY (n); SELECT @@TRANCOUNT
+  count 1
+  error 1779, 16: Table 'a' already has a primary key defined on it.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 1 | 3
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b DROP COLUMN y; SELECT @@TRANCOUNT
+  count 1
+  error 5074, 16: The object 'ck' is dependent on column 'y'.
+  error 4922, 16: ALTER TABLE DROP COLUMN y failed because one or more objects access this column.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b DROP COLUMN nothing; SELECT @@TRANCOUNT
+  count 1
+  error 4924, 16: ALTER TABLE DROP COLUMN failed because column 'nothing' does not exist in table 'b'.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE nothing ADD x int; SELECT @@TRANCOUNT
+  count 1
+  error 4902, 16: Cannot find the object "nothing" because it does not exist or you do not have permissions.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 1 | 3
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); CREATE UNIQUE INDEX i ON b(w); SELECT @@TRANCOUNT
+  count 1
+  error 1505, 16: The CREATE UNIQUE INDEX statement terminated because a duplicate key was found for the object name 'dbo.b' and the index name 'i'. The duplicate key value is (ab).
+  error 3621, 0: The statement has been terminated.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); CREATE TABLE loops (id int PRIMARY KEY, up int REFERENCES loops(id) ON DELETE CASCADE); SELECT @@TRANCOUNT
+  count 1
+  error 1785, 16: Introducing FOREIGN KEY constraint 'FK__loops__up__#' on table 'loops' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE a DROP CONSTRAINT akey; SELECT @@TRANCOUNT
+  count 1
+  error 3725, 16: The constraint 'akey' is being referenced by table 'b', foreign key constraint 'br'.
+  error 3727, 16: Could not drop constraint. See previous errors.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); DROP TABLE a; SELECT @@TRANCOUNT
+  count 1
+  error 3726, 16: Could not drop object 'a' because it is referenced by a FOREIGN KEY constraint.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); DROP TABLE nothing; SELECT @@TRANCOUNT
+  count 1
+  count 1
+  error 3701, 11: Cannot drop the table 'nothing', because it does not exist or you do not have permission.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 1 | 3
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); CREATE TABLE a (x int); SELECT @@TRANCOUNT
+  count 1
+  error 2714, 16: There is already an object named 'a' in the database.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); CREATE INDEX bi ON b(z); SELECT @@TRANCOUNT
+  count 1
+  error 1911, 16: Column name 'z' does not exist in the target table or view.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); DROP INDEX bi ON b; SELECT @@TRANCOUNT
+  count 1
+  count 1
+  error 3701, 11: Cannot drop the index 'b.bi', because it does not exist or you do not have permission.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 1 | 3
+  count 1
+BEGIN TRAN; INSERT INTO a VALUES (3,3); ALTER TABLE b ADD z int NOT NULL; SELECT @@TRANCOUNT
+  count 1
+  error 4901, 16: ALTER TABLE only allows columns to be added that can contain nulls, or have a DEFAULT definition specified, or the column being added is an identity or timestamp column, or alternatively if none of the previous conditions are satisfied the table must be empty to allow addition of this column. Column 'z' cannot be added to non-empty table 'b' because it does not satisfy these conditions.
+SELECT @@TRANCOUNT, COUNT(*) FROM a; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null, ? int
+  | 0 | 2
+  count 1
+CREATE TABLE deps (k varchar(5) NOT NULL CONSTRAINT dk PRIMARY KEY, u varchar(5) NULL CONSTRAINT du UNIQUE, c varchar(5) NULL CONSTRAINT dc CHECK (c <> 'x'), d varchar(5) NULL CONSTRAINT dd DEFAULT 'y', i varchar(5) NULL, m int CONSTRAINT dm DEFAULT 1); CREATE INDEX di ON deps(i); CREATE TABLE refd (k varchar(5) CONSTRAINT rk REFERENCES deps(k)); INSERT INTO deps(k) VALUES ('a')
+  count 1
+ALTER TABLE deps ALTER COLUMN k varchar(9) NOT NULL
+  error 5074, 16: The object 'rk' is dependent on column 'k'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN k failed because one or more objects access this column.
+ALTER TABLE deps ALTER COLUMN u varchar(9)
+ALTER TABLE deps ALTER COLUMN u varchar(3)
+  error 5074, 16: The object 'du' is dependent on column 'u'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN u failed because one or more objects access this column.
+ALTER TABLE deps ALTER COLUMN u varchar(9) NOT NULL
+  error 5074, 16: The object 'du' is dependent on column 'u'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN u failed because one or more objects access this column.
+ALTER TABLE deps ALTER COLUMN c varchar(9)
+ALTER TABLE deps ALTER COLUMN c nvarchar(9)
+  error 5074, 16: The object 'dc' is dependent on column 'c'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN c failed because one or more objects access this column.
+ALTER TABLE deps ALTER COLUMN d varchar(9)
+ALTER TABLE deps ALTER COLUMN d varchar(3)
+ALTER TABLE deps ALTER COLUMN d varchar(9) NOT NULL
+ALTER TABLE deps ALTER COLUMN i varchar(9)
+ALTER TABLE deps ALTER COLUMN i varchar(9) NOT NULL
+  error 5074, 16: The index 'di' is dependent on column 'i'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN i failed because one or more objects access this column.
+ALTER TABLE deps ALTER COLUMN i nvarchar(9)
+  error 5074, 16: The index 'di' is dependent on column 'i'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN i failed because one or more objects access this column.
+ALTER TABLE deps ALTER COLUMN m int NOT NULL
+ALTER TABLE deps ALTER COLUMN m int
+ALTER TABLE refd ALTER COLUMN k varchar(9)
+  error 5074, 16: The object 'rk' is dependent on column 'k'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN k failed because one or more objects access this column.
+DROP TABLE refd; ALTER TABLE deps ALTER COLUMN k varchar(9) NOT NULL
+ALTER TABLE deps DROP COLUMN d
+  error 5074, 16: The object 'dd' is dependent on column 'd'.
+  error 4922, 16: ALTER TABLE DROP COLUMN d failed because one or more objects access this column.
+ALTER TABLE deps DROP COLUMN i
+  error 5074, 16: The index 'di' is dependent on column 'i'.
+  error 4922, 16: ALTER TABLE DROP COLUMN i failed because one or more objects access this column.
+ALTER TABLE deps DROP COLUMN k
+  error 5074, 16: The object 'dk' is dependent on column 'k'.
+  error 4922, 16: ALTER TABLE DROP COLUMN k failed because one or more objects access this column.
+SELECT name, max_length, is_nullable FROM sys.columns WHERE object_id = OBJECT_ID('deps') ORDER BY column_id
+  name nvarchar(128), max_length smallint not null, is_nullable bit
+  | 'k' | 9 | False
+  | 'u' | 9 | True
+  | 'c' | 9 | True
+  | 'd' | 9 | False
+  | 'i' | 9 | True
+  | 'm' | 4 | True
+  count 6
+ALTER TABLE deps DROP CONSTRAINT dd, COLUMN d, CONSTRAINT dc; ALTER TABLE deps DROP COLUMN c, m
+  error 5074, 16: The object 'dm' is dependent on column 'm'.
+  error 4922, 16: ALTER TABLE DROP COLUMN m failed because one or more objects access this column.
+SELECT * FROM deps
+  k varchar(9) not null, u varchar(9), c varchar(9), i varchar(9), m int
+  | 'a' | NULL | NULL | NULL | 1
+  count 1
+CREATE TABLE p1 (id int PRIMARY KEY, n nvarchar(5) UNIQUE, a int, b int, UNIQUE (a, b)); CREATE TABLE c1 (id int PRIMARY KEY, p bigint, n varchar(5), a int, b int, t int)
+ALTER TABLE c1 ADD CONSTRAINT fp FOREIGN KEY (p) REFERENCES p1(id)
+  error 1778, 16: Column 'p1.id' is not the same data type as referencing column 'c1.p' in foreign key 'fp'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE c1 ADD CONSTRAINT fn FOREIGN KEY (n) REFERENCES p1(n)
+  error 1778, 16: Column 'p1.n' is not the same data type as referencing column 'c1.n' in foreign key 'fn'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE c1 ADD CONSTRAINT fab FOREIGN KEY (a, b) REFERENCES p1(a, b)
+ALTER TABLE c1 ADD CONSTRAINT fba FOREIGN KEY (b, a) REFERENCES p1(b, a)
+  error 1776, 16: There are no primary or candidate keys in the referenced table 'p1' that match the referencing column list in the foreign key 'fba'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE c1 ADD CONSTRAINT ft FOREIGN KEY (t) REFERENCES p1
+ALTER TABLE c1 ADD CONSTRAINT fa FOREIGN KEY (a) REFERENCES p1(a)
+  error 1776, 16: There are no primary or candidate keys in the referenced table 'p1' that match the referencing column list in the foreign key 'fa'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE c1 ADD CONSTRAINT fcount FOREIGN KEY (a, b) REFERENCES p1(id)
+  error 8139, 16: Number of referencing columns in foreign key differs from number of referenced columns, table 'c1'.
+ALTER TABLE c1 ADD CONSTRAINT fwhat FOREIGN KEY (nothing) REFERENCES p1(id)
+  error 1769, 16: Foreign key 'fwhat' references invalid column 'nothing' in referencing table 'c1'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE c1 ADD CONSTRAINT fwhat FOREIGN KEY (a) REFERENCES p1(nothing)
+  error 1770, 16: Foreign key 'fwhat' references invalid column 'nothing' in referenced table 'p1'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE heaped (a int); ALTER TABLE c1 ADD CONSTRAINT fh FOREIGN KEY (a) REFERENCES heaped
+  error 1773, 16: Foreign key 'fh' has implicit reference to object 'heaped' which does not have a primary key defined on it.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE top1 (id int PRIMARY KEY); CREATE TABLE mid1 (id int PRIMARY KEY, t int REFERENCES top1(id) ON DELETE CASCADE); CREATE TABLE low1 (id int PRIMARY KEY, t int, m int)
+ALTER TABLE low1 ADD CONSTRAINT lm FOREIGN KEY (m) REFERENCES mid1(id) ON DELETE CASCADE; ALTER TABLE low1 ADD CONSTRAINT lt FOREIGN KEY (t) REFERENCES top1(id) ON DELETE CASCADE
+  error 1785, 16: Introducing FOREIGN KEY constraint 'lt' on table 'low1' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+ALTER TABLE low1 ADD CONSTRAINT lt FOREIGN KEY (t) REFERENCES top1(id)
+ALTER TABLE top1 ADD l int NULL; ALTER TABLE top1 ADD CONSTRAINT tl FOREIGN KEY (l) REFERENCES low1(id) ON DELETE SET NULL
+  error 1785, 16: Introducing FOREIGN KEY constraint 'tl' on table 'top1' may cause cycles or multiple cascade paths. Specify ON DELETE NO ACTION or ON UPDATE NO ACTION, or modify other FOREIGN KEY constraints.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+INSERT INTO top1(id) VALUES (1); INSERT INTO mid1 VALUES (1,1); INSERT INTO low1 VALUES (1,NULL,1); DELETE FROM top1; SELECT COUNT(*) FROM low1
+  count 1
+  count 1
+  count 1
+  count 1
+  ? int
+  | 0
+  count 1
+CREATE TABLE codes (id int PRIMARY KEY, code varchar(5) NULL CONSTRAINT codes_code UNIQUE); CREATE TABLE uses (id int PRIMARY KEY, code varchar(5) NULL CONSTRAINT uses_code REFERENCES codes(code) ON UPDATE CASCADE ON DELETE SET NULL); INSERT INTO codes VALUES (1,'a'),(2,'b'),(3,NULL); INSERT INTO uses VALUES (1,'a'),(2,'B'),(3,NULL)
+  count 3
+  count 3
+INSERT INTO uses VALUES (4,'c')
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY constraint "uses_code". The conflict occurred in database "Cases", table "dbo.codes", column 'code'.
+  error 3621, 0: The statement has been terminated.
+UPDATE codes SET code = 'x' WHERE id = 1; DELETE FROM codes WHERE id = 2; SELECT id, code FROM uses ORDER BY id; INSERT INTO codes VALUES (4,NULL)
+  count 1
+  count 1
+  id int not null, code varchar(5)
+  | 1 | 'x'
+  | 2 | NULL
+  | 3 | NULL
+  count 3
+  error 2627, 14: Violation of UNIQUE KEY constraint 'codes_code'. Cannot insert duplicate key in object 'dbo.codes'. The duplicate key value is (<NULL>).
+ALTER TABLE codes ADD note varchar(9) NOT NULL DEFAULT 'none'
+ALTER TABLE codes ADD CONSTRAINT codes_note CHECK (note <> ''); SELECT * FROM codes ORDER BY id; UPDATE codes SET code = 'y' WHERE id = 1; SELECT id, code FROM uses ORDER BY id
+  id int not null, code varchar(5), note varchar(9) not null
+  | 1 | 'x' | 'none'
+  | 3 | NULL | 'none'
+  count 2
+  count 1
+  id int not null, code varchar(5)
+  | 1 | 'y'
+  | 2 | NULL
+  | 3 | NULL
+  count 3
+ALTER TABLE uses DROP CONSTRAINT uses_code; INSERT INTO uses VALUES (4,'c'); ALTER TABLE codes DROP CONSTRAINT codes_code; INSERT INTO codes(id, code) VALUES (5,'y'); SELECT id, code, note FROM codes ORDER BY id
+  count 1
+  count 1
+  id int not null, code varchar(5), note varchar(9) not null
+  | 1 | 'y' | 'none'
+  | 3 | NULL | 'none'
+  | 5 | 'y' | 'none'
+  count 3
+CREATE TABLE [Order Details] ([Order ID] int NOT NULL, [Line No] int NOT NULL, [Unit Price] money NULL, CONSTRAINT [PK Order Details] PRIMARY KEY CLUSTERED ([Order ID], [Line No])); INSERT INTO [Order Details] VALUES (1,1,5),(1,2,6),(2,1,7); ALTER TABLE [Order Details] ADD CONSTRAINT [Price is fair] CHECK ([Unit Price] >= 0 AND [Line No] > 0)
+  count 3
+INSERT INTO [Order Details] VALUES (1,2,8)
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK Order Details'. Cannot insert duplicate key in object 'dbo.Order Details'. The duplicate key value is (1, 2).
+  error 3621, 0: The statement has been terminated.
+INSERT INTO [Order Details] VALUES (3,1,-8)
+  error 547, 16: The INSERT statement conflicted with the CHECK constraint "Price is fair". The conflict occurred in database "Cases", table "dbo.Order Details".
+  error 3621, 0: The statement has been terminated.
+ALTER TABLE [Order Details] DROP CONSTRAINT [PK Order Details]; INSERT INTO [Order Details] VALUES (1,2,8); SELECT * FROM [Order Details] ORDER BY [Order ID], [Line No], [Unit Price]
+  count 1
+  Order ID int not null, Line No int not null, Unit Price money
+  | 1 | 1 | 5.0000
+  | 1 | 2 | 6.0000
+  | 1 | 2 | 8.0000
+  | 2 | 1 | 7.0000
+  count 4
+ALTER TABLE [Order Details] ALTER COLUMN [Unit Price] decimal(9,2) NOT NULL
+  error 5074, 16: The object 'Price is fair' is dependent on column 'Unit Price'.
+  error 4922, 16: ALTER TABLE ALTER COLUMN Unit Price failed because one or more objects access this column.
+ALTER TABLE [Order Details] DROP CONSTRAINT [Price is fair]; ALTER TABLE [Order Details] ALTER COLUMN [Unit Price] decimal(9,2) NOT NULL
+ALTER TABLE [Order Details] ADD CONSTRAINT [PK Order Details] PRIMARY KEY ([Order ID], [Line No], [Unit Price])
+INSERT INTO [Order Details] VALUES (1,2,8)
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK Order Details'. Cannot insert duplicate key in object 'dbo.Order Details'. The duplicate key value is (1, 2, 8.00).
+  error 3621, 0: The statement has been terminated.
+SELECT * FROM [Order Details] ORDER BY [Order ID], [Line No], [Unit Price]; UPDATE [Order Details] SET [Unit Price] = 9 WHERE [Unit Price] = 8; DELETE FROM [Order Details] WHERE [Order ID] = 1; SELECT * FROM [Order Details] ORDER BY [Order ID]
+  Order ID int not null, Line No int not null, Unit Price decimal(9,2) not null
+  | 1 | 1 | 5.00
+  | 1 | 2 | 6.00
+  | 1 | 2 | 8.00
+  | 2 | 1 | 7.00
+  count 4
+  count 1
+  count 3
+  Order ID int not null, Line No int not null, Unit Price decimal(9,2) not null
+  | 2 | 1 | 7.00
+  count 1
+CREATE TABLE plenty (id int IDENTITY(1,1) CONSTRAINT PK_plenty PRIMARY KEY NONCLUSTERED, n int CONSTRAINT UQ_plenty UNIQUE CLUSTERED); INSERT INTO plenty(n) VALUES (3),(1),(2); ALTER TABLE plenty DROP CONSTRAINT PK_plenty; INSERT INTO plenty(n) VALUES (9); SELECT * FROM plenty ORDER BY id; ALTER TABLE plenty ADD CONSTRAINT PK_plenty PRIMARY KEY (id); SELECT * FROM plenty WHERE id = 4
+  count 3
+  count 1
+  id int not null identity, n int
+  | 1 | 3
+  | 2 | 1
+  | 3 | 2
+  | 4 | 9
+  count 4
+  id int not null identity, n int
+  | 4 | 9
+  count 1
+CREATE TABLE allkey (a int NOT NULL); INSERT INTO allkey VALUES (1),(2); ALTER TABLE allkey ADD c int NOT NULL DEFAULT 1
+  count 2
+ALTER TABLE allkey ADD CONSTRAINT allkey_key PRIMARY KEY (a, c); ALTER TABLE allkey ADD CONSTRAINT allkey_rule CHECK (a > 0)
+INSERT INTO allkey VALUES (1, 1)
+  error 2627, 14: Violation of PRIMARY KEY constraint 'allkey_key'. Cannot insert duplicate key in object 'dbo.allkey'. The duplicate key value is (1, 1).
+  error 3621, 0: The statement has been terminated.
+INSERT INTO allkey VALUES (0, 1)
+  error 547, 16: The INSERT statement conflicted with the CHECK constraint "allkey_rule". The conflict occurred in database "Cases", table "dbo.allkey", column 'a'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO allkey(a) VALUES (3); SELECT a, c FROM allkey ORDER BY a
+  count 1
+  a int not null, c int not null
+  | 1 | 1
+  | 2 | 1
+  | 3 | 1
+  count 3
+ALTER TABLE allkey DROP CONSTRAINT allkey_rule; ALTER TABLE allkey DROP CONSTRAINT allkey_key; INSERT INTO allkey VALUES (1, 1); SELECT a, c FROM allkey ORDER BY a
+  count 1
+  a int not null, c int not null
+  | 1 | 1
+  | 1 | 1
+  | 2 | 1
+  | 3 | 1
+  count 4
+CREATE TABLE keptall (a int NOT NULL, b int NOT NULL, CONSTRAINT keptall_key PRIMARY KEY (a, b)); INSERT INTO keptall VALUES (1, 1),(0, 2); ALTER TABLE keptall WITH NOCHECK ADD CONSTRAINT keptall_rule CHECK (a > 0)
+  count 2
+INSERT INTO keptall VALUES (0, 3)
+  error 547, 16: The INSERT statement conflicted with the CHECK constraint "keptall_rule". The conflict occurred in database "Cases", table "dbo.keptall", column 'a'.
+  error 3621, 0: The statement has been terminated.
+ALTER TABLE keptall ADD c int NOT NULL DEFAULT 5
+ALTER TABLE keptall ADD CONSTRAINT keptall_c CHECK (c > 0); ALTER TABLE keptall ADD CONSTRAINT keptall_unique UNIQUE (c, b); SELECT a, b, c FROM keptall ORDER BY b
+  a int not null, b int not null, c int not null
+  | 1 | 1 | 5
+  | 0 | 2 | 5
+  count 2
+ALTER TABLE keptall DROP CONSTRAINT keptall_key; SELECT a, b, c FROM keptall ORDER BY b; INSERT INTO keptall(a, b) VALUES (0, 9)
+  a int not null, b int not null, c int not null
+  | 1 | 1 | 5
+  | 0 | 2 | 5
+  count 2
+  error 547, 16: The INSERT statement conflicted with the CHECK constraint "keptall_rule". The conflict occurred in database "Cases", table "dbo.keptall", column 'a'.
+CREATE TABLE lone (a int NOT NULL CONSTRAINT lone_key PRIMARY KEY); INSERT INTO lone VALUES (1); ALTER TABLE lone ADD CONSTRAINT lone_rule CHECK (a < 9); ALTER TABLE lone ADD b int NOT NULL DEFAULT 2
+  count 1
+ALTER TABLE lone ADD CONSTRAINT lone_b CHECK (b < 9); SELECT a, b FROM lone
+  a int not null, b int not null
+  | 1 | 2
+  count 1
+CREATE TABLE lenient (id int NOT NULL CONSTRAINT lenient_key PRIMARY KEY, price int NULL, size int NULL, note varchar(9) NULL, maker int NULL); INSERT INTO lenient VALUES (1, -5, 3, 'x', 77),(2, 5, 4, 'y', NULL); ALTER TABLE lenient WITH NOCHECK ADD CONSTRAINT lenient_price CHECK (price > 0); ALTER TABLE lenient WITH NOCHECK ADD CONSTRAINT lenient_maker FOREIGN KEY (maker) REFERENCES lenient(id)
+  count 2
+ALTER TABLE lenient ALTER COLUMN size decimal(9,2) NOT NULL
+ALTER TABLE lenient ALTER COLUMN note int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+  error 3621, 0: The statement has been terminated.
+ALTER TABLE lenient ALTER COLUMN note nvarchar(20)
+SELECT id, price, size, note, maker FROM lenient ORDER BY id
+  id int not null, price int, size decimal(9,2) not null, note nvarchar(20), maker int
+  | 1 | -5 | 3.00 | 'x' | 77
+  | 2 | 5 | 4.00 | 'y' | NULL
+  count 2
+UPDATE lenient SET size = 9 WHERE id = 1; UPDATE lenient SET price = -6 WHERE id = 1
+  count 1
+  error 547, 16: The UPDATE statement conflicted with the CHECK constraint "lenient_price". The conflict occurred in database "Cases", table "dbo.lenient", column 'price'.
+  error 3621, 0: The statement has been terminated.
+ALTER TABLE lenient ADD more int NOT NULL DEFAULT 1
+ALTER TABLE lenient ADD CONSTRAINT lenient_size CHECK (size > 0); SELECT id, price, more FROM lenient ORDER BY id
+  id int not null, price int, more int not null
+  | 1 | -5 | 1
+  | 2 | 5 | 1
+  count 2
+ALTER TABLE lenient DROP CONSTRAINT lenient_maker; ALTER TABLE lenient DROP CONSTRAINT lenient_key; SELECT id, price, more FROM lenient ORDER BY id
+  id int not null, price int, more int not null
+  | 1 | -5 | 1
+  | 2 | 5 | 1
+  count 2

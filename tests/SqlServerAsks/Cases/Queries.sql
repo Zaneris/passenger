@@ -69,3 +69,12 @@ SELECT * FROM goods WITH (NOLOCK) WHERE id = 1
 WITH c AS (SELECT kind FROM goods) SELECT COUNT(*) FROM c
 EXEC sp_who
 MERGE goods USING sales ON goods.id = sales.id WHEN MATCHED THEN DELETE;
+-- Whether a value that is worked out may be NULL, as an app's columns have it by their names.
+CREATE TABLE sure (i int NOT NULL, v varchar(5) NOT NULL, n nvarchar(5) NULL, d datetime NOT NULL, f float NOT NULL, m decimal(5,2) NOT NULL); INSERT INTO sure VALUES (1,'a',NULL,'2024-05-06',1.5,2.5)
+SELECT CAST(i AS varchar(9)) AS a, 'x' + v AS b, v + 'x' AS c, CAST(i AS bigint) AS d, i + 1 AS e, f + 1 AS f, m + 1 AS g, ISNULL(n, 'x') AS h, ISNULL(n, v) AS i, COALESCE(n, 'x') AS j, COALESCE(n, v) AS k FROM sure
+SELECT ISNULL(n, 'x' + CAST(i AS varchar)) AS a, ISNULL(n, CAST(i AS varchar)) AS b, CAST(v AS varchar(9)) AS c, CAST(v AS nvarchar(9)) AS d, UPPER(v) AS e, LEN(v) AS f, YEAR(d) AS g, CAST(d AS date) AS h, CONVERT(varchar(10), d, 104) AS i, -i AS j, ISNULL(i, 0) AS k, 5 AS l, -f AS m, -m AS n FROM sure
+SELECT CASE WHEN i = 1 THEN 'x' ELSE 'y' END AS a, CASE WHEN i = 1 THEN 'x' END AS b, CASE WHEN i = 1 THEN v ELSE 'y' END AS c, CAST(m AS int) AS d, CAST(i AS decimal(9,2)) AS e, CAST(f AS decimal(9,2)) AS f, COUNT(*) AS g, SUM(i) AS h, MAX(v) AS i FROM sure GROUP BY i, v, m, f
+-- Grouped by what is worked out, with words and numbers of its own.
+SELECT v + ' ' + 'x' AS a, COUNT(*) AS n FROM sure GROUP BY v + ' ' + 'x'; SELECT i * 2 + 1 AS a FROM sure GROUP BY i * 2 + 1 HAVING i * 2 + 1 > 2 ORDER BY i * 2 + 1; SELECT DATEPART(month, d), ISNULL(n, 'none') FROM sure GROUP BY DATEPART(month, d), ISNULL(n, 'none')
+SELECT v + ' ' + 'x' FROM sure GROUP BY v + ' ' + 'y'
+SELECT ROUND(m, 1), SUM(i) FROM sure GROUP BY ROUND(m, 1); SELECT CASE WHEN i > 0 THEN 'some' ELSE 'none' END, COUNT(*) FROM sure GROUP BY CASE WHEN i > 0 THEN 'some' ELSE 'none' END

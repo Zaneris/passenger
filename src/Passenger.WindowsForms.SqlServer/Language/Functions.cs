@@ -120,7 +120,7 @@ internal sealed partial class Binder
             case "DATALENGTH":
                 Takes(1);
                 Bound sized = At(0);
-                return new Bound(sized.Type.IsText || sized.Type.IsBinary ? Function(name, sized) : $"CASE WHEN {sized.Sql} IS NOT NULL THEN {Size(sized.Type, call).ToString(CultureInfo.InvariantCulture)} END", sized.Type.IsMax ? SqlType.BigInt : SqlType.Int);
+                return new Bound(sized.Type.IsText || sized.Type.IsBinary ? Function(name, sized) : $"CASE WHEN {sized.Sql} IS NOT NULL THEN {(sized.Type.Kind is SqlKind.Decimal or SqlKind.Time or SqlKind.DateTime2 ? throw No(call) : Size(sized.Type)).ToString(CultureInfo.InvariantCulture)} END", sized.Type.IsMax ? SqlType.BigInt : SqlType.Int);
             case "SUBSTRING":
                 Takes(3);
                 Counts(2);
@@ -217,6 +217,10 @@ internal sealed partial class Binder
                 Takes(3);
                 return new Bound(Function(name, Whole(0), Whole(1), Whole(2)), SqlType.Date);
             default:
+                if (LookUp(name, call, given, scope) is { } found)
+                {
+                    return found;
+                }
                 throw IsServers(name) ? No(call) : new SqlFault(195, $"'{((FunctionCall)call).FunctionName.Value}' is not a recognized built-in function name.", 15);
         }
     }
@@ -252,10 +256,4 @@ internal sealed partial class Binder
         string name = named.FirstTokenIndex == named.LastTokenIndex ? named.ScriptTokenStream[named.FirstTokenIndex].Text : string.Empty;
         return Moments.PartOf(name) ?? throw new SqlFault(155, $"'{name}' is not a recognized {function.ToLowerInvariant()} option.", 15);
     }
-
-    private static int Size(SqlType type, TSqlFragment call) => type.Kind switch
-    {
-        SqlKind.Bit or SqlKind.TinyInt => 1, SqlKind.SmallInt => 2, SqlKind.Int or SqlKind.Real or SqlKind.SmallMoney or SqlKind.SmallDateTime => 4, SqlKind.BigInt or SqlKind.Float or SqlKind.Money or SqlKind.DateTime => 8, SqlKind.Date => 3, SqlKind.UniqueIdentifier => 16,
-        _ => throw No(call),
-    };
 }

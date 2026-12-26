@@ -346,7 +346,7 @@ internal sealed partial class Session
                     }
                 }
             });
-            (ScopeIdentity, LastIdentity) = numbered is null || count == 0 ? (ScopeIdentity, numbered is null ? null : LastIdentity) : (number, number);
+            (ScopeIdentity, LastIdentity) = numbered is null ? (null, null) : count == 0 ? (ScopeIdentity, LastIdentity) : (number, number);
             return count;
         };
     }
@@ -494,14 +494,13 @@ internal sealed partial class Session
 
     private Func<long> Updated(UpdateSpecification update)
     {
-        if (update.OutputClause is not null || update.OutputIntoClause is not null || update.TopRowFilter is not null || update.FromClause is not null)
+        if (update.OutputClause is not null || update.OutputIntoClause is not null || update.TopRowFilter is not null)
         {
             throw Binder.No(update);
         }
-        Table table = Target(update.Target, out string name);
         Binder binder = new(this);
         Scope scope = new();
-        string from = Binder.Named(table, name, scope);
+        (Table table, string name, string from) = Aimed(update.Target, update.FromClause, binder, scope);
         List<(Column To, Bound From)> sets = [];
         foreach (SetClause each in update.SetClauses)
         {
@@ -518,7 +517,7 @@ internal sealed partial class Session
         }
         string where = binder.Condition(update.WhereClause, scope);
         IReadOnlyList<string> locator = table.Locator;
-        string sql = $"SELECT {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))},{string.Join(',', sets.Select(each => each.From.Sql))} FROM {from}{where}";
+        string sql = $"SELECT {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))},{string.Join(',', sets.Select(each => each.From.Sql))} FROM {from}{where}{(update.FromClause is null ? string.Empty : Once(name, locator))}";
         string write = $"UPDATE {Catalog.Quoted(table.Name)} SET {string.Join(',', sets.Select((each, i) => $"{Catalog.Quoted(each.To.Name)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))} WHERE {string.Join(" AND ", locator.Select((each, i) => $"{Row(each)}=?{(sets.Count + i + 1).ToString(CultureInfo.InvariantCulture)}"))}";
         return () => Writing(() =>
         {
@@ -601,22 +600,22 @@ internal sealed partial class Session
 
     private Func<long> Deleted(DeleteSpecification delete)
     {
-        if (delete.OutputClause is not null || delete.OutputIntoClause is not null || delete.TopRowFilter is not null || delete.FromClause is not null)
+        if (delete.OutputClause is not null || delete.OutputIntoClause is not null || delete.TopRowFilter is not null)
         {
             throw Binder.No(delete);
         }
-        Table table = Target(delete.Target, out string name);
         Binder binder = new(this);
         Scope scope = new();
-        string from = Binder.Named(table, name, scope), where = binder.Condition(delete.WhereClause, scope);
+        (Table table, string name, string from) = Aimed(delete.Target, delete.FromClause, binder, scope);
+        string where = binder.Condition(delete.WhereClause, scope);
         bool isReferred = Children(table).Any();
-        if (where.Length == 0 && !isReferred)
+        if (where.Length == 0 && delete.FromClause is null && !isReferred)
         {
             // All at once, which SQLite does by letting go of the table's pages.
             return () => Writing(() => store.Run($"DELETE FROM {from}"));
         }
         IReadOnlyList<string> locator = table.Locator;
-        string sql = $"SELECT {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))} FROM {from}{where}";
+        string sql = $"SELECT {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))} FROM {from}{where}{(delete.FromClause is null ? string.Empty : Once(name, locator))}";
         string write = $"DELETE FROM {Catalog.Quoted(table.Name)} WHERE {string.Join(" AND ", locator.Select((each, i) => $"{Row(each)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))}";
         return () => Writing(() =>
         {
@@ -628,6 +627,37 @@ internal sealed partial class Session
             }), table, "DELETE", []);
             return (long)rows.Count;
         });
+    }
+
+    /// <summary>The table whose rows are changed, with what others are joined to it: named there by its alias or itself, else joined to all.</summary>
+    private (Table Table, string Name, string From) Aimed(TableReference target, FromClause? joined, Binder binder, Scope scope)
+    {
+        if (joined is null)
+        {
+            Table alone = Target(target, out string called);
+            return (alone, called, Binder.Named(alone, called, scope));
+        }
+        SchemaObjectName aimed = (target as NamedTableReference ?? throw Binder.No(target)).SchemaObject;
+        string from = string.Join(" CROSS JOIN ", joined.TableReferences.Select(each => binder.From(each, scope)));
+        if (aimed.Identifiers.Count == 1 && scope.Sources.Find(each => each.Name.Equals(aimed.BaseIdentifier.Value, StringComparison.OrdinalIgnoreCase)) is { Name: not null } source)
+        {
+            return (source.Table ?? throw Binder.No(target), source.Name, from);
+        }
+        Table table = Find(aimed);
+        List<(string Name, Table? Table, IReadOnlyList<Field> Fields)> same = scope.Sources.FindAll(each => each.Table == table);
+        return same switch
+        {
+            [] => (table, table.Name, $"{Binder.Named(table, table.Name, scope)} CROSS JOIN {from}"),
+            [var only] => (table, only.Name, from),
+            _ => throw new SqlFault(8154, $"The table '{aimed.BaseIdentifier.Value}' is ambiguous."),
+        };
+    }
+
+    /// <summary>Has each row be found once, however many are joined to it, and none where a join has met no row of its table.</summary>
+    private static string Once(string name, IReadOnlyList<string> locator)
+    {
+        string first = $"{Catalog.Quoted(name)}.{Row(locator[0])}";
+        return $" GROUP BY {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))} HAVING {first} IS NOT NULL";
     }
 
     private static string Row(string column) => column == "rowid" ? column : Catalog.Quoted(column);
@@ -678,6 +708,8 @@ internal sealed partial class Session
         }
         return new SqlFault(547, $"The {statement} statement conflicted with a FOREIGN KEY constraint.");
 
-        bool IsMissing(Table child, Key key) => store.One($"SELECT 1 FROM {Catalog.Quoted(child.Name)} AS \"~child\" WHERE {string.Join(" AND ", key.Columns.Select(each => $"\"~child\".{Catalog.Quoted(each)} IS NOT NULL"))} AND NOT EXISTS (SELECT 1 FROM {Catalog.Quoted(key.Table!)} AS \"~parent\" WHERE {string.Join(" AND ", key.Columns.Zip(key.Theirs!, (mine, theirs) => $"\"~parent\".{Catalog.Quoted(theirs)}=\"~child\".{Catalog.Quoted(mine)}"))}) LIMIT 1") is not null;
     }
+
+    /// <summary>Whether a table has a row whose key leads to none.</summary>
+    private bool IsMissing(Table child, Key key) => store.One($"SELECT 1 FROM {Catalog.Quoted(child.Name)} AS \"~child\" WHERE {string.Join(" AND ", key.Columns.Select(each => $"\"~child\".{Catalog.Quoted(each)} IS NOT NULL"))} AND NOT EXISTS (SELECT 1 FROM {Catalog.Quoted(key.Table!)} AS \"~parent\" WHERE {string.Join(" AND ", key.Columns.Zip(key.Theirs!, (mine, theirs) => $"\"~parent\".{Catalog.Quoted(theirs)}=\"~child\".{Catalog.Quoted(mine)}"))}) LIMIT 1") is not null;
 }

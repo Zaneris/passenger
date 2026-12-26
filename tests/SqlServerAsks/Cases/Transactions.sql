@@ -79,3 +79,10 @@ INSERT INTO child VALUES (1,12); UPDATE parent SET id = 23 - id, up = 23 - up; S
 UPDATE parent SET id = 30 WHERE id = 12
 UPDATE child SET p = 77
 SELECT * FROM child; SELECT id, up FROM parent
+-- The number of the last row, asked for in another batch, and after a table that has none.
+CREATE TABLE with_id (id int IDENTITY(10,1), x int); CREATE TABLE without_id (x int); INSERT INTO with_id VALUES (1); SELECT SCOPE_IDENTITY(), @@IDENTITY
+SELECT SCOPE_IDENTITY(), @@IDENTITY
+INSERT INTO with_id VALUES (2); INSERT INTO without_id VALUES (1); SELECT SCOPE_IDENTITY(), @@IDENTITY
+SELECT SCOPE_IDENTITY(), @@IDENTITY
+INSERT INTO with_id VALUES (3); UPDATE without_id SET x = 2; SELECT SCOPE_IDENTITY(), @@IDENTITY; DELETE FROM without_id; SELECT SCOPE_IDENTITY(), @@IDENTITY; CREATE TABLE another (a int); SELECT SCOPE_IDENTITY(), @@IDENTITY
+INSERT INTO with_id SELECT x FROM with_id WHERE x > 99; SELECT SCOPE_IDENTITY(), @@IDENTITY
