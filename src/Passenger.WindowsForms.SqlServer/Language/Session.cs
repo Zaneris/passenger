@@ -130,6 +130,10 @@ internal sealed partial class Session : IDisposable
         {
             throw Binder.No(name);
         }
+        if (Catalog.IsOther(bare))
+        {
+            throw Binder.No(name);
+        }
         string whole = string.Join('.', name.Identifiers.Select(each => each.Value));
         return IsPlain(name) && Catalog.Find(bare) is { } table ? table : throw SqlFault.NoObject(whole);
     }

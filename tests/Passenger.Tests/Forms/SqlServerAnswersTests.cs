@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
-using Passenger.Tests.Debugging.Helpers;
 using SqlServerAsks;
 
 namespace Passenger.Tests.Forms;
@@ -11,19 +10,17 @@ namespace Passenger.Tests.Forms;
 [Collection(Beside.Name)]
 public sealed partial class SqlServerAnswersTests
 {
-    private static string Asks(params string[] parts) => Path.Combine([Debuggees.Root, "tests", "SqlServerAsks", .. parts]);
-
     [Fact]
     public void Every_answer_is_SQL_Servers()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), SqlServerRig.OnWindows);
-        HashSet<string> listed = [.. File.ReadLines(Asks("Told", "Refused.txt"))];
+        HashSet<string> listed = [.. File.ReadLines(SqlServerRig.Asks("Told", "Refused.txt"))];
         List<string> refused = [], unlike = [];
-        foreach (string file in Directory.GetFiles(Asks("Cases"), "*.sql").Order(StringComparer.Ordinal))
+        foreach (string file in Directory.GetFiles(SqlServerRig.Asks("Cases"), "*.sql").Order(StringComparer.Ordinal))
         {
             // A server of its own for each, as each begins with an empty database.
             using SqlConnection connection = (SqlConnection)new SqlServerRig().Made(SqlServerRig.Newer, "Cases");
-            Queue<string> told = new(File.ReadLines(Asks("Told", Path.GetFileNameWithoutExtension(file) + ".txt")));
+            Queue<string> told = new(File.ReadLines(SqlServerRig.Asks("Told", Path.GetFileNameWithoutExtension(file) + ".txt")));
             foreach (string batch in Telling.Batches(File.ReadAllText(file)))
             {
                 Assert.True(batch.Split('\n').All(line => told.TryDequeue(out string? known) && known == line), $"{Path.GetFileName(file)} has changed since a server was asked: {batch}");

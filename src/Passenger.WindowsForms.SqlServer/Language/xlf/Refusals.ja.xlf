@@ -18,9 +18,34 @@
         <note>An app's error message, on macOS and Linux. {file} is the path of an .mdf file from the app's connection string.</note>
       </trans-unit>
       <trans-unit id="NotReadable">
-        <source>{file} was made by SQL Server, which alone can read it. It can't be opened on macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} は SQL Server が作成したもので、SQL Server だけが読み取れます。macOS と Linux では開けません。</target>
-        <note>An app's error message, on macOS and Linux. {file} is the path of an .mdf file.</note>
+        <source>{file} was made by SQL Server and can't be brought over to macOS and Linux: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は SQL Server が作成したもので、macOS と Linux に取り込めません: {why}</target>
+        <note>An app's error message, on macOS and Linux. {file} is the path of an .mdf file, {why} a sentence of its own that says what is in the way.</note>
+      </trans-unit>
+      <trans-unit id="FileOfVersion">
+        <source>It is of version {version}, which can't be read. Opened once by a newer LocalDB on Windows, it becomes one that can.</source>
+        <target state="translated" state-qualifier="leveraged-mt">バージョン {version} のため読み取れません。Windows の新しい LocalDB で一度開くと、読み取れるようになります。</target>
+        <note>Follows a message that an .mdf file can't be brought over. {version} is the number SQL Server gives the file's own form, such as 706. LocalDB is a product of Microsoft's.</note>
+      </trans-unit>
+      <trans-unit id="FileNotClosed">
+        <source>It wasn't closed cleanly, so some of its data may still be in its .ldf file alone. Opened and detached once on Windows, it is whole.</source>
+        <target state="translated" state-qualifier="leveraged-mt">正しく閉じられていないため、一部のデータが .ldf ファイルにしかない可能性があります。Windows で一度開いてデタッチすると、完全になります。</target>
+        <note>Follows a message that an .mdf file can't be brought over. An .ldf file is SQL Server's log beside the .mdf. To detach a database is SQL Server's own word for letting its file go.</note>
+      </trans-unit>
+      <trans-unit id="FileDamaged">
+        <source>It is damaged at page {page}, and nothing of it was taken.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ページ {page} が破損しているため、何も取り込まれませんでした。</target>
+        <note>Follows a message that an .mdf file can't be brought over. {page} is the number of a page, one of the equal parts SQL Server's files consist of.</note>
+      </trans-unit>
+      <trans-unit id="FileHolds">
+        <source>It holds something that isn't read yet, and nothing of it was taken: {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">まだ読み取れないものが含まれているため、何も取り込まれませんでした: {what}</target>
+        <note>Follows a message that an .mdf file can't be brought over. {what} is SQL Server's own name for a part of the database, such as TRIGGER ADD_USER.</note>
+      </trans-unit>
+      <trans-unit id="FileHoldsOfVersion">
+        <source>It holds something that isn't read yet in a file of version {version}, and nothing of it was taken: {what}. Opened once by a newer LocalDB on Windows, it becomes one that can be read.</source>
+        <target state="translated" state-qualifier="leveraged-mt">バージョン {version} のファイルではまだ読み取れないものが含まれているため、何も取り込まれませんでした: {what}。Windows の新しい LocalDB で一度開くと、読み取れるようになります。</target>
+        <note>Follows a message that an .mdf file can't be brought over. {version} is the number SQL Server gives the file's own form, such as 904; {what} is SQL Server's own name for a part of the database, such as SNAPSHOT_ISOLATION. LocalDB is a product of Microsoft's.</note>
       </trans-unit>
       <trans-unit id="Undone">
         <source>All that this transaction had changed is undone, and nothing of it is saved.</source>

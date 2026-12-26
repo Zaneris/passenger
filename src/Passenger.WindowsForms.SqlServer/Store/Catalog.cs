@@ -59,6 +59,8 @@ internal sealed class Catalog
     private readonly Dictionary<string, Table> tables = new(StringComparer.OrdinalIgnoreCase);
     private readonly SortedDictionary<string, string> procedures = new(StringComparer.OrdinalIgnoreCase);
     private long? read;
+    private readonly bool isBrought;
+    private readonly HashSet<string> others = new(StringComparer.OrdinalIgnoreCase);
 
     public Catalog(Sqlite store)
     {
@@ -77,6 +79,11 @@ internal sealed class Catalog
         if (store.One("SELECT form FROM \"~about\"") is not Form)
         {
             throw new InvalidDataException("another version's");
+        }
+        isBrought = store.One("SELECT COUNT(*) FROM sqlite_schema WHERE name='~brought'") is 1L;
+        if (isBrought && store.One("SELECT COUNT(*) FROM sqlite_schema WHERE name='~others'") is 1L)
+        {
+            others.UnionWith(store.Ask("SELECT name FROM \"~others\"").Select(each => (string)each[0]!));
         }
         if (store.One(Letters) is not Collation.Version)
         {
@@ -172,6 +179,9 @@ internal sealed class Catalog
 
     public Table? Find(string name) => tables.GetValueOrDefault(name);
 
+    /// <summary>Whether a name is of a view or a function the file it was brought over from has, which nothing here stands for.</summary>
+    public bool IsOther(string name) => others.Contains(name);
+
     public IEnumerable<string> Procedures => procedures.Keys;
 
     /// <summary>What a procedure was made by, as it was written; null for none of the name.</summary>
@@ -213,6 +223,15 @@ internal sealed class Catalog
         store.Run("DELETE FROM \"~keys\" WHERE tab=?1", table);
         // Every connection to the file sees by this that it has to read again.
         store.Run(HasChanged);
+    }
+
+    /// <summary>Notes in a database that was brought over from a file of SQL Server's that the app has written to it, once.</summary>
+    public void NoteWriting()
+    {
+        if (isBrought)
+        {
+            store.Run("UPDATE \"~brought\" SET written=1 WHERE written=0");
+        }
     }
 
     /// <summary>The last number a table's identity column was given, in this file; null before the first.</summary>

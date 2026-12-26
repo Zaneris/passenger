@@ -44,7 +44,8 @@ internal static class Scripts
         }
     }
 
-    private static FileStream Alone(string file)
+    /// <summary>Held by one program at a time, whoever's process it is.</summary>
+    public static FileStream Alone(string file)
     {
         const int Apart = 50;
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -103,7 +104,7 @@ internal static class Scripts
     }
 
     /// <summary>Hears what a script is answered with, of which only its errors matter.</summary>
-    private sealed class Hearing : IHears
+    internal sealed class Hearing : IHears
     {
         public SqlFault? Refused { get; private set; }
 

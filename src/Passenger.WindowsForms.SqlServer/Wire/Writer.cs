@@ -127,7 +127,7 @@ internal sealed class Writer(Stream stream)
             SqlKind.Decimal => Bytes(0x6A, 17, type.Precision, type.Scale), SqlKind.Money => Bytes(0x6E, 8), SqlKind.SmallMoney => Bytes(0x6E, 4), SqlKind.Float => Bytes(0x6D, 8), SqlKind.Real => Bytes(0x6D, 4),
             SqlKind.Date => Bytes(0x28), SqlKind.DateTime => Bytes(0x6F, 8), SqlKind.SmallDateTime => Bytes(0x6F, 4), SqlKind.Time => Bytes(0x29, type.Scale), SqlKind.DateTime2 => Bytes(0x2A, type.Scale), SqlKind.UniqueIdentifier => Bytes(0x24, 16),
             // The old three go with the name of their table, which a client wants no more than their length; as text they come out the same.
-            SqlKind.Text => Bytes(0x23).Int(int.MaxValue).Bytes(Letters).Table(), SqlKind.NText => Bytes(0x63).Int(int.MaxValue).Bytes(Letters).Table(), SqlKind.Image => Bytes(0x22).Int(int.MaxValue).Table(),
+            SqlKind.Text => Bytes(0x23).Int(int.MaxValue).Bytes(Letters).Table(), SqlKind.NText => Bytes(0x63).Int(int.MaxValue - 1).Bytes(Letters).Table(), SqlKind.Image => Bytes(0x22).Int(int.MaxValue).Table(),
             SqlKind.VarBinary => Bytes(0xA5).Short(length), SqlKind.Binary => Bytes(0xAD).Short(length), SqlKind.VarChar => Bytes(0xA7).Short(length).Bytes(Letters), SqlKind.Char => Bytes(0xAF).Short(length).Bytes(Letters),
             SqlKind.NChar => Bytes(0xEF).Short(length * 2).Bytes(Letters), _ => Bytes(0xE7).Short(type.IsMax ? NoEnd : length * 2).Bytes(Letters),
         };

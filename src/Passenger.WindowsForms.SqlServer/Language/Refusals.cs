@@ -7,7 +7,7 @@ namespace Passenger.WindowsForms.SqlServer;
 /// error's message to whoever uses it.</summary>
 internal static class Refusals
 {
-    public const string UnansweredKey = "Unanswered", NotMadeKey = "NotMade", NoFileKey = "NoFile", NotReadableKey = "NotReadable", UndoneKey = "Undone", ScriptLeftKey = "ScriptLeft", ScriptRefusedKey = "ScriptRefused", SeveralScriptsKey = "SeveralScripts";
+    public const string UnansweredKey = "Unanswered", NotMadeKey = "NotMade", NoFileKey = "NoFile", NotReadableKey = "NotReadable", FileOfVersionKey = "FileOfVersion", FileNotClosedKey = "FileNotClosed", FileDamagedKey = "FileDamaged", FileHoldsKey = "FileHolds", FileHoldsOfVersionKey = "FileHoldsOfVersion", UndoneKey = "Undone", ScriptLeftKey = "ScriptLeft", ScriptRefusedKey = "ScriptRefused", SeveralScriptsKey = "SeveralScripts";
 
     private static readonly ResourceManager Held = new("Passenger.WindowsForms.SqlServer.Language.Refusals", typeof(Refusals).Assembly);
 
@@ -28,7 +28,7 @@ internal static class Refusals
 
     public static SqlFault NoFile(string file) => new(5120, With(NoFileKey, ("{file}", file)));
 
-    public static SqlFault NotReadable(string file) => new(5120, With(NotReadableKey, ("{file}", file)));
+    public static SqlFault NotReadable(string file, string why) => new(5120, With(NotReadableKey, ("{file}", file), ("{why}", why)));
 
     public static SqlFault Undone() => new(SqlFault.Lost, With(UndoneKey)) { IsRunning = true };
 

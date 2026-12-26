@@ -1,0 +1,211 @@
+using System.Data.Common;
+using System.IO.Compression;
+using Microsoft.Data.SqlClient;
+using Passenger.WindowsForms.SqlServer;
+using Passenger.WindowsForms.SqlServer.DataFiles;
+using SqlServerAsks;
+
+namespace Passenger.Tests.Forms;
+
+/// <summary>A database's file a real SQL Server has made (.mdf), brought over by the server that stands for LocalDB: all that is in it as the server
+/// it is from told it (tests/SqlServerAsks/Files), or nothing. Files of SQL Server 2012 and 2019 were read alike too, which are others' and
+/// aren't kept here.</summary>
+[Collection(Beside.Name)]
+public sealed class SqlServerFilesTests
+{
+    private const int NotOpened = 5120;
+
+    public static TheoryData<string> Kept => [.. Directory.GetFiles(SqlServerRig.Asks("Files"), "*.mdf.gz").Select(each => Path.GetFileName(each)[..^".mdf.gz".Length])];
+
+    private static byte[] Unpacked(string name)
+    {
+        using GZipStream packed = new(File.OpenRead(SqlServerRig.Asks("Files", $"{name}.mdf.gz")), CompressionMode.Decompress);
+        using MemoryStream all = new();
+        packed.CopyTo(all);
+        return all.ToArray();
+    }
+
+    private static (SqlServerRig Rig, string File) Placed(byte[] bytes)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), SqlServerRig.OnWindows);
+        SqlServerRig rig = new();
+        string file = Path.Combine(rig.Folder, "app", "Shop.mdf");
+        File.WriteAllBytes(file, bytes);
+        return (rig, file);
+    }
+
+    private static DbConnection Opened(SqlServerRig rig) => rig.Open(SqlServerRig.Newer, $@"{SqlServerRig.LocalServer}AttachDbFilename=C:\Users\author\Shop.mdf");
+
+    [Theory]
+    [MemberData(nameof(Kept))]
+    public void All_that_is_in_a_file_is_what_its_server_says(string name)
+    {
+        byte[] bytes = Unpacked(name);
+        (SqlServerRig rig, string file) = Placed(bytes);
+        using DbConnection connection = Opened(rig);
+        Assert.Equal(File.ReadAllLines(SqlServerRig.Asks("Files", $"{name}.txt")), Filed.Tell(connection));
+
+        // Its rules go on: numbers where they were, a check, a key, a default, a link, and what is written in SQL.
+        Assert.Equal(-25L, SqlServerRig.Ask(connection, "INSERT INTO Goods(price) VALUES (12); SELECT CAST(SCOPE_IDENTITY() AS bigint)"));
+        Assert.Equal((7, 4), ((int)SqlServerRig.Ask(connection, "INSERT INTO Never(x) VALUES (1); SELECT CAST(id AS int) FROM Never")!, (int)SqlServerRig.Ask(connection, "INSERT INTO Reseeded(x) VALUES (1); SELECT MAX(id) FROM Reseeded")!));
+        Assert.Equal("new", SqlServerRig.Ask(connection, "SELECT state FROM Goods WHERE id = -25"));
+        Assert.Equal(547, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO Goods(price) VALUES (0)")));
+        Assert.Equal(547, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO Goods(price, code, year) VALUES (1, 'no', 1)")));
+        Assert.Equal(2627, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO Makers VALUES ('new', 1, N'Other')")));
+        Assert.Equal(-10L, SqlServerRig.Ask(connection, "EXEC Priced 11"));
+        Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Ask(connection, "SELECT * FROM Cheap")));
+        Assert.Equal(1, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM sys.procedures"));
+        Assert.Equal(1, SqlServerRig.Do(connection, "DELETE FROM Makers WHERE code = 'de'"));
+        Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM Goods WHERE code = 'de'"));
+        Assert.Equal(bytes, File.ReadAllBytes(file));
+    }
+
+    /// <summary>At any place, one byte or some: a page in use is held to its checksum, so that what is read is right or nothing is.</summary>
+    [Theory]
+    [MemberData(nameof(Kept))]
+    public void A_damaged_file_is_refused_or_read_right(string name)
+    {
+        byte[] bytes = Unpacked(name);
+        string file = Path.Combine(TestFolders.Create("mdf-"), "Shop.mdf");
+        File.WriteAllBytes(file, bytes);
+        int right = Sum(), refused = 0;
+        int[] used = [.. Enumerable.Range(0, bytes.Length / DataFile.PageSize).Where(page => bytes.AsSpan(page * DataFile.PageSize, DataFile.PageSize).ContainsAnyExcept((byte)0))];
+        for (int seed = 0; seed < 60; seed++)
+        {
+            Random random = new(seed);
+            byte[] hurt = [.. bytes];
+            for (int i = random.Next(1, 6); i > 0; i--)
+            {
+                hurt[used[random.Next(used.Length)] * DataFile.PageSize + random.Next(random.Next(2) == 0 ? 100 : DataFile.PageSize)] ^= (byte)(1 << random.Next(8));
+            }
+            File.WriteAllBytes(file, hurt);
+            try
+            {
+                Assert.True(Sum() == right || hurt.AsSpan().SequenceEqual(bytes), $"A damaged file is read as another than it is, without a word (seed {seed})");
+            }
+            catch (UnreadException)
+            {
+                refused++;
+            }
+        }
+        Assert.True(refused > 40, $"Only {refused} of 60 damaged files are refused, so that this tells little");
+
+        int Sum()
+        {
+            using DataFile read = new(file);
+            read.Check();
+            Contents contents = new(read);
+            HashCode all = new();
+            foreach (object? each in contents.Tables.SelectMany(contents.RowsOf).SelectMany(row => row))
+            {
+                all.Add(each is byte[] own ? Convert.ToHexString(own) : each);
+            }
+            return all.ToHashCode();
+        }
+    }
+
+    /// <summary>One left open by its server may lack what is in its log alone, one of an unknown version may be laid out otherwise, and one of a version known in part may hold more than is known: each says what
+    /// to do about it, and nothing is made beside it.</summary>
+    [Theory]
+    [InlineData(135, 0x40, 0, Refusals.FileNotClosedKey)]
+    [InlineData(100, 0, 611, Refusals.FileOfVersionKey)]
+    [InlineData(100, 0, 904, Refusals.FileHoldsOfVersionKey)]
+    public void A_file_that_cannot_be_known_to_be_whole_is_refused_by_name(int at, int without, int version, string why)
+    {
+        byte[] bytes = Unpacked(Kept.First().Data);
+        Span<byte> boot = bytes.AsSpan(9 * DataFile.PageSize, DataFile.PageSize);
+        uint before = DataFile.Whole(boot, at & ~3);
+        boot[at] &= (byte)~without;
+        if (version > 0)
+        {
+            BitConverter.TryWriteBytes(boot[at..], (ushort)version);
+        }
+        // The checksum goes with what was changed: only its own sector's words, the first, are turned, by fifteen.
+        BitConverter.TryWriteBytes(boot[60..], DataFile.Whole(boot, 60) ^ System.Numerics.BitOperations.RotateLeft(before ^ DataFile.Whole(boot, at & ~3), 15));
+        (SqlServerRig rig, string file) = Placed(bytes);
+        SqlException refused = Assert.Throws<SqlException>(() => Opened(rig));
+        Assert.Equal(NotOpened, refused.Number);
+        Assert.Contains(Refusals.With(why, ("{version}", $"{version}")).Split("{what}")[0], refused.Message, StringComparison.Ordinal);
+        Assert.Equal([file], Directory.GetFiles(Path.GetDirectoryName(file)!));
+    }
+
+    /// <summary>A file that is refused for its version is said to be read once a newer server has raised it, which leaves its pages as they are: all that
+    /// is known of an older version's is of the newest's.</summary>
+    [Fact]
+    public void What_an_older_version_may_have_the_newest_is_read_with_too()
+    {
+        Known newest = Known.Versions.MaxBy(each => each.Key).Value;
+        Assert.All(Known.Versions.Values, each => Assert.True(newest.IsWhole && !each.Types.Except(newest.Types).Any() && !each.LongKinds.Except(newest.LongKinds).Any() && ((each.RowMarks & ~newest.RowMarks) | (each.PageMarks & ~newest.PageMarks) | (each.LongMarks & ~newest.LongMarks)) == 0));
+    }
+
+    /// <summary>A mark on a row that none of a version's files had may say that it is laid out otherwise: with a checksum that is right for it, it is
+    /// refused all the same.</summary>
+    [Theory]
+    [MemberData(nameof(Kept))]
+    public void A_row_with_a_mark_nobody_knows_is_refused(string name)
+    {
+        const int OfRows = 1, Header = 96;
+        byte[] bytes = Unpacked(name);
+        string file = Path.Combine(TestFolders.Create("mdf-"), "Shop.mdf");
+        File.WriteAllBytes(file, bytes);
+        int last;
+        using (DataFile read = new(file))
+        {
+            // The app's own tables come after the server's.
+            last = Enumerable.Range(0, read.Pages).Last(each => bytes[each * DataFile.PageSize + 1] == OfRows && bytes[each * DataFile.PageSize + 7] == 1 && DataFile.Slots(bytes.AsSpan(each * DataFile.PageSize, DataFile.PageSize)) > 0);
+        }
+        Span<byte> page = bytes.AsSpan(last * DataFile.PageSize, DataFile.PageSize);
+        uint before = DataFile.Whole(page, Header);
+        Assert.Equal(Header, DataFile.Slot(page, 0));
+        page[Header] |= 0x80;
+        BitConverter.TryWriteBytes(page[60..], DataFile.Whole(page, 60) ^ System.Numerics.BitOperations.RotateLeft(before ^ DataFile.Whole(page, Header), 15));
+        File.WriteAllBytes(file, bytes);
+        using DataFile marked = new(file);
+        Contents contents = new(marked);
+        Assert.Throws<UnreadException>(() => contents.Tables.SelectMany(contents.RowsOf).Count());
+    }
+
+    /// <summary>A build puts the project's file beside the app again: the same one says nothing, another is brought over only where the app has
+    /// written nothing.</summary>
+    [Fact]
+    public void Another_file_in_its_place_is_brought_over_only_while_the_app_has_written_nothing()
+    {
+        byte[] bytes = Unpacked(Kept.First().Data);
+        (SqlServerRig rig, string file) = Placed(bytes);
+        string ours = file + ".db";
+        Assert.Equal(400 - 80, Count());
+        DateTime made = File.GetLastWriteTimeUtc(ours);
+        File.WriteAllBytes(file, bytes);
+        Assert.Equal((400 - 80, made), (Count(), File.GetLastWriteTimeUtc(ours)));
+
+        // Of another sum, and the same data: what lies past the pages in use.
+        Another(1);
+        Assert.Equal(400 - 80, Count());
+        Assert.NotEqual(made, File.GetLastWriteTimeUtc(ours));
+        using (DbConnection connection = Opened(rig))
+        {
+            SqlServerRig.Do(connection, "DELETE FROM Heap WHERE a < 100");
+        }
+        SqlConnection.ClearAllPools();
+        int left = Count();
+        Another(2);
+        Assert.Equal(left, Count());
+
+        int Count()
+        {
+            using DbConnection connection = Opened(rig);
+            int count = (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM Heap")!;
+            connection.Close();
+            SqlConnection.ClearAllPools();
+            return count;
+        }
+
+        void Another(byte with)
+        {
+            byte[] other = [.. bytes];
+            int free = Enumerable.Range(1, other.Length / DataFile.PageSize).First(page => !other.AsSpan(^(page * DataFile.PageSize)..^((page - 1) * DataFile.PageSize)).ContainsAnyExcept((byte)0));
+            other[^((free - 1) * DataFile.PageSize + 1)] = with;
+            File.WriteAllBytes(file, other);
+        }
+    }
+}

@@ -1,4 +1,5 @@
 using Microsoft.SqlServer.TransactSql.ScriptDom;
+using Passenger.WindowsForms.SqlServer.DataFiles;
 using Passenger.WindowsForms.SqlServer.Language;
 
 namespace Passenger.WindowsForms.SqlServer.Store;
@@ -78,7 +79,15 @@ internal sealed class Instance(string folder, string beside, Func<string, string
         }
         if (!IsOurs(found))
         {
-            throw Refusals.NotReadable(found);
+            string made = found;
+            try
+            {
+                found = Bringing.Over(this, made);
+            }
+            catch (UnreadException e)
+            {
+                throw Refusals.NotReadable(made, e.Message);
+            }
         }
         return new Database(string.IsNullOrEmpty(name) ? Known(master => master.One("SELECT name FROM \"~databases\" WHERE file=?1", found)) as string ?? file.ToUpperInvariant() : name, found);
     }
@@ -169,7 +178,7 @@ internal sealed class Instance(string folder, string beside, Func<string, string
 
     /// <summary>Whether another connection, of whichever process, has a database open, a pooled one too: SQLite changes how a file is written
     /// only for one that is alone with it. What it went on to write would be in no file any more.</summary>
-    private static bool IsInUse(string file)
+    public static bool IsInUse(string file)
     {
         try
         {

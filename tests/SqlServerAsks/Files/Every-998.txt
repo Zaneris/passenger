@@ -1,0 +1,42 @@
+Big
+  id int 4 10 255 not null, name varchar 30 255 255, v float 8 15 255
+  5455 rows, C356E67501727216C9689146
+Empty_one
+  a int 4 10 255
+Goods
+  id bigint 8 19 255 not null identity, code char 3 255 255, year int 4 10 255, price money 8 19 255 not null, made datetime 8 23 3 not null, state varchar 10 255 255 not null, parent bigint 8 19 255
+  | -10 | 'abc' | 2024 | 10.0000 | 45290:0 | 'new' | NULL
+  | -15 | 'de ' | 2023 | 20.5000 | 45291:0 | 'new' | -10
+Grown
+  id int 4 10 255 not null, a varchar 50 255 255, b bigint 8 19 255, c int 4 10 255 not null, d varchar 10 255 255, e nvarchar 10 255 255 not null, f datetime2 7 255 3 not null, g decimal 17 9 2 not null, h bit 1 255 255 not null, i nvarchar 2147483647 255 255 not null, j money 8 19 255 not null
+  | 1 | 'grown to more than ten' | 6 | 42 | NULL | 'žlutý' | 638397614456780000 | 1.50 | True | 'max' | 5.0000
+  | 2 | NULL | NULL | 42 | NULL | 'žlutý' | 638397614456780000 | 1.50 | True | 'max' | 5.0000
+  | 3 | 'three' | 7 | 42 | NULL | 'žlutý' | 638397614456780000 | 1.50 | True | 'max' | 5.0000
+  | 4 | 'four' | 5000000000 | 42 | NULL | 'žlutý' | 638397614456780000 | 1.50 | True | 'max' | 5.0000
+Heap
+  a int 4 10 255, t varchar 4000 255 255, u nvarchar 2000 255 255
+  320 rows, 94D1E72DF8EA57415288E43B
+Kinds
+  id int 4 10 255 not null identity, b bit 1 255 255, b2 bit 1 255 255, ti tinyint 1 3 255, si smallint 2 5 255, i int 4 10 255, bi bigint 8 19 255, d5 decimal 17 5 2, d18 decimal 17 18 4, d28 decimal 17 28 10, d38 decimal 17 38 0, m money 8 19 255, sm smallmoney 4 10 255, f float 8 15 255, r real 4 7 255, da date 3 255 255, dt datetime 8 23 3, sd smalldatetime 4 16 0, t0 time 3 255 0, t3 time 4 255 3, t7 time 5 255 7, d2 datetime2 8 255 7, d20 datetime2 6 255 0, d24 datetime2 7 255 4, c char 5 255 255, vc varchar 20 255 255, nc nchar 5 255 255, nv nvarchar 20 255 255, vm varchar 2147483647 255 255, nm nvarchar 2147483647 255 255, tx text 2147483647 255 255, nt ntext 1073741823 255 255, im image 2147483647 255 255, bn binary 4 255 255, vb varbinary 20 255 255, vbm varbinary 2147483647 255 255, g uniqueidentifier 16 255 255
+  | 11 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 14 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | 50000 letters, DFAB54A5135F0445DA8055A6 | 81000 letters, 954D58FE72F0AA9120067BA0 | 600000 letters, 2FC0247AEEBBBF064A7FCFE3 | 4000 letters, FFAEA93DBDFBDE57F2B0AE62 | 1000000 bytes, 6205A6C307514A47EE016BF5 | NULL | NULL | 8001 bytes, 45F2C4D85CEB2225791AAEBC | NULL
+  | 17 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | 8000 letters, E11F987BA711970265843FC2 | 4000 letters, 0CFA33B0867EFF4C4E76A0B7 | 'ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc' | NULL | NULL | NULL | NULL | NULL | NULL
+  | 5 | True | False | 255 | 32767 | 2147483647 | 9223372036854775807 | 999.99 | 12345678901234.5678 | 123456789012345678.0123456789 | 99999999999999999999999999999999999999 | 922337203685477.5807 | 214748.3647 | 7FEFFFFFFFFFFFFF | 7F7FC99E | 3155378112000000000 | 2958463:25919999 | 65535:25902000 | 863990000000 | 863999990000 | 863999999999 | 3155378975999999999 | 3155378975990000000 | 638448068961234000 | 'abc  ' | 'žlutoucký' | 'žlu  ' | 'žluťoučký 日本 😀' | 'long' | 'long ž??' | 'text' | 'ntext ž??' | 0x010203 | 0x01020000 | 0x0A0B | 0x0C | 6f9619ff-8b86-d011-b42d-00c04fc964ff
+  | 8 | False | True | 0 | -32768 | 1 | -9223372036854775808 | -999.99 | -0.0001 | -0.0000000001 | -99999999999999999999999999999999999999 | -922337203685477.5808 | -214748.3648 | FFEFFFFFFFFFFFFF | 80807D99 | 0 | -53690:0 | 0:0 | 0 | 10000 | 1 | 0 | 0 | 1000 | '     ' | '' | '     ' | '' | '' | '' | '' | '' | 0x | 0x00000000 | 0x | 0x | 00000000-0000-0000-0000-000000000000
+Makers
+  code char 3 255 255 not null, year int 4 10 255 not null, name nvarchar 50 255 255 not null
+  | 'abc' | 2024 | 'Žižkov'
+  | 'de ' | 2023 | 'Other'
+Never
+  id smallint 2 5 255 not null identity, x int 4 10 255
+Reseeded
+  id int 4 10 255 not null identity, x int 4 10 255
+  | 1 | 1
+  | 2 | 2
+Seen
+  id int 4 10 255 not null, name nvarchar 20 255 255, n int 4 10 255
+  | 1 | 'one' | 10
+  | 2 | 'longer than it was' | NULL
+odd ] name
+  a b int 4 10 255, select nvarchar 5 255 255, č int 4 10 255
+  | 1 | 'x' | 2

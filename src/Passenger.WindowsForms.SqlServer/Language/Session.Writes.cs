@@ -53,6 +53,7 @@ internal sealed partial class Session
         {
             store.Run($"SAVEPOINT {WholeMark}");
             Catalog.Refresh();
+            Catalog.NoteWriting();
         }
         catch
         {

@@ -57,6 +57,7 @@
     <Compile Include="../Shared/*.cs" LinkBase="Shared" />
     <!-- How a server's answers are written down, for those of the server that stands for LocalDB to be written alike. -->
     <Compile Include="../SqlServerAsks/Telling.cs" Link="Forms/Telling.cs" />
+    <Compile Include="../SqlServerAsks/Filed.cs" Link="Forms/Filed.cs" />
   </ItemGroup>
 
   <!-- Whether the build that made the tests ran the analyzers, where it said (CI's builds but one skip them): a test's

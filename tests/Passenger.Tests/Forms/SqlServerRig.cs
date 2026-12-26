@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Reflection;
+using Passenger.Tests.Debugging.Helpers;
 using Passenger.WindowsForms.SqlServer;
 using Passenger.WindowsForms.SqlServer.Store;
 using Passenger.WindowsForms.SqlServer.Wire;
@@ -20,6 +21,9 @@ internal sealed class SqlServerRig
 
     /// <summary>The client most Windows Forms apps have, by its name: Microsoft calls it obsolete (OlderClient.targets).</summary>
     public static DbProviderFactory Older { get; } = (DbProviderFactory)Assembly.LoadFrom(Path.Combine(AppContext.BaseDirectory, "System.Data.SqlClient.dll")).GetType("System.Data.SqlClient.SqlClientFactory", throwOnError: true)!.GetField("Instance")!.GetValue(null)!;
+
+    /// <summary>What is kept of the asking of a real server.</summary>
+    public static string Asks(params string[] parts) => Path.Combine([Debuggees.Root, "tests", "SqlServerAsks", .. parts]);
 
     private readonly Lazy<(Door, Instance)> own;
 
