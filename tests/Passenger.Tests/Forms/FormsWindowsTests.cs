@@ -720,6 +720,13 @@ public sealed class FormsWindowsTests
             await app.AskAsync("clipped");
             await app.SaysAsync("clipped text '' picture 4x3 FF1E0AC8 files ");
         });
+        await Flow.StepAsync("lines end as others here end them once they are copied, and as Windows' do once they are pasted", async () =>
+        {
+            await CopiesAsync("copy-lines", @"one\ntwo");
+            await hands.OfDeskAsync(@"clip-put three\nfour");
+            await app.AskAsync("clipped-lines");
+            await app.SaysAsync(@"clipped lines three\r\nfour");
+        });
         await Flow.StepAsync("files an app copies are the system's by where they are", () => CopiesAsync($"copy-files {first} {second}", $"files {first} {second}"));
         await Flow.StepAsync("a file another program copied is pasted by its name", async () =>
         {

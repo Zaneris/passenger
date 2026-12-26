@@ -57,6 +57,11 @@ internal sealed class SystemClipboard
         await clipboard.ClearAsync();
     }
 
+    /// <summary>A program's text for others here, whose lines end in a line feed alone, and theirs for the program, whose own end as Windows' do.</summary>
+    private static string Outwards(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
+
+    private static string? Inwards(string? text) => text is null ? null : Outwards(text).Replace("\n", "\r\n", StringComparison.Ordinal);
+
     /// <summary>Text and picture are two ways to have one thing; each file is a thing of its own.</summary>
     internal static async Task<DataTransfer> MadeAsync(TopLevel owner, Clipped given)
     {
@@ -66,7 +71,7 @@ internal sealed class SystemClipboard
             DataTransferItem one = new();
             if (given.Text is { } text)
             {
-                one.SetText(text);
+                one.SetText(Outwards(text));
             }
             if (given.Picture is { } picture)
             {
@@ -91,7 +96,7 @@ internal sealed class SystemClipboard
     internal static Clipped Of(IDataTransfer given)
     {
         (string? text, IReadOnlyList<string>? files) = (given.TryGetText(), PathsOf(given.TryGetFiles()));
-        return new Clipped(text, text is null && files is null ? Drawn(given.TryGetBitmap()) : null, files);
+        return new Clipped(Inwards(text), text is null && files is null ? Drawn(given.TryGetBitmap()) : null, files);
     }
 
     private async Task ReadAsync(TopLevel? owner, ClipRead into, bool textAlone)
@@ -107,7 +112,7 @@ internal sealed class SystemClipboard
             isOurs = put is not null && ReferenceEquals(await clipboard.TryGetInProcessDataAsync(), put);
             if (!isOurs)
             {
-                string? text = await clipboard.TryGetTextAsync();
+                string? text = Inwards(await clipboard.TryGetTextAsync());
                 now = textAlone ? new Clipped(text) : new Clipped(text, await PictureAsync(clipboard), await FilesAsync(clipboard));
             }
         }

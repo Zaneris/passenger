@@ -252,6 +252,13 @@ internal sealed class MainForm : Form
                 Clipboard.SetFileDropList([.. asked[1..]]);
                 Program.Say("copied");
                 break;
+            case "copy-lines":
+                Clipboard.SetText("one\r\ntwo");
+                Program.Say("copied");
+                break;
+            case "clipped-lines":
+                Program.Say($"clipped lines {Clipboard.GetText().Replace("\r", "\\r").Replace("\n", "\\n")}");
+                break;
             case "clipped":
                 using (Image? there = Clipboard.GetImage())
                 {

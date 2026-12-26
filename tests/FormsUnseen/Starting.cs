@@ -114,7 +114,7 @@ internal static class Hands
     private static string Whole(double number) => ((int)Math.Round(number)).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The clipboard this platform has in memory: what is on it, its text or how large its picture is with its last pixel or its files, or text,
-    /// a picture or files put there as by another program.</summary>
+    /// a picture or files put there as by another program. A line's end is written out, \r or \n.</summary>
     private static Task<string> ClipAsync(string? put) => Dispatcher.UIThread.InvokeAsync(async () =>
     {
         Window window = Windows.First();
@@ -135,14 +135,14 @@ internal static class Hands
         }
         else if (put is not null)
         {
-            await clipboard.SetTextAsync(put);
+            await clipboard.SetTextAsync(put.Replace("\\n", "\n", StringComparison.Ordinal));
         }
         if (await clipboard.TryGetFilesAsync() is { Length: > 0 } files)
         {
             return "files " + string.Join(' ', files.Select(file => file.TryGetLocalPath()));
         }
         Bitmap? picture = await clipboard.TryGetBitmapAsync();
-        return picture is not null ? $"picture {picture.PixelSize.Width}x{picture.PixelSize.Height}" : await clipboard.TryGetTextAsync() ?? "nothing";
+        return picture is not null ? $"picture {picture.PixelSize.Width}x{picture.PixelSize.Height}" : (await clipboard.TryGetTextAsync())?.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal) ?? "nothing";
     });
 
     /// <summary>drag DragEnter|DragOver|DragLeave|Drop X Y file PATH, or text WORD: what another program drags over the window there, or drops on it.</summary>
