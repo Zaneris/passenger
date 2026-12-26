@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Passenger.App.Run;
@@ -34,6 +35,9 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>The element whose properties are asked for with each frame, and those last told, of the text drawn then.</summary>
     private PreviewPlace? asked;
     private (TextSnapshot Text, PreviewPlace Place, IReadOnlyList<PropertyValue> Values)? told;
+
+    /// <summary>The frame last drawn, whose element's properties are yet to be told.</summary>
+    private (int Sequence, TextSnapshot Text)? untold;
 
     /// <param name="previewer">Whose previewer it is, as the log names it.</param>
     protected ChildPreviewHost(XamlPreview preview, XamlProjectBuilder builder, PreviewedBuild build, string assembly, string shadow, string previewer)
@@ -241,11 +245,8 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>Whether it draws another of the project's files from its text; none but MAUI's does.</summary>
     public virtual bool Includes(string path) => false;
 
-    /// <summary>Whether its frames tell the properties of an element asked for (<see cref="PreviewRequest.Asked"/>); none but MAUI's do.</summary>
-    protected virtual bool TellsProperties => false;
-
-    /// <summary>The properties told with the last frame where they are the element's; else asked for with the next, whose
-    /// elements placed say that they came.</summary>
+    /// <summary>The properties told of the last frame where they are the element's; else asked for with the next, and said to have
+    /// come as they are told (<see cref="XamlPreview.Placed"/>).</summary>
     public Task<IReadOnlyList<PropertyValue>?> PropertiesOfAsync(TextSnapshot text, Passenger.Xaml.Syntax.XmlElement element)
     {
         PreviewPlace place = XamlPreview.PlaceOf(text, element);
@@ -253,7 +254,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             return Task.FromResult<IReadOnlyList<PropertyValue>?>(values);
         }
-        if (TellsProperties && asked != place && text == Preview.Document.Document.Text.Snapshot)
+        if (asked != place && text == Preview.Document.Document.Text.Snapshot)
         {
             asked = place;
             Update();
@@ -284,6 +285,10 @@ internal abstract class ChildPreviewHost : IPreviewHost
         UiThread.Post(() => Received(answer, frame, sent, elements));
     }
 
+    /// <summary>The properties an answer tells of an element of a text, kept for whoever asks (<see cref="PropertiesOfAsync"/>).</summary>
+    private void Take(TextSnapshot? of, PreviewReply answer) =>
+        told = of is not null && answer is { Asked: { } place, Values: { } values } && values.Deserialize<IReadOnlyList<PropertyValue>>(PeerJson.Options) is { } rows ? (of, place, rows) : null;
+
     private void Received(PreviewReply answer, Bitmap? frame, TextSnapshot? sent, IReadOnlyList<PreviewElement> elements)
     {
         if (disposed)
@@ -293,6 +298,16 @@ internal abstract class ChildPreviewHost : IPreviewHost
         foreach (int answered in unanswered.Keys.Where(k => k <= answer.Sequence))
         {
             unanswered.TryRemove(answered, out _);
+        }
+        if (answer.Kind == PreviewKinds.Values)
+        {
+            if (untold is var (drawn, text) && drawn == answer.Sequence)
+            {
+                untold = null;
+                Take(text, answer);
+                Preview.TellPlaced();
+            }
+            return;
         }
         switch (answer.Kind)
         {
@@ -304,8 +319,8 @@ internal abstract class ChildPreviewHost : IPreviewHost
                 }
                 Preview.Frame = frame;
                 Preview.FrameSize = new Size(frame.PixelSize.Width / answer.Scale, frame.PixelSize.Height / answer.Scale);
-                told = sent is not null && answer is { Asked: { } place, Values: { } values } ? (sent, place,
-                    [.. values.Select(v => new PropertyValue(v.Name, string.Empty, false, string.Empty, v.Value, InspectorSays.Source(v.Given ? ValueSources.Local : ValueSources.Default), null, null))]) : null;
+                Take(sent, answer);
+                untold = sent is not null && answer is { Asked: not null, Values: null } ? (answer.Sequence, sent) : null;
                 // Boxes placed on a text since typed over would land on the wrong elements: the next frame brings them.
                 Preview.Elements = sent == Preview.Document.Document.Text.Snapshot ? elements : [];
                 Preview.Loaded();

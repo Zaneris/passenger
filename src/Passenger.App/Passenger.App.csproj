@@ -592,7 +592,8 @@
   </Target>
 
   <!-- WPF's previewer becomes this project's output under wpfpreview/ when the app is built or published for Windows, the
-       one system WPF draws on: its assembly and runtime configuration, as it carries no package. -->
+       one system WPF draws on: its assembly and runtime configuration, and the inspector it reads an element's properties by,
+       as it carries no package. -->
   <Target Name="IncludeWpfPreview" BeforeTargets="AssignTargetPaths"
           Condition="('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-'))">
     <MSBuild Projects="../Passenger.WpfPreview/Passenger.WpfPreview.csproj" Targets="GetTargetPath"
@@ -603,7 +604,7 @@
       <WpfPreviewFolder>@(WpfPreviewAssembly->'%(RootDir)%(Directory)')</WpfPreviewFolder>
     </PropertyGroup>
     <ItemGroup>
-      <WpfPreviewFile Include="$(WpfPreviewFolder)Passenger.WpfPreview.*" Exclude="$(WpfPreviewFolder)*.runtimeconfig.dev.json" />
+      <WpfPreviewFile Include="$(WpfPreviewFolder)Passenger.WpfPreview.*;$(WpfPreviewFolder)Passenger.Inspector.Wpf.dll" Exclude="$(WpfPreviewFolder)*.runtimeconfig.dev.json" />
       <None Include="@(WpfPreviewFile)" Link="wpfpreview/%(WpfPreviewFile.Filename)%(WpfPreviewFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>

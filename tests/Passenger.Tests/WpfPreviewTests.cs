@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.LiveTree;
 using Passenger.App.Workspace;
@@ -71,7 +72,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Assert.True(button.Box.Width > 100, $"The button is drawn {button.Box.Width} wide, not across the window");
         Assert.Equal(Accent, At(new Point(button.Box.X + 24, button.Box.Center.Y)));
 
-        // The button's own values are edited in the Properties window as an Avalonia element's are: those its XAML doesn't set by name.
+        // The button's own values are edited in the Properties window as an Avalonia element's are, those its XAML doesn't set at what it is drawn with.
         string written = document.Text.Snapshot.ToString();
         Ui.PlaceAfter(editor, "<Button x:Name=\"Go\"");
         window.ShowToolWindow(ToolWindowIds.Properties);
@@ -79,6 +80,12 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Ui.Settle();
         Ui.WaitFor(() => window.XamlValuesShown?.Rows.Any(r => r is { Property: "MinWidth", IsSet: false }) == true, () => $"the button's properties in the Properties window, not {window.XamlValuesShown?.Shown.Element}'s");
         Passenger.App.Xaml.XamlValues values = window.XamlValuesShown!;
+        Told(window, "MinWidth", "0", given: false);
+        Told(window, "HorizontalAlignment", "Stretch", given: false);
+        Told(window, "Foreground", "#FF000000", given: true);
+        Assert.True(Offered<ComboBox>(values, "HorizontalAlignment")?.SelectedItem as string == "Stretch", "HorizontalAlignment offers no list at the value drawn");
+        Assert.True(Offered<Button>(values, "Foreground") is not null, "Foreground offers no picker at the colour drawn");
+        Assert.DoesNotContain(values.GetVisualDescendants().OfType<WrappingWords>(), w => w.IsEffectivelyVisible && w.Text == XamlWords.FromElsewhere.Shown);
         values.List.List.SelectedItem = values.Rows.First(r => r.Property == "MinWidth");
         values.RowOf("MinWidth");
         ListKeys.Hold(values.List.List);
@@ -136,6 +143,15 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         PreviewElement owner = ElementOf(preview, editor, "<TextBlock Text=\"{Binding Owner.Name}\"");
         Assert.True(greeting.Box.Width > 10, $"The greeting is drawn {greeting.Box.Width} wide: the view model's \"Hello\" is not shown");
         Assert.True(owner.Box.Width > 10, $"The owner's name is drawn {owner.Box.Width} wide: the view model's \"Ada\" is not shown");
+
+        // What the greeting's XAML doesn't set shows as it is drawn, and the view model it has only by design time as its type.
+        Ui.PlaceAfter(editor, "<TextBlock Text=\"{Binding Greeting}\"");
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        Ui.Settle();
+        Told(window, "TextWrapping", "NoWrap", given: true);
+        Told(window, "DataContext", "MainViewModel", given: true);
+        window.DockHost.Close(ToolWindowIds.Properties);
+        Ui.Settle();
 
         Replace(editor, "IsDesignTimeCreatable=True", "IsDesignTimeCreatable=False");
         Ui.WaitFor(() => preview.Elements.Any(e => TagOf(editor, e).Contains("{Binding Greeting}", StringComparison.Ordinal) && e.Box.Width == 0),
@@ -310,6 +326,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         app.Write("Loud.cs", Loud);
+        app.Write("Keeper.cs", Keeper);
         app.Write("Shout.xaml.cs", ShoutCodeBehind);
         string shout = app.Write("Shout.xaml", Shout);
         MainWindow window = app.Open(shout);
@@ -321,6 +338,14 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         string[] Kept() => [.. preview.PreviewerSaid];
         Ui.WaitFor(() => Kept().Any(l => l.StartsWith($"{PreviewWire.PreviewedCodeWrote}Loud wrote ", StringComparison.Ordinal)),
             () => $"the previewer's log to say what the control wrote as the previewed code's, where it kept [{string.Join(" | ", Kept())}]", TimeSpan.FromSeconds(30));
+
+        // Its properties told with none of the app's code run for them: neither the property's getter nor its value's own words.
+        Ui.PlaceAfter(editor, "<local:Keeper");
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        Ui.Settle();
+        Told(window, "Kept", "Keepsake", given: false);
+        Told(window, "MinWidth", "0", given: false);
+        Assert.DoesNotContain(Kept(), l => l.Contains(KeeperRan, StringComparison.Ordinal));
         window.Close();
     }
 
@@ -344,6 +369,41 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
 
         """;
 
+    private const string KeeperRan = "Keeper's code ran";
+
+    /// <summary>An element whose property's getter, and whose value's own words, say on the console that they ran.</summary>
+    private const string Keeper = $$"""
+        using System;
+        using System.Windows;
+
+        namespace Gallery;
+
+        public class Keepsake
+        {
+            public override string ToString()
+            {
+                Console.WriteLine("{{KeeperRan}}");
+                return "Words";
+            }
+        }
+
+        public class Keeper : FrameworkElement
+        {
+            public static readonly DependencyProperty KeptProperty = DependencyProperty.Register(nameof(Kept), typeof(Keepsake), typeof(Keeper), new PropertyMetadata(new Keepsake()));
+
+            public Keepsake Kept
+            {
+                get
+                {
+                    Console.WriteLine("{{KeeperRan}}");
+                    return (Keepsake)GetValue(KeptProperty);
+                }
+                set => SetValue(KeptProperty, value);
+            }
+        }
+
+        """;
+
     private const string Shout = """
         <UserControl x:Class="Gallery.Shout"
                      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -351,6 +411,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
                      xmlns:local="clr-namespace:Gallery">
             <StackPanel Margin="12">
                 <local:Loud />
+                <local:Keeper Height="4" />
             </StackPanel>
         </UserControl>
 
@@ -422,6 +483,19 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Assert.True(preview.Frame is not null, $"The previewer drew nothing: {preview.Error}");
         return preview;
     }
+
+    /// <summary>The Properties window shows a property the caret's element doesn't set at the value the preview draws it with, and
+    /// where that comes from only where something <paramref name="given"/> it: a style, a theme, inheritance.</summary>
+    private static void Told(MainWindow window, string property, string value, bool given)
+    {
+        XamlValue? Row() => window.XamlValuesShown?.Rows.FirstOrDefault(r => r.Property == property);
+        Ui.WaitFor(() => Row()?.Value == value, () => $"{property} of {window.XamlValuesShown?.Shown.Element} at {value}, not \"{Row()?.Value}\" ({window.PreviewOf(window.EditorArea.Active!)?.Status})", TimeSpan.FromSeconds(30));
+        Assert.True(Row() is { IsSet: false } row && row.From.IsEmpty != given, $"{property} says it comes from \"{Row()?.From.English}\"");
+    }
+
+    /// <summary>The editor of a kind a property's row offers in its value's place; null for none.</summary>
+    private static T? Offered<T>(Passenger.App.Xaml.XamlValues values, string property) where T : Control =>
+        values.RowOf(property)?.GetVisualDescendants().OfType<T>().FirstOrDefault(c => c.IsVisible && c.Parent is PropertyRow);
 
     /// <summary>The drawn element whose start tag begins with a stretch of the file.</summary>
     private static PreviewElement ElementOf(XamlPreview preview, CodeEditor editor, string tag)

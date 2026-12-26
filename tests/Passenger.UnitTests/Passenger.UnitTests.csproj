@@ -330,6 +330,7 @@
     <Compile Include="../../src/Passenger.Inspector/Protocol.cs" Link="Inspector/Protocol.cs" />
     <Compile Include="../../src/Passenger.Inspector/InspectorSays.cs" Link="Inspector/InspectorSays.cs" />
     <Compile Include="../../src/Passenger.Inspector/ElementTrees.cs" Link="Inspector/ElementTrees.cs" />
+    <Compile Include="../../src/Passenger.Inspector/FrameworkTypes.cs" Link="Inspector/FrameworkTypes.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/AppQuery.cs" Link="App/AppQuery.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/AwaitedElement.cs" Link="App/AwaitedElement.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/InspectorSaid.cs" Link="App/InspectorSaid.cs" />

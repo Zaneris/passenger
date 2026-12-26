@@ -8,6 +8,7 @@ using Passenger.Editor;
 using Passenger.Inspector;
 using Passenger.Text;
 using Passenger.Xaml;
+using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Features;
 using Passenger.Xaml.Syntax;
 
@@ -185,9 +186,13 @@ public partial class MainWindow
         // The check's problems, where it has read the text as it stands: a value it cannot resolve says so.
         IReadOnlyList<XamlDiagnostic> found = xaml.DiagnosedVersion == document.Text.Version ? xaml.Diagnostics : [];
         IReadOnlyList<XamlElementProperty>? known = null;
+        bool untold = false;
         if (xaml.IsLoaded)
         {
-            known = await xaml.FileAsync() is { } file && file.Tree.Elements.FirstOrDefault(e => e.Start == element.Start) is { } same
+            XamlFile? file = await xaml.FileAsync();
+            // WinUI has no previewer to tell what an element doesn't set.
+            untold = file?.Dialect is WinUIDialect;
+            known = file?.Tree.Elements.FirstOrDefault(e => e.Start == element.Start) is { } same
                 ? await BackgroundWork.Run(() => XamlProperties.Of(file, same)) : null;
             if (xamlAsked != asked || document.Text.Snapshot != text || PreviewPaneOf(document) is null)
             {
@@ -215,7 +220,7 @@ public partial class MainWindow
         {
             IReadOnlyDictionary<string, PropertyValue>? drawn = xamlDrawn is var (of, told) && of == xamlValues!.Target && of.Is(document, element.Name, element.NameStart) ? told : null;
             xamlValues!.Show(Named(element), [.. known.Select(p => ValueOf(element, p, found, drawn))], (document, element.Name),
-                (element.NameStart, text.GetLineFromOffset(element.NameStart) + 1), document.ReadOnlyWhy ?? xaml.Reading, drawn is null ? Xaml.XamlWords.FromElsewhere : null);
+                (element.NameStart, text.GetLineFromOffset(element.NameStart) + 1), document.ReadOnlyWhy ?? xaml.Reading, untold ? Xaml.XamlWords.FromElsewhere : null);
         }
     }
 

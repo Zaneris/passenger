@@ -186,8 +186,6 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
 
     public override bool TakesThemes => true;
 
-    protected override bool TellsProperties => true;
-
     /// <summary>Whether the file's preview draws another of the project's files from its text, so an edit there draws it again.</summary>
     public override bool Includes(string path) => Volatile.Read(ref included).Any(i => PathNames.Same(i, path));
 

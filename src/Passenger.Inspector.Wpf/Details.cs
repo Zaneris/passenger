@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -125,6 +126,32 @@ internal sealed class Details(Inspector inspector)
 
     private static Edges Edges(Thickness t) => new(t.Left, t.Top, t.Right, t.Bottom);
 
+    /// <summary>Each property of an element a preview drew, as <see cref="Of"/> reads a running app's, but with none of the app's
+    /// code run for its words: a value of a type of the app's own says its type, and a trigger's conditions, compared by the
+    /// values' own code, go unread. One that can't be read is left out, and those not come to <paramref name="within"/> a time.</summary>
+    internal static List<PropertyValue> Previewed(DependencyObject element, TimeSpan within)
+    {
+        List<PropertyValue> rows = [];
+        Styling styling = new(element);
+        long began = Stopwatch.GetTimestamp();
+        foreach ((DependencyProperty property, bool attached) in Wpf.Properties.Of(element))
+        {
+            if (Stopwatch.GetElapsedTime(began) > within)
+            {
+                break;
+            }
+            try
+            {
+                rows.Add(Read(element, property, attached, styling, preview: true));
+            }
+            catch (Exception error)
+            {
+                InspectorTrace.Step($"{property.OwnerType}.{property.Name} could not be read: {error}");
+            }
+        }
+        return rows;
+    }
+
     private static IReadOnlyList<PropertyValue> Properties(DependencyObject element, Styling styling)
     {
         List<PropertyValue> rows = [];
@@ -136,26 +163,32 @@ internal sealed class Details(Inspector inspector)
         return rows;
     }
 
-    /// <summary>A property's row: its value, and its source in the window's words with what WPF said ("Style trigger",
-    /// "ParentTemplate") and the XAML that set it, when WPF recorded where.</summary>
+    /// <summary>A property's row, or, where it can't be read (some read their element's state), why in its value's place.</summary>
     private static PropertyValue Row(DependencyObject element, DependencyProperty property, bool attached, Styling styling)
+    {
+        try
+        {
+            return Read(element, property, attached, styling, preview: false);
+        }
+        catch (Exception error)
+        {
+            string name = Wpf.Properties.NameOf(property, attached);
+            string owner = Words.TypeName(property.OwnerType);
+            InspectorTrace.Step($"{owner}.{name} could not be read: {error}");
+            return new PropertyValue(name, owner, attached, Words.TypeName(property.PropertyType), $"({error.GetType().Name}: {error.Message})", InspectorSays.Source(ValueSources.Default), null, null);
+        }
+    }
+
+    /// <summary>A property's value, and its source in the window's words with what WPF said ("Style trigger", "ParentTemplate")
+    /// and the XAML that set it, when WPF recorded where; for a <paramref name="preview"/> as <see cref="Previewed"/> says.</summary>
+    private static PropertyValue Read(DependencyObject element, DependencyProperty property, bool attached, Styling styling, bool preview)
     {
         string name = Wpf.Properties.NameOf(property, attached);
         string owner = Words.TypeName(property.OwnerType);
         string type = Words.TypeName(property.PropertyType);
-        string value;
-        ValueSource source;
-        try
-        {
-            value = Format(element.GetValue(property));
-            source = DependencyPropertyHelper.GetValueSource(element, property);
-        }
-        catch (Exception error)
-        {
-            // A property whose getter fails here (some read their element's state) is shown with why, not the row's end.
-            InspectorTrace.Step($"{owner}.{name} could not be read: {error}");
-            return new PropertyValue(name, owner, attached, type, $"({error.GetType().Name}: {error.Message})", InspectorSays.Source(ValueSources.Default), null, null);
-        }
+        object? held = element.GetValue(property);
+        string value = preview && !Speaks(held) ? Words.TypeName(held!.GetType()) : Format(held);
+        ValueSource source = DependencyPropertyHelper.GetValueSource(element, property);
         if (source.IsAnimated)
         {
             return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Animation), null, null);
@@ -176,7 +209,8 @@ internal sealed class Details(Inspector inspector)
             case BaseValueSource.Style or BaseValueSource.StyleTrigger or BaseValueSource.ImplicitStyleReference
                 or BaseValueSource.DefaultStyle or BaseValueSource.DefaultStyleTrigger
                 or BaseValueSource.TemplateTrigger or BaseValueSource.ParentTemplate or BaseValueSource.ParentTemplateTrigger:
-                Styling.Won? won = styling.Winner(property, source.BaseValueSource);
+                bool triggered = source.BaseValueSource is BaseValueSource.StyleTrigger or BaseValueSource.DefaultStyleTrigger or BaseValueSource.TemplateTrigger or BaseValueSource.ParentTemplateTrigger;
+                Styling.Won? won = preview && triggered ? null : styling.Winner(property, source.BaseValueSource);
                 return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(SourceOf(source.BaseValueSource)),
                     Join(won?.Detail ?? Said(element, source.BaseValueSource), bound, coerced), won?.Place);
             case BaseValueSource.Default:
@@ -185,6 +219,10 @@ internal sealed class Details(Inspector inspector)
                 return new PropertyValue(name, owner, attached, type, value, InspectorSays.Source(ValueSources.Default), InspectorSays.AsWritten(source.BaseValueSource.ToString()), null);
         }
     }
+
+    /// <summary>Whether a value says what it is with no code of the app's run: the framework's own (<see cref="FrameworkTypes"/>),
+    /// but an element or a template, whose words are what it holds.</summary>
+    private static bool Speaks(object? value) => value is null || (value is not DependencyObject || value is Freezable) && FrameworkTypes.Speaks(value.GetType());
 
     /// <summary>The source (<see cref="ValueSources"/>) WPF says a value has, as the inspector's shared words name it
     /// (<see cref="InspectorSays.Giver"/>): an animation's or SetCurrentValue's over whatever gave its base value.</summary>

@@ -76,6 +76,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
         string path = Preview.Document.Document.Path;
         double scale = Preview.Scaling;
         XamlProject project = Builder.Current;
+        PreviewPlace? asked = Asked;
         return application => JsonSerializer.Serialize(new WpfPreviewRequest
         {
             Sequence = sequence,
@@ -84,6 +85,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             BaseUri = BaseUri(project, path),
             Application = application is { } app ? new PreviewSource(app.Path, app.Xaml, BaseUri(project, app.Path)) : null,
             Scale = scale,
+            Asked = asked,
         }, PeerJson.Options);
     }
 

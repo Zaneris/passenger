@@ -33,10 +33,6 @@ public abstract record PreviewRequest
 /// XML readers count.</summary>
 public sealed record PreviewPlace(int Line, int From, int To);
 
-/// <summary>A property of an element as the frame draws it: its name, its value in the words a list shows, and whether the
-/// element was given it, rather than it being its default.</summary>
-public sealed record PreviewValue(string Name, string Value, bool Given);
-
 /// <summary>Another XAML file the drawing reads (App.xaml): its path, its text, open or on disk, and the URI it has in its
 /// project's assembly where the previewer resolves URIs in it against one.</summary>
 public sealed record PreviewSource(string Path, string Xaml, string? BaseUri = null);
@@ -44,7 +40,7 @@ public sealed record PreviewSource(string Path, string Xaml, string? BaseUri = n
 /// <summary>The previewer's answer to the newest request it read. A frame is a PNG at 96 DPI of <see cref="Scale"/> times
 /// the design's size, with the boxes of the file's elements drawn in it; an error says what the XAML did not load for,
 /// with its line and column (from 1, as XML readers count the text sent) when it has them; nothing says why there is
-/// nothing to draw.</summary>
+/// nothing to draw; values follow a frame (<see cref="PreviewKinds.Values"/>).</summary>
 public sealed record PreviewReply
 {
     public required string Kind { get; init; }
@@ -63,10 +59,12 @@ public sealed record PreviewReply
 
     public int? Column { get; init; }
 
-    /// <summary>The element whose properties were asked for, and each, where the frame has it (<see cref="PreviewRequest.Asked"/>).</summary>
+    /// <summary>The element whose properties were asked for (<see cref="PreviewRequest.Asked"/>).</summary>
     public PreviewPlace? Asked { get; init; }
 
-    public IReadOnlyList<PreviewValue>? Values { get; init; }
+    /// <summary>Its properties, each as the framework's inspector tells it of a running app (its PropertyValue), where the frame
+    /// has the element: with the frame, or after it (<see cref="PreviewKinds.Values"/>).</summary>
+    public JsonElement? Values { get; init; }
 
     /// <summary>What the frame was drawn without (App.xaml's resources, a design-time data context that did not load).</summary>
     public IReadOnlyList<PreviewNote>? Notes { get; init; }
@@ -85,6 +83,9 @@ public static class PreviewKinds
     public const string Frame = "frame";
     public const string Error = "error";
     public const string Nothing = "nothing";
+
+    /// <summary>The properties asked for with the frame just answered, told after it, so none slow to read holds it.</summary>
+    public const string Values = "values";
 }
 
 /// <summary>The wire's rules: its answers' type, the largest frame drawn, and a previewer's start, which keeps standard

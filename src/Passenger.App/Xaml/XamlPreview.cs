@@ -108,13 +108,15 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         {
             wholes.Set(document.Document.Text, value);
             tags.Set(document.Document.Text, [.. value.Select(e => e.Tag)]);
-            Placed?.Invoke(this, EventArgs.Empty);
+            TellPlaced();
         }
     }
 
     /// <summary>Raised once the previewer has told where its frame shows the file's elements, which it can then be asked of
-    /// (<see cref="PropertiesOfAsync"/>).</summary>
+    /// (<see cref="PropertiesOfAsync"/>), and as it tells what it was asked.</summary>
     public event EventHandler? Placed;
+
+    internal void TellPlaced() => Placed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Every property of an element of the file's text as the previewer drew it, with its value and where that comes
     /// from; null where the previewer tells none, or has not drawn that text.</summary>

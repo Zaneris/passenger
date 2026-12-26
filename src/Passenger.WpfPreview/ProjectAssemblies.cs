@@ -20,9 +20,14 @@ internal static class ProjectAssemblies
 
     private const string Definition = "XmlnsDefinitionAttribute";
 
+    /// <summary>The previewer's own assembly beside it, which the project's dependencies, its own as it runs, don't name.</summary>
+    private const string Inspector = "Passenger.Inspector.Wpf";
+
     public static void Take(Assembly project, string folder)
     {
-        AssemblyLoadContext.Default.Resolving += (context, name) => Beside(folder, name) is { } file ? context.LoadFromAssemblyPath(file) : null;
+        string own = Path.GetDirectoryName(typeof(ProjectAssemblies).Assembly.Location)!;
+        AssemblyLoadContext.Default.Resolving += (context, name) =>
+            (Beside(folder, name) ?? (name.Name == Inspector ? Beside(own, name) : null)) is { } file ? context.LoadFromAssemblyPath(file) : null;
         HashSet<string> framework = new(StringComparer.OrdinalIgnoreCase)
         {
             Path.GetDirectoryName(typeof(object).Assembly.Location) ?? string.Empty,

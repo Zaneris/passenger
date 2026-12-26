@@ -3,6 +3,7 @@ extern alias inspector;
 using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using Avalonia;
@@ -21,7 +22,6 @@ using Passenger.Core;
 using AvaloniaWindow = Avalonia.Controls.Window;
 using Element = Microsoft.Maui.Controls.Element;
 using InspectorDetails = inspector::Passenger.Inspector.Maui.Details;
-using Sources = inspector::Passenger.Inspector.ValueSources;
 using ContentPage = Microsoft.Maui.Controls.ContentPage;
 using MauiApplication = Microsoft.Maui.Controls.Application;
 using MauiNameScope = Microsoft.Maui.Controls.Internals.NameScope;
@@ -567,8 +567,7 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
     }
 
     /// <summary>Every bindable property of an element with its value, as the inspector in a running app tells them.</summary>
-    private static List<PreviewValue> ValuesOf(Element element) =>
-        [.. InspectorDetails.Properties(element).Select(v => new PreviewValue(v.Name, v.Value, v.Source.Key != Sources.Default))];
+    private static JsonElement ValuesOf(Element element) => JsonSerializer.SerializeToElement(InspectorDetails.Properties(element), PeerJson.Options);
 
     /// <summary>An assembly's types that load here: a platform's build has types of its platform (an Android activity)
     /// that no plain .NET has, which no page needs.</summary>

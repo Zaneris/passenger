@@ -1,5 +1,8 @@
+extern alias inspector;
+
 using System.IO;
 using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Data;
@@ -10,14 +13,15 @@ using System.Xaml;
 using System.Xml;
 using System.Xml.Linq;
 using Passenger.Core;
+using InspectorDetails = inspector::Passenger.Inspector.Wpf.Details;
 
 namespace Passenger.WpfPreview;
 
 /// <summary>Draws the file each request brings, on the application's thread: App.xaml's resources made the application's
 /// (again only when its text changes), the file loaded as loose XAML (<see cref="LooseXaml"/>), its design-time data
 /// context set, its root put on a surface (<see cref="Surface"/>) in a window that is never shown, so it is laid out and
-/// loaded as in the app, and the surface rendered to a PNG with each of the file's elements' boxes. Requests that come
-/// while one is drawn wait, and only the newest is drawn.</summary>
+/// loaded as in the app, and the surface rendered to a PNG with each of the file's elements' boxes; then the properties of the
+/// element asked for told. Requests that come while one is drawn wait, and only the newest is drawn.</summary>
 internal sealed partial class Previewer(Assembly project, TextWriter protocol, PreviewRequests<WpfPreviewRequest> requests, Dispatcher dispatcher)
 {
     private const string DesignNamespace = "clr-namespace:Passenger.WpfPreview.Design;assembly=Passenger.WpfPreview";
@@ -67,16 +71,19 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
         }
         drawing = true;
         answering = request.Sequence;
-        PreviewReply reply;
         try
         {
-            reply = Draw(request);
+            PreviewReply reply = Draw(request);
+            PreviewWire.Answer(protocol, reply);
+            if (reply is { Kind: PreviewKinds.Frame, Asked: { } asked } && !requests.Waiting)
+            {
+                Tell(request, asked);
+            }
         }
         finally
         {
             drawing = false;
         }
-        PreviewWire.Answer(protocol, reply);
         lock (gate)
         {
             if (!requests.Waiting || posted)
@@ -86,6 +93,45 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
             posted = true;
         }
         dispatcher.InvokeAsync(Next);
+    }
+
+    /// <summary>The properties of the element at a place of the text just drawn, told after its frame; none where the text made
+    /// none there, or it could not be looked at.</summary>
+    private void Tell(WpfPreviewRequest request, PreviewPlace asked)
+    {
+        try
+        {
+            if (shown?.Loaded is DependencyObject root && Made(root, asked, new Uri(request.BaseUri)) is { } element)
+            {
+                JsonElement values = JsonSerializer.SerializeToElement(InspectorDetails.Previewed(element, TellingLong), PeerJson.Options);
+                PreviewWire.Answer(protocol, new PreviewReply { Kind = PreviewKinds.Values, Sequence = request.Sequence, Asked = asked, Values = values });
+            }
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            StandardOutput.Log.WriteLine($"The properties of the element at line {asked.Line} were not read: {error}");
+        }
+    }
+
+    /// <summary>How long an element's properties are read before the rest go untold.</summary>
+    private static readonly TimeSpan TellingLong = TimeSpan.FromSeconds(1);
+
+    /// <summary>The first element the file made at a place of its text, drawn or not (a tab's not shown); null for none.</summary>
+    private static DependencyObject? Made(DependencyObject root, PreviewPlace place, Uri baseUri) => Logical(root).Concat(Visuals(root))
+        .FirstOrDefault(node => VisualDiagnostics.GetXamlSourceInfo(node) is { } at && Ours(at, baseUri) && at.LineNumber == place.Line
+            && place.From <= at.LinePosition && at.LinePosition <= place.To);
+
+    private static IEnumerable<DependencyObject> Visuals(DependencyObject root)
+    {
+        Stack<DependencyObject> next = new([root]);
+        while (next.TryPop(out DependencyObject? node))
+        {
+            yield return node;
+            for (int i = node is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetChildrenCount(node) - 1 : -1; i >= 0; i--)
+            {
+                next.Push(VisualTreeHelper.GetChild(node, i));
+            }
+        }
     }
 
     private PreviewReply Draw(WpfPreviewRequest request)
@@ -146,6 +192,7 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
                 Png = surface.Render(scale),
                 Scale = scale,
                 Elements = Boxes(surface, baseUri),
+                Asked = request.Asked,
                 Notes = notes.Count == 0 ? null : notes,
             };
         }
