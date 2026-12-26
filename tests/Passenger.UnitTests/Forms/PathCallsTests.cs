@@ -124,6 +124,24 @@ public sealed class PathCallsTests
         ["ProcessStartInfo..ctor"] = "System.CodeDom's, which starts the compiler of .NET Framework that only Windows has",
     };
 
+    /// <summary>Why nothing a type of Passenger's own calls with a path is an app's, in what stands among those assemblies (System.Management.dll).</summary>
+    private static readonly Dictionary<string, string> SystemsOwn = new(StringComparer.Ordinal)
+    {
+        ["Passenger.Win32.Machine"] = "asks the system of the machine by the system's own files (/proc, /sys, the list of parts' names) and of the drive its app data is on",
+        ["System.Management.Facts"] = "asks Linux of its disks by the kernel's own names (/sys/block)",
+    };
+
+    /// <summary>A method's type by its whole name, the one it is written in where the compiler made it one of its own.</summary>
+    private static string HolderOf(MetadataReader metadata, MethodDefinition method)
+    {
+        TypeDefinition holder = metadata.GetTypeDefinition(method.GetDeclaringType());
+        while (!holder.GetDeclaringType().IsNil)
+        {
+            holder = metadata.GetTypeDefinition(holder.GetDeclaringType());
+        }
+        return $"{metadata.GetString(holder.Namespace)}.{metadata.GetString(holder.Name)}";
+    }
+
     /// <summary>Windows Forms' own assemblies are given an app's paths too (a picture's, a dialog's, My.Computer's): their calls go through the
     /// helpers as the app's do, each of .NET's that takes a path, of whichever type.</summary>
     [Fact]
@@ -138,7 +156,7 @@ public sealed class PathCallsTests
         {
             using PEReader file = new(File.OpenRead(path));
             MetadataReader metadata = file.GetMetadataReader();
-            HashSet<int> used = [.. metadata.MethodDefinitions.Select(metadata.GetMethodDefinition).Where(method => method.RelativeVirtualAddress != 0)
+            HashSet<int> used = [.. metadata.MethodDefinitions.Select(metadata.GetMethodDefinition).Where(method => method.RelativeVirtualAddress != 0 && !SystemsOwn.ContainsKey(HolderOf(metadata, method)))
                 .SelectMany(method => Calls(file.GetMethodBody(method.RelativeVirtualAddress).GetILBytes()!))];
             missing.UnionWith(metadata.MemberReferences.Where(each => used.Contains(MetadataTokens.GetToken(each))).Select(each => Unread(metadata, each)).OfType<string>().Select(call => $"{Path.GetFileName(path)}: {call}"));
         }
