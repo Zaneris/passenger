@@ -415,6 +415,15 @@ public sealed class ProfilerView : DockPanel
 
     private static Words WhenOf(SnapshotFile file) => Moments.Words(new DateTimeOffset(file.Written), MomentParts.DayAndClockSeconds);
 
+    /// <summary>Two recordings compared by their names, and by when each ran where both have one name; each with what it was
+    /// built as, where <paramref name="compared"/> gives it.</summary>
+    public (Words Before, Words After) NamedApart(SnapshotFile before, SnapshotFile after, RunComparison? compared = null)
+    {
+        Words was = AsBuilt(NameOf(before), compared?.Before.BuiltAs);
+        Words now = AsBuilt(NameOf(after), compared?.After.BuiltAs);
+        return NameOf(before) == NameOf(after) ? (ProfilingWords.SnapshotTakenAt(was, WhenOf(before)), ProfilingWords.SnapshotTakenAt(now, WhenOf(after))) : (was, now);
+    }
+
     /// <summary>The page's line says which of two snapshots chosen is before and which after, heard too, with Compare beside
     /// it; else where the snapshots are kept.</summary>
     private void ShowPair()
@@ -451,11 +460,12 @@ public sealed class ProfilerView : DockPanel
         _ => [],
     };
 
-    /// <summary>Shows two recordings compared on the Comparison page, each by its name, the keys going to its table where
-    /// they were in this window.</summary>
-    public void ShowComparison(RunComparison compared, string before, string after)
+    /// <summary>Shows two recordings compared on the Comparison page, each by its name (<see cref="NamedApart"/>),
+    /// the keys going to its table where they were in this window.</summary>
+    public void ShowComparison(RunComparison compared, SnapshotFile before, SnapshotFile after)
     {
-        comparison.Show(compared, AsBuilt(before, compared.Before.BuiltAs), AsBuilt(after, compared.After.BuiltAs));
+        (Words was, Words now) = NamedApart(before, after, compared);
+        comparison.Show(compared, was, now);
         pages[ProfilerPage.Comparison].IsVisible = true;
         ToolButtons.Grey(pages[ProfilerPage.Comparison], null);
         bool heldKeys = IsKeyboardFocusWithin;

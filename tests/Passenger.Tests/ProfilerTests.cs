@@ -88,6 +88,9 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
                 () => Profile_and_Run_each_wait_for_the_Run_console_while_the_other_s_program_has_it(waitsWindow));
             Flow.Step("a profiled program goes on after its snapshot until stop ends it",
                 () => A_profiled_program_goes_on_after_its_snapshot_until_stop_ends_it(waitsWindow));
+            Ui.SwitchFolder(waitsWindow, waits.Folder);
+            Flow.Step("two recordings of programs a person stopped are compared by their shares and told apart by when each ran",
+                () => Two_recordings_of_programs_a_person_stopped_are_compared_by_their_shares_and_told_apart_by_when_each_ran(waitsWindow));
         }
         finally
         {
@@ -1097,6 +1100,44 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         {
             own.ForEach(left => left.Kill());
         }
+    }
+
+    /// <summary>Two recordings of a program that ran until a person ended it, kept from before the folder opened again, are
+    /// compared by their shares, as neither's length is the program's own; of one name and one build, each is said with
+    /// when it ran, on the page and in the status bar.</summary>
+    private void Two_recordings_of_programs_a_person_stopped_are_compared_by_their_shares_and_told_apart_by_when_each_ran(MainWindow window)
+    {
+        window.DockHost.Show(ToolWindowIds.Profiler);
+        Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+        view.ShowPage(Passenger.App.Profiling.ProfilerPage.Snapshots);
+        Ui.WaitFor(() => view.Kept.Count > 1, () => $"the folder's two recordings to be listed again, where {view.Kept.Count} are");
+        // A test's runs may end within the second a moment is told by, where a person's are minutes apart.
+        IReadOnlyList<SnapshotFile> recorded = view.Kept;
+        for (int i = 0; i < recorded.Count; i++)
+        {
+            File.SetLastWriteTime(recorded[i].Path, recorded[i].Written - TimeSpan.FromMinutes(i));
+        }
+        Assert.Null(window.CloseSolution());
+        Ui.SwitchFolder(window, waits.Folder);
+        window.DockHost.Show(ToolWindowIds.Profiler);
+        view.ShowPage(Passenger.App.Profiling.ProfilerPage.Snapshots);
+        Ui.WaitFor(() => view.Kept.Count == recorded.Count && view.Kept[0].Written - view.Kept[1].Written > TimeSpan.FromSeconds(50), "the recordings to be listed by their new times");
+        SnapshotFile later = view.Kept[0];
+        SnapshotFile earlier = view.Kept[1];
+        Assert.Equal(view.NameOf(earlier), view.NameOf(later));
+        view.KeptGrid.Choose((0, 0), (0, 0));
+        view.KeptGrid.Focus();
+        Ui.Press(window, "shift DOWN");
+        Ui.Click(view.CompareButton);
+        Ui.WaitFor(() => view.Page == Passenger.App.Profiling.ProfilerPage.Comparison, () => $"the two recordings to be compared; the status bar says \"{window.Status}\"", TimeSpan.FromMinutes(1));
+        RunComparison compared = view.ComparisonPage.Comparison!;
+        Assert.True(!compared.ByTime && view.ComparisonPage.ByShare, "Two programs a person stopped are compared by times, which say only how long each was let run");
+        (Words was, Words now) = view.NamedApart(earlier, later, compared);
+        Assert.NotEqual(was.Shown, now.Shown);
+        Assert.All([was, now], name => Assert.Contains(name.Shown, view.ComparisonPage.Said!.Shown, StringComparison.Ordinal));
+        (was, now) = view.NamedApart(earlier, later);
+        Assert.NotEqual(was.Shown, now.Shown);
+        Assert.All([was, now], name => Assert.Contains(name.Shown, window.Status, StringComparison.Ordinal));
     }
 
     /// <summary>The Run console is one program's at a time: Profile of another configuration is refused while Run's program

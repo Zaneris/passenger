@@ -267,8 +267,9 @@ public sealed class ProfilerCommands
             Remember(before, compared.Before);
             Remember(after, compared.After);
             parts.Dock.Show(ToolWindowIds.Profiler);
-            View.ShowComparison(compared, View.NameOf(before), View.NameOf(after));
-            parts.Say(ProfilingWords.SnapshotsCompared(View.NameOf(before), View.NameOf(after)));
+            View.ShowComparison(compared, before, after);
+            (Words was, Words now) = View.NamedApart(before, after);
+            parts.Say(ProfilingWords.SnapshotsCompared(was, now));
         }
         catch (Exception error) when (error is InvalidOperationException || TraceFailures.Of(error))
         {

@@ -42,7 +42,11 @@ public class ProfiledNamesTests
             ("Shop.Store+<LoadAsync>d__3.MoveNext()", "Store.LoadAsync", "Shop.Store.LoadAsync"),
             ("Shop.Store+<>c+<<LoadAsync>b__3_0>d.MoveNext()", "Store.LoadAsync.lambda()", "Shop.Store.LoadAsync.lambda()"),
             ("Shop.Basket+<>c__DisplayClass0_0.<Total>b__0(int32)", "Basket.Total.lambda(int)", "Shop.Basket.Total.lambda(int)"),
-            ("Shop.Basket+<>c..ctor()", "new Basket.<>c()", "new Shop.Basket.<>c()"),
+            ("Shop.Basket+<>c..ctor()", "new Basket.lambda()", "new Shop.Basket.lambda()"),
+            ("Shop.Basket+<>c..cctor()", "static Basket.lambda()", "static Shop.Basket.lambda()"),
+            ("Shop.Basket+<>c__DisplayClass4_0..ctor()", "new Basket.lambda()", "new Shop.Basket.lambda()"),
+            ("Shop.Basket+<Each>d__5..ctor(int32)", "new Basket.Each(int)", "new Shop.Basket.Each(int)"),
+            ("Shop.Basket+Line..ctor(int32)", "new Basket.Line(int)", "new Shop.Basket.Line(int)"),
             ("Shop.Box`1+<Each>d__2[System.Int32].MoveNext()", "Box<int>.Each", "Shop.Box<int>.Each"),
         ], Written, row => row.Item2)),
         ("a type parameter has its own name where the method's metadata is at hand, and a trace of another build's keeps to the trace", () =>

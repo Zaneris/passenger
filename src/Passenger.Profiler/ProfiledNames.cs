@@ -84,8 +84,9 @@ public static class ProfiledNames
         string[] listed = [.. Split(traced[(open + 1)..^1]).Where(p => !CompilerNames.IsClosure(Bare(p)))];
         Generics generics = new(ParametersOfType(nesting, arguments, declared), declared?.OfMethod ?? Numbered(CountOfMethod(listed)));
         string parameters = string.Join(", ", listed.Select(p => TypeNames.Short(Type(p, generics))));
-        string whole = Type(nesting[..kept], generics.OfType);
-        string type = OwnName(nesting[..kept], generics.OfType);
+        string[] owner = constructor ? [nesting[0], .. nesting[1..].Select(Made)] : nesting[..kept];
+        string whole = Type(owner, generics.OfType);
+        string type = OwnName(owner, generics.OfType);
         if (constructor)
         {
             string made = method == ".ctor" ? "new " : "static ";
@@ -98,6 +99,13 @@ public static class ProfiledNames
         string own = $"{Declared(method)}{(machine || generics.OfMethod.Count == 0 ? string.Empty : $"<{string.Join(", ", generics.OfMethod)}>")}{(machine ? string.Empty : $"({parameters})")}";
         return new ProfiledName(Words.Verbatim($"{type}.{own}"), Words.Verbatim($"{whole}.{own}"));
     }
+
+    /// <summary>A nested type whose constructor ran, one the compiler made by the code it is made of: a lambda's closure as
+    /// lambda, an async method's or an iterator's state by the method; any other by its own name.</summary>
+    private static string Made(string type) => CompilerNames.IsClosure(type) ? CompilerNames.Lambda
+        : CompilerNames.MachineOf(type) is not { } method ? type
+        : CompilerNames.WrittenIn(method) is (_, var local) ? local ?? CompilerNames.Lambda
+        : method == CompilerNames.TopLevel ? "Main" : method;
 
     /// <summary>A type a trace names as C# writes it whole, "System.Collections.Generic.List&lt;string&gt;" of
     /// "System.Collections.Generic.List`1[System.String]"; its own name is <see cref="TypeNames.Short"/>'s of it.</summary>
