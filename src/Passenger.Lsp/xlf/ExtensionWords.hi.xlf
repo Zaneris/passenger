@@ -397,6 +397,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} वहाँ इससे पहले चलता है और दूसरा लेआउट तय कर सकता है</target>
         <note>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of its new folder, whose code runs before the page's and may set its layout.</note>
       </trans-unit>
+      <trans-unit id="ConventionFollows">
+        <source>{call} names {path} now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} अब {path} का नाम लेता है</target>
+        <note>Said after a folder of Razor pages, or a page, was moved or renamed, as a clause after the name of the code's file: {call} the call in it as it was written, such as AuthorizeFolder("/Admin"), {path} the folder or page it was changed to name (/Staff).</note>
+      </trans-unit>
+      <trans-unit id="ConventionLost">
+        <source>{call} in {file} protected it where it was and no longer does</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {call} पुरानी जगह पर इसकी रक्षा करता था और अब नहीं करता</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AuthorizeFolder("/Admin"), {file} the code's file (Program.cs).</note>
+      </trans-unit>
+      <trans-unit id="ConventionOpens">
+        <source>{call} in {file} opens it to anybody there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {call} इसे वहाँ किसी के लिए भी खोल देता है</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AllowAnonymousToFolder("/Open"), {file} the code's file (Program.cs).</note>
+      </trans-unit>
+      <trans-unit id="ConventionClosed">
+        <source>{call} in {file} opened it to anybody where it was and no longer does</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} में {call} पुरानी जगह पर इसे किसी के लिए भी खोलता था और अब नहीं खोलता</target>
+        <note>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AllowAnonymousToFolder("/Open"), {file} the code's file (Program.cs).</note>
+      </trans-unit>
       <trans-unit id="ComponentOutOfReach">
         <source>a use of {type}, which is in {project} now, and {user} does not reference it</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} का एक उपयोग, जो अब {project} में है, और {user} में उसका संदर्भ नहीं है</target>

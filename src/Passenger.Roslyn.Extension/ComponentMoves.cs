@@ -207,6 +207,7 @@ internal sealed partial class ComponentMoves
         {
             await FollowRazorAsync(file, gone).ConfigureAwait(false);
         }
+        after = await WithConventionsAsync(after).ConfigureAwait(false);
         foreach ((DocumentId id, RazorEdits written) in edits)
         {
             after = after.WithAdditionalDocumentText(id, written.Changed());

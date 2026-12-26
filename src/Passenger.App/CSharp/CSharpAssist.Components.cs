@@ -26,7 +26,7 @@ internal sealed partial class CSharpAssist
     internal async Task<ComponentsPlan?> ComponentsMovingAsync(IReadOnlyList<(string From, string To)> moving, bool copies = false)
     {
         (string From, string To)[] away = [.. moving.Where(m => !PathNames.Same(Path.GetDirectoryName(m.From) ?? string.Empty, Path.GetDirectoryName(m.To) ?? string.Empty)
-            || Directory.Exists(m.From))];
+            || Directory.Exists(m.From) || m.From.EndsWith(RazorFiles.Page, StringComparison.OrdinalIgnoreCase))];
         IReadOnlyList<string> components = away.Length == 0 ? [] : await BackgroundWork.Run(() => (IReadOnlyList<string>)[.. away.SelectMany(m => ComponentsAt(m.From))]);
         if (components.Count == 0)
         {
@@ -65,7 +65,8 @@ internal sealed partial class CSharpAssist
             }
             if (Directory.EnumerateFiles(folder, "*.csproj").Any())
             {
-                return false;
+                // AuthorizeFolder and the calls beside it say who opens a page by where it lies.
+                return page && new[] { "Program.cs", "Startup.cs" }.Any(f => context.ReadOpenOrDisk(Path.Combine(folder, f)) is { } code && (code.Contains(".Authorize", StringComparison.Ordinal) || code.Contains(".AllowAnonymousTo", StringComparison.Ordinal)));
             }
         }
         return false;

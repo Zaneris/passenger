@@ -50,6 +50,10 @@ internal sealed partial class ComponentMoves
         bool Opens(IEnumerable<Imported> lines) => guarded && (behind.Opens || lines.Any(l => gives.TryGetValue(l, out Gives? each) && each.Opens));
         bool Guards(IEnumerable<Imported> lines) => guarded && (behind.Guards || lines.Any(l => gives.TryGetValue(l, out Gives? each) && each.Guards));
         Imported? Twice(IReadOnlyList<INamedTypeSymbol> once) => after.FirstOrDefault(a => gives.TryGetValue(a, out Gives? there) && there.Once.Any(t => once.Contains(t, SymbolEqualityComparer.Default)));
+        if (Opens(before.Concat(own)))
+        {
+            opens.Add(file);
+        }
 
         List<Imported> carried = [];
         foreach (Imported given in before.Where(static d => d.Kind is not (AddHelper or RemoveHelper or HelperPrefix)).DistinctBy(static d => d.Written))

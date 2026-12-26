@@ -55,6 +55,13 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         [Staff + "/Tally.cshtml"] = "@page\n" + Blot + "\n<stamp></stamp>\n<ink-blot></ink-blot>\n",
         [Yard + "/_ViewImports.cshtml"] = "@using Microsoft.AspNetCore.Authorization\n@attribute [AllowAnonymous]\n@tagHelperPrefix th:\n",
         [Yard + "/_ViewStart.cshtml"] = "@{ Layout = null; }\n",
+        ["Orchard/Doors.cs"] = "using Microsoft.AspNetCore.Mvc.ApplicationModels;\n\nnamespace Orchard;\n\npublic static class Doors\n{\n    private const string Cellars = \"/Cellars\";\n\n"
+            + "    public static void Shut(PageConventionCollection pages)\n    {\n        pages.AuthorizeFolder(\"/Vaults\").AuthorizeFolder(Cellars).AllowAnonymousToFolder(\"/Vaults/Porch/\");\n"
+            + "        pages.AuthorizePage(\"/Vaults/Till\", \"Keepers\").AuthorizeAreaFolder(\"Books\", \"/Entries\");\n    }\n}\n",
+        ["Orchard/Pages/Vaults/Till.cshtml"] = "@page\n\n<p>till</p>\n",
+        ["Orchard/Pages/Vaults/Porch/Bell.cshtml"] = "@page\n\n<p>bell</p>\n",
+        ["Orchard/Pages/Cellars/Rack.cshtml"] = "@page\n\n<p>rack</p>\n",
+        ["Orchard/Areas/Books/Pages/Entries/Entry.cshtml"] = "@page\n\n<p>entry</p>\n",
         ["Orchard/Components/Pages/Pantry.razor"] = "@page \"/pantry\"\n@using Orchard.Components.Shelf\n\n<Jar Size=\"3\" />\n<Lid />\n",
         ["Orchard/Components/Pages/Cellar.razor"] = "@page \"/cellar\"\n\n<Orchard.Components.Shelf.Jar Size=\"1\"></Orchard.Components.Shelf.Jar>\n",
     };
@@ -76,6 +83,7 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
             Flow.Step(nameof(A_page_keeps_what_its_folder_gave_it_its_protection_first), () => A_page_keeps_what_its_folder_gave_it_its_protection_first(window));
             Flow.Step(nameof(A_page_open_or_shut_by_its_new_folder_is_warned_of), () => A_page_open_or_shut_by_its_new_folder_is_warned_of(window));
             Flow.Step(nameof(A_page_of_Razor_Pages_keeps_what_its_ViewImports_gave_it), () => A_page_of_Razor_Pages_keeps_what_its_ViewImports_gave_it(window));
+            Flow.Step(nameof(A_call_that_protects_pages_follows_what_it_names_and_a_page_that_leaves_it_is_warned_of), () => A_call_that_protects_pages_follows_what_it_names_and_a_page_that_leaves_it_is_warned_of(window));
             Flow.Step(nameof(A_component_moved_to_a_project_that_lacks_what_it_names_says_so), () => A_component_moved_to_a_project_that_lacks_what_it_names_says_so(window));
         }
         finally
@@ -211,6 +219,37 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         Assert.Equal(RotaTop + "@using Orchard.Pages.Staff\n" + RotaRest, Read(window, "Orchard/Pages/Crew/Rota.cshtml"));
         Compiles(window, "after the folder of pages was renamed");
         Undone(window);
+    }
+
+    /// <summary>Asked of a running app, ASP.NET Core starts and serves with a call that names a folder or page not there, and logs
+    /// nothing of it: a folder renamed would leave its pages open to anybody unseen.</summary>
+    private void A_call_that_protects_pages_follows_what_it_names_and_a_page_that_leaves_it_is_warned_of(MainWindow window)
+    {
+        Named("Vaults", "Orchard/Pages/Vaults", "Strongroom", [("/Vaults", "/Strongroom")], null);
+        Named("a page", "Orchard/Pages/Vaults/Till.cshtml", "Desk.cshtml", [("/Vaults/Till", "/Vaults/Desk")], null);
+        Named("an area", "Orchard/Areas/Books", "Accounts", [("\"Books\"", "\"Accounts\"")], null);
+        Named("a folder a constant names", "Orchard/Pages/Cellars", "Cave", [], "AuthorizeFolder(Cellars)");
+
+        // The page's own call goes with it, its folder's does not.
+        Put(window, "Orchard/Pages/Vaults/Till.cshtml", "Orchard/Pages", copy: false);
+        Holds("a page out of a protected folder", [("/Vaults/Till", "/Till")], "AuthorizeFolder(\"/Vaults\")");
+        Put(window, "Orchard/Pages/Vaults/Till.cshtml", "Orchard/Pages/Vaults/Porch", copy: false);
+        Holds("a page into a folder open to anybody", [("/Vaults/Till", "/Vaults/Porch/Till")], "AllowAnonymousToFolder(\"/Vaults/Porch/\")");
+
+        void Named(string what, string path, string name, (string Was, string Now)[] calls, string? warned)
+        {
+            Assert.Null(Ui.Await(window.RenameAsync(app.PathOf(path), name), $"the rename of {what}"));
+            Ui.Settle();
+            Holds(what, calls, warned);
+        }
+
+        void Holds(string what, (string Was, string Now)[] calls, string? warned)
+        {
+            string doors = calls.Aggregate(Files["Orchard/Doors.cs"], static (text, c) => text.Replace(c.Was, c.Now, StringComparison.Ordinal));
+            Assert.True(doors == Read(window, "Orchard/Doors.cs"), $"With {what} moved, what protects the pages reads:\n{Read(window, "Orchard/Doors.cs")}");
+            Assert.True(warned is null ? window.MovedPagesSaid is null : window.MovedPagesSaid?.Contains(warned, StringComparison.Ordinal) == true, $"With {what} moved, the warning reads: {window.MovedPagesSaid}");
+            Undone(window);
+        }
     }
 
     private async Task<string?> ToldOfAsync(MainWindow window, string what, string into)

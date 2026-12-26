@@ -237,6 +237,18 @@ public static class Wordings
     public static Wording PageStartThere(string file) =>
         Of($"{file} runs before it there and may set another layout", nameof(PageStartThere), Text("file", file));
 
+    public static Wording ConventionFollows(string call, string path) =>
+        Of($"{call} names {path} now", nameof(ConventionFollows), Text("call", call), Text("path", path));
+
+    public static Wording ConventionLost(string call, string file) =>
+        Of($"{call} in {file} protected it where it was and no longer does", nameof(ConventionLost), Text("call", call), Text("file", file));
+
+    public static Wording ConventionOpens(string call, string file) =>
+        Of($"{call} in {file} opens it to anybody there", nameof(ConventionOpens), Text("call", call), Text("file", file));
+
+    public static Wording ConventionClosed(string call, string file) =>
+        Of($"{call} in {file} opened it to anybody where it was and no longer does", nameof(ConventionClosed), Text("call", call), Text("file", file));
+
     public static Wording ComponentOutOfReach(string type, string project, string user) =>
         Of($"a use of {type}, which is in {project} now, and {user} does not reference it", nameof(ComponentOutOfReach), Text("type", type), Text("project", project), Text("user", user));
 

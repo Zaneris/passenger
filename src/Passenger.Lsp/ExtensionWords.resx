@@ -328,6 +328,22 @@
     <value>{file} runs before it there and may set another layout</value>
     <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {file} a _ViewStart.cshtml of its new folder, whose code runs before the page's and may set its layout.</comment>
   </data>
+  <data name="ConventionFollows" xml:space="preserve">
+    <value>{call} names {path} now</value>
+    <comment>Said after a folder of Razor pages, or a page, was moved or renamed, as a clause after the name of the code's file: {call} the call in it as it was written, such as AuthorizeFolder("/Admin"), {path} the folder or page it was changed to name (/Staff).</comment>
+  </data>
+  <data name="ConventionLost" xml:space="preserve">
+    <value>{call} in {file} protected it where it was and no longer does</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AuthorizeFolder("/Admin"), {file} the code's file (Program.cs).</comment>
+  </data>
+  <data name="ConventionOpens" xml:space="preserve">
+    <value>{call} in {file} opens it to anybody there</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AllowAnonymousToFolder("/Open"), {file} the code's file (Program.cs).</comment>
+  </data>
+  <data name="ConventionClosed" xml:space="preserve">
+    <value>{call} in {file} opened it to anybody where it was and no longer does</value>
+    <comment>Said of a Razor page moved to another folder, as a clause after its file's name: {call} a call in the program's code as written, such as AllowAnonymousToFolder("/Open"), {file} the code's file (Program.cs).</comment>
+  </data>
   <data name="ComponentOutOfReach" xml:space="preserve">
     <value>a use of {type}, which is in {project} now, and {user} does not reference it</value>
     <comment>What moving a Razor component's file to another project left as it was, after the file's name; {type} the component, {project} the project it is in now, {user} the project of the file that uses it.</comment>
