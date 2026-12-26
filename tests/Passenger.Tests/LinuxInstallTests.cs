@@ -38,6 +38,7 @@ public sealed class LinuxInstallTests
         await Flow.StepApartAsync("an update whose last move fails leaves the installed passenger as it was", () => new LinuxInstallTests(), t => t.An_update_whose_last_move_fails_leaves_the_installed_passenger_as_it_was());
         await Flow.StepApartAsync("an installed install sh installs the release from names and run again refreshes the menu entry", () => new LinuxInstallTests(), t => t.An_installed_install_sh_installs_the_release_from_names_and_run_again_refreshes_the_menu_entry());
         await Flow.StepApartAsync("an install keeping the release replaced leaves it in the updates folder and nothing beside the install", () => new LinuxInstallTests(), t => t.An_install_keeping_the_release_replaced_leaves_it_in_the_updates_folder_and_nothing_beside_the_install());
+        await Flow.StepApartAsync("an uninstall takes what updates kept beside the install and nothing else there", () => new LinuxInstallTests(), t => t.An_uninstall_takes_what_updates_kept_beside_the_install_and_nothing_else_there());
         await Flow.StepApartAsync("an install finding fonts fontconfig lists not refreshes its cache or says to (true)", () => new LinuxInstallTests(), t => t.An_install_finding_fonts_fontconfig_lists_not_refreshes_its_cache_or_says_to(true));
         await Flow.StepApartAsync("an install finding fonts fontconfig lists not refreshes its cache or says to (false)", () => new LinuxInstallTests(), t => t.An_install_finding_fonts_fontconfig_lists_not_refreshes_its_cache_or_says_to(false));
     }
@@ -131,6 +132,38 @@ public sealed class LinuxInstallTests
             Assert.True(Held(former) == before,
                 $"An update made Phusion Passenger's {what} at ~/.local/bin/passenger {Held(former)} where it was {before}: the person's program is gone");
         }
+    }
+
+    /// <summary>An update put in place as Passenger closed keeps the release it replaced beside the install until the next
+    /// start, which never comes to a Passenger uninstalled: the uninstall removes it, and a release unpacked and not yet in
+    /// place. A person's own folder there stays, and what a link of an update folder's name leads to.</summary>
+    private async Task An_uninstall_takes_what_updates_kept_beside_the_install_and_nothing_else_there()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip(NoShell);
+            return;
+        }
+        string root = PathNames.Canonical(TestFolders.Create("install-"));
+        string home = Directory.CreateDirectory(Path.Combine(root, "home")).FullName;
+        string installed = Path.Combine(home, ".local", "opt", "passenger");
+        ChildResult install = await Install(Unpacked(Path.Combine(root, "download"), "1"), home);
+        Assert.True(install.Succeeded, $"The install failed: {install.Said}");
+        string replaced = UpdateFolders.Beside(installed, "1.0.0");
+        string waiting = UpdateFolders.Beside(installed, "2.0.0");
+        Unpacked(replaced, "0");
+        Unpacked(waiting, "2");
+        string own = Directory.CreateDirectory(Path.Combine(home, ".local", "opt", "tools")).FullName;
+        string elsewhere = Directory.CreateDirectory(Path.Combine(root, "elsewhere")).FullName;
+        File.WriteAllText(Path.Combine(elsewhere, "notes.txt"), "kept");
+        Directory.CreateSymbolicLink(UpdateFolders.Beside(installed, "linked"), elsewhere);
+
+        install = await Install(Path.Combine(installed, "install.sh"), home, uninstall: true);
+
+        Assert.True(install.Succeeded, $"The uninstall refused: {install.Said}");
+        string[] left = [.. new[] { installed, replaced, waiting }.Where(Directory.Exists)];
+        Assert.True(left.Length == 0, $"The uninstall left {string.Join(", ", left)}, which nothing removes once Passenger is gone");
+        Assert.True(Directory.Exists(own) && File.Exists(Path.Combine(elsewhere, "notes.txt")), $"The uninstall removed what is the person's: {own} or {elsewhere}");
     }
 
     [UnsupportedOSPlatform("windows")]

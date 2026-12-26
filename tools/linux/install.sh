@@ -295,6 +295,14 @@ if [ -n "$uninstall" ]; then
     done
     rm -f "$entry" "$icon_png" "$icon_svg" "$types"
     refresh
+    # What an update keeps beside one person's install until the next start (UpdateFolders.Prefix): there may be none.
+    if [ -z "$system" ]; then
+        for kept in "${dest%/*}"/.passenger.update-*; do
+            if [ -d "$kept" ] && [ ! -L "$kept" ]; then
+                rm -rf "$kept"
+            fi
+        done
+    fi
     # The folder last: this script may be the installed copy, which the shell goes on reading once it is gone.
     rm -rf "$dest"
     if [ -n "$system" ]; then

@@ -80,6 +80,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     {
         Flow.StepApart("a release answered late is announced as its answer comes and the notice never shows without its words", () => new UpdatesTests(images), t => t.A_release_answered_late_is_announced_as_its_answer_comes_and_the_notice_never_shows_without_its_words());
         Flow.StepApart("a failed check is asked again at the next look and an answered one a day later by the wall clock however long the machine slept", () => new UpdatesTests(images), t => t.A_failed_check_is_asked_again_at_the_next_look_and_an_answered_one_a_day_later_by_the_wall_clock_however_long_the_machine_slept());
+        Flow.StepApart("checks that fail are made again soon a few times and then at each look and say nothing", () => new UpdatesTests(images), t => t.Checks_that_fail_are_made_again_soon_a_few_times_and_then_at_each_look_and_say_nothing());
+        Flow.StepApart("what Check for Updates said of a release is said anew as the release comes further", () => new UpdatesTests(images), t => t.What_Check_for_Updates_said_of_a_release_is_said_anew_as_the_release_comes_further());
         Flow.StepApart("a latest release without its own file is found in GitHubs list asked again with the ETag it came with across a restart", () => new UpdatesTests(images), t => t.A_latest_release_without_its_own_file_is_found_in_GitHubs_list_asked_again_with_the_ETag_it_came_with_across_a_restart());
         Flow.StepApart("GitHubs list refused for its limit is not asked again before the moment it names Retry After first across a restart", () => new UpdatesTests(images), t => t.GitHubs_list_refused_for_its_limit_is_not_asked_again_before_the_moment_it_names_Retry_After_first_across_a_restart());
         Flow.StepApart("a release whose notes mark it a security release is named one saying what it fixes and one unmarked is said as before", () => new UpdatesTests(images), t => t.A_release_whose_notes_mark_it_a_security_release_is_named_one_saying_what_it_fixes_and_one_unmarked_is_said_as_before());
@@ -535,6 +537,63 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Ui.WaitFor(() => Notice(window) == $"Passenger {later} available",
             () => $"A day passed on the wall clock since the window's last answer, yet its next looks did not ask for v{later}: {UpdatesSaid(window)}");
         Assert.True(github.Checks == asked + 1, $"The window asked {github.Checks - asked} times a day after its answer, not once");
+        window.Close();
+    }
+
+    /// <summary>A check of the window's own that fails is made again after each of the short waits in turn, where an hour
+    /// would leave a person on a slow network without the release, and after the last only at the next look; none says
+    /// anything, and only one the person asks for says it failed, which the next that is answered puts right.</summary>
+    private void Checks_that_fail_are_made_again_soon_a_few_times_and_then_at_each_look_and_say_nothing()
+    {
+        using IDisposable theme = TestsTheme();
+        TimeSpan soon = TimeSpan.FromMilliseconds(300);
+        github.Answer = new StandIn.Reply(500, """{"message":"Server Error"}""");
+        MainWindow window = Started(retries: [soon, soon, soon]);
+        string? before = window.Status;
+        window.WatchForUpdates();
+        Ui.WaitFor(() => github.Checks == 4, () => $"the check at the start and one after each of three waits, where {github.Checks} were made: {UpdatesSaid(window)}");
+        Ui.Hold(soon * 4, "a fourth wait as short as those before");
+        Assert.True(github.Checks == 4, $"{github.Checks} checks were made, where after the third short wait the next comes at the hour's look");
+        Assert.True(Notice(window) is null && window.Status == before, $"Checks of the window's own that failed were said, where they are only logged: {UpdatesSaid(window)}");
+        window.Close();
+
+        window = Started(look: soon);
+        window.WatchForUpdates();
+        Ui.Settle();
+        CheckForUpdates(window);
+        Ui.WaitFor(() => window.Status?.StartsWith(UpdatesWords.CouldNotCheck(Words.Verbatim("|")).Shown.Split('|')[0], StringComparison.Ordinal) == true,
+            () => $"the check the person asked for to say it failed: {UpdatesSaid(window)}");
+        string newer = Bumped(1, 0);
+        github.Answer = Release($"v{newer}");
+        Ui.WaitFor(() => Notice(window) is not null, () => $"the next look to find v{newer}: {UpdatesSaid(window)}");
+        Assert.Equal(UpdatesWords.Available(newer).Shown, window.Status);
+        window.Close();
+    }
+
+    /// <summary>The status bar's answer to Check for Updates goes on with the release it is of, so it never says one is
+    /// downloading beside a notice that offers to restart into it, nor that one is ready once it was dropped.</summary>
+    private void What_Check_for_Updates_said_of_a_release_is_said_anew_as_the_release_comes_further()
+    {
+        using IDisposable theme = TestsTheme();
+        HeldUpdater updater = new(TestFolders.Create("followed-update-"));
+        string newer = Bumped(1, 0);
+        github.Answer = Release($"v{newer}");
+        updater.HoldDownload();
+        MainWindow window = Started(updater);
+        window.WatchForUpdates();
+        Ui.WaitFor(() => updater.Downloads == 1, () => $"the window's own check to begin the download: {UpdatesSaid(window)}");
+        CheckForUpdates(window);
+        Ui.WaitFor(() => window.Status == UpdatesWords.AvailableDownloading(newer).Shown, () => $"Check for Updates to say v{newer} is downloading: {UpdatesSaid(window)}");
+
+        updater.LetDownload();
+        Ui.WaitFor(() => window.UpdateReady is not null, () => $"v{newer} to be ready: {UpdatesSaid(window)}");
+        Assert.Equal(UpdatesWords.ReadyRestart(newer).Shown, window.Status);
+        Assert.True(updater.Downloads == 1, $"v{newer} was downloaded {updater.Downloads} times");
+
+        window.ApplySettings(window.Settings with { CheckForUpdates = false });
+        Ui.Settle();
+        Assert.Null(window.UpdateReady);
+        Assert.Equal(UpdatesWords.Available(newer).Shown, window.Status);
         window.Close();
     }
 
@@ -2366,14 +2425,17 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     /// <summary>The person's window as the app makes it, its settings kept in the test's state folder, asking the stand-in
     /// within the limit a person's Passenger gives GitHub, scaled to the run, or the test's own (a stand-in held to not
     /// answering); with the updater of a copy installed in a test folder, or, as every window but the person's own, none;
-    /// counting a day between checks on the test's clock, looking whether one is due as often as the test says.</summary>
-    private MainWindow Started(Updater? updater = null, TimeSpan? feedLimit = null, TimeProvider? clock = null, TimeSpan? look = null, UpdatedElsewhere? elsewhere = null)
+    /// counting a day between checks on the test's clock, looking whether one is due as often as the test says, and after
+    /// failed checks as soon as it says (only at each look where it says how often to look alone).</summary>
+    private MainWindow Started(Updater? updater = null, TimeSpan? feedLimit = null, TimeProvider? clock = null, TimeSpan? look = null, UpdatedElsewhere? elsewhere = null,
+        IReadOnlyList<TimeSpan>? retries = null)
     {
         ReleaseFeed feed = new(github.Listing, feedLimit ?? ReleaseFeed.ShortTimeout.Scaled());
         MainWindow window = new()
         {
             Width = 1200, Height = 800, StateFolder = settings, Releases = feed, SelfUpdate = updater, UpdatesElsewhere = elsewhere,
             UpdateClock = clock ?? TimeProvider.System, UpdateLook = look ?? TimeSpan.FromHours(1),
+            UpdateRetries = retries ?? (look is null ? [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)] : []),
         };
         window.Show();
         window.KeepSettings();

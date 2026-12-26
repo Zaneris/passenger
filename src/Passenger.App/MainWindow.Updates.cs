@@ -9,7 +9,7 @@ using Passenger.Packages;
 namespace Passenger.App;
 
 /// <summary>The check for updates, and the update: the person's window asks for the latest release as it starts and a
-/// day after each answer by the wall clock (an hour after a check that failed) while Check for updates is on. A copy its
+/// day after each answer by the wall clock (after a check that failed, soon and then hourly) while Check for updates is on. A copy its
 /// installer, disk image or archive put in place downloads a newer one in the background, saying so in the status bar,
 /// checks it, offers Restart to Update and installs it as Passenger ends (or says the command that installs it); any
 /// other copy says once per version that one is out, linking this system's download, or the release's page with what
@@ -43,6 +43,17 @@ public partial class MainWindow
 
     /// <summary>How often the window looks whether a check is due, in the time the machine is awake.</summary>
     public TimeSpan UpdateLook { get; init; } = TimeSpan.FromHours(1);
+
+    /// <summary>How long after each failed check in a row the next is made: a slow or waking network's answer comes minutes
+    /// later. After the last of them, one comes at each look (<see cref="UpdateLook"/>).</summary>
+    public IReadOnlyList<TimeSpan> UpdateRetries { get; init; } = [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)];
+
+    /// <summary>How many checks in a row failed.</summary>
+    private int failedChecks;
+
+    /// <summary>What Check for Updates was last told of a release, and in which window: said anew there as the release comes
+    /// further, while it still stands (<see cref="FollowAsked"/>).</summary>
+    private (MainWindow Asker, Words Said)? askedSaid;
 
     /// <summary>The release announced, for a window that keeps no state; the person's keeps it in the store.</summary>
     private string? announcedHere;
@@ -208,6 +219,8 @@ public partial class MainWindow
         announcedHere ??= from.announcedHere;
         listingHere ??= from.listingHere;
         answeredAt ??= from.answeredAt;
+        failedChecks = from.failedChecks;
+        askedSaid = from.askedSaid;
         if (selfUpdate is not null)
         {
             (readyRelease, restartToUpdate, restarting) = (from.readyRelease ?? readyRelease, from.restartToUpdate, from.restarting);
@@ -249,7 +262,8 @@ public partial class MainWindow
 
     /// <summary>Starts the checks, the first now unless <paramref name="askNow"/> is false, as the setting comes on, and
     /// stops them (and drops a download made or under way) as it goes off. A look after asks once a check is due: a day
-    /// after the last answer, after a check that failed, or with the clock set back before the last answer.</summary>
+    /// after the last answer, after a check that failed (<see cref="LookNext"/>), or with the clock set back before the
+    /// last answer.</summary>
     private void WatchUpdates(bool on, bool askNow = true)
     {
         if (!watchesUpdates || on == (updateTimer is not null))
@@ -263,7 +277,8 @@ public partial class MainWindow
             Discard();
             return;
         }
-        updateTimer = new DispatcherTimer { Interval = UpdateLook };
+        updateTimer = new DispatcherTimer();
+        LookNext();
         updateTimer.Tick += (_, _) =>
         {
             DateTimeOffset now = UpdateClock.GetUtcNow();
@@ -276,6 +291,15 @@ public partial class MainWindow
         if (askNow)
         {
             AskForUpdates();
+        }
+    }
+
+    /// <summary>When the next look comes, counted from now: sooner after a check that failed, by how many did in a row.</summary>
+    private void LookNext()
+    {
+        if (updateTimer is { } timer)
+        {
+            timer.Interval = failedChecks > 0 && failedChecks <= UpdateRetries.Count ? UpdateRetries[failedChecks - 1] : UpdateLook;
         }
     }
 
@@ -301,6 +325,17 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>What Check for Updates was told, said anew where it was asked now that the release has come further, unless
+    /// something else has been said there since: the notice beside it must not say another thing of the same release.</summary>
+    private void FollowAsked(Words now)
+    {
+        if (askedSaid is var (asker, before) && asker.IsVisible && asker.status.Text == before && now != before)
+        {
+            asker.status.Text = now;
+            askedSaid = (asker, now);
+        }
+    }
+
     /// <summary>Asks for the latest release, off the UI thread. A newer one downloads when this copy installs updates
     /// and the setting is on; otherwise it is shown when a person asked or it is newer than the one announced last. A
     /// person who asked is told the rest too, in the window they asked in, and by the work they asked with, while a check of
@@ -315,6 +350,7 @@ public partial class MainWindow
         void Found(bool succeeded, Words said)
         {
             asker!.status.Text = said;
+            askedSaid = (asker, said);
             checking?.Tell(succeeded, said);
         }
         ReleaseFeed feed = Releases;
@@ -331,8 +367,11 @@ public partial class MainWindow
             GitHubKept = check.Kept;
         }
         ReleaseAnswer answer = check.Answer;
-        answeredAt = answer is ReleaseAnswer.Failed ? null : UpdateClock.GetUtcNow();
-        IdeErrors.Write($"Updates: {answer.Said}");
+        bool failed = answer is ReleaseAnswer.Failed;
+        answeredAt = failed ? null : UpdateClock.GetUtcNow();
+        failedChecks = failed ? failedChecks + 1 : 0;
+        LookNext();
+        IdeErrors.Write($"Updates: {answer.Said}{(failed && updateTimer is { } next ? $"; asks again in {Durations.Said(next.Interval)}" : string.Empty)}");
         UpdatedElsewhere? elsewhere = SelfUpdate is null ? updatesElsewhere : null;
         if (answer is ReleaseAnswer.Newer && SelfUpdate is { } installs && settings.CheckForUpdates)
         {
@@ -364,12 +403,21 @@ public partial class MainWindow
                     {
                         Found(true, UpdatesWords.ReadyRestart(release.Version));
                     }
+                    else
+                    {
+                        FollowAsked(UpdatesWords.ReadyRestart(release.Version));
+                    }
                 }
                 else
                 {
+                    Words coming = release.Security is null ? UpdatesWords.AvailableDownloading(release.Version) : UpdatesWords.SecurityDownloading(SecurityWords(release));
                     if (asker is not null)
                     {
-                        Found(true, release.Security is null ? UpdatesWords.AvailableDownloading(release.Version) : UpdatesWords.SecurityDownloading(SecurityWords(release)));
+                        Found(true, coming);
+                    }
+                    else
+                    {
+                        FollowAsked(coming);
                     }
                     checking?.Dispose();
                     if (downloadingRelease?.Version != release.Version)
@@ -384,17 +432,22 @@ public partial class MainWindow
                 {
                     ShowUpdate(release, elsewhere is { Download: false } ? release.Page : release.Link, elsewhere?.Why);
                 }
+                Words offered = Offered(release);
+                if (asker is null)
+                {
+                    FollowAsked(offered);
+                }
                 if (!told)
                 {
                     Announced = release.Version;
                     if (release.Security is not null && asker is null)
                     {
-                        Say(UpdatesWords.SecurityInstallSoon(SecurityWords(release)), new StatusPlace(UpdatesWords.OpenItsReleasePage, () => Browse(release.Page)));
+                        Say(offered, new StatusPlace(UpdatesWords.OpenItsReleasePage, () => Browse(release.Page)));
                     }
                 }
                 if (asker is not null)
                 {
-                    Found(true, release.Security is null ? UpdatesWords.Available(release.Version) : UpdatesWords.SecurityInstallSoon(SecurityWords(release)));
+                    Found(true, offered);
                 }
                 break;
             case ReleaseAnswer.Failed { Reason: var reason } when asker is not null:
@@ -402,6 +455,9 @@ public partial class MainWindow
                 break;
             case ReleaseAnswer.Current when asker is not null:
                 Found(true, UpToDate);
+                break;
+            case ReleaseAnswer.Current:
+                FollowAsked(UpToDate);
                 break;
         }
     }
@@ -475,6 +531,7 @@ public partial class MainWindow
             case UpdateOutcome.Ready:
                 readyRelease = release;
                 ShowReady(release);
+                FollowAsked(release.Security is null ? UpdatesWords.ReadyRestart(release.Version) : UpdatesWords.SecurityChecked(SecurityWords(release)));
                 if (release.Security is not null)
                 {
                     Say(UpdatesWords.SecurityChecked(SecurityWords(release)), new StatusPlace(UpdatesWords.RestartIntoItNow, () => Request(AppActions.RestartToUpdate)));
@@ -483,17 +540,21 @@ public partial class MainWindow
             case UpdateOutcome.ByHand { Command: var command }:
                 byHand = command;
                 ShowByHand(release, command);
+                FollowAsked(release.Security is null ? UpdatesWords.ReadyToInstall(release.Version) : UpdatesWords.SecurityReadyToInstall(release.Version));
                 break;
             case UpdateOutcome.Refused { Reason: var reason }:
                 ShowRefused(release, UpdatesWords.NotInstalledBecause(release.Version, reason));
+                FollowAsked(UpdatesWords.NotInstalledBecause(release.Version, reason));
                 status.Text = UpdatesWords.NotInstalledBecause(release.Version, reason);
                 break;
             case UpdateOutcome.Failed { Reason: var reason }:
                 ShowUpdate(release, release.Link, UpdatesWords.NotDownloaded(release.Version, reason));
+                FollowAsked(UpdatesWords.NotDownloaded(release.Version, reason));
                 status.Text = UpdatesWords.NotDownloaded(release.Version, reason);
                 break;
             default:
                 ShowUpdate(release, release.Link);
+                FollowAsked(Offered(release));
                 break;
         }
     }
@@ -603,6 +664,7 @@ public partial class MainWindow
         if (notice is UpdateNotice.Downloading or UpdateNotice.Ready or UpdateNotice.Restarting or UpdateNotice.Blocked or UpdateNotice.ByHand && shownRelease is { } shown)
         {
             ShowUpdate(shown, shown.Link);
+            FollowAsked(Offered(shown));
         }
         readyRelease = null;
         byHand = null;
@@ -685,6 +747,10 @@ public partial class MainWindow
     /// <summary>What a security release fixes, as its notice and the status bar say it.</summary>
     private static Words SecurityWords(LatestRelease release) =>
         release.Security is { Length: > 0 } fixes ? UpdatesWords.SecurityUpdateFixes(release.Version, Words.Verbatim(fixes)) : UpdatesWords.SecurityUpdate(release.Version);
+
+    /// <summary>That a release is out, which this copy has not downloaded, as the status bar says it to a person who asked.</summary>
+    private static Words Offered(LatestRelease release) =>
+        release.Security is null ? UpdatesWords.Available(release.Version) : UpdatesWords.SecurityInstallSoon(SecurityWords(release));
 
     /// <summary>A security release's first lines in its notice's tip, asking for it soon; nothing for any other release.</summary>
     private static IEnumerable<Words> SecurityTip(LatestRelease release, Words soon) => release.Security is null ? [] : [SecurityWords(release), soon];
