@@ -78,6 +78,10 @@ internal static class WebShown
         WebBrowser browser = Last = new() { Dock = DockStyle.Fill, ScriptErrorsSuppressed = true };
         browser.DocumentCompleted += (_, e) => Program.Say($"there {e.Url} '{browser.DocumentTitle}' {browser.Width}x{browser.Height}");
         tabs.TabPages[0].Controls.Add(browser);
+        Label over = new() { Text = "Over", BackColor = Color.Lime, Location = new Point(50, 60), Size = new Size(100, 40), Visible = false };
+        over.Click += (_, _) => Program.Say("over pressed");
+        tabs.TabPages[0].Controls.Add(over);
+        over.BringToFront();
         MenuStrip menu = new();
         ToolStripMenuItem file = new("File", null, new ToolStripMenuItem("New"), new ToolStripMenuItem("Open"), new ToolStripMenuItem("Save"), new ToolStripMenuItem("Close"));
         menu.Items.Add(file);
@@ -121,6 +125,10 @@ internal static class WebShown
                     break;
                 case ["size", { } wide, { } high]:
                     form.ClientSize = new Size(int.Parse(wide), int.Parse(high));
+                    break;
+                case ["over" or "over-off"]:
+                    over.Visible = asked[0] == "over";
+                    Program.Say($"over at {over.PointToScreen(default).X},{over.PointToScreen(default).Y},{over.Width},{over.Height}");
                     break;
                 case ["object"]:
                     browser.ObjectForScripting = new ForPages(browser);

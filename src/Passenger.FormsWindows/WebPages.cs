@@ -36,6 +36,9 @@ internal abstract class PageView
 
     public abstract Control Control { get; }
 
+    /// <summary>Shows no more of it than these parts, from its corner; all of it for null.</summary>
+    public abstract void Cut(Rect[]? parts);
+
     public abstract void Go(Uri address);
 
     public abstract void Show(string html);
@@ -101,14 +104,24 @@ internal sealed class WebPage : ShownPage
         }
     });
 
-    public override void Place(nint top, Rect place, bool isShown) => With(there =>
+    public override void Place(nint top, Rect place, bool isShown, Rect[]? parts) => With(there =>
     {
         on = top;
         Lie();
         Canvas.SetLeft(there.Control, place.Left);
         Canvas.SetTop(there.Control, place.Top);
         (there.Control.Width, there.Control.Height, there.Control.IsVisible) = (place.Width, place.Height, isShown);
+        there.Control.Clip = parts is null ? null : Outline(parts);
+        there.Cut(parts);
     });
+
+    /// <summary>What shows, for the control the page is in: its ground would lie over what stands in front, and take the presses there.</summary>
+    private static GeometryGroup Outline(Rect[] parts)
+    {
+        GeometryGroup all = new() { FillRule = FillRule.NonZero };
+        all.Children.AddRange(parts.Select(part => new RectangleGeometry(new Avalonia.Rect(part.Left, part.Top, part.Width, part.Height))));
+        return all;
+    }
 
     public override void Go(Uri address) => With(there => there.Go(address));
 
@@ -167,6 +180,7 @@ internal sealed class SystemPage : PageView
         view.AdapterCreated += (_, _) => letsGo = WebCalls.Hear(view.TryGetPlatformHandle(), heard.Asked);
         view.AdapterDestroyed += (_, _) => letsGo?.Invoke();
         view.AdapterCreated += (_, _) => Begin(begins);
+        view.AdapterCreated += (_, _) => Cut();
         view.NavigationStarted += (_, starting) => starting.Cancel = starting.Request is { } to && !IsOwn(to) && !heard.MayGo(to, isNew: false);
         view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed));
         view.NewWindowRequested += (_, asked) =>
@@ -180,6 +194,21 @@ internal sealed class SystemPage : PageView
     }
 
     public override Control Control => view;
+
+    private Rect[]? shown;
+
+    public override void Cut(Rect[]? parts)
+    {
+        shown = parts;
+        Cut();
+    }
+
+    /// <summary>Once it has been laid out: what holds the page is made and moved then, and is another one in another window.</summary>
+    private void Cut() => Dispatcher.UIThread.Post(() =>
+    {
+        TopLevel? top = TopLevel.GetTopLevel(view);
+        PageCut.To(view.TryGetPlatformHandle(), top?.TryGetPlatformHandle(), top?.RenderScaling ?? 1, (int)view.Height, shown);
+    }, DispatcherPriority.Background);
 
     /// <summary>Whether a text of the program's own was given and isn't gone to yet.</summary>
     private bool shows;

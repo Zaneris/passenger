@@ -7,7 +7,8 @@ namespace Passenger.Win32;
 internal abstract class ShownPage
 {
     /// <summary>On which of the program's top windows it lies, where on what that shows, and whether it does: a control made before its form lies on another one first.</summary>
-    public abstract void Place(nint top, Rect place, bool isShown);
+    /// <param name="parts">What of it shows beside the controls in front of it and within what it stands in, from its corner; null for all of it.</param>
+    public abstract void Place(nint top, Rect place, bool isShown, Rect[]? parts);
 
     /// <summary>Goes to an address the program was asked about already.</summary>
     public abstract void Go(Uri address);

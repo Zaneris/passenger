@@ -53,6 +53,10 @@ internal sealed partial class UnseenPage : PageView
 
     public override Control Control { get; } = new Border();
 
+    private Passenger.Win32.Rect[]? parts;
+
+    public override void Cut(Passenger.Win32.Rect[]? parts) => this.parts = parts;
+
     private string Text => at < 0 ? string.Empty : been[at].Text;
 
     /// <summary>Goes where a link of the page's leads, or to a window of its own, as a person's press does; where it then is, and where the page stands.</summary>
@@ -78,6 +82,10 @@ internal sealed partial class UnseenPage : PageView
                     Dispatcher.UIThread.Post(() => page.Go(address));
                 }
             });
+        }
+        if (words is ["parts"])
+        {
+            return page.parts is { } shown ? string.Join(' ', shown.Select(part => $"{part.Left},{part.Top},{part.Width},{part.Height}")) : "whole";
         }
         if (words is ["asks", { } before])
         {

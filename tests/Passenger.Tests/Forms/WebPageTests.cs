@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Passenger.Core;
+using SkiaSharp;
 
 namespace Passenger.Tests.Forms;
 
@@ -174,5 +176,64 @@ public sealed class WebPageTests
         await app.SaysAsync("did object");
         await app.AskAsync($"web-do go {new Uri(page)}");
         Assert.Contains("'Hello Ada Hello Ada|asks|3'", await app.SaysAsync("there file:"), StringComparison.Ordinal);
+    }
+
+    /// <summary>The web view is the system's own and lies over all the app draws, so it is told what of it shows: none of it where a control is in front, as a word that the page
+    /// is on its way.</summary>
+    [Fact]
+    public async Task A_page_shows_beside_the_controls_in_front_of_it()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows it by Internet Explorer's own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        await app.SaysAsync("there");
+        await app.AskAsync("web-tries");
+        await app.SaysAsync("there about:blank");
+        Assert.Equal("whole", await Hands(app).OfDeskAsync("page parts"));
+        await app.AskAsync("web-do over");
+        int[] page = [.. (await app.SaysAsync("did over: page ")).Split(' ')[3].Split('x').Select(each => int.Parse(each, CultureInfo.InvariantCulture))];
+        await WaitForAsync($"0,0,{page[0]},60 0,60,50,40 150,60,{page[0] - 150},40 0,100,{page[0]},{page[1] - 100}");
+        await app.AskAsync("web-do over-off");
+        await WaitForAsync("whole");
+
+        async Task WaitForAsync(string parts)
+        {
+            string told = string.Empty;
+            Assert.True(await Waiting.UntilAsync(async () => (told = await Hands(app).OfDeskAsync("page parts")) == parts, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), $"of the page shows {told}, not {parts}");
+        }
+    }
+
+    /// <summary>As the page is seen again once the control has gone: what looks at the screen is an X server's own picture.</summary>
+    [Fact]
+    public async Task A_control_in_front_of_a_page_is_seen_and_takes_its_presses()
+    {
+        const uint Lime = 0x00FF00;
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync("web-do over-off");
+        SKRectI bare = FormsAppRun.Place(await app.SaysAsync("over at "));
+        uint before = 0;
+        // Of the page's own colors, none has as much red as blue there, as all the grounds have it lies on.
+        await SeesAsync(color => (before = color) >> 16 != (color & 0xFF), "the page isn't drawn", bare);
+        await app.AskAsync("web-do over");
+        SKRectI over = FormsAppRun.Place(await app.SaysAsync("over at "));
+        await app.SaysAsync("did over");
+        // The view is cut once it has been laid out, a moment after the control is there: a press before that is the page's.
+        Assert.True(await Waiting.UntilAsync(async () =>
+        {
+            await app.Hands.ButtonAsync("Left", down: true, over.MidX, over.MidY);
+            await app.Hands.ButtonAsync("Left", down: false, over.MidX, over.MidY);
+            return app.Said().Contains("over pressed");
+        }, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "the page takes the presses on what lies in front of it");
+        await SeesAsync(color => color == Lime, "the control in front of the page isn't seen", over);
+        await app.AskAsync("web-do over-off");
+        await SeesAsync(color => color == before, "the page isn't drawn again where the control was", over);
+
+        async Task SeesAsync(Func<uint, bool> holds, string consequence, SKRectI place)
+        {
+            if (app.Hands is XHands hands)
+            {
+                uint seen = 0;
+                Assert.True(await Waiting.UntilAsync(() => holds(seen = hands.ColorAt(place.MidX, place.Bottom - 3)), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), $"{consequence}: {seen:X6}");
+            }
+        }
     }
 }

@@ -19,6 +19,8 @@ internal sealed unsafe partial class XHands(string display) : IHands
     [LibraryImport(X)] private static partial int XGetGeometry(nint display, nint window, nint* root, int* x, int* y, uint* width, uint* height, uint* border, uint* depth);
     [LibraryImport(X)] private static partial int XGetWindowAttributes(nint display, nint window, int* into);
     [LibraryImport(X)] private static partial int XTranslateCoordinates(nint display, nint from, nint to, int x, int y, int* toX, int* toY, nint* child);
+    [LibraryImport(X)] private static partial nint* XGetImage(nint display, nint window, int x, int y, uint width, uint height, nuint planes, int how);
+    [LibraryImport(X)] private static partial int XFree(nint* held);
     [LibraryImport(X)] private static partial int XQueryPointer(nint display, nint window, nint* root, nint* child, int* x, int* y, int* inX, int* inY, uint* held);
     [LibraryImport(X)] private static partial int XResizeWindow(nint display, nint window, uint width, uint height);
     [LibraryImport(X)] private static partial int XSetInputFocus(nint display, nint window, int revert, nint time);
@@ -398,6 +400,20 @@ internal sealed unsafe partial class XHands(string display) : IHands
         {
             XTestFakeKeyEvent(server, XKeysymToKeycode(server, XStringToKeysym(name)), down ? 1 : 0, 0);
         }
+    }
+
+    /// <summary>The color a person sees at a place on the screen.</summary>
+    public uint ColorAt(int x, int y)
+    {
+        const int WholePixels = 2, DataAt = 2, Color = 0xFFFFFF;
+        nint* picture = XGetImage(server, XDefaultRootWindow(server), x, y, 1, 1, nuint.MaxValue, WholePixels);
+        Assert.True(picture != null, $"the X server has no picture of {x}, {y}");
+        // XImage: its width and height, where its first pixel is, and the pixels, in room of their own.
+        nint* data = (nint*)picture[DataAt];
+        uint color = *(uint*)data & Color;
+        _ = XFree(data);
+        _ = XFree(picture);
+        return color;
     }
 
     public Task SizeAsync(string title, int width, int height) => Done(() =>
