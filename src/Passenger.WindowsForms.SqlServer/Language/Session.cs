@@ -655,6 +655,7 @@ internal sealed partial class Session : IDisposable
                 Execute(execute, hears);
                 return Flow.On;
             default:
+                lost = null;
                 try
                 {
                     if (!Change(statement))

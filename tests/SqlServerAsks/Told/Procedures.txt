@@ -848,3 +848,10 @@ CALL takes | @r return
 CALL no_such | @r return
   error 2812, 16: Could not find stored procedure 'no_such'.
   @r = nothing
+DROP PROCEDURE nowhere_at_all
+  error 3701, 11: Cannot drop the procedure 'nowhere_at_all', because it does not exist or you do not have permission.
+CREATE TABLE after_that (id int)
+DROP TABLE after_that; SELECT 'on'
+  ? varchar(2) not null
+  | 'on'
+  count 1

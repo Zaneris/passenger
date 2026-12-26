@@ -271,3 +271,7 @@ CALL throws | @r return
 CALL takes | @a Int 1 | @r return
 CALL takes | @r return
 CALL no_such | @r return
+-- One that isn't there is said once.
+DROP PROCEDURE nowhere_at_all
+CREATE TABLE after_that (id int)
+DROP TABLE after_that; SELECT 'on'
