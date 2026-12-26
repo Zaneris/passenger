@@ -29,7 +29,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Passenger.FormsHost/Passenger.FormsHost.csproj;../Passenger.FormsWindows/Passenger.FormsWindows.csproj;../Passenger.WindowsForms.SqlServer/Passenger.WindowsForms.SqlServer.csproj;../Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj;../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj;../../tools/Passenger.Notices/Passenger.Notices.csproj"
+    <ProjectReference Include="../Passenger.FormsHost/Passenger.FormsHost.csproj;../Passenger.FormsWindows/Passenger.FormsWindows.csproj;../Passenger.WindowsForms.SqlServer/Passenger.WindowsForms.SqlServer.csproj;../Passenger.WindowsForms.Analyzers/Passenger.WindowsForms.Analyzers.csproj;../Passenger.WindowsForms.Fixes/Passenger.WindowsForms.Fixes.csproj;../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj;../../tools/Passenger.Notices/Passenger.Notices.csproj"
                       ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
@@ -44,6 +44,7 @@
       <Host>$(Made)Passenger.FormsHost/$(As)/</Host>
       <Server>$(Made)Passenger.WindowsForms.SqlServer/$(As)/</Server>
       <Finds>$(Made)Passenger.WindowsForms.Analyzers/$(As)/</Finds>
+      <Fixes>$(Made)Passenger.WindowsForms.Fixes/$(As)/</Fixes>
       <Step>$(Made)Passenger.WindowsForms.Build/$(As)/Passenger.WindowsForms.Build</Step>
       <Release>net$(BundledNETCoreAppTargetFrameworkVersion)</Release>
     </PropertyGroup>
@@ -51,9 +52,10 @@
     <ItemGroup>
       <Part Include="../Passenger.WindowsForms/build/Passenger.WindowsForms.targets" To="build/" />
       <Part Include="../Passenger.WindowsForms/buildTransitive/Passenger.WindowsForms.targets" To="buildTransitive/" />
-      <!-- What an app calls that only Windows does, said as it is written and built, in the person's language. -->
+      <!-- What an app calls that only Windows does, said as it is written and built, in the person's language, and the changes an editor offers there. -->
       <Part Include="../Passenger.WindowsForms/build/Passenger.WindowsForms.globalconfig" To="build/" />
       <Part Include="$(Finds)Passenger.WindowsForms.Analyzers.dll;$(Finds)*/Passenger.WindowsForms.Analyzers.resources.dll" To="analyzers/dotnet/" />
+      <Part Include="$(Fixes)Passenger.WindowsForms.Fixes.dll;$(Fixes)*/Passenger.WindowsForms.Fixes.resources.dll" To="analyzers/dotnet/" />
       <Part Include="$(Step).dll;$(Step).runtimeconfig.json;$(Step).deps.json" To="tools/" />
       <Part Include="$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.dll;$(Made)Passenger.WindowsForms/$(As)/Passenger.WindowsForms.pdb;$(Made)Passenger.Management/$(As)/System.Management.dll" To="tools/" />
       <!-- What shows the windows, but for what is Windows' alone; the app has the helpers beside it. -->
@@ -76,6 +78,8 @@
       <Part Include="@(SqlitePart)" To="tools/sqlite/%(SqlitePart.System)/native/" />
       <Part Include="../../nuget/Passenger.WindowsForms/README.md;$(NoticesFile)" To="" />
       <Part Include="../../site/apple-touch-icon.png" As="icon.png" To="" />
+      <!-- Windows builds nothing of the layer: a pack there is for the tests of what a build for Windows has of it, and check-forms-package.py refuses it. -->
+      <Part Remove="@(Part)" Condition="$([MSBuild]::IsOSPlatform('Windows')) And !Exists('%(FullPath)')" />
       <TfmSpecificPackageFile Include="@(Part)" PackagePath="%(Part.To)%(Part.As)" />
     </ItemGroup>
   </Target>
