@@ -577,12 +577,12 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
 
     private void A_build_error_whose_message_runs_over_several_lines_is_one_problem_showing_its_first_line()
     {
-        // A message of many lines, as XAML compilers' and NuGet's are: MSBuild writes each line as its own.
+        // A message of many lines, as XAML compilers' and NuGet's are, the error's beginning with empty ones, as Aspire's do (#3655): MSBuild writes each line as its own.
         Write("src/Hello/Hello.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n" +
             "  <Target Name=\"Unreadable\" BeforeTargets=\"Build\">\n" +
             "    <Warning File=\"Program.cs\" Code=\"NU1608\" Text=\"Detected package version outside of dependency constraint.%0A Hello -&gt; A -&gt; X (&gt;= 2.0)%0A Hello -&gt; X (&gt;= 1.0)\" />\n" +
-            "    <Error File=\"Views/Main.axaml\" Code=\"AVLN1001\" Text=\"File doesn't contain valid XAML: 'Hello' is an unexpected token.%0A   at System.Xml.XmlTextReaderImpl.Throw(Exception e)%0A   at System.Xml.XmlTextReaderImpl.ParseAttributes()\" />\n" +
+            "    <Error File=\"Views/Main.axaml\" Code=\"AVLN1001\" Text=\"%0A%0AFile doesn't contain valid XAML: 'Hello' is an unexpected token.%0A   at System.Xml.XmlTextReaderImpl.Throw(Exception e)%0A   at System.Xml.XmlTextReaderImpl.ParseAttributes()\" />\n" +
             "  </Target>\n</Project>\n");
         MainWindow window = Open();
         Ui.Press(window, Ui.Shortcut(AppActions.Build));
@@ -599,6 +599,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         // MSBuild writes them to standard output, where the Build window draws each of their lines in its severity's colour.
         OutputView build = window.BottomPanel.Build;
         TextSnapshot text = build.Document.Snapshot;
+        string stands = text.GetLineText(build.Editor.CaretPosition.Line);
+        Assert.True(stands.Contains("File doesn't contain valid XAML", StringComparison.Ordinal), $"The Build window stands at '{stands}' once the build failed, not at the error's first words");
         IReadOnlyList<SyntaxSpan> colours = build.Editor.Highlighter!.GetSpans(text, 0, text.Length);
         SyntaxSpan[] On(int line) =>
             [.. colours.Where(s => s.Start < text.GetLine(line).Start + text.GetLine(line).Length && s.End > text.GetLine(line).Start && s.Kind != TokenKind.Link)];

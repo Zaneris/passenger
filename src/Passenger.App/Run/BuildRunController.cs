@@ -133,12 +133,8 @@ public sealed partial class BuildRunController
     /// <summary>The build's last lines, which its outcome carries.</summary>
     private readonly Queue<string> builtLines = new();
 
-    /// <summary>The problem the build's last line began, kept from Problems until a line that doesn't go on with its
-    /// message, so a message of several lines is one problem, listed once however often MSBuild repeats it.</summary>
-    private Problem? reading;
-
-    /// <summary>The files the build's problems name, each as the disk spells it, found once a build.</summary>
-    private readonly Dictionary<string, string> builtPaths = new(StringComparer.Ordinal);
+    /// <summary>What reads the build's problems out of its lines, a new one for each build.</summary>
+    private ProblemReader reading = new();
 
     /// <summary>The texts of the files the build's problems are in, each read once a build: a compiler's line in a file
     /// Roslyn or a XAML compiler compiles is read there as the editor counts it (<see cref="ServerPlaces"/>).</summary>
@@ -200,12 +196,7 @@ public sealed partial class BuildRunController
         session.Debug.ExceptionRead += (_, stopped) => HearThrown(stopped);
         session.Builder.Line += (_, line) =>
         {
-            (Problem? next, bool continued) = BuildOutput.Next(reading, line, builtPaths);
-            if (!continued)
-            {
-                ReadProblem();
-            }
-            reading = next;
+            AddProblem(reading.Read(line));
             if (BuildOutput.Made(line) is { } assembly)
             {
                 made.Add(assembly);
@@ -491,9 +482,8 @@ public sealed partial class BuildRunController
         made.Clear();
         Words? unsaved = parts.Editors.SaveAllSaying();
         session.Problems.Clear();
-        reading = null;
+        reading = new ProblemReader();
         builtTexts = null;
-        builtPaths.Clear();
         builtLines.Clear();
         parts.Views.Build.Clear();
         parts.Views.Build.SetRunning(true);
@@ -766,14 +756,13 @@ public sealed partial class BuildRunController
         }
     }, stop);
 
-    /// <summary>Puts the problem being read in Problems at its line as the editor counts it, unless it is there already.</summary>
-    private void ReadProblem()
+    /// <summary>Puts a problem read in Problems at its line as the editor counts it, unless it is there already.</summary>
+    private void AddProblem(Problem? read)
     {
-        if (reading is { } read && Placed(Chosen(read)) is var problem && !session.Problems.Contains(problem))
+        if (read is not null && Placed(Chosen(read)) is var problem && !session.Problems.Contains(problem))
         {
             session.Problems.Add(problem);
         }
-        reading = null;
     }
 
     /// <summary>A build's problem with why global.json's SDK does not build its project, where that is what it says.</summary>
@@ -803,7 +792,7 @@ public sealed partial class BuildRunController
 
     private void OnBuilt(int code)
     {
-        ReadProblem();
+        AddProblem(reading.End());
         if (session.Builder.Unstarted is { } unstarted)
         {
             FinishBuild(new BuildOutcome(BuildStatus.NotStarted, unstarted));
@@ -2635,17 +2624,18 @@ public sealed partial class BuildRunController
         bool runs = false;
         List<Problem> errors = [];
         List<Problem> listed = [];
+        ProblemReader read = new();
         EventHandler<string> heard = (_, line) =>
         {
             if (!line.StartsWith("dotnet watch", StringComparison.Ordinal))
             {
-                if (!runs && BuildOutput.Parse(line) is { Severity: ProblemSeverity.Error } error
-                    && Placed(error, ServerPlaces.Texts(parts.Editors)) is var placed && !errors.Contains(placed))
+                if (!runs)
                 {
-                    errors.Add(placed);
+                    AddError(read.Read(line));
                 }
                 return;
             }
+            AddError(read.End());
             if (line.Contains(WatchWaits, StringComparison.Ordinal))
             {
                 Words end = ended ?? LaunchWords.EndedUncoded(name);
@@ -2696,6 +2686,14 @@ public sealed partial class BuildRunController
             runner.Line -= heard;
             parts.Views.Run.ShowWaiting(null);
         };
+
+        void AddError(Problem? found)
+        {
+            if (found is { Severity: ProblemSeverity.Error } error && Placed(error, ServerPlaces.Texts(parts.Editors)) is var placed && !errors.Contains(placed))
+            {
+                errors.Add(placed);
+            }
+        }
 
         // dotnet watch waits for a change: the status bar says why, a click going where it has more, and the Run window too.
         void SayWaiting(Words said, Words shown, bool rerun, StatusPlace place)

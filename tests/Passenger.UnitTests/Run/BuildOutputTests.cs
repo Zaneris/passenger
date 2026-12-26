@@ -21,7 +21,22 @@ public class BuildOutputTests
             ("Dockerfile(4): warning DL3008: Pin versions [/src/App/App.csproj]", "Dockerfile", 3, 0),
             ("App.csproj : warning NU1603: App depends on Lib (>= 1.0.0) [/src/App/App.csproj]", "App.csproj", 0, 0),
         ], row => A_files_problem_keeps_its_file_and_place(row.Item1, row.Item2, row.Item3, row.Item4))),
+        ("a message of many lines is one problem from its first words and two problems of one code are two", A_message_of_many_lines_is_one_problem_from_its_first_words_and_two_problems_of_one_code_are_two),
         ("a problem of a multi targeted projects inner build is its projects and names that framework", A_problem_of_a_multi_targeted_projects_inner_build_is_its_projects_and_names_that_framework));
+
+    /// <summary>#3655: Aspire's ASPIRE009 begins with empty lines, and its text is indented no further than any problem's; NuGet
+    /// says one code of two packages at one project, one right after the other.</summary>
+    private void A_message_of_many_lines_is_one_problem_from_its_first_words_and_two_problems_of_one_code_are_two()
+    {
+        const string at = "/src/Host/Host.csproj : error";
+        const string of = " [/src/Host/Host.csproj]";
+        string[] lines = [$"{at} ASPIRE009: {of}", $"{at} ASPIRE009:{of}", $"{at} ASPIRE009: The workload is gone.{of}", $"{at} ASPIRE009: Use the SDK.{of}", $"{at} ASPIRE009: {of}", $"{at} ASPIRE009: Or remove it.{of}",
+            $"{at} NU1101: Unable to find package A.{of}", $"{at} NU1101: Unable to find package B.{of}", "Build FAILED."];
+        Assert.Equal([("ASPIRE009", "The workload is gone.\nUse the SDK.\n\nOr remove it."), ("NU1101", "Unable to find package A."), ("NU1101", "Unable to find package B.")],
+            ProblemReader.All(lines).Select(p => (p.Code, p.Message)));
+        Assert.Equal([false, false, true, true, false, true], lines.Take(6).Select(l => BuildOutput.SaysError(l)));
+        Assert.All(lines.Take(6), l => Assert.Equal(("Host", ProblemSeverity.Error), (BuildOutput.Parse(l)?.Project, BuildOutput.SeverityOf(l).GetValueOrDefault())));
+    }
 
     private void A_tools_problem_names_no_file_and_is_the_projects(string line, string code)
     {

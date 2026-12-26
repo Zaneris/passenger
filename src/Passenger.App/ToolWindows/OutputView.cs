@@ -538,8 +538,8 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// ended or stopped, or reads what it wrote. A line a program has not ended yet stays held back for its end.</summary>
     public void Flush() => Flush(unended: false);
 
-    /// <summary>Has the console stand at the first line naming an error, where a build first said it rather than its summary
-    /// saying it again: the caret at the line's start, the view brought to it as every jump brings one
+    /// <summary>Has the console stand at the first line saying an error, past the empty ones its message may begin with, where a
+    /// build first said it rather than its summary saying it again: the caret at the line's start, the view brought to it as every jump brings one
     /// (<see cref="CodeEditor.GoTo(TextPosition)"/>), the console staying there as more comes until it is emptied. False where no line
     /// names one, the console following its end as before.</summary>
     public bool StandAtFirstError()
@@ -557,7 +557,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
                     continue;
                 }
                 text.CopyTo(span.Start, reading.AsSpan(0, span.Length));
-                if (Run.BuildOutput.SeverityOf(reading.AsSpan(0, span.Length)) == Run.ProblemSeverity.Error)
+                if (Run.BuildOutput.SaysError(reading.AsSpan(0, span.Length)))
                 {
                     standing = true;
                     Editor.GoTo(new TextPosition(line, 0));

@@ -139,12 +139,12 @@ public sealed partial class FolderPackages
     /// one is restored, else which are not and why, what the others came to kept.</summary>
     private async Task<Words?> RestoreReachedAsync(IReadOnlyList<ProjectModel> reached, bool again)
     {
-        List<Problem> errors = [];
+        List<string> said = [];
         EventHandler<Words> heard = (_, line) =>
         {
-            if (line.IsVerbatim && BuildOutput.Parse(line.Key) is { Severity: ProblemSeverity.Error } error)
+            if (line.IsVerbatim)
             {
-                errors.Add(error);
+                said.Add(line.Key);
             }
         };
         Line?.Invoke(this, PackagesWords.RestoringReached(FewNames.Of([.. reached.Select(p => p.Name)])));
@@ -162,6 +162,7 @@ public sealed partial class FolderPackages
         {
             return null;
         }
+        Problem[] errors = [.. ProblemReader.All(said).Where(p => p.Severity == ProblemSeverity.Error)];
         string[] left = [.. reached.Where(p => errors.Any(e => e.Path is { } at && PathNames.Same(at, p.Path))).Select(p => p.Name)];
         Words why = errors is [{ } first, ..] ? Words.Verbatim(first.Code is { } code ? $"{code}: {first.Message}" : first.Message) : PackagesWords.RestoreFailed;
         string[] named = left.Length > 0 ? left : [.. reached.Select(p => p.Name)];

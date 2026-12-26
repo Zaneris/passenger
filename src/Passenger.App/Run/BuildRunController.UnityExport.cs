@@ -149,8 +149,7 @@ public sealed partial class BuildRunController
     {
         string[] lines = parts.Views.Build.Document.Snapshot.ToString().Split('\n');
         builtTexts = null;
-        IReadOnlyList<Problem> found = await BackgroundWork.Run(() => (IReadOnlyList<Problem>)[.. lines.Select(l => BuildOutput.Parse(l.TrimEnd('\r')))
-            .OfType<Problem>()
+        IReadOnlyList<Problem> found = await BackgroundWork.Run(() => (IReadOnlyList<Problem>)[.. ProblemReader.All(lines.Select(l => l.TrimEnd('\r')))
             .Select(p => p.Path is { } path && !Path.IsPathFullyQualified(path) ? p with { Path = PathNames.Canonical(Path.Combine(project, path)) } : p)
             .Distinct()]);
         foreach (Problem problem in found.Where(p => !session.Problems.Contains(p)))
