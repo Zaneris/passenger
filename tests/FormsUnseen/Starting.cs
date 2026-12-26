@@ -162,7 +162,14 @@ internal static class Hands
     {
         if (rests is { } at && Under(at) == opened)
         {
-            opened.MouseMove(new Point(at.X - opened.Position.X, at.Y - opened.Position.Y));
+            try
+            {
+                opened.MouseMove(new Point(at.X - opened.Position.X, at.Y - opened.Position.Y));
+            }
+            catch (ObjectDisposedException)
+            {
+                // A move runs what the window has waiting first, which closed it.
+            }
         }
     }, DispatcherPriority.Background);
 
