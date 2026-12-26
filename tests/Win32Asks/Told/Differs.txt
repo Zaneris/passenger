@@ -121,6 +121,8 @@ fonts | faces | which faces there are is the machine's: here Segoe UI Semibold i
 fonts | after it is given one | a font given while the dialog is up (WM_CHOOSEFONT_SETLOGFONT) is taken whole, its face and size too
 fonts | applied | a font given while the dialog is up (WM_CHOOSEFONT_SETLOGFONT) is taken whole, its face and size too
 fonts | begun with "Segoe UI" height -12 width 0 turned 0 0 weight 600 | Segoe UI Semibold is a family of its own here
+# No difference, and not to be mended: what TextRenderer, DrawIcon and ControlPaint.DrawBorder draw on paper comes out tiny in the page's corner, on Windows'
+# own printer for PDFs as here (seen 2026-12-26). They draw a screen's dots; a program prints with DrawString.
 prints | its papers | the sizes nobody has paper of are left out: Windows' printer counts each a second time turned, and scores of envelopes
 prints | can papers | the sizes nobody has paper of are left out: Windows' printer counts each a second time turned, and scores of envelopes
 prints | can sizes | the sizes nobody has paper of are left out: Windows' printer counts each a second time turned, and scores of envelopes
