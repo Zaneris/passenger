@@ -256,8 +256,9 @@ holds a rule, its failure names the way through, so the line here says the rule 
   (`$default`, `Mac OS X 10.5+`) keymaps for those presets, resolved as IntelliJ does; a keypad key Rider binds beside a
   main key is bound too; a key IntelliJ gives two actions by place goes to one (`AppActions.KeysIn`). Mouse gestures
   take Rider's notation (`Keymap.Bind`); an editor asks its window's keymap and names no IDE action.
-- **Workflows run only by hand** (the owner's choice): never `gh workflow run` unless the owner says; the one exception
-  is `versions.yml`'s weekly `just versions --check`. Commit messages go through a file (`git commit -F msg.txt`):
+- **Workflows run only by hand** (the owner's choice): never `gh workflow run` unless the owner says; the exceptions
+  are `versions.yml`'s weekly `just versions --check` and `classes.yml`, named test classes of a landed commit on Ubuntu
+  and Windows, which the session the owner talks to starts as needed, never a subagent. Commit messages go through a file (`git commit -F msg.txt`):
   backticks in a `-m` string are zsh command substitution.
 
 ## Where things are
