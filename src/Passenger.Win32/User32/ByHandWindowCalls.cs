@@ -185,7 +185,7 @@ internal static unsafe class ByHandWindowCalls
     public static uint MapVirtualKeyExW(uint code, uint how, nint layout) => MapVirtualKeyW(code, how);
 
     /// <summary>The key that types a letter, with 1 above it where Shift goes with it; all ones where none does.</summary>
-    public static short VkKeyScanW(char letter)
+    public static short VkKeyScanW(ushort letter)
     {
         const int Shift = 0x100, Keys = 0xDF;
         for (int key = VirtualKey.Space; key <= Keys; key++)
@@ -198,10 +198,10 @@ internal static unsafe class ByHandWindowCalls
                 }
             }
         }
-        return letter is '\r' or '\t' or '\b' or '\u001B' ? (short)letter : (short)-1;
+        return (char)letter is '\r' or '\t' or '\b' or '\u001B' ? (short)letter : (short)-1;
     }
 
-    public static short VkKeyScanExW(char letter, nint layout) => VkKeyScanW(letter);
+    public static short VkKeyScanExW(ushort letter, nint layout) => VkKeyScanW(letter);
 
     /// <summary>The keys of a US keyboard by the numbers of their places (set 1): Escape, the digits, and row by row.</summary>
     private static readonly byte[] Places =

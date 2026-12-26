@@ -82,6 +82,10 @@ internal static unsafe class SentCalls
     {
         const uint Up = 0x2, Unicode = 0x4;
         const int Character = 0xE7;
+        if (Desk.Foreground == 0)
+        {
+            Failures.Tell("the keys a program sends itself (SendKeys, SendInput) reach its own windows alone: what it types while another program's is in front is let go");
+        }
         HeldKeys held = KeysNow.Held;
         string text = (does & Unicode) != 0 ? scan.ToString() : held.HasFlag(HeldKeys.Control | HeldKeys.Alt) ? string.Empty : TextOf(key, held.HasFlag(HeldKeys.Shift));
         Heard.Key(Desk.Foreground, (does & Unicode) != 0 ? Character : key, held, (does & Up) == 0, text);

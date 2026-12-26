@@ -13,6 +13,9 @@ internal static unsafe class HookCalls
     /// <summary>What a hook on windows is told of (HCBT_).</summary>
     internal const int Stands = 1, Makes = 3, Ends = 4, Fronts = 5, Commands = 8, Focuses = 9;
 
+    /// <summary>What is typed for every program, kept or played back, which Windows refuses a program by now.</summary>
+    private const int Records = 0, PlaysBack = 1;
+
     private const int Kinds = 16;
 
     /// <summary>One hook, by the thread it is on: 0 for every one of the program's.</summary>
@@ -32,6 +35,11 @@ internal static unsafe class HookCalls
         if (kind is < Filter or >= Kinds - 1)
         {
             return LastError.Is(LastError.WrongHookKind);
+        }
+        if (kind is Records or PlaysBack)
+        {
+            // SendKeys tries it first and sends the keys itself where it is refused; taken and never called, it would be waited for without end.
+            return LastError.Is(LastError.AccessDenied);
         }
         bool isOfAll = kind is OfAllKeys or OfAllMouse;
         if (thread == 0 && module == 0 && !isOfAll)

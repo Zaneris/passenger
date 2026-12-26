@@ -19,7 +19,8 @@ public static class Signatures
         ReaderParameters reading = new() { AssemblyResolver = resolver };
         using ModuleDefinition answering = ModuleDefinition.ReadModule(answers, reading);
         Dictionary<string, MethodDefinition> entries = answering.GetType(Entries).Methods.Where(method => method.CustomAttributes.Any(attribute => attribute.AttributeType.Name == "UnmanagedCallersOnlyAttribute")).ToDictionary(method => method.Name, StringComparer.Ordinal);
-        List<string> wrong = [];
+        List<string> wrong = [.. entries.Values.Where(entry => entry.Parameters.Select(parameter => parameter.ParameterType).Append(entry.ReturnType).Any(IsRefused))
+            .Select(entry => $"{entry.Name} takes or returns a letter, a truth or an object, at whose first call .NET ends the program: a number or a pointer instead")];
         foreach (string path in assemblies)
         {
             using ModuleDefinition module = ModuleDefinition.ReadModule(path, reading);
@@ -40,6 +41,9 @@ public static class Signatures
             throw new PatchException(string.Join('\n', wrong.Distinct()));
         }
     }
+
+    /// <summary>What .NET takes in no function called from outside it (UnmanagedCallersOnly).</summary>
+    private static bool IsRefused(TypeReference type) => type.IsByReference || type.IsArray || type.MetadataType is MetadataType.Char or MetadataType.Boolean or MetadataType.String or MetadataType.Object;
 
     private static string Shape(MethodDefinition method) => $"{Kind(method.ReturnType, method.MethodReturnType.MarshalInfo)}({string.Join(',', method.Parameters.Select(parameter => Kind(parameter.ParameterType, parameter.MarshalInfo)))})";
 
