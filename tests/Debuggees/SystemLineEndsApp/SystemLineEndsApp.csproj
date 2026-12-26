@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LineEndsApp's code in an app whose project keeps the system's line ends, and has no attributes made for it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <PassengerFormsOffWindows>true</PassengerFormsOffWindows>
+    <PassengerWindowsFormsSystemLineEnds>true</PassengerWindowsFormsSystemLineEnds>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../LineEndsApp/Program.cs" />
+  </ItemGroup>
+  <Import Project="../../OffWindows.targets" />
+</Project>

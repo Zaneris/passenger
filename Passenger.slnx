@@ -120,6 +120,7 @@
     <Project Path="tests/Debuggees/NumberedFilesLibrary/NumberedFilesLibrary.csproj" />
     <Project Path="tests/Debuggees/PathsConsoleApp/PathsConsoleApp.csproj" />
     <Project Path="tests/Debuggees/EditedLibrary/EditedLibrary.csproj" />
+    <Project Path="tests/Debuggees/LineEndsApp/LineEndsApp.csproj" />
     <Project Path="tests/Debuggees/LinkedLibrary/LinkedLibrary.csproj" />
     <Project Path="tests/Debuggees/LoopingConsoleApp/LoopingConsoleApp.csproj" />
     <Project Path="tests/Debuggees/LoopingConsoleAppOptimized/LoopingConsoleAppOptimized.csproj" />
@@ -134,6 +135,7 @@
     <Project Path="tests/Debuggees/RuntimeAsyncConsoleApp/RuntimeAsyncConsoleApp.csproj" />
     <Project Path="tests/Debuggees/StateMachineAsyncConsoleApp/StateMachineAsyncConsoleApp.csproj" />
     <Project Path="tests/Debuggees/SteppingConsoleApp/SteppingConsoleApp.csproj" />
+    <Project Path="tests/Debuggees/SystemLineEndsApp/SystemLineEndsApp.csproj" />
     <Project Path="tests/Debuggees/TerminalCases/TerminalCases.csproj" />
     <Project Path="tests/Debuggees/TerminalConsoleApp/TerminalConsoleApp.csproj" />
     <Project Path="tests/Debuggees/TopLevelStatementsConsoleApp/TopLevelStatementsConsoleApp.csproj" />

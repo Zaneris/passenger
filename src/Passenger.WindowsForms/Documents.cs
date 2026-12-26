@@ -22,7 +22,7 @@ public static class Documents
     public static void Load(XmlDocument on, string filename) => on.Load(Here.At(filename));
 
     [InsteadOf(typeof(XmlDocument), "Save", IsVirtual = true)]
-    public static void Save(XmlDocument on, string filename) => on.Save(Here.At(filename));
+    public static void Save(XmlDocument on, string filename) => XmlLines.Save(on, Here.At(filename));
 
     [InsteadOf(typeof(XmlReader), "Create")]
     public static XmlReader CreateXmlReader(string inputUri) => XmlReader.Create(Here.AtUri(inputUri));
@@ -34,7 +34,7 @@ public static class Documents
     public static XmlReader CreateXmlReader(string inputUri, XmlReaderSettings? settings, XmlParserContext? inputContext) => XmlReader.Create(Here.AtUri(inputUri), settings, inputContext);
 
     [InsteadOf(typeof(XmlWriter), "Create")]
-    public static XmlWriter CreateXmlWriter(string outputFileName) => XmlWriter.Create(Here.At(outputFileName));
+    public static XmlWriter CreateXmlWriter(string outputFileName) => XmlWriter.Create(Here.At(outputFileName), XmlLines.NewXmlWriterSettings());
 
     [InsteadOf(typeof(XmlWriter), "Create")]
     public static XmlWriter CreateXmlWriter(string outputFileName, XmlWriterSettings? settings) => XmlWriter.Create(Here.At(outputFileName), settings);
@@ -58,7 +58,7 @@ public static class Documents
     public static XmlTextReader NewXmlTextReader(string url, XmlNameTable nt) => new(Here.AtUri(url), nt);
 
     [InsteadOf(typeof(XmlTextWriter), ".ctor")]
-    public static XmlTextWriter NewXmlTextWriter(string filename, Encoding? encoding) => new(Here.At(filename), encoding);
+    public static XmlTextWriter NewXmlTextWriter(string filename, Encoding? encoding) => XmlLines.NewXmlTextWriter(Here.At(filename), encoding);
 
     [InsteadOf(typeof(XPathDocument), ".ctor")]
     public static XPathDocument NewXPathDocument(string uri) => new(Here.AtUri(uri));
@@ -94,10 +94,10 @@ public static class Documents
     public static XDocument LoadXDocument(string uri, LoadOptions options) => XDocument.Load(Here.AtUri(uri), options);
 
     [InsteadOf(typeof(XDocument), "Save")]
-    public static void Save(XDocument on, string fileName) => on.Save(Here.At(fileName));
+    public static void Save(XDocument on, string fileName) => XmlLines.Save(on, Here.At(fileName), null);
 
     [InsteadOf(typeof(XDocument), "Save")]
-    public static void Save(XDocument on, string fileName, SaveOptions options) => on.Save(Here.At(fileName), options);
+    public static void Save(XDocument on, string fileName, SaveOptions options) => XmlLines.Save(on, Here.At(fileName), options);
 
     [InsteadOf(typeof(XElement), "Load")]
     public static XElement LoadXElement(string uri) => XElement.Load(Here.AtUri(uri));
@@ -106,10 +106,10 @@ public static class Documents
     public static XElement LoadXElement(string uri, LoadOptions options) => XElement.Load(Here.AtUri(uri), options);
 
     [InsteadOf(typeof(XElement), "Save")]
-    public static void Save(XElement on, string fileName) => on.Save(Here.At(fileName));
+    public static void Save(XElement on, string fileName) => XmlLines.Save(on, Here.At(fileName), null);
 
     [InsteadOf(typeof(XElement), "Save")]
-    public static void Save(XElement on, string fileName, SaveOptions options) => on.Save(Here.At(fileName), options);
+    public static void Save(XElement on, string fileName, SaveOptions options) => XmlLines.Save(on, Here.At(fileName), options);
 
     [InsteadOf(typeof(DataSet), "InferXmlSchema")]
     public static void InferXmlSchema(DataSet on, string fileName, string[]? nsArray) => on.InferXmlSchema(Here.At(fileName), nsArray);
@@ -124,16 +124,16 @@ public static class Documents
     public static void ReadXmlSchema(DataSet on, string fileName) => on.ReadXmlSchema(Here.At(fileName));
 
     [InsteadOf(typeof(DataSet), "WriteXml")]
-    public static void WriteXml(DataSet on, string fileName) => on.WriteXml(Here.At(fileName));
+    public static void WriteXml(DataSet on, string fileName) => XmlLines.WriteFile(Here.At(fileName), on.WriteXml);
 
     [InsteadOf(typeof(DataSet), "WriteXml")]
-    public static void WriteXml(DataSet on, string fileName, XmlWriteMode mode) => on.WriteXml(Here.At(fileName), mode);
+    public static void WriteXml(DataSet on, string fileName, XmlWriteMode mode) => XmlLines.WriteFile(Here.At(fileName), to => on.WriteXml(to, mode));
 
     [InsteadOf(typeof(DataSet), "WriteXmlSchema")]
-    public static void WriteXmlSchema(DataSet on, string fileName) => on.WriteXmlSchema(Here.At(fileName));
+    public static void WriteXmlSchema(DataSet on, string fileName) => XmlLines.WriteFile(Here.At(fileName), on.WriteXmlSchema);
 
     [InsteadOf(typeof(DataSet), "WriteXmlSchema")]
-    public static void WriteXmlSchema(DataSet on, string fileName, Converter<Type, string> multipleTargetConverter) => on.WriteXmlSchema(Here.At(fileName), multipleTargetConverter);
+    public static void WriteXmlSchema(DataSet on, string fileName, Converter<Type, string> multipleTargetConverter) => XmlLines.WriteFile(Here.At(fileName), to => on.WriteXmlSchema(to, multipleTargetConverter));
 
     [InsteadOf(typeof(DataTable), "ReadXml")]
     public static XmlReadMode ReadXml(DataTable on, string fileName) => on.ReadXml(Here.At(fileName));
@@ -142,22 +142,22 @@ public static class Documents
     public static void ReadXmlSchema(DataTable on, string fileName) => on.ReadXmlSchema(Here.At(fileName));
 
     [InsteadOf(typeof(DataTable), "WriteXml")]
-    public static void WriteXml(DataTable on, string fileName) => on.WriteXml(Here.At(fileName));
+    public static void WriteXml(DataTable on, string fileName) => XmlLines.WriteFile(Here.At(fileName), on.WriteXml);
 
     [InsteadOf(typeof(DataTable), "WriteXml")]
-    public static void WriteXml(DataTable on, string fileName, bool writeHierarchy) => on.WriteXml(Here.At(fileName), writeHierarchy);
+    public static void WriteXml(DataTable on, string fileName, bool writeHierarchy) => XmlLines.WriteFile(Here.At(fileName), to => on.WriteXml(to, writeHierarchy));
 
     [InsteadOf(typeof(DataTable), "WriteXml")]
-    public static void WriteXml(DataTable on, string fileName, XmlWriteMode mode) => on.WriteXml(Here.At(fileName), mode);
+    public static void WriteXml(DataTable on, string fileName, XmlWriteMode mode) => XmlLines.WriteFile(Here.At(fileName), to => on.WriteXml(to, mode));
 
     [InsteadOf(typeof(DataTable), "WriteXml")]
-    public static void WriteXml(DataTable on, string fileName, XmlWriteMode mode, bool writeHierarchy) => on.WriteXml(Here.At(fileName), mode, writeHierarchy);
+    public static void WriteXml(DataTable on, string fileName, XmlWriteMode mode, bool writeHierarchy) => XmlLines.WriteFile(Here.At(fileName), to => on.WriteXml(to, mode, writeHierarchy));
 
     [InsteadOf(typeof(DataTable), "WriteXmlSchema")]
-    public static void WriteXmlSchema(DataTable on, string fileName) => on.WriteXmlSchema(Here.At(fileName));
+    public static void WriteXmlSchema(DataTable on, string fileName) => XmlLines.WriteFile(Here.At(fileName), on.WriteXmlSchema);
 
     [InsteadOf(typeof(DataTable), "WriteXmlSchema")]
-    public static void WriteXmlSchema(DataTable on, string fileName, bool writeHierarchy) => on.WriteXmlSchema(Here.At(fileName), writeHierarchy);
+    public static void WriteXmlSchema(DataTable on, string fileName, bool writeHierarchy) => XmlLines.WriteFile(Here.At(fileName), to => on.WriteXmlSchema(to, writeHierarchy));
 
     [InsteadOf(typeof(Assembly), "LoadFile")]
     public static Assembly LoadFile(string path) => Assembly.LoadFile(Here.At(path));

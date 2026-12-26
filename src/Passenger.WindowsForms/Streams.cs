@@ -18,6 +18,12 @@ public static class Streams
     [InsteadOf(typeof(FileInfo), "CopyTo")]
     public static FileInfo CopyTo(FileInfo on, string destFileName, bool overwrite) => on.CopyTo(Here.At(destFileName), overwrite);
 
+    [InsteadOf(typeof(FileInfo), "AppendText")]
+    public static StreamWriter AppendText(FileInfo on) => LineEnds.Windows(on.AppendText());
+
+    [InsteadOf(typeof(FileInfo), "CreateText")]
+    public static StreamWriter CreateText(FileInfo on) => LineEnds.Windows(on.CreateText());
+
     [InsteadOf(typeof(FileInfo), "MoveTo")]
     public static void MoveTo(FileInfo on, string destFileName) => on.MoveTo(Here.To(on.FullName, destFileName));
 
@@ -72,23 +78,60 @@ public static class Streams
     [InsteadOf(typeof(StreamReader), ".ctor")]
     public static StreamReader NewStreamReader(string path, Encoding? encoding, bool detectEncodingFromByteOrderMarks, FileStreamOptions options) => new(Here.At(path), encoding, detectEncodingFromByteOrderMarks, options);
 
-    [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path) => new(Here.At(path));
+    [InsteadOf(typeof(TextWriterTraceListener), ".ctor")]
+    public static TextWriterTraceListener NewTextWriterTraceListener(string? fileName) => new TraceFile(Here.At(fileName), null);
+
+    [InsteadOf(typeof(TextWriterTraceListener), ".ctor")]
+    public static TextWriterTraceListener NewTextWriterTraceListener(string? fileName, string? name) => new TraceFile(Here.At(fileName), name);
+
+    [InsteadOf(typeof(TextWriterTraceListener), ".ctor")]
+    public static TextWriterTraceListener NewTextWriterTraceListener(Stream stream) => new(LineEnds.To(stream, null, -1, leaveOpen: false));
+
+    [InsteadOf(typeof(TextWriterTraceListener), ".ctor")]
+    public static TextWriterTraceListener NewTextWriterTraceListener(Stream stream, string? name) => new(LineEnds.To(stream, null, -1, leaveOpen: false), name);
+
+    /// <summary>.NET opens the file at the first line written, so its lines' end is given then.</summary>
+    private sealed class TraceFile(string? file, string? name) : TextWriterTraceListener(file, name)
+    {
+        public override void WriteLine(string? message)
+        {
+            if (Writer is { } to)
+            {
+                to.NewLine = LineEnds.New;
+            }
+            base.WriteLine(message);
+        }
+    }
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, bool append) => new(Here.At(path), append);
+    public static StreamWriter NewStreamWriter(Stream stream) => LineEnds.To(stream, null, -1, false);
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, bool append, Encoding? encoding) => new(Here.At(path), append, encoding);
+    public static StreamWriter NewStreamWriter(Stream stream, Encoding? encoding) => LineEnds.To(stream, encoding, -1, false);
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, bool append, Encoding? encoding, int bufferSize) => new(Here.At(path), append, encoding, bufferSize);
+    public static StreamWriter NewStreamWriter(Stream stream, Encoding? encoding, int bufferSize) => LineEnds.To(stream, encoding, bufferSize, false);
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, FileStreamOptions options) => new(Here.At(path), options);
+    public static StreamWriter NewStreamWriter(Stream stream, Encoding? encoding, int bufferSize, bool leaveOpen) => LineEnds.To(stream, encoding, bufferSize, leaveOpen);
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, Encoding? encoding, FileStreamOptions options) => new(Here.At(path), encoding, options);
+    public static StreamWriter NewStreamWriter(string path) => new(Here.At(path)) { NewLine = LineEnds.New };
+
+    [InsteadOf(typeof(StreamWriter), ".ctor")]
+    public static StreamWriter NewStreamWriter(string path, bool append) => new(Here.At(path), append) { NewLine = LineEnds.New };
+
+    [InsteadOf(typeof(StreamWriter), ".ctor")]
+    public static StreamWriter NewStreamWriter(string path, bool append, Encoding? encoding) => new(Here.At(path), append, encoding) { NewLine = LineEnds.New };
+
+    [InsteadOf(typeof(StreamWriter), ".ctor")]
+    public static StreamWriter NewStreamWriter(string path, bool append, Encoding? encoding, int bufferSize) => new(Here.At(path), append, encoding, bufferSize) { NewLine = LineEnds.New };
+
+    [InsteadOf(typeof(StreamWriter), ".ctor")]
+    public static StreamWriter NewStreamWriter(string path, FileStreamOptions options) => new(Here.At(path), options) { NewLine = LineEnds.New };
+
+    [InsteadOf(typeof(StreamWriter), ".ctor")]
+    public static StreamWriter NewStreamWriter(string path, Encoding? encoding, FileStreamOptions options) => new(Here.At(path), encoding, options) { NewLine = LineEnds.New };
 
     [InsteadOf(typeof(FileSystemWatcher), ".ctor")]
     public static FileSystemWatcher NewFileSystemWatcher(string path) => new(Here.At(path));

@@ -194,10 +194,10 @@ public static class VisualBasicFiles
     public static StreamReader OpenTextFileReader(string file, Encoding encoding) => Asked.OpenTextFileReader(Here.At(file), encoding);
 
     [InsteadOf(typeof(Asked), nameof(Asked.OpenTextFileWriter))]
-    public static StreamWriter OpenTextFileWriter(string file, bool append) => Asked.OpenTextFileWriter(Here.At(file), append);
+    public static StreamWriter OpenTextFileWriter(string file, bool append) => LineEnds.Windows(Asked.OpenTextFileWriter(Here.At(file), append));
 
     [InsteadOf(typeof(Asked), nameof(Asked.OpenTextFileWriter))]
-    public static StreamWriter OpenTextFileWriter(string file, bool append, Encoding encoding) => Asked.OpenTextFileWriter(Here.At(file), append, encoding);
+    public static StreamWriter OpenTextFileWriter(string file, bool append, Encoding encoding) => LineEnds.Windows(Asked.OpenTextFileWriter(Here.At(file), append, encoding));
 
     [InsteadOf(typeof(Asked), nameof(Asked.ReadAllBytes))]
     public static byte[] ReadAllBytes(string file) => Asked.ReadAllBytes(Here.At(file));

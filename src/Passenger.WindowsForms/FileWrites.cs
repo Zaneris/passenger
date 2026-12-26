@@ -21,22 +21,22 @@ public static class FileWrites
     public static Task WriteAllBytesAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) => File.WriteAllBytesAsync(Here.At(path), bytes, cancellationToken);
 
     [InsteadOf(typeof(File), "WriteAllLines")]
-    public static void WriteAllLines(string path, IEnumerable<string> contents) => File.WriteAllLines(Here.At(path), contents);
+    public static void WriteAllLines(string path, IEnumerable<string> contents) => WholeLines.Write(path, FileMode.Create, contents, WholeLines.Letters);
 
     [InsteadOf(typeof(File), "WriteAllLines")]
-    public static void WriteAllLines(string path, IEnumerable<string> contents, Encoding encoding) => File.WriteAllLines(Here.At(path), contents, encoding);
+    public static void WriteAllLines(string path, IEnumerable<string> contents, Encoding encoding) => WholeLines.Write(path, FileMode.Create, contents, encoding);
 
     [InsteadOf(typeof(File), "WriteAllLines")]
-    public static void WriteAllLines(string path, string[] contents) => File.WriteAllLines(Here.At(path), contents);
+    public static void WriteAllLines(string path, string[] contents) => WholeLines.Write(path, FileMode.Create, contents, WholeLines.Letters);
 
     [InsteadOf(typeof(File), "WriteAllLines")]
-    public static void WriteAllLines(string path, string[] contents, Encoding encoding) => File.WriteAllLines(Here.At(path), contents, encoding);
+    public static void WriteAllLines(string path, string[] contents, Encoding encoding) => WholeLines.Write(path, FileMode.Create, contents, encoding);
 
     [InsteadOf(typeof(File), "WriteAllLinesAsync")]
-    public static Task WriteAllLinesAsync(string path, IEnumerable<string> contents, Encoding encoding, CancellationToken cancellationToken) => File.WriteAllLinesAsync(Here.At(path), contents, encoding, cancellationToken);
+    public static Task WriteAllLinesAsync(string path, IEnumerable<string> contents, Encoding encoding, CancellationToken cancellationToken) => WholeLines.WriteAsync(path, FileMode.Create, contents, encoding, cancellationToken);
 
     [InsteadOf(typeof(File), "WriteAllLinesAsync")]
-    public static Task WriteAllLinesAsync(string path, IEnumerable<string> contents, CancellationToken cancellationToken) => File.WriteAllLinesAsync(Here.At(path), contents, cancellationToken);
+    public static Task WriteAllLinesAsync(string path, IEnumerable<string> contents, CancellationToken cancellationToken) => WholeLines.WriteAsync(path, FileMode.Create, contents, WholeLines.Letters, cancellationToken);
 
     [InsteadOf(typeof(File), "WriteAllText")]
     public static void WriteAllText(string path, ReadOnlySpan<char> contents) => File.WriteAllText(Here.At(path), contents);

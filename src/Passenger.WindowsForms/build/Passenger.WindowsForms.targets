@@ -3,7 +3,10 @@
        is compiled, calls only Windows takes go through Passenger.WindowsForms.dll, which goes with the app and does the
        original where it runs on Windows, and the app starts there, as macOS wants an app's windows on its main thread. The
        projects the app references are changed in copies of its own. A build for Windows, and one on Windows for no system
-       named, has none of it. PassengerWindowsFormsEdits=false leaves every assembly as it was compiled. -->
+       named, has none of it. PassengerWindowsFormsEdits=false leaves every assembly as it was compiled.
+       The app's own code ends its lines as on Windows (CR LF: Environment.NewLine, StringBuilder.AppendLine, a StreamWriter's), and
+       reads a text it splits or replaces by Environment.NewLine by either end. PassengerWindowsFormsSystemLineEnds=true
+       keeps the system's (LF) for all of it. -->
   <PropertyGroup>
     <PassengerFormsOffWindows Condition="'$(PassengerFormsOffWindows)' == '' And '$(RuntimeIdentifier)' != ''">$([MSBuild]::ValueOrDefault('$(RuntimeIdentifier)', '').StartsWith('win').Equals(false))</PassengerFormsOffWindows>
     <PassengerFormsOffWindows Condition="'$(PassengerFormsOffWindows)' == ''">$([MSBuild]::IsOSPlatform('Windows').Equals(false))</PassengerFormsOffWindows>
@@ -55,6 +58,24 @@
       <PassengerFormsLibrary Include="@(PassengerFormsSystem->'$(PassengerFormsSqlite)%(Identity)/native/%(File)')" Place="runtimes/%(PassengerFormsSystem.Identity)/native/%(PassengerFormsSystem.File)" />
       <None Include="@(PassengerFormsLibrary)" Link="%(PassengerFormsLibrary.Place)" Condition="'$(RuntimeIdentifier)' == ''" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
       <None Include="@(PassengerFormsLibrary)" Link="%(Filename)%(Extension)" Condition="'$(RuntimeIdentifier)' != ''" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Said in the app itself, by code of its own language, as passenger-forms and a published app each have to read it. -->
+  <Target Name="KeepSystemLineEnds" BeforeTargets="BeforeCompile" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(PassengerWindowsFormsSystemLineEnds)' == 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe')">
+    <PropertyGroup>
+      <PassengerFormsLineEnds>$(IntermediateOutputPath)Passenger.WindowsForms.LineEnds$(DefaultLanguageSourceExtension)</PassengerFormsLineEnds>
+    </PropertyGroup>
+    <ItemGroup>
+      <PassengerFormsSaid Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>Passenger.Forms.SystemLineEnds</_Parameter1>
+        <_Parameter2>true</_Parameter2>
+      </PassengerFormsSaid>
+    </ItemGroup>
+    <WriteCodeFragment Condition="!Exists('$(PassengerFormsLineEnds)')" Language="$(Language)" AssemblyAttributes="@(PassengerFormsSaid)" OutputFile="$(PassengerFormsLineEnds)" />
+    <ItemGroup>
+      <Compile Include="$(PassengerFormsLineEnds)" Visible="false" />
+      <FileWrites Include="$(PassengerFormsLineEnds)" />
     </ItemGroup>
   </Target>
 

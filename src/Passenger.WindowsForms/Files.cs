@@ -20,16 +20,16 @@ public static class Files
     public static Task AppendAllBytesAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) => File.AppendAllBytesAsync(Here.At(path), bytes, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendAllLines")]
-    public static void AppendAllLines(string path, IEnumerable<string> contents) => File.AppendAllLines(Here.At(path), contents);
+    public static void AppendAllLines(string path, IEnumerable<string> contents) => WholeLines.Write(path, FileMode.Append, contents, WholeLines.Letters);
 
     [InsteadOf(typeof(File), "AppendAllLines")]
-    public static void AppendAllLines(string path, IEnumerable<string> contents, Encoding encoding) => File.AppendAllLines(Here.At(path), contents, encoding);
+    public static void AppendAllLines(string path, IEnumerable<string> contents, Encoding encoding) => WholeLines.Write(path, FileMode.Append, contents, encoding);
 
     [InsteadOf(typeof(File), "AppendAllLinesAsync")]
-    public static Task AppendAllLinesAsync(string path, IEnumerable<string> contents, Encoding encoding, CancellationToken cancellationToken) => File.AppendAllLinesAsync(Here.At(path), contents, encoding, cancellationToken);
+    public static Task AppendAllLinesAsync(string path, IEnumerable<string> contents, Encoding encoding, CancellationToken cancellationToken) => WholeLines.WriteAsync(path, FileMode.Append, contents, encoding, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendAllLinesAsync")]
-    public static Task AppendAllLinesAsync(string path, IEnumerable<string> contents, CancellationToken cancellationToken) => File.AppendAllLinesAsync(Here.At(path), contents, cancellationToken);
+    public static Task AppendAllLinesAsync(string path, IEnumerable<string> contents, CancellationToken cancellationToken) => WholeLines.WriteAsync(path, FileMode.Append, contents, WholeLines.Letters, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendAllText")]
     public static void AppendAllText(string path, ReadOnlySpan<char> contents) => File.AppendAllText(Here.At(path), contents);
@@ -56,7 +56,7 @@ public static class Files
     public static Task AppendAllTextAsync(string path, string? contents, CancellationToken cancellationToken) => File.AppendAllTextAsync(Here.At(path), contents, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendText")]
-    public static StreamWriter AppendText(string path) => File.AppendText(Here.At(path));
+    public static StreamWriter AppendText(string path) => LineEnds.Windows(File.AppendText(Here.At(path)));
 
     [InsteadOf(typeof(File), "Copy")]
     public static void Copy(string sourceFileName, string destFileName) => File.Copy(Here.At(sourceFileName), Here.At(destFileName));
@@ -77,7 +77,7 @@ public static class Files
     public static FileSystemInfo CreateSymbolicLink(string path, string pathToTarget) => File.CreateSymbolicLink(Here.At(path), Here.At(pathToTarget));
 
     [InsteadOf(typeof(File), "CreateText")]
-    public static StreamWriter CreateText(string path) => File.CreateText(Here.At(path));
+    public static StreamWriter CreateText(string path) => LineEnds.Windows(File.CreateText(Here.At(path)));
 
     [InsteadOf(typeof(File), "Delete")]
     public static void Delete(string path) => File.Delete(Here.At(path));

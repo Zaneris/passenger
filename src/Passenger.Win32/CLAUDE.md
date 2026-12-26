@@ -15,6 +15,11 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   `PathPlaces.Back`; `File.WriteAll…` stands in `FileWrites.cs` alone. A member of .NET's that takes a path is stood in
   for or left with a reason (PathCallsTests) (#3592). Visual Basic's file numbers stay .NET's, kept apart by the calling
   assembly: `FileOpen` alone is stood in for, its call made in that assembly's name (`VisualBasicNumbers`) (#3701).
+- An app's own code ends its lines as on Windows (`LineEnds`, `XmlLines`, `WholeLines`): a new call of .NET's that ends one gets
+  its helper there and its row in LineEndsTests, asked of Windows. Text .NET or a package makes inside keeps the
+  system's ends, so `Split` and `Replace` take either where they are given the very object `LineEnds.New` is, while a
+  search for a place by it stays .NET's, as the app counts on from there by two letters; what goes to a program the app
+  starts goes through `ProgramInput`.
 - `Passenger.WindowsForms.SqlServer` stands for SQL Server LocalDB in an app off Windows (#3748): a server inside the
   app's process that speaks TDS to Microsoft's own clients over a socket file, its databases SQLite files. Nothing it
   answers is a guess: `tests/SqlServerAsks` asks a real server its `Cases/`, `Told/` keeps what that said, and

@@ -32,7 +32,7 @@ namespace Passenger.Tests;
 /// is typed; its edits (the Toolbox, the arrows, Delete,
 /// the Properties window's properties and events, (Name)) written into the code as the designer writes it, Undo taking each
 /// back.</summary>
-public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.Forms>
+public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.Forms>
 {
     private const string OnlyOnWindows = "Only Windows runs a 32-bit x86 process";
 
@@ -1635,6 +1635,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         string file = app.PathOf("MainForm.Designer.cs");
         string resx = app.PathOf("MainForm.resx");
         string french = app.PathOf("MainForm.fr.resx");
+        // Each file has line ends of its own, which what is written in it takes, whatever the Windows Forms that wrote it ends a line with.
+        File.WriteAllText(file, File.ReadAllText(file).ReplaceLineEndings("\r\n"));
+        File.WriteAllText(resx, Xaml.Localization.ResourceFiles.Made([], "\n"));
         MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
         FormDesignPane pane = Drawn(window);
         window.ShowToolWindow(ToolWindowIds.Structure);
@@ -1668,8 +1671,18 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 + $"[{string.Join(" | ", File.ReadAllLines(resx).Where(l => l.Contains("Compter", StringComparison.Ordinal)))}]");
         Assert.DoesNotContain("Compter", File.ReadAllText(resx));
         Assert.DoesNotContain("Compter", File.ReadAllText(file));
+        Assert.Equal(["\r\n"], Ends(file));
+        Assert.Equal(["\n"], Ends(resx));
+        // One made new takes the ends the project gives a new file, all of them one.
+        Assert.Single(Ends(french));
         window.Close();
     }
+
+    /// <summary>The line ends a file has, each once.</summary>
+    private static string[] Ends(string path) => [.. LineEnd().Matches(File.ReadAllText(path)).Select(end => end.Value).Distinct()];
+
+    [System.Text.RegularExpressions.GeneratedRegex("\r\n|\n|\r")]
+    private static partial System.Text.RegularExpressions.Regex LineEnd();
 
     /// <summary>A menu strip chosen on the form has a field with the keys, where each text and Enter makes the next item, one typed
     /// before the last is made among them, named from it; a chosen item its menu open with the field at its foot, two deep; the
