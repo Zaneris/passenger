@@ -364,6 +364,11 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
         {
             DrawChosen(context, WordsOf(field));
         }
+        if (IsSimple && Desk.Of(list) is { } open)
+        {
+            // Its ground is drawn over the list that stands on it, so that is drawn after it.
+            Painter.Invalidate(open, frame: true);
+        }
     }
 
     private void DrawChosen(DeviceContext context, Rect at)

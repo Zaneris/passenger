@@ -319,8 +319,11 @@ public sealed class FormsWindowsTests
         await Flow.StepAsync("a style chosen by the arrows is applied while the dialog is up, and the font's once it is agreed to", async () =>
         {
             await AskedAsync("font 0 0");
+            await KeysAsync("Tab", "Down");
+            await UntilAsync(async () => await ChosenIn("Font", new SKRectI(216, 71, 340, 83)) > 1000, "the arrow chose no second style");
+            Assert.True(await ChosenIn("Font", new SKRectI(14, 54, 180, 174)) > 1000, "the list of fonts is gone from the dialog once the keys left it");
             // The boxes to tick take no letters, so there one goes to the button it marks.
-            await KeysAsync("Tab", "Down", "Tab", "Tab");
+            await KeysAsync("Tab", "Tab");
             await hands.KeyAsync("A", "a");
             Assert.StartsWith("font applied Arial 12 Italic", await app.SaysAsync("font applied "), StringComparison.Ordinal);
             await ((UnseenHands)hands).HeldAsync("Tab", "-", "Shift");
@@ -345,6 +348,15 @@ public sealed class FormsWindowsTests
         {
             await app.AskAsync(line);
             await UntilAsync(async () => (await hands.WindowsAsync()).Count == 2, $"\"{line}\" has no window");
+        }
+
+        // How many pixels of a part of a dialog are drawn as chosen.
+        async Task<int> ChosenIn(string title, SKRectI part)
+        {
+            string file = Path.Combine(TestFolders.Create("forms-chosen-"), "dialog.png");
+            await ((UnseenHands)hands).OfDeskAsync($"picture {title} {file}");
+            using SKBitmap drawn = SKBitmap.Decode(file);
+            return Enumerable.Range(part.Top, part.Height).Sum(y => Enumerable.Range(part.Left, part.Width).Count(x => drawn.GetPixel(x, y) is { Red: < 20, Green: > 100 and < 140, Blue: > 200 }));
         }
 
         async Task KeysAsync(params string[] keys)
