@@ -36,7 +36,7 @@
   <!-- What the app calls that only Windows does is told where it is written: a suggestion on Windows, a warning in a build that is to
        run elsewhere, and never an error, so a project that takes warnings for errors builds as it did. -->
   <PropertyGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);PWF1001;PWF1002;PWF1003;PWF1004;PWF1201;PWF1301</WarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);PWF1001;PWF1002;PWF1003;PWF1004;PWF1201;PWF1301;PWF1401</WarningsNotAsErrors>
   </PropertyGroup>
   <ItemGroup Condition="'$(PassengerFormsOffWindows)' == 'true'">
     <!-- Not GlobalAnalyzerConfigFiles, which Roslyn's targets have read before a package's are. -->
@@ -165,6 +165,28 @@
       <ResolvedFileToPublish Remove="@(PassengerFormsPublishedStub)" />
       <ResolvedFileToPublish Include="$(PassengerFormsManagement)" RelativePath="System.Management.dll" CopyToPublishDirectory="PreserveNewest" Condition="'@(PassengerFormsPublishedStub)' != ''" />
     </ItemGroup>
+  </Target>
+
+  <!-- The packages the app is built with that call what only Windows has and know no other system, each told once at the line that brings it: when they or
+       the project have changed, as the compiler tells what it finds when it compiles. -->
+  <Target Name="FindPackagesOffWindows" AfterTargets="ResolveAssemblyReferences" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe') And Exists('$(ProjectAssetsFile)')">
+    <PropertyGroup>
+      <PassengerFormsPackages>$(IntermediateOutputPath)$(TargetName).off-windows-packages</PassengerFormsPackages>
+    </PropertyGroup>
+    <ItemGroup>
+      <PassengerFormsPackaged Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' != '' And '%(Extension)' == '.dll' And '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''" />
+      <PassengerFormsNaming Include="$(DirectoryPackagesPropsPath)" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
+      <PassengerFormsNaming Include="$(MSBuildProjectFullPath);$(DirectoryBuildPropsPath);$(DirectoryBuildTargetsPath)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(PassengerFormsPackages)" Lines="@(PassengerFormsPackaged->'%(NuGetPackageId)|%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(PassengerFormsPackages);$(PassengerFormsPackages).told" />
+    </ItemGroup>
+  </Target>
+  <Target Name="TellPackagesOffWindows" AfterTargets="FindPackagesOffWindows" Condition="'@(PassengerFormsPackaged)' != ''"
+          Inputs="$(PassengerFormsPackages);$(ProjectAssetsFile);$(PassengerFormsBuild);$(PassengerFormsAnswers);@(PassengerFormsNaming)" Outputs="$(PassengerFormsPackages).told">
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; packages &quot;$(PassengerFormsAnswers)&quot; &quot;$(ProjectAssetsFile)&quot; &quot;$(PassengerFormsPackages)&quot; @(PassengerFormsNaming->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="low" />
+    <Touch Files="$(PassengerFormsPackages).told" AlwaysCreate="true" />
   </Target>
 
   <!-- The assemblies of the projects it references: each that needs it is taken from its changed copy as the app's files are

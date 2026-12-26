@@ -1,9 +1,13 @@
+using System.Reflection.PortableExecutable;
+using System.Text.Json;
+using Passenger.Win32;
+
 namespace Passenger.WindowsForms.Build;
 
 /// <summary>The build's step for the assemblies of an app that is to run off Windows, each told of in a line:
 /// <c>app ASSEMBLY HELPERS [start]</c> changes the app's own in place, its start too where asked; <c>others FOLDER HELPERS ASSEMBLY...</c>
 /// writes those of the projects it references that need it to a folder; <c>tell ASSEMBLY HELPERS</c> changes nothing and says
-/// what will not work so; <c>answered FILE INTO</c> lists the functions Passenger.Win32.dll answers, a line each. HELPERS is Passenger.WindowsForms.dll, which says what it stands in for, and after a semicolon each such assembly that goes with it for this app; <c>answers FILE</c> before the
+/// what will not work so; <c>answered FILE INTO</c> lists the functions Passenger.Win32.dll answers, a line each; <c>packages ANSWERS ASSETS LIST FILE...</c> tells of packages that call what isn't there. HELPERS is Passenger.WindowsForms.dll, which says what it stands in for, and after a semicolon each such assembly that goes with it for this app; <c>answers FILE</c> before the
 /// rest names Passenger.Win32.dll, whose functions of Windows' the app's own imports are given the whole names of; <c>names</c> then gives each assembly
 /// changed all the helpers stand in for by name, for code edited while the app runs. Apart from them, <c>scripts PROJECT SOLUTION INTO</c> gathers the
 /// scripts the app's database is made by (<see cref="ScriptFiles"/>), and <c>published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...</c> says which of them a
@@ -65,11 +69,14 @@ public static class Program
                     return 0;
                 case ["published", { } scripts, { } folder, { } solution, { } lacking, { } carried, .. string[] files]:
                     return Published(scripts, (folder, solution), lacking, carried, files);
+                case ["packages", { } answered, { } assets, { } brought, .. string[] files]:
+                    TellPackages(answered, assets, brought, files);
+                    return 0;
                 case ["answered", { } library, { } into]:
                     File.WriteAllLines(into, Imports.AnsweredBy(library).Order(StringComparer.Ordinal));
                     return 0;
                 default:
-                    Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., tell ASSEMBLY HELPERS, scripts PROJECT SOLUTION INTO, or published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...");
+                    Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., tell ASSEMBLY HELPERS, scripts PROJECT SOLUTION INTO, published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE..., or packages ANSWERS ASSETS LIST FILE...");
                     return 1;
             }
         }
@@ -148,6 +155,41 @@ public static class Program
         if (done is not null)
         {
             Console.WriteLine($"{By}: {name}, so that it runs off Windows too: {done}");
+        }
+    }
+
+    /// <summary>Each package that calls functions of Windows' that aren't there and knows no other system, told once, at the line that brings it.</summary>
+    private static void TellPackages(string answers, string assets, string brought, string[] files)
+    {
+        const int Shown = 3;
+        HashSet<string> answered = Imports.AnsweredBy(answers);
+        Dictionary<string, string> purposes = Purposes.Read();
+        (string Path, string Text)[] texts = [.. files.Where(File.Exists).Select(file => (file, File.ReadAllText(file)))];
+        using JsonDocument restored = JsonDocument.Parse(File.ReadAllText(assets));
+        foreach (IGrouping<string, string> package in File.ReadAllLines(brought).Select(line => line.Split('|', 2)).Where(parts => parts.Length == 2).GroupBy(parts => parts[0], parts => parts[1], StringComparer.OrdinalIgnoreCase))
+        {
+            PEReader[] libraries = [.. package.Where(File.Exists).Select(path => new PEReader(File.OpenRead(path)))];
+            IReadOnlyList<(string Function, string Library)> lacking;
+            try
+            {
+                lacking = Libraries.Lacking(libraries, answered);
+            }
+            catch (Exception e) when (e is BadImageFormatException or EditException)
+            {
+                // One no .NET made, or whose code can't be read, is left alone.
+                continue;
+            }
+            finally
+            {
+                Array.ForEach(libraries, each => each.Dispose());
+            }
+            if (lacking.Count == 0)
+            {
+                continue;
+            }
+            (string file, int line, int column, string? by) = PackagePlaces.Of(package.Key, restored.RootElement, texts);
+            string called = string.Join(", ", lacking.Take(Shown).Select(each => $"{each.Function} ({each.Library}{(purposes.TryGetValue(each.Function, out string? purpose) ? $", for {purpose}" : string.Empty)})"));
+            Console.WriteLine($"{file}({line},{column}): warning PWF1401: {package.Key}{(by is null ? string.Empty : $", which {by} brings,")} calls {called}{(lacking.Count > Shown ? $" and {lacking.Count - Shown} more" : string.Empty)}, which only Windows has. On macOS and Linux the app runs until that is called, and the call fails");
         }
     }
 

@@ -6,7 +6,7 @@ namespace Passenger.Win32;
 /// and fails as Windows' own does that can't do as asked, so the program goes on, or finds a failure it knows.</summary>
 internal static unsafe class Unanswered
 {
-    private static readonly Dictionary<string, string> Purposes = Read();
+    private static readonly Dictionary<string, string> Purposes = Win32.Purposes.Read();
 
     private static delegate* unmanaged<int, byte*> named;
 
@@ -40,13 +40,5 @@ internal static unsafe class Unanswered
             Failures.Of(name, e);
         }
         return (nint)fails;
-    }
-
-    /// <summary>Each line what some functions are for, a colon, and their names; or a comment after a #.</summary>
-    private static Dictionary<string, string> Read()
-    {
-        using StreamReader lines = new(typeof(Unanswered).Assembly.GetManifestResourceStream("Unanswered.txt")!);
-        return lines.ReadToEnd().Split('\n').Where(line => !line.StartsWith('#')).Select(line => line.Split(':', 2)).Where(parts => parts.Length == 2)
-            .SelectMany(parts => parts[1].Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(name => (name, parts[0]))).ToDictionary(StringComparer.Ordinal);
     }
 }

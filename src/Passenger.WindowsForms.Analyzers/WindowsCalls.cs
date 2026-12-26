@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Passenger.Win32;
 
 namespace Passenger.WindowsForms.Analyzers;
 
@@ -59,7 +60,7 @@ public sealed class WindowsCalls : DiagnosticAnalyzer
     {
         // One by a number alone ("#61") is known by nobody.
         string name = import.Name.StartsWith("#", System.StringComparison.Ordinal) ? method.Name : import.Name;
-        if (Answers.IsWindows(import.Library))
+        if (WindowsLibraries.IsWindows(import.Library))
         {
             return Answers.Has(import.Library, import.Name, import.Letters, import.IsExact) ? new Diagnosed(null, [])
                 : new Diagnosed(Rules.Unanswered, [name, import.Library]);

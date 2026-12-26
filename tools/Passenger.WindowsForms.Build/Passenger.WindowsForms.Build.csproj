@@ -12,7 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="../../src/Passenger.Win32/WindowsLibraries.cs" Link="WindowsLibraries.cs" />
+    <Compile Include="../../src/Passenger.Win32/WindowsLibraries.cs;../../src/Passenger.Win32/Purposes.cs" Link="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/Passenger.Win32/Unanswered.txt" LogicalName="Unanswered.txt" />
     <InternalsVisibleTo Include="Passenger.UnitTests" />
   </ItemGroup>
 </Project>
