@@ -69,15 +69,15 @@ public sealed class WindowsCallsTests
         ("one answered", () => None("[DllImport(\"user32.dll\")] static extern int GetWindowRect(int window, int place);")),
         ("one answered by its letters' name", () => None("[DllImport(\"user32.dll\", CharSet = CharSet.Auto)] static extern int SendMessage(int window, int message, int one, int two);")),
         ("one answered of a [LibraryImport]", () => None("[LibraryImport(\"user32.dll\", EntryPoint = \"SendMessageW\")] private static partial int Send(int window, int message, int one, int two); private static partial int Send(int window, int message, int one, int two) => 0;", "Send")),
-        ("one nobody answers", () => Is("[DllImport(\"user32.dll\")] static extern bool BlockInput(bool on);", "PWF1001")),
+        ("one nobody answers", () => Is("[DllImport(\"user32.dll\")] static extern bool UnloadKeyboardLayout(bool on);", "PWF1001")),
         ("one by another name", () => Is("[DllImport(\"kernel32\", EntryPoint = \"SetSuspendState\")] static extern int Sleep();", "PWF1001")),
         ("one of a library of Windows' nobody answers", () => Is("[DllImport(\"setupapi.dll\")] static extern int SetupDiGetClassDevs();", "PWF1001")),
         ("one of a library made for Windows", () => Is("[DllImport(\"Scale.dll\")] static extern int Weigh();", "PWF1002")),
         ("one of a library each system has its own of", () => None("[DllImport(\"scale\")] static extern int Weigh();")),
-        ("a method that says it is Windows' alone", () => None("[DllImport(\"user32.dll\")] static extern bool BlockInput(bool on); [System.Runtime.Versioning.SupportedOSPlatform(\"windows\")]")),
+        ("a method that says it is Windows' alone", () => None("[DllImport(\"user32.dll\")] static extern bool UnloadKeyboardLayout(bool on); [System.Runtime.Versioning.SupportedOSPlatform(\"windows\")]")),
         ("a class that says it is Windows' alone, as the rule's help tells", async () => Assert.Empty(await Of(Compiled(
-            "using System.Runtime.InteropServices;\n[System.Runtime.Versioning.SupportedOSPlatform(\"windows\")] class C { [DllImport(\"user32.dll\")] static extern bool BlockInput(bool on); static void M() => BlockInput(true); }"), new WindowsCalls()))),
-        ("a function that says it is Windows' alone", () => None("[System.Runtime.Versioning.SupportedOSPlatform(\"windows\")] [DllImport(\"user32.dll\")] static extern bool BlockInput(bool on);")),
+            "using System.Runtime.InteropServices;\n[System.Runtime.Versioning.SupportedOSPlatform(\"windows\")] class C { [DllImport(\"user32.dll\")] static extern bool UnloadKeyboardLayout(bool on); static void M() => UnloadKeyboardLayout(true); }"), new WindowsCalls()))),
+        ("a function that says it is Windows' alone", () => None("[System.Runtime.Versioning.SupportedOSPlatform(\"windows\")] [DllImport(\"user32.dll\")] static extern bool UnloadKeyboardLayout(bool on);")),
         ("Visual Basic's", async () => Assert.Equal(["PWF1001 5"], await Of(VisualBasicCompilation.Create("App", [VisualBasicSyntaxTree.ParseText(Visual, cancellationToken: TestContext.Current.CancellationToken)], References,
             new VisualBasicCompilationOptions(OutputKind.DynamicallyLinkedLibrary)), new WindowsCalls())))], row => row.Check(), row => row.What);
 
@@ -113,7 +113,7 @@ public sealed class WindowsCallsTests
         ImmutableArray<Diagnostic> found = await Compiled(Written("Call();", string.Empty)).WithAnalyzers([new WindowsCalls()]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
         Diagnostic told = Assert.Single(found);
         string[] said = [.. ((string[])["en", "de", "ja", "pa"]).Select(language => told.GetMessage(System.Globalization.CultureInfo.GetCultureInfo(language)))];
-        Assert.All(said, words => Assert.True(words.Contains("BlockInput", StringComparison.Ordinal) && words.Contains("user32.dll", StringComparison.Ordinal) && !words.Contains('{'), words));
+        Assert.All(said, words => Assert.True(words.Contains("UnloadKeyboardLayout", StringComparison.Ordinal) && words.Contains("user32.dll", StringComparison.Ordinal) && !words.Contains('{'), words));
         Assert.Equal(said.Length, said.Distinct().Count());
     }
 
@@ -130,10 +130,10 @@ public sealed class WindowsCallsTests
     private const string Visual = """
         Imports System
         Class C
-            Declare Auto Function BlockInput Lib "user32" (ByVal flag As Boolean) As Boolean
+            Declare Auto Function UnloadKeyboardLayout Lib "user32" (ByVal flag As Boolean) As Boolean
             Shared Sub M()
-                BlockInput(True)
-                If OperatingSystem.IsWindows() Then BlockInput(False)
+                UnloadKeyboardLayout(True)
+                If OperatingSystem.IsWindows() Then UnloadKeyboardLayout(False)
             End Sub
         End Class
         """;
@@ -150,7 +150,7 @@ public sealed class WindowsCallsTests
         Assert.Equal(ids.Select(id => $"{id} 5"), await Of(Compiled(text), new WindowsCalls()));
     }
 
-    private static string Written(string code, string attribute) => "using System;\nusing System.Runtime.InteropServices;\nclass C\n{\n    " + attribute + "[DllImport(\"user32.dll\", EntryPoint = \"BlockInput\")] static extern int Call();\n    static void M(string text)\n    {\n"
+    private static string Written(string code, string attribute) => "using System;\nusing System.Runtime.InteropServices;\nclass C\n{\n    " + attribute + "[DllImport(\"user32.dll\", EntryPoint = \"UnloadKeyboardLayout\")] static extern int Call();\n    static void M(string text)\n    {\n"
         + code + "\n    }\n}\n";
 
     private static int[] Marked(string text) => [.. text.Split('\n').Index().Where(line => line.Item.EndsWith("// !", StringComparison.Ordinal)).Select(line => line.Index + 1)];

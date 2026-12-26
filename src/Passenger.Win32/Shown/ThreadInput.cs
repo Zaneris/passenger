@@ -95,8 +95,8 @@ internal sealed class ThreadInput
     /// <summary>What one of the thread's boxes has open under it: it takes the keys if it wants them, and a press beside it closes it.</summary>
     public DropWindow? Dropped { get; set; }
 
-    /// <summary>The button whose press beside what was open closed that: its going up is nobody's either.</summary>
-    private PointerButton? closes;
+    /// <summary>The button the system kept as it moved a window by it: its going up is nobody's, where it is told of at all.</summary>
+    private PointerButton? kept;
 
     /// <summary>Where the mouse was and when, at the message taken last.</summary>
     public Point At { get; private set; } = KeysNow.At;
@@ -153,7 +153,7 @@ internal sealed class ThreadInput
     public bool GiveUpPress()
     {
         bool isHeld = down[VirtualKey.LeftButton];
-        (down[VirtualKey.LeftButton], closes) = (false, isHeld ? PointerButton.Left : closes);
+        (down[VirtualKey.LeftButton], kept) = (false, isHeld ? PointerButton.Left : kept);
         return isHeld;
     }
 
@@ -323,7 +323,7 @@ internal sealed class ThreadInput
             Desk.Queue(top.Thread).Add(input with { Window = top.Handle });
             return null;
         }
-        if (input is PointerPressed button && IsBeside(button, top))
+        if (input is PointerPressed button && IsNobodys(button, top))
         {
             return null;
         }
@@ -346,20 +346,21 @@ internal sealed class ThreadInput
         return Find(top, input.At) is var (window, hit) ? Said(input, window, hit) : Leaving() is { } left ? left with { Waits = true } : null;
     }
 
-    private bool IsBeside(PointerPressed button, Window top)
+    /// <summary>Whether a press goes to no window: what the system kept, and one beside what is open, which it closes and does nothing else. That one's going up is told to what
+    /// lies under it, as on Windows.</summary>
+    private bool IsNobodys(PointerPressed button, Window top)
     {
-        if (!button.IsDown && closes == button.Button)
+        if (!button.IsDown && kept == button.Button)
         {
-            closes = null;
+            kept = null;
             return true;
         }
         // Not every system tells of the going up it kept for itself.
-        closes = button.IsDown && closes == button.Button ? null : closes;
+        kept = button.IsDown && kept == button.Button ? null : kept;
         if (!button.IsDown || Dropped is not { } open || top == open.Window)
         {
             return false;
         }
-        closes = button.Button;
         open.Close();
         return true;
     }

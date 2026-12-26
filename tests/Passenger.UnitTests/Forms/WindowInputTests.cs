@@ -47,7 +47,7 @@ public sealed unsafe class WindowInputTests
         ("Nothing is composed in a password or where a program took that away until it gives it back", () => Alone(Nothing_is_composed_in_a_password_or_where_a_program_took_that_away_until_it_gives_it_back)),
         ("The caret lies over what the system shows and never in what the program drew", () => Alone(The_caret_lies_over_what_the_system_shows_and_never_in_what_the_program_drew)),
         ("The caret goes on and off by its clock and wakes no thread where nobody sees it", () => Alone(The_caret_goes_on_and_off_by_its_clock_and_wakes_no_thread_where_nobody_sees_it)),
-        ("What is open under a box takes the keys it asks for and a press beside it closes it and is nobodys", () => Alone(What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_closes_it_and_is_nobodys)),
+        ("What is open under a box takes the keys it asks for and a press beside it does nothing but close it", () => Alone(What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_does_nothing_but_close_it)),
         ("A tip comes up quietly under the mouse that rests and lets it through", () => Alone(A_tip_comes_up_quietly_under_the_mouse_that_rests_and_lets_it_through)),
         ("What moves in a part of a window takes only the children there with it", () => Alone(What_moves_in_a_part_of_a_window_takes_only_the_children_there_with_it)),
         ("A scroll bar holds the mouse and tells its window what is asked of it", () => Alone(A_scroll_bar_holds_the_mouse_and_tells_its_window_what_is_asked_of_it)),
@@ -385,7 +385,7 @@ public sealed unsafe class WindowInputTests
         SKColor Pixel() => system.Picture!.GetPixel(2 * InWindow, 2 * InWindow);
     }
 
-    private void What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_closes_it_and_is_nobodys()
+    private void What_is_open_under_a_box_takes_the_keys_it_asks_for_and_a_press_beside_it_does_nothing_but_close_it()
     {
         (nint top, nint one, _) = Shown();
         InputCalls.SetFocus(one);
@@ -418,7 +418,9 @@ public sealed unsafe class WindowInputTests
             Assert.True(Told().Contains("within down", StringComparison.Ordinal) && closed == 0, "a press on what is open closes it where the system has yet to show it");
             Press(top, beside, 15, down: true);
             Press(top, beside, 15, down: false);
-            Assert.True(!Told().Contains("two ", StringComparison.Ordinal) && !drop.Window.IsVisible && closed == 1, "a press beside it goes on to what is there");
+            string there = Told();
+            Assert.True(!there.Contains("two down", StringComparison.Ordinal) && !drop.Window.IsVisible && closed == 1, $"a press beside it goes on to what is there: {there}");
+            Assert.True(there.Contains("two up", StringComparison.Ordinal), $"what lies there isn't told of the button coming up, as Windows tells it: {there}");
             Press(top, beside, 15, down: true);
             Press(top, beside, 15, down: false);
             Assert.Contains("two down", Told(), StringComparison.Ordinal);

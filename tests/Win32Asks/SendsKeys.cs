@@ -15,6 +15,8 @@ internal static unsafe partial class SendsKeys
 
     [LibraryImport("kernel32")] private static partial nint GetModuleHandleW(nint name);
 
+    [LibraryImport("user32")] private static partial uint OemKeyScan(ushort letter);
+
     [UnmanagedCallersOnly]
     private static nint Plays(int code, nint w, nint l) => CallNextHookEx(0, code, w, l);
 
@@ -27,6 +29,7 @@ internal static unsafe partial class SendsKeys
             Program.Tell($"a hook of kind {kind}, which SendKeys tries first", hook == 0 ? $"refused, {error}" : "taken");
             _ = hook == 0 ? 0 : UnhookWindowsHookEx(hook);
         }
+        Program.Tell("the places of the keys that type each letter", string.Join(' ', Enumerable.Range(1, 126).Select(letter => $"{OemKeyScan((ushort)letter):X}")));
         using Form form = new() { Text = "Sends", StartPosition = FormStartPosition.Manual, Location = new Point(200, 120), ClientSize = new Size(400, 260), TopMost = true };
         MenuStrip menu = new() { Name = "menu" };
         ToolStripMenuItem file = new("&File"), open = new("&Open");

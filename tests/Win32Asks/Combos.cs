@@ -174,7 +174,7 @@ internal static unsafe class Combos
     private static void OverArrow(ComboBox combo) => Typing.MoveOver(combo.Handle, combo.Width - 9, 11);
 
     /// <summary>On a row that shows in its open list, counted from the first that does.</summary>
-    private static void OverRow(ComboBox combo, int row)
+    internal static void OverRow(ComboBox combo, int row)
     {
         const uint Height = 0x1A1;
         nint list = Of(combo).List;

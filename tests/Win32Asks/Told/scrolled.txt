@@ -1,0 +1,21 @@
+top: the wheel down over it = at 0,120 shows 181x131 of 500x423 bars acrossdown top -110 keys top: wheel:-120
+top: thrice more = at 0,292 shows 181x131 of 500x423 bars acrossdown top -282 keys top: wheel:-120 wheel:-120 wheel:-120
+top: the wheel up = at 0,172 shows 181x131 of 500x423 bars acrossdown top -162 keys top: wheel:120
+top: the wheel up past its start = at 0,0 shows 181x131 of 500x423 bars acrossdown top 10 keys top: wheel:120 wheel:120 wheel:120 wheel:120 wheel:120 wheel:120
+top: a press on the arrow down of its bar = at 0,5 shows 181x131 of 500x423 bars acrossdown top 5 keys top: scroll:VerticalScroll:SmallIncrement:0>5
+top: a press below its thumb = at 0,136 shows 181x131 of 500x423 bars acrossdown top -126 keys top: scroll:VerticalScroll:LargeIncrement:5>136
+top: its thumb dragged = at 0,200 shows 181x131 of 500x423 bars acrossdown top -190 keys top: scroll:VerticalScroll:ThumbTrack:136>136 scroll:VerticalScroll:ThumbTrack:136>135 scroll:VerticalScroll:ThumbTrack:135>200 scroll:VerticalScroll:ThumbPosition:200>200
+top: a press on the arrow to the right = at 5,200 shows 181x131 of 500x423 bars acrossdown top -190 keys top: scroll:HorizontalScroll:SmallIncrement:0>5
+top: back to its start by the program = at 0,0 shows 181x131 of 500x423 bars acrossdown top 10 keys top: 
+top: Tab to the one at its foot = at 0,292 shows 181x131 of 500x423 bars acrossdown top -282 keys foot: 
+top: Tab to the one far to the right = at 319,200 shows 181x131 of 500x423 bars acrossdown top -190 keys far: 
+top: Tab with Shift, twice = at 10,10 shows 181x131 of 500x423 bars acrossdown top 0 keys top: 
+top: a control shown by the program = at 319,92 shows 181x131 of 500x423 bars acrossdown top -82 keys top: 
+top: a press on the panel itself = at 319,92 shows 181x131 of 500x423 bars acrossdown top -82 keys top: 
+top: PageDown and End on it = at 319,92 shows 181x131 of 500x423 bars acrossdown top -82 keys top: 
+top: what holds it made wide and high = at 10,10 shows 361x141 of 500x423 bars acrossdown top 0 keys top: 
+top: its last ones taken out = at 0,0 shows 378x158 of 378x158 bars  top 10 keys top: 
+button0: Down five times = at 0,0 shows 183x100 of 183x186 bars down first at {X=3,Y=3} keys button5: 
+button0: Tab four times = at 0,52 shows 183x100 of 183x186 bars down first at {X=3,Y=-49} keys button9: 
+button0: the wheel over a button in it = at 0,86 shows 183x100 of 183x186 bars down first at {X=3,Y=-83} keys button9: wheel:-120
+button0: made narrow = at 0,207 shows 93x100 of 93x372 bars down first at {X=3,Y=-204} keys button9: 

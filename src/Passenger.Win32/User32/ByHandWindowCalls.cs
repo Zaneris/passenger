@@ -203,6 +203,22 @@ internal static unsafe class ByHandWindowCalls
 
     public static short VkKeyScanExW(ushort letter, nint layout) => VkKeyScanW(letter);
 
+    /// <summary>The place of the key that types a letter of the console's old code page, with 1 in the upper half where Shift goes with it; all ones where none does.</summary>
+    public static uint OemKeyScan(ushort letter)
+    {
+        const uint ToPlace = 0, NoKey = uint.MaxValue;
+        const int Key = 0xFF, Shift = 0x100, LastOfAll = 0x7E;
+        // The code page and .NET's letters are the same up to here; past it a US keyboard has none.
+        return letter is >= ' ' and <= LastOfAll && VkKeyScanW(letter) is var typed and not -1 ? MapVirtualKeyW((uint)(typed & Key), ToPlace) | ((typed & Shift) != 0 ? 1u << 16 : 0) : NoKey;
+    }
+
+    /// <summary>Keeps the person's own keys and mouse from every program, which Windows lets only an administrator's do; SendKeys asks for it and goes on without.</summary>
+    public static int BlockInput(int blocks)
+    {
+        Failures.Same(nameof(BlockInput));
+        return LastError.Is(LastError.AccessDenied);
+    }
+
     /// <summary>The keys of a US keyboard by the numbers of their places (set 1): Escape, the digits, and row by row.</summary>
     private static readonly byte[] Places =
     [

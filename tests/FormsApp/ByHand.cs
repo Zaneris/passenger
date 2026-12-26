@@ -34,6 +34,27 @@ internal static class ByHand
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool AllocConsole();
 
+    /// <summary>Types into its own window, and again once that is hidden, as a program does that means another's.</summary>
+    public static void TypesAway()
+    {
+        using Form form = new();
+        TextBox box = new();
+        form.Controls.Add(box);
+        form.Show();
+        form.Activate();
+        Application.DoEvents();
+        SendKeys.SendWait("a");
+        Program.Say($"typed {box.Text}");
+        form.Hide();
+        Application.DoEvents();
+        SendKeys.SendWait("b{ENTER}");
+        SendKeys.SendWait("c");
+        form.Show();
+        form.Activate();
+        Application.DoEvents();
+        Program.Say($"goes on with {box.Text}");
+    }
+
     /// <summary>Asks twice each for something the system gives less of, and for something that is nothing here.</summary>
     public static void GetsLess()
     {

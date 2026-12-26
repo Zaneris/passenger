@@ -126,8 +126,8 @@ rich | Control+= | a rich text's keys raise and lower no letters yet
 rich | Control+Shift+= | the same
 lists | many: dragged from the second to the fifth, held | the rows dragged over are chosen as the mouse goes, where Windows says so of them only once the button is up
 lists | many: back to the third | the same rows
-combos | typed: a press on its text while it is open | the press that closes the list is wholly nobody's, where Windows still gives the box its going up
 combos | several: what no row begins with typed in it, and Escape | no row is told as chosen, where Windows tells of the first, though the box says something else
+scrolled | top: its thumb dragged | a thumb pressed and not moved is told once where it stands, where Windows tells also of where its pixel would put it
 trees | rows: a press before them | a press before the words of a whole row opens its node and is told once, where Windows tells it twice
 trees | rows: nodes added by their letters among those put anywhere | a program that clears a tree by a message of its own is told of a node chosen as each goes, which Windows Forms, clearing it itself, never is
 shown-tips | a balloon | it is a box without its tail, so it stands whole over the mouse, where Windows' tail reaches down to it

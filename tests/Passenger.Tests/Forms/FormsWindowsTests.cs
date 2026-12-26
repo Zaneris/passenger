@@ -279,6 +279,17 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>Most programs that send keys mean another program's window, which nothing here gives them: theirs goes on all the same, and nothing comes to its own later.</summary>
+    [Fact]
+    public async Task A_program_that_types_with_none_of_its_windows_in_front_goes_on_and_its_author_is_told_once()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows would type into whatever window is in front");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, "types"))!;
+        await app.SaysAsync("typed a");
+        Assert.EndsWith("goes on with a", await app.SaysAsync("goes on with"), StringComparison.Ordinal);
+        Assert.Contains("SendKeys", Assert.Single(await app.ErrorsAsync()), StringComparison.Ordinal);
+    }
+
     /// <summary>Windows Forms' own code finds what an app names by a path written for Windows: pictures, icons, text, and My.Computer's files.</summary>
     [Fact]
     public async Task What_windows_forms_itself_opens_is_found_by_a_path_written_for_windows()
