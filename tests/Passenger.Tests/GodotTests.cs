@@ -535,7 +535,7 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
 
             Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
             view.ShowPage(Passenger.App.Profiling.ProfilerPage.CallTree);
-            Passenger.Profiler.CallNode scripts = view.Rows.Select(r => r.Node).FirstOrDefault(n => n.Name == Passenger.Profiler.GameProfile.GDScriptRoot)
+            Passenger.Profiler.CallNode scripts = view.Rows.Select(r => r.Node).FirstOrDefault(n => n.Name == Passenger.Profiler.GameProfile.GDScriptRoot.English)
                 ?? throw new Xunit.Sdk.XunitException($"The call tree has no GDScript beside its threads: {string.Join(", ", view.Rows.Where(r => r.Depth == 0).Select(r => r.Node.Name))}");
             string named = string.Join("; ", scripts.Ordered.Select(n => $"{n.Name} {n.Module} {n.Self}/{n.Total}"));
             foreach ((string function, string line) in new[] { ("wander", "func wander"), ("crawl", "func crawl") })

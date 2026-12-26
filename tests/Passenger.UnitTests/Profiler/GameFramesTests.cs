@@ -39,8 +39,8 @@ public sealed class GameFramesTests
         // Each time in samples of half a millisecond; the C# the engine called took 2 and 3 ms of the frames.
         IReadOnlyList<CallNode> roots = game.CallRoots(frames, [2, 3], 0.5);
 
-        Assert.Equal([(GameProfile.GDScriptRoot, 0, 16), (GameProfile.EngineRoot, 18, 18)], roots.Select(r => (r.Name, r.Self, r.Total)));
-        Assert.Equal([("wander", "wander.gd:10", 12, 12), (GameProfile.ApiRoot, "Godot", 0, 2), ("_process", "wander.gd:6", 2, 18)],
+        Assert.Equal([(GameProfile.GDScriptRoot.English, 0, 16), (GameProfile.EngineRoot.English, 18, 18)], roots.Select(r => (r.Name, r.Self, r.Total)));
+        Assert.Equal([("wander", "wander.gd:10", 12, 12), (GameProfile.ApiRoot.English, "Godot", 0, 2), ("_process", "wander.gd:6", 2, 18)],
             roots[0].Ordered.Select(n => (n.Name, n.Module, n.Self, n.Total)));
         Assert.Equal(game.FunctionAt(1), roots[0].Ordered[0].Script);
         Assert.Equal([("Node.get_parent", "from wander.gd", 2, 2)], roots[0].Ordered[1].Ordered.Select(n => (n.Name, n.Module, n.Self, n.Total)));
@@ -93,7 +93,7 @@ public sealed class GameFramesTests
         double[] tops = [.. tree.Tops.Select(tree.Share)];
 
         Assert.True(tops.Sum() <= 1.0001, $"The shares of the call tree's top rows add up to {tops.Sum():P1}: {Said(tree, tree.Tops)}");
-        CallNode scripts = Assert.Single(tree.Tops, t => t.Name == GameProfile.GDScriptRoot);
+        CallNode scripts = Assert.Single(tree.Tops, t => t.Name == GameProfile.GDScriptRoot.English);
         Assert.True(Math.Abs(tree.Share(scripts) - 0.75) < 0.01, $"GDScript ran 12 of each frame's 16 ms, where the call tree says: {Said(tree, tree.Tops)}");
         Assert.True(Math.Abs(tree.Share(tree.Tops[0]) - 0.0625) < 0.01, $"C# ran 1 of each frame's 16 ms, where the call tree says: {Said(tree, tree.Tops)}");
         Assert.True(scripts.Ordered.Sum(tree.Share) <= tree.Share(scripts) + 0.0001, $"GDScript's functions' shares add up to more than its own {tree.Share(scripts):P1}: {Said(tree, scripts.Ordered)}");
@@ -129,7 +129,7 @@ public sealed class GameFramesTests
 
             Assert.Equal(["_process"], snapshot.Game!.Spots(snapshot.GameFrames).Select(s => s.Function.Name));
             Assert.Equal([(4.25, 4.25, 0.2), (5.0, 5.0, 0.3)], snapshot.GameFrames.Select(f => (Math.Round(f.FrameMs, 2), Math.Round(f.ProcessMs, 2), Math.Round(f.ScriptMs, 2))));
-            Assert.DoesNotContain(snapshot.Game.CallRoots(snapshot.GameFrames, [], 0.05).SelectMany(r => r.Ordered), n => n.Name is "asked" or GameProfile.ApiRoot);
+            Assert.DoesNotContain(snapshot.Game.CallRoots(snapshot.GameFrames, [], 0.05).SelectMany(r => r.Ordered), n => n.Name == "asked" || n.Name == GameProfile.ApiRoot.English);
         }
         finally
         {

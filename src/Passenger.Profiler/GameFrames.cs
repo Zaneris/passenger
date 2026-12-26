@@ -178,7 +178,7 @@ public sealed class GameProfile
     {
         int Counted(double ms) => (int)Math.Round(Math.Max(0, ms) / sampleMs);
         IReadOnlyList<ScriptSpot> spots = Spots(frames);
-        CallNode scripts = new(GDScriptRoot, "Godot", null);
+        CallNode scripts = new(GDScriptRoot.English, "Godot", null) { NameWords = GDScriptRoot };
         foreach (ScriptSpot spot in spots.Where(s => !s.Function.IsEngineCall))
         {
             CallNode function = scripts.Child(spot.Function.Name, Placed(spot.Function), null);
@@ -190,7 +190,8 @@ public sealed class GameProfile
         List<ScriptSpot> calls = [.. spots.Where(s => s.Function.IsEngineCall)];
         if (calls.Count > 0)
         {
-            CallNode api = scripts.Child(ApiRoot, "Godot", null);
+            CallNode api = scripts.Child(ApiRoot.English, "Godot", null);
+            api.NameWords = ApiRoot;
             foreach (ScriptSpot call in calls)
             {
                 CallNode called = api.Child(call.Function.Name, $"from {Path.GetFileName(call.Function.File)}", null);
@@ -200,18 +201,18 @@ public sealed class GameProfile
             scripts.Total += api.Total;
         }
         int own = Counted(frames.Sum(f => f.FrameMs - f.ScriptMs) - csharpMs.Sum());
-        CallNode engine = new(EngineRoot, "Godot", null) { Self = own, Total = own };
+        CallNode engine = new(EngineRoot.English, "Godot", null) { NameWords = EngineRoot, Self = own, Total = own };
         return [scripts, engine];
     }
 
     /// <summary>The call tree's root of the frames' GDScript.</summary>
-    public const string GDScriptRoot = "GDScript, as Godot's profiler measured it";
+    public static Words GDScriptRoot => ProfilerWords.MeasuredGDScript;
 
     /// <summary>The call tree's row of the frames' scripts' calls into Godot's API, under <see cref="GDScriptRoot"/>.</summary>
-    public const string ApiRoot = "Scripts' calls into Godot's API";
+    public static Words ApiRoot => ProfilerWords.ScriptsCallsIntoGodot;
 
     /// <summary>The call tree's root of the time the frames took in Godot's own work.</summary>
-    public const string EngineRoot = "Godot's own work in its frames";
+    public static Words EngineRoot => ProfilerWords.GodotsOwnWork;
 
     /// <summary>Where a script function is, as a row says it: its file's name and its line ("wander.gd:10").</summary>
     public static string Placed(ScriptFunction function) => function.Line > 0 ? string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(function.File)}:{function.Line}") : Path.GetFileName(function.File);

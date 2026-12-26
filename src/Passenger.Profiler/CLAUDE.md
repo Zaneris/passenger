@@ -8,6 +8,8 @@
 - A game's frames are its engine's (`GameProfile.Kind`), shown by its `GameFramesLook`. The sampler catches a thread only at
   a safe point, so a short method an engine calls has returned to native code by then: of 1,331 ms Unity timed in one, 7
   were sampled. What an engine's profiler times is never replaced by, or added to, the samples.
+- **A method is named only through `ProfiledNames`** (`ProfiledName.Written` in a row, `Whole` in a tip and for agents);
+  `Name` stays the trace's, which it is looked up by.
 - **EventPipe.** A session enabling a managed EventSource as a program before .NET 11 RC starts hangs it
   (dotnet/runtime#119014), and .NET 11 answers a session's start before it turns it on: every live session starts
   through `SessionStarts`. .NET 10's LoggingEventSource takes no `:Level` (`LiveRequests.LogsSpec`);

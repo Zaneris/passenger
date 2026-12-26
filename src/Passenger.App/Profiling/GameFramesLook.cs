@@ -69,7 +69,7 @@ public abstract class GameFramesLook
     /// <summary>The C# the engine called as sampled in some frames, a kind of work of every engine's.</summary>
     protected static GameWork Sampled(GameJoin within, Words native)
     {
-        List<GameWork> sharp = [.. within.CSharp.Take(200).Select(m => new GameWork(m.Written ?? Words.Verbatim(m.Name), m.Name.StartsWith('[') ? native : null,
+        List<GameWork> sharp = [.. within.CSharp.Take(200).Select(m => new GameWork(m.Called?.Written ?? Words.Verbatim(m.Name), m.Name.StartsWith('[') ? native : null,
             m.Self * within.SampleMs, m.Total * within.SampleMs, null, null, []) { Method = m })];
         return new GameWork(ProfilingWords.EngineCalledCSharp, null, within.FrameMs.Sum(), null, null, null, sharp) { OpensAtFirst = true };
     }

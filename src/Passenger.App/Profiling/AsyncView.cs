@@ -41,6 +41,7 @@ public sealed class AsyncView : DockPanel
             TopStrong = true,
             Open = row => OpenRow(row.Node),
             Order = TreeLook<AsyncNode>.AsGiven,
+            Tip = node => node.Method is { Written: not null } method ? Words.Verbatim(method.Name) : null,
             Named = ProfilingWords.AsyncTab,
         });
         tree.List.SelectionChanged += (_, _) => Marked?.Invoke(this, Chosen?.Stretches ?? []);

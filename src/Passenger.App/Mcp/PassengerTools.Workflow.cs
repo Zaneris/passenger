@@ -1071,7 +1071,7 @@ public sealed partial class PassengerTools
         }
 
         AsyncOperationInfo AsyncOperation(Passenger.Profiler.AsyncNode node, int depth) => new(
-            Profiling.AsyncView.NameOf(node).English,
+            node is { Kind: Passenger.Profiler.AwaitedKind.Operation, Method: { } method } ? method.Name : Profiling.AsyncView.NameOf(node).English,
             node.Count, Math.Round(node.LongestMs, 1), Math.Round(node.TotalMs, 1), Math.Round(node.AwaitingMs, 1))
         {
             RunningMs = node.Kind == Passenger.Profiler.AwaitedKind.Operation ? Math.Round(node.RunningMs, 1) : null,

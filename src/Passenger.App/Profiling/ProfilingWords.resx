@@ -613,10 +613,6 @@
     <value>C# the engine called (sampled)</value>
     <comment>A kind of work in the Godot Frames page's table: the C# methods Godot called, as sampled.</comment>
   </data>
-  <data name="ScriptsCallsIntoGodot" xml:space="preserve">
-    <value>Scripts' calls into Godot's API</value>
-    <comment>A kind of work in the Godot Frames page's table: the scripts' calls into the engine.</comment>
-  </data>
   <data name="RenderingOnCpu" xml:space="preserve">
     <value>Rendering (CPU)</value>
     <comment>A kind of work in the Godot Frames page's table: the renderer's stages, timed on the CPU.</comment>

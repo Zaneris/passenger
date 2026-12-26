@@ -754,11 +754,6 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇੰਜਣ ਵੱਲੋਂ ਕਾਲ ਕੀਤਾ C# (ਸੈਂਪਲ ਕੀਤਾ)</target>
         <note>A kind of work in the Godot Frames page's table: the C# methods Godot called, as sampled.</note>
       </trans-unit>
-      <trans-unit id="ScriptsCallsIntoGodot">
-        <source>Scripts' calls into Godot's API</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਕ੍ਰਿਪਟਾਂ ਦੀਆਂ Godot ਦੇ API ਵਿੱਚ ਕਾਲਾਂ</target>
-        <note>A kind of work in the Godot Frames page's table: the scripts' calls into the engine.</note>
-      </trans-unit>
       <trans-unit id="RenderingOnCpu">
         <source>Rendering (CPU)</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰੈਂਡਰਿੰਗ (CPU)</target>

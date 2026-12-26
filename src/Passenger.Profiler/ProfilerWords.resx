@@ -24,6 +24,22 @@
     <value>recording its async operations</value>
     <comment>What the profiler's session is for, said inside what its start waits for: a program's async operations recorded for the Performance Profiler's Async page ("Waiting for Api to finish starting: recording its async operations as it starts…").</comment>
   </data>
+  <data name="MeasuredGDScript" xml:space="preserve">
+    <value>GDScript, as Godot's profiler measured it</value>
+    <comment>A top row of the profiler's call tree for a Godot game: its GDScript functions under it.</comment>
+  </data>
+  <data name="ScriptsCallsIntoGodot" xml:space="preserve">
+    <value>Scripts' calls into Godot's API</value>
+    <comment>A row of the profiler for a Godot game: the engine's functions its scripts called, under it.</comment>
+  </data>
+  <data name="GodotsOwnWork" xml:space="preserve">
+    <value>Godot's own work in its frames</value>
+    <comment>A top row of the profiler's call tree for a Godot game: the frames' time in neither its GDScript nor its C#.</comment>
+  </data>
+  <data name="UnknownType" xml:space="preserve">
+    <value>(unknown type)</value>
+    <comment>What stands for a type on the profiler's Allocations page where the runtime named none.</comment>
+  </data>
   <data name="TaskOf" xml:space="preserve">
     <value>Task: {method}</value>
     <comment>An async operation the runtime names for a task it runs a delegate in (Task.Run's): "Task:" as the runtime writes it, then the delegate's method as its code names it ("lambda() in top-level statements", "Shop.Basket.Total.lambda()"). Task is .NET's type, kept as written.</comment>

@@ -56,6 +56,7 @@ public sealed class GameFramesView : DockPanel
             Detail = work => work.Place,
             Open = row => OpenRow(row.Node),
             Order = TreeLook<GameWork>.AsGiven,
+            Tip = work => work.Method?.Called?.Whole,
             Named = ProfilingWords.FramesTab,
         });
         shown = new BandOverTable(new StackPanel { Children = { new DockPanel { Children = { legend, frameLink } }, strip, summary, joining } }, tree.Titles, tree.List);

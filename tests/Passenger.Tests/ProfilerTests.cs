@@ -377,16 +377,16 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Ui.Settle();
         Passenger.App.Tables.CellGrid spots = view.HotSpotsGrid;
         bool sourced = false;
-        foreach ((string frame, int line) in (ReadOnlySpan<(string, int)>)[("Worker+<CrunchAsync>d__0.MoveNext(", Brace("static async Task CrunchAsync()")),
-            ("Outer+Inner.Spin(", Brace("static void Spin()")), ("Box`1[System.__Canon].Churn(", Brace("static void Churn()")), ("Program+<>c.<Main>b__", lambda)])
+        foreach ((string frame, string written, int line) in (ReadOnlySpan<(string, string, int)>)[
+            ("Worker+<CrunchAsync>d__0.MoveNext(", "Worker.CrunchAsync", Brace("static async Task CrunchAsync()")), ("Outer+Inner.Spin(", "Outer.Inner.Spin()", Brace("static void Spin()")),
+            ("Box`1[System.__Canon].Churn(", "Box<T>.Churn()", Brace("static void Churn()")), ("Program+<>c.<Main>b__", "Program.Main.lambda(", lambda)])
         {
             int row = view.HotSpots.ToList().FindIndex(h => h.Name.StartsWith(frame, StringComparison.Ordinal));
             HotSpot spot = row >= 0 ? view.HotSpots[row]
                 : throw new Xunit.Sdk.XunitException($"No hot spot is {frame}…: {string.Join(", ", view.HotSpots.Take(12).Select(h => h.Name))}");
             window.OpenFile(apps.ProjectPath);
             string shown = spots.Table!.Cell(row, 0);
-            Assert.True(!frame.EndsWith("b__", StringComparison.Ordinal) || shown.Contains("Program.Main.lambda(", StringComparison.Ordinal),
-                $"The lambda's hot spot, {spot.Name}, reads {shown}, where the Call Stack names it Program.Main.lambda");
+            Assert.True(shown.StartsWith(written, StringComparison.Ordinal), $"The hot spot {spot.Name} reads {shown}, where its code names it {written}");
             // A row's source opens by a double click, or by F4 on the row chosen, each in turn.
             spots.Choose((row, 0), (row, 0));
             Ui.Settle();

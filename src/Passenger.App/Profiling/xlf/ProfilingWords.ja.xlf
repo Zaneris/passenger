@@ -754,11 +754,6 @@
         <target state="translated" state-qualifier="leveraged-mt">エンジンが呼び出した C# (サンプリング)</target>
         <note>A kind of work in the Godot Frames page's table: the C# methods Godot called, as sampled.</note>
       </trans-unit>
-      <trans-unit id="ScriptsCallsIntoGodot">
-        <source>Scripts' calls into Godot's API</source>
-        <target state="translated" state-qualifier="leveraged-mt">スクリプトから Godot の API への呼び出し</target>
-        <note>A kind of work in the Godot Frames page's table: the scripts' calls into the engine.</note>
-      </trans-unit>
       <trans-unit id="RenderingOnCpu">
         <source>Rendering (CPU)</source>
         <target state="translated" state-qualifier="leveraged-mt">レンダリング (CPU)</target>

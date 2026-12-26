@@ -754,11 +754,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Altyapının çağırdığı C# (örneklenmiş)</target>
         <note>A kind of work in the Godot Frames page's table: the C# methods Godot called, as sampled.</note>
       </trans-unit>
-      <trans-unit id="ScriptsCallsIntoGodot">
-        <source>Scripts' calls into Godot's API</source>
-        <target state="translated" state-qualifier="leveraged-mt">Betiklerin Godot’nun API’sine çağrıları</target>
-        <note>A kind of work in the Godot Frames page's table: the scripts' calls into the engine.</note>
-      </trans-unit>
       <trans-unit id="RenderingOnCpu">
         <source>Rendering (CPU)</source>
         <target state="translated" state-qualifier="leveraged-mt">İşleme (CPU)</target>

@@ -113,7 +113,8 @@ public sealed class ProfilerView : DockPanel
                 Width: NumberWidth, Value: node => node.Self),
         ], node => node.Ordered, new TreeLook<CallNode>
         {
-            FullName = node => node.NameShown,
+            FullName = node => node.Whole.Shown,
+            Tip = node => node.Whole,
             Open = row => OpenRow(row.Node),
             Order = TreeLook<CallNode>.AsGiven,
             Named = ProfilingWords.CallTreeTab,
@@ -133,7 +134,8 @@ public sealed class ProfilerView : DockPanel
             new(ProfilingWords.SizeColumn, node => Sizes.Words(node.Total * 1024L).Shown, Number: true, Width: NumberWidth, Value: node => node.Total),
         ], node => node.Ordered, new TreeLook<CallNode>
         {
-            FullName = node => node.NameShown,
+            FullName = node => node.Whole.Shown,
+            Tip = node => node.Whole,
             Open = row => Open(row.Node.Name, row.Node.Code),
             Order = TreeLook<CallNode>.AsGiven,
         });
@@ -559,7 +561,7 @@ public sealed class ProfilerView : DockPanel
             calls.Open(opened);
             calls.Choose(calls.Rows.FirstOrDefault(r => r.Node == at));
         }
-        spots.Table = new ListedTable<HotSpot>(SpotColumns(snapshot), snapshot.HotSpots, key: spot => (spot.Name, spot.Module, spot.Code));
+        spots.Table = new ListedTable<HotSpot>(SpotColumns(snapshot), snapshot.HotSpots, tip: spot => spot.Called?.Whole, key: spot => (spot.Name, spot.Module, spot.Code));
         spotsTable.IsVisible = snapshot.HotSpots.Count > 0;
         flame.SampleMs = snapshot.SampleMs;
         flame.Root = snapshot.All;
@@ -577,7 +579,7 @@ public sealed class ProfilerView : DockPanel
         ShowPageLater(snapshot.FramesAlone && current is ProfilerPage.CallTree or ProfilerPage.HotSpots or ProfilerPage.FlameGraph ? ProfilerPage.Frames : current);
         tasks.Show(snapshot);
         // The type chosen stays chosen in a stretch that allocated it, else the one that allocated the most is.
-        types.Table = new ListedTable<AllocatedType>(TypeColumns(snapshot.Allocations.Sum(a => a.Bytes)), snapshot.Allocations, key: type => type.Name);
+        types.Table = new ListedTable<AllocatedType>(TypeColumns(snapshot.Allocations.Sum(a => a.Bytes)), snapshot.Allocations, tip: type => type.Whole, key: type => type.Name);
         typesTable.IsVisible = snapshot.Allocations.Count > 0;
         if (types.ChosenRows.Count == 0 && snapshot.Allocations.Count > 0)
         {
@@ -656,7 +658,7 @@ public sealed class ProfilerView : DockPanel
     /// bytes) and its size.</summary>
     private static TableColumn<AllocatedType>[] TypeColumns(long whole) =>
     [
-        new(ProfilingWords.TypeColumn, type => type.Name, Strong: _ => true),
+        new(ProfilingWords.TypeColumn, type => type.Written.Shown, Strong: _ => true),
         new(ProfilingWords.ShareColumn, type => Numbers.Percent(whole > 0 ? 100.0 * type.Bytes / whole : 0, 1).Shown, Number: true),
         new(ProfilingWords.SizeColumn, type => Sizes.Words(type.Bytes).Shown, Number: true),
     ];
@@ -818,8 +820,8 @@ public sealed class ProfilerView : DockPanel
     /// share of the run's samples, its own time and its time with what it calls.</summary>
     private static TableColumn<HotSpot>[] SpotColumns(Snapshot shot) =>
     [
-        new(ProfilingWords.MethodColumn, spot => NamedMethod.Of(spot.Name, spot.Written, false).Whole, Strong: spot => NamedMethod.Of(spot.Name, spot.Written, false).Strong,
-            MutedBefore: spot => NamedMethod.Of(spot.Name, spot.Written, false).Owner.Length),
+        new(ProfilingWords.MethodColumn, spot => NamedMethod.Of(spot.Name, spot.Called, false).Whole, Strong: spot => NamedMethod.Of(spot.Name, spot.Called, false).Strong,
+            MutedBefore: spot => NamedMethod.Of(spot.Name, spot.Called, false).Owner.Length),
         new(ProfilingWords.ShareColumn, spot => shot.Samples > 0 ? Numbers.Percent(100.0 * spot.Self / shot.Samples, 1).Shown : string.Empty, Number: true),
         new(ProfilingWords.OwnTimeColumn, spot => ProfilingWords.Milliseconds(Numbers.Column(spot.Self * shot.SampleMs, 0)).Shown, Number: true),
         new(ProfilingWords.TimeInAllColumn, spot => ProfilingWords.Milliseconds(Numbers.Column(spot.Total * shot.SampleMs, 0)).Shown, Number: true),
@@ -832,27 +834,13 @@ public sealed class ProfilerView : DockPanel
         /// <summary>Its whole name as a table's cell holds it.</summary>
         public string Whole => Owner + Own.Shown;
 
-        /// <summary>A node's name: a thread's in words, said in the person's language, strong where it is a top row's.</summary>
+        /// <summary>A node's name: a thread's or a type's in words, strong where it is a top row's.</summary>
         public static NamedMethod Of(CallNode node, bool top) =>
-            node.NameWords is { } words ? new(string.Empty, words, top) : Of(node.Name, node.Written, top);
+            node.NameWords is { } words ? new(string.Empty, words, top) : Of(node.Name, node.Called, top);
 
-        /// <summary>One the compiler made named as its code names it (<paramref name="written"/>); a thread's strong, alone.</summary>
-        public static NamedMethod Of(string traced, Words? written, bool thread)
-        {
-            if (written is { IsVerbatim: false })
-            {
-                // Top-level statements, or what is written in them: words of the person's language, whole.
-                return new(string.Empty, written, true);
-            }
-            string name = written?.English ?? traced;
-            if (thread || name.StartsWith('['))
-            {
-                return new(string.Empty, Words.Verbatim(name), thread);
-            }
-            string bare = name.Split('(')[0];
-            int dot = bare.LastIndexOf('.');
-            string owner = dot > 0 ? bare[..(dot + 1)] : string.Empty;
-            return new(owner, Words.Verbatim(name[owner.Length..]), true);
-        }
+        /// <summary>A method as its code names it, its type before its own name; a native frame by its module, quiet.</summary>
+        public static NamedMethod Of(string traced, ProfiledName? called, bool top) => called is null ? new(string.Empty, Words.Verbatim(traced), top)
+            : called.Owner == 0 ? new(string.Empty, called.Written, true)
+            : new(called.Written.English[..called.Owner], Words.Verbatim(called.Written.English[called.Owner..]), true);
     }
 }

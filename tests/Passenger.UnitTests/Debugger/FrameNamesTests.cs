@@ -74,10 +74,14 @@ public class FrameNamesTests
             {
                 // As a trace names it: the namespace, the types nested by '+', the method, its parameters.
                 MethodDefinition method = reader.GetMethodDefinition(handle);
+                if (method.Attributes.HasFlag(System.Reflection.MethodAttributes.RTSpecialName))
+                {
+                    // The profiler names a constructor as C# calls it (ProfiledNamesTests).
+                    continue;
+                }
                 string traced = $"{Traced(reader, method.GetDeclaringType())}.{reader.GetString(method.Name)}(Int32)";
                 string framed = Unparametered(FrameNames.Of(reader, handle, [], []).English);
-                // The profiler joins nested types by '+', as a trace does, throughout.
-                string profiled = Unparametered(Passenger.Profiler.ProfiledNames.Written(traced)?.English ?? traced).Replace('+', '.');
+                string profiled = Unparametered(Passenger.Profiler.ProfiledNames.Of(traced)?.Whole.English ?? traced);
                 if (profiled != framed)
                 {
                     differing.Add($"{traced}: the frames' {framed}, the profiler's {profiled}");
@@ -85,8 +89,8 @@ public class FrameNamesTests
             }
             Assert.True(differing.Count == 0, $"The profiler names the compiler's methods of\n{code}\notherwise than the frames do:\n{string.Join('\n', differing)}");
         })),
-        ("the profiler leaves out the closure a local function takes", () => Assert.Equal("Basket.Sum.Add(Int32)",
-            Passenger.Profiler.ProfiledNames.Written("Basket.<Sum>g__Add|0_0(Int32, <>c__DisplayClass0_0&)")?.English)));
+        ("the profiler leaves out the closure a local function takes", () => Assert.Equal("Basket.Sum.Add(int)",
+            Passenger.Profiler.ProfiledNames.Of("Basket.<Sum>g__Add|0_0(Int32, <>c__DisplayClass0_0&)")?.Whole.English)));
 
     /// <summary>A type as a trace names it: its namespace, then each type it is nested in by '+'.</summary>
     private static string Traced(MetadataReader reader, TypeDefinitionHandle handle)

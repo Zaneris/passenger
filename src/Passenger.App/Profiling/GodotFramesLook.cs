@@ -59,7 +59,7 @@ public sealed class GodotFramesLook : GameFramesLook
             s.SelfMs, s.TotalMs, s.Calls, null, []))];
         if (engine.Count > 0)
         {
-            kinds.Add(new GameWork(ProfilingWords.ScriptsCallsIntoGodot, null, engine.Sum(e => e.Own), null, engine.Sum(e => e.Calls), null, engine));
+            kinds.Add(new GameWork(GameProfile.ApiRoot, null, engine.Sum(e => e.Own), null, engine.Sum(e => e.Calls), null, engine));
         }
         foreach (IGrouping<string, ServerWork> server in GameProfile.Servers(over).GroupBy(s => s.Server))
         {
