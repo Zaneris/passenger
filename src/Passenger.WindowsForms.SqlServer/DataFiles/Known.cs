@@ -4,7 +4,7 @@ namespace Passenger.WindowsForms.SqlServer.DataFiles;
 [Flags]
 internal enum FileParts
 {
-    Identity = 1, Preset = 2, Primary = 4, Unique = 8, Index = 16, Link = 32, Check = 64, Written = 128, All = 255,
+    Identity = 1, Preset = 2, Primary = 4, Unique = 8, Index = 16, Link = 32, Check = 64, Written = 128, Trigger = 256, Filter = 512, All = 1023,
 }
 
 /// <summary>What is known of the files of one version: only what was there to be held to a server's word, and all else in one is refused.</summary>
@@ -16,7 +16,7 @@ internal enum FileParts
 /// <param name="LongMarks">The bits of a page of those' own that were met.</param>
 internal sealed record Known(SqlKind[] Types, FileParts Parts, int RowMarks, int PageMarks, bool HasMoved, int[] LongKinds, int LongMarks)
 {
-    private static readonly SqlKind[] Every = [.. Enum.GetValues<SqlKind>().Where(each => each != SqlKind.RowVersion)];
+    private static readonly SqlKind[] Every = Enum.GetValues<SqlKind>();
 
     /// <summary>Whether files with all that is read of any were there to be held to. A server that raises an older one makes it one of these, its rows
     /// as they were, so that what is refused of the older is read then.</summary>
@@ -29,7 +29,7 @@ internal sealed record Known(SqlKind[] Types, FileParts Parts, int RowMarks, int
     /// <remarks>A raised file keeps its pages, so that the newer two take whatever mark the older ones may have.</remarks>
     public static readonly IReadOnlyDictionary<int, Known> Versions = new Dictionary<int, Known>
     {
-        [706] = new([SqlKind.Bit, SqlKind.SmallInt, SqlKind.Int, SqlKind.Money, SqlKind.Real, SqlKind.Date, SqlKind.DateTime, SqlKind.VarChar, SqlKind.NChar, SqlKind.NVarChar, SqlKind.NText, SqlKind.Image], FileParts.All & ~FileParts.Unique, 0x30, 0xC220, false, [0, 3, 5], 0x8200),
+        [706] = new([SqlKind.Bit, SqlKind.SmallInt, SqlKind.Int, SqlKind.Money, SqlKind.Real, SqlKind.Date, SqlKind.DateTime, SqlKind.VarChar, SqlKind.NChar, SqlKind.NVarChar, SqlKind.NText, SqlKind.Image], FileParts.All & ~(FileParts.Unique | FileParts.Trigger | FileParts.Filter), 0x30, 0xC220, false, [0, 3, 5], 0x8200),
         [904] = new(Every, FileParts.Identity | FileParts.Preset | FileParts.Primary | FileParts.Unique, 0x30, 0xC200, false, [0, 3], 0x8208),
         [957] = new(Every, FileParts.All, 0x70, 0xE228, true, [0, 2, 3, 5], 0xC208),
         [998] = new(Every, FileParts.All, 0x70, 0xE228, true, [0, 2, 3, 5], 0xC208),

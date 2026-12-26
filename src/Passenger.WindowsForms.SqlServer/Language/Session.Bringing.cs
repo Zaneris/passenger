@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using Microsoft.SqlServer.TransactSql.ScriptDom;
 using Passenger.WindowsForms.SqlServer.Store;
 
 namespace Passenger.WindowsForms.SqlServer.Language;
@@ -20,6 +22,11 @@ internal sealed partial class Session
                     store.Run(write, row);
                 }
             });
+            if (table.Columns.FirstOrDefault(each => each.Type.Kind == SqlKind.RowVersion) is { } marked && store.One($"SELECT max({Catalog.Quoted(marked.Name)}) FROM {Catalog.Quoted(table.Name)}") is byte[] last)
+            {
+                // Those of rows to come go on from the furthest there is.
+                Catalog.KeepNumber(Stamps, BinaryPrimitives.ReadInt64BigEndian(last), 1);
+            }
             if (numbers is { IsUsed: true } given)
             {
                 Catalog.KeepNumber(table.Name, given.Last, given.Step);
@@ -33,6 +40,36 @@ internal sealed partial class Session
                 store.Run("ROLLBACK");
             }
             throw;
+        }
+    }
+
+    /// <summary>Keeps a procedure by its text and the name it has now, which the text doesn't know where it was given another.</summary>
+    public void KeepProcedure(string name, string text)
+    {
+        Catalog.Keep(name, text);
+        ProcedureStatementBody made = Written<ProcedureStatementBody>(text);
+        Tell(HeldFrom(() => Held(new Frame(name), made.StatementList.Statements, Parameters(made.Parameters), isProcedure: true)), ToldOfProcedure(name));
+    }
+
+    /// <summary>Keeps a trigger as it is, in force or out of it.</summary>
+    public void KeepTrigger(Trigger trigger)
+    {
+        Catalog.Keep(trigger);
+        Catalog.Refresh();
+        Table table = Catalog.Find(trigger.Table)!;
+        Tell(HeldFrom(() => Held(Framed(new Cause(trigger, table, trigger.On, new HashSet<string>()), null), Body(trigger).StatementList.Statements, [], isProcedure: false)), ToldOfTrigger(trigger));
+    }
+
+    /// <summary>What of one is refused; what is wrong with it was so on its own server too, and is said where it is run.</summary>
+    private static SqlFault? HeldFrom(Func<SqlFault?> held)
+    {
+        try
+        {
+            return held();
+        }
+        catch (SqlFault)
+        {
+            return null;
         }
     }
 

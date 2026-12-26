@@ -10,7 +10,7 @@ internal static class Values
     /// <summary>SQL Server's numbers of its types (sys.types).</summary>
     public const byte Decimal = 106, Numeric = 108, Time = 41, DateTime2 = 42;
 
-    private const byte Image = 34, Text = 35, Identifier = 36, Date = 40, TinyInt = 48, SmallInt = 52, Int = 56, SmallDateTime = 58, Real = 59, Money = 60, DateTime = 61, Float = 62, NText = 99, SmallMoney = 122, BigInt = 127, VarBinary = 165, VarChar = 167, Binary = 173, Char = 175,
+    private const byte Image = 34, Text = 35, Identifier = 36, Date = 40, TinyInt = 48, SmallInt = 52, Int = 56, SmallDateTime = 58, Real = 59, Money = 60, DateTime = 61, Float = 62, NText = 99, SmallMoney = 122, Stamp = 189, BigInt = 127, VarBinary = 165, VarChar = 167, Binary = 173, Char = 175,
         NVarChar = 231, NChar = 239;
 
     /// <summary>A column's type; null for one nothing here stands for.</summary>
@@ -22,14 +22,14 @@ internal static class Values
             Contents.Bit => SqlType.Bit, TinyInt => new(SqlKind.TinyInt), SmallInt => new(SqlKind.SmallInt), Int => SqlType.Int, BigInt => SqlType.BigInt, Decimal or Numeric => SqlType.Decimal(precision, scale), Money => SqlType.Money, SmallMoney => new(SqlKind.SmallMoney),
             Real => new(SqlKind.Real), Float => SqlType.Float, Date => SqlType.Date, DateTime => SqlType.DateTime, SmallDateTime => new(SqlKind.SmallDateTime), Time => new(SqlKind.Time, 0, 0, scale), DateTime2 => new(SqlKind.DateTime2, 0, 0, scale),
             Char => new(SqlKind.Char, many), VarChar => new(SqlKind.VarChar, many), NChar => new(SqlKind.NChar, many / 2), NVarChar => new(SqlKind.NVarChar, many == SqlType.Max ? many : many / 2), Text => new(SqlKind.Text), NText => new(SqlKind.NText), Image => new(SqlKind.Image),
-            Binary => new(SqlKind.Binary, many), VarBinary => new(SqlKind.VarBinary, many), Identifier => new(SqlKind.UniqueIdentifier), _ => null,
+            Binary => new(SqlKind.Binary, many), VarBinary => new(SqlKind.VarBinary, many), Identifier => new(SqlKind.UniqueIdentifier), Stamp => SqlType.RowVersion, _ => null,
         };
     }
 
     /// <summary>How many bytes a value takes among those of fixed length.</summary>
     public static int Size(byte type, int length, byte precision, byte scale) => type switch
     {
-        Contents.Bit or TinyInt => 1, SmallInt => 2, Int or Real or SmallDateTime or SmallMoney => 4, BigInt or Money or DateTime or Float => 8, Date => 3, Identifier => 16,
+        Contents.Bit or TinyInt => 1, SmallInt => 2, Int or Real or SmallDateTime or SmallMoney => 4, BigInt or Money or DateTime or Float or Stamp => 8, Date => 3, Identifier => 16,
         Decimal or Numeric => precision switch { <= 9 => 5, <= 19 => 9, <= 28 => 13, _ => 17 }, Time => Clock(scale), DateTime2 => Clock(scale) + 3, _ => length,
     };
 

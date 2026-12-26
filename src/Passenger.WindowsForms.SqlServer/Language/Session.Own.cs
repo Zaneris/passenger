@@ -17,16 +17,22 @@ internal sealed partial class Session
 
     private void Declare(DeclareTableVariableBody declared)
     {
-        const string Create = "CREATE TABLE ";
         string name = declared.VariableName.Value;
         (Table table, List<Key> beside) = Shaped(declared.Definition, $"{name}~{(++owned).ToString(CultureInfo.InvariantCulture)}", declared);
         if (table.Keys.Any(each => each.Kind == KeyKind.Foreign))
         {
             throw Binder.No(declared);
         }
-        store.Run($"CREATE TEMP TABLE {Composed(table, table.Name)[Create.Length..]}");
+        MakeOwn(table);
         beside.ForEach(each => Prepare(table, each));
         frame.Tables[name] = table;
+    }
+
+    private void MakeOwn(Table table)
+    {
+        const string Create = "CREATE TABLE ";
+        store.Run($"DROP TABLE IF EXISTS temp.{Catalog.Quoted(table.Name)}");
+        store.Run($"CREATE TEMP TABLE {Composed(table, table.Name)[Create.Length..]}");
     }
 
     /// <summary>Lets go of the tables of a batch or a procedure that has ended.</summary>
@@ -39,26 +45,26 @@ internal sealed partial class Session
         }
     }
 
-    /// <summary>Undoes something with a batch's own tables left as they are: they are variables, and no part of a transaction.</summary>
-    private void Apart(Action undoes)
+    /// <summary>Undoes something with a batch's own tables left as they are: they are variables, and no part of a transaction. A trigger's two are
+    /// one, and have nothing left once all of it is undone.</summary>
+    private void Apart(Action undoes, bool isWhole)
     {
         List<(Table Table, List<object?[]> Rows)> kept = [];
         for (Frame? each = frame; each is not null; each = each.Outer)
         {
-            kept.AddRange(each.Tables.Values.Select(table => (table, store.Ask($"SELECT {Listed(table.Columns.Select(one => one.Name))} FROM temp.{Catalog.Quoted(table.Name)}").ToList())));
+            foreach ((string name, Table table) in each.Tables)
+            {
+                kept.Add((table, isWhole && name is After or Before ? [] : [.. store.Ask($"SELECT {Listed(table.Columns.Select(one => one.Name))} FROM temp.{Catalog.Quoted(table.Name)}")]));
+            }
         }
         undoes();
         foreach ((Table table, List<object?[]> rows) in kept)
         {
-            const string Create = "CREATE TABLE ";
-            store.Run($"DROP TABLE IF EXISTS temp.{Catalog.Quoted(table.Name)}");
-            store.Run($"CREATE TEMP TABLE {Composed(table, table.Name)[Create.Length..]}");
+            Fill(table, rows);
             foreach (Key key in table.Keys.Where(each => each.Kind == KeyKind.Unique || each is { Kind: KeyKind.Primary, Theirs: not null }))
             {
                 Prepare(table, key);
             }
-            string write = $"INSERT INTO temp.{Catalog.Quoted(table.Name)} VALUES ({string.Join(',', table.Columns.Select((_, i) => $"?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))})";
-            rows.ForEach(row => store.Run(write, row));
         }
     }
 }

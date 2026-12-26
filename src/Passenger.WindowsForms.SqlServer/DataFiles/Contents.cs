@@ -1,11 +1,13 @@
 using System.Text;
+using Passenger.WindowsForms.SqlServer.Store;
 
 namespace Passenger.WindowsForms.SqlServer.DataFiles;
 
 /// <summary>What is in a file beside rows: a column, a key or an index, a rule or a default, and what is written in SQL.</summary>
 internal sealed record FileColumn(int Id, string Name, SqlType Type, bool IsNull, (long Last, long Step, long Seed, bool IsUsed)? Numbers);
 
-internal sealed record FileIndex(string Name, bool IsClustered, bool IsUnique, bool IsPrimary, bool IsRule, IReadOnlyList<(string Column, bool IsDown)> Columns);
+/// <param name="Where">The condition of the rows it is over, where it is over some and holds those apart; one that only finds them is over all here.</param>
+internal sealed record FileIndex(string Name, bool IsClustered, bool IsUnique, bool IsPrimary, bool IsRule, IReadOnlyList<(string Column, bool IsDown)> Columns, string? Where = null);
 
 internal sealed record FileLink(string Name, IReadOnlyList<string> Columns, string To, IReadOnlyList<string> Theirs, string OnDelete, string OnUpdate, bool IsOff);
 
@@ -68,6 +70,9 @@ internal sealed class Contents
 
     /// <summary>Views, functions and procedures, each as it was written, by the kind the server has for it.</summary>
     public List<(string Name, string Kind, string Text)> Written { get; } = [];
+
+    /// <summary>Triggers, in the order they were made.</summary>
+    public List<Trigger> Triggers { get; } = [];
 
     private static int Whole(object? value) => (int)(long)value!;
 
@@ -170,7 +175,7 @@ internal sealed class Contents
         ILookup<int, object?[]> columns = Own(OfTheirColumns).Where(each => each[1] is 0L).ToLookup(each => Whole(each[0])), indexColumns = Own(OfIndexColumns).ToLookup(each => Whole(each[0]));
         ILookup<(int Kind, int Of), object?[]> texts = Own(OfTexts).ToLookup(each => (Whole(each[0]), Whole(each[1])));
         Dictionary<int, object?[]> named = objects.ToDictionary(each => Whole(each[0]));
-        foreach (object?[] each in objects)
+        foreach (object?[] each in objects.OrderBy(each => (long)each[9]!).ThenBy(each => Whole(each[0])))
         {
             string kind = ((string)each[5]!).Trim(), name = (string)each[1]!;
             if (kind is "U" or "V" or "P" or "FN" or "IF" or "TF" && schemas[Whole(each[2])] is not "dbo" and var schema)
@@ -189,17 +194,40 @@ internal sealed class Contents
                 // What belongs to a table is read with it; the server's own queues come with every database.
                 case "PK" or "UQ" or "F" or "C" or "D" or "SQ" or "IT" or "S" or "ST":
                     break;
+                case "TR":
+                    HoldTo(FileParts.Trigger, true, $"TRIGGER {name}");
+                    Triggers.Add(Made(each, name));
+                    break;
                 default:
-                    throw UnreadException.Holds(kind == "TR" ? $"TRIGGER {name}" : $"{kind} {name}");
+                    throw UnreadException.Holds($"{kind} {name}");
             }
+        }
+
+        Trigger Made(object?[] each, string name)
+        {
+            const int OfEvents = 70, Usual = 0xC0000, Instead = 0x400, NotReplicated = 0x200, Encrypted = 0x10000;
+            (int id, int status) = (Whole(each[0]), Whole(each[4]));
+            object?[][] events = [.. texts[(OfEvents, id)]];
+            // One that is encrypted, was made under other settings, or is given a place among the others isn't read.
+            if ((status & ~(Off | Instead | NotReplicated)) != Usual || events.Length == 0 || events.Any(one => Whole(one[2]) is < 1 or > 3 || Values.Inside((byte[])one[4]!)[0] != 0))
+            {
+                throw UnreadException.Holds($"TRIGGER {name}{((status & Encrypted) != 0 ? " WITH ENCRYPTION" : string.Empty)}");
+            }
+            Happening on = events.Aggregate(Happening.None, (all, one) => all | (Happening)(1 << (Whole(one[2]) - 1)));
+            return new Trigger(name, (string)named[Whole(each[6])][1]!, Text(id, null), on, (status & Instead) != 0, (status & Off) != 0);
         }
 
         void HoldTo(FileParts part, bool isThere, string which) => file.Hold(!isThere || file.Known.Parts.HasFlag(part), $"{which}");
 
         string Text(int of, int? part)
         {
-            const int OfModule = 1, Narrow = 2;
-            object?[] text = texts[(OfModule, of)].Single(each => part is null || Whole(each[2]) == part);
+            const int OfModule = 1;
+            return Worded(texts[(OfModule, of)].Single(each => part is null || Whole(each[2]) == part));
+        }
+
+        static string Worded(object?[] text)
+        {
+            const int Narrow = 2;
             byte[] bytes = (byte[])text[5]!;
             return (Values.Inside((byte[])text[4]!)[0] & Narrow) != 0 ? Collation.Western.GetString(bytes) : Units.Wide(bytes);
         }
@@ -239,20 +267,22 @@ internal sealed class Contents
 
             FileIndex? Index(object?[] each)
             {
-                const int Used = 1, Unique = 8, Primary = 0x20, Rule = 0x40, Filtered = 0x20000, Down = 4, Included = 16, Chosen = 2;
+                const int Used = 1, Unique = 8, Primary = 0x20, Rule = 0x40, Filtered = 0x20000, Down = 4, Included = 16, Chosen = 2, OfFilter = 66;
                 (int number, int status, int kind) = (Whole(each[1]), Whole(each[3]), Whole(each[6]));
                 if (number == 0 || (status & Used) == 0)
                 {
                     return null;
                 }
                 bool isUnique = (status & Unique) != 0;
-                if (kind is not (1 or 2) || (status & Filtered) != 0 && isUnique)
+                if (kind is not (1 or 2))
                 {
                     throw UnreadException.Holds($"{name}: INDEX {each[2]}");
                 }
+                bool isOverSome = (status & Filtered) != 0 && isUnique;
+                HoldTo(FileParts.Filter, isOverSome, $"{name}: INDEX {each[2]}");
                 HoldTo((status & Primary) != 0 ? FileParts.Primary : (status & Rule) != 0 ? FileParts.Unique : FileParts.Index, true, (string)each[2]!);
                 object?[][] of = [.. indexColumns[id].Where(one => Whole(one[1]) == number && (Whole(one[3]) & (Chosen | Included)) == Chosen).OrderBy(one => Whole(one[5])).ThenBy(one => Whole(one[2]))];
-                return new FileIndex((string)each[2]!, kind == 1, isUnique, (status & Primary) != 0, (status & Rule) != 0, [.. of.Select(one => (names[Whole(one[4])], (Whole(one[3]) & Down) != 0))]);
+                return new FileIndex((string)each[2]!, kind == 1, isUnique, (status & Primary) != 0, (status & Rule) != 0, [.. of.Select(one => (names[Whole(one[4])], (Whole(one[3]) & Down) != 0))], isOverSome ? Worded(texts[(OfFilter, id)].Single(one => Whole(one[2]) == number)) : null);
             }
 
             FileLink Link(object?[] each)

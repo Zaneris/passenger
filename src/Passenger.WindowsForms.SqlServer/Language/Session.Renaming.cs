@@ -77,10 +77,9 @@ internal sealed partial class Session
             return table is null ? null : kind == "COLUMN" ? table.Of(old) is { } column ? Renamed(table, column, from, to) : null
                 : table.Keys.FirstOrDefault(each => each.Kind is not (KeyKind.Foreign or KeyKind.Check) && Is(each.Name, old)) is { } key ? Renamed(table, key, to) : null;
         }
-        if (!Is(old, to) && (IsTaken(to) || Catalog.Procedure(to) is not null))
+        if (!Is(old, to) && (IsNamed(to)))
         {
-            _ = Catalog.Tables.Any(each => Is(each.Name, old)) || IsTaken(old) || Catalog.Procedure(old) is not null ? throw InUse(to, "object") : 0;
-            return null;
+            return IsNamed(old) ? throw InUse(to, "object") : null;
         }
         if (Catalog.Find(old) is { } whole)
         {
@@ -93,6 +92,10 @@ internal sealed partial class Session
                 Catalog.ForgetProcedure(old);
                 Catalog.Keep(to, text);
             };
+        }
+        if (Catalog.Trigger(old) is not null)
+        {
+            return () => Catalog.RenameTrigger(old, to);
         }
         foreach (Table each in Catalog.Tables)
         {
@@ -118,6 +121,7 @@ internal sealed partial class Session
         const string Meanwhile = "~renamed";
         List<(Table Child, Key Key)> children = [.. Children(table)];
         Table now = table with { Name = to };
+        Unmark(table.Name);
         // By way of another, as SQLite takes a name in other capitals for one that is there.
         store.Run($"ALTER TABLE {Catalog.Quoted(table.Name)} RENAME TO {Catalog.Quoted(Meanwhile)}");
         store.Run($"ALTER TABLE {Catalog.Quoted(Meanwhile)} RENAME TO {Catalog.Quoted(to)}");
@@ -126,6 +130,7 @@ internal sealed partial class Session
             Called(Physical(table, each), Physical(now, each));
             Called(Beside(table, each), Beside(now, each));
         }
+        Mark(now);
         Catalog.Forget(table.Name);
         Catalog.Keep(now with { Keys = [.. table.Keys.Select(each => Leading(each, children, table.Name, to))] });
         foreach (Table child in children.Select(each => each.Child).Distinct().Where(each => each.Name != table.Name))
@@ -133,6 +138,7 @@ internal sealed partial class Session
             Catalog.Keep(child with { Keys = [.. child.Keys.Select(each => Leading(each, children, table.Name, to))] });
         }
         Catalog.RenameNumber(table.Name, to);
+        Catalog.MoveTriggers(table.Name, to);
         if (numbers.Remove(table.Name, out long last))
         {
             numbers[to] = last;

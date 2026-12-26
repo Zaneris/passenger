@@ -43,6 +43,9 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
     /// <summary>Whether it is a mistake in calling a procedure, which ends the call alone.</summary>
     public bool IsOfCall { get; set; }
 
+    /// <summary>Whether it came out of a trigger, and so leaves the transaction fit for nothing but to be undone.</summary>
+    public bool IsOfTrigger { get; set; }
+
     /// <summary>Whether it is this server's word for what it doesn't do.</summary>
     public bool IsRefusal => Number == Unanswered && !IsRaised;
 
@@ -57,6 +60,9 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
 
     /// <summary>Whether it came under SET XACT_ABORT ON, by which every error ends the batch and undoes what is open, but for RAISERROR's.</summary>
     public bool IsAborting { get; set; }
+
+    /// <summary>Whether it ends a batch whatever is set.</summary>
+    public bool EndsByItself => IsLast || IsGrave;
 
     private bool IsAborted => IsAborting && (IsLast || !IsRaised);
 

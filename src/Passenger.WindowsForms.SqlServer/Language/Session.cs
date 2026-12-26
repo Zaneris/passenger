@@ -84,6 +84,7 @@ internal sealed partial class Session : IDisposable
             next.Run("PRAGMA foreign_keys=ON");
             Scalars.AddTo(next);
             next.Add("s_get", given => kept[(long)given[0]!], isSteady: false);
+            next.Add(MarkFunction, _ => Stamp(), isSteady: false);
             next.Add("s_put", given => kept[(long)given[0]!] = given[1], isSteady: false);
             Catalog = new Catalog(next);
             instance.Opening?.Invoke(next);
@@ -125,6 +126,10 @@ internal sealed partial class Session : IDisposable
     public Table Find(SchemaObjectName name)
     {
         string bare = name.BaseIdentifier.Value;
+        if (frame.Cause is not null && IsOfTrigger(name))
+        {
+            return frame.Tables[bare];
+        }
         if (name.ServerIdentifier is not null || bare.StartsWith('#') || name.DatabaseIdentifier is { } database && !database.Value.Equals(Database, StringComparison.OrdinalIgnoreCase)
             || name.SchemaIdentifier is { } schema && schema.Value.ToUpperInvariant() is "SYS" or "INFORMATION_SCHEMA" || name.SchemaIdentifier is null && Systems.Contains(bare) && Catalog.Find(bare) is null)
         {
@@ -137,6 +142,9 @@ internal sealed partial class Session : IDisposable
         string whole = string.Join('.', name.Identifiers.Select(each => each.Value));
         return IsPlain(name) && Catalog.Find(bare) is { } table ? table : throw SqlFault.NoObject(whole);
     }
+
+    /// <summary>Whether a name is of one of a trigger's two tables.</summary>
+    private static bool IsOfTrigger(SchemaObjectName name) => name.Identifiers.Count == 1 && (name.BaseIdentifier.Value.Equals(After, StringComparison.OrdinalIgnoreCase) || name.BaseIdentifier.Value.Equals(Before, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whether a name is of the schema every table is in here.</summary>
     private static bool IsPlain(SchemaObjectName name) => name.SchemaIdentifier is null or { Value.Length: 0 } || name.SchemaIdentifier.Value.Equals("dbo", StringComparison.OrdinalIgnoreCase);
@@ -283,6 +291,10 @@ internal sealed partial class Session : IDisposable
         {
             return new SqlFault(111, "'CREATE/ALTER PROCEDURE' must be the first statement in a query batch.", 15) { Line = error.Line };
         }
+        if (from is [TSqlTokenType.Create or TSqlTokenType.Alter, TSqlTokenType.Trigger, ..])
+        {
+            return new SqlFault(111, $"'{(from[0] == TSqlTokenType.Create ? "CREATE" : "ALTER")} TRIGGER' must be the first statement in a query batch.", 15) { Line = error.Line };
+        }
         string message = Named(error, script);
         int number = message.StartsWith("Must pass parameter number", StringComparison.Ordinal) ? 119 : message.StartsWith("Cannot use the OUTPUT option", StringComparison.Ordinal) ? 179 : 102;
         const string Unended = "A MERGE statement must be terminated by a semi-colon (;)";
@@ -321,13 +333,23 @@ internal sealed partial class Session : IDisposable
         bool isLost = IsLost;
         if (Depth > 0 && (isLost || fault.Undoes || isDoomed && fault.EndsBatch))
         {
+            bool isTold = !isImplicit;
             Undo();
-            hears.Undone();
+            Tell(isTold, hears.Undone);
         }
         hears.Fault(fault);
         if (isLost && !fault.IsLost)
         {
             hears.Fault(Refusals.Undone());
+        }
+    }
+
+    /// <summary>Tells a client of the end of a transaction that it knows of.</summary>
+    private static void Tell(bool isTold, Action tell)
+    {
+        if (isTold)
+        {
+            tell();
         }
     }
 
@@ -373,6 +395,10 @@ internal sealed partial class Session : IDisposable
                         break;
                 }
             }
+            catch (SqlFault fault) when (fault.Number == Explicit)
+            {
+                // Whether it may is known as its turn comes, of a setting that may be made before.
+            }
             catch (SqlFault fault) when (fault.Number == 208 || (isChanged || IsOfTables(statement)) && !fault.IsRefusal)
             {
                 // Not there yet, or no longer: SQL Server too says so only as the statement's turn comes.
@@ -384,7 +410,7 @@ internal sealed partial class Session : IDisposable
 
     private static bool IsOfRows(TSqlStatement statement) => statement is InsertStatement or UpdateStatement or DeleteStatement or MergeStatement;
 
-    private static bool IsOfTables(TSqlStatement statement) => statement is CreateTableStatement or AlterTableStatement or DropTableStatement or CreateIndexStatement or DropIndexStatement or TruncateTableStatement or CreateDatabaseStatement or DropDatabaseStatement or ProcedureStatementBody or DropProcedureStatement;
+    private static bool IsOfTables(TSqlStatement statement) => statement is CreateTableStatement or AlterTableStatement or DropTableStatement or CreateIndexStatement or DropIndexStatement or TruncateTableStatement or CreateDatabaseStatement or DropDatabaseStatement or ProcedureStatementBody or TriggerStatementBody or DropTriggerStatement or EnableDisableTriggerStatement or DropProcedureStatement;
 
     /// <summary>Binds a statement and runs nothing; false where it changes what those after it would find.</summary>
     private bool Bind(TSqlStatement statement)
@@ -444,10 +470,10 @@ internal sealed partial class Session : IDisposable
             return;
         }
         Frame outer = frame;
-        frame = new Frame(null);
+        frame = new Frame(null, outer);
         try
         {
-            ProcedureStatementBody made = Written(text);
+            ProcedureStatementBody made = Written<ProcedureStatementBody>(text);
             Take(Parameters(made.Parameters), made.StatementList.Statements);
             _ = Foresee(made.StatementList.Statements);
         }
@@ -491,7 +517,7 @@ internal sealed partial class Session : IDisposable
             catch (SqlFault fault) when (Placed(fault, statement).IsRunning && (tries > 0 || !fault.EndsBatch) && !IsLost)
             {
                 bool isOfRows = IsOfRows(statement);
-                fault.IsTerminated = isOfRows && fault.Number is not (Doomed or Twice) && !fault.IsAborting;
+                fault.IsTerminated = isOfRows && fault.Number is not (Doomed or Twice or Explicit) && !fault.IsAborting;
                 LastCount = 0;
                 if (tries > 0)
                 {
@@ -515,7 +541,7 @@ internal sealed partial class Session : IDisposable
         {
             return;
         }
-        LastError = 0;
+        LastError = IsOfRows(statement) ? left : 0;
         LastCount = statement is SelectStatement or TryCatchStatement || IsOfRows(statement) ? LastCount : statement is SetVariableStatement or DeclareVariableStatement ? 1 : 0;
     }
 
@@ -525,6 +551,8 @@ internal sealed partial class Session : IDisposable
         if (fault.Procedure is null)
         {
             (fault.Procedure, fault.IsAborting) = (frame.Name ?? string.Empty, isAborting);
+            // Said of a trigger's own statement too, though all is undone with it.
+            fault.IsTerminated |= frame.Cause is not null && IsOfRows(statement) && !fault.EndsByItself && !fault.IsOfTrigger && fault.IsRunning;
         }
         fault.Line = fault.Line == 0 ? statement.StartLine : fault.Line;
         return fault;
@@ -556,6 +584,7 @@ internal sealed partial class Session : IDisposable
             // Only the columns of what is asked for are to be told, as a data adapter does of a procedure that may write.
             return Flow.On;
         }
+        bool isTold;
         switch (statement)
         {
             case SelectStatement select:
@@ -598,18 +627,14 @@ internal sealed partial class Session : IDisposable
                 }
                 return Flow.On;
             case CommitTransactionStatement:
+                isTold = !isImplicit;
                 Commit();
-                if (Depth == 0)
-                {
-                    hears.Committed();
-                }
+                Tell(isTold && Depth == 0, hears.Committed);
                 return Flow.On;
             case RollbackTransactionStatement rollback:
+                isTold = !isImplicit;
                 Rollback(Named(rollback.Name));
-                if (Depth == 0)
-                {
-                    hears.Undone();
-                }
+                Tell(isTold && Depth == 0, hears.Undone);
                 return Flow.On;
             case SaveTransactionStatement save:
                 Save(Named(save.Name) ?? throw Binder.No(save));

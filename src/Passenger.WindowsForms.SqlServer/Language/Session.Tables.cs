@@ -21,7 +21,11 @@ internal sealed partial class Session
         DropIndexStatement drop => Dropped(drop),
         TruncateTableStatement truncate => Emptied(truncate),
         ProcedureStatementBody create => Made(create),
-        DropProcedureStatement drop => Dropped(drop),
+        DropProcedureStatement drop => Dropped(drop, "procedure", Catalog.ForgetProcedure),
+        TriggerStatementBody create => Made(create),
+        DropTriggerStatement { TriggerScope: TriggerScope.Normal } drop => Dropped(drop, "trigger", Catalog.ForgetTrigger),
+        EnableDisableTriggerStatement enforce => Enforced(enforce),
+        AlterTableTriggerModificationStatement enforce => Enforced(enforce),
         _ => null,
     };
 
@@ -49,7 +53,7 @@ internal sealed partial class Session
         {
             throw Binder.No(create);
         }
-        if (Catalog.Find(table) is not null || Catalog.Procedure(table) is not null)
+        if (IsNamed(table))
         {
             throw IsThere(table);
         }
@@ -58,6 +62,7 @@ internal sealed partial class Session
         {
             store.Run(Composed(made, table));
             beside.ForEach(each => Prepare(made, each));
+            Mark(made);
             Catalog.Keep(made);
         };
     }
@@ -223,6 +228,10 @@ internal sealed partial class Session
             throw SqlFault.Unmade(1776, $"There are no primary or candidate keys in the referenced table '{there.Name}' that match the referencing column list in the foreign key '{name}'.");
         }
         bool follows = foreign.DeleteAction is not (DeleteUpdateAction.NotSpecified or DeleteUpdateAction.NoAction) || foreign.UpdateAction is not (DeleteUpdateAction.NotSpecified or DeleteUpdateAction.NoAction);
+        if (follows && Catalog.TriggersOf(table.Name).Any(each => each.IsInstead && each.On != Happening.Insert))
+        {
+            throw Binder.No(foreign);
+        }
         if (follows)
         {
             HashSet<string> above = Above(there.Name, table);
@@ -299,9 +308,9 @@ internal sealed partial class Session
         {
             string name = each.BaseIdentifier.Value;
             Table? table = IsPlain(each) ? Catalog.Find(name) : null;
-            if (table is null && IsPlain(each) && Catalog.Procedure(name) is not null)
+            if (table is null && IsPlain(each) && Kind(name) is { } other)
             {
-                throw new SqlFault(3705, $"Cannot use DROP TABLE with '{name}' because '{name}' is a procedure. Use DROP PROCEDURE.");
+                throw OfAnother(name, "table", other);
             }
             if (table is null)
             {
@@ -321,6 +330,7 @@ internal sealed partial class Session
         {
             store.Run($"DROP TABLE {Catalog.Quoted(each.Name)}");
             Catalog.Forget(each.Name);
+            Catalog.ForgetTriggers(each.Name);
             Catalog.ForgetNumber(each.Name);
             numbers.Remove(each.Name);
         });

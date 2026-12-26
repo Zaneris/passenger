@@ -39,6 +39,9 @@ internal sealed partial class Session
 
         public Frame? Outer { get; set; } = outer;
 
+        /// <summary>What it is run for, where it is a trigger's.</summary>
+        public Cause? Cause { get; init; }
+
         public Dictionary<string, Table> Tables { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public Dictionary<string, (SqlType Type, object? Value)> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -88,7 +91,7 @@ internal sealed partial class Session
             throw Binder.No(reference.Name);
         }
         bool isThere = Catalog.Procedure(name) is not null;
-        if (Catalog.Find(name) is not null || isThere && create is CreateProcedureStatement)
+        if (IsNamed(name) && (!isThere || create is CreateProcedureStatement))
         {
             throw IsThere(name);
         }
@@ -96,51 +99,68 @@ internal sealed partial class Session
         {
             throw SqlFault.NoObject(Whole(reference.Name));
         }
-        SqlFault? refused = null;
+        SqlFault? refused = Held(new Frame(name), create.StatementList.Statements, Parameters(create.Parameters), isProcedure: true);
+        string text = string.Concat(create.ScriptTokenStream.Select(each => each.Text));
+        return () =>
+        {
+            Catalog.Keep(name, text);
+            Tell(refused, ToldOfProcedure(name));
+        };
+    }
+
+    /// <summary>Holds the statements of a procedure or a trigger to what is known as it is made. What of them can't be answered is given back: it is
+    /// kept all the same, as the rest of the app may well do without it, and refused as its turn comes, by the same words.</summary>
+    private SqlFault? Held(Frame made, IList<TSqlStatement> statements, IReadOnlyList<Parameter> parameters, bool isProcedure)
+    {
         Frame outer = frame;
-        frame = new Frame(name);
+        frame = made;
         try
         {
-            Take(Parameters(create.Parameters), create.StatementList.Statements);
-            _ = Foresee(create.StatementList.Statements, isWhole: true);
+            Take(parameters, statements, isProcedure);
+            _ = Foresee(statements, isWhole: true);
+            return null;
         }
         catch (SqlFault fault) when (fault.IsRefusal)
         {
-            // Kept all the same, as the rest of the app may well do without it: it is refused as it is called, by the same words.
-            refused = fault;
+            return fault;
         }
         finally
         {
             Drop(frame);
             frame = outer;
         }
-        string text = string.Concat(create.ScriptTokenStream.Select(each => each.Text));
-        return () =>
-        {
-            Catalog.Keep(name, text);
-            if (refused is not null)
-            {
-                ConnectionText.Tell($"the procedure {name} is kept, and refused where it is called: line {refused.Line.ToString(CultureInfo.InvariantCulture)}: {refused.Message}");
-            }
-        };
     }
 
-    private readonly Dictionary<string, ProcedureStatementBody> written = new(StringComparer.Ordinal);
+    private static string ToldOfProcedure(string name) => $"the procedure {name} is kept, and refused where it is called";
 
-    /// <summary>A procedure's statements, read from its text once.</summary>
-    private ProcedureStatementBody Written(string text)
+    private static void Tell(SqlFault? refused, string what)
+    {
+        if (refused is not null)
+        {
+            ConnectionText.Tell($"{what}: line {refused.Line.ToString(CultureInfo.InvariantCulture)}: {refused.Message}");
+        }
+    }
+
+    private readonly Dictionary<string, TSqlStatement> written = new(StringComparer.Ordinal);
+
+    /// <summary>A procedure or a trigger, read from its text once.</summary>
+    private T Written<T>(string text)
+        where T : TSqlStatement
     {
         const int Most = 500;
-        if (!written.TryGetValue(text, out ProcedureStatementBody? made))
+        if (!written.TryGetValue(text, out TSqlStatement? made))
         {
             if (written.Count >= Most)
             {
                 written.Clear();
             }
-            written[text] = made = (ProcedureStatementBody)Parsed(text).Batches[0].Statements[0];
+            written[text] = made = Parsed(text).Batches[0].Statements[0];
         }
-        return made;
+        return (T)made;
     }
+
+    /// <summary>Whether anything of the database's has a name.</summary>
+    private bool IsNamed(string name) => IsTaken(name) || Catalog.Procedure(name) is not null || Catalog.Trigger(name) is not null;
 
     private static SqlFault IsThere(string name) => new(2714, $"There is already an object named '{name}' in the database.");
 
@@ -148,7 +168,12 @@ internal sealed partial class Session
 
     private static string Whole(SchemaObjectName name) => string.Join('.', name.Identifiers.Select(each => each.Value));
 
-    private Action Dropped(DropProcedureStatement drop)
+    /// <summary>What kind of thing a name is of, as DROP calls each; null for none.</summary>
+    private string? Kind(string name) => Catalog.Find(name) is not null ? "table" : Catalog.Procedure(name) is not null ? "procedure" : Catalog.Trigger(name) is not null ? "trigger" : null;
+
+    private static SqlFault OfAnother(string name, string asked, string kind) => new(3705, $"Cannot use DROP {asked.ToUpperInvariant()} with '{name}' because '{name}' is a {kind}. Use DROP {kind.ToUpperInvariant()}.");
+
+    private Action Dropped(DropObjectsStatement drop, string kind, Action<string> forget)
     {
         List<string> gone = [];
         List<SqlFault> missing = [];
@@ -159,22 +184,23 @@ internal sealed partial class Session
             {
                 throw Binder.No(drop);
             }
-            if (IsPlain(each) && Catalog.Procedure(name) is not null)
+            string? what = IsPlain(each) ? Kind(name) : null;
+            if (what == kind)
             {
                 gone.Add(name);
             }
-            else if (IsPlain(each) && Catalog.Find(name) is not null)
+            else if (what is not null)
             {
-                throw new SqlFault(3705, $"Cannot use DROP PROCEDURE with '{name}' because '{name}' is a table. Use DROP TABLE.");
+                throw OfAnother(name, kind, what);
             }
             else if (!drop.IsIfExists)
             {
-                missing.Add(new SqlFault(SqlFault.Nothing, $"Cannot drop the procedure '{Whole(each)}', because it does not exist or you do not have permission.", 11));
+                missing.Add(new SqlFault(SqlFault.Nothing, $"Cannot drop the {kind} '{Whole(each)}', because it does not exist or you do not have permission.", 11));
             }
         }
         return () =>
         {
-            gone.ForEach(Catalog.ForgetProcedure);
+            gone.ForEach(forget);
             // The others are gone all the same.
             lost = missing.Count == 0 ? null : new SqlFault(missing[0]) { IsRunning = true, Then = missing[1..] };
         };
@@ -200,9 +226,9 @@ internal sealed partial class Session
     }
 
     /// <summary>Gives the frame a procedure's parameters and the variables of all its statements, each without a value yet.</summary>
-    private void Take(IReadOnlyList<Parameter> parameters, IList<TSqlStatement> statements)
+    private void Take(IReadOnlyList<Parameter> parameters, IList<TSqlStatement> statements, bool isProcedure = true)
     {
-        Declare(statements, parameters.Select(each => each.Name), isProcedure: true);
+        Declare(statements, parameters.Select(each => each.Name), isProcedure);
         foreach (Parameter each in parameters)
         {
             frame.Variables[each.Name] = (each.Type, null);
@@ -310,7 +336,7 @@ internal sealed partial class Session
             }
             return name.BaseIdentifier.Value.Equals(ExecuteSql, StringComparison.OrdinalIgnoreCase) ? ExecuteText(given, hears) : throw Unfit(new SqlFault(2812, $"Could not find stored procedure '{Whole(name)}'."));
         }
-        ProcedureStatementBody made = Written(text);
+        ProcedureStatementBody made = Written<ProcedureStatementBody>(text);
         string known = Catalog.Procedures.First(each => each.Equals(name.BaseIdentifier.Value, StringComparison.OrdinalIgnoreCase));
         List<Parameter> parameters = Parameters(made.Parameters);
         if (given.Count > parameters.Count)
@@ -443,6 +469,7 @@ internal sealed partial class Session
         inner.Outer = frame;
         (frame, ScopeIdentity) = (inner, null);
         Level++;
+        isAborting |= inner.Cause is not null;
         bool isWhole = true;
         try
         {
@@ -453,6 +480,12 @@ internal sealed partial class Session
             }
             _ = Foresee(statements);
             _ = Run(statements, hears);
+        }
+        catch (SqlFault fault) when (inner.Cause is not null && !fault.IsRefusal && !IsLost)
+        {
+            // What ends a trigger ends all that led to it.
+            (fault.IsRunning, fault.IsAborting, fault.IsOfTrigger, fault.Procedure) = (true, true, true, fault.Procedure ?? inner.Name);
+            throw;
         }
         catch (SqlFault fault) when (!fault.IsRunning && !fault.IsRefusal && !IsLost)
         {
@@ -470,7 +503,7 @@ internal sealed partial class Session
             Drop(inner);
             (frame, isCounted, isPadded, isAborting, ScopeIdentity) = (outer, counted, padded, aborting, identity);
         }
-        if (Depth != depth)
+        if (Depth != depth && inner.Cause is null)
         {
             SqlFault left = new(Unmatched, $"Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = {depth.ToString(CultureInfo.InvariantCulture)}, current count = {Depth.ToString(CultureInfo.InvariantCulture)}.") { IsRunning = true, IsOfCall = true };
             if (tries > 0)
@@ -502,7 +535,7 @@ internal sealed partial class Session
         {
             tries = outer;
         }
-        isDoomed |= Depth > 0 && (fault.Undoes || fault.IsAborting || fault.Number == Unmatched);
+        isDoomed |= Depth > 0 && (fault.Undoes || fault.IsAborting || fault.Number == Unmatched || fault.IsOfTrigger);
         if (fault.Procedure == (frame.Name ?? string.Empty))
         {
             Count(fault);

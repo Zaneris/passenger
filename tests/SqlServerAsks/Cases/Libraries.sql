@@ -165,3 +165,21 @@ CREATE PROCEDURE old_one AS SELECT 1 AS one
 EXEC sp_rename N'old_one', N'new_one'
 EXEC new_one
 BEGIN TRAN; EXEC sp_rename N'[a b.c]', N'back'; ROLLBACK; SELECT COUNT(*) FROM [a b.c]
+-- A mark that comes later, and one on a row that changes with another's.
+CREATE TABLE late (id int IDENTITY PRIMARY KEY, n int); INSERT INTO late(n) VALUES (1), (2), (3)
+ALTER TABLE late ADD v rowversion NOT NULL
+SELECT COUNT(DISTINCT v), COUNT(*) FROM late
+ALTER TABLE late ADD w rowversion
+UPDATE late SET n = 5 WHERE id = 1; SELECT id FROM late WHERE v = (SELECT MAX(v) FROM late)
+ALTER TABLE late DROP COLUMN v
+ALTER TABLE late ADD v rowversion
+INSERT INTO late(n) VALUES (4); SELECT id FROM late WHERE v = (SELECT MAX(v) FROM late)
+CREATE TABLE late_kid (id int PRIMARY KEY, up int NULL REFERENCES late(id) ON DELETE SET NULL, v rowversion)
+INSERT INTO late_kid(id, up) VALUES (1, 1), (2, 2)
+DELETE FROM late WHERE id = 1; SELECT id, up FROM late_kid WHERE v = (SELECT MAX(v) FROM late_kid)
+CREATE TABLE moving (id int PRIMARY KEY); CREATE TABLE moved (id int PRIMARY KEY, up int REFERENCES moving(id) ON UPDATE CASCADE, v rowversion)
+INSERT INTO moving VALUES (1), (2); INSERT INTO moved(id, up) VALUES (1, 1), (2, 2)
+UPDATE moving SET id = 9 WHERE id = 1; SELECT id, up FROM moved WHERE v = (SELECT MAX(v) FROM moved)
+CREATE TABLE stamped4 (a int, v rowversion NULL)
+INSERT INTO stamped4(a) VALUES (1); SELECT v FROM stamped4 WHERE v IS NULL
+SELECT DATALENGTH(v), CAST(v AS bigint) - CAST(v AS bigint), CASE WHEN CONVERT(varbinary(8), v) = v THEN 1 END FROM stamped4

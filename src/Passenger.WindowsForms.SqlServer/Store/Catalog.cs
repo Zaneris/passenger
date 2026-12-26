@@ -42,6 +42,16 @@ internal sealed record Table(string Name, IReadOnlyList<Column> Columns, IReadOn
     public bool IsKey(string column) => Primary?.Columns.Contains(column, StringComparer.OrdinalIgnoreCase) == true;
 }
 
+/// <summary>What is done to rows that has something else run.</summary>
+[Flags]
+internal enum Happening
+{
+    None = 0, Insert = 1, Update = 2, Delete = 4,
+}
+
+/// <summary>What a database runs by itself as a table's rows change, after that or in its place, by its text as it was written.</summary>
+internal sealed record Trigger(string Name, string Table, string Text, Happening On, bool IsInstead, bool IsOff = false);
+
 /// <summary>What a database's file says of its tables, in tables of its own beside them: SQL Server's types and names, which SQLite has no
 /// place for.</summary>
 internal sealed class Catalog
@@ -58,6 +68,7 @@ internal sealed class Catalog
     private readonly Sqlite store;
     private readonly Dictionary<string, Table> tables = new(StringComparer.OrdinalIgnoreCase);
     private readonly SortedDictionary<string, string> procedures = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Trigger> triggers = [];
     private long? read;
     private readonly bool isBrought;
     private readonly HashSet<string> others = new(StringComparer.OrdinalIgnoreCase);
@@ -65,7 +76,7 @@ internal sealed class Catalog
     public Catalog(Sqlite store)
     {
         this.store = store;
-        if (store.One("SELECT COUNT(*) FROM sqlite_schema WHERE name='~procedures'") is 0L)
+        if (store.One("SELECT COUNT(*) FROM sqlite_schema WHERE name='~triggers'") is 0L)
         {
             store.Run("BEGIN IMMEDIATE");
             store.Run("CREATE TABLE IF NOT EXISTS \"~about\"(form INTEGER, letters INTEGER, changed INTEGER) STRICT");
@@ -74,6 +85,7 @@ internal sealed class Catalog
             store.Run("CREATE TABLE IF NOT EXISTS \"~keys\"(tab TEXT COLLATE NOCASE, n INTEGER, kind INTEGER, name TEXT, columns TEXT, other TEXT, theirs TEXT, clause TEXT, follows INTEGER, PRIMARY KEY (tab, n)) STRICT, WITHOUT ROWID");
             store.Run("CREATE TABLE IF NOT EXISTS \"~numbers\"(tab TEXT COLLATE NOCASE PRIMARY KEY, last INTEGER) STRICT, WITHOUT ROWID");
             store.Run("CREATE TABLE IF NOT EXISTS \"~procedures\"(name TEXT COLLATE NOCASE PRIMARY KEY, text TEXT) STRICT, WITHOUT ROWID");
+            store.Run("CREATE TABLE IF NOT EXISTS \"~triggers\"(name TEXT COLLATE NOCASE PRIMARY KEY, n INTEGER, tab TEXT COLLATE NOCASE, text TEXT, happening INTEGER, instead INTEGER, off INTEGER) STRICT, WITHOUT ROWID");
             store.Run("COMMIT");
         }
         if (store.One("SELECT form FROM \"~about\"") is not Form)
@@ -158,6 +170,7 @@ internal sealed class Catalog
         read = null;
         tables.Clear();
         procedures.Clear();
+        triggers.Clear();
         ILookup<string, Column> columns = store.Ask("SELECT tab, name, type, nullable, isidentity, seed, step, preset, called FROM \"~columns\" ORDER BY tab, n")
             .Select(row => (Table: (string)row[0]!, Column: new Column((string)row[1]!, SqlType.Read((string)row[2]!), row[3] is 1L, row[4] is 1L, (long)row[5]!, (long)row[6]!, (string?)row[7]) { Called = (string?)row[8] })).ToLookup(each => each.Table, each => each.Column, StringComparer.OrdinalIgnoreCase);
         ILookup<string, Key> keys = store.Ask("SELECT tab, kind, name, columns, other, theirs, clause, follows FROM \"~keys\" ORDER BY tab, n")
@@ -170,6 +183,7 @@ internal sealed class Catalog
         {
             procedures[(string)each[0]!] = (string)each[1]!;
         }
+        triggers.AddRange(store.Ask("SELECT name, tab, text, happening, instead, off FROM \"~triggers\" ORDER BY n").Select(each => new Trigger((string)each[0]!, (string)each[1]!, (string)each[2]!, (Happening)(long)each[3]!, each[4] is 1L, each[5] is 1L)));
         read = (long)store.One("SELECT changed FROM \"~about\"")!;
     }
 
@@ -198,6 +212,39 @@ internal sealed class Catalog
         store.Run("DELETE FROM \"~procedures\" WHERE name=?1", name);
         store.Run(HasChanged);
     }
+
+    /// <summary>All there are, in the order they were made, which is the order they are run in.</summary>
+    public IReadOnlyList<Trigger> Triggers => triggers;
+
+    public Trigger? Trigger(string name) => triggers.Find(each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Those of a table that are in force.</summary>
+    public IEnumerable<Trigger> TriggersOf(string table) => triggers.Where(each => !each.IsOff && each.Table.Equals(table, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Writes down a trigger just made or changed, which stays where it was among the others.</summary>
+    public void Keep(Trigger trigger)
+    {
+        store.Run("INSERT INTO \"~triggers\" VALUES (?1,(SELECT ifnull(max(n),0)+1 FROM \"~triggers\"),?2,?3,?4,?5,?6) ON CONFLICT(name) DO UPDATE SET tab=excluded.tab, text=excluded.text, happening=excluded.happening, instead=excluded.instead, off=excluded.off",
+            trigger.Name, trigger.Table, trigger.Text, (long)trigger.On, trigger.IsInstead ? 1L : 0L, trigger.IsOff ? 1L : 0L);
+        store.Run(HasChanged);
+    }
+
+    public void ForgetTrigger(string name)
+    {
+        store.Run("DELETE FROM \"~triggers\" WHERE name=?1", name);
+        store.Run(HasChanged);
+    }
+
+    public void RenameTrigger(string name, string to)
+    {
+        store.Run("UPDATE \"~triggers\" SET name=?2 WHERE name=?1", name, to);
+        store.Run(HasChanged);
+    }
+
+    /// <summary>Has a table's triggers go with it, or stay with it under another name.</summary>
+    public void ForgetTriggers(string table) => store.Run("DELETE FROM \"~triggers\" WHERE tab=?1", table);
+
+    public void MoveTriggers(string table, string to) => store.Run("UPDATE \"~triggers\" SET tab=?2 WHERE tab=?1", table, to);
 
     private const string HasChanged = "UPDATE \"~about\" SET changed=random()";
 

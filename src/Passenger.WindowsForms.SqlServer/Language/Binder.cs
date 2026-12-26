@@ -216,6 +216,7 @@ internal sealed partial class Binder(Session session)
         "@@TRANCOUNT" => Value((long)session.Depth, SqlType.Int, isNull: false),
         "@@ERROR" => Value((long)session.LastError, SqlType.Int, isNull: false),
         "@@NESTLEVEL" => Value((long)session.Level, SqlType.Int, isNull: false),
+        "@@PROCID" when session.Module is { } module => Value(Id(module), SqlType.Int, isNull: false),
         "@@VERSION" => Value($"{Session.ServerName} ({Session.ServerVersion})", new SqlType(SqlKind.NVarChar, 300), isNull: false),
         _ => throw No(global),
     };
@@ -259,6 +260,10 @@ internal sealed partial class Binder(Session session)
         if (a.IsOld || b.IsOld)
         {
             throw Apart();
+        }
+        if (sign is '&' or '|' or '^' && (a.IsBinary && b.IsWhole || b.IsBinary && a.IsWhole))
+        {
+            return a.IsBinary ? Meet(sign, Cast(one, b), other, two) : Meet(sign, one, Cast(other, a), two);
         }
         bool isNull = one.IsNull || other.IsNull;
         if (a.IsText && b.IsText)
@@ -404,6 +409,8 @@ internal sealed partial class Binder(Session session)
             case ExistsPredicate exists:
                 isOnlySought = true;
                 return $"EXISTS({Query(exists.Subquery.QueryExpression, scope).Sql})";
+            case UpdateCall updated:
+                return session.IsChanged(updated.Identifier.Value, updated) ? "1" : "0";
             case LikePredicate like:
                 return Like(like, scope);
             default:

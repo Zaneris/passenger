@@ -54,7 +54,14 @@ public sealed class SqlServerFilesTests
         Assert.Equal(2627, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO Makers VALUES ('new', 1, N'Other')")));
         Assert.Equal(-10L, SqlServerRig.Ask(connection, "EXEC Priced 11"));
         Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Ask(connection, "SELECT * FROM Cheap")));
-        Assert.Equal(1, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM sys.procedures"));
+        Assert.Equal((2, 4), ((int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM sys.procedures")!, (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM sys.triggers")!));
+
+        // Its triggers run as they did, in their order, one under the name it was given later; one is out of force and one in a statement's place.
+        Assert.Equal(0, SqlServerRig.Ask(connection, "EXEC New_one"));
+        SqlServerRig.Do(connection, "INSERT INTO Marked(w) VALUES (N'new'); DELETE FROM Marked WHERE id = 1; UPDATE Noted SET what = N'no'");
+        Assert.Equal(("first new", "second new", "gone one"), ((string)SqlServerRig.Ask(connection, "SELECT what FROM Noted WHERE id = 1")!, (string)SqlServerRig.Ask(connection, "SELECT what FROM Noted WHERE id = 2")!, (string)SqlServerRig.Ask(connection, "SELECT what FROM Noted WHERE id = 3")!));
+        Assert.Equal((1, 1), ((int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM sys.triggers WHERE name = 'renamed_first'")!, (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM Marked WHERE r = (SELECT MAX(r) FROM Marked) AND w = N'new'")!));
+        Assert.Equal(2601, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO Marked(n) VALUES (7)")));
         Assert.Equal(1, SqlServerRig.Do(connection, "DELETE FROM Makers WHERE code = 'de'"));
         Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM Goods WHERE code = 'de'"));
         Assert.Equal(bytes, File.ReadAllBytes(file));

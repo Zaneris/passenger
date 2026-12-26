@@ -26,7 +26,9 @@ internal sealed partial class Binder
             KeyKind.Foreign => new(each.Name, "F ", "FOREIGN_KEY_CONSTRAINT", table.Name), _ => new(each.Name, "C ", "CHECK_CONSTRAINT", table.Name),
         }),
         .. table.Columns.Where(each => each.Default is not null).Select(each => new Listed(each.Called!, "D ", "DEFAULT_CONSTRAINT", table.Name)),
-    ]).Concat(session.Catalog.Procedures.Select(each => new Listed(each, "P ", "SQL_STORED_PROCEDURE", null)));
+    ]).Concat(session.Catalog.Procedures.Select(each => new Listed(each, "P ", "SQL_STORED_PROCEDURE", null))).Concat(session.Catalog.Triggers.Select(each => new Listed(each.Name, OfTrigger, SaidOfTrigger, each.Table)));
+
+    private const string OfTrigger = "TR", SaidOfTrigger = "SQL_TRIGGER";
 
     /// <summary>An object's number: any will do that is always the same for its name.</summary>
     private static long Id(string? name)
@@ -68,6 +70,8 @@ internal sealed partial class Binder
             "sys.TABLES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. tables.Select(each => (object?[])[each.Name, Id(each.Name), 1L, "U ", "USER_TABLE"])]),
             "sys.OBJECTS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true), ("is_ms_shipped", bit, false)], [.. Objects().Select(each => (object?[])[each.Name, Id(each.Name), 1L, Id(each.Parent), each.Kind, each.Said, 0L])]),
             "sys.PROCEDURES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. session.Catalog.Procedures.Select(each => (object?[])[each, Id(each), 1L, "P ", "SQL_STORED_PROCEDURE"])]),
+            "sys.TRIGGERS" => new(view, [("name", Name, false), ("object_id", whole, false), ("parent_id", whole, false), ("type", Two, false), ("type_desc", Sixty, true), ("is_ms_shipped", bit, false), ("is_disabled", bit, false), ("is_instead_of_trigger", bit, false)],
+                [.. session.Catalog.Triggers.Select(each => (object?[])[each.Name, Id(each.Name), Id(each.Table), OfTrigger, SaidOfTrigger, 0L, each.IsOff ? 1L : 0L, each.IsInstead ? 1L : 0L])]),
             "INFORMATION_SCHEMA.ROUTINES" => new(view, [("ROUTINE_CATALOG", Name, true), ("ROUTINE_SCHEMA", Name, true), ("ROUTINE_NAME", Name, false), ("ROUTINE_TYPE", new(SqlKind.NVarChar, 20), true)], [.. session.Catalog.Procedures.Select(each => (object?[])[session.Database, "dbo", each, "PROCEDURE"])]),
             "SYSOBJECTS" => new(view, [("name", Name, false), ("id", whole, false), ("xtype", Two, false), ("type", Two, true), ("uid", Small, true), ("parent_obj", whole, false)], [.. Objects().Select(each => (object?[])[each.Name, Id(each.Name), each.Kind, each.Kind is "PK" or "UQ" ? "K " : each.Kind, 1L, Id(each.Parent)])]),
             "sys.COLUMNS" => new(view, [("object_id", whole, false), ("name", Name, true), ("column_id", whole, false), ("max_length", Small, false), ("precision", Tiny, false), ("scale", Tiny, false), ("is_nullable", bit, true), ("is_identity", bit, false), ("default_object_id", whole, false)],
@@ -171,6 +175,10 @@ internal sealed partial class Binder
                 return new Bound($"CASE {which.Sql} {string.Join(' ', named.DefaultIfEmpty("WHEN 0 THEN NULL"))} END", Name);
             case ("SCHEMA_NAME", 0 or 1):
                 return given.Count == 0 ? Value("dbo", Name) : new Bound($"CASE {Cast(Of(given[0], scope), SqlType.Int).Sql} WHEN 1 THEN 'dbo' END", Name);
+            case ("COLUMNS_UPDATED", 0):
+                return Value(session.Changed(call), new SqlType(SqlKind.VarBinary, 4000));
+            case ("TRIGGER_NESTLEVEL", 0):
+                return Value(session.TriggerLevel, SqlType.Int);
             case ("COL_LENGTH", 2):
                 Column? column = Object(Known(given[0]), call) is { Kind: "U " } table && Known(given[1]) is { } sought ? session.Catalog.Find(table.Name)!.Of(sought) : null;
                 return Value(column is null ? null : Size(column.Type), Small);
@@ -180,8 +188,13 @@ internal sealed partial class Binder
                 return Value(at < 0 ? null : at + 1L, Small);
             case ("OBJECTPROPERTY", 2):
                 string property = Known(given[1])?.ToUpperInvariant() ?? string.Empty;
-                string? has = property switch { "ISTABLE" or "ISUSERTABLE" => "U ", "ISPRIMARYKEY" => "PK", "ISFOREIGNKEY" => "F ", "ISCHECKCNST" => "C ", "ISDEFAULTCNST" => "D ", "ISUNIQUECNST" => "UQ", "ISPROCEDURE" => "P ", "ISVIEW" or "ISTRIGGER" or "ISSCALARFUNCTION" or "ISTABLEFUNCTION" => string.Empty, _ => throw No(call) };
+                string? has = property switch { "ISTABLE" or "ISUSERTABLE" => "U ", "ISPRIMARYKEY" => "PK", "ISFOREIGNKEY" => "F ", "ISCHECKCNST" => "C ", "ISDEFAULTCNST" => "D ", "ISUNIQUECNST" => "UQ", "ISPROCEDURE" => "P ", "ISTRIGGER" => OfTrigger, "EXECISTRIGGERDISABLED" => null, "ISVIEW" or "ISSCALARFUNCTION" or "ISTABLEFUNCTION" => string.Empty, _ => throw No(call) };
                 Bound id = Cast(Of(given[0], scope), SqlType.Int);
+                if (has is null)
+                {
+                    IEnumerable<string> told = session.Catalog.Triggers.Select(each => $"WHEN {Id(each.Name).ToString(CultureInfo.InvariantCulture)} THEN {(each.IsOff ? 1 : 0)}");
+                    return new Bound($"CASE {id.Sql} {string.Join(' ', told.DefaultIfEmpty("WHEN 0 THEN NULL"))} END", SqlType.Int);
+                }
                 ILookup<bool, long> all = Objects().ToLookup(each => each.Kind == has, each => Id(each.Name));
                 return new Bound($"CASE WHEN {id.Sql} IN ({string.Join(',', all[true])}) THEN 1 WHEN {id.Sql} IN ({string.Join(',', all[false])}) THEN 0 END", SqlType.Int);
             default:

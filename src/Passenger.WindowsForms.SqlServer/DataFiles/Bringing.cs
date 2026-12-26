@@ -104,7 +104,7 @@ internal static class Bringing
             {
                 foreach (FileIndex index in table.Indexes.Where(each => !each.IsPrimary && !each.IsRule))
                 {
-                    Run($"CREATE {(index.IsUnique ? "UNIQUE " : string.Empty)}INDEX {Named(index.Name)} ON {Named(table.Name)} {Listed(index)}");
+                    Run($"CREATE {(index.IsUnique ? "UNIQUE " : string.Empty)}INDEX {Named(index.Name)} ON {Named(table.Name)} {Listed(index)}{(index.Where is null ? string.Empty : $" WHERE {index.Where}")}");
                 }
                 // One that is switched off holds nobody to anything; one that rows already there break is held to from now on, as before.
                 foreach (FileLink link in table.Links.Where(each => !each.IsOff))
@@ -116,13 +116,15 @@ internal static class Bringing
             {
                 if (kind == "P")
                 {
-                    Run(text);
+                    session.KeepProcedure(name, text);
                 }
                 else
                 {
                     session.KeepOther(name, text);
                 }
             }
+            // Last, so that none runs of what is brought over.
+            contents.Triggers.ForEach(session.KeepTrigger);
 
             void Run(string sql)
             {

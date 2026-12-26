@@ -39,6 +39,37 @@ internal sealed class Shape : TSqlFragmentVisitor
     {
     }
 
+    /// <summary>Nor of a trigger's.</summary>
+    public override void ExplicitVisit(CreateTriggerStatement node)
+    {
+    }
+
+    public override void ExplicitVisit(AlterTriggerStatement node)
+    {
+    }
+
+    public override void ExplicitVisit(CreateOrAlterTriggerStatement node)
+    {
+    }
+
+    public override void ExplicitVisit(PrintStatement node)
+    {
+        Subqueries sought = new();
+        node.Accept(sought);
+        if (sought.IsAny)
+        {
+            throw new SqlFault(1046, "Subqueries are not allowed in this context. Only scalar expressions are allowed.", 15) { Line = node.StartLine };
+        }
+        node.AcceptChildren(this);
+    }
+
+    private sealed class Subqueries : TSqlFragmentVisitor
+    {
+        public bool IsAny { get; private set; }
+
+        public override void Visit(ScalarSubquery node) => IsAny = true;
+    }
+
     public override void ExplicitVisit(DeclareVariableElement node)
     {
         node.Value?.Accept(this);

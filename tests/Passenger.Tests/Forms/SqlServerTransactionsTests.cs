@@ -60,6 +60,39 @@ public sealed class SqlServerTransactionsTests
         }
     }
 
+    /// <summary>What a trigger undoes is all of its app's own transaction, which the client knows is over; the next is one as any other.</summary>
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void A_transaction_that_a_trigger_undoes_is_over_for_its_app_too(string client)
+    {
+        const string Trigger = "CREATE TRIGGER guards ON log AFTER INSERT AS IF EXISTS (SELECT 1 FROM inserted WHERE who = 'bad') ROLLBACK ELSE INSERT INTO seen SELECT id FROM inserted";
+        SqlServerRig rig = Rig();
+        using (DbConnection connection = rig.Made(Client(client), Shop))
+        {
+            SqlServerRig.Do(connection, "CREATE TABLE log (id int IDENTITY PRIMARY KEY, who varchar(20)); CREATE TABLE seen (id int)");
+            SqlServerRig.Do(connection, Trigger);
+            using (DbTransaction undone = connection.BeginTransaction())
+            {
+                _ = Ask(undone, "INSERT INTO log(who) VALUES ('good')");
+                Assert.ThrowsAny<DbException>(() => Ask(undone, "INSERT INTO log(who) VALUES ('bad')"));
+                Assert.ThrowsAny<Exception>(undone.Commit);
+            }
+            Assert.Equal(0, Count(connection));
+            // By itself, too: nothing is left open where the app opened nothing.
+            Assert.ThrowsAny<DbException>(() => SqlServerRig.Do(connection, "INSERT INTO log(who) VALUES ('bad')"));
+            using (DbTransaction kept = connection.BeginTransaction())
+            {
+                _ = Ask(kept, "INSERT INTO log(who) VALUES ('good')");
+                kept.Commit();
+            }
+            Assert.Equal((1, 0), (Count(connection), (int)SqlServerRig.Ask(connection, "SELECT @@TRANCOUNT")!));
+        }
+        // It is the database's, and there at the app's next start.
+        using DbConnection next = new SqlServerRig(rig.Folder).Again(Client(client), Shop);
+        SqlServerRig.Do(next, "INSERT INTO log(who) VALUES ('later')");
+        Assert.Equal((2, 2), (Count(next), (int)SqlServerRig.Ask(next, "SELECT COUNT(*) FROM seen")!));
+    }
+
     [Theory]
     [MemberData(nameof(Clients))]
     public void What_a_full_disk_undoes_is_never_said_to_be_saved(string client)

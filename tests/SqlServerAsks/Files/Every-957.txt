@@ -27,8 +27,16 @@ Makers
   code char 3 255 255 not null, year int 4 10 255 not null, name nvarchar 50 255 255 not null
   | 'abc' | 2024 | 'Žižkov'
   | 'de ' | 2023 | 'Other'
+Marked
+  id int 4 10 255 not null identity, n int 4 10 255, w nvarchar 9 255 255, r timestamp 8 255 255 not null
+  | 1 | 1 | 'one' | 0x00000000000036B1
+  | 2 | 7 | 'more' | 0x00000000000036B5
+  | 3 | NULL | NULL | 0x00000000000036B3
+  | 4 | NULL | 'x' | 0x00000000000036B4
 Never
   id smallint 2 5 255 not null identity, x int 4 10 255
+Noted
+  id int 4 10 255 not null identity, what nvarchar 50 255 255
 Reseeded
   id int 4 10 255 not null identity, x int 4 10 255
   | 1 | 1

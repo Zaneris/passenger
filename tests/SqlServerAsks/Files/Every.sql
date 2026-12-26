@@ -61,3 +61,23 @@ CREATE PROCEDURE Priced @most money = 25 AS BEGIN SET NOCOUNT ON; SELECT id, pri
 GO
 CREATE VIEW Cheap AS SELECT id, price FROM Goods WHERE price < 15
 GO
+-- What runs by itself, in force and out of it, in another's place and under another name; marks, and a key over some rows.
+CREATE TABLE Marked (id int IDENTITY CONSTRAINT PK_Marked PRIMARY KEY, n int NULL, w nvarchar(9) NULL, r rowversion);
+INSERT INTO Marked(n, w) VALUES (1, N'one'), (7, N'two'), (NULL, NULL), (NULL, N'x'); UPDATE Marked SET w = N'more' WHERE id = 2;
+CREATE UNIQUE INDEX UX_few ON Marked(n) WHERE n IS NOT NULL; CREATE INDEX IX_some ON Marked(w) WHERE w = N'žlutý' AND n > 5;
+CREATE TABLE Noted (id int IDENTITY PRIMARY KEY, what nvarchar(50));
+GO
+CREATE TRIGGER z_first ON Marked AFTER INSERT AS SET NOCOUNT ON; INSERT INTO Noted(what) SELECT N'first ' + ISNULL(w, N'-') FROM inserted
+GO
+CREATE TRIGGER a_second ON Marked FOR INSERT, DELETE AS SET NOCOUNT ON; INSERT INTO Noted(what) SELECT N'second ' + ISNULL(w, N'-') FROM inserted; INSERT INTO Noted(what) SELECT N'gone ' + ISNULL(w, N'-') FROM deleted
+GO
+CREATE TRIGGER off_one ON Marked AFTER INSERT AS THROW 50001, 'never', 1
+GO
+CREATE TRIGGER in_place ON Noted INSTEAD OF UPDATE NOT FOR REPLICATION AS PRINT 'in place'
+GO
+DISABLE TRIGGER off_one ON Marked; EXEC sp_rename 'z_first', 'renamed_first';
+GO
+CREATE PROCEDURE Old_one AS SELECT COUNT(*) FROM Noted
+GO
+EXEC sp_rename 'Old_one', 'New_one'
+GO

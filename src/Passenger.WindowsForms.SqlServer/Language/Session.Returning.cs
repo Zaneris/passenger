@@ -56,7 +56,7 @@ internal sealed partial class Session
     /// <param name="beside">What else of the statement may be named: a MERGE's source.</param>
     private Returning? Returned(OutputClause? answered, OutputIntoClause? kept, Table table, bool isBefore, bool isAfter, IReadOnlyList<(string Name, Table? Table, IReadOnlyList<Field> Fields)> beside)
     {
-        const string Now = "inserted", Was = "deleted", Did = "~did";
+        const string Did = "~did";
         if (answered is null && kept is null)
         {
             return null;
@@ -70,14 +70,14 @@ internal sealed partial class Session
         List<IReadOnlyList<SqlType>> rows = [[new SqlType(SqlKind.NVarChar, 10)]];
         List<string> names = [Did];
         scope.Sources.Add((Did, null, [new Field(Binder.Action, new Bound($"{Catalog.Quoted(Did)}.c0", rows[0][0], false))]));
-        foreach ((string name, bool isThere) in ((string, bool)[])[(Now, isAfter), (Was, isBefore)])
+        foreach ((string name, bool isThere) in ((string, bool)[])[(After, isAfter), (Before, isBefore)])
         {
             if (isThere)
             {
                 (int at, bool isBoth) = (names.Count, isBefore && isAfter && beside.Count > 0);
                 names.Add(name);
                 rows.Add([.. table.Columns.Select(each => each.Type)]);
-                scope.Sources.Add((name, table, [.. table.Columns.Select((each, i) => new Field(each.Name, new Bound($"{Catalog.Quoted(name)}.c{i.ToString(CultureInfo.InvariantCulture)}", each.Type, each.IsNull || isBoth && !isNew(name)) { Column = each, Table = table }))]));
+                scope.Sources.Add((name, table, [.. table.Columns.Select((each, i) => new Field(each.Name, new Bound($"{Catalog.Quoted(name)}.c{i.ToString(CultureInfo.InvariantCulture)}", each.Type, each.IsNull || isBoth && name == Before) { Column = each, Table = table }))]));
             }
         }
         foreach ((string name, _, IReadOnlyList<Field> fields) in beside)
@@ -94,35 +94,39 @@ internal sealed partial class Session
         if (kept is not null)
         {
             Table to = kept.IntoTable is VariableTableReference variable ? Own(variable) : Target(kept.IntoTable, out _);
+            if (Catalog.TriggersOf(to.Name).Any())
+            {
+                throw new SqlFault(331, $"The target table '{to.Name}' of the OUTPUT INTO clause cannot have any enabled triggers.");
+            }
             into = new Putter(this, to, Written(to, kept.IntoTableColumns), [.. given.Select(each => each.From)], kept.IntoTableColumns.Count > 0, "INSERT");
         }
         return new Returning(this, binder, given, sql, isAfter, isBefore, into);
-
-        static bool isNew(string name) => name == Now;
     }
 
+    /// <summary>What @@ERROR is after a statement that writes: the last its triggers left, where it has any.</summary>
+    private int left;
+
     /// <summary>A statement that writes, as it is run: what it gives back after what it did, or before why it couldn't.</summary>
-    private Action<IHears> Changing(Returning? returns, Func<long> work) => hears =>
+    private Action<IHears> Changing(Returning? returns, Fires? fires, Func<long> work) => hears =>
     {
         returns?.Clear();
+        fires?.Clear();
         long count;
         try
         {
-            count = work();
-            if (returns is { Fields: null })
+            count = Writing(() =>
             {
-                _ = Writing(() =>
-                {
-                    returns.Keep();
-                    return 0;
-                });
-            }
+                long done = work();
+                returns?.Keep();
+                return done;
+            }, fires is null ? null : done => fires.Go(done, hears), hears);
         }
         catch (SqlFault) when (returns?.Fields is { } told)
         {
             hears.Fields(told, withKeys: false);
             throw;
         }
+        left = fires is null ? 0 : LastError;
         if (returns?.Fields is { } fields)
         {
             hears.Fields(fields, withKeys: false);

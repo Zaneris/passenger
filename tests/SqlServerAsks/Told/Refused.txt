@@ -10,3 +10,7 @@ DECLARE @s varchar(50) = ''; SELECT @s = @s + name FROM names WHERE name IS NOT 
 DECLARE @s varchar(50) = ''; SELECT TOP 2 @s = @s + name FROM names WHERE name IS NOT NULL ORDER BY name; SELECT @s
 SELECT SERVERPROPERTY('NoSuchThing')
 SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = DB_NAME()
+UPDATE top1 SET id = 20 WHERE id = 2
+SELECT name, parent_id - OBJECT_ID('m'), type, type_desc, is_ms_shipped, is_not_for_replication FROM sys.triggers WHERE name = 'mi'
+SELECT @@PROCID
+CREATE TRIGGER of_all ON DATABASE FOR CREATE_TABLE AS PRINT 'made'

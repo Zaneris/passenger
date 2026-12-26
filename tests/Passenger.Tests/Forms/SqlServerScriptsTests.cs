@@ -86,7 +86,7 @@ public sealed class SqlServerScriptsTests
     [Fact]
     public void A_script_with_a_part_that_is_refused_leaves_nothing_and_names_its_line()
     {
-        const string Part = "CREATE TRIGGER told ON goods AFTER INSERT AS PRINT 'x'";
+        const string Part = "CREATE VIEW told AS SELECT 1 AS one";
         SqlServerRig rig = Rig(("shop.sql", $"{Shop}\nGO\n\n\n{Part}"));
         Microsoft.Data.SqlClient.SqlException refused = Assert.Throws<Microsoft.Data.SqlClient.SqlException>(() => rig.Again(SqlServerRig.Newer, "Shop"));
         Assert.Equal(4060, refused.Number);

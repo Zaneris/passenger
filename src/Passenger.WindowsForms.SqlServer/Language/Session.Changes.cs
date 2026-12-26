@@ -71,6 +71,8 @@ internal sealed partial class Session
             made.ForEach(each => Prepare(after, each));
             Catalog.Keep(after);
             Catalog.Refresh();
+            fresh.FindAll(each => each.Type.Kind == SqlKind.RowVersion).ForEach(each => MarkAll(after, each));
+            Mark(after);
             if (isTrusted)
             {
                 made.ForEach(each => Hold(after, each));
@@ -83,7 +85,7 @@ internal sealed partial class Session
         string preset = string.Empty;
         if (!column.IsNull || withValues)
         {
-            if (column.Default is null && store.One($"SELECT 1 FROM {Catalog.Quoted(table.Name)} LIMIT 1") is not null)
+            if (column.Default is null && column.Type.Kind != SqlKind.RowVersion && store.One($"SELECT 1 FROM {Catalog.Quoted(table.Name)} LIMIT 1") is not null)
             {
                 throw new SqlFault(4901, $"ALTER TABLE only allows columns to be added that can contain nulls, or have a DEFAULT definition specified, or the column being added is an identity or timestamp column, or alternatively if none of the previous conditions are satisfied the table must be empty to allow addition of this column. Column '{column.Name}' cannot be added to non-empty table '{table.Name}' because it does not satisfy these conditions.");
             }
@@ -252,6 +254,7 @@ internal sealed partial class Session
         }
         return () =>
         {
+            Unmark(table.Name);
             gone.ForEach(each => store.Run($"ALTER TABLE {Catalog.Quoted(table.Name)} DROP COLUMN {Catalog.Quoted(each.Name)}"));
             foreach (Key each in lost.Where(each => each.Kind == KeyKind.Unique || each is { Kind: KeyKind.Primary, Theirs: not null }))
             {
@@ -266,6 +269,7 @@ internal sealed partial class Session
             {
                 Redeclare(table);
             }
+            Mark(table);
             Catalog.Keep(table);
         };
 

@@ -1,0 +1,1080 @@
+CREATE TABLE t (id int IDENTITY CONSTRAINT pk_t PRIMARY KEY, name nvarchar(20) NULL, n int NOT NULL DEFAULT 0)
+CREATE TABLE log (id int IDENTITY(100,1) PRIMARY KEY, what varchar(60), r int NULL)
+CREATE TRIGGER added ON t AFTER INSERT AS INSERT INTO log(what, r) SELECT 'added ' + CAST(name AS varchar(20)), id FROM inserted
+INSERT INTO t(name) VALUES (N'a')
+  count 1
+  count 1
+INSERT INTO t(name) VALUES (N'b'), (N'c'); SELECT @@ROWCOUNT, SCOPE_IDENTITY(), @@IDENTITY
+  count 2
+  count 2
+  ? int not null, ? decimal(38,0), ? decimal(38,0)
+  | 2 | 3 | 102
+  count 1
+SELECT id, what, r FROM log ORDER BY id
+  id int not null identity, what varchar(60), r int
+  | 100 | 'added a' | 1
+  | 101 | 'added c' | 3
+  | 102 | 'added b' | 2
+  count 3
+CREATE TRIGGER changed ON t FOR UPDATE, DELETE AS BEGIN SET NOCOUNT ON; INSERT INTO log(what, r) SELECT 'was ' + CAST(d.name AS varchar(20)) + ', is ' + ISNULL(CAST(i.name AS varchar(20)), 'gone'), d.id FROM deleted d LEFT JOIN inserted i ON i.id = d.id END
+UPDATE t SET name = name + N'!' WHERE id < 3
+  count 2
+DELETE FROM t WHERE id = 3
+  count 1
+UPDATE t SET name = N'none' WHERE id = 99
+  count 0
+DELETE FROM t WHERE id = 99
+  count 0
+SELECT what, r FROM log WHERE id > 102 ORDER BY id
+  what varchar(60), r int
+  | 'was b, is b!' | 2
+  | 'was a, is a!' | 1
+  | 'was c, is gone' | 3
+  count 3
+PRINT (SELECT 1)
+  error 1046, 15: Subqueries are not allowed in this context. Only scalar expressions are allowed.
+CREATE TRIGGER says ON t AFTER UPDATE AS DECLARE @n int; SELECT @n = COUNT(*) FROM inserted; PRINT 'rows ' + CAST(@n AS varchar(9)); IF UPDATE(name) PRINT 'name'; IF UPDATE(n) PRINT 'n'
+UPDATE t SET n = 1 WHERE id = 99
+  said 0, 0: rows 0
+  said 0, 0: n
+  count 0
+UPDATE t SET n = 1 WHERE id = 1
+  said 0, 0: rows 1
+  said 0, 0: n
+  count 1
+UPDATE t SET name = name, n = n WHERE id = 1
+  said 0, 0: rows 1
+  said 0, 0: name
+  said 0, 0: n
+  count 1
+DROP TRIGGER says
+CREATE TRIGGER counts ON t AFTER INSERT AS SELECT @@ROWCOUNT AS seen, (SELECT COUNT(*) FROM inserted) AS n, @@NESTLEVEL AS deep, @@TRANCOUNT AS open_ones
+INSERT INTO t(name) VALUES (N'd'), (N'e')
+  count 2
+  seen int not null, n int, deep int not null, open_ones int not null
+  | 2 | 2 | 1 | 1
+  count 1
+  count 2
+DROP TRIGGER counts
+CREATE TRIGGER guards ON t AFTER INSERT, UPDATE AS IF EXISTS (SELECT 1 FROM inserted WHERE n < 0) BEGIN RAISERROR('n is below 0', 16, 1); ROLLBACK TRANSACTION; RETURN END
+INSERT INTO t(name, n) VALUES (N'bad', -1); SELECT 'after'
+  count 1
+  error 50000, 16: n is below 0
+  error 3609, 16: The transaction ended in the trigger. The batch has been aborted.
+SELECT COUNT(*), @@TRANCOUNT FROM t WHERE n < 0
+  ? int, ? int not null
+  | 0 | 0
+  count 1
+BEGIN TRAN; INSERT INTO t(name) VALUES (N'kept?'); INSERT INTO t(name, n) VALUES (N'bad', -1); SELECT 'after'
+  count 1
+  count 1
+  count 1
+  error 50000, 16: n is below 0
+  error 3609, 16: The transaction ended in the trigger. The batch has been aborted.
+SELECT @@TRANCOUNT, COUNT(*) FROM t WHERE name = N'kept?'
+  ? int not null, ? int
+  | 0 | 0
+  count 1
+BEGIN TRY INSERT INTO t(name, n) VALUES (N'bad', -1) END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_MESSAGE(), ERROR_PROCEDURE(), @@TRANCOUNT, XACT_STATE() END CATCH; IF @@TRANCOUNT > 0 ROLLBACK
+  count 1
+  count 0
+  ? int, ? nvarchar(4000), ? nvarchar(128), ? int not null, ? smallint
+  | 50000 | 'n is below 0' | 'guards' | 0 | 0
+  count 1
+ALTER TRIGGER guards ON t AFTER INSERT AS IF EXISTS (SELECT 1 FROM inserted WHERE n < 0) RAISERROR('only said', 16, 1)
+INSERT INTO t(name, n) VALUES (N'stays', -1); SELECT @@ERROR, COUNT(*) FROM t WHERE name = N'stays'
+  count 1
+  count 1
+  count 1
+  error 50000, 16: only said
+ALTER TRIGGER guards ON t AFTER INSERT AS IF EXISTS (SELECT 1 FROM inserted WHERE n < 0) THROW 50001, 'thrown', 1
+INSERT INTO t(name, n) VALUES (N'thrown', -1); SELECT 'after'
+  count 1
+  error 50001, 16: thrown
+SELECT @@TRANCOUNT, COUNT(*) FROM t WHERE name = N'thrown'
+  ? int not null, ? int
+  | 0 | 0
+  count 1
+ALTER TRIGGER guards ON t AFTER INSERT AS INSERT INTO log(id, what) VALUES (1, 'x')
+INSERT INTO t(name) VALUES (N'fails inside'); SELECT 'after'
+  count 1
+  error 544, 16: Cannot insert explicit value for identity column in table 'log' when IDENTITY_INSERT is set to OFF.
+  error 3621, 0: The statement has been terminated.
+SELECT COUNT(*) FROM t WHERE name = N'fails inside'
+  ? int
+  | 0
+  count 1
+ALTER TRIGGER guards ON t AFTER INSERT AS SELECT 1/0
+INSERT INTO t(name) VALUES (N'by nothing'); SELECT 'after'
+  count 1
+  ? int
+  error 8134, 16: Divide by zero error encountered.
+SELECT COUNT(*) FROM t WHERE name = N'by nothing'
+  ? int
+  | 0
+  count 1
+DROP TRIGGER guards
+CREATE TRIGGER instead ON log INSTEAD OF DELETE AS UPDATE log SET what = 'crossed out' WHERE id IN (SELECT id FROM deleted)
+DELETE FROM log WHERE id = 100; SELECT @@ROWCOUNT
+  count 1
+  count 1
+  ? int not null
+  | 1
+  count 1
+SELECT id, what FROM log WHERE id = 100
+  id int not null identity, what varchar(60)
+  | 100 | 'crossed out'
+  count 1
+DROP TRIGGER instead
+CREATE TRIGGER instead2 ON log INSTEAD OF INSERT AS INSERT INTO log(what, r) SELECT UPPER(what), id FROM inserted
+INSERT INTO log(what) VALUES ('small'); SELECT SCOPE_IDENTITY(), @@IDENTITY
+  count 1
+  count 1
+  ? decimal(38,0), ? decimal(38,0)
+  | NULL | 118
+  count 1
+SELECT TOP 1 what, r FROM log ORDER BY id DESC
+  what varchar(60), r int
+  | 'SMALL' | 0
+  count 1
+DROP TRIGGER instead2
+CREATE TABLE chain (id int PRIMARY KEY, n int)
+CREATE TRIGGER again ON chain AFTER INSERT AS IF (SELECT MAX(n) FROM inserted) > 0 INSERT INTO chain SELECT id + 1, n - 1 FROM inserted
+INSERT INTO chain VALUES (1, 3)
+  count 1
+  count 1
+SELECT id, n FROM chain ORDER BY id
+  id int not null, n int
+  | 1 | 3
+  | 2 | 2
+  count 2
+CREATE TRIGGER stamps ON chain AFTER UPDATE AS UPDATE chain SET n = c.n + 100 FROM chain c JOIN inserted i ON i.id = c.id
+UPDATE chain SET n = 5 WHERE id = 1; SELECT id, n FROM chain ORDER BY id
+  count 1
+  count 1
+  id int not null, n int
+  | 1 | 105
+  | 2 | 2
+  count 2
+CREATE TRIGGER passes ON chain AFTER DELETE AS INSERT INTO t(name) SELECT N'chain ' + CAST(id AS nvarchar(5)) FROM deleted
+DELETE FROM chain WHERE id = 1; SELECT TOP 1 name FROM t ORDER BY id DESC; SELECT TOP 1 what FROM log ORDER BY id DESC
+  count 1
+  count 1
+  count 1
+  name nvarchar(20)
+  | 'chain 1'
+  count 1
+  what varchar(60)
+  | 'added chain 1'
+  count 1
+CREATE TABLE kids (id int PRIMARY KEY, parent int CONSTRAINT fk_kids REFERENCES chain(id) ON DELETE CASCADE)
+CREATE TRIGGER kid_gone ON kids AFTER DELETE AS INSERT INTO log(what, r) SELECT 'kid', id FROM deleted
+INSERT INTO chain VALUES (50, 0); INSERT INTO kids VALUES (1, 50), (2, 50); DELETE FROM chain WHERE id = 50; SELECT COUNT(*) FROM log WHERE what = 'kid'
+  count 1
+  count 2
+  count 2
+  count 1
+  count 1
+  count 1
+  ? int
+  | 2
+  count 1
+MERGE t USING (VALUES (1, N'm1'), (999, N'm2')) AS s(id, name) ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = s.name WHEN NOT MATCHED THEN INSERT (name) VALUES (s.name);
+  count 1
+  count 2
+SELECT TOP 2 what FROM log ORDER BY id DESC
+  what varchar(60)
+  | 'was a!, is m1'
+  | 'added m2'
+  count 2
+INSERT INTO t(name) OUTPUT INSERTED.id VALUES (N'x')
+  error 334, 16: The target table 't' of the DML statement cannot have any enabled triggers if the statement contains an OUTPUT clause without INTO clause.
+DECLARE @o TABLE (id int); INSERT INTO t(name) OUTPUT INSERTED.id INTO @o VALUES (N'x'); SELECT COUNT(*) FROM @o
+  count 1
+  count 1
+  ? int
+  | 1
+  count 1
+CREATE TABLE two (id int PRIMARY KEY, n int)
+CREATE TRIGGER z_first ON two AFTER INSERT, UPDATE, DELETE AS PRINT 'first'
+CREATE TRIGGER a_second ON two AFTER INSERT, UPDATE AS PRINT 'second'; SELECT n FROM inserted
+INSERT INTO two VALUES (1, 10); UPDATE two SET n = 11; DELETE FROM two
+  said 0, 0: first
+  said 0, 0: second
+  n int
+  | 10
+  count 1
+  count 1
+  said 0, 0: first
+  said 0, 0: second
+  n int
+  | 11
+  count 1
+  count 1
+  said 0, 0: first
+  count 1
+BEGIN TRAN; INSERT INTO two VALUES (2, 20); SELECT @@TRANCOUNT; ROLLBACK; SELECT COUNT(*) FROM two
+  said 0, 0: first
+  said 0, 0: second
+  n int
+  | 20
+  count 1
+  count 1
+  ? int not null
+  | 1
+  count 1
+  ? int
+  | 0
+  count 1
+TRUNCATE TABLE two
+CREATE TRIGGER undoes ON two AFTER INSERT AS ROLLBACK
+INSERT INTO two VALUES (3, 30); SELECT 'after'
+  said 0, 0: first
+  said 0, 0: second
+  n int
+  | 30
+  count 1
+  error 3609, 16: The transaction ended in the trigger. The batch has been aborted.
+SELECT COUNT(*), @@TRANCOUNT FROM two
+  ? int, ? int not null
+  | 0 | 0
+  count 1
+DROP TRIGGER undoes, z_first
+CREATE TRIGGER instead3 ON two INSTEAD OF UPDATE AS SELECT i.n AS now, d.n AS was FROM inserted i JOIN deleted d ON d.id = i.id
+INSERT INTO two VALUES (4, 40); UPDATE two SET n = n + 1; SELECT n FROM two
+  said 0, 0: second
+  n int
+  | 40
+  count 1
+  count 1
+  now int, was int
+  | 41 | 40
+  count 1
+  count 1
+  n int
+  | 40
+  count 1
+DISABLE TRIGGER added ON t; INSERT INTO t(name) VALUES (N'unseen'); SELECT COUNT(*) FROM log WHERE what = 'added unseen'
+  count 1
+  ? int
+  | 0
+  count 1
+ENABLE TRIGGER added ON t; ALTER TABLE t DISABLE TRIGGER ALL; ALTER TABLE t ENABLE TRIGGER added
+SELECT name, is_disabled, is_instead_of_trigger, OBJECT_NAME(parent_id) FROM sys.triggers ORDER BY name
+  name nvarchar(128) not null, is_disabled bit not null, is_instead_of_trigger bit not null, ? nvarchar(128)
+  | 'a_second' | False | False | 'two'
+  | 'added' | False | False | 't'
+  | 'again' | False | False | 'chain'
+  | 'changed' | True | False | 't'
+  | 'instead3' | False | True | 'two'
+  | 'kid_gone' | False | False | 'kids'
+  | 'passes' | False | False | 'chain'
+  | 'stamps' | False | False | 'chain'
+  count 8
+SELECT name, type, type_desc FROM sys.objects WHERE type = 'TR' AND name = 'added'
+  name nvarchar(128) not null, type char(2), type_desc nvarchar(60)
+  | 'added' | 'TR' | 'SQL_TRIGGER'
+  count 1
+IF OBJECT_ID('added', 'TR') IS NOT NULL SELECT 'there'
+  ? varchar(5) not null
+  | 'there'
+  count 1
+CREATE TRIGGER added ON t AFTER INSERT AS SELECT 1
+  error 2714, 16: There is already an object named 'added' in the database.
+CREATE TRIGGER lost ON nowhere AFTER INSERT AS SELECT 1
+  error 8197, 16: The object 'nowhere' does not exist or is invalid for this operation.
+CREATE TRIGGER wrong ON t AFTER INSERT AS SELECT nothing FROM inserted
+  error 207, 16: Invalid column name 'nothing'.
+CREATE OR ALTER TRIGGER added ON t AFTER INSERT AS PRINT 'anew'
+INSERT INTO t(name) VALUES (N'z')
+  said 0, 0: anew
+  count 1
+DROP TRIGGER no_such
+  error 3701, 11: Cannot drop the trigger 'no_such', because it does not exist or you do not have permission.
+DROP TRIGGER IF EXISTS no_such
+DROP TABLE t; SELECT COUNT(*) FROM sys.triggers WHERE name = 'added'
+  ? int
+  | 0
+  count 1
+CREATE TABLE a (id int IDENTITY PRIMARY KEY, n int NULL, s varchar(5) NULL)
+CREATE TABLE b (id int PRIMARY KEY, n int NULL CHECK (n < 100))
+CREATE TRIGGER ta ON a AFTER INSERT AS INSERT INTO b SELECT 1, n FROM inserted; PRINT 'on'
+INSERT INTO a(n) VALUES (1)
+  count 1
+  said 0, 0: on
+  count 1
+INSERT INTO a(n) VALUES (2); SELECT 'after'
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__b__#'. Cannot insert duplicate key in object 'dbo.b'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+SELECT COUNT(*), @@TRANCOUNT FROM a
+  ? int, ? int not null
+  | 1 | 0
+  count 1
+BEGIN TRAN; INSERT INTO a(n) VALUES (3); SELECT 'after'
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__b__#'. Cannot insert duplicate key in object 'dbo.b'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+SELECT COUNT(*), @@TRANCOUNT FROM a
+  ? int, ? int not null
+  | 1 | 0
+  count 1
+BEGIN TRAN; BEGIN TRY INSERT INTO a(n) VALUES (4) END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_PROCEDURE(), ERROR_LINE(), @@TRANCOUNT, XACT_STATE() END CATCH; IF @@TRANCOUNT > 0 ROLLBACK
+  count 0
+  count 0
+  ? int, ? nvarchar(128), ? int, ? int not null, ? smallint
+  | 2627 | 'ta' | 1 | 1 | -1
+  count 1
+SELECT COUNT(*), @@TRANCOUNT FROM a
+  ? int, ? int not null
+  | 1 | 0
+  count 1
+ALTER TRIGGER ta ON a AFTER INSERT AS BEGIN TRY INSERT INTO b SELECT 1, n FROM inserted END TRY BEGIN CATCH PRINT 'caught'; SELECT XACT_STATE() END CATCH
+INSERT INTO a(n) VALUES (5); SELECT 'after'
+  count 0
+  said 0, 0: caught
+  ? smallint
+  | -1
+  count 1
+  error 3616, 16: An error was raised during trigger execution. The batch has been aborted and the user transaction, if any, has been rolled back.
+SELECT COUNT(*), @@TRANCOUNT FROM a
+  ? int, ? int not null
+  | 1 | 0
+  count 1
+ALTER TRIGGER ta ON a AFTER INSERT AS UPDATE b SET n = CAST('x' AS int)
+INSERT INTO a(n) VALUES (6); SELECT 'after'
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+ALTER TRIGGER ta ON a AFTER INSERT AS SELECT x FROM nowhere
+INSERT INTO a(n) VALUES (7); SELECT 'after'
+  error 208, 16: Invalid object name 'nowhere'.
+SELECT COUNT(*), @@TRANCOUNT FROM a
+  ? int, ? int not null
+  | 1 | 0
+  count 1
+ALTER TRIGGER ta ON a AFTER INSERT AS RAISERROR('said', 16, 1)
+INSERT INTO a(n) VALUES (8); INSERT INTO b VALUES (20 + @@ROWCOUNT, @@ERROR)
+  count 1
+  error 50000, 16: said
+  error 547, 16: The INSERT statement conflicted with the CHECK constraint "CK__b__n__#". The conflict occurred in database "Cases", table "dbo.b", column 'n'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO a(n) VALUES (8); INSERT INTO b VALUES (20 + @@ROWCOUNT, @@ERROR % 97)
+  count 1
+  count 1
+  error 50000, 16: said
+SELECT id, n FROM b WHERE id > 19
+  id int not null, n int
+  | 21 | 45
+  count 1
+BEGIN TRAN; BEGIN TRY INSERT INTO a(n) VALUES (9) END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_PROCEDURE(), @@TRANCOUNT, XACT_STATE() END CATCH; SELECT COUNT(*) FROM a WHERE n = 9; IF @@TRANCOUNT > 0 ROLLBACK
+  count 0
+  ? int, ? nvarchar(128), ? int not null, ? smallint
+  | 50000 | 'ta' | 1 | -1
+  count 1
+  ? int
+  | 1
+  count 1
+BEGIN TRY INSERT INTO a(n) VALUES (9) END TRY BEGIN CATCH SELECT ERROR_NUMBER(), @@TRANCOUNT, XACT_STATE() END CATCH; SELECT COUNT(*) FROM a WHERE n = 9
+  count 0
+  ? int, ? int not null, ? smallint
+  | 50000 | 0 | 0
+  count 1
+  ? int
+  | 0
+  count 1
+ALTER TRIGGER ta ON a AFTER INSERT AS SELECT @@TRANCOUNT; BEGIN TRAN; SELECT @@TRANCOUNT; COMMIT; SELECT @@TRANCOUNT
+INSERT INTO a(n) VALUES (10); SELECT @@TRANCOUNT
+  ? int not null
+  | 1
+  count 1
+  ? int not null
+  | 2
+  count 1
+  ? int not null
+  | 1
+  count 1
+  count 1
+  ? int not null
+  | 0
+  count 1
+BEGIN TRAN; BEGIN TRAN; INSERT INTO a(n) VALUES (10); ROLLBACK; SELECT @@TRANCOUNT
+  ? int not null
+  | 2
+  count 1
+  ? int not null
+  | 3
+  count 1
+  ? int not null
+  | 2
+  count 1
+  count 1
+  ? int not null
+  | 0
+  count 1
+ALTER TRIGGER ta ON a AFTER INSERT AS COMMIT; SELECT @@TRANCOUNT
+INSERT INTO a(n) VALUES (11); SELECT 'after'
+  ? int not null
+  | 0
+  count 1
+  error 3609, 16: The transaction ended in the trigger. The batch has been aborted.
+SELECT COUNT(*), @@TRANCOUNT FROM a WHERE n = 11
+  ? int, ? int not null
+  | 1 | 0
+  count 1
+ALTER TRIGGER ta ON a AFTER INSERT AS BEGIN TRAN
+INSERT INTO a(n) VALUES (12); SELECT 'after'
+  count 1
+  ? varchar(5) not null
+  | 'after'
+  count 1
+SELECT COUNT(*), @@TRANCOUNT FROM a WHERE n = 12
+  ? int, ? int not null
+  | 1 | 1
+  count 1
+IF @@TRANCOUNT > 0 ROLLBACK
+ALTER TRIGGER ta ON a AFTER INSERT AS ROLLBACK; SELECT COUNT(*), @@TRANCOUNT FROM inserted; INSERT INTO b VALUES (30, 1); SELECT COUNT(*) FROM a WHERE n = 13
+INSERT INTO a(n) VALUES (13); SELECT 'after'
+  ? int, ? int not null
+  | 0 | 0
+  count 1
+  count 1
+  ? int
+  | 0
+  count 1
+  error 3609, 16: The transaction ended in the trigger. The batch has been aborted.
+SELECT COUNT(*) FROM b WHERE id = 30
+  ? int
+  | 1
+  count 1
+ALTER TRIGGER ta ON a AFTER INSERT, UPDATE, DELETE AS SELECT * FROM inserted; SELECT * FROM deleted; SELECT @@ROWCOUNT; IF UPDATE(n) SELECT 'n'; IF UPDATE(s) SELECT 's'; IF UPDATE(id) SELECT 'id'
+DELETE FROM a
+  id int not null identity, n int, s varchar(5)
+  count 0
+  id int not null identity, n int, s varchar(5)
+  | 14 | 11 | NULL
+  | 12 | 10 | NULL
+  | 9 | 8 | NULL
+  | 8 | 8 | NULL
+  | 1 | 1 | NULL
+  count 5
+  ? int not null
+  | 5
+  count 1
+  count 5
+INSERT INTO a(n) VALUES (1), (2), (3)
+  id int not null identity, n int, s varchar(5)
+  | 19 | 3 | NULL
+  | 18 | 2 | NULL
+  | 17 | 1 | NULL
+  count 3
+  id int not null identity, n int, s varchar(5)
+  count 0
+  ? int not null
+  | 0
+  count 1
+  ? varchar(1) not null
+  | 'n'
+  count 1
+  ? varchar(1) not null
+  | 's'
+  count 1
+  ? varchar(2) not null
+  | 'id'
+  count 1
+  count 3
+UPDATE a SET n = n * 10, s = 'x' WHERE n > 1
+  id int not null identity, n int, s varchar(5)
+  | 19 | 30 | 'x'
+  | 18 | 20 | 'x'
+  count 2
+  id int not null identity, n int, s varchar(5)
+  | 19 | 3 | NULL
+  | 18 | 2 | NULL
+  count 2
+  ? int not null
+  | 2
+  count 1
+  ? varchar(1) not null
+  | 'n'
+  count 1
+  ? varchar(1) not null
+  | 's'
+  count 1
+  count 2
+DELETE FROM a WHERE n >= 20
+  id int not null identity, n int, s varchar(5)
+  count 0
+  id int not null identity, n int, s varchar(5)
+  | 19 | 30 | 'x'
+  | 18 | 20 | 'x'
+  count 2
+  ? int not null
+  | 2
+  count 1
+  count 2
+INSERT INTO a DEFAULT VALUES
+  id int not null identity, n int, s varchar(5)
+  | 20 | NULL | NULL
+  count 1
+  id int not null identity, n int, s varchar(5)
+  count 0
+  ? int not null
+  | 0
+  count 1
+  ? varchar(1) not null
+  | 'n'
+  count 1
+  ? varchar(1) not null
+  | 's'
+  count 1
+  ? varchar(2) not null
+  | 'id'
+  count 1
+  count 1
+INSERT INTO a(n) SELECT n FROM a WHERE 1 = 0
+  id int not null identity, n int, s varchar(5)
+  count 0
+  id int not null identity, n int, s varchar(5)
+  count 0
+  ? int not null
+  | 0
+  count 1
+  ? varchar(1) not null
+  | 'n'
+  count 1
+  ? varchar(1) not null
+  | 's'
+  count 1
+  ? varchar(2) not null
+  | 'id'
+  count 1
+  count 0
+ALTER TRIGGER ta ON a AFTER UPDATE AS SELECT TRIGGER_NESTLEVEL(), @@NESTLEVEL, OBJECT_NAME(@@PROCID)
+UPDATE a SET n = 1
+  ? int, ? int not null, ? nvarchar(128)
+  | 1 | 1 | 'ta'
+  count 1
+  count 2
+ALTER TRIGGER ta ON a AFTER UPDATE AS SELECT COLUMNS_UPDATED()
+UPDATE a SET n = 1
+  ? varbinary(4000)
+  | 0x02
+  count 1
+  count 2
+UPDATE a SET n = 1 OUTPUT inserted.n
+  error 334, 16: The target table 'a' of the DML statement cannot have any enabled triggers if the statement contains an OUTPUT clause without INTO clause.
+DELETE FROM a OUTPUT deleted.n WHERE n = 1
+  n int
+  | 1
+  | 1
+  count 2
+SELECT * FROM inserted
+  error 208, 16: Invalid object name 'inserted'.
+ALTER TRIGGER ta ON a AFTER UPDATE AS SELECT * FROM dbo.inserted
+ALTER TRIGGER ta ON a AFTER UPDATE AS UPDATE inserted SET n = 1
+  error 286, 16: The logical tables INSERTED and DELETED cannot be updated.
+ALTER TRIGGER ta ON a AFTER UPDATE AS RETURN 1
+  error 178, 15: A RETURN statement with a return value cannot be used in this context.
+CREATE TABLE c (id int); CREATE TRIGGER tc ON c AFTER INSERT AS SELECT 1
+  error 111, 15: 'CREATE TRIGGER' must be the first statement in a query batch.
+CREATE TRIGGER tc ON c AFTER INSERT AS SELECT 1; IF UPDATE(nothing) SELECT 2
+  error 8197, 16: The object 'c' does not exist or is invalid for this operation.
+CREATE TABLE r (id int, depth int)
+CREATE PROCEDURE deeper @d int AS INSERT INTO r VALUES (@d, @@NESTLEVEL)
+CREATE TRIGGER tr1 ON r AFTER INSERT AS DECLARE @d int; SELECT @d = MAX(id) + 1 FROM inserted; IF @d < 5 EXEC deeper @d
+INSERT INTO r VALUES (1, 0)
+  count 1
+  count 1
+SELECT id, depth FROM r ORDER BY id
+  id int, depth int
+  | 1 | 0
+  | 2 | 2
+  count 2
+DELETE FROM r; ALTER TRIGGER tr1 ON r AFTER INSERT AS DECLARE @d int; SELECT @d = MAX(id) + 1 FROM inserted; IF @d < 5 INSERT INTO r VALUES (@d, @@NESTLEVEL)
+  error 111, 15: 'ALTER TRIGGER' must be the first statement in a query batch.
+CREATE TRIGGER tr2 ON r AFTER INSERT AS DECLARE @d int; SELECT @d = MAX(id) + 100 FROM inserted; IF @d < 300 INSERT INTO r VALUES (@d, @@NESTLEVEL)
+DELETE FROM r
+  count 2
+INSERT INTO r VALUES (1, 0)
+  count 1
+  count 1
+  count 1
+  count 1
+SELECT id, depth FROM r ORDER BY id, depth
+  id int, depth int
+  | 1 | 0
+  | 2 | 2
+  | 101 | 1
+  | 102 | 3
+  count 4
+CREATE TABLE ping (n int); CREATE TABLE pong (n int)
+CREATE TRIGGER tping ON ping AFTER INSERT AS INSERT INTO pong SELECT n + 1 FROM inserted
+CREATE TRIGGER tpong ON pong AFTER INSERT AS INSERT INTO ping SELECT n + 1 FROM inserted
+INSERT INTO ping VALUES (1); SELECT 'after'
+  error 217, 16: Maximum stored procedure, function, trigger, or view nesting level exceeded (limit 32).
+SELECT COUNT(*) FROM ping
+  ? int
+  | 0
+  count 1
+CREATE TABLE top1 (id int PRIMARY KEY); CREATE TABLE mid (id int PRIMARY KEY, up int NULL REFERENCES top1(id) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE low (id int PRIMARY KEY, up int NULL REFERENCES mid(id) ON DELETE CASCADE); CREATE TABLE side (id int PRIMARY KEY, up int NULL REFERENCES top1(id) ON DELETE SET NULL)
+CREATE TRIGGER ttop ON top1 AFTER DELETE, UPDATE AS SELECT 'top1' AS t, * FROM deleted
+CREATE TRIGGER tmid ON mid AFTER DELETE, UPDATE AS SELECT 'mid' AS t, d.id, d.up, i.up AS now FROM deleted d LEFT JOIN inserted i ON i.id = d.id; IF UPDATE(up) SELECT 'up'
+CREATE TRIGGER tlow ON low AFTER DELETE AS SELECT 'low' AS t, * FROM deleted
+CREATE TRIGGER tside ON side AFTER UPDATE AS SELECT 'side' AS t, d.id, d.up, i.up AS now FROM deleted d JOIN inserted i ON i.id = d.id
+INSERT INTO top1 VALUES (1), (2), (3); INSERT INTO mid VALUES (10, 1), (11, 1), (12, 2); INSERT INTO low VALUES (100, 10), (101, 11), (102, 12); INSERT INTO side VALUES (7, 1), (8, 2)
+  count 3
+  count 3
+  count 3
+  count 2
+DELETE FROM top1 WHERE id = 1
+  t varchar(4) not null, id int not null, up int, now int
+  | 'side' | 7 | 1 | NULL
+  count 1
+  t varchar(3) not null, id int not null, up int
+  | 'low' | 101 | 11
+  | 'low' | 100 | 10
+  count 2
+  t varchar(3) not null, id int not null, up int, now int
+  | 'mid' | 11 | 1 | NULL
+  | 'mid' | 10 | 1 | NULL
+  count 2
+  t varchar(4) not null, id int not null
+  | 'top1' | 1
+  count 1
+  count 1
+UPDATE top1 SET id = 20 WHERE id = 2
+  error 547, 16: The UPDATE statement conflicted with the REFERENCE constraint "FK__side__up__#". The conflict occurred in database "Cases", table "dbo.side", column 'up'.
+  error 3621, 0: The statement has been terminated.
+DELETE FROM top1 WHERE id = 3
+  t varchar(4) not null, id int not null
+  | 'top1' | 3
+  count 1
+  count 1
+CREATE TABLE v (id int IDENTITY PRIMARY KEY, a int NOT NULL, b int NOT NULL DEFAULT 5, s char(3) NULL, r rowversion)
+CREATE TRIGGER tv ON v INSTEAD OF INSERT AS SELECT id, a, b, s FROM inserted; INSERT INTO v(a, b) SELECT ISNULL(a, -1), b FROM inserted
+CREATE TRIGGER tv2 ON v AFTER INSERT AS SELECT id, a FROM inserted
+INSERT INTO v(a, s) VALUES (1, 'x'), (2, 'y')
+  id int identity, a int, b int, s char(3)
+  | 0 | 1 | 5 | 'x  '
+  | 0 | 2 | 5 | 'y  '
+  count 2
+  id int not null identity, a int not null
+  | 2 | 2
+  | 1 | 1
+  count 2
+  count 2
+  count 2
+INSERT INTO v(s) VALUES ('z')
+  id int identity, a int, b int, s char(3)
+  | 0 | NULL | 5 | 'z  '
+  count 1
+  id int not null identity, a int not null
+  | 3 | -1
+  count 1
+  count 1
+  count 1
+CREATE TRIGGER tv3 ON v INSTEAD OF INSERT AS SELECT 1
+  error 2111, 16: Cannot create trigger 'tv3' on table 'v' because an INSTEAD OF INSERT trigger already exists on this object.
+CREATE TRIGGER tv4 ON v INSTEAD OF UPDATE, DELETE AS SELECT COUNT(*) AS i FROM inserted; SELECT COUNT(*) AS d FROM deleted; IF UPDATE(a) SELECT 'a'
+UPDATE v SET a = 9; SELECT @@ROWCOUNT
+  i int
+  | 3
+  count 1
+  d int
+  | 3
+  count 1
+  ? varchar(1) not null
+  | 'a'
+  count 1
+  count 3
+  ? int not null
+  | 3
+  count 1
+DELETE FROM v; SELECT @@ROWCOUNT, (SELECT COUNT(*) FROM v)
+  i int
+  | 0
+  count 1
+  d int
+  | 3
+  count 1
+  count 3
+  ? int not null, ? int
+  | 3 | 3
+  count 1
+DECLARE @o TABLE (id int); UPDATE v SET a = 9 OUTPUT inserted.a INTO @o; SELECT id FROM @o
+  i int
+  | 3
+  count 1
+  d int
+  | 3
+  count 1
+  ? varchar(1) not null
+  | 'a'
+  count 1
+  count 3
+  id int
+  | 9
+  | 9
+  | 9
+  count 3
+CREATE TRIGGER tmid2 ON mid INSTEAD OF DELETE AS SELECT 1
+  error 2113, 16: Cannot create INSTEAD OF DELETE or INSTEAD OF UPDATE TRIGGER 'tmid2' on table 'mid'. This is  because the table has a FOREIGN KEY with cascading DELETE or UPDATE.
+CREATE TABLE m (id int PRIMARY KEY, n int); INSERT INTO m VALUES (1, 1), (2, 2)
+  count 2
+CREATE TRIGGER mi ON m AFTER INSERT AS SELECT 'i' AS t, @@ROWCOUNT AS c, (SELECT COUNT(*) FROM inserted) AS n
+CREATE TRIGGER mu ON m AFTER UPDATE AS SELECT 'u' AS t, @@ROWCOUNT AS c, (SELECT COUNT(*) FROM inserted) AS n
+CREATE TRIGGER md ON m AFTER DELETE AS SELECT 'd' AS t, @@ROWCOUNT AS c, (SELECT COUNT(*) FROM deleted) AS n
+CREATE TRIGGER mall ON m AFTER DELETE, UPDATE, INSERT AS SELECT 'all' AS t, (SELECT COUNT(*) FROM inserted) AS i, (SELECT COUNT(*) FROM deleted) AS d
+MERGE m USING (VALUES (1, 10), (2, 20), (3, 30), (4, 40)) AS s(id, n) ON m.id = s.id WHEN MATCHED AND s.n = 10 THEN DELETE WHEN MATCHED THEN UPDATE SET n = s.n WHEN NOT MATCHED THEN INSERT VALUES (s.id, s.n);
+  t varchar(1) not null, c int not null, n int
+  | 'i' | 4 | 2
+  count 1
+  t varchar(3) not null, i int, d int
+  | 'all' | 2 | 0
+  count 1
+  t varchar(1) not null, c int not null, n int
+  | 'u' | 4 | 1
+  count 1
+  t varchar(3) not null, i int, d int
+  | 'all' | 1 | 1
+  count 1
+  t varchar(1) not null, c int not null, n int
+  | 'd' | 4 | 1
+  count 1
+  t varchar(3) not null, i int, d int
+  | 'all' | 0 | 1
+  count 1
+  count 4
+MERGE m USING (VALUES (9, 10)) AS s(id, n) ON m.id = s.id WHEN MATCHED THEN DELETE;
+  t varchar(1) not null, c int not null, n int
+  | 'd' | 0 | 0
+  count 1
+  t varchar(3) not null, i int, d int
+  | 'all' | 0 | 0
+  count 1
+  count 0
+INSERT INTO b OUTPUT inserted.id, inserted.n INTO m VALUES (40, 1)
+  error 331, 16: The target table 'm' of the OUTPUT INTO clause cannot have any enabled triggers.
+SELECT name, type, OBJECT_NAME(parent_object_id) FROM sys.objects WHERE name IN ('mi', 'tv4') ORDER BY name
+  name nvarchar(128) not null, type char(2), ? nvarchar(128)
+  | 'mi' | 'TR' | 'm'
+  | 'tv4' | 'TR' | 'v'
+  count 2
+SELECT name, parent_id - OBJECT_ID('m'), type, type_desc, is_ms_shipped, is_not_for_replication FROM sys.triggers WHERE name = 'mi'
+  name nvarchar(128) not null, ? int, type char(2) not null, type_desc nvarchar(60), is_ms_shipped bit not null, is_not_for_replication bit not null
+  | 'mi' | 0 | 'TR' | 'SQL_TRIGGER' | False | False
+  count 1
+DROP TRIGGER mi, nothere, mu
+  error 3701, 11: Cannot drop the trigger 'nothere', because it does not exist or you do not have permission.
+CREATE TABLE mall (id int)
+  error 2714, 16: There is already an object named 'mall' in the database.
+CREATE PROCEDURE mall AS SELECT 1
+  error 2714, 16: There is already an object named 'mall' in the database.
+DROP TABLE mall
+  error 3705, 16: Cannot use DROP TABLE with 'mall' because 'mall' is a trigger. Use DROP TRIGGER.
+DROP PROCEDURE mall
+  error 3705, 16: Cannot use DROP PROCEDURE with 'mall' because 'mall' is a trigger. Use DROP TRIGGER.
+DROP TRIGGER deeper
+  error 3705, 16: Cannot use DROP TRIGGER with 'deeper' because 'deeper' is a procedure. Use DROP PROCEDURE.
+CREATE TABLE e (id int IDENTITY PRIMARY KEY, n int NULL, r rowversion)
+CREATE TRIGGER te ON e AFTER INSERT AS RAISERROR('said', 16, 1); PRINT 'on'
+INSERT INTO e(n) VALUES (1); INSERT INTO b VALUES (60, @@ERROR % 97)
+  count 1
+  count 1
+  error 50000, 16: said
+  error 0, 0: on
+SELECT n FROM b WHERE id = 60
+  n int
+  | 0
+  count 1
+ALTER TRIGGER te ON e AFTER INSERT AS BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH PRINT 'caught' END CATCH
+BEGIN TRY INSERT INTO e(n) VALUES (2) END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_PROCEDURE(), @@TRANCOUNT END CATCH
+  ? int
+  count 0
+  said 0, 0: caught
+  count 0
+  ? int, ? nvarchar(128), ? int not null
+  | 3616 | NULL | 0
+  count 1
+BEGIN TRAN; BEGIN TRY INSERT INTO e(n) VALUES (2) END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_PROCEDURE(), @@TRANCOUNT, XACT_STATE() END CATCH; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int
+  count 0
+  said 0, 0: caught
+  count 0
+  ? int, ? nvarchar(128), ? int not null, ? smallint
+  | 3616 | NULL | 1 | -1
+  count 1
+ALTER TRIGGER te ON e AFTER INSERT AS SET XACT_ABORT OFF; INSERT INTO b VALUES (60, 1); PRINT 'on'
+INSERT INTO e(n) VALUES (3); SELECT 'after'
+  count 1
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__b__#'. Cannot insert duplicate key in object 'dbo.b'. The duplicate key value is (60).
+  error 3621, 0: The statement has been terminated.
+  error 0, 0: on
+BEGIN TRAN; INSERT INTO e(n) VALUES (3); SELECT 'after'
+  count 1
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__b__#'. Cannot insert duplicate key in object 'dbo.b'. The duplicate key value is (60).
+  error 3621, 0: The statement has been terminated.
+  error 0, 0: on
+SELECT COUNT(*), @@TRANCOUNT FROM e WHERE n = 3
+  ? int, ? int not null
+  | 2 | 1
+  count 1
+IF @@TRANCOUNT > 0 COMMIT
+ALTER TRIGGER te ON e AFTER INSERT AS SELECT @@PROCID - OBJECT_ID('te'), @@ERROR, @@IDENTITY, SCOPE_IDENTITY(), IDENT_CURRENT('e') - (SELECT MAX(id) FROM inserted)
+INSERT INTO e(n) VALUES (4)
+  ? int, ? int not null, ? decimal(38,0), ? decimal(38,0), ? decimal(38,0)
+  | 0 | 0 | 6 | NULL | 0
+  count 1
+  count 1
+SELECT @@PROCID
+  ? int not null
+  | 330445596
+  count 1
+ALTER TRIGGER te ON e AFTER INSERT AS SET NOCOUNT ON; UPDATE e SET n = n + 1 WHERE id IN (SELECT id FROM inserted); SELECT @@ROWCOUNT
+INSERT INTO e(n) VALUES (5); SELECT @@ROWCOUNT
+  ? int not null
+  | 1
+  count 1
+  ? int not null
+  | 1
+  count 1
+SELECT CASE WHEN i.r = e.r THEN 'same' ELSE 'newer' END FROM e JOIN e i ON i.id = e.id WHERE e.n = 6
+  ? varchar(5) not null
+  | 'same'
+  count 1
+CREATE TRIGGER te2 ON e INSTEAD OF INSERT AS SELECT r, id FROM inserted
+INSERT INTO e(n) VALUES (5)
+  r timestamp, id int identity
+  |  | 0
+  count 1
+  count 1
+CREATE TRIGGER te3 ON e INSTEAD OF UPDATE AS SELECT id, n FROM inserted; SELECT id, n FROM deleted
+UPDATE e SET n = 7 WHERE n < 100
+  id int identity, n int
+  | 1 | 7
+  | 4 | 7
+  | 5 | 7
+  | 6 | 7
+  | 7 | 7
+  count 5
+  id int identity, n int
+  | 1 | 1
+  | 4 | 3
+  | 5 | 3
+  | 6 | 4
+  | 7 | 6
+  count 5
+  count 5
+DISABLE TRIGGER te2 ON e; DISABLE TRIGGER nothere ON e
+  error 1088, 16: Cannot find the object "nothere" because it does not exist or you do not have permissions.
+DISABLE TRIGGER ALL ON e; SELECT COUNT(*) FROM sys.triggers WHERE is_disabled = 1 AND parent_id = OBJECT_ID('e')
+  ? int
+  | 3
+  count 1
+ENABLE TRIGGER ALL ON e; SELECT COUNT(*) FROM sys.triggers WHERE is_disabled = 1 AND parent_id = OBJECT_ID('e')
+  ? int
+  | 0
+  count 1
+ALTER TABLE e DISABLE TRIGGER nothere
+  error 4920, 16: ALTER TABLE failed because trigger 'nothere' on table 'e' does not exist.
+ALTER TRIGGER te2 ON b INSTEAD OF INSERT AS SELECT 1
+  error 2110, 15: Cannot alter trigger 'te2' on 'b' because this trigger does not belong to this object. Specify the correct trigger name or the correct target object name.
+ALTER TRIGGER nothere ON e AFTER INSERT AS SELECT 1
+  error 208, 16: Invalid object name 'nothere'.
+CREATE TRIGGER te4 ON e WITH ENCRYPTION FOR INSERT, UPDATE NOT FOR REPLICATION AS SELECT 1
+CREATE TRIGGER other.te5 ON e FOR INSERT AS SELECT 1
+  error 2103, 15: Cannot create trigger 'other.te5' because its schema is different from the schema of the target table or view.
+CREATE TRIGGER te6 ON e FOR INSERT AS SELECT @x
+  error 137, 15: Must declare the scalar variable "@x".
+CREATE TRIGGER te7 ON e FOR INSERT AS CREATE TABLE made_in (id int); DROP TABLE made_in
+DISABLE TRIGGER te2 ON e; INSERT INTO e(n) VALUES (9)
+  ? int not null
+  | 1
+  ? int not null
+  | 1
+  ? int not null
+  | 1
+  count 1
+  count 1
+EXEC sp_rename N'e', N'renamed'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+SELECT name, OBJECT_NAME(parent_id) FROM sys.triggers WHERE name = 'te3'
+  name nvarchar(128) not null, ? nvarchar(128)
+  | 'te3' | 'renamed'
+  count 1
+UPDATE renamed SET n = 1 WHERE id = 1
+  id int identity, n int
+  | 1 | 1
+  count 1
+  id int identity, n int
+  | 1 | 1
+  count 1
+  count 1
+EXEC sp_rename N'te3', N'te_new'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+UPDATE renamed SET n = 1 WHERE id = 1
+  id int identity, n int
+  | 1 | 1
+  count 1
+  id int identity, n int
+  | 1 | 1
+  count 1
+  count 1
+SELECT OBJECTPROPERTY(OBJECT_ID('te_new'), 'IsTrigger'), OBJECTPROPERTY(OBJECT_ID('te_new'), 'ExecIsTriggerDisabled')
+  ? int, ? int
+  | 1 | 0
+  count 1
+SELECT name FROM sysobjects WHERE xtype = 'TR' AND name LIKE 'te%' ORDER BY name
+  name nvarchar(128) not null
+  | 'te'
+  | 'te_new'
+  | 'te2'
+  | 'te4'
+  | 'te7'
+  count 5
+SELECT name FROM sys.procedures WHERE name LIKE 'te%'
+  name nvarchar(128) not null
+  count 0
+INSERT INTO renamed OUTPUT inserted.id INTO b(id) VALUES (1); SELECT 1
+  error 213, 16: Column name or number of supplied values does not match table definition.
+CREATE TABLE numbered (id int IDENTITY, n int)
+SELECT 1; INSERT INTO numbered(id, n) VALUES (1, 1); SELECT 2
+  ? int not null
+  | 1
+  count 1
+  count 1
+  error 544, 16: Cannot insert explicit value for identity column in table 'numbered' when IDENTITY_INSERT is set to OFF.
+BEGIN TRY INSERT INTO numbered(id, n) VALUES (1, 1) END TRY BEGIN CATCH SELECT ERROR_NUMBER() END CATCH
+  count 0
+  ? int
+  | 544
+  count 1
+CREATE PROCEDURE numbers_it AS INSERT INTO numbered(id, n) VALUES (1, 1); SELECT 'on'
+EXEC numbers_it; SELECT 'after'
+  count 1
+  count 1
+  error 544, 16: Cannot insert explicit value for identity column in table 'numbered' when IDENTITY_INSERT is set to OFF.
+SET IDENTITY_INSERT numbered ON; EXEC numbers_it; SET IDENTITY_INSERT numbered OFF; SELECT COUNT(*) FROM numbered
+  count 1
+  ? varchar(2) not null
+  | 'on'
+  count 1
+  ? int
+  | 1
+  count 1
+CREATE TABLE f (a int, b int, r rowversion, c int, d int, e int, g int, h int, i int, j int)
+CREATE TRIGGER tf ON f AFTER INSERT AS PRINT 'one'
+DISABLE TRIGGER tf ON f; EXEC('ALTER TRIGGER tf ON f AFTER INSERT AS PRINT ''two'''); INSERT INTO f(a) VALUES (1); SELECT is_disabled FROM sys.triggers WHERE name = 'tf'
+  count 1
+  is_disabled bit not null
+  | True
+  count 1
+ENABLE TRIGGER tf ON f; EXEC('ALTER TRIGGER tf ON f INSTEAD OF INSERT AS SELECT DATALENGTH(r), CASE WHEN r IS NULL THEN 1 ELSE 0 END, CAST(r AS varbinary(8)) FROM inserted')
+INSERT INTO f(a) VALUES (1)
+  ? int, ? int not null, ? varbinary(8)
+  | NULL | 1 | NULL
+  count 1
+  count 1
+ALTER TRIGGER tf ON f AFTER UPDATE, INSERT, DELETE AS SELECT COLUMNS_UPDATED(); IF (COLUMNS_UPDATED() & 3) = 3 SELECT 'both'; IF SUBSTRING(COLUMNS_UPDATED(), 2, 1) & 2 = 2 SELECT 'j'
+INSERT INTO f(a) VALUES (1)
+  ? varbinary(4000)
+  | 0xFF03
+  count 1
+  ? varchar(4) not null
+  | 'both'
+  count 1
+  ? varchar(1) not null
+  | 'j'
+  count 1
+  count 1
+UPDATE f SET a = 1, b = 2, j = 3
+  ? varbinary(4000)
+  | 0x0702
+  count 1
+  ? varchar(1) not null
+  | 'j'
+  count 1
+  count 2
+UPDATE f SET j = 3
+  ? varbinary(4000)
+  | 0x0402
+  count 1
+  ? varchar(1) not null
+  | 'j'
+  count 1
+  count 2
+UPDATE f SET c = 3
+  ? varbinary(4000)
+  | 0x0C00
+  count 1
+  count 2
+DELETE FROM f
+  ? varbinary(4000)
+  | 0x
+  count 1
+  count 2
+CREATE TABLE q (id int PRIMARY KEY, n int); CREATE TABLE w (id int); INSERT INTO q VALUES (1, 1)
+  count 1
+CREATE TRIGGER qi ON q INSTEAD OF UPDATE AS SELECT 'instead' AS t
+CREATE TRIGGER qa ON q AFTER INSERT AS UPDATE q SET n = 5 WHERE id = 1; EXEC('UPDATE q SET n = n + 1 WHERE id = 1')
+INSERT INTO q VALUES (2, 1); SELECT n FROM q WHERE id = 1
+  count 1
+  t varchar(7) not null
+  | 'instead'
+  count 1
+  count 1
+  count 1
+  n int
+  | 5
+  count 1
+CREATE TRIGGER wa ON w AFTER INSERT AS UPDATE q SET n = 7 WHERE id = 1
+INSERT INTO w VALUES (1); SELECT n FROM q WHERE id = 1
+  t varchar(7) not null
+  | 'instead'
+  count 1
+  count 1
+  count 1
+  n int
+  | 5
+  count 1
+ALTER TRIGGER qa ON q AFTER INSERT AS INSERT INTO w VALUES (2)
+INSERT INTO q VALUES (3, 1); SELECT n FROM q WHERE id = 1
+  t varchar(7) not null
+  | 'instead'
+  count 1
+  count 1
+  count 1
+  count 1
+  n int
+  | 5
+  count 1
+ALTER TRIGGER qi ON q INSTEAD OF UPDATE AS INSERT INTO w VALUES (3); SELECT 'instead' AS t; UPDATE q SET n = 8 WHERE id = 1
+UPDATE q SET n = 0; SELECT n FROM q WHERE id = 1
+  error 570, 16: INSTEAD OF triggers do not support direct recursion. The trigger execution failed.
+INSERT INTO q VALUES (1)
+  error 213, 16: Column name or number of supplied values does not match table definition.
+INSERT INTO q VALUES (1, 2, 3)
+  error 213, 16: Column name or number of supplied values does not match table definition.
+INSERT INTO e2 VALUES (1)
+  error 208, 16: Invalid object name 'e2'.
+CREATE TABLE marked (n int, m int, r rowversion)
+INSERT INTO marked VALUES (1)
+  error 213, 16: Column name or number of supplied values does not match table definition.
+INSERT INTO marked VALUES (1, 2)
+  error 213, 16: Column name or number of supplied values does not match table definition.
+INSERT INTO marked VALUES (1, 2, 3)
+  error 273, 16: Cannot insert an explicit value into a timestamp column. Use INSERT with a column list to exclude the timestamp column, or insert a DEFAULT into the timestamp column.
+INSERT INTO marked VALUES (1, 2, DEFAULT)
+  count 1
+INSERT INTO marked VALUES (1, 2, NULL)
+  count 1
+INSERT INTO marked SELECT 1, 2
+  error 213, 16: Column name or number of supplied values does not match table definition.
+INSERT INTO marked SELECT 1
+  error 213, 16: Column name or number of supplied values does not match table definition.
+INSERT INTO marked(n) SELECT 1, 2
+  error 121, 15: The select list for the INSERT statement contains more items than the insert list. The number of SELECT values must match the number of INSERT columns.
+SELECT 0x0702 & 3, 0x05 | CAST(2 AS bigint), 7 ^ 0xFF
+  ? int, ? bigint, ? int
+  | 2 | 7 | 248
+  count 1
+CREATE TRIGGER of_all ON DATABASE FOR CREATE_TABLE AS PRINT 'made'
