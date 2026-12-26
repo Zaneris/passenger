@@ -1,0 +1,64 @@
+using Passenger.Win32;
+
+namespace Passenger.FormsBrowser;
+
+/// <summary>Where an address goes that a program gives its browser, often as a person typed it, read as Internet Explorer reads one: a drive's path is a file's, and a word
+/// with no blank in it is a machine's on the web, so "example.org/page" is, and "page.html" too. What Internet Explorer would look for by a search is no address here.</summary>
+internal static class Addresses
+{
+    private const string File = "file:", Web = "http:";
+
+    private static readonly string[] Scripts = ["javascript:", "vbscript:"];
+
+    /// <summary>A script in an address's place, its language in small letters; null for an address that is none.</summary>
+    public static string? ScriptOf(string address) => Array.Find(Scripts, each => address.StartsWith(each, StringComparison.OrdinalIgnoreCase)) is { } language ? language + address[language.Length..] : null;
+
+    /// <summary>What a page can run of one; null for a script of another language than its own.</summary>
+    public static string? Runs(string address) => address.StartsWith(Scripts[0], StringComparison.Ordinal) ? Uri.UnescapeDataString(address[Scripts[0].Length..]) : null;
+
+    /// <summary>The address, with no blank around it; null for what is none.</summary>
+    public static Uri? Of(string address)
+    {
+        if (address.StartsWith(File, StringComparison.OrdinalIgnoreCase))
+        {
+            string path = address[File.Length..].TrimStart('/', '\\');
+            // A path begins with a slash here, so an address made of "file:///" and one has a slash more than on Windows, and .NET takes the first folder for a server.
+            return OfFile(IsPath(path) ? path : "/" + path, Uri.UnescapeDataString);
+        }
+        if (IsPath(address))
+        {
+            return OfFile(address, path => path);
+        }
+        if (address.StartsWith(Web + @"\\", StringComparison.OrdinalIgnoreCase))
+        {
+            address = address.Replace('\\', '/');
+        }
+        string bare = address.StartsWith("//", StringComparison.Ordinal) ? address[2..] : address;
+        string whole = IsHost(bare) ? $"{Web}//{bare}" : address;
+        return Uri.TryCreate(whole, UriKind.Absolute, out Uri? to) ? to : null;
+    }
+
+    private static bool IsPath(string text) => text is [var letter, ':', '/' or '\\', ..] ? char.IsAsciiLetter(letter) : text is ['\\', ..] or ['/', not '/', ..] or "/";
+
+    /// <summary>A file's address, with the place in the page that may stand after it. A folder may have the sign in its name too, so there is a place only where a file is there before it.</summary>
+    private static Uri? OfFile(string path, Func<string, string> read)
+    {
+        int place = IsThere(path) ? -1 : path.LastIndexOf('#');
+        for (; place > 0 && !IsThere(path[..place]); place = path.LastIndexOf('#', place - 1))
+        {
+        }
+        string at = Path.GetFullPath(Answers.PathAt(read(place < 0 ? path : path[..place])));
+        return Uri.TryCreate(at, UriKind.Absolute, out Uri? file) ? place < 0 ? file : new Uri(file.AbsoluteUri + path[place..]) : null;
+
+        bool IsThere(string of) => Path.Exists(Answers.PathAt(read(of)));
+    }
+
+    /// <summary>Whether it begins with a machine, by its name or number and its port if it has one, and has no blank: a name and a port are no scheme, as they are for .NET.</summary>
+    private static bool IsHost(string text)
+    {
+        int end = text.IndexOfAny(['/', '\\', '?', '#']);
+        string host = end < 0 ? text : text[..end];
+        int port = host.LastIndexOf(':') is var colon && colon > host.LastIndexOf(']') ? colon : host.Length;
+        return port > 0 && host[0] != '.' && !text.Any(char.IsWhiteSpace) && (port == host.Length || (port < host.Length - 1 && host.AsSpan(port + 1).IndexOfAnyExceptInRange('0', '9') < 0));
+    }
+}

@@ -55,6 +55,26 @@ elements | a style | a style is written as today's browsers do
 elements | gives several | a list a script gives isn't handed over, which is told
 elements | gives a thing | the same of an object
 elements | written anew | a page written anew keeps the address of the one before and is complete at once, where Internet Explorer has it without one and unfinished until it is closed
+addresses | address example.org/a page | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address example.org:8080/x | a machine with a port is gone to, where Internet Explorer takes the name for a scheme and the number for no address
+addresses | address localhost:5000 | a machine with a port is gone to, where Internet Explorer takes the name for a scheme and the number for no address
+addresses | address 127.0.0.1:5000 | a machine with a port is gone to, where Internet Explorer takes the name for a scheme and the number for no address
+addresses | address name:80 | a machine with a port is gone to, where Internet Explorer takes the name for a scheme and the number for no address
+addresses | address two words | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address  www.example.org  | blanks around an address are left out, where Internet Explorer searches for it
+addresses | address .org | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address ftp.example.org | no web view shows a file server's folders any more, so the machine is asked for its page
+addresses | address ftp://example.org/f | the slash Internet Explorer puts behind a file server's file is left out
+addresses | address ?q=a | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address #place | Internet Explorer shows a page that says it is none; here the app is told so
+addresses | address http:example.org | Internet Explorer shows a page that says it is none; here the app is told so
+addresses | address http:/example.org | Internet Explorer shows a page that says it is none; here the app is told so
+addresses | address .\page.html | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address with a blank.html | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address 50% off | Internet Explorer looks for it by a search; here nothing typed goes to a search engine, and the app is told that it is no address
+addresses | address example.org/ä | a sign beyond ASCII is written as it goes over the network
+scripts | javascript:named('called') | a text a script gives is shown as the page as any text of the program's own is, on the empty one; Internet Explorer gives it the script for its address
+scripts | javascript:'<title>written</title>text' | the same
 pages | a second file | a page gone from is gone back to, which Internet Explorer in a program does only after a page's own places
 pages | back | the same
 pages | forward | the same

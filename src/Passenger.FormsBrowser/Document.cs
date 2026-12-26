@@ -196,7 +196,7 @@ internal sealed unsafe class Location(Browser browser) : LocationFaces
 {
     public override HRESULT get_href(BSTR* into)
     {
-        *into = new BSTR(browser.Address?.AbsoluteUri ?? string.Empty);
+        *into = new BSTR(browser.Place);
         return HRESULT.S_OK;
     }
 }

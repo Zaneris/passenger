@@ -1,0 +1,33 @@
+the page for javascript:void(named('void')) = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html
+javascript:void(named('void')) = goes to javascript:void(named('void'))
+title after javascript:void(named('void')) = String void
+the page for JavaScript:document.title='set';void(0) = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html
+JavaScript:document.title='set';void(0) = goes to javascript:document.title='set';void(0)
+title after JavaScript:document.title='set';void(0) = String set
+the page for javascript:named(%27escaped%27);void 0 = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html
+javascript:named(%27escaped%27);void 0 = goes to javascript:named(%27escaped%27);void 0
+title after javascript:named(%27escaped%27);void 0 = String escaped
+the page for javascript:document.title='a b%20c';void 0 = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html
+javascript:document.title='a b%20c';void 0 = goes to javascript:document.title='a b%20c';void 0
+title after javascript:document.title='a b%20c';void 0 = String a b c
+the page for javascript:nothing() = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html
+javascript:nothing() = goes to javascript:nothing()
+title after javascript:nothing() = String Page
+the page for javascript:named('called') = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html
+javascript:named('called') = goes to javascript:named('called'); at javascript:named('called'); there javascript:named('called')
+title after javascript:named('called') = String 
+text after javascript:named('called') = String gave called
+the page for javascript:'<title>written</title>text' = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html
+javascript:'<title>written</title>text' = goes to javascript:'<title>written</title>text'; at javascript:'<title>written</title>text'; there javascript:'<title>written</title>text'
+title after javascript:'<title>written</title>text' = String written
+text after javascript:'<title>written</title>text' = String text
+the page for vbscript:document.title=1 = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html
+vbscript:document.title=1 = goes to vbscript:document.title=1
+title after vbscript:document.title=1 = String Page
+the page for two at once = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html
+two at once = goes to javascript:document.title+=' second';void 0
+title after two at once = String Page second
+a page and a script at once = goes to javascript:document.title+=' third';void 0
+title after a page and a script at once = String Page second third
+a script while a page is told of = goes to file FOLDER/page.html; at file FOLDER/page.html; there file FOLDER/page.html; goes to javascript:named('told');void 0
+title after a script while a page is told of = String told

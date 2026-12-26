@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Win32Asks;
 
 /// <summary>Asks one area's questions and writes what it was told to a file: Win32Asks AREA FILE, or every area into a folder,
-/// each in AREA.txt; or "pictures FOLDER [PREFIX]" and "faces FILE".</summary>
+/// each in AREA.txt; or "pictures FOLDER [PREFIX]", "faces FILE" and "address FILE WHICH".</summary>
 internal static class Program
 {
     private static readonly Dictionary<string, Action> Areas = new(StringComparer.Ordinal)
@@ -35,6 +35,8 @@ internal static class Program
         ["hooks"] = Hooked.Ask,
         ["pages"] = Pages.Ask,
         ["elements"] = Pages.AskParts,
+        ["addresses"] = Pages.AskAddresses,
+        ["scripts"] = Pages.AskScripts,
         ["byhand"] = ByHand.Ask,
         ["byhandclips"] = ByHand.AskClips,
         ["clips"] = Typing.AskClips,
@@ -78,7 +80,7 @@ internal static class Program
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         ApplicationConfiguration.Initialize();
         // A window that waits for a hand that never comes would hold the desktop for good.
-        using System.Threading.Timer most = new(_ => Ended(), null, TimeSpan.FromMinutes(8), Timeout.InfiniteTimeSpan);
+        using System.Threading.Timer most = new(_ => Ended(), null, args[0] == "address" ? TimeSpan.FromSeconds(25) : TimeSpan.FromMinutes(8), Timeout.InfiniteTimeSpan);
         Application.ThreadException += (_, thrown) => Console.Error.WriteLine(thrown.Exception);
         if (args[0] == "pictures")
         {
@@ -147,6 +149,12 @@ internal static class Program
             {
                 Look.Picture(args[1]);
             }
+            return 0;
+        }
+        if (args[0] == "address")
+        {
+            into = args[1];
+            Pages.AskAddressAlone(int.Parse(args[2], CultureInfo.InvariantCulture));
             return 0;
         }
         if (args[0] == "faces")

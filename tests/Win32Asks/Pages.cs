@@ -159,6 +159,159 @@ internal static class Pages
         Directory.Delete(folder, recursive: true);
     }
 
+    /// <summary>Addresses as people and programs write them; FOLDER is where the pages are, and what follows "url" is given as a Uri. Internet Explorer never comes back from "[::1]:5000/a".</summary>
+    private static readonly string[] Addresses =
+    [
+        "www.example.org", "example.org", "example.org/page", "example.org/a page?q=b c#d", "example.org/a%20page", "example.org:8080/x", "HTTP://Example.org/Page", "https://example.org", "//example.org/x", "localhost", "localhost/a", "localhost:5000",
+        "localhost:5000/a", "127.0.0.1", "127.0.0.1/a", "127.0.0.1:5000", "127.0.0.1:5000/a", "http://[::1]:5000/a", "name", "name/page", "name:80", "two words", "two words.org", " www.example.org ", "example.org.", ".org", "a@example.org",
+        "mailto:a@example.org", "ftp.example.org", "ftp://example.org/f", "about:blank", "about:nothing", "?q=a", "#place", "http:example.org", "http:/example.org", "http:\\\\example.org\\a", "nothing://example.org/a", @"FOLDER\page.html", "FOLDER/page.html",
+        "file:///FOLDER/page.html", @"file://FOLDER\page.html", @"FOLDER\with a blank.html", @"FOLDER\with a blank.html#place", @"FOLDER\none.html", "FOLDER", "page.html", @".\page.html", "with a blank.html", "beside-the-app.html", "none.html", "50% off", "ex\u00E4mple.org", "example.org/\u00E4",
+        @"C:\app\help.html", @"C:\app\a #b\help.html", @"FOLDER\a #b\page.html", "FOLDER/a #b/page.html", "file:///FOLDER/a #b/page.html", "file:///FOLDER/a%20%23b/page.html", @"FOLDER\a #b\page.html#place", "url file:///FOLDER/page.html", "url FOLDER/page.html",
+        "url FOLDER/a #b/page.html", "url file:///FOLDER/a%20%23b/page.html",
+    ];
+
+    /// <summary>Where the browser says it goes for each of them, refused before anything is asked of a network.</summary>
+    public static void AskAddresses() => WithAddresses(() =>
+    {
+        for (int i = 0; i < Addresses.Length; i++)
+        {
+            AskAddress(i);
+        }
+    });
+
+    /// <summary>One of them in a program of its own: after one Internet Explorer never comes back from, it answers no other.</summary>
+    public static void AskAddressAlone(int which)
+    {
+        if (which < Addresses.Length)
+        {
+            WithAddresses(() => AskAddress(which));
+        }
+    }
+
+    private static void WithAddresses(Action asks)
+    {
+        folder = Directory.CreateTempSubdirectory("addresses-").FullName;
+        string beside = Path.Combine(AppContext.BaseDirectory, "beside-the-app.html");
+        Written("page.html", "<title>Page</title>");
+        Written("with a blank.html", "<title>Blank</title>");
+        Directory.CreateDirectory(Path.Combine(folder, "a #b"));
+        Written(Path.Combine("a #b", "page.html"), "<title>Number</title>");
+        File.WriteAllText(beside, "<title>Beside</title>");
+        Environment.CurrentDirectory = folder;
+        using Form form = new() { ClientSize = new Size(300, 200) };
+        browser = new WebBrowser { Dock = DockStyle.Fill, ScriptErrorsSuppressed = true };
+        browser.Navigating += (_, e) =>
+        {
+            Log.Add($"goes to {Shown(e.Url)}");
+            e.Cancel = true;
+        };
+        form.Controls.Add(browser);
+        form.Show();
+        Settle();
+        asks();
+        File.Delete(beside);
+        Environment.CurrentDirectory = AppContext.BaseDirectory;
+        Directory.Delete(folder, recursive: true);
+    }
+
+    private static void AskAddress(int which)
+    {
+        const int Most = 1500;
+        string address = Addresses[which], threw = string.Empty;
+        Program.At = address;
+        Log.Clear();
+        try
+        {
+            const string AsUri = "url ";
+            string whole = address.Replace("FOLDER", address.Contains('/', StringComparison.Ordinal) ? folder.Replace('\\', '/') : folder, StringComparison.Ordinal);
+            if (whole.StartsWith(AsUri, StringComparison.Ordinal))
+            {
+                browser.Url = new Uri(whole[AsUri.Length..]);
+            }
+            else
+            {
+                browser.Navigate(whole);
+            }
+        }
+        catch (Exception e) when (IsTold(e))
+        {
+            threw = $"threw {e.GetType().Name} {e.HResult:X}";
+        }
+        for (long until = Environment.TickCount64 + Most; Environment.TickCount64 < until && Log.Count == 0 && threw.Length == 0;)
+        {
+            Application.DoEvents();
+            Thread.Sleep(10);
+        }
+        Program.Tell($"address {address}", $"{string.Join("; ", Log)}{threw}");
+    }
+
+    /// <summary>What a script in an address's place does to the page that is there. Internet Explorer says after one that gives nothing that it is loading, and has no body to give, until the
+    /// next page: that isn't asked, as no program can want it.</summary>
+    public static void AskScripts()
+    {
+        folder = Directory.CreateTempSubdirectory("scripts-").FullName;
+        string page = Written("page.html", "<html><head><title>Page</title></head><body><script>function named(what) { document.title = what; return 'gave ' + what; }</script></body></html>");
+        using Form form = new() { ClientSize = new Size(300, 200) };
+        browser = new WebBrowser { Dock = DockStyle.Fill, ScriptErrorsSuppressed = true };
+        browser.Navigating += (_, e) => Log.Add($"goes to {Shown(e.Url)}");
+        browser.Navigated += (_, e) => Log.Add($"at {Shown(e.Url)}");
+        browser.DocumentCompleted += (_, e) => Log.Add($"there {Shown(e.Url)}");
+        form.Controls.Add(browser);
+        form.Show();
+        Settle();
+        foreach (string script in new[]
+        {
+            "javascript:void(named('void'))", "JavaScript:document.title='set';void(0)", "javascript:named(%27escaped%27);void 0", "javascript:document.title='a b%20c';void 0", "javascript:nothing()", "javascript:named('called')", "javascript:'<title>written</title>text'",
+            "vbscript:document.title=1",
+        })
+        {
+            // Each on a fresh page: what a script gives may take the page's place.
+            Done($"the page for {script}", () => browser.Navigate(page));
+            Done(script, () => browser.Navigate(script));
+            Tell($"title after {script}", () => browser.DocumentTitle);
+            if (Log.Any(line => line.StartsWith("there ", StringComparison.Ordinal)))
+            {
+                Tell($"text after {script}", () => browser.Document?.Body?.InnerText);
+            }
+        }
+        Done("the page for two at once", () => browser.Navigate(page));
+        Done("two at once", () =>
+        {
+            browser.Navigate("javascript:document.title+=' first';void 0");
+            browser.Navigate("javascript:document.title+=' second';void 0");
+        });
+        Tell("title after two at once", () => browser.DocumentTitle);
+        Done("a page and a script at once", () =>
+        {
+            browser.Navigate(page);
+            browser.Navigate("javascript:document.title+=' third';void 0");
+        });
+        Tell("title after a page and a script at once", () => browser.DocumentTitle);
+        Done("a script while a page is told of", () =>
+        {
+            browser.DocumentCompleted += Asks;
+            browser.Navigate(page);
+        });
+        browser.DocumentCompleted -= Asks;
+        Tell("title after a script while a page is told of", () => browser.DocumentTitle);
+        Directory.Delete(folder, recursive: true);
+    }
+
+    /// <summary>What is told while something is done, and not how the browser stands after it.</summary>
+    private static void Done(string asked, Action does)
+    {
+        Log.Clear();
+        does();
+        Settle();
+        Program.Tell(asked, string.Join("; ", Log));
+    }
+
+    private static void Asks(object? sender, WebBrowserDocumentCompletedEventArgs e) => browser.Navigate("javascript:named('told');void 0");
+
+    private static string Shorter(string text) => text.Replace(folder.Replace('\\', '/'), "FOLDER", StringComparison.OrdinalIgnoreCase).Replace(folder, "FOLDER", StringComparison.OrdinalIgnoreCase);
+
+    private static string Shown(Uri? address) => address is null ? "none" : address.IsFile ? $"file {Shorter(address.LocalPath)}".Replace('\\', '/') : Shorter(address.OriginalString);
+
     private static void Parts(string one)
     {
         Step("the first file", () => browser.Navigate(one));

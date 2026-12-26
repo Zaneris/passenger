@@ -105,6 +105,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("inis")]
     [InlineData(Hooks)]
     [InlineData(Pages)]
+    [InlineData("addresses")]
     [InlineData("byhand")]
     [InlineData("byhandclips")]
     [InlineData(Managed)]
@@ -147,6 +148,7 @@ public sealed partial class Win32AnswersTests
         string? display = await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken);
         Assert.SkipWhen(display is null, "Xvfb is not installed, so no X server draws to memory here");
         await HoldAsync("elements", display);
+        await HoldAsync("scripts", display);
     }
 
     private static async Task HoldAsync(string area, string? display)

@@ -37,7 +37,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     private ShownPage? page;
     private SHDocVw.DWebBrowserEvents2? events;
     private READYSTATE state = READYSTATE.READYSTATE_UNINITIALIZED;
-    private (Uri Address, bool IsNew)? wanted;
+    private (Uri Address, bool IsNew, string? Script)? wanted;
     private Uri? address;
     private bool isBusy, hasBack, hasForward, isSilent, isAgain, isGiven;
     private bool takesDrops = true;
@@ -52,9 +52,6 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         external = new External(thread, OfProgram);
         document = new Document(this, scripts, heard);
     }
-
-    /// <summary>Where the page is; null before there was any.</summary>
-    public Uri? Address => address;
 
     /// <summary>The text the program gave as its page; null for a page from elsewhere.</summary>
     public string? Given { get; private set; }
@@ -266,7 +263,13 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         {
             Failures.Tell("what a program sends a web page with its address, a form's fields or headers of its own, is left out: the system's web view goes to an address alone");
         }
-        if (Uri.TryCreate(address, UriKind.Absolute, out Uri? to))
+        string written = address?.Trim() ?? string.Empty;
+        if (Addresses.ScriptOf(written) is { } script)
+        {
+            Go(BlankPage, isNew: false, script);
+            return HRESULT.S_OK;
+        }
+        if (Addresses.Of(written) is { } to)
         {
             Go(to, flags != null && ((int)*flags & NewWindow) != 0);
             return HRESULT.S_OK;
@@ -278,14 +281,14 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     private static bool IsGiven(VARIANT* value) => value != null && value->vt is not (VARENUM.VT_EMPTY or VARENUM.VT_NULL or VARENUM.VT_ERROR);
 
     /// <summary>Goes there once the program next looks for a message, the newest place wins.</summary>
-    private void Go(Uri to, bool isNew)
+    private void Go(Uri to, bool isNew, string? script = null)
     {
         if (state == READYSTATE.READYSTATE_COMPLETE)
         {
             state = READYSTATE.READYSTATE_LOADING;
         }
         bool isFirst = wanted is null;
-        wanted = (to, isNew);
+        wanted = (to, isNew, script);
         if (isFirst)
         {
             Later(Leave);
@@ -294,15 +297,19 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     private void Leave()
     {
-        if (wanted is not (var to, var isNew))
+        if (wanted is not (var to, var isNew, var script))
         {
             return;
         }
         wanted = null;
-        if (isNew ? !AsksNew() : !Asks(to))
+        if (script is not null ? !RunsIn(script) : isNew ? !AsksNew() : !Asks(to))
         {
             // The page that is there stays, as whole as it was.
             state = address is null ? READYSTATE.READYSTATE_UNINITIALIZED : READYSTATE.READYSTATE_COMPLETE;
+            return;
+        }
+        if (script is not null)
+        {
             return;
         }
         Given = null;
@@ -322,6 +329,34 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         {
             page.Go(to);
         }
+    }
+
+    /// <summary>Runs a script a program gave as an address, by which many call a page's functions; whether what it gave, a text, takes the page's place.</summary>
+    private bool RunsIn(string address)
+    {
+        if (!Asks(address))
+        {
+            return false;
+        }
+        if (Addresses.Runs(address) is not { } script)
+        {
+            Failures.Tell("a web page runs no VBScript, as an address or in it");
+            return false;
+        }
+        Changed();
+        const string Refused = "1";
+        // A page may forbid that a text is run as a script; as a function's body it runs all the same, but gives nothing.
+        string? gave = Ask($"(function(s){{try{{var g=(0,eval)(s);return typeof g==='string'?g:null;}}catch(e){{return e instanceof EvalError?{Refused}:null;}}}})({PageScripts.Written(script)})");
+        if (gave == Refused)
+        {
+            scripts.Run(script);
+        }
+        else if (PageText.Of(gave) is { } text)
+        {
+            Load(text);
+            return true;
+        }
+        return false;
     }
 
     /// <summary>Shows a text of the program's own where the empty page is (IPersistStreamInit's Load on it).</summary>
@@ -406,10 +441,21 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         }));
     }
 
-    private bool Asks(Uri to)
+    /// <summary>An address as the program is told of it: a file's by its path, but for one with a place in it.</summary>
+    private static string Shown(Uri address) => address.IsFile && address.Fragment.Length == 0 ? Answers.PathShown(address.LocalPath) : Whole(address);
+
+    /// <summary>An address whole, a file's by where the program has it.</summary>
+    private static string Whole(Uri address) => address.IsFile ? new Uri(Answers.PathShown(address.LocalPath)).AbsoluteUri + address.Fragment : address.AbsoluteUri;
+
+    /// <summary>Where the page is, as an address; nothing before there was any.</summary>
+    public string Place => address is null ? string.Empty : Whole(address);
+
+    private bool Asks(Uri to) => Asks(Shown(to));
+
+    private bool Asks(string address)
     {
         object self = this, none = 0, post = string.Empty;
-        object? url = to.IsFile ? to.LocalPath : to.AbsoluteUri, frame = string.Empty, headers = string.Empty;
+        object? url = address, frame = string.Empty, headers = string.Empty;
         bool cancel = false;
         events?.BeforeNavigate2(self, ref url, ref none, ref frame, ref post, ref headers, ref cancel);
         return !cancel;
@@ -480,13 +526,13 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     public override HRESULT get_LocationURL(BSTR* into)
     {
-        *into = new BSTR(address?.AbsoluteUri ?? string.Empty);
+        *into = new BSTR(Place);
         return HRESULT.S_OK;
     }
 
     public override HRESULT get_LocationName(BSTR* into)
     {
-        *into = new BSTR(Title.Length > 0 ? Title : address?.AbsoluteUri ?? string.Empty);
+        *into = new BSTR(Title.Length > 0 ? Title : Place);
         return HRESULT.S_OK;
     }
 
@@ -577,7 +623,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
             return;
         }
         object self = this;
-        object? url = landed.Address.IsFile ? landed.Address.LocalPath : landed.Address.AbsoluteUri;
+        object? url = Shown(landed.Address);
         (address, state) = (landed.Address, isText ? READYSTATE.READYSTATE_COMPLETE : READYSTATE.READYSTATE_LOADING);
         if (landed.HasBack != hasBack)
         {
