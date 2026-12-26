@@ -213,6 +213,7 @@ internal sealed partial class Binder(Session session)
         "@@ROWCOUNT" => Value(session.LastCount, SqlType.Int, isNull: false),
         "@@TRANCOUNT" => Value((long)session.Depth, SqlType.Int, isNull: false),
         "@@ERROR" => Value((long)session.LastError, SqlType.Int, isNull: false),
+        "@@NESTLEVEL" => Value((long)session.Level, SqlType.Int, isNull: false),
         "@@VERSION" => Value($"{Session.ServerName} ({Session.ServerVersion})", new SqlType(SqlKind.NVarChar, 300), isNull: false),
         _ => throw No(global),
     };

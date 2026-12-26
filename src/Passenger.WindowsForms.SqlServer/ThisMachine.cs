@@ -33,8 +33,16 @@ internal static class ThisMachine
         return parts.Length == 1 ? Usual : int.TryParse(parts[1], NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, CultureInfo.InvariantCulture, out int port) && port is > 0 and <= ushort.MaxValue ? port : null;
     }
 
-    /// <summary>Whether something listens at a port of this machine. Asked once, so that all of an app's connections go the same way.</summary>
-    public static bool Answers(int port) => Found.GetOrAdd(port, static port => IsOpen(IPAddress.Loopback, port) || IsOpen(IPAddress.IPv6Loopback, port));
+    /// <summary>Whether nothing listens at a port of this machine. Asked once, and said once, so that all of an app's connections go the same way.</summary>
+    public static bool IsStoodFor(string server, int port) => Found.GetOrAdd(port, static (port, server) =>
+    {
+        if (IsOpen(IPAddress.Loopback, port) || IsOpen(IPAddress.IPv6Loopback, port))
+        {
+            return false;
+        }
+        ConnectionText.Tell($"no SQL Server answers at port {port.ToString(CultureInfo.InvariantCulture)} of this machine, which the app names as {server}, so its databases are SQLite files (PassengerWindowsFormsEdits=false in the project leaves the app as it is)");
+        return true;
+    }, server);
 
     private static bool IsOpen(IPAddress address, int port)
     {

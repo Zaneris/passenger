@@ -1,0 +1,850 @@
+CREATE TABLE goods (id int IDENTITY PRIMARY KEY, name nvarchar(20) NOT NULL UNIQUE, price money NULL)
+CREATE PROCEDURE AddGoods @name nvarchar(20), @price money = 1.5 AS INSERT INTO goods(name, price) VALUES (@name, @price)
+EXEC AddGoods N'bread', 2
+  count 1
+EXEC AddGoods @price = 3, @name = 'milk'
+  count 1
+EXECUTE dbo.AddGoods 'egg'
+  count 1
+AddGoods 'salt', DEFAULT
+  count 1
+SELECT * FROM goods
+  id int not null identity, name nvarchar(20) not null, price money
+  | 1 | 'bread' | 2.0000
+  | 2 | 'milk' | 3.0000
+  | 3 | 'egg' | 1.5000
+  | 4 | 'salt' | 1.5000
+  count 4
+EXEC AddGoods
+  error 201, 16: Procedure or function 'AddGoods' expects parameter '@name', which was not supplied.
+EXEC AddGoods 'a', 1, 2
+  error 8144, 16: Procedure or function AddGoods has too many arguments specified.
+EXEC AddGoods @nome = 'a'
+  error 201, 16: Procedure or function 'AddGoods' expects parameter '@name', which was not supplied.
+EXEC AddGoods 'a', @name = 'b'
+  error 8143, 16: Parameter '@name' was supplied multiple times.
+EXEC AddGoods @name = 'b', 1
+  error 119, 15: Must pass parameter number 2 and subsequent parameters as '@name = value'. After the form '@name = value' has been used, all subsequent parameters must be passed in the form '@name = value'.
+EXEC AddGoods 'x', 'not money'
+  error 8114, 16: Error converting data type varchar to money.
+EXEC AddGoods 'bread'; SELECT 'after a double', @@ERROR
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__goods__#'. Cannot insert duplicate key in object 'dbo.goods'. The duplicate key value is (bread).
+  error 3621, 0: The statement has been terminated.
+EXEC AddGoods NULL; SELECT 'after a NULL', @@ERROR
+  count 1
+  error 515, 16: Cannot insert the value NULL into column 'name', table 'Cases.dbo.goods'; column does not allow nulls. INSERT fails.
+  error 3621, 0: The statement has been terminated.
+EXEC NoSuch
+  error 2812, 16: Could not find stored procedure 'NoSuch'.
+EXEC NoSuch; SELECT 'after no procedure'
+  count 1
+  error 2812, 16: Could not find stored procedure 'NoSuch'.
+EXEC dbo.NoSuch 1
+  error 2812, 16: Could not find stored procedure 'dbo.NoSuch'.
+EXEC Cases.dbo.AddGoods 'sugar', $4
+  count 1
+EXEC Cases..AddGoods 'oil', -1
+  count 1
+CREATE PROCEDURE AddGoods AS SELECT 1
+  error 2714, 16: There is already an object named 'AddGoods' in the database.
+CREATE PROCEDURE goods AS SELECT 1
+  error 2714, 16: There is already an object named 'goods' in the database.
+CREATE TABLE AddGoods (a int)
+  error 2714, 16: There is already an object named 'AddGoods' in the database.
+CREATE PROC p1 AS
+  SET NOCOUNT ON
+  SELECT COUNT(*) AS n FROM goods
+EXEC p1
+  n int
+  | 6
+CREATE PROCEDURE p2 (@a int, @b varchar(5) = 'dflt') AS BEGIN SELECT @a AS a, @b AS b; SELECT @b + '!' END
+EXEC p2 1
+  a int, b varchar(5)
+  | 1 | 'dflt'
+  count 1
+  ? varchar(6)
+  | 'dflt!'
+  count 1
+EXEC p2 1, NULL
+  a int, b varchar(5)
+  | 1 | NULL
+  count 1
+  ? varchar(6)
+  | NULL
+  count 1
+EXEC p2 1, 'longer than five'
+  a int, b varchar(5)
+  | 1 | 'longe'
+  count 1
+  ? varchar(6)
+  | 'longe!'
+  count 1
+EXEC p2 '12'
+  a int, b varchar(5)
+  | 12 | 'dflt'
+  count 1
+  ? varchar(6)
+  | 'dflt!'
+  count 1
+EXEC p2 1.9
+  a int, b varchar(5)
+  | 1 | 'dflt'
+  count 1
+  ? varchar(6)
+  | 'dflt!'
+  count 1
+EXEC p2 'x'
+  error 8114, 16: Error converting data type varchar to int.
+EXEC p2 99999999999
+  error 8114, 16: Error converting data type numeric to int.
+CREATE PROCEDURE p3 @a int = NULL AS IF @a IS NULL SELECT 'none' ELSE SELECT @a
+EXEC p3
+  ? varchar(4) not null
+  | 'none'
+  count 1
+EXEC p3 5
+  ? int
+  | 5
+  count 1
+CREATE PROCEDURE p4 @a int AS RETURN @a * 2
+DECLARE @r int; EXEC @r = p4 21; SELECT @r
+  ? int
+  | 42
+  count 1
+DECLARE @r int; EXEC @r = p1; SELECT @r
+  n int
+  | 6
+  ? int
+  | 0
+  count 1
+DECLARE @r varchar(10); EXEC @r = p4 4; SELECT @r
+  ? varchar(10)
+  | '8'
+  count 1
+CREATE PROCEDURE p5 @a int AS IF @a > 0 BEGIN SELECT 'positive'; RETURN 1 END; SELECT 'not'
+DECLARE @r int; EXEC @r = p5 1; SELECT @r; EXEC @r = p5 0; SELECT @r
+  ? varchar(8) not null
+  | 'positive'
+  count 1
+  ? int
+  | 1
+  count 1
+  ? varchar(3) not null
+  | 'not'
+  count 1
+  ? int
+  | 0
+  count 1
+CREATE PROCEDURE p6 @a int, @b int OUTPUT, @c nvarchar(10) = N'c' OUT AS BEGIN SET @b = @a + 1; SET @c = @c + N'x'; SELECT @a = 100 END
+DECLARE @x int, @y nvarchar(10); EXEC p6 1, @x OUTPUT, @y OUTPUT; SELECT @x, @y
+  ? int, ? nvarchar(10)
+  | 2 | NULL
+  count 1
+DECLARE @x int = 7, @y nvarchar(10) = 'in'; EXEC p6 1, @x, @y OUT; SELECT @x, @y
+  ? int, ? nvarchar(10)
+  | 7 | 'inx'
+  count 1
+DECLARE @x int = 7; EXEC p6 @a = @x, @b = @x OUTPUT; SELECT @x
+  ? int
+  | 8
+  count 1
+DECLARE @x varchar(3); EXEC p6 1234, @x OUTPUT; SELECT @x
+  ? varchar(3)
+  | '*'
+  count 1
+DECLARE @x int; EXEC p2 @x OUTPUT; SELECT @x
+  count 1
+  error 8162, 16: The formal parameter "@a" was not declared as an OUTPUT parameter, but the actual parameter passed in requested output.
+EXEC p6 1, 2
+EXEC p6 1, 2 OUTPUT
+  error 179, 15: Cannot use the OUTPUT option when passing a constant to a stored procedure.
+EXEC p6 1
+  error 201, 16: Procedure or function 'p6' expects parameter '@b', which was not supplied.
+CREATE PROCEDURE p7 @name nvarchar(20) AS INSERT INTO goods(name) VALUES (@name); SELECT SCOPE_IDENTITY() AS inside, @@IDENTITY AS any_inside, @@ROWCOUNT AS counted
+INSERT INTO goods(name) VALUES ('before'); EXEC p7 'inner'; SELECT SCOPE_IDENTITY(), @@IDENTITY, @@ROWCOUNT
+  count 1
+  count 1
+  inside decimal(38,0), any_inside decimal(38,0), counted int not null
+  | 10 | 10 | 1
+  count 1
+  ? decimal(38,0), ? decimal(38,0), ? int not null
+  | 9 | 10 | 1
+  count 1
+DECLARE @v int = 5; EXEC p3; SELECT @v
+  ? varchar(4) not null
+  | 'none'
+  count 1
+  ? int
+  | 5
+  count 1
+CREATE PROCEDURE p8 AS SELECT @v
+  error 137, 15: Must declare the scalar variable "@v".
+CREATE PROCEDURE p8 AS DECLARE @v int; SELECT @v AS mine
+DECLARE @v int = 5; EXEC p8; SELECT @v
+  mine int
+  | NULL
+  count 1
+  ? int
+  | 5
+  count 1
+CREATE PROCEDURE p9 AS SET NOCOUNT ON; UPDATE goods SET price = 9 WHERE id = 1
+EXEC p9; UPDATE goods SET price = 8 WHERE id = 1
+  count 1
+CREATE PROCEDURE p10 AS UPDATE goods SET price = price WHERE id < 3; SELECT @@ROWCOUNT; DELETE FROM goods WHERE id = -1
+EXEC p10
+  count 2
+  ? int not null
+  | 2
+  count 1
+  count 0
+EXEC p10; SELECT @@ROWCOUNT
+  count 2
+  ? int not null
+  | 2
+  count 1
+  count 0
+  ? int not null
+  | 0
+  count 1
+EXEC p9; SELECT @@ROWCOUNT
+  ? int not null
+  | 1
+  count 1
+CREATE PROCEDURE deep @n int, @sum int OUTPUT AS IF @n = 0 SET @sum = 0 ELSE BEGIN DECLARE @m int; SET @m = @n - 1; EXEC deep @m, @sum OUTPUT; SET @sum = @sum + @n END
+DECLARE @s int; EXEC deep 10, @s OUTPUT; SELECT @s
+  ? int
+  | 55
+  count 1
+DECLARE @s int; EXEC deep 31, @s OUTPUT; SELECT @s
+  ? int
+  | 496
+  count 1
+DECLARE @s int; EXEC deep 32, @s OUTPUT; SELECT @s
+  error 217, 16: Maximum stored procedure, function, trigger, or view nesting level exceeded (limit 32).
+SELECT 'after too deep', @@TRANCOUNT
+  ? varchar(14) not null, ? int not null
+  | 'after too deep' | 0
+  count 1
+CREATE PROCEDURE outer1 AS EXEC p1; EXEC NoSuch; SELECT 'after no such'
+EXEC outer1
+  n int
+  | 8
+  count 1
+  error 2812, 16: Could not find stored procedure 'NoSuch'.
+CREATE PROCEDURE level AS SELECT @@NESTLEVEL
+SELECT @@NESTLEVEL; EXEC level
+  ? int not null
+  | 0
+  count 1
+  ? int not null
+  | 1
+  count 1
+CREATE PROCEDURE later AS SELECT 'first'; SELECT * FROM not_yet; SELECT 'last'
+EXEC later
+  ? varchar(5) not null
+  | 'first'
+  count 1
+  error 208, 16: Invalid object name 'not_yet'.
+EXEC later; SELECT 'after later', @@ERROR
+  ? varchar(5) not null
+  | 'first'
+  count 1
+  count 1
+  error 208, 16: Invalid object name 'not_yet'.
+CREATE TABLE not_yet (a int); INSERT INTO not_yet VALUES (1)
+  count 1
+EXEC later
+  ? varchar(5) not null
+  | 'first'
+  count 1
+  a int
+  | 1
+  count 1
+  ? varchar(4) not null
+  | 'last'
+  count 1
+CREATE PROCEDURE wrong AS SELECT nothing FROM goods
+  error 207, 16: Invalid column name 'nothing'.
+CREATE PROCEDURE wrong AS IF 1 = 0 SELECT nothing FROM goods
+  error 207, 16: Invalid column name 'nothing'.
+CREATE PROCEDURE wrong AS SELECT nothing FROM not_at_all
+EXEC wrong
+  error 208, 16: Invalid object name 'not_at_all'.
+CREATE PROCEDURE wrong2 AS SELECT @a FROM goods
+  error 137, 15: Must declare the scalar variable "@a".
+CREATE PROCEDURE wrong3 @a int, @a int AS SELECT 1
+  error 134, 15: The variable name '@a' has already been declared. Variable names must be unique within a query batch or stored procedure.
+CREATE PROCEDURE wrong4 @a int AS DECLARE @a int; SELECT 1
+  error 134, 15: The variable name '@a' has already been declared. Variable names must be unique within a query batch or stored procedure.
+CREATE PROCEDURE wrong5 AS SELEC 1
+  error 102, 15: Incorrect syntax near 'SELEC'.
+CREATE PROCEDURE wrong6 @a int = 'x' AS SELECT @a
+EXEC wrong6
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+SELECT 1; CREATE PROCEDURE wrong7 AS SELECT 1
+  error 111, 15: 'CREATE/ALTER PROCEDURE' must be the first statement in a query batch.
+CREATE PROCEDURE bad1 AS SELECT 'one'; SELECT 1/0; SELECT 'two'; INSERT INTO goods(name) VALUES ('bread'); SELECT 'three', @@ERROR
+EXEC bad1; SELECT 'outside', @@ERROR
+  ? varchar(3) not null
+  | 'one'
+  count 1
+  ? int
+  count 1
+  count 1
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+DECLARE @r int = 77; EXEC @r = bad1; SELECT @r
+  ? varchar(3) not null
+  | 'one'
+  count 1
+  ? int
+  count 1
+  count 1
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+CREATE PROCEDURE bad2 AS SELECT 'one'; SELECT CAST('x' AS int); SELECT 'two'
+EXEC bad2; SELECT 'outside'
+  ? varchar(3) not null
+  | 'one'
+  count 1
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+CREATE PROCEDURE bad3 AS INSERT INTO goods(name) VALUES ('bread')
+DECLARE @r int = 77; EXEC @r = bad3; SELECT @r, @@ERROR
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__goods__#'. Cannot insert duplicate key in object 'dbo.goods'. The duplicate key value is (bread).
+  error 3621, 0: The statement has been terminated.
+CREATE PROCEDURE bad4 AS INSERT INTO goods(name) VALUES (NULL)
+DECLARE @r int = 77; EXEC @r = bad4; SELECT @r
+  count 1
+  error 515, 16: Cannot insert the value NULL into column 'name', table 'Cases.dbo.goods'; column does not allow nulls. INSERT fails.
+  error 3621, 0: The statement has been terminated.
+CREATE PROCEDURE bad5 AS SELECT 1/0
+DECLARE @r int = 77; EXEC @r = bad5; SELECT @r
+  ? int
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+CREATE PROCEDURE bad6 AS SELECT 1/0; RETURN 5
+DECLARE @r int = 77; EXEC @r = bad6; SELECT @r
+  ? int
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+CREATE PROCEDURE bad7 AS SELECT 1/0; SELECT 'well'
+DECLARE @r int = 77; EXEC @r = bad7; SELECT @r
+  ? int
+  count 1
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+DECLARE @r int = 77; EXEC @r = NoSuch; SELECT @r
+  count 1
+  error 2812, 16: Could not find stored procedure 'NoSuch'.
+CREATE PROCEDURE none1 AS RETURN NULL
+DECLARE @r int = 77; EXEC @r = none1; SELECT @r
+  said 282, 0: The 'none1' procedure attempted to return a status of NULL, which is not allowed. A status of 0 will be returned instead.
+  ? int
+  | 0
+  count 1
+CREATE PROCEDURE opens AS BEGIN TRAN; INSERT INTO goods(name) VALUES ('opened')
+EXEC opens; SELECT @@TRANCOUNT
+  count 1
+  count 1
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 0, current count = 1.
+ROLLBACK; SELECT COUNT(*) FROM goods WHERE name = 'opened'
+  ? int
+  | 0
+  count 1
+CREATE PROCEDURE closes AS COMMIT
+BEGIN TRAN; EXEC closes; SELECT @@TRANCOUNT
+  count 1
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 1, current count = 0.
+CREATE PROCEDURE undoes AS ROLLBACK
+BEGIN TRAN; INSERT INTO goods(name) VALUES ('undone'); EXEC undoes; SELECT @@TRANCOUNT, COUNT(*) FROM goods WHERE name = 'undone'
+  count 1
+  count 1
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 1, current count = 0.
+CREATE PROCEDURE both @name nvarchar(20) AS BEGIN TRANSACTION; INSERT INTO goods(name) VALUES (@name); IF @@ERROR <> 0 BEGIN ROLLBACK; RETURN 1 END; COMMIT; RETURN 0
+DECLARE @r int; EXEC @r = both 'both'; SELECT @r; EXEC @r = both 'both'; SELECT @r, @@TRANCOUNT
+  count 1
+  ? int
+  | 0
+  count 1
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__goods__#'. Cannot insert duplicate key in object 'dbo.goods'. The duplicate key value is (both).
+ALTER PROCEDURE p1 AS SELECT 'changed'
+EXEC p1
+  ? varchar(7) not null
+  | 'changed'
+  count 1
+ALTER PROCEDURE no_such AS SELECT 1
+  error 208, 16: Invalid object name 'no_such'.
+CREATE OR ALTER PROCEDURE p1 @a int AS SELECT @a, 'again'
+EXEC p1 1
+  ? int, ? varchar(5) not null
+  | 1 | 'again'
+  count 1
+CREATE OR ALTER PROCEDURE p_new AS SELECT 'new'
+EXEC p_new
+  ? varchar(3) not null
+  | 'new'
+  count 1
+DROP PROCEDURE p1
+EXEC p1 1
+  error 2812, 16: Could not find stored procedure 'p1'.
+DROP PROCEDURE p1
+  error 3701, 11: Cannot drop the procedure 'p1', because it does not exist or you do not have permission.
+DROP PROC IF EXISTS p1
+DROP PROCEDURE p2, no_such, p3
+  error 3701, 11: Cannot drop the procedure 'no_such', because it does not exist or you do not have permission.
+EXEC p3
+  error 2812, 16: Could not find stored procedure 'p3'.
+DROP TABLE p4
+  error 3705, 16: Cannot use DROP TABLE with 'p4' because 'p4' is a procedure. Use DROP PROCEDURE.
+DROP PROCEDURE goods
+  error 3705, 16: Cannot use DROP PROCEDURE with 'goods' because 'goods' is a table. Use DROP TABLE.
+IF OBJECT_ID('p4', 'P') IS NOT NULL DROP PROCEDURE p4
+SELECT OBJECT_ID('p4'), OBJECT_ID('goods', 'P'), CASE WHEN OBJECT_ID('dbo.p5') IS NULL THEN 'no' ELSE 'yes' END
+  ? int, ? int, ? varchar(3) not null
+  | NULL | NULL | 'yes'
+  count 1
+IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[p5]') AND type in (N'P', N'PC')) DROP PROCEDURE [dbo].[p5]
+IF EXISTS (SELECT name FROM sysobjects WHERE name = 'p6' AND type = 'P') DROP PROCEDURE p6
+SELECT name FROM sys.procedures WHERE name LIKE 'p%' ORDER BY name
+  name nvarchar(128) not null
+  | 'p_new'
+  | 'p10'
+  | 'p7'
+  | 'p8'
+  | 'p9'
+  count 5
+SELECT name, type, type_desc FROM sys.objects WHERE name = 'p7'
+  name nvarchar(128) not null, type char(2), type_desc nvarchar(60)
+  | 'p7' | 'P ' | 'SQL_STORED_PROCEDURE'
+  count 1
+SELECT name, xtype, type FROM sysobjects WHERE name = 'p7'
+  name nvarchar(128) not null, xtype char(2) not null, type char(2)
+  | 'p7' | 'P ' | 'P '
+  count 1
+SELECT ROUTINE_SCHEMA, ROUTINE_NAME, ROUTINE_TYPE FROM INFORMATION_SCHEMA.ROUTINES WHERE ROUTINE_NAME = 'p7'
+  ROUTINE_SCHEMA nvarchar(128), ROUTINE_NAME nvarchar(128) not null, ROUTINE_TYPE nvarchar(20)
+  | 'dbo' | 'p7' | 'PROCEDURE'
+  count 1
+BEGIN TRAN; EXEC sp_executesql N'CREATE PROCEDURE in_tran AS SELECT 1'; ROLLBACK; SELECT OBJECT_ID('in_tran')
+  ? int
+  | NULL
+  count 1
+CREATE PROCEDURE kinds @a decimal(5,2), @b datetime, @c nvarchar(max), @d bit, @e varbinary(4), @f uniqueidentifier = NULL, @g float = 1e2, @h date = '2024-02-29', @i char(3) = 'x', @j int = -5 AS SELECT @a, @b, @c, @d, @e, @f, @g, @h, @i + '|', @j
+EXEC kinds 1.005, '2024-01-02T03:04:05', N'žluť', 1, 0x0102
+  ? decimal(5,2), ? datetime, ? nvarchar(max), ? bit, ? varbinary(4), ? uniqueidentifier, ? float, ? date, ? varchar(4), ? int
+  | 1.01 | 2024-01-02 03:04:05.000 | 'žluť' | True | 0x0102 | NULL | 100 | 2024-02-29 00:00:00.0000000 | 'x  |' | -5
+  count 1
+EXEC kinds 1234.5, '2024-01-02', '', 0, 0x
+  error 8114, 16: Error converting data type numeric to decimal.
+EXEC kinds 1, 'x', '', 0, 0x
+  error 8114, 16: Error converting data type varchar to datetime.
+EXEC kinds @a = 1, @b = '20240102', @c = 'c', @d = 'true', @e = 0x010203040506, @f = '6F9619FF-8B86-D011-B42D-00C04FC964FF'
+  ? decimal(5,2), ? datetime, ? nvarchar(max), ? bit, ? varbinary(4), ? uniqueidentifier, ? float, ? date, ? varchar(4), ? int
+  | 1.00 | 2024-01-02 00:00:00.000 | 'c' | True | 0x01020304 | 6f9619ff-8b86-d011-b42d-00c04fc964ff | 100 | 2024-02-29 00:00:00.0000000 | 'x  |' | -5
+  count 1
+DECLARE @n nvarchar(10) = N'5'; EXEC kinds @n, '20240102', @n, @n, 0x01
+  ? decimal(5,2), ? datetime, ? nvarchar(max), ? bit, ? varbinary(4), ? uniqueidentifier, ? float, ? date, ? varchar(4), ? int
+  | 5.00 | 2024-01-02 00:00:00.000 | '5' | True | 0x01 | NULL | 100 | 2024-02-29 00:00:00.0000000 | 'x  |' | -5
+  count 1
+EXEC ('SELECT 1 AS a')
+  a int not null
+  | 1
+  count 1
+DECLARE @t varchar(50) = 'SELECT COUNT(*) FROM '; EXEC (@t + 'goods')
+  ? int
+  | 9
+  count 1
+EXEC sp_executesql N'SELECT @a + 1 AS b', N'@a int', @a = 4
+  b int
+  | 5
+  count 1
+EXEC sp_executesql N'SELECT @a AS b, @c', N'@a int, @c varchar(3)', 4, 'long'
+  b int, ? varchar(3)
+  | 4 | 'lon'
+  count 1
+DECLARE @o int; EXEC sp_executesql N'SET @x = 5', N'@x int OUTPUT', @x = @o OUTPUT; SELECT @o
+  ? int
+  | 5
+  count 1
+DECLARE @v int = 1; EXEC ('SELECT @v')
+  error 137, 15: Must declare the scalar variable "@v".
+EXEC sp_executesql N'SELECT 1/0'; SELECT 'after'
+  ? int
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+CREATE PROCEDURE called @a int, @b nvarchar(20) = N'preset', @c int = NULL OUTPUT AS SELECT @a AS a, @b AS b; SET @c = @a * 2; INSERT INTO goods(name) VALUES (@b); RETURN 3
+CALL called | @a Int 5 | @b NVarChar(20) five | @c Int out | @r return
+  a int, b nvarchar(20)
+  | 5 | 'five'
+  count 1
+  count 1
+  @c = 10
+  @r = 3
+CALL called | @a Int 6
+  a int, b nvarchar(20)
+  | 6 | 'preset'
+  count 1
+  count 1
+CALL dbo.called | @a Int 7 | @b NVarChar(20) seven
+  a int, b nvarchar(20)
+  | 7 | 'seven'
+  count 1
+  count 1
+CALL [dbo].[called] | @a Int 8 | @b NVarChar(20) eight
+  a int, b nvarchar(20)
+  | 8 | 'eight'
+  count 1
+  count 1
+CALL called
+  error 201, 16: Procedure or function 'called' expects parameter '@a', which was not supplied.
+CALL called | @a Int
+  error 201, 16: Procedure or function 'called' expects parameter '@a', which was not supplied.
+CALL called | @a Int 9 | @z Int 1
+  error 8145, 16: @z is not a parameter for procedure called.
+CALL called | @a NVarChar(10) x
+  error 8114, 16: Error converting data type nvarchar to int.
+CALL called | @a NVarChar(10) 10 | @b NVarChar(20) ten | @r return
+  a int, b nvarchar(20)
+  | 10 | 'ten'
+  count 1
+  count 1
+  @r = 3
+CALL called | @a Int 5 | @b NVarChar(20) five | @c Int out | @r return
+  a int, b nvarchar(20)
+  | 5 | 'five'
+  count 1
+  error 2627, 14: Violation of UNIQUE KEY constraint 'UQ__goods__#'. Cannot insert duplicate key in object 'dbo.goods'. The duplicate key value is (five).
+  @c = 10
+  @r = 3
+CALL nowhere | @a Int 5
+  error 2812, 16: Could not find stored procedure 'nowhere'.
+CALL called | a Int 11 | b NVarChar(20) eleven | c Int NULL out
+  a int, b nvarchar(20)
+  | 11 | 'eleven'
+  count 1
+  count 1
+  c = 22
+CALL kinds | @a Decimal 1.5 | @b DateTime 2024-05-06 | @c NVarChar(10) text | @d Bit true | @e VarBinary(4) NULL
+  ? decimal(5,2), ? datetime, ? nvarchar(max), ? bit, ? varbinary(4), ? uniqueidentifier, ? float, ? date, ? varchar(4), ? int
+  | 1.50 | 2024-05-06 00:00:00.000 | 'text' | True | NULL | NULL | 100 | 2024-02-29 00:00:00.0000000 | 'x  |' | -5
+  count 1
+CALL bad1 | @r return
+  ? varchar(3) not null
+  | 'one'
+  count 1
+  ? int
+  count 1
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+  @r = -6
+CALL bad2 | @r return
+  ? varchar(3) not null
+  | 'one'
+  count 1
+  ? int
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+  @r = nothing
+CALL later | @r return
+  ? varchar(5) not null
+  | 'first'
+  count 1
+  a int
+  | 1
+  count 1
+  ? varchar(4) not null
+  | 'last'
+  count 1
+  @r = 0
+CALL opens | @r return
+  count 1
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 0, current count = 1.
+  @r = 0
+SELECT @@TRANCOUNT
+  ? int not null
+  | 1
+  count 1
+ROLLBACK
+CREATE TABLE seen (n int IDENTITY PRIMARY KEY, what varchar(40), r int)
+CREATE TABLE one (id int CONSTRAINT pk_one PRIMARY KEY)
+INSERT INTO one VALUES (1)
+  count 1
+CREATE PROCEDURE takes @a int, @b int = 1 AS INSERT INTO seen VALUES ('ran', @a)
+DECLARE @r int = 77; EXEC @r = takes; INSERT INTO seen VALUES ('after 201', @r)
+  count 1
+  error 201, 16: Procedure or function 'takes' expects parameter '@a', which was not supplied.
+DECLARE @r int = 77; EXEC @r = takes 1, 2, 3; INSERT INTO seen VALUES ('after 8144', @r)
+  count 1
+  error 8144, 16: Procedure or function takes has too many arguments specified.
+DECLARE @r int = 77; EXEC @r = takes 1, @z = 3; INSERT INTO seen VALUES ('after 8145', @r)
+  count 1
+  error 8145, 16: @z is not a parameter for procedure takes.
+DECLARE @r int = 77; EXEC @r = takes 'x'; INSERT INTO seen VALUES ('after 8114', @r)
+  count 1
+  error 8114, 16: Error converting data type varchar to int.
+DECLARE @r int = 77, @o int; EXEC @r = takes @o OUTPUT; INSERT INTO seen VALUES ('after 8162', @r)
+  count 1
+  error 8162, 16: The formal parameter "@a" was not declared as an OUTPUT parameter, but the actual parameter passed in requested output.
+DECLARE @r int = 77; EXEC @r = no_such; INSERT INTO seen VALUES ('after 2812', @r)
+  count 1
+  error 2812, 16: Could not find stored procedure 'no_such'.
+CREATE PROCEDURE dup AS INSERT INTO one VALUES (1)
+DECLARE @r int = 77; EXEC @r = dup; INSERT INTO seen VALUES ('dup', @r)
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_one'. Cannot insert duplicate key in object 'dbo.one'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+CREATE PROCEDURE dup_then AS INSERT INTO one VALUES (1); INSERT INTO seen VALUES ('in', @@ERROR)
+DECLARE @r int = 77; EXEC @r = dup_then; INSERT INTO seen VALUES ('dup then', @r)
+  count 1
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_one'. Cannot insert duplicate key in object 'dbo.one'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+CREATE PROCEDURE dup_div AS INSERT INTO one VALUES (1); DECLARE @x int; SET @x = 1/0; INSERT INTO seen VALUES ('in 2', @@ERROR); INSERT INTO one VALUES (1)
+DECLARE @r int = 77; EXEC @r = dup_div; INSERT INTO seen VALUES ('dup div', @r)
+  count 1
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_one'. Cannot insert duplicate key in object 'dbo.one'. The duplicate key value is (1).
+  error 8134, 16: Divide by zero error encountered.
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_one'. Cannot insert duplicate key in object 'dbo.one'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+  error 3621, 0: The statement has been terminated.
+CREATE PROCEDURE div_bare AS INSERT INTO one VALUES (1); RETURN
+DECLARE @r int = 77; EXEC @r = div_bare; INSERT INTO seen VALUES ('bare return', @r)
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_one'. Cannot insert duplicate key in object 'dbo.one'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+CREATE PROCEDURE missing AS INSERT INTO seen VALUES ('missing 1', 0); SELECT * FROM not_here; INSERT INTO seen VALUES ('missing 2', 0)
+DECLARE @r int = 77; EXEC @r = missing; INSERT INTO seen VALUES ('missing', @r); INSERT INTO seen VALUES ('its error', @@ERROR)
+  count 1
+  count 1
+  count 1
+  error 208, 16: Invalid object name 'not_here'.
+CREATE PROCEDURE nests AS DECLARE @r int = 77; EXEC @r = missing; INSERT INTO seen VALUES ('nests', @r); EXEC @r = no_such; INSERT INTO seen VALUES ('nests 2', @r)
+EXEC nests; INSERT INTO seen VALUES ('after nests', @@ERROR)
+  count 1
+  count 1
+  count 1
+  count 1
+  error 208, 16: Invalid object name 'not_here'.
+  error 2812, 16: Could not find stored procedure 'no_such'.
+CREATE PROCEDURE converts AS INSERT INTO seen VALUES ('converts 1', CAST('x' AS int)); INSERT INTO seen VALUES ('converts 2', 0)
+EXEC converts; INSERT INTO seen VALUES ('after converts', 0)
+  error 245, 16: Conversion failed when converting the varchar value 'x' to data type int.
+CREATE PROCEDURE raises AS RAISERROR('raised', 16, 1); INSERT INTO seen VALUES ('raises', @@ERROR)
+DECLARE @r int = 77; EXEC @r = raises; INSERT INTO seen VALUES ('after raises', @r)
+  count 1
+  count 1
+  error 50000, 16: raised
+CREATE PROCEDURE raises_last AS RAISERROR('raised', 14, 1)
+DECLARE @r int = 77, @e int; EXEC @r = raises_last; SET @e = @@ERROR; INSERT INTO seen VALUES ('raises last', @r); INSERT INTO seen VALUES ('its error', @e)
+  count 1
+  count 1
+  error 50000, 14: raised
+CREATE PROCEDURE throws AS THROW 50001, 'thrown', 1
+DECLARE @r int = 77; EXEC @r = throws; INSERT INTO seen VALUES ('after throws', @r)
+  error 50001, 16: thrown
+CREATE PROCEDURE opens2 AS BEGIN TRAN
+DECLARE @r int = 77, @e int; EXEC @r = opens2; SET @e = @@ERROR; ROLLBACK; INSERT INTO seen VALUES ('opens', @r); INSERT INTO seen VALUES ('its error', @e)
+  count 1
+  count 1
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 0, current count = 1.
+DECLARE @r int = 77; BEGIN TRY EXEC @r = opens2; INSERT INTO seen VALUES ('not reached', @r) END TRY BEGIN CATCH INSERT INTO seen VALUES ('caught', ERROR_NUMBER()); SET @r = @@TRANCOUNT END CATCH; IF @@TRANCOUNT > 0 ROLLBACK; INSERT INTO seen VALUES ('its depth', @r)
+  count 1
+  error 3930, 16: The current transaction cannot be committed and cannot support operations that write to the log file. Roll back the transaction.
+CREATE PROCEDURE itself AS EXEC itself
+BEGIN TRY EXEC itself END TRY BEGIN CATCH INSERT INTO seen VALUES ('too deep', ERROR_NUMBER()) END CATCH
+  count 1
+DECLARE @r int = 77; EXEC @r = sp_executesql N'SELECT 1/0'; INSERT INTO seen VALUES ('sp_executesql', @r)
+  ? int
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+DECLARE @r int = 77; EXEC @r = sp_executesql N'SELEC 1'; INSERT INTO seen VALUES ('not a statement', @r)
+  count 1
+  error 2812, 16: Could not find stored procedure 'SELEC'.
+EXEC ('SELECT * FROM not_here'); INSERT INTO seen VALUES ('after a text', @@ERROR)
+  count 1
+  error 208, 16: Invalid object name 'not_here'.
+EXEC ('SET NOCOUNT ON'); INSERT INTO seen VALUES ('still counted', 0)
+  count 1
+BEGIN TRY EXEC takes END TRY BEGIN CATCH INSERT INTO seen VALUES ('caught', ERROR_NUMBER()) END CATCH
+  count 1
+BEGIN TRY EXEC takes 'x' END TRY BEGIN CATCH INSERT INTO seen VALUES ('caught', ERROR_NUMBER()) END CATCH
+  count 1
+CREATE PROCEDURE out_err @o int OUTPUT AS SET @o = 5; INSERT INTO one VALUES (1)
+DECLARE @o int = 1; EXEC out_err @o OUTPUT; INSERT INTO seen VALUES ('out after error', @o)
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_one'. Cannot insert duplicate key in object 'dbo.one'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+CREATE PROCEDURE out_gone @o int OUTPUT AS SET @o = 5; SELECT * FROM not_here
+DECLARE @o int = 1; EXEC out_gone @o OUTPUT; INSERT INTO seen VALUES ('out of one ended', @o)
+  count 1
+  error 208, 16: Invalid object name 'not_here'.
+DECLARE @i int = 0; WHILE @i < 3 BEGIN DECLARE @k int; SET @k = ISNULL(@k, 0) + 1; SET @i = @i + 1; IF @i = 3 INSERT INTO seen VALUES ('declared in a loop', @k) END
+  count 1
+DECLARE @i int = 0; WHILE @i < 3 BEGIN DECLARE @k int = 0; SET @k = @k + 1; SET @i = @i + 1; IF @i = 3 INSERT INTO seen VALUES ('set in a loop', @k) END
+  count 1
+IF 1 = 0 BEGIN DECLARE @late int = 5 END; INSERT INTO seen VALUES ('not declared yet', @late)
+  count 1
+SELECT n, what, r FROM seen ORDER BY n
+  n int not null identity, what varchar(40), r int
+  | 1 | 'after 201' | 77
+  | 2 | 'after 8144' | 77
+  | 3 | 'after 8145' | 77
+  | 4 | 'after 8114' | 77
+  | 5 | 'after 8162' | 77
+  | 6 | 'after 2812' | 77
+  | 7 | 'dup' | -4
+  | 8 | 'in' | 2627
+  | 9 | 'dup then' | -4
+  | 10 | 'in 2' | 8134
+  | 11 | 'dup div' | -6
+  | 12 | 'bare return' | -4
+  | 13 | 'missing 1' | 0
+  | 14 | 'missing' | 77
+  | 15 | 'its error' | 0
+  | 16 | 'missing 1' | 0
+  | 17 | 'nests' | 77
+  | 18 | 'nests 2' | 77
+  | 19 | 'after nests' | 0
+  | 21 | 'raises' | 50000
+  | 22 | 'after raises' | -6
+  | 23 | 'raises last' | -4
+  | 24 | 'its error' | 50000
+  | 25 | 'opens' | 0
+  | 26 | 'its error' | 266
+  | 27 | 'its depth' | 1
+  | 28 | 'too deep' | 217
+  | 29 | 'sp_executesql' | 8134
+  | 30 | 'not a statement' | 2812
+  | 31 | 'after a text' | 208
+  | 32 | 'still counted' | 0
+  | 33 | 'caught' | 201
+  | 34 | 'caught' | 8114
+  | 35 | 'out after error' | 5
+  | 36 | 'out of one ended' | 1
+  | 37 | 'declared in a loop' | 3
+  | 38 | 'set in a loop' | 1
+  | 39 | 'not declared yet' | NULL
+  count 38
+CREATE PROCEDURE noted WITH RECOMPILE AS SELECT 1
+CREATE PROCEDURE noted2 WITH EXECUTE AS OWNER AS SELECT 1
+EXEC noted WITH RECOMPILE
+  ? int not null
+  | 1
+  count 1
+CREATE PROCEDURE ends AS BEGIN SELECT 1 END;
+EXEC ends;
+  ? int not null
+  | 1
+  count 1
+CREATE PROCEDURE [with space] AS SELECT 'space'
+EXEC [with space]
+  ? varchar(5) not null
+  | 'space'
+  count 1
+EXEC "with space"
+  ? varchar(5) not null
+  | 'space'
+  count 1
+CREATE PROCEDURE empty_text @a varchar(10) = '' AS SELECT @a, LEN(@a)
+EXEC empty_text
+  ? varchar(10), ? int
+  | '' | 0
+  count 1
+EXEC empty_text bread
+  ? varchar(10), ? int
+  | 'bread' | 5
+  count 1
+CREATE PROCEDURE sys_like @p varchar(10) = NULL AS SELECT * FROM one WHERE id = COALESCE(@p, id)
+EXEC sys_like
+  id int not null
+  | 1
+  count 1
+CREATE PROCEDURE uses_top @n int AS SELECT TOP (@n) name FROM goods ORDER BY id
+EXEC uses_top 2
+  name nvarchar(20) not null
+  | 'bread'
+  | 'milk'
+  count 2
+CREATE PROCEDURE searches @t nvarchar(20) AS SELECT name FROM goods WHERE name LIKE '%' + @t + '%' ORDER BY name
+EXEC searches 'il'
+  name nvarchar(20) not null
+  | 'milk'
+  | 'oil'
+  count 2
+CREATE PROCEDURE edits @id int, @name nvarchar(20) AS BEGIN UPDATE goods SET name = @name WHERE id = @id; SELECT @@ROWCOUNT AS changed END
+EXEC edits 1, 'loaf'
+  count 1
+  changed int not null
+  | 1
+  count 1
+EXEC edits -1, 'loaf'
+  count 0
+  changed int not null
+  | 0
+  count 1
+EXEC sp_executesql N'SELECT 1', N'@a int'
+  error 8178, 16: The parameterized query '(@a int)SELECT 1' expects the parameter '@a', which was not supplied.
+EXEC sp_executesql N'SELECT @a', N'@a int', @b = 1
+  error 8178, 16: The parameterized query '(@a int)SELECT @a' expects the parameter '@a', which was not supplied.
+EXEC sp_executesql 'SELECT 1'
+  error 214, 16: Procedure expects parameter '@statement' of type 'ntext/nchar/nvarchar'.
+EXEC sp_executesql N'SELECT @a', N'@a int = 3'
+  ? int
+  | 3
+  count 1
+CREATE PROCEDURE gives @a int OUTPUT, @b varchar(20) OUTPUT, @c decimal(9,3) OUTPUT, @d datetime OUTPUT AS SELECT @a = 5, @b = 'five', @c = 5.125, @d = '2024-05-06'
+CALL gives | @a Int out | @b VarChar(20) out | @c Decimal out | @d DateTime out
+  @a = 5
+  @b = 'five'
+  @c = 5
+  @d = 2024-05-06 00:00:00.000
+CALL gives | @a VarChar(10) out | @b NVarChar(3) out | @c Float out | @d VarChar(30) out
+  @a = '5'
+  @b = 'fiv'
+  @c = 5.125
+  @d = 'May  6 2024 12:00AM'
+CALL gives | @a BigInt out | @b VarChar(50) out | @c Money out | @d DateTime2 out
+  @a = 5
+  @b = 'five'
+  @c = 5.1250
+  @d = 2024-05-06 00:00:00.0000000
+CREATE PROCEDURE says AS PRINT 'said'; RAISERROR('low', 10, 1); SELECT 1
+CALL says | @r return
+  said 0, 0: said
+  said 50000, 0: low
+  ? int not null
+  | 1
+  count 1
+  @r = 0
+EXEC says
+  said 0, 0: said
+  said 50000, 0: low
+  ? int not null
+  | 1
+  count 1
+CREATE PROCEDURE ends_early AS SELECT 1; RETURN; SELECT 2
+CALL ends_early | @r return
+  ? int not null
+  | 1
+  count 1
+  @r = 0
+CALL dup | @r return
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_one'. Cannot insert duplicate key in object 'dbo.one'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+  @r = -4
+CALL throws | @r return
+  error 50001, 16: thrown
+  @r = nothing
+CALL takes | @a Int 1 | @r return
+  count 1
+  @r = 0
+CALL takes | @r return
+  error 201, 16: Procedure or function 'takes' expects parameter '@a', which was not supplied.
+  @r = nothing
+CALL no_such | @r return
+  error 2812, 16: Could not find stored procedure 'no_such'.
+  @r = nothing

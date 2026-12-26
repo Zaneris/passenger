@@ -105,6 +105,60 @@ public sealed class SqlServerAppsTests
         Assert.Equal(8192, new FileInfo(theirs).Length);
     }
 
+    /// <summary>A procedure is the database's: any connection of either client finds it, and an adapter that asks for its columns alone has nothing
+    /// of what it writes done.</summary>
+    [Theory]
+    [InlineData("System.Data.SqlClient")]
+    [InlineData("Microsoft.Data.SqlClient")]
+    public void A_procedure_is_called_by_its_name_and_fills_a_table(string client)
+    {
+        SqlServerRig rig = Rig();
+        DbProviderFactory by = client == "System.Data.SqlClient" ? SqlServerRig.Older : SqlServerRig.Newer;
+        using (DbConnection made = rig.Made(by, "Shop"))
+        {
+            SqlServerRig.Do(made, "CREATE TABLE goods (id int IDENTITY PRIMARY KEY, name nvarchar(20) NOT NULL)");
+            SqlServerRig.Do(made, "CREATE PROCEDURE AddGoods @name nvarchar(20), @id int OUTPUT AS BEGIN SET NOCOUNT ON; INSERT INTO goods(name) VALUES (@name); SET @id = SCOPE_IDENTITY(); SELECT id, name FROM goods ORDER BY id; RETURN 7 END");
+        }
+        using DbConnection connection = rig.Again(by, "Shop");
+        using DbCommand command = connection.CreateCommand();
+        (command.CommandType, command.CommandText) = (CommandType.StoredProcedure, "AddGoods");
+        DbParameter name = Given("@name", DbType.String, ParameterDirection.Input), id = Given("@id", DbType.Int32, ParameterDirection.Output), status = Given("@status", DbType.Int32, ParameterDirection.ReturnValue);
+        name.Value = "žemle";
+        using DbDataAdapter adapter = by.CreateDataAdapter()!;
+        adapter.SelectCommand = command;
+        using DataTable shape = new(), goods = new();
+        adapter.FillSchema(shape, SchemaType.Source);
+        Assert.Equal(["id", "name"], shape.Columns.Cast<DataColumn>().Select(each => each.ColumnName));
+        Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM goods"));
+
+        adapter.Fill(goods);
+        Assert.Equal((1, 7), ((int)id.Value!, (int)status.Value!));
+        Assert.Equal("žemle", Assert.Single(goods.Rows.Cast<DataRow>())["name"]);
+
+        DbParameter Given(string called, DbType type, ParameterDirection way)
+        {
+            DbParameter made = command.CreateParameter();
+            (made.ParameterName, made.DbType, made.Direction) = (called, type, way);
+            command.Parameters.Add(made);
+            return made;
+        }
+    }
+
+    /// <summary>One with something in it that isn't answered here is kept as it is, for the rest of the app to go on, and a batch that calls it
+    /// is refused before anything of it is done.</summary>
+    [Fact]
+    public void A_procedure_with_a_part_that_is_refused_is_kept_and_refused_as_it_is_called()
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection connection = rig.Made(SqlServerRig.Newer, "Shop");
+        SqlServerRig.Do(connection, "CREATE TABLE log (what varchar(20))");
+        SqlServerRig.Do(connection, "CREATE PROCEDURE ranks AS INSERT INTO log VALUES ('in'); SELECT ROW_NUMBER() OVER (ORDER BY what) FROM log");
+        SqlServerRig.Do(connection, "CREATE PROCEDURE calls AS EXEC ranks");
+        Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO log VALUES ('before'); EXEC calls")));
+        Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM log"));
+        Assert.Equal(2, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM sys.procedures"));
+    }
+
     [Fact]
     public void Databases_that_name_no_file_lie_among_the_persons_own_data()
     {

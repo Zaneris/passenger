@@ -222,11 +222,12 @@ internal sealed class Talk(Door door, Socket client) : IHears
         }
     }
 
-    /// <summary>A procedure called by the client: sp_executesql, which is how a command with parameters is sent.</summary>
+    /// <summary>A procedure called by the client: one of the app's by its name, or sp_executesql, which is how a command with parameters is sent.</summary>
     private void Called(byte[] body)
     {
-        List<(string Name, SqlType Type, object? Value)> given = [];
-        List<string> back = [];
+        List<Argument> given = [];
+        List<Argument> back = [];
+        long? status = null;
         try
         {
             Reader reader = new(body);
@@ -241,36 +242,46 @@ internal sealed class Talk(Door door, Socket client) : IHears
             {
                 procedure = reader.Text(length);
             }
-            if (number != Token.ExecuteSql)
+            if (procedure.Length == 0 && number != Token.ExecuteSql)
             {
-                throw procedure.Length == 0 ? Refusals.Unanswered($"procedure {number}") : procedure.StartsWith("sp_", StringComparison.OrdinalIgnoreCase) ? Refusals.Unanswered(procedure) : new SqlFault(2812, $"Could not find stored procedure '{procedure}'.");
+                throw Refusals.Unanswered($"procedure {number}");
             }
             _ = reader.Short();
             while (reader.HasMore)
             {
                 string name = reader.Text(reader.Byte());
-                bool isBack = (reader.Byte() & 1) != 0;
+                byte how = reader.Byte();
                 (SqlType type, object? value) = reader.Value();
-                given.Add((name, type, value));
-                if (isBack)
-                {
-                    back.Add(name);
-                }
+                given.Add(new Argument(name.Length == 0 ? null : name, type, value) { IsBack = (how & Token.IsBack) != 0, IsPreset = (how & Token.IsPreset) != 0 });
             }
             // The statement, then what its parameters are declared as, which their own types say already.
-            session!.Execute((string)given[0].Value!, [.. given.Skip(2)], this);
+            if (procedure.Length == 0)
+            {
+                back = [.. given.Skip(2).Where(each => each.IsBack)];
+                session!.Execute((string)given[0].Value!, [.. given.Skip(2).Select(each => (each.Name!, each.Type, each.Value))], this);
+                status = session.LastError;
+                back = [.. back.Select(each => each with { Value = session.Variable(each.Name!).Value })];
+            }
+            else if (session!.Call(procedure, given, this) is { } ended)
+            {
+                status = ended.Status;
+                back = [.. ended.Back.Select(each => each.Given with { Value = Conversions.To(each.Left.Value, each.Left.Type, each.Given.Type) })];
+            }
         }
         catch (Exception e) when (e is not (IOException or SocketException or ObjectDisposedException))
         {
             session!.Fail(e, this);
         }
-        answer!.Bytes(Token.ReturnStatus).Int((uint)session.LastError);
-        for (int i = 0; i < back.Count; i++)
+        if (status is { } returned)
         {
-            (SqlType type, object? value) = session.Variable(back[i]);
-            answer.Bytes(Token.ReturnValue).Short(i).Text(back[i]).Bytes(1).Int(0).Short(1).Type(type, isNull: true).Value(value, type, isNull: true);
+            // Of one that an error ended nothing comes back, as a client tells by its not being there.
+            answer!.Bytes(Token.ReturnStatus).Int(unchecked((uint)returned));
+            for (int i = 0; i < back.Count; i++)
+            {
+                answer.Bytes(Token.ReturnValue).Short(i).Text(back[i].Name ?? string.Empty).Bytes(1).Int(0).Short(1).Type(back[i].Type, isNull: true).Value(back[i].Value, back[i].Type, isNull: true);
+            }
         }
-        answer.Done(Token.DoneProcedure, 0, 0, 0);
+        answer!.Done(Token.DoneProcedure, 0, 0, 0);
     }
 
     public void Fields(IReadOnlyList<Field> fields, bool withKeys)
@@ -338,7 +349,7 @@ internal sealed class Talk(Door door, Socket client) : IHears
         // One that stopped as its client asked is answered with that alone.
         if (fault.Number != SqlFault.Stopped)
         {
-            answer!.Told(fault.Number, fault.Grade, fault.Message, fault.Line);
+            answer!.Told(fault.Number, fault.Grade, fault.Message, fault.Line, fault.Procedure, fault.State);
             foreach (SqlFault then in fault.Then)
             {
                 answer.Told(then.Number, then.Grade, then.Message, fault.Line);
@@ -352,7 +363,7 @@ internal sealed class Talk(Door door, Socket client) : IHears
         isSelect = false;
     }
 
-    public void Said(string text) => answer!.Told(0, 0, text);
+    public void Said(string text, int number = 0, byte grade = 0) => answer!.Told(number, grade, text);
 
     public void Begun()
     {

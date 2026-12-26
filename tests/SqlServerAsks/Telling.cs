@@ -10,9 +10,11 @@ namespace SqlServerAsks;
 
 /// <summary>Asks a server the batches of a file of cases, in turn over one connection, and writes what each was told: its columns
 /// with their types, its rows, how many rows each statement changed, and its errors. A batch is a line, and the lines after it
-/// that begin with a space.</summary>
+/// that begin with a space; CALL name | @a Int 5 | @b NVarChar(20) x out | @r return is a procedure called by its name, as a client does it.</summary>
 public static partial class Telling
 {
+    private const string Call = "CALL ";
+
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
     public static IEnumerable<string> Batches(string cases)
@@ -39,7 +41,14 @@ public static partial class Telling
     {
         List<string> told = [];
         using SqlCommand command = new(batch, connection);
+        if (batch.StartsWith(Call, StringComparison.Ordinal))
+        {
+            string[] parts = batch[Call.Length..].Split('|', StringSplitOptions.TrimEntries);
+            (command.CommandType, command.CommandText) = (CommandType.StoredProcedure, parts[0]);
+            command.Parameters.AddRange([.. parts[1..].Select(Parameter)]);
+        }
         command.StatementCompleted += Counted;
+        connection.InfoMessage += Said;
         try
         {
             using SqlDataReader reader = command.ExecuteReader();
@@ -61,9 +70,30 @@ public static partial class Telling
             told.AddRange(e.Errors.Cast<SqlError>().Select(each => $"  error {each.Number}, {each.Class}: {Masked(each.Message)}"));
         }
         command.StatementCompleted -= Counted;
+        connection.InfoMessage -= Said;
+        told.AddRange(command.Parameters.Cast<SqlParameter>().Where(each => each.Direction != ParameterDirection.Input).Select(each => $"  {each.ParameterName} = {(each.SqlValue is { } value ? Value(value) : "nothing")}"));
         return told;
 
+        // But for what a connection is in now, told in another way as well, and two warnings nothing goes by: of a NULL summed, and of a procedure not made yet.
+        void Said(object sender, SqlInfoMessageEventArgs e) => told.AddRange(e.Errors.Cast<SqlError>().Where(each => each.Number is not (5701 or 5703 or 8153 or 2007)).Select(each => $"  said {each.Number}, {each.Class}: {Masked(each.Message)}"));
+
         void Counted(object? sender, StatementCompletedEventArgs e) => told.Add($"  count {e.RecordCount}");
+    }
+
+    /// <summary>A parameter as a case writes it: its name, its type, what it is given (~ for a blank, NULL, nothing for none) and which way it goes.</summary>
+    private static SqlParameter Parameter(string text)
+    {
+        string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts is [var status, "return"])
+        {
+            return new SqlParameter(status, SqlDbType.Int) { Direction = ParameterDirection.ReturnValue };
+        }
+        string[] type = parts[1].Split('(', ')');
+        bool isBack = parts[^1] == "out";
+        string? given = parts.Length > (isBack ? 3 : 2) ? parts[2].Replace('~', ' ') : null;
+        SqlParameter made = new(parts[0], Enum.Parse<SqlDbType>(type[0])) { Direction = !isBack ? ParameterDirection.Input : given is null ? ParameterDirection.Output : ParameterDirection.InputOutput, Value = given is "NULL" ? DBNull.Value : given };
+        made.Size = type.Length > 1 ? int.Parse(type[1], Invariant) : made.Size;
+        return made;
     }
 
     private static string Column(DbColumn column)

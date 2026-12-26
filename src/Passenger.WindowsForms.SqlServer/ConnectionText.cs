@@ -54,7 +54,7 @@ internal static class ConnectionText
         string? One(params string[] names) => names.Select(name => given.TryGetValue(name, out object? value) ? value.ToString()?.Trim() : null).FirstOrDefault(each => !string.IsNullOrEmpty(each));
         string? server = One("data source", "server", "address", "addr", "network address"), file = One("attachdbfilename", "extended properties", "initial file name");
         if (file is null && server?.StartsWith(LocalServer, StringComparison.OrdinalIgnoreCase) != true
-            && !(server is not null && IsWindowsSignIn() && ThisMachine.Port(server) is { } port && !ThisMachine.Answers(port)))
+            && !(server is not null && IsWindowsSignIn() && ThisMachine.Port(server) is { } port && ThisMachine.IsStoodFor(server, port)))
         {
             return text;
         }

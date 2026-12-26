@@ -57,12 +57,13 @@ internal sealed class Catalog
 
     private readonly Sqlite store;
     private readonly Dictionary<string, Table> tables = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SortedDictionary<string, string> procedures = new(StringComparer.OrdinalIgnoreCase);
     private long? read;
 
     public Catalog(Sqlite store)
     {
         this.store = store;
-        if (store.One("SELECT COUNT(*) FROM sqlite_schema WHERE name='~about'") is 0L)
+        if (store.One("SELECT COUNT(*) FROM sqlite_schema WHERE name='~procedures'") is 0L)
         {
             store.Run("BEGIN IMMEDIATE");
             store.Run("CREATE TABLE IF NOT EXISTS \"~about\"(form INTEGER, letters INTEGER, changed INTEGER) STRICT");
@@ -70,6 +71,7 @@ internal sealed class Catalog
             store.Run("CREATE TABLE IF NOT EXISTS \"~columns\"(tab TEXT COLLATE NOCASE, n INTEGER, name TEXT, type TEXT, nullable INTEGER, isidentity INTEGER, seed INTEGER, step INTEGER, preset TEXT, called TEXT, PRIMARY KEY (tab, n)) STRICT, WITHOUT ROWID");
             store.Run("CREATE TABLE IF NOT EXISTS \"~keys\"(tab TEXT COLLATE NOCASE, n INTEGER, kind INTEGER, name TEXT, columns TEXT, other TEXT, theirs TEXT, clause TEXT, follows INTEGER, PRIMARY KEY (tab, n)) STRICT, WITHOUT ROWID");
             store.Run("CREATE TABLE IF NOT EXISTS \"~numbers\"(tab TEXT COLLATE NOCASE PRIMARY KEY, last INTEGER) STRICT, WITHOUT ROWID");
+            store.Run("CREATE TABLE IF NOT EXISTS \"~procedures\"(name TEXT COLLATE NOCASE PRIMARY KEY, text TEXT) STRICT, WITHOUT ROWID");
             store.Run("COMMIT");
         }
         if (store.One("SELECT form FROM \"~about\"") is not Form)
@@ -148,6 +150,7 @@ internal sealed class Catalog
         Readings++;
         read = null;
         tables.Clear();
+        procedures.Clear();
         ILookup<string, Column> columns = store.Ask("SELECT tab, name, type, nullable, isidentity, seed, step, preset, called FROM \"~columns\" ORDER BY tab, n")
             .Select(row => (Table: (string)row[0]!, Column: new Column((string)row[1]!, SqlType.Read((string)row[2]!), row[3] is 1L, row[4] is 1L, (long)row[5]!, (long)row[6]!, (string?)row[7]) { Called = (string?)row[8] })).ToLookup(each => each.Table, each => each.Column, StringComparer.OrdinalIgnoreCase);
         ILookup<string, Key> keys = store.Ask("SELECT tab, kind, name, columns, other, theirs, clause, follows FROM \"~keys\" ORDER BY tab, n")
@@ -155,6 +158,10 @@ internal sealed class Catalog
         foreach (IGrouping<string, Column> table in columns)
         {
             tables[table.Key] = new Table(table.Key, [.. table], [.. keys[table.Key]]);
+        }
+        foreach (object?[] each in store.Ask("SELECT name, text FROM \"~procedures\""))
+        {
+            procedures[(string)each[0]!] = (string)each[1]!;
         }
         read = (long)store.One("SELECT changed FROM \"~about\"")!;
     }
@@ -164,6 +171,25 @@ internal sealed class Catalog
     public IEnumerable<Table> Tables => tables.Values;
 
     public Table? Find(string name) => tables.GetValueOrDefault(name);
+
+    public IEnumerable<string> Procedures => procedures.Keys;
+
+    /// <summary>What a procedure was made by, as it was written; null for none of the name.</summary>
+    public string? Procedure(string name) => procedures.GetValueOrDefault(name);
+
+    public void Keep(string procedure, string text)
+    {
+        store.Run("INSERT INTO \"~procedures\" VALUES (?1,?2) ON CONFLICT(name) DO UPDATE SET text=excluded.text", procedure, text);
+        store.Run(HasChanged);
+    }
+
+    public void ForgetProcedure(string name)
+    {
+        store.Run("DELETE FROM \"~procedures\" WHERE name=?1", name);
+        store.Run(HasChanged);
+    }
+
+    private const string HasChanged = "UPDATE \"~about\" SET changed=random()";
 
     /// <summary>Writes down a table just made or changed.</summary>
     public void Keep(Table table)
@@ -186,7 +212,7 @@ internal sealed class Catalog
         store.Run("DELETE FROM \"~columns\" WHERE tab=?1", table);
         store.Run("DELETE FROM \"~keys\" WHERE tab=?1", table);
         // Every connection to the file sees by this that it has to read again.
-        store.Run("UPDATE \"~about\" SET changed=random()");
+        store.Run(HasChanged);
     }
 
     /// <summary>The last number a table's identity column was given, in this file; null before the first.</summary>

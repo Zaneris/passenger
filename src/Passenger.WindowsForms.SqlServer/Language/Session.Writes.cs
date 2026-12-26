@@ -137,6 +137,8 @@ internal sealed partial class Session
         Undo();
     }
 
+    private bool IsSaved(string? name) => name is not null && saves.Exists(each => each.Equals(name, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A saved point's name to SQLite, which takes two that differ in capitals for one, as SQL Server doesn't its transactions'.</summary>
     private static string Saved(int at) => $"\"~save{at.ToString(CultureInfo.InvariantCulture)}\"";
 
@@ -158,6 +160,7 @@ internal sealed partial class Session
     private void Undo()
     {
         Depth = 0;
+        isDoomed = false;
         named = null;
         saves.Clear();
         TakeBack();

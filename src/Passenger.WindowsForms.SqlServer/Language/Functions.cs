@@ -102,6 +102,20 @@ internal sealed partial class Binder
                 return Value(session.ScopeIdentity, SqlType.Identity);
             case "IDENT_CURRENT" when given is [StringLiteral table]:
                 return Value(session.Catalog.LastNumber(table.Value) is { } last ? Numbers.Decimal(last, SqlType.Identity) : null, SqlType.Identity);
+            case "ERROR_NUMBER":
+                return Value((long?)session.Caught?.Number, SqlType.Int);
+            case "ERROR_SEVERITY":
+                return Value((long?)session.Caught?.Grade, SqlType.Int);
+            case "ERROR_STATE":
+                return Value((long?)session.Caught?.State, SqlType.Int);
+            case "ERROR_LINE":
+                return Value((long?)session.Caught?.Line, SqlType.Int);
+            case "ERROR_PROCEDURE":
+                return Value(session.Caught?.Procedure is { Length: > 0 } procedure ? procedure : null, Name);
+            case "ERROR_MESSAGE":
+                return Value(session.Caught?.Message, new SqlType(SqlKind.NVarChar, 4000));
+            case "XACT_STATE":
+                return Value(session.State, Small);
             case "FULLTEXTSERVICEPROPERTY":
                 Takes(1);
                 return Value(0L, SqlType.Int);

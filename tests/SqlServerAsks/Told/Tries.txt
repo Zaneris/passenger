@@ -1,0 +1,613 @@
+CREATE TABLE t (id int CONSTRAINT pk_t PRIMARY KEY, x int NOT NULL)
+INSERT INTO t VALUES (1, 1)
+  count 1
+BEGIN TRY SELECT 1 END TRY BEGIN CATCH SELECT 2 END CATCH
+  ? int not null
+  | 1
+  count 1
+BEGIN TRY SELECT 1; SELECT 1/0; SELECT 'not reached' END TRY BEGIN CATCH SELECT ERROR_NUMBER() AS n, ERROR_SEVERITY() AS s, ERROR_STATE() AS st, ERROR_LINE() AS l, ERROR_PROCEDURE() AS p, ERROR_MESSAGE() AS m END CATCH; SELECT 'after', @@ERROR
+  ? int not null
+  | 1
+  count 1
+  ? int
+  count 0
+  n int, s int, st int, l int, p nvarchar(128), m nvarchar(4000)
+  | 8134 | 16 | 1 | 1 | NULL | 'Divide by zero error encountered.'
+  count 1
+  ? varchar(5) not null, ? int not null
+  | 'after' | 0
+  count 1
+SELECT ERROR_NUMBER(), ERROR_MESSAGE()
+  ? int, ? nvarchar(4000)
+  | NULL | NULL
+  count 1
+BEGIN TRY INSERT INTO t VALUES (1, 2) END TRY BEGIN CATCH SELECT @@ERROR, ERROR_NUMBER(), ERROR_MESSAGE() END CATCH
+  count 0
+  ? int not null, ? int, ? nvarchar(4000)
+  | 2627 | 2627 | 'Violation of PRIMARY KEY constraint 'pk_t'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (1).'
+  count 1
+BEGIN TRY INSERT INTO t VALUES (2, NULL) END TRY BEGIN CATCH PRINT ERROR_MESSAGE(); SELECT ERROR_NUMBER() END CATCH
+  count 0
+  said 0, 0: Cannot insert the value NULL into column 'x', table 'Cases.dbo.t'; column does not allow nulls. INSERT fails.
+  ? int
+  | 515
+  count 1
+BEGIN TRY SELECT CAST('x' AS int) END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_MESSAGE() END CATCH
+  ? int
+  count 0
+  ? int, ? nvarchar(4000)
+  | 245 | 'Conversion failed when converting the varchar value 'x' to data type int.'
+  count 1
+BEGIN TRY SELECT * FROM nowhere END TRY BEGIN CATCH SELECT ERROR_NUMBER() END CATCH; SELECT 'after'
+  error 208, 16: Invalid object name 'nowhere'.
+BEGIN TRY EXEC ('SELECT * FROM nowhere') END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_MESSAGE() END CATCH
+  ? int, ? nvarchar(4000)
+  | 208 | 'Invalid object name 'nowhere'.'
+  count 1
+BEGIN TRY EXEC NoSuch END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_MESSAGE() END CATCH
+  ? int, ? nvarchar(4000)
+  | 2812 | 'Could not find stored procedure 'NoSuch'.'
+  count 1
+BEGIN TRY BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH SELECT 'inner', ERROR_NUMBER(); SELECT CAST('x' AS int) END CATCH END TRY BEGIN CATCH SELECT 'outer', ERROR_NUMBER() END CATCH
+  ? int
+  count 0
+  ? varchar(5) not null, ? int
+  | 'inner' | 8134
+  count 1
+  ? int
+  count 0
+  ? varchar(5) not null, ? int
+  | 'outer' | 245
+  count 1
+BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH BEGIN TRY SELECT CAST('x' AS int) END TRY BEGIN CATCH SELECT ERROR_NUMBER() END CATCH; SELECT ERROR_NUMBER() END CATCH
+  ? int
+  count 0
+  ? int
+  count 0
+  ? int
+  | 245
+  count 1
+  ? int
+  | 8134
+  count 1
+BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH END CATCH; SELECT 'nothing said', @@ERROR
+  ? int
+  count 0
+  ? varchar(12) not null, ? int not null
+  | 'nothing said' | 0
+  count 1
+BEGIN TRY BEGIN TRAN; INSERT INTO t VALUES (3, 3); INSERT INTO t VALUES (3, 3); COMMIT END TRY BEGIN CATCH SELECT @@TRANCOUNT, XACT_STATE(); ROLLBACK END CATCH; SELECT COUNT(*) FROM t
+  count 1
+  count 0
+  ? int not null, ? smallint
+  | 1 | 1
+  count 1
+  ? int
+  | 1
+  count 1
+BEGIN TRY BEGIN TRAN; INSERT INTO t VALUES (3, 3); INSERT INTO t VALUES (3, 3); COMMIT END TRY BEGIN CATCH COMMIT END CATCH; SELECT COUNT(*) FROM t
+  count 1
+  count 0
+  ? int
+  | 2
+  count 1
+DELETE FROM t WHERE id = 3
+  count 1
+BEGIN TRY BEGIN TRAN; INSERT INTO t VALUES (3, 3); SELECT CAST('x' AS int); COMMIT END TRY BEGIN CATCH SELECT @@TRANCOUNT, XACT_STATE(); IF @@TRANCOUNT > 0 ROLLBACK; SELECT @@TRANCOUNT, XACT_STATE() END CATCH; SELECT COUNT(*) FROM t
+  count 1
+  ? int
+  count 0
+  ? int not null, ? smallint
+  | 1 | -1
+  count 1
+  ? int not null, ? smallint
+  | 0 | 0
+  count 1
+  ? int
+  | 1
+  count 1
+BEGIN TRY BEGIN TRAN; INSERT INTO t VALUES (3, 3); SELECT CAST('x' AS int) END TRY BEGIN CATCH SELECT COUNT(*) FROM t; INSERT INTO t VALUES (4, 4); SELECT 'not reached' END CATCH
+  count 1
+  ? int
+  count 0
+  ? int
+  | 2
+  count 1
+  count 1
+  error 3930, 16: The current transaction cannot be committed and cannot support operations that write to the log file. Roll back the transaction.
+SELECT @@TRANCOUNT, COUNT(*) FROM t
+  ? int not null, ? int
+  | 0 | 1
+  count 1
+BEGIN TRY BEGIN TRAN; INSERT INTO t VALUES (3, 3); SELECT CAST('x' AS int) END TRY BEGIN CATCH COMMIT END CATCH
+  count 1
+  ? int
+  count 0
+  error 3930, 16: The current transaction cannot be committed and cannot support operations that write to the log file. Roll back the transaction.
+SELECT @@TRANCOUNT, COUNT(*) FROM t
+  ? int not null, ? int
+  | 0 | 1
+  count 1
+BEGIN TRY BEGIN TRAN; INSERT INTO t VALUES (3, 3); SELECT CAST('x' AS int) END TRY BEGIN CATCH SELECT 'left open' END CATCH
+  count 1
+  ? int
+  count 0
+  ? varchar(9) not null
+  | 'left open'
+  count 1
+  error 3998, 16: Uncommittable transaction is detected at the end of the batch. The transaction is rolled back.
+SELECT @@TRANCOUNT, COUNT(*) FROM t
+  ? int not null, ? int
+  | 0 | 1
+  count 1
+SELECT XACT_STATE(); BEGIN TRAN; SELECT XACT_STATE(); ROLLBACK
+  ? smallint
+  | 0
+  count 1
+  ? smallint
+  | 1
+  count 1
+RAISERROR('Not that one', 16, 1)
+  error 50000, 16: Not that one
+RAISERROR('Not that one', 16, 1); SELECT 'after', @@ERROR
+  count 1
+  error 50000, 16: Not that one
+RAISERROR('Only said', 10, 1); SELECT 'after', @@ERROR
+  said 50000, 0: Only said
+  ? varchar(5) not null, ? int not null
+  | 'after' | 0
+  count 1
+RAISERROR('%s has %d of %i, %x', 16, 2, 'He', 5, -6, 255)
+  error 50000, 16: He has 5 of -6, ff
+RAISERROR('%5d|%-5d|%05d|%%', 16, 1, 42, 42, 42)
+  error 50000, 16:    42|42   |00042|%
+RAISERROR('no %d', 16, 1)
+  error 50000, 16: no (null)
+RAISERROR('grave', 19, 1)
+  error 2754, 16: Error severity levels greater than 18 can only be specified by members of the sysadmin role, using the WITH LOG option.
+RAISERROR(60000, 16, 1)
+  error 18054, 16: Error 60000, severity 16, state 1 was raised, but no message with that error number was found in sys.messages. If error is larger than 50000, make sure the user-defined message is added using sp_addmessage.
+RAISERROR('low', 11, 7) WITH NOWAIT
+  error 50000, 11: low
+DECLARE @m nvarchar(50) = N'from žluť'; RAISERROR(@m, 14, 3)
+  error 50000, 14: from žluť
+BEGIN TRY RAISERROR('caught', 16, 5) END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_SEVERITY(), ERROR_STATE(), ERROR_MESSAGE() END CATCH
+  ? int, ? int, ? int, ? nvarchar(4000)
+  | 50000 | 16 | 5 | 'caught'
+  count 1
+BEGIN TRY RAISERROR('not caught', 10, 5); SELECT 'goes on' END TRY BEGIN CATCH SELECT 'caught' END CATCH
+  said 50000, 0: not caught
+  ? varchar(7) not null
+  | 'goes on'
+  count 1
+BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH DECLARE @m nvarchar(4000) = ERROR_MESSAGE(), @s int = ERROR_SEVERITY(), @t int = ERROR_STATE(); RAISERROR(@m, @s, @t); SELECT 'after' END CATCH
+  ? int
+  count 0
+  count 1
+  error 50000, 16: Divide by zero error encountered.
+THROW 50001, 'thrown', 1; SELECT 'not reached'
+  error 50001, 16: thrown
+BEGIN THROW 50001, 'thrown', 1; END; SELECT 'not reached'
+  error 50001, 16: thrown
+THROW 100, 'too low', 1
+  error 35100, 16: Error number 100 in the THROW statement is outside the valid range. Specify an error number in the valid range of 50000 to 2147483647.
+DECLARE @n int = 60000, @m nvarchar(20) = 'of variables', @s int = 9; THROW @n, @m, @s
+  error 60000, 16: of variables
+BEGIN TRY THROW 51000, 'caught', 2 END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_SEVERITY(), ERROR_STATE(), ERROR_MESSAGE() END CATCH
+  ? int, ? int, ? int, ? nvarchar(4000)
+  | 51000 | 16 | 2 | 'caught'
+  count 1
+BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH SELECT 'first'; THROW; SELECT 'not reached' END CATCH; SELECT 'nor this'
+  ? int
+  count 0
+  ? varchar(5) not null
+  | 'first'
+  count 1
+  error 8134, 16: Divide by zero error encountered.
+BEGIN TRY INSERT INTO t VALUES (1, 1) END TRY BEGIN CATCH THROW END CATCH
+  count 0
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_t'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (1).
+THROW
+  error 10704, 15: To rethrow an error, a THROW statement must be used inside a CATCH block. Insert the THROW statement inside a CATCH block, or add error parameters to the THROW statement.
+BEGIN TRAN; INSERT INTO t VALUES (5, 5); THROW 50001, 'in one', 1
+  count 1
+  error 50001, 16: in one
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+CREATE PROCEDURE fails AS SELECT 'in';
+  SELECT 1/0
+BEGIN TRY EXEC fails; SELECT 'not reached' END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_LINE(), ERROR_PROCEDURE() END CATCH
+  ? varchar(2) not null
+  | 'in'
+  count 1
+  ? int
+  count 0
+  ? int, ? int, ? nvarchar(128)
+  | 8134 | 2 | 'fails'
+  count 1
+CREATE PROCEDURE safe @id int AS SET NOCOUNT ON; BEGIN TRY BEGIN TRANSACTION; INSERT INTO t VALUES (@id, 0); INSERT INTO t VALUES (@id, 1); COMMIT TRANSACTION; END TRY BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION; DECLARE @why nvarchar(4000) = ERROR_MESSAGE(); RAISERROR(@why, 16, 1); RETURN -1 END CATCH
+DECLARE @r int; EXEC @r = safe 9; SELECT @r, @@TRANCOUNT, COUNT(*) FROM t
+  count 1
+  error 50000, 16: Violation of PRIMARY KEY constraint 'pk_t'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (9).
+CREATE PROCEDURE handler AS SELECT ERROR_NUMBER(), ERROR_PROCEDURE()
+BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH EXEC handler END CATCH
+  ? int
+  count 0
+  ? int, ? nvarchar(128)
+  | 8134 | NULL
+  count 1
+CREATE PROCEDURE returns AS BEGIN TRY RETURN 4 END TRY BEGIN CATCH RETURN 5 END CATCH
+DECLARE @r int; EXEC @r = returns; SELECT @r
+  ? int
+  | 4
+  count 1
+CREATE PROCEDURE rethrows AS BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH THROW END CATCH
+EXEC rethrows; SELECT 'not reached'
+  ? int
+  count 0
+  error 8134, 16: Divide by zero error encountered.
+BEGIN TRY EXEC rethrows END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_PROCEDURE() END CATCH
+  ? int
+  count 0
+  ? int, ? nvarchar(128)
+  | 8134 | 'rethrows'
+  count 1
+CREATE PROCEDURE later AS SELECT * FROM not_yet
+BEGIN TRY EXEC later END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_MESSAGE() END CATCH
+  ? int, ? nvarchar(4000)
+  | 208 | 'Invalid object name 'not_yet'.'
+  count 1
+DECLARE @i int = 0; WHILE @i < 3 BEGIN SET @i = @i + 1; IF @i = 2 CONTINUE; SELECT @i END
+  ? int
+  | 1
+  count 1
+  ? int
+  | 3
+  count 1
+DECLARE @i int = 0; WHILE 1 = 1 BEGIN SET @i += 1; IF @i > 4 BREAK END; SELECT @i
+  ? int
+  | 5
+  count 1
+DECLARE @i int = 0; WHILE @i < 3 SET @i = @i + 1; SELECT @i
+  ? int
+  | 3
+  count 1
+DECLARE @i int = 0, @j int, @n int = 0; WHILE @i < 3 BEGIN SET @j = 0; WHILE @j < 5 BEGIN SET @j = @j + 1; IF @j = 3 BREAK; SET @n = @n + 1 END; SET @i = @i + 1 END; SELECT @n
+  ? int
+  | 6
+  count 1
+DECLARE @i int = 0; WHILE @i < 3 BEGIN SET @i = @i + 1; INSERT INTO t VALUES (@i, @i) END; SELECT COUNT(*) FROM t
+  count 1
+  count 1
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'pk_t'. Cannot insert duplicate key in object 'dbo.t'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+WHILE 1 = 0 SELECT 1
+BREAK
+  error 135, 15: Cannot use a BREAK statement outside the scope of a WHILE statement.
+SELECT 1; RETURN; SELECT 'not reached'
+  ? int not null
+  | 1
+  count 1
+IF 1 = 1 RETURN; SELECT 'not reached'
+RETURN 5
+  error 178, 15: A RETURN statement with a return value cannot be used in this context.
+DECLARE @i int = 3; SET @i -= 1; SET @i *= 5; SET @i /= 3; SET @i %= 2; SELECT @i
+  ? int
+  | 1
+  count 1
+DECLARE @s varchar(5) = 'ab'; SET @s += 'cdef'; SELECT @s; SELECT @s += 'x'; SELECT @s
+  ? varchar(5)
+  | 'abcde'
+  count 1
+  ? varchar(5)
+  | 'abcde'
+  count 1
+DECLARE @i int = 1; SELECT @i += id FROM t; SELECT @i
+  ? int
+  | 7
+  count 1
+CREATE TABLE names (id int PRIMARY KEY, name varchar(10) NULL)
+INSERT INTO names VALUES (1, 'c'), (2, 'a'), (3, NULL), (4, 'b')
+  count 4
+DECLARE @s varchar(50) = ''; SELECT @s = @s + name FROM names WHERE name IS NOT NULL; SELECT @s
+  ? varchar(50)
+  | 'cab'
+  count 1
+DECLARE @s varchar(50); SELECT @s = COALESCE(@s + ', ', '') + name FROM names WHERE name IS NOT NULL; SELECT @s, @@ROWCOUNT
+  ? varchar(50), ? int not null
+  | 'c, a, b' | 3
+  count 1
+DECLARE @s varchar(50) = '', @n int = 0; SELECT @s = @s + ISNULL(name, '-'), @n = @n + id FROM names; SELECT @s, @n
+  ? varchar(50), ? int
+  | 'ca-b' | 10
+  count 1
+DECLARE @s varchar(4) = ''; SELECT @s += name + ';' FROM names WHERE name IS NOT NULL; SELECT @s
+  ? varchar(4)
+  | 'c;a;'
+  count 1
+DECLARE @s varchar(50) = 'as it was'; SELECT @s = @s + name FROM names WHERE id > 9; SELECT @s
+  ? varchar(50)
+  | 'as it was'
+  count 1
+DECLARE @a int = 1, @b int = 10; SELECT @a = @b, @b = @a; SELECT @a, @b
+  ? int, ? int
+  | 10 | 10
+  count 1
+DECLARE @a int = 1, @b int = 10; SELECT @a = @b + id, @b = @a FROM names WHERE id < 3; SELECT @a, @b
+  ? int, ? int
+  | 13 | 13
+  count 1
+SET XACT_ABORT ON
+BEGIN TRAN; INSERT INTO names VALUES (5, 'e'); INSERT INTO names VALUES (5, 'e'); SELECT 'not reached'
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__names__#'. Cannot insert duplicate key in object 'dbo.names'. The duplicate key value is (5).
+SELECT @@TRANCOUNT, COUNT(*) FROM names
+  ? int not null, ? int
+  | 0 | 4
+  count 1
+INSERT INTO names VALUES (1, 'x'); SELECT 'not reached'
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__names__#'. Cannot insert duplicate key in object 'dbo.names'. The duplicate key value is (1).
+SELECT 1/0; SELECT 'not reached'
+  ? int
+  error 8134, 16: Divide by zero error encountered.
+EXEC no_such; SELECT 'after no procedure'
+  error 2812, 16: Could not find stored procedure 'no_such'.
+BEGIN TRAN; INSERT INTO names VALUES (5, 'e'); RAISERROR('raised', 16, 1); SELECT 'after'
+  count 1
+  count 1
+  error 50000, 16: raised
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 1
+  count 1
+BEGIN TRAN; INSERT INTO names VALUES (5, 'e'); THROW 50001, 'thrown', 1
+  count 1
+  error 50001, 16: thrown
+SELECT @@TRANCOUNT; IF @@TRANCOUNT > 0 ROLLBACK
+  ? int not null
+  | 0
+  count 1
+BEGIN TRY BEGIN TRAN; INSERT INTO names VALUES (1, 'x') END TRY BEGIN CATCH SELECT XACT_STATE(), ERROR_NUMBER(); ROLLBACK END CATCH
+  count 0
+  ? smallint, ? int
+  | -1 | 2627
+  count 1
+BEGIN TRY BEGIN TRAN; RAISERROR('raised', 16, 1) END TRY BEGIN CATCH SELECT XACT_STATE(), ERROR_NUMBER(); ROLLBACK END CATCH
+  ? smallint, ? int
+  | -1 | 50000
+  count 1
+SET XACT_ABORT OFF
+CREATE PROCEDURE aborts AS SET XACT_ABORT ON; INSERT INTO names VALUES (1, 'x'); INSERT INTO names VALUES (6, 'in')
+EXEC aborts; INSERT INTO names VALUES (7, 'after')
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__names__#'. Cannot insert duplicate key in object 'dbo.names'. The duplicate key value is (1).
+CREATE PROCEDURE sets AS SET XACT_ABORT ON
+EXEC sets; INSERT INTO names VALUES (1, 'x'); INSERT INTO names VALUES (8, 'still off')
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__names__#'. Cannot insert duplicate key in object 'dbo.names'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+SELECT id FROM names ORDER BY id
+  id int not null
+  | 1
+  | 2
+  | 3
+  | 4
+  | 8
+  count 5
+CREATE TABLE seen (what varchar(30), r int)
+CREATE PROCEDURE catches AS BEGIN TRY SELECT 1/0 END TRY BEGIN CATCH PRINT 'caught' END CATCH
+DECLARE @r int = 77; EXEC @r = catches; INSERT INTO seen VALUES ('caught inside', @r)
+  ? int
+  count 0
+  said 0, 0: caught
+  count 1
+CREATE PROCEDURE inner_dup AS INSERT INTO names VALUES (1, 'x')
+CREATE PROCEDURE outer_dup AS EXEC inner_dup
+DECLARE @r int = 77; EXEC @r = outer_dup; INSERT INTO seen VALUES ('of one called', @r)
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__names__#'. Cannot insert duplicate key in object 'dbo.names'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+CREATE PROCEDURE outer_none AS EXEC no_such
+DECLARE @r int = 77; EXEC @r = outer_none; INSERT INTO seen VALUES ('of none there', @r)
+  count 1
+  error 2812, 16: Could not find stored procedure 'no_such'.
+CREATE PROCEDURE outer_text AS EXEC ('SELECT * FROM not_here')
+DECLARE @r int = 77; EXEC @r = outer_text; INSERT INTO seen VALUES ('of a text', @r)
+  count 1
+  error 208, 16: Invalid object name 'not_here'.
+INSERT INTO names VALUES (9, 'i'); IF 1 = 1 INSERT INTO seen VALUES ('rows after if', @@ROWCOUNT)
+  count 1
+  count 1
+UPDATE names SET name = name; PRINT 'x'; INSERT INTO seen VALUES ('rows after print', @@ROWCOUNT)
+  count 6
+  said 0, 0: x
+  count 1
+UPDATE names SET name = name; DECLARE @v int = 1; INSERT INTO seen VALUES ('rows after declare', @@ROWCOUNT)
+  count 6
+  count 1
+UPDATE names SET name = name; DECLARE @v int; SET @v = 1; INSERT INTO seen VALUES ('rows after set', @@ROWCOUNT)
+  count 6
+  count 1
+UPDATE names SET name = name; SET NOCOUNT OFF; INSERT INTO seen VALUES ('rows after nocount', @@ROWCOUNT)
+  count 6
+  count 1
+UPDATE names SET name = name; BEGIN TRAN; INSERT INTO seen VALUES ('rows after begin', @@ROWCOUNT); COMMIT; INSERT INTO seen VALUES ('rows after commit', @@ROWCOUNT)
+  count 6
+  count 1
+  count 1
+UPDATE names SET name = name; IF 1 = 0 SELECT 1; INSERT INTO seen VALUES ('rows after no branch', @@ROWCOUNT)
+  count 6
+  count 1
+INSERT INTO names VALUES (1, 'x'); INSERT INTO seen VALUES ('rows after an error', @@ROWCOUNT)
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__names__#'. Cannot insert duplicate key in object 'dbo.names'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+UPDATE names SET name = name; EXEC sets; INSERT INTO seen VALUES ('rows after exec', @@ROWCOUNT)
+  count 6
+  count 1
+INSERT INTO names VALUES (1, 'x'); IF @@ERROR <> 0 INSERT INTO seen VALUES ('error after if', @@ERROR)
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__names__#'. Cannot insert duplicate key in object 'dbo.names'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+IF 1 = 1 BEGIN INSERT INTO names VALUES (1, 'x') END; INSERT INTO seen VALUES ('error of a branch', @@ERROR)
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__names__#'. Cannot insert duplicate key in object 'dbo.names'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+INSERT INTO names VALUES (1, 'x'); DECLARE @v int; INSERT INTO seen VALUES ('error after declare', @@ERROR)
+  count 1
+  error 2627, 14: Violation of PRIMARY KEY constraint 'PK__names__#'. Cannot insert duplicate key in object 'dbo.names'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+RAISERROR('low', 5, 1); INSERT INTO seen VALUES ('error after low', @@ERROR)
+  said 50000, 5: low
+  count 1
+SELECT what, r FROM seen
+  what varchar(30), r int
+  | 'caught inside' | -6
+  | 'of one called' | 0
+  | 'of none there' | 0
+  | 'of a text' | 0
+  | 'rows after if' | 0
+  | 'rows after print' | 0
+  | 'rows after declare' | 1
+  | 'rows after set' | 1
+  | 'rows after nocount' | 0
+  | 'rows after begin' | 0
+  | 'rows after commit' | 0
+  | 'rows after no branch' | 0
+  | 'rows after an error' | 0
+  | 'rows after exec' | 0
+  | 'error after if' | 0
+  | 'error of a branch' | 2627
+  | 'error after declare' | 2627
+  | 'error after low' | 0
+  count 18
+CONTINUE
+  error 136, 15: Cannot use a CONTINUE statement outside the scope of a WHILE statement.
+CREATE PROCEDURE bare AS SELECT 'bare'
+EXEC bare 1
+  error 8146, 16: Procedure bare has no parameters and arguments were supplied.
+EXEC bare @a = 1
+  error 8146, 16: Procedure bare has no parameters and arguments were supplied.
+RAISERROR('said', 1, 2)
+  said 50000, 1: said
+RAISERROR('said %d', 10, 2, 5)
+  said 50000, 0: said 5
+RAISERROR('%s', 16, 1, 5)
+  error 2786, 16: The data type of substitution parameter 1 does not match the expected type of the format specification.
+RAISERROR('%d', 16, 1, 'x')
+  error 2786, 16: The data type of substitution parameter 1 does not match the expected type of the format specification.
+RAISERROR('%s %s', 16, 1, 'one')
+  error 50000, 16: one (null)
+RAISERROR('100%', 16, 1)
+  error 2787, 16: Invalid format specification: '%'.
+RAISERROR('100% sure', 16, 1)
+  error 50000, 16: 100(null)ure
+RAISERROR('%.3s|%10s|%-10s|', 16, 1, 'abcdef', 'r', 'l')
+  error 50000, 16: abc|         r|l         |
+SET NOCOUNT ON; BEGIN TRY INSERT INTO names VALUES (1, 'x') END TRY BEGIN CATCH SELECT 'caught' END CATCH; SET NOCOUNT OFF
+  ? varchar(6) not null
+  | 'caught'
+BEGIN TRY BEGIN TRAN; SAVE TRAN s; SELECT CAST('x' AS int) END TRY BEGIN CATCH ROLLBACK TRAN s; SELECT 'after', @@TRANCOUNT END CATCH
+  ? int
+  count 0
+  error 3931, 16: The current transaction cannot be committed and cannot be rolled back to a savepoint. Roll back the entire transaction.
+BEGIN TRY BEGIN TRAN; SELECT CAST('x' AS int) END TRY BEGIN CATCH BEGIN TRAN; SELECT 'after', @@TRANCOUNT END CATCH
+  ? int
+  count 0
+  count 1
+  error 3930, 16: The current transaction cannot be committed and cannot support operations that write to the log file. Roll back the transaction.
+BEGIN TRY DECLARE @v int; SET @v = 1/0 END TRY BEGIN CATCH SELECT @v, ERROR_NUMBER() END CATCH
+  ? int, ? int
+  | NULL | 8134
+  count 1
+BEGIN TRY DECLARE @v int = 5; SELECT @v = 1/0 END TRY BEGIN CATCH SELECT @v, ERROR_NUMBER() END CATCH
+  ? int, ? int
+  | 5 | 8134
+  count 1
+BEGIN TRY UPDATE names SET id = 1 END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_LINE() END CATCH
+  count 0
+  ? int, ? int
+  | 2627 | 1
+  count 1
+BEGIN TRY DROP TABLE not_here END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_MESSAGE() END CATCH
+  ? int, ? nvarchar(4000)
+  | 3701 | 'Cannot drop the table 'not_here', because it does not exist or you do not have permission.'
+  count 1
+BEGIN TRY CREATE TABLE names (a int) END TRY BEGIN CATCH SELECT ERROR_NUMBER(), ERROR_MESSAGE() END CATCH
+  ? int, ? nvarchar(4000)
+  | 2714 | 'There is already an object named 'names' in the database.'
+  count 1
+CREATE PROCEDURE catches_inner AS BEGIN TRY EXEC inner_dup END TRY BEGIN CATCH PRINT 'caught' END CATCH
+DECLARE @r int = 77; EXEC @r = catches_inner; SELECT @r
+  count 0
+  said 0, 0: caught
+  ? int
+  | 0
+  count 1
+CREATE PROCEDURE catches_none AS BEGIN TRY EXEC no_such END TRY BEGIN CATCH PRINT 'caught' END CATCH
+DECLARE @r int = 77; EXEC @r = catches_none; SELECT @r
+  said 0, 0: caught
+  ? int
+  | 0
+  count 1
+CREATE PROCEDURE opens AS BEGIN TRAN
+CREATE PROCEDURE outer_opens AS EXEC opens; COMMIT
+CALL outer_opens | @r return
+  error 266, 16: Transaction count after EXECUTE indicates a mismatching number of BEGIN and COMMIT statements. Previous count = 0, current count = 1.
+  @r = 0
+SELECT 1; CREATE TABLE names (a int); SELECT 2
+  ? int not null
+  | 1
+  count 1
+  error 2714, 16: There is already an object named 'names' in the database.
+SELECT 1; DROP TABLE not_here; SELECT 2
+  ? int not null
+  | 1
+  count 1
+  count 1
+  error 3701, 11: Cannot drop the table 'not_here', because it does not exist or you do not have permission.
+CREATE PROCEDURE makes AS CREATE TABLE made (a int); INSERT INTO made VALUES (1); SELECT a FROM made; DROP TABLE made
+EXEC makes
+  count 1
+  a int
+  | 1
+  count 1
+EXEC makes
+  count 1
+  a int
+  | 1
+  count 1
+CREATE PROCEDURE reads_star AS SELECT * FROM names WHERE id < 3
+EXEC reads_star
+  id int not null, name varchar(10)
+  | 1 | 'c'
+  | 2 | 'a'
+  count 2
+ALTER TABLE names ADD more int NULL
+EXEC reads_star
+  id int not null, name varchar(10), more int
+  | 1 | 'c' | NULL
+  | 2 | 'a' | NULL
+  count 2
+CREATE PROCEDURE pages @page int, @size int = 2 AS SELECT id FROM names ORDER BY id OFFSET (@page - 1) * @size ROWS FETCH NEXT @size ROWS ONLY
+EXEC pages 2
+  id int not null
+  | 3
+  | 4
+  count 2
+CREATE PROCEDURE totals @from int = 0, @to int = 100 AS BEGIN SET NOCOUNT ON; DECLARE @n int, @most varchar(10); SELECT @n = COUNT(*), @most = MAX(name) FROM names WHERE id BETWEEN @from AND @to; SELECT @n AS n, @most AS most; END
+EXEC totals @to = 3
+  n int, most varchar(10)
+  | 3 | 'c'
+CREATE PROCEDURE saves @id int, @name varchar(10) AS IF EXISTS (SELECT 1 FROM names WHERE id = @id) UPDATE names SET name = @name WHERE id = @id ELSE INSERT INTO names(id, name) VALUES (@id, @name)
+EXEC saves 1, 'changed'
+  count 1
+EXEC saves 50, 'new'
+  count 1
+SELECT id, name FROM names WHERE id IN (1, 50)
+  id int not null, name varchar(10)
+  | 1 | 'changed'
+  | 50 | 'new'
+  count 2

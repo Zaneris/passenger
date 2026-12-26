@@ -98,11 +98,11 @@ internal sealed class Writer(Stream stream)
         .Whole(Token.LoggedIn, all => all.Bytes(1, 0x74, 0, 0, 4).Text(Session.ServerName).Bytes(16, 0, 0x03, 0xE8)).Done(Token.Done, 0, 0, 0);
 
     /// <summary>An error or, by its grade, something only said.</summary>
-    public Writer Told(int number, byte grade, string text, int line = 1)
+    public Writer Told(int number, byte grade, string text, int line = 1, string? procedure = null, byte state = 1)
     {
         const int Longest = 2000;
         const byte Grave = 11;
-        return Whole(grade < Grave ? Token.Info : Token.Error, all => all.Int((uint)number).Bytes(1, grade).LongText(text.Length > Longest ? text[..Longest] : text).Text("(LocalDB)").Text(string.Empty).Int((uint)Math.Max(1, line)));
+        return Whole(grade < Grave ? Token.Info : Token.Error, all => all.Int((uint)number).Bytes(state, grade).LongText(text.Length > Longest ? text[..Longest] : text).Text("(LocalDB)").Text(procedure ?? string.Empty).Int((uint)Math.Max(1, line)));
     }
 
     public Writer Done(byte token, int says, int command, long rows) => Bytes(token).Short(says).Short(command).Long((ulong)rows);

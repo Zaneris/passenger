@@ -33,11 +33,16 @@ public sealed partial class SqlServerAnswersTests
                     wanted.Add(told.Dequeue());
                 }
                 List<string> got = Telling.Tell(connection, batch);
+                if (Alike(wanted).SequenceEqual(Alike(got)))
+                {
+                    continue;
+                }
+                // The number of an error the app raises itself as well, which is then told alike.
                 if (got.Exists(line => line.StartsWith("  error 50000,", StringComparison.Ordinal)))
                 {
                     refused.Add(batch);
                 }
-                else if (!Alike(wanted).SequenceEqual(Alike(got)))
+                else
                 {
                     unlike.Add($"{batch}\nSQL Server:\n{string.Join('\n', wanted)}\nhere:\n{string.Join('\n', got)}");
                 }

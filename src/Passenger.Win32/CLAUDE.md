@@ -33,7 +33,8 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   the person's data, one folder for every app (`ConnectionText.Folder`); a test gives its own
   (`PASSENGER_FORMS_DATABASES`, `FormsAppRun.AtHome`). A server on this machine is stood for only where none answers
   (`ThisMachine`); a database nobody made is made by the app's one script that says so, whole or not at all
-  (`Scripts`), which the build gathers (`ScriptFiles`) and a publish leaves out, saying so (`PublishedScripts`). Traps of its store, each held by
+  (`Scripts`), which the build gathers (`ScriptFiles`) and a publish leaves out, saying so (`PublishedScripts`). A procedure is
+  kept as it was written, one with a refused part too, and refused as it is called (`Session.Procedures.cs`). Traps of its store, each held by
   SqlServerTransactionsTests:
   - SQLite undoes a whole transaction by itself where a statement that writes is interrupted, the disk is full or can't
     be read: a writing statement is stopped only between its rows (`Sqlite.Heed`), and whether the transaction is still

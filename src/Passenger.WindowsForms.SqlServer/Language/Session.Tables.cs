@@ -20,6 +20,8 @@ internal sealed partial class Session
         CreateIndexStatement create => Made(create),
         DropIndexStatement drop => Dropped(drop),
         TruncateTableStatement truncate => Emptied(truncate),
+        ProcedureStatementBody create => Made(create),
+        DropProcedureStatement drop => Dropped(drop),
         _ => null,
     };
 
@@ -47,9 +49,9 @@ internal sealed partial class Session
         {
             throw Binder.No(create);
         }
-        if (Catalog.Find(table) is not null)
+        if (Catalog.Find(table) is not null || Catalog.Procedure(table) is not null)
         {
-            throw new SqlFault(2714, $"There is already an object named '{table}' in the database.");
+            throw IsThere(table);
         }
         List<Column> columns = [];
         List<(ConstraintDefinition Rule, Column? Of)> rules = [];
@@ -283,6 +285,10 @@ internal sealed partial class Session
         {
             string name = each.BaseIdentifier.Value;
             Table? table = IsPlain(each) ? Catalog.Find(name) : null;
+            if (table is null && IsPlain(each) && Catalog.Procedure(name) is not null)
+            {
+                throw new SqlFault(3705, $"Cannot use DROP TABLE with '{name}' because '{name}' is a procedure. Use DROP PROCEDURE.");
+            }
             if (table is null)
             {
                 if (drop.IsIfExists)

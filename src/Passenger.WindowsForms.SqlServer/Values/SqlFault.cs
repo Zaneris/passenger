@@ -14,7 +14,7 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
         : this(other.Number, other.Message, other.Grade)
     {
         Then = other.Then;
-        Line = other.Line;
+        (Line, Procedure, State, IsRaised) = (other.Line, other.Procedure, other.State, other.IsRaised);
     }
 
     /// <summary>Whether a statement failed as it ran, and wasn't refused before.</summary>
@@ -29,14 +29,41 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
     /// <summary>The line of the batch it is about, from 1; 0 where that isn't known.</summary>
     public int Line { get; set; }
 
+    /// <summary>The procedure it was in; empty for none, null where that isn't known.</summary>
+    public string? Procedure { get; set; }
+
+    public byte State { get; init; } = 1;
+
+    /// <summary>Whether the app itself raised it, whatever number it gave it.</summary>
+    public bool IsRaised { get; init; }
+
+    /// <summary>Whether nothing after it is run, in its batch or in who called it.</summary>
+    public bool IsLast { get; init; }
+
+    /// <summary>Whether it is a mistake in calling a procedure, which ends the call alone.</summary>
+    public bool IsOfCall { get; set; }
+
+    /// <summary>Whether it is this server's word for what it doesn't do.</summary>
+    public bool IsRefusal => Number == Unanswered && !IsRaised;
+
+    /// <summary>Whether it says that a transaction was undone by what the file is on.</summary>
+    public bool IsLost => Number == Lost && !IsRaised;
+
     /// <summary>What is said after it.</summary>
     public IReadOnlyList<SqlFault> Then { get; init; } = [];
 
     /// <summary>Whether what follows in the batch isn't run either, and an open transaction is undone: as a server told of each (Ends.sql).</summary>
-    public bool EndsBatch => Number is Stopped or 241 or 245 or 295 or 293 or 235 or 3623 or 8114 or 8169 or Unanswered or Lost || IsOfTable && Number != Nothing;
+    public bool EndsBatch => IsLast || IsGrave || IsAborted;
+
+    /// <summary>Whether it came under SET XACT_ABORT ON, by which every error ends the batch and undoes what is open, but for RAISERROR's.</summary>
+    public bool IsAborting { get; set; }
+
+    private bool IsAborted => IsAborting && (IsLast || !IsRaised);
+
+    private bool IsGrave => !IsRaised && !IsOfCall && (Number is Stopped or 241 or 245 or 295 or 293 or 235 or 3623 or 3998 or 8114 or 8169 or Unanswered or Lost || IsOfTable && Number != Nothing);
 
     /// <summary>Whether an open transaction is undone with it.</summary>
-    public bool Undoes => EndsBatch && Number is not (Stopped or Unanswered or Lost or 1779 or 4902);
+    public bool Undoes => IsAborted || IsGrave && Number is not (Stopped or Unanswered or Lost or 1779 or 4902);
 
     /// <summary>The number of what is refused as this server doesn't do it (<see cref="Refusals"/>): the first of those SQL Server
     /// leaves to others.</summary>

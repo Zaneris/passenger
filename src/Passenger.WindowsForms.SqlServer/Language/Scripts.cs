@@ -130,11 +130,11 @@ internal static class Scripts
 
         public void Fault(SqlFault fault)
         {
-            Refused ??= fault.Number is SqlFault.Unanswered or SqlFault.Lost ? fault : null;
+            Refused ??= fault.IsRefusal || fault.IsLost ? fault : null;
             First = Passed++ == 0 ? (From + Math.Max(0, fault.Line - 1), fault.Message) : First;
         }
 
-        public void Said(string text)
+        public void Said(string text, int number = 0, byte grade = 0)
         {
         }
 

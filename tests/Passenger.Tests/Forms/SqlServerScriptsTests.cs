@@ -37,6 +37,15 @@ public sealed class SqlServerScriptsTests
         SET ANSI_PADDING OFF
         GO
         EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=N'what is sold', @level0type=N'SCHEMA', @level0name=N'dbo', @level1type=N'TABLE', @level1name=N'goods'
+        GO
+        /****** Object:  StoredProcedure [dbo].[Sold] ******/
+        CREATE PROCEDURE [dbo].[Sold]
+            @most int = 10
+        AS
+        BEGIN
+            SET NOCOUNT ON;
+            SELECT TOP (@most) name FROM goods ORDER BY id
+        END
         """;
 
     private static SqlServerRig Rig(params (string File, string Text)[] scripts)
@@ -65,6 +74,7 @@ public sealed class SqlServerScriptsTests
         {
             Assert.Equal((3, "žluťoučký\nGO\nkůň"), ((int)SqlServerRig.Ask(first, "SELECT COUNT(*) FROM goods")!, ((string)SqlServerRig.Ask(first, "SELECT name FROM goods WHERE id = 1")!).ReplaceLineEndings("\n")));
             SqlServerRig.Do(first, "DELETE FROM goods WHERE id = 1");
+            Assert.Equal("twice", SqlServerRig.Ask(first, "EXEC Sold"));
         }
         // Once: what an app has done to it since stays, whoever asks again and by whichever name of the server.
         using DbConnection again = rig.Open(by, @"Server=(localdb)\v11.0;Database=shop;Trusted_Connection=yes;Pooling=False");

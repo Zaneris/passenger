@@ -17,7 +17,7 @@ internal interface IHears
 
     void Fault(SqlFault fault);
 
-    void Said(string text);
+    void Said(string text, int number = 0, byte grade = 0);
 
     /// <summary>A transaction has begun, or ended with all of it saved.</summary>
     void Begun();
@@ -67,10 +67,9 @@ internal sealed partial class Session : IDisposable
     /// <summary>Whether what is read must stay as it is until the transaction ends, so another's writes wait from its start.</summary>
     public bool HoldsReads { get; set; }
 
-    private bool isCounted = true, isPadded = true, isShapeOnly, hasWritten;
+    private bool isCounted = true, isPadded = true, isShapeOnly, isAborting, hasWritten;
     private string? insertsNumbers;
     private readonly HashSet<string> averages = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, (SqlType Type, object? Value)> variables = new(StringComparer.OrdinalIgnoreCase);
     private DateTime moment, universal;
 
     public Func<bool>? IsStopped { set => store.IsStopped = value; }
@@ -100,7 +99,7 @@ internal sealed partial class Session : IDisposable
         (store, Database) = (next, database.Name);
     }
 
-    public (SqlType Type, object? Value) Variable(string name) => variables.TryGetValue(name, out (SqlType, object?) known) ? known : throw new SqlFault(137, $"Must declare the scalar variable \"{name}\".", 15);
+    public (SqlType Type, object? Value) Variable(string name) => frame.Variables.TryGetValue(name, out (SqlType, object?) known) ? known : throw new SqlFault(137, $"Must declare the scalar variable \"{name}\".", 15);
 
     /// <summary>The moment a statement began, the same wherever it asks.</summary>
     public object Now(SqlType type, bool isUniversal = false) => Moments.Keep(isUniversal ? universal : moment, type)!;
@@ -139,47 +138,92 @@ internal sealed partial class Session : IDisposable
     private static bool IsPlain(SchemaObjectName name) => name.SchemaIdentifier is null or { Value.Length: 0 } || name.SchemaIdentifier.Value.Equals("dbo", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Runs a batch, with what its parameters are given; their values after it are <see cref="Variable"/>'s.</summary>
-    public void Execute(string batch, IReadOnlyList<(string Name, SqlType Type, object? Value)>? given, IHears hears)
+    public void Execute(string batch, IReadOnlyList<(string Name, SqlType Type, object? Value)>? given, IHears hears) => Answer(() =>
     {
-        variables.Clear();
         // One with parameters is a procedure to SQL Server, with a scope of its own that ends with it.
         object? outside = ScopeIdentity;
         ScopeIdentity = given is null ? outside : null;
-        foreach ((string name, SqlType type, object? value) in given ?? [])
-        {
-            variables[name] = (type, value);
-        }
-        (moment, universal) = (DateTime.Now, DateTime.UtcNow);
-        TSql160Parser parser = new(initialQuotedIdentifiers: true);
-        IList<TSqlParserToken> tokens = parser.GetTokenStream(new StringReader(batch), out IList<ParseError> errors);
-        if (errors.Count == 0 && IsTooDeep(tokens))
-        {
-            Fail(new SqlFault(191, "Some part of your SQL statement is nested too deeply. Rewrite the query or break it up into smaller queries.", 15), hears);
-            return;
-        }
-        TSqlScript script = (TSqlScript)parser.Parse(tokens, out errors);
-        if (errors.Count > 0)
-        {
-            Fail(new SqlFault(102, Named(errors[0], script), 15) { Line = errors[0].Line }, hears);
-            return;
-        }
-        List<TSqlStatement> statements = [.. script.Batches.SelectMany(each => each.Statements)];
         try
         {
-            Catalog.Refresh();
+            foreach ((string name, SqlType type, object? value) in given ?? [])
+            {
+                frame.Variables[name] = (type, value);
+            }
+            List<TSqlStatement> statements = Read(batch, [.. frame.Variables.Keys]);
             if (statements.Count > 1)
             {
                 _ = Foresee(statements);
             }
-            Run(statements, hears);
+            _ = Run(statements, hears);
+        }
+        finally
+        {
+            ScopeIdentity = given is null ? ScopeIdentity : outside;
+        }
+    }, hears);
+
+    /// <summary>Calls a procedure by its name, as a client does; what it returned and what comes back, or null where it came to no end.</summary>
+    public (long Status, IReadOnlyList<(Argument Given, (SqlType Type, object? Value) Left)> Back)? Call(string procedure, IReadOnlyList<Argument> given, IHears hears)
+    {
+        (long, IReadOnlyList<(Argument, (SqlType, object?))>)? ended = null;
+        Answer(() =>
+        {
+            SchemaObjectName? name = new TSql160Parser(initialQuotedIdentifiers: true).ParseSchemaObjectName(new StringReader(procedure), out IList<ParseError> errors);
+            if (errors.Count > 0 || name is null)
+            {
+                throw new SqlFault(2812, $"Could not find stored procedure '{procedure}'.");
+            }
+            ended = Call(IsKnown(name) ? name : throw Refusals.Unanswered(procedure), given, hears);
+        }, hears);
+        return ended;
+    }
+
+    private void Answer(Action work, IHears hears)
+    {
+        (frame, tries, Level) = (new Frame(null), 0, 0);
+        caught.Clear();
+        (moment, universal) = (DateTime.Now, DateTime.UtcNow);
+        try
+        {
+            Catalog.Refresh();
+            work();
+            if (isDoomed && Depth > 0)
+            {
+                throw new SqlFault(3998, "Uncommittable transaction is detected at the end of the batch. The transaction is rolled back.") { IsRunning = true, IsLast = true };
+            }
         }
         catch (Exception fault) when (fault is SqlFault or SqliteFault)
         {
             Fail(fault, hears);
         }
-        finally
+    }
+
+    private static TSqlScript Parsed(string text)
+    {
+        TSql160Parser parser = new(initialQuotedIdentifiers: true);
+        IList<TSqlParserToken> tokens = parser.GetTokenStream(new StringReader(text), out IList<ParseError> errors);
+        if (errors.Count == 0 && IsTooDeep(tokens))
         {
-            ScopeIdentity = given is null ? ScopeIdentity : outside;
+            throw new SqlFault(191, "Some part of your SQL statement is nested too deeply. Rewrite the query or break it up into smaller queries.", 15);
+        }
+        TSqlScript script = (TSqlScript)parser.Parse(tokens, out errors);
+        return errors.Count == 0 ? script : throw Wrong(errors[0], tokens, script);
+    }
+
+    /// <summary>A text's statements, held to what of them is wrong whatever the tables are (<see cref="Shape"/>).</summary>
+    private List<TSqlStatement> Read(string text, IEnumerable<string> given)
+    {
+        List<TSqlStatement> statements = [.. Parsed(text).Batches.SelectMany(each => each.Statements)];
+        Declare(statements, given, isProcedure: false);
+        return statements;
+    }
+
+    /// <summary>Gives the frame every variable that is declared in it, without a value: one is there from its declaration on, run or not.</summary>
+    private void Declare(IEnumerable<TSqlStatement> statements, IEnumerable<string> given, bool isProcedure)
+    {
+        foreach (DeclareVariableElement each in Shape.Hold(statements, given, isProcedure))
+        {
+            frame.Variables[each.VariableName.Value] = (Binder.TypeOf(each.DataType, SqlType.Of, bare: 1), null);
         }
     }
 
@@ -221,6 +265,19 @@ internal sealed partial class Session : IDisposable
         return false;
     }
 
+    /// <summary>What the parser finds wrong, by the number SQL Server has for it.</summary>
+    private static SqlFault Wrong(ParseError error, IList<TSqlParserToken> tokens, TSqlFragment script)
+    {
+        List<TSqlTokenType> from = [.. tokens.SkipWhile(each => each.Offset < error.Offset).Where(each => each.TokenType != TSqlTokenType.WhiteSpace).Take(4).Select(each => each.TokenType)];
+        if (from is [TSqlTokenType.Create or TSqlTokenType.Alter, TSqlTokenType.Proc or TSqlTokenType.Procedure, ..] or [TSqlTokenType.Create, TSqlTokenType.Or, TSqlTokenType.Alter, TSqlTokenType.Proc or TSqlTokenType.Procedure])
+        {
+            return new SqlFault(111, "'CREATE/ALTER PROCEDURE' must be the first statement in a query batch.", 15) { Line = error.Line };
+        }
+        string message = Named(error, script);
+        int number = message.StartsWith("Must pass parameter number", StringComparison.Ordinal) ? 119 : message.StartsWith("Cannot use the OUTPUT option", StringComparison.Ordinal) ? 179 : 102;
+        return new SqlFault(number, message, 15) { Line = error.Line };
+    }
+
     /// <summary>What the parser says, as SQL Server does: with quotes about what it stopped at.</summary>
     private static string Named(ParseError error, TSqlFragment script)
     {
@@ -248,14 +305,15 @@ internal sealed partial class Session : IDisposable
     {
         SqlFault fault = e switch { SqlFault known => known, SqliteFault store => Of(store), _ => new SqlFault(SqlFault.Unanswered, $"{e.GetType().Name}: {e.Message}") };
         LastError = fault.Number;
+        Count(fault);
         bool isLost = IsLost;
-        if (Depth > 0 && (isLost || fault.Undoes))
+        if (Depth > 0 && (isLost || fault.Undoes || isDoomed && fault.EndsBatch))
         {
             Undo();
             hears.Undone();
         }
         hears.Fault(fault);
-        if (isLost && fault.Number != SqlFault.Lost)
+        if (isLost && !fault.IsLost)
         {
             hears.Fault(Refusals.Undone());
         }
@@ -266,8 +324,8 @@ internal sealed partial class Session : IDisposable
 
     /// <summary>Binds each statement before the first is run, so that a batch with a part that is refused changes nothing. Once one of them
     /// makes or changes a table, only a refusal still counts: what is said of a name then may no longer be so as its turn comes. What
-    /// stands in a branch is left for its turn, as it may have none.</summary>
-    private bool Foresee(IEnumerable<TSqlStatement> statements, bool isChanged = false)
+    /// stands in a branch is left for its turn, as it may have none, but where the whole is asked for: a procedure's, as it is made.</summary>
+    private bool Foresee(IEnumerable<TSqlStatement> statements, bool isChanged = false, bool isWhole = false)
     {
         foreach (TSqlStatement statement in statements)
         {
@@ -284,18 +342,26 @@ internal sealed partial class Session : IDisposable
                         Declare(declared, isRun: false);
                         break;
                     case BeginEndBlockStatement block:
-                        isChanged = Foresee(block.StatementList.Statements, isChanged);
+                        isChanged = Foresee(block.StatementList.Statements, isChanged, isWhole);
                         break;
                     case IfStatement choice:
                         _ = new Binder(this).Test(choice.Predicate, new Scope());
-                        isChanged = true;
+                        isChanged = !isWhole || Foresee(choice.ElseStatement is null ? [choice.ThenStatement] : [choice.ThenStatement, choice.ElseStatement], isChanged, isWhole);
+                        break;
+                    case WhileStatement loop:
+                        _ = new Binder(this).Test(loop.Predicate, new Scope());
+                        isChanged = !isWhole || Foresee([loop.Statement], isChanged, isWhole);
+                        break;
+                    case TryCatchStatement guarded:
+                        isChanged = Foresee(guarded.TryStatements?.Statements ?? [], isChanged, isWhole);
+                        isChanged = !isWhole || Foresee(guarded.CatchStatements?.Statements ?? [], isChanged, isWhole);
                         break;
                     default:
                         isChanged |= !Bind(statement);
                         break;
                 }
             }
-            catch (SqlFault fault) when (fault.Number == 208 || isChanged && fault.Number != SqlFault.Unanswered)
+            catch (SqlFault fault) when (fault.Number == 208 || (isChanged || IsOfTables(statement)) && !fault.IsRefusal)
             {
                 // Not there yet, or no longer: SQL Server too says so only as the statement's turn comes.
                 isChanged = true;
@@ -304,7 +370,7 @@ internal sealed partial class Session : IDisposable
         return isChanged;
     }
 
-    private static bool IsOfTables(TSqlStatement statement) => statement is CreateTableStatement or AlterTableStatement or DropTableStatement or CreateIndexStatement or DropIndexStatement or TruncateTableStatement or CreateDatabaseStatement or DropDatabaseStatement;
+    private static bool IsOfTables(TSqlStatement statement) => statement is CreateTableStatement or AlterTableStatement or DropTableStatement or CreateIndexStatement or DropIndexStatement or TruncateTableStatement or CreateDatabaseStatement or DropDatabaseStatement or ProcedureStatementBody or DropProcedureStatement;
 
     /// <summary>Binds a statement and runs nothing; false where it changes what those after it would find.</summary>
     private bool Bind(TSqlStatement statement)
@@ -327,10 +393,15 @@ internal sealed partial class Session : IDisposable
                 return true;
             case SetIdentityInsertStatement or CreateDatabaseStatement or DropDatabaseStatement or UseStatement or IfStatement or BeginEndBlockStatement:
                 return false;
+            case BreakStatement or ContinueStatement or ReturnStatement or ThrowStatement or RaiseErrorStatement:
+                return true;
             case var _ when IsForNothing(statement):
                 return true;
+            case ExecuteStatement execute:
+                ForeseeCall(execute);
+                return false;
             default:
-                return Planned(statement) is null ? throw Refused(statement) : false;
+                return Planned(statement) is null ? throw Binder.No(statement) : false;
         }
     }
 
@@ -345,12 +416,36 @@ internal sealed partial class Session : IDisposable
         _ => false,
     };
 
-    private static SqlFault Refused(TSqlStatement statement) => statement is ExecuteStatement { ExecuteSpecification.ExecutableEntity: ExecutableProcedureReference { ProcedureReference.ProcedureReference.Name: { } name } } && !name.BaseIdentifier.Value.StartsWith("sp_", StringComparison.OrdinalIgnoreCase)
-        ? new SqlFault(2812, $"Could not find stored procedure '{string.Join('.', name.Identifiers.Select(each => each.Value))}'.") : Binder.No(statement);
+    /// <summary>Has what a called procedure is refused for refuse its caller too, before anything of either is done.</summary>
+    private void ForeseeCall(ExecuteStatement execute)
+    {
+        HoldToKnown(execute);
+        if (execute.ExecuteSpecification.ExecutableEntity is not ExecutableProcedureReference || Procedure(Named(execute.ExecuteSpecification)) is not { } text || !foreseen.Add(text))
+        {
+            return;
+        }
+        Frame outer = frame;
+        frame = new Frame(null);
+        try
+        {
+            ProcedureStatementBody made = Written(text);
+            Take(Parameters(made.Parameters), made.StatementList.Statements);
+            _ = Foresee(made.StatementList.Statements);
+        }
+        catch (SqlFault fault) when (!fault.IsRefusal)
+        {
+            // Said as its turn comes.
+        }
+        finally
+        {
+            frame = outer;
+            _ = foreseen.Remove(text);
+        }
+    }
 
     /// <summary>Runs statements in turn. An error of one is told, and the next runs, but for those that end a batch: a name's, a refusal
     /// and a failed conversion.</summary>
-    private void Run(IEnumerable<TSqlStatement> statements, IHears hears)
+    private Flow Run(IEnumerable<TSqlStatement> statements, IHears hears)
     {
         foreach (TSqlStatement statement in statements)
         {
@@ -358,7 +453,8 @@ internal sealed partial class Session : IDisposable
             {
                 store.Heed();
                 Catalog.Refresh();
-                while (!IsRun(statement, hears))
+                Flow after;
+                while (!IsRun(statement, hears, out after))
                 {
                     // Bound again, to the tables as another connection has changed them meanwhile.
                 }
@@ -366,28 +462,60 @@ internal sealed partial class Session : IDisposable
                 {
                     throw Refusals.Undone();
                 }
-                LastError = 0;
+                Pass(statement);
+                if (after != Flow.On)
+                {
+                    return after;
+                }
             }
-            catch (SqlFault fault) when (Placed(fault, statement).IsRunning && !fault.EndsBatch && !IsLost)
+            catch (SqlFault fault) when (Placed(fault, statement).IsRunning && (tries > 0 || !fault.EndsBatch) && !IsLost)
             {
-                fault.IsTerminated = statement is InsertStatement or UpdateStatement or DeleteStatement;
+                bool isOfRows = statement is InsertStatement or UpdateStatement or DeleteStatement;
+                fault.IsTerminated = isOfRows && fault.Number != Doomed && !fault.IsAborting;
+                LastCount = 0;
+                if (tries > 0)
+                {
+                    if (isOfRows || statement is SelectStatement { QueryExpression: not QuerySpecification { SelectElements: [SelectSetVariable, ..] } })
+                    {
+                        hears.Done(isCounted ? 0 : null);
+                    }
+                    throw;
+                }
                 Fail(fault, hears);
             }
         }
+        return Flow.On;
     }
 
-    /// <summary>An error with the line of its statement, where it tells none of its own.</summary>
-    private static SqlFault Placed(SqlFault fault, TSqlStatement statement)
+    /// <summary>What @@ERROR and @@ROWCOUNT are once a statement has ended well. What is made of others leaves both as the last of them did, and
+    /// so does a variable declared without a value.</summary>
+    private void Pass(TSqlStatement statement)
     {
+        if (statement is ExecuteStatement or IfStatement or WhileStatement or BeginEndBlockStatement or ReturnStatement or BreakStatement or ContinueStatement || statement is DeclareVariableStatement declared && declared.Declarations.All(each => each.Value is null))
+        {
+            return;
+        }
+        LastError = 0;
+        LastCount = statement is SelectStatement or InsertStatement or UpdateStatement or DeleteStatement or TryCatchStatement ? LastCount : statement is SetVariableStatement or DeclareVariableStatement ? 1 : 0;
+    }
+
+    /// <summary>An error with the line and the procedure of its statement, where it tells none of its own.</summary>
+    private SqlFault Placed(SqlFault fault, TSqlStatement statement)
+    {
+        if (fault.Procedure is null)
+        {
+            (fault.Procedure, fault.IsAborting) = (frame.Name ?? string.Empty, isAborting);
+        }
         fault.Line = fault.Line == 0 ? statement.StartLine : fault.Line;
         return fault;
     }
 
-    private bool IsRun(TSqlStatement statement, IHears hears)
+    private bool IsRun(TSqlStatement statement, IHears hears, out Flow after)
     {
+        after = Flow.On;
         try
         {
-            Run(statement, hears);
+            after = Run(statement, hears);
             return true;
         }
         catch (StaleException)
@@ -396,14 +524,24 @@ internal sealed partial class Session : IDisposable
         }
     }
 
-    private void Run(TSqlStatement statement, IHears hears)
+    private Flow Run(TSqlStatement statement, IHears hears)
     {
         long? count = null;
+        if (isDoomed && Depth > 0 && statement is not (SelectStatement or DeclareVariableStatement or SetVariableStatement or PrintStatement or PredicateSetStatement or IfStatement or WhileStatement or BeginEndBlockStatement or TryCatchStatement
+            or ReturnStatement or BreakStatement or ContinueStatement or ThrowStatement or RaiseErrorStatement or ExecuteStatement) && !(statement is RollbackTransactionStatement rolled && !IsSaved(Named(rolled.Name))))
+        {
+            throw statement is RollbackTransactionStatement ? new SqlFault(3931, "The current transaction cannot be committed and cannot be rolled back to a savepoint. Roll back the entire transaction.") { IsRunning = true, IsLast = true } : new SqlFault(Doomed, "The current transaction cannot be committed and cannot support operations that write to the log file. Roll back the transaction.") { IsRunning = true };
+        }
+        if (isShapeOnly && (statement is InsertStatement or UpdateStatement or DeleteStatement || IsOfTables(statement)))
+        {
+            // Only the columns of what is asked for are to be told, as a data adapter does of a procedure that may write.
+            return Flow.On;
+        }
         switch (statement)
         {
             case SelectStatement select:
                 Selected(select)(hears);
-                return;
+                return Flow.On;
             case InsertStatement insert:
                 count = Inserted(insert.InsertSpecification)();
                 break;
@@ -415,57 +553,88 @@ internal sealed partial class Session : IDisposable
                 break;
             case DeclareVariableStatement declare:
                 Declare(declare, isRun: true);
-                return;
+                return Flow.On;
             case SetVariableStatement set:
                 Set(set);
-                return;
+                return Flow.On;
             case PrintStatement print:
                 hears.Said((string?)One(print.Expression, SqlType.LongWide) ?? string.Empty);
-                return;
+                return Flow.On;
             case PredicateSetStatement set:
                 Set(set);
-                return;
+                return Flow.On;
             case SetTransactionIsolationLevelStatement level:
                 HoldsReads = level.Level is IsolationLevel.RepeatableRead or IsolationLevel.Serializable;
-                return;
+                return Flow.On;
             case BeginTransactionStatement { Distributed: false } begin:
                 Begin(Named(begin.Name));
                 if (Depth == 1)
                 {
                     hears.Begun();
                 }
-                return;
+                return Flow.On;
             case CommitTransactionStatement:
                 Commit();
                 if (Depth == 0)
                 {
                     hears.Committed();
                 }
-                return;
+                return Flow.On;
             case RollbackTransactionStatement rollback:
                 Rollback(Named(rollback.Name));
                 if (Depth == 0)
                 {
                     hears.Undone();
                 }
-                return;
+                return Flow.On;
             case SaveTransactionStatement save:
                 Save(Named(save.Name) ?? throw Binder.No(save));
-                return;
+                return Flow.On;
             case IfStatement choice:
-                Binder binder = new(this);
-                string test = binder.Test(choice.Predicate, new Scope());
-                Run(Running(() => store.One($"SELECT {test}", binder.Given)) is 1L ? [choice.ThenStatement] : choice.ElseStatement is null ? [] : [choice.ElseStatement], hears);
-                return;
+                bool isSo = IsSo(choice.Predicate);
+                (LastError, LastCount) = (0, 0);
+                return Run(isSo ? [choice.ThenStatement] : choice.ElseStatement is null ? [] : [choice.ElseStatement], hears);
+            case WhileStatement loop:
+                while (IsSo(loop.Predicate))
+                {
+                    (LastError, LastCount) = (0, 0);
+                    store.Heed();
+                    Flow turn = Run([loop.Statement], hears);
+                    if (turn is Flow.Broken or Flow.Returned)
+                    {
+                        return turn == Flow.Broken ? Flow.On : turn;
+                    }
+                }
+                return Flow.On;
+            case BreakStatement:
+                return Flow.Broken;
+            case ContinueStatement:
+                return Flow.Continued;
+            case ReturnStatement end:
+                frame.Status = end.Expression is null ? null : (long?)One(end.Expression, SqlType.Int) ?? Nothing();
+                return Flow.Returned;
+
+                long Nothing()
+                {
+                    hears.Said($"The '{frame.Name}' procedure attempted to return a status of NULL, which is not allowed. A status of 0 will be returned instead.", 282);
+                    return 0;
+                }
+
+            case TryCatchStatement guarded:
+                return Try(guarded, hears);
+            case ThrowStatement thrown:
+                throw Thrown(thrown);
+            case RaiseErrorStatement raise:
+                Raise(raise, hears);
+                return Flow.On;
             case BeginEndBlockStatement block:
-                Run(block.StatementList.Statements, hears);
-                return;
+                return Run(block.StatementList.Statements, hears);
             case SetIdentityInsertStatement numbers:
                 insertsNumbers = numbers.IsOn ? Find(numbers.Table).Name : null;
-                return;
+                return Flow.On;
             case UseStatement use:
                 Move(use.DatabaseName.Value);
-                return;
+                return Flow.On;
             case AlterDatabaseStatement when Depth > 0:
                 throw new SqlFault(226, "ALTER DATABASE statement not allowed within multi-statement transaction.") { IsRunning = true };
             case AlterDatabaseSetStatement set when !set.UseCurrent && instance.Find(set.DatabaseName.Value) is null:
@@ -476,30 +645,41 @@ internal sealed partial class Session : IDisposable
                 throw new SqlFault(574, "DROP DATABASE statement cannot be used inside a user transaction.") { IsRunning = true };
             case CreateDatabaseStatement create:
                 instance.Create(create);
-                return;
+                return Flow.On;
             case DropDatabaseStatement drop:
                 instance.Drop(drop, Database);
-                return;
+                return Flow.On;
             case var _ when IsForNothing(statement):
-                return;
+                return Flow.On;
+            case ExecuteStatement execute:
+                Execute(execute, hears);
+                return Flow.On;
             default:
                 try
                 {
                     if (!Change(statement))
                     {
-                        throw Refused(statement);
+                        throw Binder.No(statement);
                     }
                 }
                 catch (SqlFault fault)
                 {
-                    fault.IsOfTable = fault.Number != SqlFault.Unanswered;
-                    fault.IsRunning |= fault.Number == SqlFault.Nothing;
+                    fault.IsOfTable = !fault.IsRefusal;
+                    fault.IsRunning |= !fault.IsRefusal;
                     throw;
                 }
-                return;
+                return lost is { } missing ? throw missing : Flow.On;
         }
         LastCount = count.Value;
         hears.Done(isCounted ? count : null);
+        return Flow.On;
+    }
+
+    private bool IsSo(BooleanExpression said)
+    {
+        Binder binder = new(this);
+        string test = binder.Test(said, new Scope());
+        return Running(() => store.One($"SELECT {test}", binder.Given)) is 1L;
     }
 
     /// <summary>The name a transaction or a point in one is given, in the statement or in a variable.</summary>
@@ -549,7 +729,11 @@ internal sealed partial class Session : IDisposable
         foreach (DeclareVariableElement each in declared.Declarations)
         {
             SqlType type = Binder.TypeOf(each.DataType, SqlType.Of, bare: 1);
-            variables[each.VariableName.Value] = (type, isRun && each.Value is not null ? One(each.Value, type) : null);
+            if (isRun && each.Value is not null)
+            {
+                // One without a value keeps what it has in a loop's next turn.
+                frame.Variables[each.VariableName.Value] = (type, One(each.Value, type));
+            }
         }
     }
 
@@ -560,7 +744,7 @@ internal sealed partial class Session : IDisposable
             throw Binder.No(set);
         }
         SqlType type = Variable(set.Variable.Name).Type;
-        variables[set.Variable.Name] = (type, One(Assigned(set.AssignmentKind, set.Variable, set.Expression), type));
+        frame.Variables[set.Variable.Name] = (type, One(Assigned(set.AssignmentKind, set.Variable, set.Expression), type));
     }
 
     /// <summary>What a variable becomes: a value, or what it is itself with one (SET @a += 1).</summary>
@@ -582,12 +766,13 @@ internal sealed partial class Session : IDisposable
             | SetOptions.NumericRoundAbort | SetOptions.AnsiDefaults | SetOptions.AnsiNullDfltOn | SetOptions.CursorCloseOnCommit | SetOptions.ImplicitTransactions;
         const SetOptions AsIs = SetOptions.AnsiNulls | SetOptions.AnsiPadding | SetOptions.AnsiWarnings | SetOptions.ConcatNullYieldsNull | SetOptions.QuotedIdentifier | SetOptions.ArithAbort | SetOptions.AnsiDefaults | SetOptions.AnsiNullDfltOn;
         // Only what a client sets by itself is taken as said: any other way of these would change answers.
-        if ((set.Options & ~Taken) != 0 || !set.IsOn && (set.Options & AsIs & ~SetOptions.ArithAbort & ~SetOptions.AnsiDefaults & ~SetOptions.AnsiPadding) != 0 || set.IsOn && (set.Options & (SetOptions.ImplicitTransactions | SetOptions.NumericRoundAbort | SetOptions.XactAbort)) != 0)
+        if ((set.Options & ~Taken) != 0 || !set.IsOn && (set.Options & AsIs & ~SetOptions.ArithAbort & ~SetOptions.AnsiDefaults & ~SetOptions.AnsiPadding) != 0 || set.IsOn && (set.Options & (SetOptions.ImplicitTransactions | SetOptions.NumericRoundAbort)) != 0)
         {
             throw Binder.No(set);
         }
         isPadded = set.Options.HasFlag(SetOptions.AnsiPadding) ? set.IsOn : isPadded;
         isCounted = set.Options.HasFlag(SetOptions.NoCount) ? !set.IsOn : isCounted;
+        isAborting = set.Options.HasFlag(SetOptions.XactAbort) ? set.IsOn : isAborting;
         isShapeOnly = set.Options.HasFlag(SetOptions.FmtOnly) ? set.IsOn : isShapeOnly;
         AsksKeys = set.Options.HasFlag(SetOptions.NoBrowsetable) ? set.IsOn : AsksKeys;
     }
@@ -658,7 +843,7 @@ internal sealed partial class Session : IDisposable
                 count++;
                 for (int i = 0; i < casts.Count; i++)
                 {
-                    variables[sets[i].Variable.Name] = (types[i], Conversions.To(row[i], asked.Fields[i].Type, types[i]));
+                    frame.Variables[sets[i].Variable.Name] = (types[i], Conversions.To(row[i], asked.Fields[i].Type, types[i]));
                 }
             }
             LastCount = count;
@@ -693,7 +878,7 @@ internal sealed partial class Session : IDisposable
                 LastCount = store.Ask(asked.Sql, binder.Given).LongCount();
                 foreach ((int i, string each) in names.Index())
                 {
-                    variables[each] = (Variable(each).Type, kept[i]);
+                    frame.Variables[each] = (Variable(each).Type, kept[i]);
                 }
                 return LastCount;
             });
@@ -744,6 +929,7 @@ internal sealed partial class Session : IDisposable
             Undo();
         }
         (isCounted, isPadded, isShapeOnly, AsksKeys, HoldsReads, insertsNumbers, LastIdentity, ScopeIdentity, LastError) = (true, true, false, false, false, null, null, null, 0);
+        (isDoomed, isAborting) = (false, false);
         if (!first.Name.Equals(Database, StringComparison.OrdinalIgnoreCase))
         {
             Enter(first);

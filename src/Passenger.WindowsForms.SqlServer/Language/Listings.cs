@@ -26,7 +26,7 @@ internal sealed partial class Binder
             KeyKind.Foreign => new(each.Name, "F ", "FOREIGN_KEY_CONSTRAINT", table.Name), _ => new(each.Name, "C ", "CHECK_CONSTRAINT", table.Name),
         }),
         .. table.Columns.Where(each => each.Default is not null).Select(each => new Listed(each.Called!, "D ", "DEFAULT_CONSTRAINT", table.Name)),
-    ]);
+    ]).Concat(session.Catalog.Procedures.Select(each => new Listed(each, "P ", "SQL_STORED_PROCEDURE", null)));
 
     /// <summary>An object's number: any will do that is always the same for its name.</summary>
     private static long Id(string? name)
@@ -61,6 +61,8 @@ internal sealed partial class Binder
             "SYSDATABASES" => new(view, [("name", Name, false), ("dbid", Small, true)], [.. session.Databases.Select((each, i) => (object?[])[each, i + 1L])]),
             "sys.TABLES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. tables.Select(each => (object?[])[each.Name, Id(each.Name), 1L, "U ", "USER_TABLE"])]),
             "sys.OBJECTS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. Objects().Select(each => (object?[])[each.Name, Id(each.Name), 1L, Id(each.Parent), each.Kind, each.Said])]),
+            "sys.PROCEDURES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. session.Catalog.Procedures.Select(each => (object?[])[each, Id(each), 1L, "P ", "SQL_STORED_PROCEDURE"])]),
+            "INFORMATION_SCHEMA.ROUTINES" => new(view, [("ROUTINE_CATALOG", Name, true), ("ROUTINE_SCHEMA", Name, true), ("ROUTINE_NAME", Name, false), ("ROUTINE_TYPE", new(SqlKind.NVarChar, 20), true)], [.. session.Catalog.Procedures.Select(each => (object?[])[session.Database, "dbo", each, "PROCEDURE"])]),
             "SYSOBJECTS" => new(view, [("name", Name, false), ("id", whole, false), ("xtype", Two, false), ("type", Two, true), ("uid", Small, true), ("parent_obj", whole, false)], [.. Objects().Select(each => (object?[])[each.Name, Id(each.Name), each.Kind, each.Kind is "PK" or "UQ" ? "K " : each.Kind, 1L, Id(each.Parent)])]),
             "sys.COLUMNS" => new(view, [("object_id", whole, false), ("name", Name, true), ("column_id", whole, false), ("max_length", Small, false), ("precision", Tiny, false), ("scale", Tiny, false), ("is_nullable", bit, true), ("is_identity", bit, false)],
                 [.. columns.Select(each => (object?[])[Id(each.Table.Name), each.Column.Name, each.At, Size(each.Column.Type), Digits(each.Column.Type).Precision, Digits(each.Column.Type).Scale, each.Column.IsNull ? 1L : 0L, each.Column.IsIdentity ? 1L : 0L])]),
@@ -166,7 +168,7 @@ internal sealed partial class Binder
                 return Value(at < 0 ? null : at + 1L, Small);
             case ("OBJECTPROPERTY", 2):
                 string property = Known(given[1])?.ToUpperInvariant() ?? string.Empty;
-                string? has = property switch { "ISTABLE" or "ISUSERTABLE" => "U ", "ISPRIMARYKEY" => "PK", "ISFOREIGNKEY" => "F ", "ISCHECKCNST" => "C ", "ISDEFAULTCNST" => "D ", "ISUNIQUECNST" => "UQ", "ISPROCEDURE" or "ISVIEW" or "ISTRIGGER" or "ISSCALARFUNCTION" or "ISTABLEFUNCTION" => string.Empty, _ => throw No(call) };
+                string? has = property switch { "ISTABLE" or "ISUSERTABLE" => "U ", "ISPRIMARYKEY" => "PK", "ISFOREIGNKEY" => "F ", "ISCHECKCNST" => "C ", "ISDEFAULTCNST" => "D ", "ISUNIQUECNST" => "UQ", "ISPROCEDURE" => "P ", "ISVIEW" or "ISTRIGGER" or "ISSCALARFUNCTION" or "ISTABLEFUNCTION" => string.Empty, _ => throw No(call) };
                 Bound id = Cast(Of(given[0], scope), SqlType.Int);
                 ILookup<bool, long> all = Objects().ToLookup(each => each.Kind == has, each => Id(each.Name));
                 return new Bound($"CASE WHEN {id.Sql} IN ({string.Join(',', all[true])}) THEN 1 WHEN {id.Sql} IN ({string.Join(',', all[false])}) THEN 0 END", SqlType.Int);

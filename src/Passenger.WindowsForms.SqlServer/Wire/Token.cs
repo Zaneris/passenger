@@ -26,6 +26,9 @@ internal static class Token
     /// <summary>sp_executesql's number among the procedures a client calls by one.</summary>
     public const int ExecuteSql = 10;
 
+    /// <summary>How a parameter is given: what is in it as the procedure ends is asked back, or what the procedure has for it is to be taken.</summary>
+    public const byte IsBack = 0x01, IsPreset = 0x02;
+
     /// <summary>What a column of an answer is, for a client that asked for keys: worked out, part of a key, not asked for, and called otherwise than in its table.</summary>
     public const byte IsExpression = 0x04, IsKey = 0x08, IsHidden = 0x10, IsRenamed = 0x20;
 }
