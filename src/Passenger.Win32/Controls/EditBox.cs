@@ -37,6 +37,9 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
 
     protected int end => Math.Max(anchor, caret);
 
+    /// <summary>Where the caret stands, and what is chosen; null in a password's box, of which nobody is told how long it is.</summary>
+    public (int Caret, int Start, int End)? Stands => IsSecret ? null : (caret, start, end);
+
     /// <summary>How many whole lines show, and the last that can be the first of them.</summary>
     protected virtual int Rows => Math.Max(1, (Client.Height - (2 * Origin.Y)) / Math.Max(1, Face.Height));
 

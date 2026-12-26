@@ -11,6 +11,9 @@ internal sealed record Said(SaidKey Key, int Kind, string Name)
 {
     public string? Value { get; init; }
 
+    /// <summary>In a field a person types in: where the caret stands in its value, and what is chosen there; null where it says neither, as a password's.</summary>
+    public (int Caret, int Start, int End)? Stands { get; init; }
+
     public SaidStates States { get; init; }
 
     /// <summary>Where it is on what the system shows of its top window.</summary>

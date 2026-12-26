@@ -1,9 +1,11 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Passenger.App.AtSpi;
 using Passenger.Win32;
 using Point = Avalonia.Point;
 using Rect = Avalonia.Rect;
@@ -147,7 +149,14 @@ internal sealed class ShellPeer : WindowAutomationPeer, IRootProvider
     }
 
     /// <summary>Tells where the keys are once the system has taken in what came with them: a window that opened, a menu, whose things it must know first.</summary>
-    private void Tells() => Dispatcher.UIThread.Post(() => FocusChanged?.Invoke(this, EventArgs.Empty), DispatcherPriority.Background);
+    private void Tells() => Dispatcher.UIThread.Post(() =>
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            AccessibilityBus.MakeKnown(this, KeysAt);
+        }
+        FocusChanged?.Invoke(this, EventArgs.Empty);
+    }, DispatcherPriority.Background);
 
     AutomationPeer? IRootProvider.GetFocus() => KeysAt;
 
@@ -193,6 +202,51 @@ internal sealed class ThingPeer(FacePeer face, Said said) : AutomationPeer, IInv
 
     private bool Has(Ways way) => (ways & way) != 0;
 
+    /// <summary>What Orca reads of a field a person types in, by letters, words and lines; null for anything else.</summary>
+    public IBusText? Field => said.Stands is null ? null : typed ??= new FieldText(this, face);
+
+    private FieldText? typed;
+
+    /// <summary>The words of a field as the program said them last, with where its caret stands. A letter's own place it doesn't say: the field's is given.</summary>
+    private sealed class FieldText(ThingPeer thing, FacePeer face) : IBusText
+    {
+        public event Action<BusChange>? Changed;
+
+        public event Action? CaretMoved;
+
+        private string Words => thing.said.Value ?? string.Empty;
+
+        private (int Caret, int Start, int End) Stands => thing.said.Stands ?? default;
+
+        public void Follow(Said before, Said now)
+        {
+            if (BusChange.Between(before.Value ?? string.Empty, now.Value ?? string.Empty) is { } change)
+            {
+                Changed?.Invoke(change);
+            }
+            if (before.Stands != now.Stands)
+            {
+                CaretMoved?.Invoke();
+            }
+        }
+
+        public int Length => Words.Length;
+
+        public int Caret => Math.Clamp(Stands.Caret, 0, Length);
+
+        public (int Start, int End) Chosen => (Math.Clamp(Stands.Start, 0, Length), Math.Clamp(Stands.End, 0, Length));
+
+        public string Read(int start, int end) => Words[start..end];
+
+        public (int Start, int End) UnitAt(int place, BusUnit unit) => BusText.UnitIn(Words, place, unit);
+
+        public Rect BoundsOf(int start, int end) => PlaceOf(thing.said);
+
+        public int PlaceAt(Point inWindow) => Caret;
+
+        public void Choose(int start, int end) => face.Does(thing.said.Key, SaidDeed.Stand, string.Create(CultureInfo.InvariantCulture, $"{start} {end}"));
+    }
+
     /// <summary>Takes what is said of it now, and tells a reader what is otherwise than before.</summary>
     public void Take(Said now, AutomationPeer holder)
     {
@@ -206,8 +260,8 @@ internal sealed class ThingPeer(FacePeer face, Said said) : AutomationPeer, IInv
         }
         Tell(AutomationElementIdentifiers.NameProperty, before.Name, now.Name);
         Tell(AutomationElementIdentifiers.HelpTextProperty, before.Help, now.Help);
-        // Orca reads a field anew whenever its words change, with each letter typed in it, which a person has just heard.
-        if (Has(Ways.Written) && !(OperatingSystem.IsLinux() && now.Kind == SaidKinds.Edit && HasKeyboardFocus()))
+        typed?.Follow(before, now);
+        if (Has(Ways.Written))
         {
             Tell(ValuePatternIdentifiers.ValueProperty, before.Value, now.Value);
         }

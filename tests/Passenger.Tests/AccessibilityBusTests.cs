@@ -1,4 +1,5 @@
 using Avalonia.Automation.Peers;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Passenger.App.AtSpi;
 using Passenger.Editor;
@@ -94,6 +95,27 @@ public sealed class AccessibilityBusTests
         Assert.True(large - small < 8 * 1024, $"A key Orca hears allocated {large:N0} bytes on the UI thread in 40,000 lines against {small:N0} in 40: the text was read whole");
 
         void Reads(EditorRig rig) => heard.Add(Heard(new AccessibleTextPeer(rig.Editor, rig.Editor.AccessibleText)));
+    }
+
+    [AvaloniaFact]
+    public async Task Orca_reads_a_text_box_and_of_a_password_its_marks_alone()
+    {
+        TextBox box = new() { Text = "one two" };
+        (BusText bus, List<string> told) = Heard(ControlAutomationPeer.CreatePeerForElement(box));
+        box.CaretIndex = 4;
+        Assert.Contains("TextCaretMoved 4", told);
+        Assert.Equal(("two", 4, 7), await bus.GetStringAtOffsetAsync(5, 1));
+        told.Clear();
+        box.Text = "one too";
+        Assert.Contains("TextChanged delete 5 1 w", told);
+        Assert.Contains("TextChanged insert 5 1 o", told);
+        box.Text = "one\ntwo";
+        Assert.Equal(("two", 4, 7), await bus.GetTextAfterOffsetAsync(1, 5));
+        TextBox secret = new() { Text = "hidden", PasswordChar = '*' };
+        (BusText marks, List<string> marked) = Heard(ControlAutomationPeer.CreatePeerForElement(secret));
+        secret.Text = "hidden!";
+        Assert.Equal("*******", await marks.GetTextAsync(0, -1));
+        Assert.DoesNotContain(marked, line => line.Contains('!', StringComparison.Ordinal));
     }
 
     /// <summary>A field's answers with what is told of it, as the bus' signals would carry it.</summary>

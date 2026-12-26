@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 
 namespace Passenger.Win32;
@@ -165,8 +166,11 @@ internal static class ScreenReader
         {
             inside.Add(Of(child, screen, depth + 1));
         }
-        return said with { Place = window.Parent is null ? new Rect(0, 0, screen.Width, screen.Height) : Within(window, said.Place, screen), Inside = inside };
+        return said with { Place = window.Parent is null ? new Rect(0, 0, screen.Width, screen.Height) : Within(window, said.Place, screen), Inside = inside, Stands = FieldOf(window)?.Stands };
     }
+
+    /// <summary>The field a person types in that a window is, or has as its own part.</summary>
+    private static EditBox? FieldOf(Window window) => window.State as EditBox ?? (IsWhole(window) ? window.Children.Select(child => child.State).OfType<EditBox>().FirstOrDefault() : null);
 
     /// <summary>Whether what is in a window is told as the window's own: a combo box's field and its button are no more to a person than the box they make, nor a bar's arrows
     /// and thumb than the bar.</summary>
@@ -262,6 +266,14 @@ internal static class ScreenReader
         {
             return;
         }
+        if (deed == SaidDeed.Stand)
+        {
+            if (FieldOf(window) is { } field && value.Split(' ') is [var from, var to])
+            {
+                Desk.Send(field.Window, Em.SetSel, int.Parse(from, CultureInfo.InvariantCulture), int.Parse(to, CultureInfo.InvariantCulture));
+            }
+            return;
+        }
         using Speaker? speaker = Found(window, key.Way);
         // A person who opens a combo box has the keys in it, as by the mouse.
         if ((deed == SaidDeed.Focus || (deed == SaidDeed.Press && window.State is ComboBox)) && window.Handle != Desk.Focus)
@@ -278,7 +290,7 @@ internal static class ScreenReader
     private static Speaker? Found(Window window, string way)
     {
         Speaker? at = SpeakerOf(window);
-        foreach (int number in way.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(part => int.Parse(part, System.Globalization.CultureInfo.InvariantCulture)))
+        foreach (int number in way.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(part => int.Parse(part, CultureInfo.InvariantCulture)))
         {
             Speaker? next = null;
             if (at is not null)
@@ -303,4 +315,7 @@ internal enum SaidDeed
     Focus,
     Choose,
     Write,
+
+    /// <summary>Put the caret somewhere, or choose a piece of the words: two places in them, the caret at the second.</summary>
+    Stand,
 }

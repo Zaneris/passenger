@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Threading;
 using Passenger.Editor;
+using Passenger.App.AtSpi;
 using Passenger.Win32;
 using Passenger.WindowsForms;
 
@@ -15,6 +16,11 @@ public static class Starting
     {
         PrintSystem.It = new Cups();
         ReaderWatch.It = OperatingSystem.IsMacOS() ? new MacReaders() : new LinuxReaders();
+        AccessibilityBus.TextOf = peer => (peer as ThingPeer)?.Field;
+        if (OperatingSystem.IsLinux() && AccessibilityBus.Install() is { } theirs)
+        {
+            Failures.Tell($"a screen reader is told nothing of the caret in this app's fields: {theirs}");
+        }
         AvaloniaWindows.Icons = OperatingSystem.IsMacOS() ? new MacIcons(() => WindowSystem.It?.Screens.FirstOrDefault().Whole.Height ?? 0) : new LinuxIcons();
         Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()).AfterPlatformServicesSetup(_ => ComposedKeys.Keep()));
     }

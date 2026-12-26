@@ -15,6 +15,8 @@
          whose members Avalonia keeps to itself (ShellPeer), those the compiler
          made for its event among them. The Avalonia this is built on is the one carried beside it. -->
     <Publicize Include="Avalonia.Controls" MemberPattern="^Avalonia\.Automation\.Provider\.IRootProvider\..*" />
+    <!-- And Avalonia's bridge to Linux's accessibility bus, as the IDE has it (AtSpi/AccessibilityBus.cs). -->
+    <Publicize Include="Avalonia.FreeDesktop.AtSpi" />
     <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
     <PackageReference Include="Avalonia.Controls.WebView" />
     <PackageReference Include="Avalonia.Desktop" />
@@ -30,6 +32,10 @@
     <Compile Include="../Passenger.App/SavePanel.cs" Link="SavePanel.cs" />
     <Compile Include="../Passenger.App/PanelKeys.cs" Link="PanelKeys.cs" />
     <Compile Include="../Passenger.App/Xlib.cs" Link="Xlib.cs" />
+    <Compile Include="../Passenger.App/AtSpi/AccessibilityBus.cs" Link="AtSpi/AccessibilityBus.cs" />
+    <Compile Include="../Passenger.App/AtSpi/BusText.cs" Link="AtSpi/BusText.cs" />
+    <Compile Include="../Passenger.Text/ReadingUnits.cs" Link="AtSpi/ReadingUnits.cs" />
+    <Compile Include="../Passenger.Text/WordCharacters.cs" Link="AtSpi/WordCharacters.cs" />
     <Compile Include="../Passenger.Editor/ViewInputMethod.cs" Link="ViewInputMethod.cs" />
     <Compile Include="../Passenger.Editor/ComposedKeys.cs" Link="ComposedKeys.cs" />
     <Compile Include="../Passenger.Editor/PlatformServices.cs" Link="PlatformServices.cs" />
