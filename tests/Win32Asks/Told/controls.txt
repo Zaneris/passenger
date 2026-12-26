@@ -33,6 +33,58 @@ list view List = client {Width=256, Height=156} [{X=0,Y=0,Width=90,Height=16} ic
 list view List pictured = client {Width=256, Height=156} [{X=0,Y=0,Width=90,Height=17} icon {X=0,Y=0,Width=16,Height=17} label {X=16,Y=0,Width=74,Height=17}] [{X=0,Y=17,Width=90,Height=17} icon {X=0,Y=17,Width=16,Height=17} label {X=16,Y=17,Width=74,Height=17}] [{X=0,Y=34,Width=90,Height=17} icon {X=0,Y=34,Width=16,Height=17} label {X=16,Y=34,Width=74,Height=17}] [{X=0,Y=51,Width=90,Height=17} icon {X=0,Y=51,Width=16,Height=17} label {X=16,Y=51,Width=74,Height=17}] [{X=0,Y=68,Width=90,Height=17} icon {X=0,Y=68,Width=16,Height=17} label {X=16,Y=68,Width=74,Height=17}] [{X=0,Y=85,Width=90,Height=17} icon {X=0,Y=85,Width=16,Height=17} label {X=16,Y=85,Width=74,Height=17}]
 list view Tile = client {Width=239, Height=156} [{X=0,Y=2,Width=224,Height=32} icon {X=0,Y=2,Width=6,Height=32} label {X=6,Y=2,Width=218,Height=32}] [{X=0,Y=36,Width=224,Height=32} icon {X=0,Y=36,Width=6,Height=32} label {X=6,Y=36,Width=218,Height=32}] [{X=0,Y=70,Width=224,Height=32} icon {X=0,Y=70,Width=6,Height=32} label {X=6,Y=70,Width=218,Height=32}] [{X=0,Y=104,Width=224,Height=32} icon {X=0,Y=104,Width=6,Height=32} label {X=6,Y=104,Width=218,Height=32}] [{X=0,Y=138,Width=224,Height=32} icon {X=0,Y=138,Width=6,Height=32} label {X=6,Y=138,Width=218,Height=32}] [{X=0,Y=172,Width=224,Height=32} icon {X=0,Y=172,Width=6,Height=32} label {X=6,Y=172,Width=218,Height=32}]
 list view Tile pictured = client {Width=239, Height=139} [{X=0,Y=2,Width=256,Height=34} icon {X=0,Y=2,Width=38,Height=34} label {X=38,Y=2,Width=218,Height=34}] [{X=0,Y=38,Width=256,Height=34} icon {X=0,Y=38,Width=38,Height=34} label {X=38,Y=38,Width=218,Height=34}] [{X=0,Y=74,Width=256,Height=34} icon {X=0,Y=74,Width=38,Height=34} label {X=38,Y=74,Width=218,Height=34}] [{X=0,Y=110,Width=256,Height=34} icon {X=0,Y=110,Width=38,Height=34} label {X=38,Y=110,Width=218,Height=34}] [{X=0,Y=146,Width=256,Height=34} icon {X=0,Y=146,Width=38,Height=34} label {X=38,Y=146,Width=218,Height=34}] [{X=0,Y=182,Width=256,Height=34} icon {X=0,Y=182,Width=38,Height=34} label {X=38,Y=182,Width=218,Height=34}]
+slider 12 high, ticks None = thumb 48,2 4x8 channel 4,3 151x4
+slider 12 high, ticks TopLeft = thumb 48,10 2x5 channel 3,11 153x4
+slider 12 high, ticks BottomRight = thumb 48,2 2x5 channel 3,1 153x4
+slider 12 high, ticks Both = thumb 49,10 3x6 channel 4,11 152x4
+slider 16 high, ticks None = thumb 48,2 6x12 channel 5,5 149x4
+slider 16 high, ticks TopLeft = thumb 49,10 5x9 channel 5,13 150x4
+slider 16 high, ticks BottomRight = thumb 49,2 5x9 channel 5,3 150x4
+slider 16 high, ticks Both = thumb 49,10 5x10 channel 5,13 150x4
+slider 18 high, ticks None = thumb 48,2 8x14 channel 6,6 147x4
+slider 18 high, ticks TopLeft = thumb 48,10 6x11 channel 5,14 149x4
+slider 18 high, ticks BottomRight = thumb 48,2 6x11 channel 5,4 149x4
+slider 18 high, ticks Both = thumb 48,10 7x12 channel 6,14 148x4
+slider 20 high, ticks None = thumb 48,2 9x16 channel 7,7 146x4
+slider 20 high, ticks TopLeft = thumb 48,10 7x13 channel 6,15 148x4
+slider 20 high, ticks BottomRight = thumb 48,2 7x13 channel 6,5 148x4
+slider 20 high, ticks Both = thumb 48,10 7x14 channel 6,15 148x4
+slider 22 high, ticks None = thumb 48,2 10x18 channel 7,8 145x4
+slider 22 high, ticks TopLeft = thumb 48,10 8x15 channel 6,16 147x4
+slider 22 high, ticks BottomRight = thumb 48,2 8x15 channel 6,6 147x4
+slider 22 high, ticks Both = thumb 48,10 11x22 channel 8,19 144x4
+slider 24 high, ticks None = thumb 48,2 11x19 channel 8,8 144x4
+slider 24 high, ticks TopLeft = thumb 48,10 9x17 channel 7,17 146x4
+slider 24 high, ticks BottomRight = thumb 48,2 9x17 channel 7,7 146x4
+slider 24 high, ticks Both = thumb 48,10 11x22 channel 8,19 144x4
+slider 26 high, ticks None = thumb 48,2 11x19 channel 8,8 144x4
+slider 26 high, ticks TopLeft = thumb 48,10 11x19 channel 8,18 144x4
+slider 26 high, ticks BottomRight = thumb 48,2 11x19 channel 8,8 144x4
+slider 26 high, ticks Both = thumb 48,10 11x22 channel 8,19 144x4
+slider 28 high, ticks None = thumb 48,2 11x19 channel 8,8 144x4
+slider 28 high, ticks TopLeft = thumb 48,10 11x19 channel 8,18 144x4
+slider 28 high, ticks BottomRight = thumb 48,2 11x19 channel 8,8 144x4
+slider 28 high, ticks Both = thumb 48,10 11x22 channel 8,19 144x4
+slider 30 high, ticks None = thumb 48,2 11x19 channel 8,8 144x4
+slider 30 high, ticks TopLeft = thumb 48,10 11x19 channel 8,18 144x4
+slider 30 high, ticks BottomRight = thumb 48,2 11x19 channel 8,8 144x4
+slider 30 high, ticks Both = thumb 48,10 11x22 channel 8,19 144x4
+slider 32 high, ticks None = thumb 48,2 11x19 channel 8,8 144x4
+slider 32 high, ticks TopLeft = thumb 48,10 11x19 channel 8,18 144x4
+slider 32 high, ticks BottomRight = thumb 48,2 11x19 channel 8,8 144x4
+slider 32 high, ticks Both = thumb 48,10 11x22 channel 8,19 144x4
+slider 36 high, ticks None = thumb 48,2 11x19 channel 8,8 144x4
+slider 36 high, ticks TopLeft = thumb 48,10 11x19 channel 8,18 144x4
+slider 36 high, ticks BottomRight = thumb 48,2 11x19 channel 8,8 144x4
+slider 36 high, ticks Both = thumb 48,10 11x22 channel 8,19 144x4
+slider 45 high, ticks None = thumb 48,2 11x19 channel 8,8 144x4
+slider 45 high, ticks TopLeft = thumb 48,10 11x19 channel 8,18 144x4
+slider 45 high, ticks BottomRight = thumb 48,2 11x19 channel 8,8 144x4
+slider 45 high, ticks Both = thumb 48,10 11x22 channel 8,19 144x4
+slider 60 high, ticks None = thumb 48,2 11x19 channel 8,8 144x4
+slider 60 high, ticks TopLeft = thumb 48,10 11x19 channel 8,18 144x4
+slider 60 high, ticks BottomRight = thumb 48,2 11x19 channel 8,8 144x4
+slider 60 high, ticks Both = thumb 48,10 11x22 channel 8,19 144x4
 list view with check boxes = {X=0,Y=24,Width=90,Height=19} icon {X=20,Y=24,Width=0,Height=19} label {X=20,Y=24,Width=70,Height=19}
 tree = item 18 indent 19 {X=22,Y=0,Width=29,Height=18} {X=41,Y=18,Width=32,Height=18} {X=41,Y=36,Width=76,Height=18} {X=22,Y=54,Width=43,Height=18} seen 6
 tree pictured = item 18 indent 19 {X=41,Y=0,Width=29,Height=18} {X=60,Y=18,Width=32,Height=18} {X=60,Y=36,Width=76,Height=18} {X=41,Y=54,Width=43,Height=18} seen 6

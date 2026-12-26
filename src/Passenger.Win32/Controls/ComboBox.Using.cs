@@ -343,6 +343,9 @@ internal sealed unsafe partial class ComboBox
                 InputCalls.SetFocus(edit);
                 SelectAll();
                 return 0;
+            case Wm.KillFocus when edit != 0 && w == edit:
+                // They go on to its own field, which tells of them.
+                return 0;
             case Wm.SetFocus or Wm.KillFocus:
                 HasKeys(message == Wm.SetFocus);
                 return 0;
@@ -375,7 +378,11 @@ internal sealed unsafe partial class ComboBox
 
     private void HasKeys(bool has)
     {
-        if (!has)
+        if (!has && !IsOpen && !IsSimple)
+        {
+            Tell(ComboStyle.Cancelled);
+        }
+        else if (!has)
         {
             Close(agreed: false);
         }

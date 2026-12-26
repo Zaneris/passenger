@@ -76,3 +76,6 @@ written: one of a color of its own too = at new top Apple open  no keys: fff0f0f
 written: and not where the tree hides it = at new top Apple open  no keys: no ground of its own
 rows: a press beside the second's words = at Apricot top Apple open : mousedown node click:Apricot:Left click choosing:Apricot:ByMouse chosen:Apricot:ByMouse
 rows: a press before them = at Apricot top Apple open Banana: mousedown node click:Banana:Left click opening:Banana:Expand opened:Banana:Expand node click:Banana:Left click mouseup
+many: 4 nodes cleared, the second chosen = at none top  open : 0 heard, none last
+many: 250 nodes cleared, the second chosen = at none top  open : 0 heard, none last
+rows: nodes added by their letters among those put anywhere = at none top  open : choosing:Apricot:Unknown chosen:Apricot:Unknown choosing:Banana:Unknown chosen:Banana:Unknown choosing:Blackberry:Unknown chosen:Blackberry:Unknown choosing:Blueberry:Unknown chosen:Blueberry:Unknown choosing:Cherry:Unknown chosen:Cherry:Unknown mzay camzb ammzb mz m mxbyc acmzbyd

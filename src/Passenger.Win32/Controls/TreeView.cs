@@ -39,6 +39,10 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
 
         public Node? Parent { get; init; }
         public List<Node> Nodes { get; } = [];
+
+        /// <summary>Whether they stand by their words, as they do until one is put or named otherwise.</summary>
+        public bool IsSorted { get; set; } = true;
+
         public nint Data { get; set; }
         public int Picture { get; set; }
         public int ChosenPicture { get; set; }
@@ -295,10 +299,11 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
         Node made = new() { Handle = ++next << 4, Parent = parent, State = Window.Has(TreeStyle.CheckBoxes) ? Unchecked : 0 };
         Take(made, given);
         int at = after == First ? 0 : after == Last ? parent.Nodes.Count
-            : after == Sorted ? Alphabet.Behind(parent.Nodes, each => each.Text, made.Text) : parent.Nodes.FindLastIndex(each => each.Handle == after) + 1;
+            : after == Sorted ? Alphabet.Behind(parent.Nodes, each => each.Text, made.Text, isSorted: parent.IsSorted) : parent.Nodes.FindLastIndex(each => each.Handle == after) + 1;
         at = at == 0 && after != First && after != Sorted ? parent.Nodes.Count : at;
         int row = shownNow is null || !parent.IsOpen || !IsShown(parent) ? -1 : at > 0 ? EndOf(parent.Nodes[at - 1]) : RowOf(parent) + 1;
         parent.Nodes.Insert(at, made);
+        parent.IsSorted = (parent.IsSorted || parent.Nodes.Count == 1) && (at == 0 || Alphabet.Order(parent.Nodes[at - 1].Text, made.Text) <= 0) && (at + 1 == parent.Nodes.Count || Alphabet.Order(made.Text, parent.Nodes[at + 1].Text) <= 0);
         nodes[made.Handle] = made;
         if (parent.IsOpen && IsShown(parent))
         {

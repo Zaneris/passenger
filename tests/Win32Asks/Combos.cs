@@ -77,6 +77,44 @@ internal static unsafe class Combos
         Asked(only, 0x14C, 0x14D, 0x158);
         Asked(typed, 0x14C, 0x14D, 0x158);
         Below(form, typed);
+        Codes heard = new();
+        heard.AssignHandle(form.Handle);
+        foreach (ComboBox each in new[] { typed, only, simple })
+        {
+            Coded(each, few);
+        }
+        heard.ReleaseHandle();
+    }
+
+    /// <summary>What a box tells its holder as the keys come and go, by the numbers of what it tells (CBN_).</summary>
+    private static void Coded(ComboBox combo, Control beside)
+    {
+        beside.Focus();
+        Now(combo);
+        beside.Focus();
+        Step("the keys come, by its codes", () => combo.Focus());
+        Step("the keys go, by its codes", () => beside.Focus());
+        combo.Focus();
+        Step("another row by a key, and the keys go, by its codes", () => { Typing.Key(Down); beside.Focus(); });
+        if (combo.DropDownStyle != ComboBoxStyle.Simple)
+        {
+            combo.Focus();
+            Step("opened, and the keys go, by its codes", () => { combo.DroppedDown = true; Typing.Pump(Settled); beside.Focus(); });
+        }
+    }
+
+    /// <summary>A form's messages, of which what its boxes tell it is kept.</summary>
+    private sealed class Codes : NativeWindow
+    {
+        protected override void WndProc(ref Message m)
+        {
+            const int Command = 0x111;
+            if (m.Msg == Command && FromHandle(m.LParam) is not null && Control.FromHandle(m.LParam) is ComboBox)
+            {
+                Log.Add($"code:{(m.WParam >> 16) & 0xFFFF}");
+            }
+            base.WndProc(ref m);
+        }
     }
 
     /// <summary>What a program's own messages find, which Windows Forms never sends: a row that begins with words, the same chosen, and one that is them whole.</summary>

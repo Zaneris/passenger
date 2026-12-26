@@ -35,7 +35,7 @@ internal static class Lb
 /// <summary>A list box's styles (LBS_) and what it tells of itself (LBN_).</summary>
 internal static class ListStyle
 {
-    public const uint Sort = 0x2, MultipleSelection = 0x8, OwnerDrawn = 0x10, OwnerDrawnVariable = 0x20, HasStrings = 0x40, UsesTabs = 0x80, NotWholeRows = 0x100, MultiColumn = 0x200, ExtendedSelection = 0x800, KeepsBar = 0x1000,
+    public const uint Notifies = 0x1, Sort = 0x2, MultipleSelection = 0x8, OwnerDrawn = 0x10, OwnerDrawnVariable = 0x20, HasStrings = 0x40, UsesTabs = 0x80, NotWholeRows = 0x100, MultiColumn = 0x200, ExtendedSelection = 0x800, KeepsBar = 0x1000,
         NoSelection = 0x4000, AsksForKeys = 0x400;
     public const int SelectionChanged = 1, PressedTwice = 2, GotKeys = 4, LostKeys = 5;
 }

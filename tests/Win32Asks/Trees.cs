@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using static Win32Asks.Native;
 using static Win32Asks.Lists;
 
@@ -47,6 +48,63 @@ internal static class Trees
         Checks(checks);
         Written(written);
         Rows(rows);
+        TreeView many = new() { Name = "many", Bounds = new Rectangle(180, 150, 160, 130) };
+        form.Controls.Add(many);
+        many.AfterSelect += (_, told) => Log.Add($"chosen:{told.Node?.Text}:{told.Action}");
+        Now(many);
+        foreach (int count in new[] { 4, 250 })
+        {
+            Step($"{count} nodes cleared, the second chosen", () =>
+            {
+                many.Nodes.AddRange([.. Enumerable.Range(1, count).Select(each => new TreeNode($"Node {each}"))]);
+                many.SelectedNode = many.Nodes[1];
+                Log.Clear();
+                many.Nodes.Clear();
+                Typing.Pump();
+                (int heard, string? last) = (Log.Count, Log.LastOrDefault());
+                Log.Clear();
+                Log.Add($"{heard} heard, {last ?? "none"} last");
+            });
+        }
+        rows.SelectedNode = null;
+        Now(rows);
+        Step("nodes added by their letters among those put anywhere", () => Log.Add(string.Join(' ', new[] { "zay", "cazb", "azmb", "z", "", "xbyc", "aczbyd" }.Select(each => Among(rows, each)))));
+    }
+
+    /// <summary>TVINSERTSTRUCT.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct Added
+    {
+        public nint Parent, After;
+        public uint Mask;
+        public nint Node;
+        public uint State, StateMask;
+        public char* Text;
+        public int Room, Picture, ChosenPicture, HasNodes;
+        public nint Data;
+    }
+
+    /// <summary>Nodes of one letter each put as they come, and one behind them that goes by its letters (TVI_SORT, which Windows Forms never asks for): how they stand.</summary>
+    private static unsafe string Among(TreeView tree, string letters)
+    {
+        const uint Inserts = 0x1132, Goes = 0x110A, Reads = 0x113E, HasText = 1, HasHandle = 0x10;
+        const nint Root = -0x10000, Last = -0xFFFE, Sorted = -0xFFFD, Clears = 0x1101;
+        SendMessageW(tree.Handle, (uint)Clears, 0, Root);
+        char* text = stackalloc char[8];
+        foreach (char each in letters + "m")
+        {
+            (text[0], text[1]) = (each, '\0');
+            Added added = new() { Parent = Root, After = each == 'm' ? Sorted : Last, Mask = HasText, Text = text };
+            SendMessageW(tree.Handle, Inserts, 0, (nint)(&added));
+        }
+        string stands = string.Empty;
+        for (nint node = SendMessageW(tree.Handle, Goes, 0, 0); node != 0; node = SendMessageW(tree.Handle, Goes, 1, node))
+        {
+            Added read = new() { Mask = HasText | HasHandle, Node = node, Text = text, Room = 8 };
+            SendMessageW(tree.Handle, Reads, 0, (nint)(&read.Mask));
+            stands += read.Text[0];
+        }
+        return stands;
     }
 
     private static TreeView Made(string name, Rectangle at)

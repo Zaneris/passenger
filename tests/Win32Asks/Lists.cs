@@ -200,8 +200,41 @@ internal static unsafe class Lists
         Step("the row chosen removed", () => one.Items.RemoveAt(one.SelectedIndex));
         Step("Down after its row went", Down);
         Step("a row put before it", () => one.Items.Insert(0, "Aardvark"));
+        ListBox fresh = new() { Name = "fresh", Bounds = new Rectangle(0, 0, 40, 40) };
+        fresh.Items.AddRange(["One", "Two", "Three"]);
+        one.Parent!.Controls.Add(fresh);
+        fresh.SelectedIndexChanged += (_, _) => Log.Add($"index:{fresh.SelectedIndex}");
+        On(fresh, () => Chosen(fresh));
+        Step("Left in one never chosen in", Left);
+        one.Parent.Controls.Remove(fresh);
+        On(one, () => Chosen(one));
+        foreach ((string key, ushort number) in new[] { ("Up", Up), ("Left", Left), ("Right", Right), ("PageUp", PageUp), ("PageDown", PageDown), ("End", End), ("Home", Home) })
+        {
+            one.SelectedIndex = 2;
+            one.SelectedIndex = -1;
+            Step($"{key} with none chosen", number);
+        }
+        Step("a row added by its letters among those put anywhere", () => Log.Add(Letters(sorted, 0x181, 0x180, 0x189)));
         nint handle = one.Handle;
         Alone("held below its foot for long, while its thread only waits", () => { one.TopIndex = 0; Clicks.Hand(() => { Typing.MoveOver(handle, 30, 20); Typing.Button(LeftDown); Typing.MoveOver(handle, 30, 120); Typing.Pump(Long); Typing.Button(LeftUp); }); });
+    }
+
+    /// <summary>Rows put first whatever their words, and then one that goes by its letters (LB_INSERTSTRING, LB_ADDSTRING): what stands before and behind it.</summary>
+    private static unsafe string Letters(ListBox list, uint puts, uint adds, uint reads)
+    {
+        List<string> told = [];
+        char* read = stackalloc char[16];
+        foreach (string[] words in new string[][] { ["zz", "aa", "yy"], ["cc", "aa", "zz", "bb"], ["zz"], [] })
+        {
+            SendMessageW(list.Handle, 0x184, 0, 0);
+            for (int i = 0; i < words.Length; i++)
+            {
+                fixed (char* text = words[i]) { SendMessageW(list.Handle, puts, i, (nint)text); }
+            }
+            fixed (char* text = "mm") { SendMessageW(list.Handle, adds, 0, (nint)text); }
+            told.Add(string.Concat(Enumerable.Range(0, words.Length + 1).Select(i => { SendMessageW(list.Handle, reads, i, (nint)read); return read[0]; })));
+        }
+        return string.Join(' ', told);
     }
 
     /// <summary>Letters typed at once are looked for together, or not, and in a sorted list otherwise or not.</summary>

@@ -8,7 +8,7 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
     /// <summary>Its styles (TBS_): a tick every so many, one that stands, ticks at its other side or at both or none.</summary>
     private const uint AutoTicks = 0x1, Upright = 0x2, TicksBefore = 0x4, TicksBoth = 0x8, NoTicks = 0x10;
 
-    private const int ThumbWide = 11, PointedLong = 19, Channel = 4, Inset = 8, TickLength = 3, ThumbTop = 2, TickGap = 1, BoxTop = 10, BoxLong = 21;
+    private const int MostWide = 11, PointedLong = 19, Channel = 4, TickLength = 3, ThumbTop = 2, TickGap = 1, BoxTop = 10, BoxLong = 22;
 
     private const uint Groove = 0xFFE7EAEA, GrooveEdge = 0xFFD6D6D6, Thumb = 0xFF0078D7, OffThumb = 0xFFCCCCCC, TickColor = 0xFFC4C4C4;
 
@@ -32,21 +32,40 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
     /// <summary>Where a value is along the channel: the middle of the thumb there.</summary>
     private int PlaceOf(int value)
     {
-        const int First = Inset + (ThumbWide / 2);
-        int span = Length - (2 * First) - 1;
-        return First + (most <= least ? 0 : (int)MathF.Round(span * (value - least) / (float)(most - least), MidpointRounding.AwayFromZero));
+        int first = Inset + (ThumbWide / 2), span = Length - (2 * first) - 1;
+        return first + (most <= least ? 0 : (int)MathF.Round(span * (value - least) / (float)(most - least), MidpointRounding.AwayFromZero));
     }
 
     /// <summary>The room before the thumb across: more where ticks stand there.</summary>
     private int Before => Window.Has(TicksBoth) || Window.Has(TicksBefore) ? BoxTop : ThumbTop;
 
-    /// <summary>How long the thumb is across: longer where it points at neither side.</summary>
-    private int ThumbLong => Window.Has(TicksBoth) ? BoxLong : PointedLong;
+    /// <summary>How long the thumb is across: longer where it points at neither side, and shorter where the bar is too low for it and its ticks.</summary>
+    private int ThumbLong
+    {
+        get
+        {
+            const int BesideBoth = 6, BesideNone = 4, BesideOne = 7, Least = 3;
+            int across = IsUpright ? Client.Width : Client.Height;
+            return Window.Has(TicksBoth) ? (across >= BoxLong ? BoxLong : Math.Max(Least, across - BesideBoth)) : Math.Clamp(across - (Window.Has(NoTicks) ? BesideNone : BesideOne), Least, PointedLong);
+        }
+    }
+
+    /// <summary>How wide it is, a shorter one less so.</summary>
+    private int ThumbWide => ThumbLong * MostWide / (Window.Has(TicksBoth) ? BoxLong : PointedLong);
+
+    /// <summary>The room before the channel and behind it: half the thumb and a little.</summary>
+    private int Inset => ((ThumbWide + 1) / 2) + 2;
+
+    /// <summary>Where the channel lies across, in the thumb's middle, and lower with ticks before it.</summary>
+    private int ChannelTop => Before + ((ThumbLong - Channel) / 2) - 1 + (Window.Has(TicksBoth) ? 1 : Window.Has(TicksBefore) ? 2 : 0);
+
+    /// <summary>The channel, as one that lies: a pixel shorter where the thumb has no middle one.</summary>
+    private Rect ChannelPlace => new(Inset, ChannelTop, Length - Inset - (1 - (ThumbWide % 2)), ChannelTop + Channel);
 
     /// <summary>A box along the channel, turned where it stands.</summary>
     private Rect Turned(int from, int to, int top, int bottom) => IsUpright ? new Rect(top, from, bottom, to) : new Rect(from, top, to, bottom);
 
-    private Rect ThumbPlace => Turned(PlaceOf(at) - (ThumbWide / 2), PlaceOf(at) + (ThumbWide / 2) + 1, Before, Before + ThumbLong);
+    private Rect ThumbPlace => Turned(PlaceOf(at) - (ThumbWide / 2), PlaceOf(at) - (ThumbWide / 2) + ThumbWide, Before, Before + ThumbLong);
 
     protected override nint? Answer(uint message, nint w, nint l)
     {
@@ -84,8 +103,7 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
                 return 0;
             case Common.TrackGetChannel:
                 // Told as one that lies, whichever way it stands.
-                int top = Before + ((ThumbLong - Channel) / 2) - 1;
-                *(Rect*)l = new Rect(Inset, top, Length - Inset, top + Channel);
+                *(Rect*)l = ChannelPlace;
                 return 0;
             case Common.TrackSetLine:
                 (int lineBefore, line) = (line, Math.Max(0, (int)l));
@@ -104,10 +122,10 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
     protected override void Draw(DeviceContext context)
     {
         context.Fill(Client, Ground(context, Wm.ColorStatic, SystemColor.ButtonFace));
-        int top = Before + ((ThumbLong - Channel) / 2) - 1;
+        Rect channel = ChannelPlace;
         context.Draw(canvas =>
         {
-            Shapes.Box(canvas, Turned(Inset, Length - Inset, top, top + Channel), Groove, GrooveEdge);
+            Shapes.Box(canvas, Turned(channel.Left, channel.Right, channel.Top, channel.Bottom), Groove, GrooveEdge);
             if (!Window.Has(NoTicks))
             {
                 foreach (int tick in Ticks.Append(least).Append(most))

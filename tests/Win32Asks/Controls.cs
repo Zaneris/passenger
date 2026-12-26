@@ -129,6 +129,17 @@ internal static unsafe class Controls
                 Program.Tell($"list view {view}{(pictured ? " pictured" : "")}", $"client {list.ClientSize} " + string.Join(" ", Enumerable.Range(0, 6).Select(i => $"[{list.GetItemRect(i)} icon {list.GetItemRect(i, ItemBoundsPortion.Icon)} label {list.GetItemRect(i, ItemBoundsPortion.Label)}]")));
             }
         }
+        foreach (int high in new[] { 12, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 45, 60 })
+        {
+            foreach (TickStyle ticks in Enum.GetValues<TickStyle>())
+            {
+                TrackBar slider = On(form, new TrackBar { AutoSize = false, TickStyle = ticks, Maximum = 10, Value = 3 }, 160, high);
+                RECT thumb, channel;
+                SendMessageW(slider.Handle, 0x419, 0, (nint)(&thumb));
+                SendMessageW(slider.Handle, 0x41A, 0, (nint)(&channel));
+                Program.Tell($"slider {high} high, ticks {ticks}", $"thumb {thumb.Left},{thumb.Top} {thumb.Right - thumb.Left}x{thumb.Bottom - thumb.Top} channel {channel.Left},{channel.Top} {channel.Right - channel.Left}x{channel.Bottom - channel.Top}");
+            }
+        }
         ListView grouped = On(form, new ListView { View = View.Details, CheckBoxes = true, GridLines = true, FullRowSelect = true }, 260, 160);
         grouped.Columns.Add("Name", 90);
         for (int i = 0; i < 3; i++) { grouped.Items.Add($"Item {i}"); }

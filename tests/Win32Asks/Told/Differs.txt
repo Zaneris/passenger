@@ -7,6 +7,7 @@ windows | sized shown | what stood beside a child sized is drawn anew whole, whe
 controls | tabs at the left | upright words measure a pixel more where two letters are drawn closer
 controls | upright tabs | upright words measure a pixel more where two letters are drawn closer
 controls | font Arial 16 | Arial's letters drawn closer are not carried; its tiles are measured as drawn
+controls | slider 18 high, ticks Both | its thumb is a pixel narrower
 controls | painted Segoe UI 9 LargeIcon 32 A very | a label cut to two lines moves Windows' first item by a pixel or two
 controls | painted Microsoft Sans Serif 8.25 LargeIcon 0 Item | a label cut to two lines moves Windows' item by a pixel
 controls | painted Segoe UI 12 LargeIcon 0 | a label cut to two lines moves Windows' item by a pixel or two
@@ -60,6 +61,7 @@ clicks | a key with Alt | Windows waits in the window's menu for the next key un
 clicks | Alt alone, then Escape | the same menu, which Escape leaves
 clicks | Alt with Control | Alt let go with Control held is told as SYSKEYUP or KEYUP on Windows, one or the other from run to run
 boxes | from the right | a box read from right to left is not turned round, only its text stands at the right
+frames | a message box under GNOME | the program that draws X11's frames there (mutter-x11-frames) gives every window a button to minimize it, whatever its hints ask; pressed, it does nothing
 boxes | its owner after that | Windows leaves the owner of a box ended by a quit disabled; here it takes the mouse and the keys again
 boxes | a long line | the longest line is measured a pixel wider than Segoe UI's
 pictures | box-information | Windows drew this program's buttons as before themes, and its icons have light on them
@@ -90,6 +92,7 @@ lists | many: back to the third | the same rows
 combos | typed: a press on its text while it is open | the press that closes the list is wholly nobody's, where Windows still gives the box its going up
 combos | several: what no row begins with typed in it, and Escape | no row is told as chosen, where Windows tells of the first, though the box says something else
 trees | rows: a press before them | a press before the words of a whole row opens its node and is told once, where Windows tells it twice
+trees | rows: nodes added by their letters among those put anywhere | a program that clears a tree by a message of its own is told of a node chosen as each goes, which Windows Forms, clearing it itself, never is
 shown-tips | a balloon | it is a box without its tail, so it stands whole over the mouse, where Windows' tail reaches down to it
 shown-tips | hidden by the program | a tip goes at once, where Windows' fades
 shown-tips | a row's of many words | its box is three pixels wider, its lines broken at the same words

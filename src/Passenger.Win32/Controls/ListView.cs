@@ -326,6 +326,8 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.GetExtendedStyle => (nint)extended,
         Lvm.GetTooltips => GivenTips,
         Lvm.SetTooltips => TakeTips(w),
+        // Windows Forms asks a tip's greatest width of the list itself as the tip comes, which has none.
+        Ttm.SetMostAcross => 0,
         Lvm.GetCallbackMask or Lvm.SetCallbackMask => 0,
         Lvm.SetItemCount => 1, // how many are to come, of which nothing is seen yet
         Lvm.RedrawItems or Lvm.Update or Lvm.Arrange or Lvm.SetItemPosition or Lvm.SetBackImage or Lvm.SetTileViewInfo or Lvm.GetTileViewInfo

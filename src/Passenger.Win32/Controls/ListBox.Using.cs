@@ -99,7 +99,7 @@ internal sealed unsafe partial class ListBox
             case Wm.LeftButtonDoubleClick:
                 Hold();
                 isTold = true;
-                Tell(ListStyle.PressedTwice);
+                TellChoice(ListStyle.PressedTwice);
                 return 0;
             case Wm.MouseMove when isHeld:
                 Drag(new Point((short)l, (short)(l >> 16)));
@@ -115,7 +115,7 @@ internal sealed unsafe partial class ListBox
                 Desk.CaptureBy(0);
                 if (rows.Count > 0 && !isTold)
                 {
-                    Tell(ListStyle.SelectionChanged);
+                    TellChoice(ListStyle.SelectionChanged);
                 }
                 return 0;
             case Wm.CaptureChanged:
@@ -150,6 +150,15 @@ internal sealed unsafe partial class ListBox
         return does != Ordinary;
     }
 
+    /// <summary>What was done to its rows, of which its holder hears only where it asked to, or where it is a combo box's.</summary>
+    private void TellChoice(int what)
+    {
+        if (IsOfCombo || Window.Has(ListStyle.Notifies))
+        {
+            Tell(what);
+        }
+    }
+
     private void Key(int key)
     {
         int page = Math.Max(1, Showing - 1), beside = IsMultiColumn ? PerColumn : 1;
@@ -158,7 +167,7 @@ internal sealed unsafe partial class ListBox
             if (ChoosesMany && rows.Count > 0)
             {
                 Toggle(caret, adds: false);
-                Tell(ListStyle.SelectionChanged);
+                TellChoice(ListStyle.SelectionChanged);
             }
             return;
         }
@@ -177,7 +186,7 @@ internal sealed unsafe partial class ListBox
             return;
         }
         // With none chosen the first key chooses the row it is at.
-        bool stays = !ChoosesMany && current < 0 && key is not (VirtualKey.Home or VirtualKey.End);
+        bool stays = !ChoosesMany && current < 0 && key is VirtualKey.Up or VirtualKey.Down or VirtualKey.Left or VirtualKey.Right;
         Go(stays ? caret : Math.Clamp(to, 0, rows.Count - 1), ranges: IsHeldDown(VirtualKey.Shift));
     }
 
@@ -211,7 +220,7 @@ internal sealed unsafe partial class ListBox
         {
             ChooseAlone(to);
         }
-        Tell(ListStyle.SelectionChanged);
+        TellChoice(ListStyle.SelectionChanged);
     }
 
     /// <summary>The rows from where choosing began to where the keys are: that one itself stays as it was.</summary>
