@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -18,6 +21,58 @@ public sealed class FormsIdentityTests
         string[] expected = [.. OnWindows.Select(line => OperatingSystem.IsWindows() ? line : Elsewhere.FirstOrDefault(each => line.StartsWith(each[..(each.IndexOf(':') + 1)], StringComparison.Ordinal)) ?? line)];
         string[] unlike = [.. expected.Zip(said).Where(pair => pair.First != pair.Second).Select(pair => $"{pair.Second}\nwhere it says\n{pair.First}")];
         Assert.True(ran.ExitCode == 0 && unlike.Length == 0 && said.Length == expected.Length, $"It ended with {ran.ExitCode}, {said.Length} of {expected.Length} lines said, and otherwise:\n{string.Join('\n', unlike)}\n{ran.Error}");
+    }
+
+    /// <summary>In a self-contained publish .NET's own assembly lies in the same folder, named by the same file: ours is taken by its file version, and .NET's where ours is made
+    /// older than it, which shows that the two do meet here.</summary>
+    [Fact]
+    public async Task Ours_is_taken_over_NETs_own_in_a_self_contained_app()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has .NET's own alone");
+        const string Ours = "winforms/System.Security.Principal.Windows.dll";
+        string runtime = Path.TrimEndingDirectorySeparator(RuntimeEnvironment.GetRuntimeDirectory()), version = Path.GetFileName(runtime), folder = PathNames.Canonical(TestFolders.Create("forms-self-contained-"));
+        string host = Path.Combine(Debuggees.Root, "artifacts", "bin", "Passenger.FormsHost", Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))), finder = OperatingSystem.IsMacOS() ? "libhostfxr.dylib" : "libhostfxr.so";
+        Copied(runtime, folder);
+        Copied(host, folder);
+        string finders = Path.GetFullPath(Path.Combine(runtime, "..", "..", "..", "host", "fxr"));
+        File.Copy(Path.Combine(finders, VersionOrder.Newest(Directory.GetDirectories(finders).Select(Path.GetFileName).OfType<string>())!, finder), Path.Combine(folder, finder));
+        JsonNode config = JsonNode.Parse(File.ReadAllText(Path.Combine(host, "passenger-forms.runtimeconfig.json")))!, options = config["runtimeOptions"]!;
+        options.AsObject().Remove("framework");
+        options["includedFrameworks"] = new JsonArray(new JsonObject { ["name"] = "Microsoft.NETCore.App", ["version"] = version });
+        File.WriteAllText(Path.Combine(folder, "passenger-forms.runtimeconfig.json"), config.ToJsonString());
+        JsonNode pack = Libraries(Path.Combine(runtime, "Microsoft.NETCore.App.deps.json"), out _)[0].Value!;
+        KeyValuePair<string, JsonNode?>[] own = Libraries(Path.Combine(host, "passenger-forms.deps.json"), out JsonNode named);
+        JsonObject target = own[0].Value!.Parent!.AsObject();
+        target["runtimepack/1.0.0"] = pack.DeepClone();
+        named["libraries"]!["runtimepack/1.0.0"] = new JsonObject { ["type"] = "runtimepack", ["serviceable"] = false, ["sha512"] = string.Empty };
+        JsonNode ours = own.Select(each => each.Value!["runtime"]?[Ours]).First(each => each is not null)!;
+        Assert.Equal(0, await RunAsync());
+        ours["fileVersion"] = "1.0.0.0";
+        Assert.NotEqual(0, await RunAsync());
+
+        async Task<int> RunAsync()
+        {
+            File.WriteAllText(Path.Combine(folder, "passenger-forms.deps.json"), named.ToJsonString());
+            ProcessStartInfo start = ChildProcesses.Command(Path.Combine(folder, "passenger-forms"), [Debuggees.Program("IdentityConsoleApp")]);
+            return (await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken)).ExitCode;
+        }
+    }
+
+    private static void Copied(string from, string to)
+    {
+        foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string at = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(at)!);
+            File.Copy(file, at, overwrite: true);
+        }
+    }
+
+    /// <summary>The libraries a .deps.json names with their files.</summary>
+    private static KeyValuePair<string, JsonNode?>[] Libraries(string file, out JsonNode named)
+    {
+        named = JsonNode.Parse(File.ReadAllText(file))!;
+        return [.. named["targets"]!.AsObject().Select(each => each.Value!.AsObject()).First(each => each.Count > 0)];
     }
 
     /// <summary>A new Visual Basic app with the application framework, as the SDK's own template writes it, asks for the Windows account before its first form.</summary>

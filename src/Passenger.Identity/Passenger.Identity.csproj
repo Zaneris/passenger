@@ -20,9 +20,6 @@
     <PassengerPlainWords>true</PassengerPlainWords>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Include="../Passenger.Win32/System/Machine.cs;../Passenger.Win32/System/Machine.Parts.cs;../Passenger.Win32/System/ArmProcessors.cs" Link="%(Filename)%(Extension)" />
-  </ItemGroup>
 
   <!-- The types are its own, so it isn't compiled against .NET's. -->
   <Target Name="WithoutTheRuntimes" AfterTargets="ResolveTargetingPackAssets">
@@ -30,4 +27,6 @@
       <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'System.Security.Principal.Windows'" />
     </ItemGroup>
   </Target>
+
+  <Import Project="../Passenger.Win32/MachineFacts.props" />
 </Project>

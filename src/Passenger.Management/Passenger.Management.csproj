@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Questions.txt" LogicalName="Questions.txt" />
-    <Compile Include="../Passenger.Win32/System/Machine.cs;../Passenger.Win32/System/Machine.Parts.cs;../Passenger.Win32/System/ArmProcessors.cs" Link="%(Filename)%(Extension)" />
   </ItemGroup>
+
+  <Import Project="../Passenger.Win32/MachineFacts.props" />
 </Project>
