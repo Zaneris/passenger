@@ -626,6 +626,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             });
             Flow.Step("an Avalonia preview outlines the caret's element, and a click on one selects its start tag", () =>
                 An_avalonia_preview_outlines_the_carets_element_and_a_click_on_one_selects_its_start_tag(window));
+            Flow.Step("an Avalonia preview is drawn dark, light or in the app's own theme and at the zoom its bar chooses, by the previewer that runs", () =>
+                An_avalonia_preview_is_drawn_in_the_theme_and_at_the_zoom_its_bar_chooses(window));
             Flow.Step("an Avalonia preview draws its root at a phone's and a tablet's size beside its design size", () =>
             {
                 An_avalonia_preview_draws_its_root_at_a_phones_and_a_tablets_size_beside_its_design_size(window);
@@ -2922,6 +2924,43 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
         Ui.Settle();
         Assert.True(values.Shown.Element is null && window.PropertiesWindow.Shown is null, "The Properties window still shows an element's values with neither the XAML workspace nor its preview on");
+    }
+
+    /// <summary>The bar's themes and its zoom (#3634): it starts in the app's own theme, here the system's, and a choice draws the
+    /// frame in it with no other previewer; zoomed, the previewer draws at the zoom, scrolled where it is larger than the pane,
+    /// and Fit Zoom brings the whole back.</summary>
+    private static void An_avalonia_preview_is_drawn_in_the_theme_and_at_the_zoom_its_bar_chooses(MainWindow window)
+    {
+        OpenDocument document = window.EditorArea.Active!;
+        Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
+        Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+        Ui.WaitFor(() => preview.Frame is not null && preview.TakesThemes, () => $"the first frame, and the inspector that sets its theme ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(60));
+        bool Dark() => Ui.Pixel(window, pane.Frame.TranslatePoint(new Point(preview.FrameSize.Width / 2, preview.FrameSize.Height - 20), window)!.Value) is { R: < 100, G: < 100, B: < 100 };
+        bool system = Themes.SystemDark == true;
+        Assert.True(pane.ThemeChooser is { IsVisible: true, SelectedIndex: 0 }, "The preview does not start in the app's own theme");
+        foreach ((int chosen, bool dark) in ((int, bool)[])[(0, system), (2, true), (1, false), (2, true), (0, system)])
+        {
+            pane.ThemeChooser.SelectedIndex = chosen;
+            Ui.WaitFor(() => Dark() == dark, () => $"the window's ground {(dark ? "dark" : "light")} with the theme's choice {chosen} ({preview.Status} {preview.Error})", TimeSpan.FromSeconds(30));
+        }
+
+        double fitted = pane.Zoom;
+        Assert.True(fitted < 1, $"The window is shown at {fitted}, where this pane has no room for all of it");
+        pane.Focus();
+        Ui.Press(window, Ui.Command("SLASH"));
+        void Drawn(double zoom) => Ui.WaitFor(() => pane.Zoom == zoom && Math.Abs(preview.Scaling - (window.RenderScaling * zoom)) < 0.01 && DrawnAt(preview, new Size(800, 450))
+                && Math.Abs(preview.Frame!.PixelSize.Width - (800 * preview.Scaling)) <= 2,
+            () => $"the frame drawn at {zoom:P0}; the pane is at {pane.Zoom:P0}, the previewer at {preview.Scaling}, its frame {preview.Frame?.PixelSize}", TimeSpan.FromSeconds(30));
+        Drawn(1);
+        Point middle = pane.TranslatePoint(new Point(pane.Bounds.Width / 2, pane.Bounds.Height / 2), window)!.Value;
+        window.MouseWheel(middle, new Vector(0, 1), (RawInputModifiers)Keystroke.Command);
+        Drawn(1.25);
+        Assert.Equal(Numbers.Percent(125, 0).Shown, pane.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Single(t => t.Name == "ZoomShown").Text);
+        double left = pane.Frame.TranslatePoint(default, window)!.Value.X;
+        window.MouseWheel(middle, new Vector(-1, 0));
+        Ui.WaitFor(() => pane.Frame.TranslatePoint(default, window)!.Value.X < left, "a frame larger than the pane scrolled");
+        pane.Fit();
+        Ui.WaitFor(() => Math.Abs(pane.Zoom - fitted) < 0.001 && Math.Abs(preview.Scaling - (window.RenderScaling * fitted)) < 0.01, () => $"the whole frame in the pane again, not at {pane.Zoom:P0}");
     }
 
     /// <summary>An Avalonia preview draws its root at a phone's and a tablet's size beside its design's (#1549): chosen

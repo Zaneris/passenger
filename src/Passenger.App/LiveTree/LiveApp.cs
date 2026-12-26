@@ -637,6 +637,10 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     public async Task<IReadOnlyList<PlacedBox>> PlacedAsync(string file) =>
         (await AskAsync(new Request(0, Wire.Placed) { Xaml = new XamlRead(file, [], null) })).Placed ?? [];
 
+    /// <summary>A previewed app drawn dark or light from now, or for null in the theme it asks for itself, the system's
+    /// (<paramref name="systemDark"/>) where it asks for none.</summary>
+    public Task DressAsync(bool? dark, bool systemDark) => AskAsync(new Request(0, Wire.Theme, On: dark) { SystemDark = systemDark });
+
     /// <summary>A XAML file's text applied to what the app made from it (XAML Hot Reload), answered with what it came to.</summary>
     public async Task<XamlReloaded> ReloadAsync(XamlChange change) =>
         (await AskAsync(new Request(0, Wire.Reload) { Change = change }, running: ReloadLimit)).Reloaded ?? throw new LiveAppException(LiveTreeWords.SaidNotXaml(Name));

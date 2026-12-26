@@ -327,6 +327,53 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
 
     private MauiLook look = MauiLook.AsBuilt;
 
+    /// <summary>Whether the file is drawn dark or light, at once as it changes; null, as a preview starts, for the app's own
+    /// theme: the one it asks for, else the system's.</summary>
+    public bool? Dark
+    {
+        get => dark;
+        set
+        {
+            UiThread.Check();
+            if (value == dark)
+            {
+                return;
+            }
+            dark = value;
+            Dress();
+        }
+    }
+
+    private bool? dark;
+
+    /// <summary>Whether the system is dark, as the previewer was last told it.</summary>
+    internal bool SystemDark { get; private set; } = Themes.SystemDark == true;
+
+    /// <summary>The system's theme may have changed: a preview in the app's own is drawn in it.</summary>
+    internal void FollowSystem()
+    {
+        if ((Themes.SystemDark == true) != SystemDark)
+        {
+            SystemDark = !SystemDark;
+            if (dark is null)
+            {
+                Dress();
+            }
+        }
+    }
+
+    private void Dress()
+    {
+        if (!disposed)
+        {
+            host?.Dress();
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Whether the file's previewer draws it in the theme given it (<see cref="Dark"/>).</summary>
+    public bool TakesThemes => host?.TakesThemes == true;
+
     /// <summary>The platform a MAUI preview is drawn for where <see cref="Look"/> chooses none: that of the build drawn.</summary>
     public string BuiltPlatform { get; internal set; } = Passenger.MauiPreview.MauiPreviewDevices.Android;
 
@@ -659,6 +706,12 @@ internal interface IPreviewHost : IDisposable
     void Update();
 
     void Rescale(double scaling);
+
+    /// <summary>Whether it draws the file dark or light as asked (<see cref="XamlPreview.Dark"/>).</summary>
+    bool TakesThemes => false;
+
+    /// <summary>The theme to draw in changed.</summary>
+    void Dress() => Update();
 
     /// <summary>Whether it draws another of the project's files from its text (a view the file includes), so an edit there
     /// draws the file again.</summary>

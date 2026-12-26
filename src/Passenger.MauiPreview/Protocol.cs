@@ -6,7 +6,7 @@ namespace Passenger.MauiPreview;
 
 /// <summary>A XAML file to draw (<see cref="PreviewRequest"/>), with the size of the screen it is drawn on in
 /// device-independent units, the platform and idiom OnPlatform and OnIdiom read (as MAUI names them: Android, iOS,
-/// MacCatalyst, WinUI; Phone, Tablet, Desktop), and the theme AppThemeBinding reads (Light, Dark).</summary>
+/// MacCatalyst, WinUI; Phone, Tablet, Desktop), and the theme AppThemeBinding reads.</summary>
 public sealed record MauiPreviewRequest : PreviewRequest
 {
     public double Width { get; init; } = 390;
@@ -17,7 +17,10 @@ public sealed record MauiPreviewRequest : PreviewRequest
 
     public string Idiom { get; init; } = MauiPreviewDevices.Phone;
 
-    public string Theme { get; init; } = MauiPreviewThemes.Light;
+    /// <summary>Whether AppThemeBinding reads dark or light; null for the theme App.xaml asks for, else the system's.</summary>
+    public bool? Dark { get; init; }
+
+    public bool SystemDark { get; init; }
 
     /// <summary>The C# extension properties the file sets, which MAUI's runtime loader sets none of: the text sent leaves
     /// them out and the previewer sets each through its class.</summary>
@@ -50,10 +53,4 @@ public static class MauiPreviewDevices
     public const string Phone = "Phone";
     public const string Tablet = "Tablet";
     public const string Desktop = "Desktop";
-}
-
-public static class MauiPreviewThemes
-{
-    public const string Light = "Light";
-    public const string Dark = "Dark";
 }

@@ -29,6 +29,10 @@ internal static class XamlLibraryPreviewTests
             "  <DynamicCodeSupport>false</DynamicCodeSupport>\n    <StartupHookSupport>false</StartupHookSupport>\n"
             + "    <EnableHotReloadInRuntimeConfigDevFile>false</EnableHotReloadInRuntimeConfigDevFile>\n  "));
         string library = Path.Combine(folder, "XApp", "XApp.csproj");
+        // An app that asks for dark itself, whatever the system's: what its preview starts in.
+        string application = Path.Combine(folder, "XApp", "App.axaml");
+        File.WriteAllText(application, File.ReadAllText(application).Replace("RequestedThemeVariant=\"Default\"", "RequestedThemeVariant=\"Dark\"", StringComparison.Ordinal));
+        Assert.Contains("RequestedThemeVariant=\"Dark\"", File.ReadAllText(application), StringComparison.Ordinal);
         TimeSpan buildLimit = TimeSpan.FromMinutes(2);
         ChildResult built = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
             ["build", library, "-p:GenerateRuntimeConfigurationFiles=true"], folder), limit: buildLimit.Scaled())), "the shared library's build", buildLimit + TestFolders.Spare);
@@ -59,6 +63,12 @@ internal static class XamlLibraryPreviewTests
             Ui.WaitFor(() => preview.Elements.Any(e => e.Box.Width > 0), () => $"the view's elements placed on its frame; there are {preview.Elements.Count}", TimeSpan.FromMinutes(1));
 
             Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+            foreach ((int theme, bool dark) in ((int, bool)[])[(0, true), (1, false), (0, true)])
+            {
+                pane.ThemeChooser.SelectedIndex = theme;
+                Ui.WaitFor(() => Ui.Pixel(window, pane.Frame.TranslatePoint(new Point(10, 10), window)!.Value).R < 100 == dark,
+                    () => $"the view {(dark ? "dark" : "light")} with the theme's choice {theme} in an app that asks for dark ({preview.Status})", TimeSpan.FromMinutes(1));
+            }
             Assert.True(pane.Sizes.IsVisible, "A shared view's preview offers no phone or tablet size");
             pane.Sizes.SelectedIndex = 1;
             Ui.WaitFor(() => XamlTests.DrawnAt(preview, new Size(412, 915)) && preview.Error is null, () => $"the view drawn at a phone's size; it is {preview.FrameSize}, "

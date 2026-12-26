@@ -1,7 +1,5 @@
 using System.Globalization;
 using System.Text.Json;
-using Avalonia;
-using Avalonia.Styling;
 using Passenger.App.State;
 using Passenger.Core;
 using Passenger.MauiPreview;
@@ -20,7 +18,7 @@ namespace Passenger.App.Xaml;
 /// <c>mauipreview/</c>) with Avalonia's backend for MAUI, headless, on every system: run as a helper on Passenger's runtime
 /// from a copy of the project's newest build of any target (<see cref="ChildPreviewHost"/>), a platform's types the
 /// previewer cannot load passed over. Each request says the screen, platform and theme the preview is drawn as
-/// (<see cref="XamlPreview.Look"/>), and carries the file's and App.xaml's text with MAUI's implicit namespaces written,
+/// (<see cref="XamlPreview.Look"/>, <see cref="XamlPreview.Dark"/>), and carries the file's and App.xaml's text with MAUI's implicit namespaces written,
 /// the file's C# extension properties left out for the previewer to set itself (<see cref="MauiPreviewText"/>), with the
 /// text of each of the project's views it includes, which the previewer draws in place of their build where edited since
 /// (<see cref="MauiPreviewView.Edited"/>). A UI-thread object.</summary>
@@ -149,7 +147,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
         double scale = Preview.Scaling;
         string platform = Preview.Look.Platform ?? Preview.BuiltPlatform;
         MauiScreen screen = Preview.Look.Screen ?? MauiLook.ScreenFor(platform);
-        string theme = Preview.Look.Theme ?? (Application.Current?.ActualThemeVariant == ThemeVariant.Dark ? MauiPreviewThemes.Dark : MauiPreviewThemes.Light);
+        (bool? dark, bool systemDark) = (Preview.Dark, Preview.SystemDark);
         Dictionary<string, TextSnapshot> open = Preview.Document.Service.OpenTexts();
         HashSet<string> unsaved = Preview.Document.Service.Unsaved();
         DateTime built = Build.Written;
@@ -174,7 +172,8 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
                 Height = screen.Height,
                 Platform = platform,
                 Idiom = screen.Idiom,
-                Theme = theme,
+                Dark = dark,
+                SystemDark = systemDark,
             }, PeerJson.Options);
         };
     }
@@ -182,6 +181,8 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
     /// <summary>The project's views the last request sent the text of (<see cref="MauiPreviewText.Included"/>), written off
     /// the window's thread as it is made.</summary>
     private IReadOnlyList<string> included = [];
+
+    public override bool TakesThemes => true;
 
     /// <summary>Whether the file's preview draws another of the project's files from its text, so an edit there draws it again.</summary>
     public override bool Includes(string path) => Volatile.Read(ref included).Any(i => PathNames.Same(i, path));
@@ -251,12 +252,11 @@ public sealed record MauiScreen(Words Name, double Width, double Height, string 
     public Words Shown => XamlWords.Screen(Name, Words.Verbatim(Width.ToString("0", CultureInfo.InvariantCulture)), Words.Verbatim(Height.ToString("0", CultureInfo.InvariantCulture)));
 }
 
-/// <summary>What a MAUI preview is drawn as: its screen, the platform OnPlatform reads (as MAUI names it) and the theme
-/// AppThemeBinding reads; null for each where none is chosen, which is the platform of the build drawn, that platform's
-/// own kind of screen, and the IDE's theme.</summary>
-public sealed record MauiLook(MauiScreen? Screen, string? Platform, string? Theme)
+/// <summary>What a MAUI preview is drawn as: its screen and the platform OnPlatform reads (as MAUI names it); null for each
+/// where none is chosen, which is the platform of the build drawn and that platform's own kind of screen.</summary>
+public sealed record MauiLook(MauiScreen? Screen, string? Platform)
 {
-    public static MauiLook AsBuilt { get; } = new(null, null, null);
+    public static MauiLook AsBuilt { get; } = new(null, null);
 
     /// <summary>The screens offered, in the chooser's order.</summary>
     public static IReadOnlyList<MauiScreen> Screens { get; } =

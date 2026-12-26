@@ -78,6 +78,14 @@ public static class Themes
             };
     }
 
+    /// <summary>Whether the system is dark, whatever theme is in force here; null where the system doesn't say.</summary>
+    public static bool? SystemDark => Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant switch
+    {
+        Avalonia.Platform.PlatformThemeVariant.Dark => true,
+        Avalonia.Platform.PlatformThemeVariant.Light => false,
+        _ => null,
+    };
+
     /// <summary>Whether High Contrast is laid in the chosen theme's place: the system asks for high contrast and the
     /// settings follow it.</summary>
     public static bool InHighContrast => contrast.High && followsContrast;

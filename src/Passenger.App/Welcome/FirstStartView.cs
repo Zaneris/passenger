@@ -604,11 +604,11 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     /// <summary>The small choice's words: to follow the system, saying which it is now where the system says.</summary>
     private static Words SystemWords()
     {
-        string? shown = Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant switch
+        string? shown = Themes.SystemDark switch
         {
-            Avalonia.Platform.PlatformThemeVariant.Dark => "dark",
-            Avalonia.Platform.PlatformThemeVariant.Light => "light",
-            _ => null,
+            true => "dark",
+            false => "light",
+            null => null,
         };
         return shown is null ? WelcomeWords.FollowSystem : WelcomeWords.FollowSystemNow(shown);
     }

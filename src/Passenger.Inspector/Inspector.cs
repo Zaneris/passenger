@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -108,6 +109,22 @@ internal sealed class Inspector : Inspecting<Visual>
         XamlValues answer = BindingReader.Read(this, read, null, watched);
         values.Watch(read.File, watched, read.More == true);
         return answer;
+    }
+
+    /// <summary>The theme the previewed app asks for itself, as it stood before the first theme set here.</summary>
+    private (Application App, ThemeVariant? Asked)? own;
+
+    /// <summary>Avalonia's designer tells its app no system's theme, so that one is given as if the app had asked for it.</summary>
+    protected override void Dress(bool? dark, bool systemDark)
+    {
+        Application app = Application.Current ?? throw new Refusal("The app has not started");
+        if (own?.App != app)
+        {
+            own = (app, app.RequestedThemeVariant);
+        }
+        ThemeVariant? asked = own.Value.Asked;
+        app.RequestedThemeVariant = dark is null && asked is not null && asked != ThemeVariant.Default ? asked
+            : dark ?? systemDark ? ThemeVariant.Dark : ThemeVariant.Light;
     }
 
     protected override XamlValues MadeAt(XamlRead read) => BindingReader.Made(this, read);

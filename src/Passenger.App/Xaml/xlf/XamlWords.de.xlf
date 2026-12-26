@@ -223,9 +223,9 @@
         <note>The tip of a MAUI preview's platform chooser.</note>
       </trans-unit>
       <trans-unit id="ThemeTip">
-        <source>The theme AppThemeBinding reads</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Design, das AppThemeBinding liest</target>
-        <note>The tip of a MAUI preview's theme chooser.</note>
+        <source>The theme the preview is drawn in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Design, in dem die Vorschau gezeichnet wird</target>
+        <note>The tip of a XAML preview's theme chooser: the app's own, light or dark.</note>
       </trans-unit>
       <trans-unit id="Preview">
         <source>Preview</source>
@@ -272,15 +272,20 @@
         <target state="translated" state-qualifier="leveraged-mt">Desktop</target>
         <note>A MAUI preview's screen: a desktop's.</note>
       </trans-unit>
+      <trans-unit id="OwnTheme">
+        <source>App's theme</source>
+        <target state="translated" state-qualifier="leveraged-mt">Design der App</target>
+        <note>A XAML preview's theme: the one the previewed app asks for itself, else the system's. In a narrow drop-down, beside Light and Dark: keep it short.</note>
+      </trans-unit>
       <trans-unit id="Light">
         <source>Light</source>
         <target state="translated" state-qualifier="leveraged-mt">Hell</target>
-        <note>A MAUI preview's theme: light.</note>
+        <note>A XAML preview's theme: light.</note>
       </trans-unit>
       <trans-unit id="Dark">
         <source>Dark</source>
         <target state="translated" state-qualifier="leveraged-mt">Dunkel</target>
-        <note>A MAUI preview's theme: dark.</note>
+        <note>A XAML preview's theme: dark.</note>
       </trans-unit>
       <trans-unit id="Hex">
         <source>Hex</source>

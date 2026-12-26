@@ -230,6 +230,9 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>The window's scale changed: the file drawn again at it.</summary>
     public void Rescale(double scaling) => Update();
 
+    /// <summary>Whether its requests say the theme to draw in; none but MAUI's does.</summary>
+    public virtual bool TakesThemes => false;
+
     /// <summary>Whether it draws another of the project's files from its text; none but MAUI's does.</summary>
     public virtual bool Includes(string path) => false;
 

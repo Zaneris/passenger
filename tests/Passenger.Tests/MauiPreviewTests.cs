@@ -88,8 +88,7 @@ public sealed class MauiPreviewTests
         OpenDocument document = window.EditorArea.Active!;
         XamlPreview preview = Previewing(window, document);
         XamlPreviewPane pane = window.PreviewPaneOf(document)!;
-        string ide = window.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? "Dark" : "Light";
-        Assert.Equal(ide, Said(pane.ThemeChooser.SelectedItem));
+        Assert.True(pane.ThemeChooser.SelectedIndex == 0, "The page does not start in the app's own theme");
 
         // The grid's padding is OnPlatform's: 20 above its first row on iOS alone.
         double Top() => preview.ElementAround(editor.Document.Snapshot.ToString().IndexOf("{Binding Owner.Name}", StringComparison.Ordinal))?.Box.Y ?? double.NaN;
@@ -103,10 +102,10 @@ public sealed class MauiPreviewTests
         Color Ground(XamlPreviewPane shown, Point inFrame) =>
             Ui.Pixel(window, shown.Frame.TranslatePoint(inFrame, window) ?? throw new InvalidOperationException("The preview's frame is not on the window"));
         Point corner = new(preview.FrameSize.Width - 10, 10);
-        foreach ((string theme, Color ground) in ((string, Color)[])[("Light", Colors.White), ("Dark", dark), ("Light", Colors.White), ("Dark", dark)])
+        foreach ((int theme, Color ground) in ((int, Color)[])[(0, Themes.SystemDark == true ? dark : Colors.White), (2, dark), (1, Colors.White), (2, dark)])
         {
-            pane.ThemeChooser.SelectedIndex = theme == "Dark" ? 1 : 0;
-            Ui.WaitFor(() => Ground(pane, corner) == ground, () => $"the page's background {ground} in the {theme} theme, not {Ground(pane, corner)} ({preview.Status} {preview.Error})", Drawing);
+            pane.ThemeChooser.SelectedIndex = theme;
+            Ui.WaitFor(() => Ground(pane, corner) == ground, () => $"the page's background {ground} with the theme's choice {theme}, not {Ground(pane, corner)} ({preview.Status} {preview.Error})", Drawing);
         }
 
         // The window keeps the choices for the next page it previews.
@@ -117,7 +116,7 @@ public sealed class MauiPreviewTests
         Ui.WaitFor(() => next.Frame is not null, () => $"the next page's first frame ({next.Status} {next.Error})", FirstFrame);
         XamlPreviewPane nextPane = window.PreviewPaneOf(main)!;
         Assert.Equal("iOS", Said(nextPane.Platforms.SelectedItem));
-        Assert.Equal("Dark", Said(nextPane.ThemeChooser.SelectedItem));
+        Assert.Equal(2, nextPane.ThemeChooser.SelectedIndex);
         Point below = new(next.FrameSize.Width / 2, next.FrameSize.Height - 20);
         Ui.WaitFor(() => Ground(nextPane, below) == dark, () => $"the next page dark as chosen, not {Ground(nextPane, below)}", Drawing);
         Assert.Equal("Desktop (1280 × 800)", Said(nextPane.Screens.Items.Last()));

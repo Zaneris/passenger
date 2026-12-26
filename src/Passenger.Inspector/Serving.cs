@@ -242,6 +242,7 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
                 Wire.Values => new Reply { Id = request.Id, Values = ValuesOf(request) },
                 Wire.Made => new Reply { Id = request.Id, Values = MadeAt(request.Xaml ?? throw new Refusal("No XAML file was named")) },
                 Wire.Placed => new Reply { Id = request.Id, Placed = PlacedIn(request.Xaml?.File ?? throw new Refusal("No XAML file was named")) },
+                Wire.Theme => Done(request, () => Dress(request.On, request.SystemDark == true)),
                 Wire.Overlays => new Reply { Id = request.Id, Windows = SetOverlays(request) },
                 Wire.Reload => new Reply { Id = request.Id, Reloaded = Reload(request.Change ?? throw new Refusal("No XAML file was given")) },
                 Wire.Designed => new Reply { Id = request.Id, Reloaded = Designed(request.Designed ?? throw new Refusal("No designer code was given")) },
@@ -299,6 +300,10 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
     /// <summary>Where each shown element made from a XAML file of this name is, in the newest window that shows any;
     /// refused by a framework whose previewer says it itself.</summary>
     protected virtual List<PlacedBox> PlacedIn(string file) => throw new Refusal("This app's inspector does not place its XAML's elements");
+
+    /// <summary>The previewed app drawn dark or light from now, or for null in the theme it asks for itself, the system's
+    /// where it asks for none; refused by a framework whose previewer is told it itself.</summary>
+    protected virtual void Dress(bool? dark, bool systemDark) => throw new Refusal("This app's inspector sets no theme");
 
     /// <summary>The renderer debug overlays asked for set, and the windows as they are then; refused by a framework with none.</summary>
     protected abstract List<AppWindow> SetOverlays(Request request);

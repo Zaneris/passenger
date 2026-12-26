@@ -189,8 +189,8 @@
     <comment>The tip of a MAUI preview's platform chooser.</comment>
   </data>
   <data name="ThemeTip" xml:space="preserve">
-    <value>The theme AppThemeBinding reads</value>
-    <comment>The tip of a MAUI preview's theme chooser.</comment>
+    <value>The theme the preview is drawn in</value>
+    <comment>The tip of a XAML preview's theme chooser: the app's own, light or dark.</comment>
   </data>
   <data name="Preview" xml:space="preserve">
     <value>Preview</value>
@@ -228,13 +228,17 @@
     <value>Desktop</value>
     <comment>A MAUI preview's screen: a desktop's.</comment>
   </data>
+  <data name="OwnTheme" xml:space="preserve">
+    <value>App's theme</value>
+    <comment>A XAML preview's theme: the one the previewed app asks for itself, else the system's. In a narrow drop-down, beside Light and Dark: keep it short.</comment>
+  </data>
   <data name="Light" xml:space="preserve">
     <value>Light</value>
-    <comment>A MAUI preview's theme: light.</comment>
+    <comment>A XAML preview's theme: light.</comment>
   </data>
   <data name="Dark" xml:space="preserve">
     <value>Dark</value>
-    <comment>A MAUI preview's theme: dark.</comment>
+    <comment>A XAML preview's theme: dark.</comment>
   </data>
   <data name="Hex" xml:space="preserve">
     <value>Hex</value>

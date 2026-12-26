@@ -44,6 +44,9 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
     private (string Xaml, string Platform, string Idiom)? applicationLoaded;
     private string? applicationProblem;
 
+    /// <summary>The theme App.xaml asks for (its UserAppTheme); Unspecified where it asks for none.</summary>
+    private AppTheme ownTheme = AppTheme.Unspecified;
+
     /// <summary>A failure of the project's code while the page was laid out or drawn (a converter, a handler).</summary>
     private Exception? failed;
 
@@ -67,9 +70,9 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
     private PreviewReply Drawn(MauiPreviewRequest request)
     {
         PreviewDevice.Use(request.Platform, request.Idiom);
-        bool dark = request.Theme == MauiPreviewThemes.Dark;
-        Avalonia.Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         MauiApplication application = Application(request);
+        bool dark = request.Dark ?? (ownTheme == AppTheme.Unspecified ? request.SystemDark : ownTheme == AppTheme.Dark);
+        Avalonia.Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         application.UserAppTheme = dark ? AppTheme.Dark : AppTheme.Light;
         if (Root(request.Xaml, request.Extensions) is not { } root)
         {
@@ -160,9 +163,12 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
         }
         applicationLoaded = (source.Xaml, request.Platform, request.Idiom);
         applicationProblem = null;
+        // The theme drawn in before is none App.xaml asked for.
+        application.UserAppTheme = AppTheme.Unspecified;
         try
         {
             Load(application, source.Xaml);
+            ownTheme = application.UserAppTheme;
         }
         catch (Exception error) when (error is XamlParseException or TargetInvocationException or XmlException or InvalidOperationException)
         {

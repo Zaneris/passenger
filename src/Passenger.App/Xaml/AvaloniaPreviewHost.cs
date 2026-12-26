@@ -138,7 +138,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             {
                 if (live == inspector && live.State == LiveTree.LiveAppState.Connected)
                 {
-                    Update();
+                    Dress();
                 }
             };
         }
@@ -168,6 +168,29 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         unanswered.Enqueue(text);
         string xaml = preview.Size is { } size ? size.Sized(text.ToString()) : text.ToString();
         IdeErrors.Observe(open.Send(new UpdateXamlMessage { Xaml = xaml, AssemblyPath = xamlAssembly, XamlFileProjectPath = preview.ProjectPath() }));
+    }
+
+    public bool TakesThemes => inspector is { State: LiveTree.LiveAppState.Connected };
+
+    /// <summary>The app told its theme through the inspector, then the text loaded again, as what it took of the theme once
+    /// (a StaticResource) keeps the last one's.</summary>
+    public void Dress() => IdeErrors.Observe(DressAsync());
+
+    private async Task DressAsync()
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        if (inspector is { State: LiveTree.LiveAppState.Connected } live)
+        {
+            try
+            {
+                await live.DressAsync(preview.Dark, preview.SystemDark);
+            }
+            catch (LiveTree.LiveAppException error)
+            {
+                log.Heard(error.Message);
+            }
+        }
+        Update();
     }
 
     /// <summary>The host's window made again at a scale, the text loaded afresh where it has one drawn (none before its first

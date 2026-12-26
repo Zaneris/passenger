@@ -29,6 +29,10 @@ public partial class MainWindow
     /// <summary>What the last MAUI page's preview was chosen to be drawn as, which each MAUI preview opened since starts as.</summary>
     private MauiLook mauiLook = MauiLook.AsBuilt;
 
+    /// <summary>The theme the last preview was chosen to be drawn in, dark or light, which each opened since starts in; null
+    /// for the app's own.</summary>
+    private bool? previewDark;
+
     /// <summary>The preview of a file while it is kept: shown, or hidden since.</summary>
     public XamlPreview? PreviewOf(OpenDocument document) => previews.TryGetValue(document, out ShownPreview? shown) ? shown.Preview : null;
 
@@ -160,9 +164,9 @@ public partial class MainWindow
         {
             return kept.Pane;
         }
-        XamlPreview preview = new(document) { ProgramsRunning = ProgramsRunning, Look = mauiLook };
+        XamlPreview preview = new(document) { ProgramsRunning = ProgramsRunning, Look = mauiLook, Dark = previewDark };
         XamlPreviewPane pane = new(preview, action => actions![action]!.Title) { Completing = () => assist.IsCompletionOpen && Editors.Active == shown };
-        pane.LookChosen += (_, look) => mauiLook = look;
+        pane.LookChosen += (_, _) => (mauiLook, previewDark) = (preview.Look, preview.Dark);
         pane.ElementChosen += (_, element) => ChooseInEditor(pane, element);
         pane.PlaceChosen += (_, at) => GoInEditor(pane, at);
         pane.ActionRequested += (_, action) => Request(action);
