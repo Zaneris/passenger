@@ -77,6 +77,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
         double scale = Preview.Scaling;
         XamlProject project = Builder.Current;
         PreviewPlace? asked = Asked;
+        (IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) = Preview.AskedParts(text);
         return application => JsonSerializer.Serialize(new WpfPreviewRequest
         {
             Sequence = sequence,
@@ -86,6 +87,8 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             Application = application is { } app ? new PreviewSource(app.Path, app.Xaml, BaseUri(project, app.Path)) : null,
             Scale = scale,
             Asked = asked,
+            Choices = choices.Count > 0 ? choices : null,
+            Pressed = pressed,
         }, PeerJson.Options);
     }
 

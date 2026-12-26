@@ -3,6 +3,8 @@ using Passenger.App;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
+using Passenger.Text;
 
 namespace Passenger.Tests;
 
@@ -73,11 +75,32 @@ internal static class XamlLibraryPreviewTests
             pane.Sizes.SelectedIndex = 1;
             Ui.WaitFor(() => XamlTests.DrawnAt(preview, new Size(412, 915)) && preview.Error is null, () => $"the view drawn at a phone's size; it is {preview.FrameSize}, "
                 + $"{preview.Frame?.PixelSize} pixels: {preview.Status} {preview.Error}", TimeSpan.FromMinutes(1));
+            pane.Sizes.SelectedIndex = 0;
+            The_frame_of_a_view_sized_to_its_content_grows_with_the_part_shown(window, document, preview);
             Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
         }
         finally
         {
             window.Close();
         }
+    }
+
+    /// <summary>A view whose design gives no height, given an expander: once the caret in it opens it, the frame holds all of it
+    /// (#3107). The view's text is put back.</summary>
+    private static void The_frame_of_a_view_sized_to_its_content_grows_with_the_part_shown(MainWindow window, OpenDocument document, Passenger.App.Xaml.XamlPreview preview)
+    {
+        const string Height = "d:DesignHeight=\"450\"";
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string original = document.Text.Snapshot.ToString();
+        int height = original.IndexOf(Height, StringComparison.Ordinal);
+        Assert.True(height >= 0, $"The template's view has no {Height}");
+        int from = original.IndexOf('>') + 1;
+        int to = original.LastIndexOf("</", StringComparison.Ordinal);
+        editor.ApplyEdits([new TextEdit(height, Height.Length, ""), new TextEdit(from, to - from, "<Expander Header=\"More\"><Border Height=\"200\" /></Expander>")]);
+        Ui.WaitFor(() => preview.Error is null && preview.FrameSize.Height is > 0 and < 200, () => $"the view as high as its closed expander; it is {preview.FrameSize}: {preview.Status} {preview.Error}", TimeSpan.FromMinutes(1));
+        Ui.PlaceAfter(editor, "<Border Hei");
+        Ui.WaitFor(() => preview.FrameSize.Height > 200, () => $"the frame grown with the expander opened by the caret in it; it is {preview.FrameSize}: {preview.Status} {preview.Error}", TimeSpan.FromMinutes(1));
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(original, document.Text.Snapshot.ToString());
     }
 }

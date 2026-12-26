@@ -53,6 +53,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Flow.StepApart("a user control naming a referenced librarys XML namespace previews what the library declares", () => new WpfPreviewTests(app), t => t.A_user_control_naming_a_referenced_librarys_xml_namespace_previews_what_the_library_declares());
         Flow.StepApart("the caret outlines its element from the first frame, and clicking an element in the preview selects its start tag", () => new WpfPreviewTests(app), t => t.The_caret_outlines_its_element_from_the_first_frame_and_clicking_an_element_in_the_preview_selects_its_start_tag());
         Flow.StepApart("a window previews its controls in design mode, its chrome kept, and the app's run shows them running", () => new WpfPreviewTests(app), t => t.A_window_previews_its_controls_in_design_mode_its_window_chrome_kept_and_the_app_run_shows_them_running());
+        Flow.StepApart("a preview shows the tab pressed or holding the caret, and keeps it as the page is edited", () => new WpfPreviewTests(app), t => t.A_preview_shows_the_tab_pressed_or_holding_the_caret_and_keeps_it_as_the_page_is_edited());
         Flow.StepApart("a control writing to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () => new WpfPreviewTests(app), t => t.A_control_writing_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
     }
 
@@ -317,6 +318,20 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Assert.Equal("running", TextOf(window.Session.RunApp!, "Said"));
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Runner.IsRunning, "the app to stop");
+        window.Close();
+    }
+
+    /// <summary>A user control of tabs, an expander and more tabs (<see cref="PreviewPartsFlow"/>).</summary>
+    private void A_preview_shows_the_tab_pressed_or_holding_the_caret_and_keeps_it_as_the_page_is_edited()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string page = app.Write("Parts.xaml", "<UserControl xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" Width=\"360\">\n"
+            + PreviewPartsFlow.Content("{Binding SelectedIndex, ElementName=Kept, Mode=TwoWay}", "{Binding Text, ElementName=Letters}") + "\n</UserControl>\n");
+        MainWindow window = app.Open(page);
+        OpenDocument document = window.EditorArea.Active!;
+        XamlPreview preview = Previewed(window, document);
+        Assert.Null(preview.Error);
+        PreviewPartsFlow.Check(window, document, preview, window.PreviewPaneOf(document)!, window.EditorArea.CodeEditor);
         window.Close();
     }
 

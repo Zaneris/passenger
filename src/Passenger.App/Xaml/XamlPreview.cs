@@ -17,7 +17,7 @@ namespace Passenger.App.Xaml;
 /// last frame, what the preview is doing, the error that kept the XAML from loading, and the file's elements with their
 /// boxes in the frame (WPF's), kept on their XAML as it is typed. Its previewer rests while the preview is not shown,
 /// the last frame kept, and starts again as it is shown. A UI-thread object.</summary>
-public sealed class XamlPreview : Editors.IRestingView, IDisposable
+public sealed partial class XamlPreview : Editors.IRestingView, IDisposable
 {
     private readonly XamlDocument document;
 
@@ -85,6 +85,7 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     {
         Error = Where(message, sent, line, column);
         Fault = new PreviewFault(shown ?? message, OffsetOf(sent, line, column));
+        pressed = null;
     }
 
     /// <summary>The XAML sent loaded, or there is none to load.</summary>
@@ -668,23 +669,28 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     internal static List<PreviewElement> PlacedIn(TextSnapshot text, IReadOnlyList<(int Line, int Column, Rect Box)> boxes)
     {
         XmlTree tree = XmlTree.Parse(text.ToString());
-        Lsp.ServerLines lines = Lsp.ServerLines.OfXml(text);
         List<PreviewElement> placed = [];
         foreach ((int line, int column, Rect box) in boxes)
         {
-            if (line < 1 || line > lines.LineCount)
-            {
-                continue;
-            }
-            int offset = lines.OffsetOf(line - 1, Math.Max(0, column - 1));
-            XmlElement? element = tree.Elements.Where(e => e.Start <= offset && offset <= e.NameEnd).MaxBy(e => e.Start);
-            if (element is not null)
+            if (ElementAt(text, tree, line, column) is { } element)
             {
                 placed.Add(new PreviewElement(TextRange.FromBounds(element.Start, element.StartTagEnd), TextRange.FromBounds(element.Start, element.End),
                     new Rect(box.X, box.Y, Math.Max(0, box.Width), Math.Max(0, box.Height))));
             }
         }
         return placed;
+    }
+
+    /// <summary>The element of a text whose start tag, to its name's end, holds a place a previewer names; null for none.</summary>
+    private static XmlElement? ElementAt(TextSnapshot sent, XmlTree tree, int line, int column)
+    {
+        Lsp.ServerLines lines = Lsp.ServerLines.OfXml(sent);
+        if (line < 1 || line > lines.LineCount)
+        {
+            return null;
+        }
+        int offset = lines.OffsetOf(line - 1, Math.Max(0, column - 1));
+        return tree.Elements.Where(e => e.Start <= offset && offset <= e.NameEnd).MaxBy(e => e.Start);
     }
 
     /// <summary>Where a previewer knows an element of the text it was sent by, from its '&lt;' to its name's end (<see cref="PlacedIn"/>).</summary>
@@ -727,6 +733,7 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         Stop();
         wholes.Clear();
         tags.Clear();
+        LetGoOfParts();
     }
 
     /// <summary>The file's previewer ended by itself (<see cref="PreviewerLog.Ended"/>): the preview lets go of it and says how,
@@ -777,6 +784,9 @@ internal interface IPreviewHost : IDisposable
     void Update();
 
     void Rescale(double scaling);
+
+    /// <summary>A part of the page was chosen or pressed on (<see cref="XamlPreview.AskedParts"/>).</summary>
+    void Show() => Update();
 
     /// <summary>Whether it draws the file dark or light as asked (<see cref="XamlPreview.Dark"/>).</summary>
     bool TakesThemes => false;

@@ -654,6 +654,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
                 An_avalonia_preview_is_drawn_in_the_theme_and_at_the_zoom_its_bar_chooses(window));
             Flow.Step("an Avalonia preview offers a page's bindings design-time data, and says why it draws without where none can be made", () =>
                 An_avalonia_preview_offers_design_time_data_and_says_why_it_draws_without(window));
+            Flow.Step("an Avalonia preview shows the tab pressed or holding the caret, and keeps it as the page is edited", () =>
+                An_avalonia_preview_shows_the_tab_pressed_or_holding_the_caret_and_keeps_it_as_the_page_is_edited(window));
             Flow.Step("an Avalonia preview draws its root at a phone's and a tablet's size beside its design size", () =>
             {
                 An_avalonia_preview_draws_its_root_at_a_phones_and_a_tablets_size_beside_its_design_size(window);
@@ -3128,6 +3130,23 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.False(pane.AddData.IsVisible, "Data that can't be made is offered");
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => pane.AddData.IsVisible, "data offered again");
+    }
+
+    /// <summary>The page given tabs, an expander and more tabs beside its own content, then put back (<see cref="PreviewPartsFlow"/>).</summary>
+    private static void An_avalonia_preview_shows_the_tab_pressed_or_holding_the_caret_and_keeps_it_as_the_page_is_edited(MainWindow window)
+    {
+        OpenDocument document = window.EditorArea.Active!;
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string original = document.Text.Snapshot.ToString();
+        int from = original.IndexOf("<StackPanel", StringComparison.Ordinal);
+        int to = original.IndexOf("</StackPanel>", StringComparison.Ordinal) + "</StackPanel>".Length;
+        string parts = PreviewPartsFlow.Content("{Binding #Kept.SelectedIndex, Mode=TwoWay}", "{Binding #Letters.Text}");
+        // The page's own panel stays beside the parts: its code names the button in it.
+        editor.ApplyEdits([new TextEdit(from, to - from, $"<DockPanel>\n{original[from..to].Replace("<StackPanel", "<StackPanel DockPanel.Dock=\"Right\"", StringComparison.Ordinal)}\n{parts}\n</DockPanel>")]);
+        PreviewPartsFlow.Check(window, document, window.PreviewOf(document)!, window.PreviewPaneOf(document)!, editor);
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(original, document.Text.Snapshot.ToString());
+        Ui.Settle();
     }
 
     /// <summary>An Avalonia preview draws its root at a phone's and a tablet's size beside its design's (#1549): chosen

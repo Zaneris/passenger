@@ -180,6 +180,21 @@ public partial class MainWindow
         pane.PlaceChosen += (_, at) => GoInEditor(pane, at);
         pane.ActionRequested += (_, action) => Request(action);
         preview.Changed += (_, _) => OutlineAtCaret(pane, preview);
+        preview.PartsTold += (_, _) =>
+        {
+            if (Editors.Groups.FirstOrDefault(g => g.Side == pane) is { } group)
+            {
+                preview.CaretAt(group.Editor.Selections.Primary.Caret);
+            }
+        };
+        preview.PartPressed += (_, part) =>
+        {
+            // Pressed where no element of the text is drawn (a MAUI page's tab): the caret goes to the page it shows.
+            if (Editors.Groups.FirstOrDefault(g => g.Side == pane) is { } group && group.Editor.Selections.Primary.Caret is var caret && (caret < part.Whole.Start || caret >= part.Whole.End))
+            {
+                ChooseInEditor(pane, part);
+            }
+        };
         Debounce typing = new(PreviewSettle, () =>
         {
             preview.Update();
@@ -203,6 +218,10 @@ public partial class MainWindow
             && previews.TryGetValue(shown, out ShownPreview? kept) && kept.Pane == pane)
         {
             pane.ShowOutline(kept.Preview.ElementAround(editor.Selections.Primary.Caret));
+            if (!choosingInEditor)
+            {
+                kept.Preview.CaretAt(editor.Selections.Primary.Caret);
+            }
         }
     }
 
@@ -215,6 +234,9 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Whether the caret is being put on an element pressed in a preview, whose press says itself which part shows.</summary>
+    private bool choosingInEditor;
+
     /// <summary>An element clicked in a preview: its start tag selected in the editor beside it, the caret at its start.</summary>
     private void ChooseInEditor(XamlPreviewPane pane, PreviewElement element)
     {
@@ -222,7 +244,9 @@ public partial class MainWindow
         {
             return;
         }
+        choosingInEditor = true;
         group.Editor.Selections = SelectionSet.Single(new Selection(element.Tag.End, element.Tag.Start));
+        choosingInEditor = false;
         // The preview alone keeps the keys: the editor behind it takes the caret, which the Properties window follows.
         group.FocusShown();
     }

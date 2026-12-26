@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Passenger.Core;
 
 // What Passenger and its inspector inside an Avalonia app (src/Passenger.Inspector), a WPF app
 // (src/Passenger.Inspector.Wpf) or a .NET MAUI app (src/Passenger.Inspector.Maui) say to each other, compiled into all
@@ -81,6 +82,7 @@ public static class Wire
     public const string Made = "made";
     public const string Placed = "placed";
     public const string Theme = "theme";
+    public const string Show = "show";
     public const string Says = "says";
     public const string Updates = "updates";
 
@@ -122,7 +124,7 @@ public static class Wire
 /// the app (none to take the outline away), the windows alone, a picture of a window (or of the element's part of it),
 /// input to the app, a property breakpoint's watch on an element's property (On false to end it), a XAML file's text
 /// applied, the elements the app made at places of a XAML file (Made, with <see cref="Xaml"/>), or where it shows each element
-/// made from a XAML file (Placed), the theme a previewer draws in (Theme: On for dark, false for light, none for the app's own),
+/// made from a XAML file (Placed), the theme a previewer draws in (Theme: On for dark, false for light, none for the app's own) and the parts of its page it shows (Show),
 /// or what some elements say (Says, with <see cref="Elements"/>).</summary>
 public sealed record Request(int Id, string Method, long? Element = null, bool? On = null)
 {
@@ -160,6 +162,11 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
 
     /// <summary>With Reload: the XAML file's text to apply to what the app made from it.</summary>
     public XamlChange? Change { get; init; }
+
+    /// <summary>With Show: the parts of the previewed page to show, and where its frame was pressed.</summary>
+    public IReadOnlyList<PreviewChoice>? Choices { get; init; }
+
+    public PreviewPoint? Pressed { get; init; }
 
     /// <summary>With Says: the elements whose words to read, the rows a window has in sight.</summary>
     public IReadOnlyList<long>? Elements { get; init; }
@@ -380,6 +387,9 @@ public sealed record Reply
 
     /// <summary>Where the app shows each element of a XAML file it made, with Placed.</summary>
     public IReadOnlyList<PlacedBox>? Placed { get; init; }
+
+    /// <summary>Which of a previewed page's parts it shows, with Show.</summary>
+    public PreviewShown? Shown { get; init; }
 
     /// <summary>What the app could not tell, with Untold.</summary>
     public Untold? Untold { get; init; }

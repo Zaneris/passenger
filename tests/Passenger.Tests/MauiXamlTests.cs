@@ -192,6 +192,11 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
                 preview.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml(window);
                 ResetPreview(window);
             });
+            Flow.Step("a tabbed page and a Shell show the tab pressed or holding the caret", () =>
+            {
+                preview.A_tabbed_page_and_a_shell_show_the_tab_pressed_or_holding_the_caret(window);
+                ResetPreview(window);
+            });
             Flow.Step("a view the page includes is drawn as its editor holds it, unsaved, as it is edited beside the page, and an unedited one as built", () =>
                 preview.A_view_the_page_includes_is_drawn_as_its_editor_holds_it_unsaved_as_it_is_edited_beside_the_page_and_an_unedited_one_as_built(window));
         }

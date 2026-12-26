@@ -62,8 +62,15 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// <summary>The text last loaded whose elements' boxes are yet to be asked for, once its frame is drawn.</summary>
     private TextSnapshot? unplaced;
 
+    /// <summary>The frame of a page just loaded, kept back until the parts chosen are shown again, and whether another came
+    /// meanwhile, which has them: a tab chosen would else give way to the first at each edit. None while none is kept back.</summary>
+    private (FrameMessage Frame, bool Followed)? keptBack;
+
     /// <summary>The text whose elements the inspector was last asked to place, which the frame shows.</summary>
     private TextSnapshot? placedText;
+
+    /// <summary>The last placing begun (<see cref="Place"/>).</summary>
+    private Task placing = Task.CompletedTask;
 
     /// <summary>What the previewer needs that a project published with AOT has turned off in every build: Avalonia's runtime
     /// loader makes code of the XAML, and the inspector goes in as a startup hook. Every other switch stays as the build has
@@ -350,7 +357,16 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 preview.Tell();
                 break;
             case FrameMessage frame:
-                Draw(frame);
+                bool loaded = unplaced is not null && unanswered.Count == 0 && inspector is { State: LiveTree.LiveAppState.Connected };
+                bool waits = keptBack is not null || (loaded && preview.HasChosenParts);
+                if (waits)
+                {
+                    keptBack = (frame, keptBack is not null);
+                }
+                else
+                {
+                    Draw(frame);
+                }
                 if (starting is { } clock)
                 {
                     starting = null;
@@ -364,7 +380,11 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 if (unplaced is { } drawn && unanswered.Count == 0 && inspector is { State: LiveTree.LiveAppState.Connected } live)
                 {
                     unplaced = null;
-                    IdeErrors.Observe(PlaceAsync(live, drawn));
+                    Place(live, drawn);
+                }
+                if (waits)
+                {
+                    break;
                 }
                 preview.Status = XamlWords.Live;
                 preview.Tell();
@@ -377,13 +397,66 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
     }
 
-    /// <summary>The elements of the text drawn placed on the frame, as the inspector in the host says it shows them, while that
-    /// text is still the file's; the root element, which the designer makes the frame of, on the whole frame where it has no
+    /// <summary>A part of the page chosen or pressed on is shown in the page as it stands; one being loaded shows it as it lands.</summary>
+    public void Show()
+    {
+        if (inspector is { State: LiveTree.LiveAppState.Connected } live && unplaced is null && unanswered.Count == 0 && placedText is { } drawn)
+        {
+            Place(live, drawn);
+        }
+    }
+
+    /// <summary>A placing begun once the one before it ended, so it asks for the parts that one left chosen.</summary>
+    private void Place(LiveTree.LiveApp live, TextSnapshot drawn)
+    {
+        placing = PlaceAsync(placing, live, drawn);
+        IdeErrors.Observe(placing);
+    }
+
+    /// <summary>The frame kept back drawn, once the parts chosen are shown; where showing them <paramref name="changed"/> the page,
+    /// the frame that follows is, unless it came already.</summary>
+    private void LetFrameGo(bool changed)
+    {
+        if (keptBack is not var (frame, followed))
+        {
+            return;
+        }
+        keptBack = null;
+        if (disposed || (changed && !followed))
+        {
+            return;
+        }
+        Draw(frame);
+        preview.Status = XamlWords.Live;
+        preview.Tell();
+        if (unanswered.Count == 0)
+        {
+            preview.Let();
+        }
+    }
+
+    /// <summary>The parts of the page chosen shown, and the elements of the text drawn placed on the frame, as the inspector in the
+    /// host says it shows them, while that text is still the file's; the root element, which the designer makes the frame of, on the whole frame where it has no
     /// box of its own. One the inspector cannot answer leaves the elements as they were.</summary>
-    private async Task PlaceAsync(LiveTree.LiveApp live, TextSnapshot drawn)
+    private async Task PlaceAsync(Task before, LiveTree.LiveApp live, TextSnapshot drawn)
     {
         using IDisposable held = BackgroundWork.Scope();
+        await before.Ended();
         IReadOnlyList<Passenger.Inspector.PlacedBox> boxes;
+        PreviewShown? shown = null;
+        try
+        {
+            (IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) = preview.AskedParts(drawn);
+            shown = await live.ShowAsync(preview.Document.Document.Path, choices, pressed);
+        }
+        catch (LiveTree.LiveAppException error)
+        {
+            IdeErrors.Write($"Preview of {Path.GetFileName(preview.Document.Document.Path)}: its parts were not shown: {error.Message}");
+        }
+        finally
+        {
+            LetFrameGo(shown?.Changed == true);
+        }
         try
         {
             boxes = await live.PlacedAsync(preview.Document.Document.Path);
@@ -404,6 +477,10 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         }
         placedText = drawn;
         preview.Elements = placed;
+        if (shown is not null)
+        {
+            preview.Take(drawn, XamlPreview.PartsIn(drawn, shown));
+        }
         preview.Tell();
     }
 

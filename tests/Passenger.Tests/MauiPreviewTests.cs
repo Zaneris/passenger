@@ -195,6 +195,50 @@ public sealed class MauiPreviewTests
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(page) is null, "XAML Preview stayed on");
     }
 
+    /// <summary>A TabbedPage and a Shell, whose tabs MAUI draws itself with no element of the text under them: a press on the second
+    /// shows it and puts the caret on what it shows, the caret in the first's page shows that, and an edit keeps the tab (#3107).</summary>
+    internal void A_tabbed_page_and_a_shell_show_the_tab_pressed_or_holding_the_caret(MainWindow window)
+    {
+        app.Write("Tabs.xaml.cs", ClassCode("Tabs", "TabbedPage"));
+        app.Write("Bar.xaml.cs", ClassCode("Bar", "Shell"));
+        const string First = "<Label Text=\"Ada Moss\"";
+        const string Second = "<Label Text=\"Ben Ruiz\"";
+        string tabs = app.Write("Tabs.xaml", $"<TabbedPage x:Class=\"MauiApp1.Tabs\">\n    <ContentPage Title=\"Today\">{First} /></ContentPage>\n    <ContentPage Title=\"Earlier\">{Second} /></ContentPage>\n</TabbedPage>\n");
+        string bar = app.Write("Bar.xaml", $"<Shell x:Class=\"MauiApp1.Bar\">\n    <TabBar>\n        <ShellContent Title=\"Today\"><ContentPage>{First} /></ContentPage></ShellContent>\n"
+            + $"        <ShellContent Title=\"Earlier\"><ContentPage>{Second} /></ContentPage></ShellContent>\n    </TabBar>\n</Shell>\n");
+        window.OpenFile(tabs);
+        Ui.Run(window, AppActions.Build);
+        Ui.Settle();
+        foreach ((string path, string pressed, bool below) in ((string, string, bool)[])[(tabs, "<ContentPage Title=\"Earlier\"", false), (bar, "<ShellContent Title=\"Earlier\"", true)])
+        {
+            window.OpenFile(path);
+            Ui.Settle();
+            OpenDocument page = window.EditorArea.Active!;
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            XamlPreview preview = Previewing(window, page);
+            XamlPreviewPane pane = window.PreviewPaneOf(page)!;
+            string Text() => page.Text.Snapshot.ToString();
+            bool Drawn(string tag) => preview.Elements.Any(e => e.Tag.Start == Text().IndexOf(tag, StringComparison.Ordinal));
+            void Shows(string tag, string why) => Ui.WaitFor(() => Drawn(tag), () => $"{tag} of {Path.GetFileName(path)} drawn {why} ({preview.Status} {preview.Error})", FirstFrame);
+            string written = Text();
+            Shows(First, "as it opens");
+            Assert.False(Drawn(Second), "The second tab's page is drawn as the first shows");
+
+            Point second = pane.Frame.TranslatePoint(new Point(preview.FrameSize.Width * 0.75, below ? preview.FrameSize.Height - 20 : 20), window)!.Value;
+            window.MouseDown(second, MouseButton.Left);
+            window.MouseUp(second, MouseButton.Left);
+            Shows(Second, "once its tab is pressed");
+            Ui.WaitFor(() => editor.Selections.Primary.Caret == Text().IndexOf(pressed, StringComparison.Ordinal), () => $"the caret on {pressed}, not at {editor.CaretPosition}");
+            Replace(editor, "Ben Ruiz", "Ben Ruiz, 18.50");
+            Shows("<Label Text=\"Ben Ruiz, 18.50\"", "in its tab once edited");
+            Ui.Run(window, EditorActions.Undo);
+            Assert.Equal(written, Text());
+            Ui.PlaceAfter(editor, "Text=\"Ada");
+            Shows(First, "once the caret is in it");
+            Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(page) is null, "XAML Preview stayed on");
+        }
+    }
+
     /// <summary>A view of the project's own a page includes (a ContentView of another file), which MAUI's runtime loader
     /// makes from the last build's XAML, drawn in the page's preview as its editor holds it, unsaved, and drawn again as it
     /// is edited beside the page (#3395); the height the page sets on it stands over the one its own text sets, and another

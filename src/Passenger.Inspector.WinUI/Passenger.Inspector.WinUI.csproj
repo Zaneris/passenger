@@ -34,6 +34,8 @@
   <ItemGroup>
     <!-- What Passenger and its inspectors say to each other, and the app's end of the socket, one definition for all. -->
     <Compile Include="../Passenger.Inspector/Protocol.cs" Link="Protocol.cs" />
+    <!-- A page's tabs and expanders as a preview chooses them, which the wire carries. -->
+    <Compile Include="../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
     <Compile Include="../Passenger.Inspector/InspectorSays.cs" Link="InspectorSays.cs" />
     <Compile Include="../Passenger.Inspector/Connection.cs" Link="Connection.cs" />
     <Compile Include="../Passenger.Core/JsonLines.cs" Link="JsonLines.cs" />

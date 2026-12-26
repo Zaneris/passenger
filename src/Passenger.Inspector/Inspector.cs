@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Passenger.Core;
 
 namespace Passenger.Inspector;
 
@@ -170,6 +171,41 @@ internal sealed class Inspector : Inspecting<Visual>
         }
         InspectorTrace.Step($"no element shown was made from {Path.GetFileName(file)}, among {TopLevels().Count} top levels");
         return [];
+    }
+
+    protected override PreviewShown Show(string file, IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed)
+    {
+        if (DesignLoads.Last is not Visual designed || (designed as TopLevel ?? TopLevel.GetTopLevel(designed)) is not { } top)
+        {
+            return new PreviewShown([], []);
+        }
+        // The designer's loads are recorded as made from the one file it previews.
+        IReadOnlyList<PreviewSwitch> Read() => Switches.In(BindingReader.Everything([top]), made => Details.Place(made) is { } place
+            && string.Equals(Path.GetFileName(place.File), Path.GetFileName(file), StringComparison.OrdinalIgnoreCase) ? new PreviewPlace(place.Line, place.Column, place.Column) : null);
+        return PreviewSwitches.Put(choices, Read, () => Refit(top, designed), pressed, at => Switches.At(top, new Point(at.X, at.Y), Read()),
+            error => InspectorTrace.Step($"a part of the page was not shown: {error}"));
+    }
+
+    /// <summary>A designed page laid out again as a part of it shows: in the way its design leaves it to its content, its window
+    /// takes the size it now asks for, as the designer lets go of that once it first sized the window.</summary>
+    private static void Refit(TopLevel top, Visual designed)
+    {
+        if (top is Window window && window.Content == designed)
+        {
+            SizeToContent free = SizeToContent.Manual;
+            if (!designed.IsSet(Design.WidthProperty))
+            {
+                free |= SizeToContent.Width;
+                window.Width = double.NaN;
+            }
+            if (!designed.IsSet(Design.HeightProperty))
+            {
+                free |= SizeToContent.Height;
+                window.Height = double.NaN;
+            }
+            window.SizeToContent = free;
+        }
+        top.UpdateLayout();
     }
 
     /// <summary>The overlays asked for set on every window, those opened later too, and the windows as they are now.</summary>

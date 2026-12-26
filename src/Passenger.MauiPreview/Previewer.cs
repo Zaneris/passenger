@@ -117,17 +117,14 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
         {
             window.SetRenderScaling(scale);
             window.Show();
-            for (int round = 0; round < Settling; round++)
-            {
-                Dispatcher.UIThread.RunJobs();
-                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            }
+            Settle();
+            Uri? file = VisualDiagnostics.GetSourceInfo(root)?.SourceUri;
+            PreviewShown? parts = root is IVisualTreeElement page ? Choose(page, window, request, file, notes) : null;
             if (failed is { } failure)
             {
                 return Error(request.Sequence, failure);
             }
             List<PreviewBox> boxes = [];
-            Uri? file = VisualDiagnostics.GetSourceInfo(root)?.SourceUri;
             if (root is IVisualTreeElement tree)
             {
                 Walk(tree, window, boxes, file);
@@ -145,6 +142,7 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
                 Scale = scale,
                 Elements = boxes,
                 Asked = request.Asked,
+                Shown = parts,
                 Values = request.Asked is { } asked && root is IVisualTreeElement made && At(made, asked, file) is { } element ? ValuesOf(element) : null,
                 Notes = notes.Count > 0 ? notes : null,
             };
@@ -154,6 +152,24 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
             window.Close();
             handler.DisconnectHandler();
         }
+    }
+
+    private static void Settle()
+    {
+        for (int round = 0; round < Settling; round++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+    }
+
+    /// <summary>The parts of the page chosen shown, and the one pressed on where the frame was; what the frame then shows of them.</summary>
+    private static PreviewShown Choose(IVisualTreeElement page, AvaloniaWindow window, MauiPreviewRequest request, Uri? file, List<PreviewNote> notes)
+    {
+        IReadOnlyList<PreviewSwitch> Read() => Switches.In(page, made => VisualDiagnostics.GetSourceInfo(made) is { } at && at.SourceUri == file
+            ? new PreviewPlace(at.LineNumber, at.LinePosition, at.LinePosition) : null);
+        return PreviewSwitches.Put(request.Choices ?? [], Read, Settle, request.Pressed, at => Switches.At(window, new Point(at.X, at.Y), Read()),
+            error => notes.Add(new PreviewNote($"A part of the page was not shown: {CauseOf(error).Message}")));
     }
 
     /// <summary>A failure of the project's code in the dispatcher's jobs as the page is laid out, kept as the frame's error.</summary>

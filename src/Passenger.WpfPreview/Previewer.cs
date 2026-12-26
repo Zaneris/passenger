@@ -118,8 +118,7 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
 
     /// <summary>The first element the file made at a place of its text, drawn or not (a tab's not shown); null for none.</summary>
     private static DependencyObject? Made(DependencyObject root, PreviewPlace place, Uri baseUri) => Logical(root).Concat(Visuals(root))
-        .FirstOrDefault(node => VisualDiagnostics.GetXamlSourceInfo(node) is { } at && Ours(at, baseUri) && at.LineNumber == place.Line
-            && place.From <= at.LinePosition && at.LinePosition <= place.To);
+        .FirstOrDefault(node => VisualDiagnostics.GetXamlSourceInfo(node) is { } at && Ours(at, baseUri) && place.Holds(new PreviewPlace(at.LineNumber, at.LinePosition, at.LinePosition)));
 
     private static IEnumerable<DependencyObject> Visuals(DependencyObject root)
     {
@@ -175,6 +174,7 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
             surface.Place();
             Settle();
             double scale = Math.Clamp(request.Scale, 0.25, 4);
+            PreviewShown parts = Choose(surface, request, baseUri, scale, notes);
             surface.Lay(scale);
             Size size = surface.Size;
             if (size.Width < 1 || size.Height < 1)
@@ -193,6 +193,7 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
                 Scale = scale,
                 Elements = Boxes(surface, baseUri),
                 Asked = request.Asked,
+                Shown = parts,
                 Notes = notes.Count == 0 ? null : notes,
             };
         }
@@ -200,6 +201,26 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
         {
             return Error(request.Sequence, error);
         }
+    }
+
+    /// <summary>The parts of the page chosen shown before it is drawn, and the one pressed on where the frame was; what the frame
+    /// then shows of them.</summary>
+    private PreviewShown Choose(Surface surface, WpfPreviewRequest request, Uri baseUri, double scale, List<PreviewNote> notes)
+    {
+        IReadOnlyList<PreviewSwitch> Read() => surface.Loaded is DependencyObject root ? Switches.In(Logical(root).Concat(Visuals(root)),
+            made => VisualDiagnostics.GetXamlSourceInfo(made) is { } at && Ours(at, baseUri) ? new PreviewPlace(at.LineNumber, at.LinePosition, at.LinePosition) : null) : [];
+        void Lay()
+        {
+            Settle();
+            surface.Lay(scale);
+        }
+        PreviewSwitch? Pressed(PreviewPoint at)
+        {
+            Lay();
+            return Switches.At(surface.Drawn, new Point(at.X, at.Y - surface.Top), Read());
+        }
+        return PreviewSwitches.Put(request.Choices ?? [], Read, Lay, request.Pressed, Pressed,
+            error => notes.Add(new PreviewNote($"A part of the page was not shown: {Describe(error).Message}")));
     }
 
     /// <summary>App.xaml's resources as the application's, read as loose XAML from its <c>Application.Resources</c>; what

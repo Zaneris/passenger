@@ -456,12 +456,18 @@ public sealed class XamlPreviewPane : DockPanel, IZoomed, IOwnKeys
 
     private void OnFramePressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(image).Properties.IsLeftButtonPressed || preview.ElementAt(e.GetPosition(image)) is not { } chosen)
+        Point at = e.GetPosition(image);
+        if (!e.GetCurrentPoint(image).Properties.IsLeftButtonPressed)
         {
             return;
         }
-        e.Handled = true;
-        ElementChosen?.Invoke(this, chosen);
+        if (preview.ElementAt(at) is { } chosen)
+        {
+            e.Handled = true;
+            ElementChosen?.Invoke(this, chosen);
+        }
+        // A tab under the press shows, one the text doesn't write too.
+        preview.Press(at);
     }
 
     /// <summary>The window moved to a screen of another scale: the previewer draws at that one.</summary>

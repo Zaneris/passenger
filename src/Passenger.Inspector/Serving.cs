@@ -244,6 +244,7 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
                 Wire.Placed => new Reply { Id = request.Id, Placed = PlacedIn(request.Xaml?.File ?? throw new Refusal("No XAML file was named")) },
                 Wire.Says => new Reply { Id = request.Id, Says = Said(request.Elements ?? []) },
                 Wire.Theme => Done(request, () => Dress(request.On, request.SystemDark == true)),
+                Wire.Show => new Reply { Id = request.Id, Shown = Show(request.Xaml?.File ?? throw new Refusal("No XAML file was named"), request.Choices ?? [], request.Pressed) },
                 Wire.Overlays => new Reply { Id = request.Id, Windows = SetOverlays(request) },
                 Wire.Reload => new Reply { Id = request.Id, Reloaded = Reload(request.Change ?? throw new Refusal("No XAML file was given")) },
                 Wire.Designed => new Reply { Id = request.Id, Reloaded = Designed(request.Designed ?? throw new Refusal("No designer code was given")) },
@@ -338,6 +339,10 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
     /// <summary>The previewed app drawn dark or light from now, or for null in the theme it asks for itself, the system's
     /// where it asks for none; refused by a framework whose previewer is told it itself.</summary>
     protected virtual void Dress(bool? dark, bool systemDark) => throw new Refusal("This app's inspector sets no theme");
+
+    /// <summary>The parts of the previewed page chosen, and pressed on, shown from now (<see cref="PreviewSwitches"/>); refused by a
+    /// framework whose previewer is told it itself.</summary>
+    protected virtual PreviewShown Show(string file, IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) => throw new Refusal("This app's inspector shows no part of a page");
 
     /// <summary>The renderer debug overlays asked for set, and the windows as they are then; refused by a framework with none.</summary>
     protected abstract List<AppWindow> SetOverlays(Request request);

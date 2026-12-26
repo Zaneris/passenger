@@ -276,20 +276,21 @@ internal abstract class ChildPreviewHost : IPreviewHost
         TextSnapshot? sent = unanswered.GetValueOrDefault(answer.Sequence);
         Bitmap? frame = null;
         IReadOnlyList<PreviewElement> elements = [];
+        PreviewParts? parts = sent is not null && answer.Shown is { } shown ? XamlPreview.PartsIn(sent, shown) : null;
         if (answer is { Kind: PreviewKinds.Frame, Png: { } png })
         {
             using MemoryStream bytes = new(png);
             frame = new Bitmap(bytes);
             elements = sent is null ? [] : XamlPreview.PlacedIn(sent, [.. (answer.Elements ?? []).Select(b => (b.Line, b.Column, new Rect(b.X, b.Y, b.Width, b.Height)))]);
         }
-        UiThread.Post(() => Received(answer, frame, sent, elements));
+        UiThread.Post(() => Received(answer, frame, sent, elements, parts));
     }
 
     /// <summary>The properties an answer tells of an element of a text, kept for whoever asks (<see cref="PropertiesOfAsync"/>).</summary>
     private void Take(TextSnapshot? of, PreviewReply answer) =>
         told = of is not null && answer is { Asked: { } place, Values: { } values } && values.Deserialize<IReadOnlyList<PropertyValue>>(PeerJson.Options) is { } rows ? (of, place, rows) : null;
 
-    private void Received(PreviewReply answer, Bitmap? frame, TextSnapshot? sent, IReadOnlyList<PreviewElement> elements)
+    private void Received(PreviewReply answer, Bitmap? frame, TextSnapshot? sent, IReadOnlyList<PreviewElement> elements, PreviewParts? parts)
     {
         if (disposed)
         {
@@ -323,6 +324,10 @@ internal abstract class ChildPreviewHost : IPreviewHost
                 untold = sent is not null && answer is { Asked: not null, Values: null } ? (answer.Sequence, sent) : null;
                 // Boxes placed on a text since typed over would land on the wrong elements: the next frame brings them.
                 Preview.Elements = sent == Preview.Document.Document.Text.Snapshot ? elements : [];
+                if (sent is not null && parts is not null)
+                {
+                    Preview.Take(sent, parts);
+                }
                 Preview.Loaded();
                 Preview.Status = answer.Notes is { Count: > 0 } notes
                     ? XamlWords.LiveNoted(notes.Select(n => XamlPreview.Where(Words.Verbatim(n.Message), sent ?? Preview.Document.Document.Text.Snapshot, n.Line, null)).Aggregate(Clauses.Then))

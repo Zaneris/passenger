@@ -640,6 +640,10 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     public async Task<IReadOnlyList<PlacedBox>> PlacedAsync(string file) =>
         (await AskAsync(new Request(0, Wire.Placed) { Xaml = new XamlRead(file, [], null) })).Placed ?? [];
 
+    /// <summary>The parts of the previewed page chosen, and the one a press on its frame is on, shown from now: what it then shows.</summary>
+    public async Task<PreviewShown> ShowAsync(string file, IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) =>
+        (await AskAsync(new Request(0, Wire.Show) { Xaml = new XamlRead(file, [], null), Choices = choices, Pressed = pressed })).Shown ?? new PreviewShown([], []);
+
     /// <summary>A previewed app drawn dark or light from now, or for null in the theme it asks for itself, the system's
     /// (<paramref name="systemDark"/>) where it asks for none.</summary>
     public Task DressAsync(bool? dark, bool systemDark) => AskAsync(new Request(0, Wire.Theme, On: dark) { SystemDark = systemDark });

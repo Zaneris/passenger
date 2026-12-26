@@ -153,6 +153,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
         DateTime built = Build.Written;
         XamlProject project = Builder.Current;
         PreviewPlace? asked = Asked;
+        (IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) = Preview.AskedParts(text);
         return application =>
         {
             XamlFile file = new(path, XmlTree.Parse(text.ToString()), project);
@@ -170,6 +171,8 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
                 Application = application is { } app ? new PreviewSource(app.Path, MauiPreviewText.Declared(MauiPreviewText.WithOpenDictionaries(app.Xaml, source => Opened(project, open, app.Path, source)))) : null,
                 Scale = scale,
                 Asked = asked,
+                Choices = choices.Count > 0 ? choices : null,
+                Pressed = pressed,
                 Width = screen.Width,
                 Height = screen.Height,
                 Platform = platform,

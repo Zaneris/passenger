@@ -27,11 +27,13 @@ public abstract record PreviewRequest
 
     /// <summary>The element whose properties are asked for with the frame; null for none.</summary>
     public PreviewPlace? Asked { get; init; }
-}
 
-/// <summary>Where an element's start tag is in the text sent, from its '&lt;' to its name's end: its line and columns from 1, as
-/// XML readers count.</summary>
-public sealed record PreviewPlace(int Line, int From, int To);
+    /// <summary>The page's parts chosen to be shown (a tab not its first), one inside another after it.</summary>
+    public IReadOnlyList<PreviewChoice>? Choices { get; init; }
+
+    /// <summary>Where the frame was pressed, which shows the part pressed on; null for no press.</summary>
+    public PreviewPoint? Pressed { get; init; }
+}
 
 /// <summary>Another XAML file the drawing reads (App.xaml): its path, its text, open or on disk, and the URI it has in its
 /// project's assembly where the previewer resolves URIs in it against one.</summary>
@@ -65,6 +67,9 @@ public sealed record PreviewReply
     /// <summary>Its properties, each as the framework's inspector tells it of a running app (its PropertyValue), where the frame
     /// has the element: with the frame, or after it (<see cref="PreviewKinds.Values"/>).</summary>
     public JsonElement? Values { get; init; }
+
+    /// <summary>Which of the page's parts the frame shows (<see cref="PreviewSwitches"/>).</summary>
+    public PreviewShown? Shown { get; init; }
 
     /// <summary>What the frame was drawn without (App.xaml's resources, a design-time data context that did not load).</summary>
     public IReadOnlyList<PreviewNote>? Notes { get; init; }

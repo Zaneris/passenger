@@ -31,6 +31,8 @@
          answers, its start and the newest request waiting. -->
     <Compile Include="../Passenger.Core/JsonLines.cs" Link="JsonLines.cs" />
     <Compile Include="../Passenger.Core/PreviewWire.cs" Link="PreviewWire.cs" />
+    <!-- A page's tabs and expanders as a preview chooses them, which the wire carries. -->
+    <Compile Include="../Passenger.Core/PreviewSwitches.cs" Link="PreviewSwitches.cs" />
     <Compile Include="../Passenger.Core/PreviewRequests.cs" Link="PreviewRequests.cs" />
     <!-- Standard output kept for the protocol alone, the console's writers and the programs started heard in its place. -->
     <Compile Include="../Passenger.Core/StandardOutput.cs" Link="StandardOutput.cs" />
