@@ -37,6 +37,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਜਿਹੜਾ ਕੋਡ ਸਿਰਫ਼ Windows ਉੱਤੇ ਹੀ ਚੱਲਦਾ ਹੈ, ਉਹ ਇਹ ਦੱਸ ਸਕਦਾ ਹੈ: ਉਸਦੇ ਮੈਥਡ ਜਾਂ ਕਲਾਸ ਉੱਤੇ [SupportedOSPlatform("windows")] ਹੋਵੇ ਤਾਂ ਉਸ ਵਿੱਚ ਇੱਥੇ ਕੁਝ ਨਹੀਂ ਦੱਸਿਆ ਜਾਂਦਾ।</target>
         <note>The longer explanation of a rule that finds calls in a program's code which only work on Windows. [SupportedOSPlatform("windows")] is written in code just so.</note>
       </trans-unit>
+      <trans-unit id="CutTitle">
+        <source>A path cut at \</source>
+        <target state="translated" state-qualifier="leveraged-mt">\ ਉੱਤੇ ਕੱਟਿਆ ਮਾਰਗ</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code. A path is that of a file or folder; \ is the sign between folders on Windows.</note>
+      </trans-unit>
+      <trans-unit id="Cut">
+        <source>This finds no \ in a path on macOS or Linux, where / stands between folders: take the path's parts by Path.GetFileName and Path.GetDirectoryName</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS ਜਾਂ Linux ਉੱਤੇ ਮਾਰਗ ਵਿੱਚ ਇੱਥੇ ਕੋਈ \ ਨਹੀਂ ਮਿਲਦਾ, ਉੱਥੇ ਫੋਲਡਰਾਂ ਦੇ ਵਿਚਕਾਰ / ਹੁੰਦਾ ਹੈ: ਮਾਰਗ ਦੇ ਹਿੱਸੇ Path.GetFileName ਅਤੇ Path.GetDirectoryName ਨਾਲ ਲਵੋ</target>
+        <note>A problem at a place in a program's code that looks for the sign \ in the path of a file or folder. Path.GetFileName and Path.GetDirectoryName are functions of .NET's.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

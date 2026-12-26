@@ -32,4 +32,16 @@
     <value>Return at once on macOS and Linux</value>
     <comment>A change offered for a method of a program's code, all of which works on Windows alone: elsewhere the method returns before it does anything.</comment>
   </data>
+  <data name="Name" xml:space="preserve">
+    <value>Take the file's name with Path.GetFileName</value>
+    <comment>A change offered for a place in a program's code that cuts the name of a file out of its path by hand. Path.GetFileName is a function of .NET's.</comment>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Take the folder with Path.GetDirectoryName</value>
+    <comment>A change offered for a place in a program's code that cuts the folder out of a file's path by hand. Path.GetDirectoryName is a function of .NET's.</comment>
+  </data>
+  <data name="Separator" xml:space="preserve">
+    <value>Cut at the separator of the system the app runs on</value>
+    <comment>A change offered for a place in a program's code that cuts a file's path at the sign \: at / on macOS and Linux.</comment>
+  </data>
 </root>

@@ -37,6 +37,16 @@
         <target state="translated" state-qualifier="leveraged-mt">只在 Windows 上运行的代码可以注明这一点：在其方法或类上加上 [SupportedOSPlatform("windows")]，这里就不会报告其中的任何内容。</target>
         <note>The longer explanation of a rule that finds calls in a program's code which only work on Windows. [SupportedOSPlatform("windows")] is written in code just so.</note>
       </trans-unit>
+      <trans-unit id="CutTitle">
+        <source>A path cut at \</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 \ 处截断的路径</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code. A path is that of a file or folder; \ is the sign between folders on Windows.</note>
+      </trans-unit>
+      <trans-unit id="Cut">
+        <source>This finds no \ in a path on macOS or Linux, where / stands between folders: take the path's parts by Path.GetFileName and Path.GetDirectoryName</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 macOS 或 Linux 上，此处在路径中找不到 \，那里的文件夹之间是 /：请用 Path.GetFileName 和 Path.GetDirectoryName 取路径的各部分</target>
+        <note>A problem at a place in a program's code that looks for the sign \ in the path of a file or folder. Path.GetFileName and Path.GetDirectoryName are functions of .NET's.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

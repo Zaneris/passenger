@@ -27,6 +27,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Retornar imediatamente no macOS e no Linux</target>
         <note>A change offered for a method of a program's code, all of which works on Windows alone: elsewhere the method returns before it does anything.</note>
       </trans-unit>
+      <trans-unit id="Name">
+        <source>Take the file's name with Path.GetFileName</source>
+        <target state="translated" state-qualifier="leveraged-mt">Obter o nome do arquivo com Path.GetFileName</target>
+        <note>A change offered for a place in a program's code that cuts the name of a file out of its path by hand. Path.GetFileName is a function of .NET's.</note>
+      </trans-unit>
+      <trans-unit id="Folder">
+        <source>Take the folder with Path.GetDirectoryName</source>
+        <target state="translated" state-qualifier="leveraged-mt">Obter a pasta com Path.GetDirectoryName</target>
+        <note>A change offered for a place in a program's code that cuts the folder out of a file's path by hand. Path.GetDirectoryName is a function of .NET's.</note>
+      </trans-unit>
+      <trans-unit id="Separator">
+        <source>Cut at the separator of the system the app runs on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cortar no separador do sistema em que o aplicativo é executado</target>
+        <note>A change offered for a place in a program's code that cuts a file's path at the sign \: at / on macOS and Linux.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

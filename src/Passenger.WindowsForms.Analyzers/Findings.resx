@@ -40,4 +40,12 @@
     <value>Code that only ever runs on Windows can say so: with [SupportedOSPlatform("windows")] on its method or its class, nothing in it is reported here.</value>
     <comment>The longer explanation of a rule that finds calls in a program's code which only work on Windows. [SupportedOSPlatform("windows")] is written in code just so.</comment>
   </data>
+  <data name="CutTitle" xml:space="preserve">
+    <value>A path cut at \</value>
+    <comment>The name of a rule in a list of rules, and of the problems it finds in a program's code. A path is that of a file or folder; \ is the sign between folders on Windows.</comment>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>This finds no \ in a path on macOS or Linux, where / stands between folders: take the path's parts by Path.GetFileName and Path.GetDirectoryName</value>
+    <comment>A problem at a place in a program's code that looks for the sign \ in the path of a file or folder. Path.GetFileName and Path.GetDirectoryName are functions of .NET's.</comment>
+  </data>
 </root>

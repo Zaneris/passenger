@@ -37,6 +37,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Du code qui ne s'exécute jamais que sous Windows peut le dire : avec [SupportedOSPlatform("windows")] sur sa méthode ou sa classe, rien n'y est signalé ici.</target>
         <note>The longer explanation of a rule that finds calls in a program's code which only work on Windows. [SupportedOSPlatform("windows")] is written in code just so.</note>
       </trans-unit>
+      <trans-unit id="CutTitle">
+        <source>A path cut at \</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un chemin coupé à \</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code. A path is that of a file or folder; \ is the sign between folders on Windows.</note>
+      </trans-unit>
+      <trans-unit id="Cut">
+        <source>This finds no \ in a path on macOS or Linux, where / stands between folders: take the path's parts by Path.GetFileName and Path.GetDirectoryName</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun \ n’est trouvé ici dans un chemin sous macOS ou Linux, où / sépare les dossiers : prenez les parties du chemin avec Path.GetFileName et Path.GetDirectoryName</target>
+        <note>A problem at a place in a program's code that looks for the sign \ in the path of a file or folder. Path.GetFileName and Path.GetDirectoryName are functions of .NET's.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
