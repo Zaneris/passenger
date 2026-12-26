@@ -1075,6 +1075,26 @@ public sealed class EditorRig
     /// <summary>Puts the caret where a click on that offset would.</summary>
     public void PlaceCaret(int offset) => Editor.Selections = SelectionSet.Single(offset);
 
+    /// <summary>What a letter typed and a step of the caret allocate on the UI thread, the least of four, in the middle of a file of so many lines, which <paramref name="heard"/>
+    /// has a screen reader's bridge follow first.</summary>
+    public static long KeyBytes(int lines, Action<EditorRig> heard)
+    {
+        EditorRig rig = new(string.Concat(Enumerable.Range(0, lines).Select(i => $"    int value{i} = {i};\n")));
+        heard(rig);
+        rig.PlaceCaret(rig.Text.Length / 2);
+        Ui.Settle();
+        long least = long.MaxValue;
+        for (int i = 0; i < 4; i++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            rig.Type(i % 2 == 0 ? "x" : "y");
+            rig.Press("LEFT");
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        rig.Window.Close();
+        return least;
+    }
+
     /// <summary>Adds a caret where an alt+shift click on that offset would, there being none there, as the primary.</summary>
     public void AddCaret(int offset) => Editor.Selections = Editor.Selections.Add(Selection.At(offset));
 }

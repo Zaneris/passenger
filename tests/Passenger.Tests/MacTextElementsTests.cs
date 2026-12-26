@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -201,35 +200,13 @@ public sealed partial class MacTextElementsTests
     private void A_key_costs_no_more_with_VoiceOvers_element_on_a_long_file_than_on_a_short_one()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "NSAccessibility is macOS's");
-        long small = KeyBytes(40);
-        long large = KeyBytes(40_000);
+        using MacBridge.Pool pool = new();
+        long small = EditorRig.KeyBytes(40, Reads), large = EditorRig.KeyBytes(40_000, Reads);
         TestContext.Current.TestOutputHelper?.WriteLine($"With VoiceOver's element, a key and what it told allocated {small:N0} bytes on the UI thread in 40 lines, {large:N0} in 40,000");
         Assert.True(large - small < 8 * 1024, $"A key with VoiceOver's element allocated {large:N0} bytes on the UI thread in 40,000 lines against {small:N0} in 40: the text was read whole");
 
-        static long KeyBytes(int lines)
-        {
-            StringBuilder text = new();
-            for (int i = 0; i < lines; i++)
-            {
-                text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    int value{i} = {i};\n");
-            }
-            EditorRig rig = new(text.ToString());
-            using MacBridge.Pool pool = new();
-            nint element = MacBridge.ElementOf(rig.Editor);
-            Assert.True(MacBridge.String(MacBridge.Send(element, "accessibilityValue"))?.Length == rig.Text.Length, "The element read none of the text");
-            rig.PlaceCaret(rig.Text.Length / 2);
-            Ui.Settle();
-            long least = long.MaxValue;
-            for (int i = 0; i < 4; i++)
-            {
-                long before = GC.GetAllocatedBytesForCurrentThread();
-                rig.Type(i % 2 == 0 ? "x" : "y");
-                rig.Press("LEFT");
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-            }
-            rig.Window.Close();
-            return least;
-        }
+        static void Reads(EditorRig rig) =>
+            Assert.True(MacBridge.String(MacBridge.Send(MacBridge.ElementOf(rig.Editor), "accessibilityValue"))?.Length == rig.Text.Length, "The element read none of the text");
     }
 
     private static string Said(IEnumerable<MacTextElements.Told> told) =>

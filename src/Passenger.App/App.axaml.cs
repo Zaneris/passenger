@@ -93,6 +93,7 @@ public partial class App : Application
         {
             IdeErrors.Write($"VoiceOver reads the editor and the terminal by their caret's line alone: {unread}");
         }
+        AccessibilityBus.TextOf = BusTexts.Of;
         if (OperatingSystem.IsLinux() && AccessibilityBus.Install() is { } theirs)
         {
             IdeErrors.Write($"Orca is told nothing of the caret in the editor, the terminal and text fields: {theirs}");
