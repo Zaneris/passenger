@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using Passenger.Core;
 using SkiaSharp;
 
@@ -176,6 +177,28 @@ public sealed class WebPageTests
         await app.SaysAsync("did object");
         await app.AskAsync($"web-do go {new Uri(page)}");
         Assert.Contains("'Hello Ada Hello Ada|asks|3'", await app.SaysAsync("there file:"), StringComparison.Ordinal);
+    }
+
+    /// <summary>Apps hand whole documents and pictures over so, with whatever letters are in them.</summary>
+    [Fact]
+    public async Task A_page_hands_its_app_a_long_text_and_has_one_as_long_back()
+    {
+        const int Long = 1 << 20;
+        const string Ends = "\"\r\n\\\0\U0001F600'";
+        string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "long.html");
+        await File.WriteAllTextAsync(page, $$"""
+            <title>asks</title><script>
+            var ends = {{JsonSerializer.Serialize(Ends)}}, text = ends + 'x'.repeat({{Long}}) + ends, back = window.external.Back(text);
+            document.title = [back.length, back === text].join('|');
+            </script>
+            """, TestContext.Current.CancellationToken);
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync("web-do object");
+        await app.SaysAsync("did object");
+        await app.AskAsync($"web-do go {new Uri(page)}");
+        string codes = string.Join('.', Ends.Select(letter => (int)letter));
+        Assert.Equal($"came {Long + (2 * Ends.Length)} {codes} {codes}", await app.SaysAsync("came "));
+        Assert.Contains($"'{Long + (2 * Ends.Length)}|true'", await app.SaysAsync("there file:"), StringComparison.Ordinal);
     }
 
     /// <summary>The web view is the system's own and lies over all the app draws, so it is told what of it shows: none of it where a control is in front, as a word that the page

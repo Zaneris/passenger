@@ -8,6 +8,15 @@ public sealed class ForPages(WebBrowser browser)
 
     public string Greet(string name, int times) => string.Join(' ', Enumerable.Repeat($"Hello {name}", times));
 
+    /// <summary>A text as it came, whose length and ends are said.</summary>
+    public string Back(string text)
+    {
+        Program.Say($"came {text.Length} {Codes(text[..8])} {Codes(text[^8..])}");
+        return text;
+
+        static string Codes(string part) => string.Join('.', part.Select(letter => (int)letter));
+    }
+
     public string Title() => $"{browser.Document!.InvokeScript("eval", ["document.title"])}";
 
     public void Fails() => throw new InvalidOperationException("no till is open");
