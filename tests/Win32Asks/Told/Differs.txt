@@ -200,5 +200,10 @@ mdi-stands | TileHorizontal with | the measuring machine's scale, not a rule of 
 mdi-stands | TileHorizontal after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
 mdi-stands | TileVertical with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
 mdi-stands | TileVertical after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
-mdi-hands | Alt+Minus, moved | a window's own menu is not shown yet, so nothing is chosen in it
-mdi-hands | a press on the icon, then | the same: it stands where it was before
+mdi-menus | Alt+Minus, then Escape, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | Alt+Minus, down and up, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | Alt+Minus, up from the first, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | an item by the mouse, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | a press on the icon, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | the mouse over an item, then the arrows, told | one Escape ends it here; on Windows it leaves the window waiting for a menu's keys with none open, until the next
+mdi-menus | small by its letter | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale

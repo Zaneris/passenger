@@ -2,8 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace Passenger.Win32;
 
-/// <summary>A menu of Windows' own: its items in order. Windows Forms draws its menus itself, so none of these is shown; what a program does to a window's own menu
-/// counts all the same, as closing that is turned off there is turned off for the window.</summary>
+/// <summary>A menu of Windows' own: its items in order. Windows Forms draws its menus itself, so none of these is shown but the own one of a window within another
+/// (WindowMenu); what a program does to a top window's counts all the same, as closing that is turned off there is turned off for the window.</summary>
 internal sealed class SystemMenu
 {
     /// <summary>What an item is and how it stands (MF_).</summary>
@@ -24,11 +24,11 @@ internal sealed class SystemMenu
     public static SystemMenu OfWindow(bool isBack, bool isChild = false)
     {
         SystemMenu made = new();
-        made.Items.AddRange([new(OfSystem | (isBack ? 0 : Gray), SystemCommand.Restore, "&Restore"), new(0, SystemCommand.Move, "&Move"), new(0, SystemCommand.Size, "&Size"), new(OfSystem, SystemCommand.Minimize, "Mi&nimize"),
-            new(OfSystem, SystemCommand.Maximize, "Ma&ximize"), new(Line | Gray | Off, 0, string.Empty), new(OfSystem, SystemCommand.Close, isChild ? "&Close\tCtrl+F4" : "&Close\tAlt+F4")]);
+        made.Items.AddRange([new(OfSystem | (isBack ? 0 : Gray), SystemCommand.Restore, BoxWords.Of(BoxWords.MenuRestore)), new(0, SystemCommand.Move, BoxWords.Of(BoxWords.MenuMove)), new(0, SystemCommand.Size, BoxWords.Of(BoxWords.MenuSize)), new(OfSystem, SystemCommand.Minimize, BoxWords.Of(BoxWords.MenuMinimize)),
+            new(OfSystem, SystemCommand.Maximize, BoxWords.Of(BoxWords.MenuMaximize)), new(Line | Gray | Off, 0, string.Empty), new(OfSystem, SystemCommand.Close, BoxWords.Of(BoxWords.MenuClose) + (isChild ? "\tCtrl+F4" : "\tAlt+F4"))]);
         if (isChild)
         {
-            made.Items.AddRange([new(Line | Gray | Off, 0, string.Empty), new(0, SystemCommand.NextWindow, "Nex&t\tCtrl+F6")]);
+            made.Items.AddRange([new(Line | Gray | Off, 0, string.Empty), new(0, SystemCommand.NextWindow, BoxWords.Of(BoxWords.MenuNext) + "\tCtrl+F6")]);
         }
         return made;
     }

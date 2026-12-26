@@ -30,7 +30,7 @@ public sealed partial class Win32AnswersTests
     private const string Boxes = "boxes", Dark = "dark", Common = "common", DarkCommon = "dark-common", Hooks = "hooks", Menus = "menus";
 
     /// <summary>An app's windows inside its main one: asked of plain windows and of Windows Forms', and drawn.</summary>
-    private const string Mdi = "mdi", DarkMdi = "dark-mdi", MdiForms = "mdi-forms", MdiStands = "mdi-stands", MdiBorders = "mdi-borders", MdiHands = "mdi-hands";
+    private const string Mdi = "mdi", DarkMdi = "dark-mdi", MdiForms = "mdi-forms", MdiStands = "mdi-stands", MdiBorders = "mdi-borders", MdiHands = "mdi-hands", MdiMenus = "mdi-menus";
 
     private static readonly string[] Shown = [Boxes, Dark, Common, DarkCommon, Hooks, Menus];
 
@@ -92,6 +92,7 @@ public sealed partial class Win32AnswersTests
     [InlineData(MdiStands)]
     [InlineData(MdiBorders)]
     [InlineData(MdiHands)]
+    [InlineData(MdiMenus)]
     [InlineData("fronts")]
     [InlineData("clicks")]
     [InlineData("bars")]
@@ -192,7 +193,7 @@ public sealed partial class Win32AnswersTests
         string folder = TestFolders.Create("win32-pictures-");
         await AskAsync("pictures", folder);
         // An app is dark from its start on, so each of these is one of its own.
-        foreach (string only in new[] { Boxes, Common, DarkCommon, "dark-theme", "dark-keys", "dark-combo-open", Lists, DarkLists, Turned, Mdi, DarkMdi })
+        foreach (string only in new[] { Boxes, Common, DarkCommon, "dark-theme", "dark-keys", "dark-combo-open", Lists, DarkLists, Turned, Mdi, DarkMdi, MdiMenus, "dark-mdi-menus" })
         {
             await AskAsync("pictures", folder, only);
         }

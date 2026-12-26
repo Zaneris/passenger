@@ -6,7 +6,7 @@ namespace Passenger.UnitTests.Forms;
 /// <summary>The words on a message box's buttons and in the system's own dialogs, in the language of the person's system (src/Passenger.Win32's BoxWords).</summary>
 public sealed class BoxWordsTests
 {
-    /// <summary>The buttons that stand in a box together, each kind of box Windows has, and what has a letter in the dialogs for a color, a font, printing and a page.</summary>
+    /// <summary>The buttons that stand in a box together, each kind of box Windows has, what has a letter in the dialogs for a color, a font, printing and a page, and a window's own menu.</summary>
     private static readonly string[][] Together =
     [
         [BoxWords.Ok, BoxWords.Cancel], [BoxWords.Abort, BoxWords.Retry, BoxWords.Ignore], [BoxWords.Yes, BoxWords.No, BoxWords.Cancel], [BoxWords.Retry, BoxWords.Cancel],
@@ -15,6 +15,7 @@ public sealed class BoxWordsTests
         [BoxWords.FontName, BoxWords.FontStyle, BoxWords.FontSize, BoxWords.StrikeOut, BoxWords.Underline, BoxWords.FontColor, BoxWords.Script, BoxWords.Apply, BoxWords.Ok, BoxWords.Cancel, BoxWords.Help],
         [BoxWords.PrinterName, BoxWords.AllPages, BoxWords.ChosenPages, BoxWords.FromPage, BoxWords.ToPage, BoxWords.Selection, BoxWords.CurrentPage, BoxWords.CopyCount, BoxWords.Collate, BoxWords.BothSides, BoxWords.IntoFile, BoxWords.Ok, BoxWords.Cancel, BoxWords.Help],
         [BoxWords.PaperSize, BoxWords.Upright, BoxWords.Sideways, BoxWords.MarginLeft, BoxWords.MarginTop, BoxWords.MarginRight, BoxWords.MarginBottom, BoxWords.ChoosePrinter, BoxWords.Ok, BoxWords.Cancel, BoxWords.Help],
+        [BoxWords.MenuRestore, BoxWords.MenuMove, BoxWords.MenuSize, BoxWords.MenuMinimize, BoxWords.MenuMaximize, BoxWords.MenuClose, BoxWords.MenuNext],
     ];
 
     [Fact]

@@ -597,6 +597,41 @@
         <target state="translated" state-qualifier="leveraged-mt">ਹਾਸ਼ੀਆ ਇੱਕ ਨੰਬਰ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।</target>
         <note>Said in a box over the dialog for a page as it is agreed to.</note>
       </trans-unit>
+      <trans-unit id="MenuRestore">
+        <source>&amp;Restore</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਹਾਲ ਕਰੋ</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: gives a window that is small or large its own size back. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuMove">
+        <source>&amp;Move</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਿਲਾਓ</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: moves the window by the arrow keys. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuSize">
+        <source>&amp;Size</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਕਾਰ ਬਦਲੋ</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: sizes the window by the arrow keys. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuMinimize">
+        <source>Mi&amp;nimize</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਛੋਟਾ ਕਰੋ</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: makes the window small. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuMaximize">
+        <source>Ma&amp;ximize</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵੱਡਾ ਕਰੋ</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: makes the window as large as what it stands in. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuClose">
+        <source>&amp;Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬੰਦ ਕਰੋ</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: closes the window. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
+      <trans-unit id="MenuNext">
+        <source>Nex&amp;t</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਅਗਲੀ</target>
+        <note>An item of the menu a window inside an app's main one has under its icon: goes on to the next window of the app. &amp; stands before the letter that chooses it; each item of the menu has another.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

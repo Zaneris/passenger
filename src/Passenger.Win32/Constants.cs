@@ -33,7 +33,7 @@ internal static class Wm
         MouseLeave = 0x2A3, Cut = 0x300, Copy = 0x301, Paste = 0x302, Clear = 0x303, Undo = 0x304, Print = 0x317, PrintClient = 0x318, ThemeChanged = 0x31A, User = 0x400;
 
     /// <summary>What a window within another is told as it comes to the front, and one as a person moves or sizes it.</summary>
-    public const uint ChildActivate = 0x22, Sizing = 0x214, Moving = 0x216, EnterSizeMove = 0x231, ExitSizeMove = 0x232;
+    public const uint ChildActivate = 0x22, InitMenu = 0x116, InitMenuPopup = 0x117, MenuSelect = 0x11F, MenuChar = 0x120, EnterIdle = 0x121, UninitMenuPopup = 0x125, EnterMenuLoop = 0x211, ExitMenuLoop = 0x212, Sizing = 0x214, Moving = 0x216, EnterSizeMove = 0x231, ExitSizeMove = 0x232;
 }
 
 /// <summary>Where on a window a point is (HT).</summary>
@@ -51,7 +51,7 @@ internal static class SystemCommand
     public const int Mask = 0xFFF0, Minimize = 0xF020, Maximize = 0xF030, Close = 0xF060, KeyMenu = 0xF100, Restore = 0xF120;
 
     /// <summary>Moved or sized, and on to the next of an app's windows inside its main one, or back.</summary>
-    public const int Size = 0xF000, Move = 0xF010, NextWindow = 0xF040, PreviousWindow = 0xF050;
+    public const int Size = 0xF000, Move = 0xF010, NextWindow = 0xF040, PreviousWindow = 0xF050, MouseMenu = 0xF090;
 }
 
 /// <summary>The keys whose numbers mean something here (VK_).</summary>

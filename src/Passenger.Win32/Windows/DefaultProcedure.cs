@@ -74,7 +74,7 @@ internal static unsafe class DefaultProcedure
             case Wm.Print:
                 return Print(window, w, (uint)l);
             case Wm.SystemCommand:
-                return HookCalls.May(HookCalls.Commands, w, l) ? Command(window, (int)w & 0xFFFF) : 0;
+                return HookCalls.May(HookCalls.Commands, w, l) ? Command(window, (int)w & 0xFFFF, l) : 0;
             case Wm.Close:
                 WindowCalls.DestroyWindow(window.Handle);
                 return 0;
@@ -91,7 +91,7 @@ internal static unsafe class DefaultProcedure
                 BarPress.Take(window, window.Bars[upright ? 1 : 0], upright, () => Frames.BarOf(window, upright), window, 0, new Point((short)l, (short)(l >> 16)));
                 return 0;
             case Wm.NcLeftButtonDown or Wm.NcLeftButtonDoubleClick when (int)w == Hit.MenuBar:
-                ChildMenuBar.Press(window, new Point((short)l, (short)(l >> 16)), twice: message == Wm.NcLeftButtonDoubleClick);
+                ChildMenuBar.Press(window, new Point((short)l, (short)(l >> 16)));
                 return 0;
             case Wm.NcMouseMove:
                 Point on = new((short)l - window.Corner.X, (short)(l >> 16) - window.Corner.Y);
@@ -143,13 +143,19 @@ internal static unsafe class DefaultProcedure
     }
 
     /// <summary>What a top window's frame or the system's keys ask of it.</summary>
-    private static nint Command(Window window, int command)
+    private static nint Command(Window window, int command, nint with)
     {
         const int Maximized = 3, Minimized = 6, Restored = 9;
         switch (command & SystemCommand.Mask)
         {
             case SystemCommand.Move or SystemCommand.Size:
                 ChildPress.Drag(window, command);
+                return 0;
+            case SystemCommand.KeyMenu when with == '-' && WindowMenu.MeantBy(window) is { } meant:
+                WindowMenu.OpenUnder(meant);
+                return 0;
+            case SystemCommand.MouseMenu:
+                WindowMenu.OpenUnder(window, byIcon: true);
                 return 0;
             case SystemCommand.Close:
                 return Desk.Send(window, Wm.Close);

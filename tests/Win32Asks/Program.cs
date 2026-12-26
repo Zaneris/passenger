@@ -14,6 +14,7 @@ internal static class Program
         ["mdi-stands"] = MdiForms.AskStands,
         ["mdi-borders"] = MdiForms.AskBorders,
         ["mdi-hands"] = MdiForms.AskHands,
+        ["mdi-menus"] = MdiMenus.Ask,
         ["fronts"] = Fronts.Ask,
         ["clicks"] = Clicks.Ask,
         ["boxes"] = Boxes.Ask,
@@ -98,6 +99,11 @@ internal static class Program
             if (only == "mdi-parts")
             {
                 MdiForms.Parts(args[1]);
+            }
+            if (only is "mdi-menus" or "dark-mdi-menus")
+            {
+                Application.SetColorMode(only == "mdi-menus" ? SystemColorMode.Classic : SystemColorMode.Dark);
+                MdiMenus.Pictures(args[1], dark: only == "dark-mdi-menus");
             }
             if (only is "mdi" or "dark-mdi")
             {

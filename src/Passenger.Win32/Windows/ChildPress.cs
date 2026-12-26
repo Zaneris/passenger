@@ -4,6 +4,9 @@ namespace Passenger.Win32;
 /// it, an edge sizes it; and the same moving and sizing begun by the window's own commands.</summary>
 internal static unsafe class ChildPress
 {
+    /// <summary>How far an arrow moves a window or an edge of it; one pixel with Control.</summary>
+    private const int Step = 11;
+
     /// <summary>Whether a part of a frame is one of these, not a scroll bar or a plain edge. An edge is only one's that can be sized: a status bar's grip
     /// means the main window's.</summary>
     public static bool Takes(Window window, int part) =>
@@ -15,8 +18,8 @@ internal static unsafe class ChildPress
         nint where = WindowKeeper.Pair(at.X, at.Y);
         switch (part)
         {
-            case Hit.OwnMenu when twice && ChildFrame.IsOn(window, Hit.Close):
-                Desk.Send(window, Wm.SystemCommand, SystemCommand.Close, where);
+            case Hit.OwnMenu:
+                Desk.Send(window, Wm.SystemCommand, SystemCommand.MouseMenu + Hit.OwnMenu, where);
                 break;
             case Hit.Title when twice:
                 bool back = window.Has(Style.Minimize) || window.Has(Style.Maximize);
@@ -89,47 +92,89 @@ internal static unsafe class ChildPress
     }
 
     /// <summary>Moves a window with the mouse, or sizes it by an edge (SC_MOVE, SC_SIZE), told of each step first (WM_MOVING, WM_SIZING); Escape
-    /// puts it back.</summary>
+    /// puts it back. Begun from its menu it goes by the arrows too, the first of them the edge that is sized, until Enter or a press.</summary>
     public static void Drag(Window window, int command)
     {
-        const int Kind = 0xF;
+        const int Kind = 0xF, Whole = 9;
         int edge = command & Kind;
-        bool moves = (command & SystemCommand.Mask) == SystemCommand.Move;
-        if (window.Parent is not { } holder || edge == 0 || window.Has(Style.Maximize))
+        bool moves = (command & SystemCommand.Mask) == SystemCommand.Move, byKeys = edge == 0;
+        if (window.Parent is not { } holder || window.Has(Style.Maximize))
         {
             return;
         }
         Rect start = window.Bounds, within = new Rect(0, 0, holder.Client.Width, holder.Client.Height).Offset(holder.ClientCorner.X, holder.ClientCorner.Y);
-        Point from = Desk.Mine.Input.At;
+        Point from = Desk.Mine.Input.At, gone = default, stepped = default;
         SizeLimits limits = moves ? default : WindowKeeper.LimitsOf(window);
         Desk.Send(window, Wm.EnterSizeMove);
         Hold(window, message =>
         {
             if (message.Number == Wm.KeyDown && (int)message.W == VirtualKey.Escape)
             {
-                Go(start);
+                Put(start);
                 return true;
+            }
+            if (byKeys && message.Number is Wm.KeyDown or Wm.SystemKeyDown)
+            {
+                (int across, int down) = (int)message.W switch { VirtualKey.Left => (-1, 0), VirtualKey.Right => (1, 0), VirtualKey.Up => (0, -1), VirtualKey.Down => (0, 1), _ => (0, 0) };
+                int before = edge, step = InputCalls.GetKeyState(VirtualKey.Control) < 0 ? 1 : Step;
+                edge = moves ? edge : EdgeFor(edge, across, down);
+                if ((across, down) != (0, 0))
+                {
+                    stepped = edge != before ? stepped : new Point(stepped.X + (across * step), stepped.Y + (down * step));
+                    GoOn();
+                }
+                return (int)message.W == VirtualKey.Enter;
             }
             if (message.Number is Wm.MouseMove or Wm.LeftButtonUp)
             {
                 Point at = new(Math.Clamp(message.At.X, within.Left, Math.Max(within.Left, within.Right - 1)), Math.Clamp(message.At.Y, within.Top, Math.Max(within.Top, within.Bottom - 1)));
-                Go(moves ? start.Offset(at.X - from.X, at.Y - from.Y) : Sized(start, edge, at.X - from.X, at.Y - from.Y, limits));
+                if (byKeys && !moves && edge == 0)
+                {
+                    // The mouse takes the edge it leaves the window by.
+                    Rect shown = start.Offset(holder.ClientCorner.X, holder.ClientCorner.Y);
+                    edge = EdgeFor(edge, at.X < shown.Left ? -1 : at.X >= shown.Right ? 1 : 0, at.Y < shown.Top ? -1 : at.Y >= shown.Bottom ? 1 : 0);
+                    from = at;
+                }
+                gone = new Point(at.X - from.X, at.Y - from.Y);
+                GoOn();
             }
             return message.Number == Wm.LeftButtonUp;
         });
         Desk.Send(window, Wm.ExitSizeMove);
 
+        void GoOn()
+        {
+            if (!moves && edge == 0)
+            {
+                return;
+            }
+            (int across, int down) = (gone.X + stepped.X, gone.Y + stepped.Y);
+            Go(moves ? start.Offset(across, down) : Sized(start, edge, across, down, limits));
+        }
+
         void Go(Rect place)
         {
             (int x, int y) = (holder.ClientCorner.X, holder.ClientCorner.Y);
             Rect asked = place.Offset(x, y);
-            Desk.Send(window, moves ? Wm.Moving : Wm.Sizing, moves ? 0 : edge, (nint)(&asked));
-            place = asked.Offset(-x, -y);
+            Desk.Send(window, moves ? Wm.Moving : Wm.Sizing, moves ? Whole : edge, (nint)(&asked));
+            Put(asked.Offset(-x, -y));
+        }
+
+        void Put(Rect place)
+        {
             if (((place.Left, place.Top), (place.Right, place.Bottom)) != ((window.Bounds.Left, window.Bounds.Top), (window.Bounds.Right, window.Bounds.Bottom)))
             {
                 WindowKeeper.Put(window, 0, place, Place.NoZOrder | Place.NoActivate);
             }
         }
+    }
+
+    /// <summary>The edge an arrow asks for, or the corner it makes of one along the other way.</summary>
+    private static int EdgeFor(int edge, int across, int down)
+    {
+        const int Left = 1, Right = 2, Top = 3, Foot = 6;
+        int side = edge % Top, end = edge - side;
+        return (side == 0 && across != 0 ? across < 0 ? Left : Right : side) + (end == 0 && down != 0 ? down < 0 ? Top : Foot : end);
     }
 
     /// <summary>A place with an edge or a corner of it moved on (WMSZ_), the other side staying where it is, no smaller or larger than the window lets itself be.</summary>

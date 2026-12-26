@@ -488,4 +488,32 @@
     <value>A margin has to be a number.</value>
     <comment>Said in a box over the dialog for a page as it is agreed to.</comment>
   </data>
+  <data name="MenuRestore" xml:space="preserve">
+    <value>&amp;Restore</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: gives a window that is small or large its own size back. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuMove" xml:space="preserve">
+    <value>&amp;Move</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: moves the window by the arrow keys. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuSize" xml:space="preserve">
+    <value>&amp;Size</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: sizes the window by the arrow keys. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuMinimize" xml:space="preserve">
+    <value>Mi&amp;nimize</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: makes the window small. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuMaximize" xml:space="preserve">
+    <value>Ma&amp;ximize</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: makes the window as large as what it stands in. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuClose" xml:space="preserve">
+    <value>&amp;Close</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: closes the window. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
+  <data name="MenuNext" xml:space="preserve">
+    <value>Nex&amp;t</value>
+    <comment>An item of the menu a window inside an app's main one has under its icon: goes on to the next window of the app. &amp; stands before the letter that chooses it; each item of the menu has another.</comment>
+  </data>
 </root>

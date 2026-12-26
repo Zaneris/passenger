@@ -73,6 +73,14 @@ public sealed class FormsInsideTests
             await app.SaysAsync("three closed");
             await app.SaysAsync("active two");
         });
+        await Flow.StepAsync("a window's own menu opens from its icon and goes by its letters", async () =>
+        {
+            const int ToIcon = 16;
+            await FormsWindowsTests.PressAsync(hands, at["two"].Left + ToIcon, at["two"].Top + Down);
+            await hands.KeyAsync("N", "n");
+            await StandsAsync("two", "Minimized");
+            await app.SaysAsync("active one");
+        });
         await Flow.StepAsync("an app closed with something typed in an inner window asks, and stays where that is taken back", async () =>
         {
             await hands.CloseAsync("Inside");

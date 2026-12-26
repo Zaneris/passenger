@@ -32,6 +32,9 @@ internal static class BoxWords
     /// <summary>What the dialog for a page's paper and margins says.</summary>
     public const string PageSetup = nameof(PageSetup), PaperGroup = nameof(PaperGroup), PaperSize = nameof(PaperSize), Orientation = nameof(Orientation), Upright = nameof(Upright), Sideways = nameof(Sideways), MarginsMillimeters = nameof(MarginsMillimeters), MarginsInches = nameof(MarginsInches), MarginLeft = nameof(MarginLeft), MarginTop = nameof(MarginTop), MarginRight = nameof(MarginRight), MarginBottom = nameof(MarginBottom), ChoosePrinter = nameof(ChoosePrinter), MarginsTooWide = nameof(MarginsTooWide), MarginIsNoNumber = nameof(MarginIsNoNumber);
 
+    /// <summary>What a window's own menu says.</summary>
+    public const string MenuRestore = nameof(MenuRestore), MenuMove = nameof(MenuMove), MenuSize = nameof(MenuSize), MenuMinimize = nameof(MenuMinimize), MenuMaximize = nameof(MenuMaximize), MenuClose = nameof(MenuClose), MenuNext = nameof(MenuNext);
+
     private static readonly ResourceManager Held = new("Passenger.Win32.Controls.BoxWords", typeof(BoxWords).Assembly);
     private static readonly Lazy<CultureInfo> Language = new(() => Of(SystemLanguages.Read()));
 

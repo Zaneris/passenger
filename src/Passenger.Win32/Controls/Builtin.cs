@@ -24,7 +24,7 @@ internal static class Builtin
         ("RICHEDIT50W", window => new RichBox(window)), ("RichEdit20W", window => new RichBox(window)), ("ListBox", window => new ListBox(window)), ("ComboLBox", window => new ListBox(window)),
         ("ComboBox", window => new ComboBox(window)), ("SysTabControl32", window => new TabStrip(window)), ("SysListView32", window => new ListView(window)), ("SysTreeView32", window => new TreeView(window)),
         ("msctls_progress32", window => new ProgressBar(window)), ("msctls_trackbar32", window => new TrackBar(window)), ("SysMonthCal32", window => new MonthView(window)), ("SysDateTimePick32", window => new DateBox(window)),
-        ("SysHeader32", window => new ListHeadings(window)), ("tooltips_class32", window => new ToolTips(window)), ("msctls_updown32", window => new UpDown(window)), (Mdi, window => new MdiClient(window)), (DropWindow.ClassName, window => new DropWindow(window)), (Completing.ClassName, window => new DropWindow(window)),
+        ("SysHeader32", window => new ListHeadings(window)), ("tooltips_class32", window => new ToolTips(window)), ("msctls_updown32", window => new UpDown(window)), (Mdi, window => new MdiClient(window)), (DropWindow.ClassName, window => new DropWindow(window)), (Completing.ClassName, window => new DropWindow(window)), (DropWindow.OfMenu, window => new DropWindow(window)), (MenuRows.ClassName, window => new MenuRows(window)),
     ];
 
     public static IReadOnlyDictionary<string, WindowClass> Classes { get; } = Made();

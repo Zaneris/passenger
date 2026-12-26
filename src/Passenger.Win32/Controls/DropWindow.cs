@@ -1,3 +1,5 @@
+using SkiaSharp;
+
 namespace Passenger.Win32;
 
 /// <summary>The window under a box that a list or a calendar of its comes up in, held by the box while it is open: over every other window, never in front as
@@ -6,6 +8,9 @@ namespace Passenger.Win32;
 internal sealed class DropWindow : SystemControl
 {
     public const string ClassName = "DropDown";
+
+    /// <summary>The class of one that a menu is in, by which programs find it.</summary>
+    public const string OfMenu = "#32768";
 
     /// <summary>What a thread's box has open.</summary>
     private static DropWindow? Open => Desk.Mine.Input.Dropped;
@@ -25,6 +30,9 @@ internal sealed class DropWindow : SystemControl
     /// <summary>Whether its box shows it again and again, as a combo box does its list, which is there while nobody sees it; else it goes as it closes.</summary>
     public bool IsKept { get; set; }
 
+    /// <summary>Its ground and the line round it, where they aren't a list's.</summary>
+    public (uint Ground, uint Line)? Look { get; set; }
+
     protected override bool TakesKeys => false;
 
     /// <summary>Makes one for a box, not shown yet: what comes up in it is made in it first.</summary>
@@ -43,9 +51,15 @@ internal sealed class DropWindow : SystemControl
     public void Fit(Window box, int width, int height, int around)
     {
         Point corner = box.ClientCorner;
+        FitAt(corner with { Y = corner.Y + box.Client.Height }, corner.Y, width, height, around);
+    }
+
+    /// <summary>Stands at a point, or with its foot at <paramref name="over"/> where there is no room below.</summary>
+    public void FitAt(Point corner, int over, int width, int height, int around)
+    {
         ShownScreen screen = Screen.All[Screen.IndexOf(new Rect(corner.X, corner.Y, corner.X + 1, corner.Y + 1))];
         (int wide, int high) = (width + (2 * around), height + (2 * around));
-        int below = corner.Y + box.Client.Height, top = below + high <= screen.Work.Bottom || corner.Y - high < screen.Work.Top ? below : corner.Y - high;
+        int top = corner.Y + high <= screen.Work.Bottom || over - high < screen.Work.Top ? corner.Y : over - high;
         int left = Math.Max(screen.Work.Left, Math.Min(corner.X, screen.Work.Right - wide));
         WindowKeeper.Put(Window, 0, new Rect(left, top, left + wide, top + high), Place.NoZOrder | Place.NoActivate);
     }
@@ -86,7 +100,7 @@ internal sealed class DropWindow : SystemControl
     protected override void Draw(DeviceContext context)
     {
         const uint Line = 0xFF979797;
-        context.Fill(Client, SystemColors.Of(SystemColor.Window));
-        context.Draw(canvas => Shapes.Box(canvas, Client, 0, Line));
+        context.Fill(Client, Look is { } look ? new SKColor(look.Ground) : SystemColors.Of(SystemColor.Window));
+        context.Draw(canvas => Shapes.Box(canvas, Client, 0, Look?.Line ?? Line));
     }
 }

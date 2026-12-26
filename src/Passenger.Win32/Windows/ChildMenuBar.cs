@@ -34,15 +34,15 @@ internal static class ChildMenuBar
     }
 
     /// <summary>A press on the bar, done to the large window as its own title's button would.</summary>
-    public static void Press(Window window, Point at, bool twice)
+    public static void Press(Window window, Point at)
     {
         if (Of(window) is not { } filling || PartAt(window, new Point(at.X - window.Corner.X, at.Y - window.Corner.Y)) is not { } part)
         {
             return;
         }
-        if (part == Hit.OwnMenu ? twice && ChildFrame.IsOn(filling, Hit.Close) : ChildFrame.IsOn(filling, part) && ChildPress.IsHeld(window, part, PartAt))
+        if (part == Hit.OwnMenu || (ChildFrame.IsOn(filling, part) && ChildPress.IsHeld(window, part, PartAt)))
         {
-            Desk.Send(filling, Wm.SystemCommand, part switch { Hit.Smallest => SystemCommand.Minimize, Hit.Largest => SystemCommand.Restore, _ => SystemCommand.Close });
+            Desk.Send(filling, Wm.SystemCommand, part switch { Hit.OwnMenu => SystemCommand.MouseMenu + Hit.OwnMenu, Hit.Smallest => SystemCommand.Minimize, Hit.Largest => SystemCommand.Restore, _ => SystemCommand.Close });
         }
     }
 
