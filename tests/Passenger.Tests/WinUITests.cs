@@ -129,6 +129,8 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
             PropertyValue content = go.Properties.Single(p => p.Name == "Content");
             Assert.True(content is { Source.Key: ValueSources.Local, Value: "Go" }, $"The button's Content is {content.Value} from {content.Source.English}, not its local Go");
 
+            Ui.WaitFor(() => tree.Rows.First(r => r.Element.Name == "Go").Says == "Go", () => $"Go's row to say its caption, not {tree.Rows.First(r => r.Element.Name == "Go").Says}");
+
             PassengerTools agent = new(window);
             Assert.Contains("Button#Go \"Go\"", Ui.Await(agent.AppTree(filter: "Button"), "an agent's look at the app's buttons", Slow), StringComparison.Ordinal);
             // Break When Value Changes watches no WinUI element's property: greyed in a property's menu, saying why, and refused to an agent.
