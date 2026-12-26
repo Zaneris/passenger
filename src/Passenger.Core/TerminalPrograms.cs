@@ -63,8 +63,8 @@ public static class TerminalPrograms
     /// <summary>The characters of a variable's name set before a command.</summary>
     private const string NameLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
 
-    /// <summary>A program's name as it was started: without its folder, a login shell's '-' and Windows' .exe; null for one that
-    /// says none.</summary>
+    /// <summary>A program's name as it was started: without its folder, a login shell's '-' and Windows' .exe, one whose file
+    /// Windows names in capitals alone (PING.EXE) in small letters, as it is typed; null for one that says none.</summary>
     internal static string? NameOf(IReadOnlyList<string> arguments)
     {
         if (arguments.Count == 0)
@@ -72,7 +72,12 @@ public static class TerminalPrograms
             return null;
         }
         string name = arguments[0][(arguments[0].LastIndexOfAny(['/', '\\']) + 1)..].TrimStart('-');
-        name = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^".exe".Length] : name;
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            name = name[..^".exe".Length];
+            // One letter is a name of its own: R's program is R.exe.
+            name = name.Length > 1 && !name.Any(char.IsLower) ? name.ToLowerInvariant() : name;
+        }
         return name.Length > 0 ? name : null;
     }
 

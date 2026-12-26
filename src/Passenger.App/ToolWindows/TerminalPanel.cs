@@ -7,6 +7,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Editor;
@@ -95,15 +96,16 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     private readonly ObservableCollection<TerminalTab> tabs = [];
     private readonly TerminalView view = new() { NothingSelected = Refusals.NothingSelected };
     private readonly Func<string> folder;
-    private readonly Func<IReadOnlyList<string>> named;
+    private readonly Func<IReadOnlyList<string>?> named;
     private bool firstComing;
 
     /// <summary>Whether the tabs the person named in this folder came back.</summary>
     private bool cameBack;
 
     /// <param name="folder">Where a new shell starts: the folder the window holds or is opening, else the home folder.</param>
-    /// <param name="named">The names the person gave shells' tabs in the folder, as it keeps them.</param>
-    public TerminalPanel(Func<string> folder, Func<IReadOnlyList<string>> named)
+    /// <param name="named">The names the person gave shells' tabs in the folder, as it keeps them; null while it is opening
+    /// and they are not read yet, until <see cref="FolderCame"/>.</param>
+    public TerminalPanel(Func<string> folder, Func<IReadOnlyList<string>?> named)
     {
         this.folder = folder;
         this.named = named;
@@ -120,25 +122,14 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Terminal_Background));
         AttachedToVisualTree += (_, _) =>
         {
-            if (tabs.Count == 0 && !firstComing)
+            if (!firstComing)
             {
                 // After what the window does as it shows, so a layout's Terminal starts in the folder it opens then.
                 firstComing = true;
                 UiThread.Post(() =>
                 {
                     firstComing = false;
-                    if (tabs.Count == 0)
-                    {
-                        ComeBack();
-                        if (tabs.Count == 0)
-                        {
-                            IdeErrors.Observe(NewSessionAsync(null, focus: false));
-                        }
-                        else
-                        {
-                            Show(tabs[0], focus: false);
-                        }
-                    }
+                    ComeShown();
                 });
             }
         };
@@ -263,17 +254,51 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     }
 
     /// <summary>The names the person gave the shells' tabs, in the tabs' order: those not come back yet too.</summary>
-    public IReadOnlyList<string> GivenNames => [.. cameBack ? [] : named(), .. tabs.Where(t => t.IsShell).Select(t => t.Given).OfType<string>()];
+    public IReadOnlyList<string> GivenNames => [.. Coming, .. tabs.Where(t => t.IsShell).Select(t => t.Given).OfType<string>()];
+
+    /// <summary>The names whose tabs have not come back yet: none but those of no tab still here.</summary>
+    private IEnumerable<string> Coming => cameBack ? [] : (named() ?? []).Where(name => !tabs.Any(t => t.Given == name));
+
+    /// <summary>A folder opened and the names it keeps are read: its tabs come back, at once where the Terminal is shown.</summary>
+    public void FolderCame()
+    {
+        cameBack = false;
+        if (this.IsAttachedToVisualTree())
+        {
+            ComeShown();
+        }
+    }
+
+    /// <summary>What the Terminal shows as it comes into sight: the folder's named tabs, else a shell where it has no tab yet;
+    /// none while the folder's names are still being read, whose coming starts them (<see cref="FolderCame"/>).</summary>
+    private void ComeShown()
+    {
+        if (named() is null)
+        {
+            return;
+        }
+        TerminalTab? shown = ActiveTab;
+        ComeBack();
+        if (tabs.Count == 0)
+        {
+            IdeErrors.Observe(NewSessionAsync(null, focus: false));
+        }
+        else if ((shown ?? tabs[0]) is { IsActive: false } first)
+        {
+            Show(first, focus: false);
+        }
+    }
 
     /// <summary>Starts a shell for each tab the person named in the folder when it was last open, once.</summary>
     private void ComeBack()
     {
-        if (cameBack)
+        if (cameBack || named() is null)
         {
             return;
         }
+        string[] coming = [.. Coming];
         cameBack = true;
-        foreach (string name in named())
+        foreach (string name in coming)
         {
             IdeErrors.Observe(NewSessionAsync(null, focus: false, name));
         }

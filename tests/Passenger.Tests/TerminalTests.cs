@@ -244,8 +244,11 @@ public sealed class TerminalTests
                 Ui.WaitFor(Linked, $"the path to be a link again once {program} is back in front");
                 Run(window, OperatingSystem.IsWindows() ? "sort" : "cat");
                 Assert.True(Looked(), $"A program of this machine run in {program} after ssh was taken for ssh still in front, so the paths it prints are no links");
+                Ui.WaitFor(() => window.TerminalPanel.Programs.Count == 1, () => $"this machine's program to run in {program}, where the terminal's programs are [{string.Join(", ", window.TerminalPanel.Programs)}]. The terminal shows:\n{Screen(shell)}");
                 shell.Write(end);
-                WaitForScreen(window, shell, s => s.CursorColumn > 0 && DotnetProcesses.ShellInFront(shell.ProcessId!.Value) == true, $"{program} back in front of this machine's program");
+                Ui.WaitFor(() => shell.Screen.CursorColumn > 0 && DotnetProcesses.ShellInFront(shell.ProcessId!.Value) == true, () => $"{program} back in front of this machine's program,"
+                    + $" once its input ended; the terminal's programs are [{string.Join(", ", window.TerminalPanel.Programs)}], and the system says the shell has the terminal:"
+                    + $" {DotnetProcesses.ShellInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"}. The terminal shows:\n{Screen(shell)}");
 
                 // A container tool's exec is told by its arguments, read from the system on each.
                 Print();
@@ -2437,12 +2440,21 @@ public sealed class TerminalTests
                     Ui.ChooseFromMenu(own, ActionTitles.CloseOtherTabs.Shown);
                     Assert.Equal(["api server"], window.TerminalPanel.Tabs.Select(t => t.Title.Shown));
 
-                    // The next window on the folder has the tab again, a new shell in it.
+                    // The next window on the folder has the tab again, a new shell in it, though its layout shows the Terminal first.
                     window.Close();
                     Ui.Settle();
-                    window = Kept(folder);
-                    window.TerminalPanel.Shell = shell;
-                    window.DockHost.Show(ToolWindowIds.Terminal);
+                    window = new() { Width = 1200, Height = 800, StateFolder = state, StartsLanguageServer = false };
+                    window.Show();
+                    string kept = Assert.Single(Directory.GetFiles(state, Passenger.App.State.ProjectState.WorkspaceFile, SearchOption.AllDirectories));
+                    using (FileStream reading = new(kept + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+                    {
+                        window.KeepLayout();
+                        window.TerminalPanel.Shell = shell;
+                        window.OpenFolder(folder);
+                        Ui.PumpUntil(() => window.TerminalPanel.IsAttachedToVisualTree(), "the Terminal of the person's layout");
+                        Ui.Hold(TimeSpan.FromMilliseconds(300), "the Terminal shown while what the folder keeps is still being read");
+                        Assert.Null(window.Folder);
+                    }
                     Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true }, "the named tab's shell");
                     Assert.Equal(["api server"], window.TerminalPanel.Tabs.Select(t => t.Title.Shown));
                     Assert.True(window.TerminalPanel.CloseTab(), "The tab named by hand did not close");

@@ -61,7 +61,7 @@ public partial class MainWindow
     private ToolWindows.TerminalPanel MakeTerminal()
     {
         ToolWindows.TerminalPanel panel = terminal = new ToolWindows.TerminalPanel(() => FolderHeld ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            () => terminalNames);
+            () => session.Folder is null && FolderHeld is not null ? null : terminalNames);
         panel.ActionRequested += (_, action) => Request(action);
         panel.NamesChanged += (_, _) => terminalNames = [.. panel.GivenNames];
         panel.CommandFailed += (_, _) => Cue(SoundCue.TerminalCommandFailed);

@@ -247,6 +247,7 @@ public partial class MainWindow
         // Hidden while the folder is open; made again as it shows (Welcome).
         welcome = null;
         RestoreWorkspace();
+        terminal?.FolderCame();
         FollowUnsaved(opened);
         if (localHistoryView is { Shown: null } history && history.IsAttachedToVisualTree())
         {

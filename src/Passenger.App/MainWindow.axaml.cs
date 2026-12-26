@@ -1083,6 +1083,7 @@ public partial class MainWindow : IdeWindow
         RestoreWorkspace();
         if (session.Folder is not null)
         {
+            terminal?.FolderCame();
             // Its answers were read as those of a window keeping none.
             IdeErrors.Observe(FollowRepositoryAsync(session));
         }

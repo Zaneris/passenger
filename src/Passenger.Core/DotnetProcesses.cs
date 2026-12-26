@@ -697,12 +697,12 @@ public static partial class DotnetProcesses
     /// <summary>Whether a terminal's shell has the terminal to itself, no program it started running in front of it: on
     /// macOS and Linux its process group is the terminal's foreground one (a job it runs takes the terminal while it runs),
     /// on Windows it runs no program it started. Null where the system will not say (the process gone, no terminal). Off
-    /// the UI thread: on Windows each process's parent is a call into the system.</summary>
+    /// the UI thread: on Windows each process it started is a call into the system.</summary>
     public static bool? ShellInFront(int shell)
     {
         if (OperatingSystem.IsWindows())
         {
-            return StartedBy(shell).Count == 0;
+            return StartedUnderWindows(shell) is { } started ? started.Count == 0 : null;
         }
         return TerminalOf(shell) is { } terminal ? terminal.Front == terminal.Own : null;
     }
@@ -727,7 +727,7 @@ public static partial class DotnetProcesses
     {
         if (OperatingSystem.IsWindows())
         {
-            return StartedUnderWindows(shell);
+            return StartedUnderWindows(shell) ?? [];
         }
         List<int> found = [];
         if (TerminalOf(shell) is { } terminal && terminal.Front != terminal.Own && InGroup(terminal.Front) is { Count: > 0 } front)
@@ -769,16 +769,16 @@ public static partial class DotnetProcesses
     }
 
     /// <summary>The programs a Windows process started that still run, from one listing of the system's, each its own only
-    /// where it began no earlier.</summary>
+    /// where it began no earlier, as Windows gives a gone parent's id to a later process; null where the process is gone.</summary>
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static List<int> StartedUnderWindows(int parent)
+    private static List<int>? StartedUnderWindows(int parent)
     {
-        List<int> found = [];
         using SafeProcessHandle top = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, false, (uint)parent);
         if (top.IsInvalid || Kernel32.BeganAt(top) is not { } began)
         {
-            return found;
+            return null;
         }
+        List<int> found = [];
         foreach ((int child, int of) in Kernel32.Processes())
         {
             if (of != parent || child == parent)
