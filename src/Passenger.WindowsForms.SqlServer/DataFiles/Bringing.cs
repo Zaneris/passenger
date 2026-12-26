@@ -47,6 +47,7 @@ internal static class Bringing
             {
                 File.Delete(to + part);
             }
+            Instance.Settle(made);
             File.Move(made, to, overwrite: true);
         }
         finally

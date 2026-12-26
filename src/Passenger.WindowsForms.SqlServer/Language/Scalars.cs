@@ -11,6 +11,36 @@ internal static class Scalars
 {
     private static readonly ConcurrentDictionary<string, SqlType> Types = new(StringComparer.Ordinal);
 
+    /// <summary>A row's values in one text, each just as it was: what kind it is, how long, and its bytes.</summary>
+    private static string Packed(object?[] row)
+    {
+        using MemoryStream all = new();
+        using BinaryWriter to = new(all);
+        foreach (object? each in row)
+        {
+            byte[] bytes = each switch { null => [], long whole => BitConverter.GetBytes(whole), double number => BitConverter.GetBytes(number), string text => Units.Wide(text), _ => (byte[])each };
+            to.Write((byte)(each switch { null => 0, long => 1, double => 2, string => 3, _ => 4 }));
+            to.Write(bytes.Length);
+            to.Write(bytes);
+        }
+        return Convert.ToBase64String(all.GetBuffer(), 0, (int)all.Length);
+    }
+
+    private static object? Unpacked(string row, int at)
+    {
+        ReadOnlySpan<byte> all = Convert.FromBase64String(row);
+        while (true)
+        {
+            (byte kind, int length) = (all[0], BitConverter.ToInt32(all[1..]));
+            ReadOnlySpan<byte> own = all.Slice(5, length);
+            if (at-- == 0)
+            {
+                return kind switch { 0 => null, 1 => BitConverter.ToInt64(own), 2 => BitConverter.ToDouble(own), 3 => Units.Wide(own), _ => own.ToArray() };
+            }
+            all = all[(5 + length)..];
+        }
+    }
+
     private static SqlType Type(object? text) => Types.GetOrAdd((string)text!, SqlType.Read);
 
     /// <summary>Gives a connection the functions and orders its statements name.</summary>
@@ -23,6 +53,8 @@ internal static class Scalars
         store.Add("s_sum", static given => Numbers.Answer(((string)given[0]!)[0], given[1], given[2], Type(given[3]), Type(given[4]), Type(given[5])));
         store.Add("s_days", static given => Days(given));
         store.Add("s_like", static given => given[0] is string text && given[1] is string pattern ? Collation.IsLike(text, pattern, given[2] is string escape ? escape[0] : null, given[3] is 1L) ? 1L : 0L : null);
+        store.Add("s_row", static given => Packed(given));
+        store.Add("s_field", static given => given[0] is string row ? Unpacked(row, (int)(long)given[1]!) : null);
         store.Add("s_newid", static _ => Conversions.Ordered(Guid.NewGuid().ToByteArray()), isSteady: false);
         store.AddOfGroup("s_one", static () => new Only());
         store.Add("s_call", static given => given.AsSpan(2).Contains(null) ? null : Call((string)given[0]!, given[1] is 1L, given.AsSpan(2)));

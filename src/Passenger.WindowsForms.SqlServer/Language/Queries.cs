@@ -96,6 +96,12 @@ internal sealed partial class Binder
         public override void Visit(FunctionCall node) => found |= node.OverClause is null && node.FunctionName.Value.ToUpperInvariant() is "COUNT" or "COUNT_BIG" or "SUM" or "AVG" or "MIN" or "MAX";
     }
 
+    /// <summary>What MERGE calls what it did with a row.</summary>
+    public const string Action = "$action";
+
+    /// <summary>The columns a writing statement gives back.</summary>
+    public List<Field> Returned(IEnumerable<SelectElement> elements, Scope scope) => [.. elements.SelectMany(each => Chosen(each, scope))];
+
     private IEnumerable<Field> Chosen(SelectElement element, Scope scope)
     {
         switch (element)
@@ -114,13 +120,23 @@ internal sealed partial class Binder
                 return all.Count > 0 ? all : throw new SqlFault(107, $"The column prefix '{of}' does not match with a table name or alias name used in the query.", 15);
             case SelectScalarExpression one:
                 Bound bound = Of(one.Expression, scope);
-                return [new Field(one.ColumnName?.Value ?? (one.Expression is ColumnReferenceExpression named ? named.MultiPartIdentifier.Identifiers[^1].Value : string.Empty), bound)];
+                return [new Field(one.ColumnName?.Value ?? (one.Expression is ColumnReferenceExpression named ? named.MultiPartIdentifier?.Identifiers[^1].Value ?? Action : string.Empty), bound)];
             default:
                 throw No(element);
         }
     }
 
-    private string Where(WhereClause? where, Scope scope) => where is null ? string.Empty : where.SearchCondition is null ? throw No(where) : $" WHERE {Test(where.SearchCondition, scope)}";
+    private string Where(WhereClause? where, Scope scope)
+    {
+        if (where is null)
+        {
+            return string.Empty;
+        }
+        scope.IsCondition = true;
+        string test = Test(where.SearchCondition ?? throw No(where), scope);
+        scope.IsCondition = false;
+        return $" WHERE {test}";
+    }
 
     /// <summary>The rows an UPDATE or a DELETE is for.</summary>
     public string Condition(WhereClause? where, Scope scope) => Where(where, scope);
@@ -234,8 +250,10 @@ internal sealed partial class Binder
                 HoldsRows |= named.TableHints.Any(each => each.HintKind is TableHintKind.UpdLock or TableHintKind.XLock or TableHintKind.TabLockX or TableHintKind.HoldLock or TableHintKind.Serializable or TableHintKind.RepeatableRead);
                 Table table = session.Find(named.SchemaObject);
                 return Named(table, named.Alias?.Value ?? table.Name, scope);
+            case VariableTableReference own:
+                return Named(session.Own(own), own.Alias?.Value ?? own.Variable.Name, scope);
             case QueryDerivedTable derived:
-                Asked asked = Query(derived.QueryExpression, null);
+                Asked asked = Query(derived.QueryExpression, scope.Outer);
                 string name = derived.Alias.Value;
                 scope.Sources.Add((name, null, Renamed(asked.Fields, derived.Columns, name)));
                 return $"({asked.Sql}) AS {Catalog.Quoted(name)}";
@@ -245,6 +263,8 @@ internal sealed partial class Binder
                 return $"({rows}) AS {Catalog.Quoted(values.Alias.Value)}";
             case UnqualifiedJoin { UnqualifiedJoinType: UnqualifiedJoinType.CrossJoin } both:
                 return $"({From(both.FirstTableReference, scope)} CROSS JOIN {From(both.SecondTableReference, scope)})";
+            case UnqualifiedJoin { UnqualifiedJoinType: UnqualifiedJoinType.CrossApply or UnqualifiedJoinType.OuterApply } each:
+                return Applied(each, scope);
             case JoinParenthesisTableReference inside:
                 return From(inside.Join, scope);
             case QualifiedJoin both:
@@ -264,6 +284,28 @@ internal sealed partial class Binder
         }
     }
 
+    /// <summary>A query run for each row of what stands before it (APPLY), which it may name. SQLite has no such join but with a function that
+    /// gives rows: the query's own, each packed into one text, are handed to the one that takes a list apart.</summary>
+    private string Applied(UnqualifiedJoin each, Scope scope)
+    {
+        string before = From(each.FirstTableReference, scope);
+        (string name, string sql, List<Field> fields) = each.SecondTableReference switch
+        {
+            QueryDerivedTable query when Query(query.QueryExpression, scope) is { } asked => (query.Alias.Value, asked.Sql, Renamed(asked.Fields, query.Columns, query.Alias.Value)),
+            InlineDerivedTable values when Rows([.. values.RowValues.Select(row => (IReadOnlyList<Bound>)[.. row.ColumnValues.Select(one => Of(one, new Scope(scope)))])]) is var rows =>
+                (values.Alias.Value, rows.Sql, Renamed([.. rows.Columns.Select(one => new Field(string.Empty, one))], values.Columns, values.Alias.Value)),
+            _ => throw No(each.SecondTableReference),
+        };
+        bool isOuter = each.UnqualifiedJoinType == UnqualifiedJoinType.OuterApply;
+        string called = Catalog.Quoted(name);
+        scope.Sources.Add((name, null, [.. fields.Select((field, i) => field with
+        {
+            From = field.From with { Sql = $"s_field({called}.value,{i.ToString(CultureInfo.InvariantCulture)}){(field.Type.IsText ? $" {Catalog.Order(field.Type)}" : string.Empty)}", IsNull = isOuter || field.From.IsNull },
+        })]));
+        string row = $"s_row({string.Join(',', fields.Select((_, i) => Numbered(i)))})";
+        return $"({before} {(isOuter ? "LEFT" : "CROSS")} JOIN json_each((SELECT json_group_array({row}) FROM ({sql}))) AS {called}{(isOuter ? " ON 1" : string.Empty)})";
+    }
+
     private static void Empty(Scope scope, int from, int to)
     {
         for (int i = from; i < to; i++)
@@ -280,7 +322,7 @@ internal sealed partial class Binder
     }
 
     private static List<Field> Renamed(IReadOnlyList<Field> fields, IList<Identifier> names, string of) =>
-        [.. fields.Select((each, i) => new Field(i < names.Count ? names[i].Value : each.Name, new Bound($"{Catalog.Quoted(of)}.{Numbered(i)}", each.Type, each.From.IsNull) { IsNothing = each.From.IsNothing }))];
+        [.. fields.Select((each, i) => new Field(i < names.Count ? names[i].Value : each.Name, new Bound($"{Catalog.Quoted(of)}.{Numbered(i)}", each.Type, each.From.IsNull) { IsNothing = each.From.IsNothing, IsIdentity = each.From.IsIdentity }))];
 
     /// <summary>Rows written out, each column in the type its values meet in.</summary>
     public static (string Sql, List<Bound> Columns) Rows(IReadOnlyList<IReadOnlyList<Bound>> rows)

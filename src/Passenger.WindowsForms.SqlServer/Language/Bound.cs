@@ -9,11 +9,17 @@ internal sealed record Bound(string Sql, SqlType Type, bool IsNull = true)
 
     public Table? Table { get; init; }
 
+    /// <summary>Whether it is a column that numbers its rows, one of a query inside this one too.</summary>
+    public bool IsIdentity { get => field || Column?.IsIdentity == true; init; }
+
     /// <summary>How many digits a whole number written out has: beside a decimal it is one of just so many.</summary>
     public int Digits { get; init; }
 
     /// <summary>What a message calls its type: a number written out with a point is numeric, one made so decimal.</summary>
     public string Called { get; init; } = Type.Name;
+
+    /// <summary>Whether it is told as a value of any type (sql_variant), its own type with it, where it is answered with as it is.</summary>
+    public bool IsVariant { get; init; }
 
     /// <summary>NULL written out, which takes the type of whatever it meets.</summary>
     public bool IsNothing { get; init; }
@@ -37,12 +43,18 @@ internal sealed record Field(string Name, Bound From)
 /// <summary>Tables a statement names, each by what it is called there, inside those of the query around it.</summary>
 internal sealed class Scope(Scope? outer = null)
 {
+    /// <summary>The query around it, whose columns a query in brackets beside its tables may name as well.</summary>
+    public Scope? Outer => outer;
+
     public List<(string Name, Table? Table, IReadOnlyList<Field> Fields)> Sources { get; } = [];
 
     /// <summary>What a grouped query may name outside a sum: the SQLite text of each expression it is grouped by.</summary>
     public HashSet<string>? Groups { get; set; }
 
     public bool IsInSum { get; set; }
+
+    /// <summary>Whether it is the condition of a query that is bound, where no number is given over its rows.</summary>
+    public bool IsCondition { get; set; }
 
     /// <summary>The names of those that are views of the database itself, which have more columns on a real server.</summary>
     public HashSet<string> Listings { get; } = new(StringComparer.OrdinalIgnoreCase);

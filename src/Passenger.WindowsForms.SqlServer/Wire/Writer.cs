@@ -113,6 +113,21 @@ internal sealed class Writer(Stream stream)
         SqlKind.TinyInt => 0x30, SqlKind.Bit => 0x32, SqlKind.SmallInt => 0x34, SqlKind.Int => 0x38, SqlKind.SmallDateTime => 0x3A, SqlKind.Real => 0x3B, SqlKind.Money => 0x3C, SqlKind.DateTime => 0x3D, SqlKind.Float => 0x3E, SqlKind.SmallMoney => 0x7A, SqlKind.BigInt => 0x7F, _ => 0,
     };
 
+    /// <summary>The type of a column of an answer.</summary>
+    public Writer Kind(Field field) => field.From.IsVariant ? Bytes(0x62).Int(8009) : Type(field.Type, field.From.IsNull);
+
+    /// <summary>A value of any type, a whole number or a text, with its own type before it.</summary>
+    public Writer Variant(object? value)
+    {
+        const int Head = 2;
+        if (value is not string text)
+        {
+            return value is long whole ? Int(Head + sizeof(int)).Bytes(0x38, 0).Int(unchecked((uint)whole)) : Int(0);
+        }
+        byte[] bytes = Units.Wide(text);
+        return Int((uint)(Head + Letters.Length + sizeof(short) + bytes.Length)).Bytes(0xE7, 7).Bytes(Letters).Short(256).Bytes(bytes);
+    }
+
     public Writer Type(SqlType type, bool isNull)
     {
         if (!isNull && Fixed(type.Kind) is not 0 and var token)
@@ -128,7 +143,7 @@ internal sealed class Writer(Stream stream)
             SqlKind.Date => Bytes(0x28), SqlKind.DateTime => Bytes(0x6F, 8), SqlKind.SmallDateTime => Bytes(0x6F, 4), SqlKind.Time => Bytes(0x29, type.Scale), SqlKind.DateTime2 => Bytes(0x2A, type.Scale), SqlKind.UniqueIdentifier => Bytes(0x24, 16),
             // The old three go with the name of their table, which a client wants no more than their length; as text they come out the same.
             SqlKind.Text => Bytes(0x23).Int(int.MaxValue).Bytes(Letters).Table(), SqlKind.NText => Bytes(0x63).Int(int.MaxValue - 1).Bytes(Letters).Table(), SqlKind.Image => Bytes(0x22).Int(int.MaxValue).Table(),
-            SqlKind.VarBinary => Bytes(0xA5).Short(length), SqlKind.Binary => Bytes(0xAD).Short(length), SqlKind.VarChar => Bytes(0xA7).Short(length).Bytes(Letters), SqlKind.Char => Bytes(0xAF).Short(length).Bytes(Letters),
+            SqlKind.VarBinary => Bytes(0xA5).Short(length), SqlKind.Binary or SqlKind.RowVersion => Bytes(0xAD).Short(length), SqlKind.VarChar => Bytes(0xA7).Short(length).Bytes(Letters), SqlKind.Char => Bytes(0xAF).Short(length).Bytes(Letters),
             SqlKind.NChar => Bytes(0xEF).Short(length * 2).Bytes(Letters), _ => Bytes(0xE7).Short(type.IsMax ? NoEnd : length * 2).Bytes(Letters),
         };
     }

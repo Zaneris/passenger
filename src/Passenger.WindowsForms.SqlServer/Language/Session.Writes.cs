@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 using Passenger.WindowsForms.SqlServer.Store;
@@ -123,7 +124,7 @@ internal sealed partial class Session
         int at = name is null ? -1 : saves.FindLastIndex(each => each.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (at >= 0)
         {
-            Back(Saved(at));
+            Apart(() => Back(Saved(at)));
             saves.RemoveRange(at, saves.Count - at);
             if (IsLost)
             {
@@ -164,7 +165,7 @@ internal sealed partial class Session
         isDoomed = false;
         named = null;
         saves.Clear();
-        TakeBack();
+        Apart(TakeBack);
     }
 
     /// <summary>Takes back all that was written since the transaction began, but for the numbers it gave: those are written down before
@@ -224,7 +225,7 @@ internal sealed partial class Session
     {
         foreach ((string table, long last) in numbers)
         {
-            if (store.One("SELECT step FROM \"~columns\" WHERE tab=?1 AND isidentity=1", table) is long step)
+            if ((table == Stamps ? 1L : store.One("SELECT step FROM \"~columns\" WHERE tab=?1 AND isidentity=1", table)) is long step)
             {
                 Catalog.KeepNumber(table, last, step);
             }
@@ -268,22 +269,27 @@ internal sealed partial class Session
 
     private Table Target(TableReference target, out string name)
     {
+        if (target is VariableTableReference variable)
+        {
+            Table own = Own(variable);
+            name = variable.Alias?.Value ?? variable.Variable.Name;
+            return own;
+        }
         NamedTableReference named = target as NamedTableReference ?? throw Binder.No(target);
         Table table = Find(named.SchemaObject);
         name = named.Alias?.Value ?? table.Name;
         return table;
     }
 
-    private Func<long> Inserted(InsertSpecification insert)
+    private Action<IHears> Inserted(InsertSpecification insert)
     {
-        if (insert.OutputClause is not null || insert.OutputIntoClause is not null || insert.TopRowFilter is not null || insert.InsertOption == InsertOption.Over)
+        if (insert.TopRowFilter is not null || insert.InsertOption == InsertOption.Over)
         {
             throw Binder.No(insert);
         }
         Table table = Target(insert.Target, out _);
-        bool givesNumbers = insertsNumbers?.Equals(table.Name, StringComparison.OrdinalIgnoreCase) == true;
-        List<Column> to = [.. insert.Columns.Count == 0 ? table.Columns.Where(each => !each.IsIdentity) : insert.Columns.Select(each => table.Of(each.MultiPartIdentifier.Identifiers[^1].Value) ?? throw SqlFault.NoColumn(each.MultiPartIdentifier.Identifiers[^1].Value))];
         Binder binder = new(this);
+        List<Column> to = Written(table, insert.Columns);
         (string sql, IReadOnlyList<Bound> given) = insert.InsertSource switch
         {
             ValuesInsertSource { IsDefaultValues: true } => ("SELECT 1", []),
@@ -297,62 +303,138 @@ internal sealed partial class Session
             throw given.Count < to.Count ? new SqlFault(120, "The select list for the INSERT statement contains fewer items than the insert list. The number of SELECT values must match the number of INSERT columns.", 15)
                 : new SqlFault(121, "The select list for the INSERT statement contains more items than the insert list. The number of SELECT values must match the number of INSERT columns.", 15);
         }
-        if (to.Find(each => each.IsIdentity) is not null && insert.Columns.Count > 0 && !givesNumbers)
+        Putter putter = new(this, table, isPreset ? [] : to, isPreset ? [] : given, insert.Columns.Count > 0, "INSERT");
+        Returning? returns = Returned(insert.OutputClause, insert.OutputIntoClause, table, isBefore: false, isAfter: true, []);
+        return Changing(returns, () =>
         {
-            throw new SqlFault(544, $"Cannot insert explicit value for identity column in table '{table.Name}' when IDENTITY_INSERT is set to OFF.");
-        }
-        to = isPreset ? [] : to;
-        for (int i = 0; i < to.Count; i++)
-        {
-            _ = Binder.Cast(given[i], to[i].Type);
-        }
-        List<Column> presets = [.. table.Columns.Where(each => !each.IsIdentity && !to.Contains(each))];
-        List<Bound?> preset = [.. presets.Select(each => each.Default is null ? null : Preset(each, new Binder(this) { IsInline = true }))];
-        Column? numbered = table.Columns.FirstOrDefault(each => each.IsIdentity);
-        List<Column> all = [.. to, .. presets, .. numbered is null || to.Contains(numbered) ? [] : (Column[])[numbered]];
-        string write = $"INSERT INTO {Catalog.Quoted(table.Name)} ({string.Join(',', all.Select(each => Catalog.Quoted(each.Name)))}) VALUES ({string.Join(',', all.Select((_, i) => $"?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))})";
-        return () =>
-        {
-            object? number = ScopeIdentity;
             long count = Writing(() =>
             {
-                List<object?[]> rows = Read(table, sql, binder, numbered is not null && !to.Contains(numbered) ? numbered : null, out List<long> taken);
-                // Each that isn't given a value has what its column holds by itself, worked out once for all the rows.
-                object?[] fixedOnes = [.. preset.Select(each => each is null ? null : store.One($"SELECT {each.Sql}"))];
-                Loosely(rows.Count > 1 && Children(table).Any(each => each.Child == table), Add, table, "INSERT", all);
-                return (long)rows.Count;
-
-                void Add()
+                List<object?[]> rows = putter.Read(sql, binder, out List<long> taken);
+                putter.Begin();
+                Loosely(rows.Count > 1 && Children(table).Any(each => each.Child == table), () =>
                 {
                     for (int i = 0; i < rows.Count; i++)
                     {
-                        object?[] row = new object?[all.Count];
-                        for (int c = 0; c < to.Count; c++)
-                        {
-                            row[c] = Fit(rows[i][c], given[c].Type, to[c], table, "INSERT");
-                        }
-                        for (int c = 0; c < presets.Count; c++)
-                        {
-                            row[to.Count + c] = Fit(fixedOnes[c], presets[c].Type, presets[c], table, "INSERT");
-                        }
-                        if (numbered is not null)
-                        {
-                            int at = all.IndexOf(numbered);
-                            row[at] = at < to.Count ? row[at] : Kept(taken[i], numbered);
-                            long last = (long)Numbers.Whole(row[at]!);
-                            if (at < to.Count && (Catalog.LastNumber(table.Name) is not { } before || (numbered.Step > 0 ? last > before : last < before)))
-                            {
-                                Number(table, last, numbered.Step);
-                            }
-                            number = Numbers.Decimal(last, SqlType.Identity);
-                        }
-                        Write(write, row, table, all, "INSERT");
+                        object?[] row = putter.Put(rows[i], taken[i]);
+                        returns?.Add(null, row, []);
                     }
-                }
+                }, table, "INSERT", putter.All);
+                return (long)rows.Count;
             });
-            (ScopeIdentity, LastIdentity) = numbered is null ? (null, null) : count == 0 ? (ScopeIdentity, LastIdentity) : (number, number);
+            Numbered(putter, count);
             return count;
-        };
+        });
+    }
+
+    /// <summary>Notes the number a statement gave its last row, for whoever asks for it next.</summary>
+    private void Numbered(Putter putter, long count) => (ScopeIdentity, LastIdentity) = !putter.IsNumbered ? (null, null) : count == 0 ? (ScopeIdentity, LastIdentity) : (putter.Number, putter.Number);
+
+    /// <summary>The columns an INSERT names, or all that take a value where it names none.</summary>
+    private static List<Column> Written(Table table, IList<ColumnReferenceExpression> named) =>
+        [.. named.Count == 0 ? table.Columns.Where(each => !each.IsIdentity) : named.Select(each => table.Of(each.MultiPartIdentifier.Identifiers[^1].Value) ?? throw SqlFault.NoColumn(each.MultiPartIdentifier.Identifiers[^1].Value))];
+
+    /// <summary>Puts rows into a table: what they are given made its columns', what those hold by themselves, and the number and the mark that are
+    /// theirs alone.</summary>
+    private sealed class Putter
+    {
+        private readonly Session session;
+        private readonly Table table;
+        private readonly string statement, write;
+        private readonly List<Column> to, presets;
+        private readonly IReadOnlyList<Bound> given;
+        private readonly List<Bound?> preset;
+        private readonly Column? numbered;
+        private object?[] fixedOnes = [];
+
+        public Putter(Session session, Table table, List<Column> to, IReadOnlyList<Bound> given, bool isNamed, string statement)
+        {
+            (this.session, this.table, this.given, this.statement) = (session, table, given, statement);
+            numbered = table.Columns.FirstOrDefault(each => each.IsIdentity);
+            if (to.Exists(each => each.IsIdentity) && isNamed && session.insertsNumbers?.Equals(table.Name, StringComparison.OrdinalIgnoreCase) != true)
+            {
+                throw new SqlFault(544, $"Cannot insert explicit value for identity column in table '{table.Name}' when IDENTITY_INSERT is set to OFF.");
+            }
+            for (int i = 0; i < to.Count; i++)
+            {
+                if (to[i].Type.Kind == SqlKind.RowVersion)
+                {
+                    throw new SqlFault(273, "Cannot insert an explicit value into a timestamp column. Use INSERT with a column list to exclude the timestamp column, or insert a DEFAULT into the timestamp column.");
+                }
+                _ = Binder.Cast(given[i], to[i].Type);
+            }
+            this.to = to;
+            presets = [.. table.Columns.Where(each => !each.IsIdentity && !to.Contains(each))];
+            preset = [.. presets.Select(each => each.Default is null ? null : Preset(each, new Binder(session) { IsInline = true }))];
+            All = [.. to, .. presets, .. numbered is null || to.Contains(numbered) ? [] : (Column[])[numbered]];
+            write = $"INSERT INTO {Catalog.Quoted(table.Name)} ({string.Join(',', All.Select(each => Catalog.Quoted(each.Name)))}) VALUES ({string.Join(',', All.Select((_, i) => $"?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))})";
+        }
+
+        /// <summary>The columns in the order they are written.</summary>
+        public List<Column> All { get; }
+
+        public bool IsNumbered => numbered is not null;
+
+        /// <summary>The last row's number, as the server tells it.</summary>
+        public object? Number { get; private set; }
+
+        public List<object?[]> Read(string sql, Binder binder, out List<long> taken) => session.Read(table, sql, binder, numbered is not null && !to.Contains(numbered) ? numbered : null, out taken);
+
+        /// <summary>What a column not given a value holds by itself, worked out once for all the rows of a statement.</summary>
+        public void Begin() => fixedOnes = [.. preset.Select(each => each is null ? null : session.store.One($"SELECT {each.Sql}"))];
+
+        /// <summary>The next number, for a row that isn't read with the others.</summary>
+        public long Next()
+        {
+            if (numbered is null || to.Contains(numbered))
+            {
+                return 0;
+            }
+            long? last = session.numbers.TryGetValue(table.Name, out long used) ? used : session.Catalog.LastNumber(table.Name);
+            long next = last is null ? numbered.Seed : last.Value + numbered.Step;
+            session.Number(table, next, numbered.Step);
+            return next;
+        }
+
+        /// <summary>Puts a row in; the whole of it, by the table's columns.</summary>
+        public object?[] Put(object?[] values, long taken)
+        {
+            object?[] row = new object?[All.Count];
+            for (int c = 0; c < to.Count; c++)
+            {
+                row[c] = session.Fit(values[c], given[c].Type, to[c], table, statement);
+            }
+            for (int c = 0; c < presets.Count; c++)
+            {
+                row[to.Count + c] = presets[c].Type.Kind == SqlKind.RowVersion ? session.Stamp() : session.Fit(fixedOnes[c], presets[c].Type, presets[c], table, statement);
+            }
+            if (numbered is not null)
+            {
+                int at = All.IndexOf(numbered);
+                row[at] = at < to.Count ? row[at] : Kept(taken, numbered);
+                long last = (long)Numbers.Whole(row[at]!);
+                if (at < to.Count && (session.Catalog.LastNumber(table.Name) is not { } before || (numbered.Step > 0 ? last > before : last < before)))
+                {
+                    session.Number(table, last, numbered.Step);
+                }
+                Number = Numbers.Decimal(last, SqlType.Identity);
+            }
+            session.Write(write, row, table, All, statement);
+            return [.. table.Columns.Select(each => row[All.IndexOf(each)])];
+        }
+    }
+
+    private const string Stamps = "~stamp";
+
+    /// <summary>A mark no row of the database had before (rowversion): each greater than the last, those of what is undone among them.</summary>
+    private byte[] Stamp()
+    {
+        const long First = 2000;
+        long next = (numbers.TryGetValue(Stamps, out long used) ? used : Catalog.LastNumber(Stamps) ?? First) + 1;
+        numbers[Stamps] = next;
+        Catalog.KeepNumber(Stamps, next, 1);
+        byte[] mark = new byte[sizeof(long)];
+        BinaryPrimitives.WriteInt64BigEndian(mark, next);
+        return mark;
     }
 
     private static object Kept(long number, Column column) => column.Type.Kind == SqlKind.Decimal ? Numbers.Decimal(number, column.Type) ?? throw Full(column) : number >= Numbers.Range(column.Type.Kind).Low && number <= Numbers.Range(column.Type.Kind).High ? number : throw Full(column);
@@ -365,7 +447,7 @@ internal sealed partial class Session
         return Binder.Cast(binder.Of(preset, new Scope()), column.Type, isAsked: true);
     }
 
-    private IReadOnlyList<Bound> Row(RowValue row, List<Column> to, Binder binder, Table? whole)
+    private IReadOnlyList<Bound> Row(RowValue row, List<Column> to, Binder binder, Table? whole, Scope? scope = null)
     {
         if (row.ColumnValues.Count != to.Count)
         {
@@ -373,7 +455,7 @@ internal sealed partial class Session
                 : row.ColumnValues.Count < to.Count ? new SqlFault(109, "There are more columns in the INSERT statement than values specified in the VALUES clause. The number of values in the VALUES clause must match the number of columns specified in the INSERT statement.", 15)
                 : new SqlFault(110, "There are fewer columns in the INSERT statement than values specified in the VALUES clause. The number of values in the VALUES clause must match the number of columns specified in the INSERT statement.", 15);
         }
-        return [.. row.ColumnValues.Select((each, i) => each is DefaultLiteral ? to[i].Default is null ? new Bound("NULL", to[i].Type) : Preset(to[i], binder) : binder.Of(each, new Scope()))];
+        return [.. row.ColumnValues.Select((each, i) => each is DefaultLiteral ? to[i].Default is null ? new Bound("NULL", to[i].Type) : Preset(to[i], binder) : binder.Of(each, scope ?? new Scope()))];
     }
 
     /// <summary>The rows a query answers with, a number of the identity column's taken for each before it is worked out.</summary>
@@ -496,17 +578,38 @@ internal sealed partial class Session
     private bool Exists(string table, IReadOnlyList<string> columns, object?[] values) =>
         store.One($"SELECT 1 FROM {Catalog.Quoted(table)} WHERE {string.Join(" AND ", columns.Select((each, i) => $"{Catalog.Quoted(each)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))}", values) is not null;
 
-    private Func<long> Updated(UpdateSpecification update)
+    private Action<IHears> Updated(UpdateSpecification update)
     {
-        if (update.OutputClause is not null || update.OutputIntoClause is not null || update.TopRowFilter is not null)
+        if (update.TopRowFilter is not null)
         {
             throw Binder.No(update);
         }
         Binder binder = new(this);
         Scope scope = new();
         (Table table, string name, string from) = Aimed(update.Target, update.FromClause, binder, scope);
+        List<(Column To, Bound From)> sets = Set(update.SetClauses, table, binder, scope);
+        string where = binder.Condition(update.WhereClause, scope);
+        IReadOnlyList<string> locator = table.Locator;
+        string sql = $"SELECT {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))},{string.Join(',', sets.Select(each => each.From.Sql))} FROM {from}{where}{(update.FromClause is null ? string.Empty : Once(name, locator))}";
+        Changer changer = new(this, table, [.. sets.Select(each => each.To)], [.. sets.Select(each => each.From.Type)], "UPDATE");
+        Returning? returns = Returned(update.OutputClause, update.OutputIntoClause, table, isBefore: true, isAfter: true, []);
+        return Changing(returns, () => Writing(() =>
+        {
+            changer.Clear();
+            foreach (object?[] each in store.Ask(sql, binder.Given).ToList())
+            {
+                changer.Add(each[locator.Count..], each[..locator.Count], returns, []);
+            }
+            Loosely(changer.IsKey, changer.Go, table, "UPDATE", changer.Columns);
+            return (long)changer.Count;
+        }));
+    }
+
+    /// <summary>What an UPDATE sets each column to.</summary>
+    private List<(Column To, Bound From)> Set(IList<SetClause> clauses, Table table, Binder binder, Scope scope)
+    {
         List<(Column To, Bound From)> sets = [];
-        foreach (SetClause each in update.SetClauses)
+        foreach (SetClause each in clauses)
         {
             AssignmentSetClause set = each is AssignmentSetClause { Column: not null, Variable: null } plain ? plain : throw Binder.No(each);
             string to = set.Column.MultiPartIdentifier.Identifiers[^1].Value;
@@ -515,32 +618,76 @@ internal sealed partial class Session
             {
                 throw new SqlFault(8102, $"Cannot update identity column '{column.Name}'.");
             }
+            if (column.Type.Kind == SqlKind.RowVersion)
+            {
+                throw new SqlFault(272, "Cannot update a timestamp column.");
+            }
             Bound value = set.NewValue is DefaultLiteral ? column.Default is null ? new Bound("NULL", column.Type) : Preset(column, binder) : binder.Changed(set, scope);
             _ = Binder.Cast(value, column.Type);
             sets.Add((column, value));
         }
-        string where = binder.Condition(update.WhereClause, scope);
-        IReadOnlyList<string> locator = table.Locator;
-        string sql = $"SELECT {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))},{string.Join(',', sets.Select(each => each.From.Sql))} FROM {from}{where}{(update.FromClause is null ? string.Empty : Once(name, locator))}";
-        string write = $"UPDATE {Catalog.Quoted(table.Name)} SET {string.Join(',', sets.Select((each, i) => $"{Catalog.Quoted(each.To.Name)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))} WHERE {string.Join(" AND ", locator.Select((each, i) => $"{Row(each)}=?{(sets.Count + i + 1).ToString(CultureInfo.InvariantCulture)}"))}";
-        return () => Writing(() =>
-        {
-            List<object?[]> rows = [];
-            foreach (object?[] each in store.Ask(sql, binder.Given))
-            {
-                rows.Add([.. sets.Select((set, i) => Fit(each[locator.Count + i], set.From.Type, set.To, table, "UPDATE")), .. each[..locator.Count]]);
-            }
-            // A key others refer to may go to another row, or its row's own reference with it.
-            bool isKey = Children(table).Any(each => each.Key.Theirs!.Any(theirs => sets.Exists(set => set.To.Name.Equals(theirs, StringComparison.OrdinalIgnoreCase))));
-            List<Column> changed = [.. sets.Select(each => each.To)];
-            Loosely(isKey, () => Change(write, rows, table, changed), table, "UPDATE", changed);
-            return (long)rows.Count;
-        });
+        return sets;
     }
+
+    /// <summary>Changes rows of a table that were found: all of them once each is worked out.</summary>
+    private sealed class Changer
+    {
+        private readonly Session session;
+        private readonly Table table;
+        private readonly string statement, write;
+        private readonly IReadOnlyList<SqlType> given;
+        private readonly bool isStamped;
+        private readonly List<object?[]> rows = [];
+
+        public Changer(Session session, Table table, List<Column> to, IReadOnlyList<SqlType> given, string statement)
+        {
+            (this.session, this.table, this.given, this.statement) = (session, table, given, statement);
+            Column? stamp = table.Columns.FirstOrDefault(each => each.Type.Kind == SqlKind.RowVersion);
+            isStamped = stamp is not null;
+            Columns = stamp is null ? to : [.. to, stamp];
+            write = $"UPDATE {Catalog.Quoted(table.Name)} SET {string.Join(',', Columns.Select((each, i) => $"{Catalog.Quoted(each.Name)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))} WHERE {string.Join(" AND ", table.Locator.Select((each, i) => $"{Row(each)}=?{(Columns.Count + i + 1).ToString(CultureInfo.InvariantCulture)}"))}";
+        }
+
+        public List<Column> Columns { get; }
+
+        public int Count => rows.Count;
+
+        public void Clear() => rows.Clear();
+
+        /// <summary>Whether a key others refer to may go to another row, or its row's own reference with it.</summary>
+        public bool IsKey => session.Children(table).Any(each => each.Key.Theirs!.Any(theirs => Columns.Exists(set => set.Name.Equals(theirs, StringComparison.OrdinalIgnoreCase))));
+
+        public void Add(object?[] values, object?[] at, Returning? returns, object?[] beside)
+        {
+            object?[] now = [.. given.Select((type, i) => session.Fit(values[i], type, Columns[i], table, statement)), .. isStamped ? [session.Stamp()] : Array.Empty<object?>()];
+            rows.Add([.. now, .. at]);
+            if (returns is not null)
+            {
+                object?[] before = session.Whole(table, at), after = [.. before];
+                for (int i = 0; i < Columns.Count; i++)
+                {
+                    after[table.Columns.ToList().IndexOf(Columns[i])] = now[i];
+                }
+                returns.Add(before, after, beside);
+            }
+        }
+
+        public void Go()
+        {
+            if (rows.Count > 0)
+            {
+                session.Change(write, [.. rows], table, Columns, statement);
+            }
+        }
+    }
+
+    /// <summary>A row by all its columns, found by what names it.</summary>
+    private object?[] Whole(Table table, object?[] at) =>
+        store.Ask($"SELECT {Listed(table.Columns.Select(each => each.Name))} FROM {Catalog.Quoted(table.Name)} WHERE {string.Join(" AND ", table.Locator.Select((each, i) => $"{Row(each)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))}", at).First();
 
     /// <summary>Writes changed rows. SQL Server looks for doubles once all are changed, SQLite at each: one that meets a value another is
     /// about to give up waits until that has.</summary>
-    private void Change(string write, List<object?[]> rows, Table table, IReadOnlyList<Column> columns)
+    private void Change(string write, List<object?[]> rows, Table table, IReadOnlyList<Column> columns, string statement)
     {
         while (rows.Count > 0)
         {
@@ -549,7 +696,7 @@ internal sealed partial class Session
             {
                 try
                 {
-                    Write(write, row, table, columns, "UPDATE");
+                    Write(write, row, table, columns, statement);
                 }
                 catch (SqlFault fault) when (fault.Number is 2627 or 2601 && rows.Count > 1)
                 {
@@ -602,9 +749,9 @@ internal sealed partial class Session
         }
     }
 
-    private Func<long> Deleted(DeleteSpecification delete)
+    private Action<IHears> Deleted(DeleteSpecification delete)
     {
-        if (delete.OutputClause is not null || delete.OutputIntoClause is not null || delete.TopRowFilter is not null)
+        if (delete.TopRowFilter is not null)
         {
             throw Binder.No(delete);
         }
@@ -613,24 +760,27 @@ internal sealed partial class Session
         (Table table, string name, string from) = Aimed(delete.Target, delete.FromClause, binder, scope);
         string where = binder.Condition(delete.WhereClause, scope);
         bool isReferred = Children(table).Any();
-        if (where.Length == 0 && delete.FromClause is null && !isReferred)
+        Returning? returns = Returned(delete.OutputClause, delete.OutputIntoClause, table, isBefore: true, isAfter: false, []);
+        if (where.Length == 0 && delete.FromClause is null && !isReferred && returns is null)
         {
             // All at once, which SQLite does by letting go of the table's pages.
-            return () => Writing(() => store.Run($"DELETE FROM {from}"));
+            return Changing(null, () => Writing(() => store.Run($"DELETE FROM {from}")));
         }
         IReadOnlyList<string> locator = table.Locator;
         string sql = $"SELECT {string.Join(',', locator.Select(each => $"{Catalog.Quoted(name)}.{Row(each)}"))} FROM {from}{where}{(delete.FromClause is null ? string.Empty : Once(name, locator))}";
-        string write = $"DELETE FROM {Catalog.Quoted(table.Name)} WHERE {string.Join(" AND ", locator.Select((each, i) => $"{Row(each)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))}";
-        return () => Writing(() =>
+        return Changing(returns, () => Writing(() =>
         {
             List<object?[]> rows = [.. store.Ask(sql, binder.Given)];
-            Loosely(isReferred, () => rows.ForEach(each =>
-            {
-                store.Heed();
-                store.Run(write, each);
-            }), table, "DELETE", []);
+            Loosely(isReferred, () => rows.ForEach(each => Remove(table, each, returns, [])), table, "DELETE", []);
             return (long)rows.Count;
-        });
+        }));
+    }
+
+    private void Remove(Table table, object?[] at, Returning? returns, object?[] beside)
+    {
+        store.Heed();
+        returns?.Add(Whole(table, at), null, beside);
+        store.Run($"DELETE FROM {Catalog.Quoted(table.Name)} WHERE {string.Join(" AND ", table.Locator.Select((each, i) => $"{Row(each)}=?{(i + 1).ToString(CultureInfo.InvariantCulture)}"))}", at);
     }
 
     /// <summary>The table whose rows are changed, with what others are joined to it: named there by its alias or itself, else joined to all.</summary>

@@ -17,7 +17,7 @@ internal enum KeyKind
 /// <summary>A key, a rule or an index of a table by its name, with its columns and those it refers to.</summary>
 internal sealed record Key(KeyKind Kind, string Name, IReadOnlyList<string> Columns, string? Table = null, IReadOnlyList<string>? Theirs = null)
 {
-    /// <summary>A foreign key's or a check's words to SQLite, as the table's declaration has them.</summary>
+    /// <summary>A foreign key's or a check's words to SQLite, as the table's declaration has them, or the condition of the rows an index is over.</summary>
     public string? Clause { get; init; }
 
     /// <summary>Whether a foreign key's rows go or change with those they refer to.</summary>
@@ -243,6 +243,8 @@ internal sealed class Catalog
 
     /// <summary>Has a table's numbers begin anew, as those of one made or emptied.</summary>
     public void ForgetNumber(string table) => store.Run("DELETE FROM \"~numbers\" WHERE tab=?1", table);
+
+    public void RenameNumber(string table, string to) => store.Run("UPDATE \"~numbers\" SET tab=?2 WHERE tab=?1", table, to);
 
     /// <summary>A name as SQLite takes any.</summary>
     public static string Quoted(string name) => $"\"{name.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";

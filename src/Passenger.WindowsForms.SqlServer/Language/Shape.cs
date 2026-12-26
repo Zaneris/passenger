@@ -8,19 +8,21 @@ internal sealed class Shape : TSqlFragmentVisitor
 {
     private readonly HashSet<string> declared;
     private readonly List<DeclareVariableElement> variables = [];
+    private readonly List<DeclareTableVariableBody> tables = [];
     private readonly bool isProcedure;
     private int loops, catches;
 
     private Shape(IEnumerable<string> declared, bool isProcedure) => (this.declared, this.isProcedure) = (new(declared, StringComparer.OrdinalIgnoreCase), isProcedure);
 
     /// <summary>The variables a batch declares, wherever in it.</summary>
-    public static IReadOnlyList<DeclareVariableElement> Hold(IEnumerable<TSqlStatement> statements, IEnumerable<string> given, bool isProcedure)
+    public static IReadOnlyList<DeclareVariableElement> Hold(IEnumerable<TSqlStatement> statements, IEnumerable<string> given, bool isProcedure, out IReadOnlyList<DeclareTableVariableBody> tables)
     {
         Shape shape = new(given, isProcedure);
         foreach (TSqlStatement statement in statements)
         {
             statement.Accept(shape);
         }
+        tables = shape.tables;
         return shape.variables;
     }
 
@@ -51,12 +53,21 @@ internal sealed class Shape : TSqlFragmentVisitor
     {
         if (node.VariableName is { } name)
         {
-            declared.Add(name.Value);
+            tables.Add(declared.Add(name.Value) ? node : throw Twice(name.Value, node.StartLine));
         }
     }
 
     /// <summary>The name before a value is the called one's.</summary>
     public override void ExplicitVisit(ExecuteParameter node) => node.ParameterValue?.Accept(this);
+
+    /// <summary>A table's name is looked for as such.</summary>
+    public override void ExplicitVisit(VariableTableReference node)
+    {
+        if (!declared.Contains(node.Variable.Name))
+        {
+            throw new SqlFault(1087, $"Must declare the table variable \"{node.Variable.Name}\".", 15) { Line = node.StartLine };
+        }
+    }
 
     public override void ExplicitVisit(VariableReference node)
     {

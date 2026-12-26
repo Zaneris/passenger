@@ -29,16 +29,17 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   exact number; how texts compare `Collation`'s (`SqlServerAsks --letters` measures its table); SQLite is called by its
   own functions (`Store/Native`), so no package of the app's can meet ours. A database lies in the very file CREATE
   DATABASE names, as apps ask File.Exists for it. C# names `ConnectionString` where DbConnection declares it, so the
-  helper for it meets every kind of database and leaves the others' as given. A database that names no file lies in
-  the person's data, one folder for every app (`ConnectionText.Folder`); a test gives its own
-  (`PASSENGER_FORMS_DATABASES`, `FormsAppRun.AtHome`). A server on this machine is stood for only where none answers
-  (`ThisMachine`); a database nobody made is made by the app's one script that says so, whole or not at all
-  (`Scripts`), which the build gathers (`ScriptFiles`) and a publish leaves out, saying so (`PublishedScripts`). A procedure is
-  kept as it was written, one with a refused part too, and refused as it is called (`Session.Procedures.cs`). A file
-  SQL Server made (`DataFiles/`) is only read, and brought over once, whole or not at all, to one beside it; what isn't
-  proven of it (a version, a type of a version, a checksum) refuses it, and nothing of it is taken from others' code.
-  `SqlServerAsks --file` has a server make one and tell what is in it, for SqlServerFilesTests. Traps of its store, each held by
-  SqlServerTransactionsTests:
+  helper for it meets every kind of database and leaves the others' as given. A database that names no file lies in the
+  person's data, one folder for every app (`ConnectionText.Folder`); a test gives its own (`PASSENGER_FORMS_DATABASES`,
+  `FormsAppRun.AtHome`). A server on this machine is stood for only where none answers (`ThisMachine`); a connection a
+  library opens by itself, whose assembly is signed (Entity Framework's), is led here as the client tells of it
+  (`Openings`, from `App.Run`), and several questions at once on one are `Lanes`'; a database nobody made is made by the
+  app's one script that says so, whole or not at all (`Scripts`), which the build gathers (`ScriptFiles`) and a publish
+  leaves out, saying so (`PublishedScripts`). A procedure is kept as it was written, one with a refused part too, and
+  refused as it is called (`Session.Procedures.cs`). A file SQL Server made (`DataFiles/`) is only read, and brought
+  over once, whole or not at all, to one beside it; what isn't proven of it (a version, a type of a version, a checksum)
+  refuses it, and nothing of it is taken from others' code. `SqlServerAsks --file` has a server make one and tell what
+  is in it, for SqlServerFilesTests. Traps of its store, each held by SqlServerTransactionsTests:
   - SQLite undoes a whole transaction by itself where a statement that writes is interrupted, the disk is full or can't
     be read: a writing statement is stopped only between its rows (`Sqlite.Heed`), and whether the transaction is still
     there is asked of SQLite (`Session.IsLost`), never of `Depth`; a COMMIT answers only for one that is.

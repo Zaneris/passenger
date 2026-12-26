@@ -160,7 +160,19 @@ internal sealed class Instance(string folder, string beside, Func<string, string
     }
 
     private Instance(string folder, string beside, Func<string, string> at, bool isOfScript)
-        : this(folder, beside, at) => wanted = isOfScript ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) : null;
+        : this(folder, beside, at)
+    {
+        wanted = isOfScript ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) : null;
+        // Nothing of it is anybody's until it is whole, and is then put on the disk at once: not each statement by itself, of which a script may have thousands.
+        Opening = isOfScript ? static store => store.Run("PRAGMA synchronous=OFF") : null;
+    }
+
+    /// <summary>Has all of a file on the disk, for one that nothing was waited for with.</summary>
+    public static void Settle(string file)
+    {
+        using FileStream whole = new(file, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+        whole.Flush(flushToDisk: true);
+    }
 
     /// <summary>Takes in the databases a script has made in an instance of its own, but for those that are here by now: each to the file the
     /// script names, where there is a folder for it, as its author's own seldom is.</summary>
@@ -172,6 +184,7 @@ internal sealed class Instance(string folder, string beside, Func<string, string
             Note(name, file);
             Between?.Invoke();
             // As its last connection was let go of, all of it went into the one file.
+            Settle(apart.Find(name)!.File);
             File.Move(apart.Find(name)!.File, file, overwrite: false);
         }
     }

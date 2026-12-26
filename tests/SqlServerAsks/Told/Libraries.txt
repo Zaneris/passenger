@@ -1,0 +1,562 @@
+CREATE TABLE makers (id int IDENTITY CONSTRAINT pk_makers PRIMARY KEY, name nvarchar(20) NOT NULL)
+CREATE TABLE goods (id int IDENTITY CONSTRAINT pk_goods PRIMARY KEY, name nvarchar(20) NULL, price decimal(18,2) NOT NULL DEFAULT 0, maker int NULL CONSTRAINT fk_goods REFERENCES makers(id), made datetime2 NULL)
+INSERT INTO makers VALUES (N'Ann'), (N'Bob'), (N'Cyd')
+  count 3
+INSERT INTO goods(name, price, maker) VALUES (N'a', 5, 1), (N'b', 3, 1), (N'c', 4, 2), (N'd', 3, 1), (N'e', 9, NULL)
+  count 5
+SELECT CAST(SERVERPROPERTY('EngineEdition') AS int) / 100
+  ? int
+  | 0
+  count 1
+SELECT CASE WHEN SERVERPROPERTY('EngineEdition') <> 5 THEN 'own' ELSE 'cloud' END
+  ? varchar(5) not null
+  | 'own'
+  count 1
+IF SERVERPROPERTY('EngineEdition') <> 5 SELECT 'own'
+  ? varchar(3) not null
+  | 'own'
+  count 1
+if serverproperty('EngineEdition') <> 5 execute sp_executesql N'SELECT 1 AS x'
+  x int not null
+  | 1
+  count 1
+SELECT SERVERPROPERTY('NoSuchThing')
+  ? sql_variant
+  | NULL
+  count 1
+SELECT CAST(SERVERPROPERTY('Collation') AS nvarchar(60)), CAST(SERVERPROPERTY('IsClustered') AS int), CAST(SERVERPROPERTY('IsIntegratedSecurityOnly') AS int)
+  ? nvarchar(60), ? int, ? int
+  | 'SQL_Latin1_General_CP1_CI_AS' | 0 | 0
+  count 1
+SELECT id, ROW_NUMBER() OVER (ORDER BY price DESC, id) AS n FROM goods ORDER BY id
+  id int not null identity, n bigint
+  | 1 | 2
+  | 2 | 4
+  | 3 | 3
+  | 4 | 5
+  | 5 | 1
+  count 5
+SELECT id, row_number() OVER (PARTITION BY maker ORDER BY price, id) AS n FROM goods ORDER BY id
+  id int not null identity, n bigint
+  | 1 | 3
+  | 2 | 1
+  | 3 | 1
+  | 4 | 2
+  | 5 | 1
+  count 5
+SELECT id, RANK() OVER (ORDER BY price) AS r, DENSE_RANK() OVER (ORDER BY price) AS d FROM goods ORDER BY id
+  id int not null identity, r bigint, d bigint
+  | 1 | 4 | 3
+  | 2 | 1 | 1
+  | 3 | 3 | 2
+  | 4 | 1 | 1
+  | 5 | 5 | 4
+  count 5
+SELECT id, ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) FROM goods WHERE id = 1
+  id int not null identity, ? bigint
+  | 1 | 1
+  count 1
+SELECT id, ROW_NUMBER() OVER (ORDER BY (SELECT 1)) FROM goods WHERE id = 1
+  id int not null identity, ? bigint
+  | 1 | 1
+  count 1
+SELECT id, ROW_NUMBER() OVER (ORDER BY name DESC) + 1 AS n FROM goods ORDER BY n
+  id int not null identity, n bigint
+  | 5 | 2
+  | 4 | 3
+  | 3 | 4
+  | 2 | 5
+  | 1 | 6
+  count 5
+SELECT TOP (2) e.id, e.name FROM (SELECT g.id AS id, g.name AS name, row_number() OVER (ORDER BY g.id ASC) AS row_number FROM goods AS g) AS e WHERE e.row_number > 1 ORDER BY e.id ASC
+  id int not null identity, name nvarchar(20)
+  | 2 | 'b'
+  | 3 | 'c'
+  count 2
+SELECT m.name, g1.id, g1.name FROM makers AS m LEFT JOIN (SELECT g0.id, g0.maker, g0.name FROM (SELECT g.id, g.maker, g.name, ROW_NUMBER() OVER(PARTITION BY g.maker ORDER BY g.price) AS row FROM goods AS g WHERE g.id <> 4) AS g0 WHERE g0.row <= 1) AS g1 ON m.id = g1.maker ORDER BY m.id
+  name nvarchar(20) not null, id int identity, name nvarchar(20)
+  | 'Ann' | 2 | 'b'
+  | 'Bob' | 3 | 'c'
+  | 'Cyd' | NULL | NULL
+  count 3
+SELECT ROW_NUMBER() FROM goods
+  error 10753, 15: The function 'ROW_NUMBER' must have an OVER clause.
+SELECT ROW_NUMBER() OVER () FROM goods
+  error 4112, 15: The function 'ROW_NUMBER' must have an OVER clause with ORDER BY.
+SELECT ROW_NUMBER() OVER (PARTITION BY id) FROM goods
+  error 4112, 15: The function 'ROW_NUMBER' must have an OVER clause with ORDER BY.
+SELECT id FROM goods WHERE ROW_NUMBER() OVER (ORDER BY id) = 1
+  error 4108, 15: Windowed functions can only appear in the SELECT or ORDER BY clauses.
+SELECT ROW_NUMBER() OVER (ORDER BY 1) FROM goods
+  error 5308, 16: Windowed functions, aggregates and NEXT VALUE FOR functions do not support integer indices as ORDER BY clause expressions.
+SELECT maker, COUNT(*) AS c, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, maker) AS n FROM goods GROUP BY maker ORDER BY n
+  maker int, c int, n bigint
+  | 1 | 3 | 1
+  | NULL | 1 | 2
+  | 2 | 1 | 3
+  count 3
+SELECT id, COUNT(*) OVER () AS c FROM goods WHERE id < 3 ORDER BY id
+  id int not null identity, c int
+  | 1 | 2
+  | 2 | 2
+  count 2
+SELECT id, COUNT(*) OVER (PARTITION BY maker) AS c FROM goods ORDER BY id
+  id int not null identity, c int
+  | 1 | 3
+  | 2 | 3
+  | 3 | 1
+  | 4 | 3
+  | 5 | 1
+  count 5
+SELECT m.name, x.id, x.price FROM makers AS m OUTER APPLY (SELECT TOP (1) g.id, g.price FROM goods AS g WHERE g.maker = m.id ORDER BY g.price DESC, g.id) AS x ORDER BY m.id
+  name nvarchar(20) not null, id int identity, price decimal(18,2)
+  | 'Ann' | 1 | 5.00
+  | 'Bob' | 3 | 4.00
+  | 'Cyd' | NULL | NULL
+  count 3
+SELECT m.name, x.id, x.price FROM makers AS m CROSS APPLY (SELECT TOP (1) g.id, g.price FROM goods AS g WHERE g.maker = m.id ORDER BY g.price DESC, g.id) AS x ORDER BY m.id
+  name nvarchar(20) not null, id int not null identity, price decimal(18,2) not null
+  | 'Ann' | 1 | 5.00
+  | 'Bob' | 3 | 4.00
+  count 2
+SELECT m.name, x.id FROM makers AS m CROSS APPLY (SELECT TOP (2) g.id, g.price FROM goods AS g WHERE g.maker = m.id ORDER BY g.id) AS x WHERE x.price > 1 ORDER BY m.id, x.id
+  name nvarchar(20) not null, id int not null identity
+  | 'Ann' | 1
+  | 'Ann' | 2
+  | 'Bob' | 3
+  count 3
+SELECT m.name, x.n, x.total FROM makers AS m OUTER APPLY (SELECT COUNT(*) AS n, SUM(g.price) AS total FROM goods AS g WHERE g.maker = m.id) AS x ORDER BY m.id
+  name nvarchar(20) not null, n int, total decimal(38,2)
+  | 'Ann' | 3 | 11.00
+  | 'Bob' | 1 | 4.00
+  | 'Cyd' | 0 | NULL
+  count 3
+SELECT g.id, v.a, v.b FROM goods AS g CROSS APPLY (VALUES (g.price, N'one'), (g.price * 2, N'two')) AS v(a, b) WHERE g.id = 1 ORDER BY v.b
+  id int not null identity, a decimal(20,2), b nvarchar(3) not null
+  | 1 | 5.00 | 'one'
+  | 1 | 10.00 | 'two'
+  count 2
+SELECT m.name, x.id, h.name FROM makers AS m OUTER APPLY (SELECT TOP (1) g.id FROM goods AS g WHERE g.maker = m.id ORDER BY g.id DESC) AS x LEFT JOIN goods AS h ON h.id = x.id ORDER BY m.id
+  name nvarchar(20) not null, id int identity, name nvarchar(20)
+  | 'Ann' | 4 | 'd'
+  | 'Bob' | 3 | 'c'
+  | 'Cyd' | NULL | NULL
+  count 3
+SELECT m.name, y.id FROM makers AS m CROSS APPLY (SELECT g.id, g.maker FROM goods AS g WHERE g.maker = m.id) AS x OUTER APPLY (SELECT TOP (1) k.id FROM goods AS k WHERE k.maker = x.maker AND k.id > x.id ORDER BY k.id) AS y ORDER BY m.id, y.id
+  name nvarchar(20) not null, id int identity
+  | 'Ann' | NULL
+  | 'Ann' | 2
+  | 'Ann' | 4
+  | 'Bob' | NULL
+  count 4
+SELECT m.name, x.made, x.name FROM makers AS m OUTER APPLY (SELECT TOP (1) g.made, g.name FROM goods AS g WHERE g.maker = m.id) AS x WHERE m.id = 3
+  name nvarchar(20) not null, made datetime2(7), name nvarchar(20)
+  | 'Cyd' | NULL | NULL
+  count 1
+INSERT INTO makers (name) OUTPUT INSERTED.id VALUES (N'Dan')
+  id int not null identity
+  | 4
+  count 1
+INSERT INTO makers (name) OUTPUT INSERTED.id, INSERTED.name AS given, 1 AS one VALUES (N'Eve'), (N'Fay')
+  id int not null identity, given nvarchar(20) not null, one int not null
+  | 5 | 'Eve' | 1
+  | 6 | 'Fay' | 1
+  count 2
+INSERT INTO makers (name) OUTPUT INSERTED.* VALUES (N'Gus')
+  id int not null identity, name nvarchar(20) not null
+  | 7 | 'Gus'
+  count 1
+SET IMPLICIT_TRANSACTIONS OFF; SET NOCOUNT ON; INSERT INTO makers (name) OUTPUT INSERTED.id VALUES (N'Hal'); SET NOCOUNT OFF
+  id int not null identity
+  | 8
+UPDATE goods SET price = 7 OUTPUT 1 WHERE id = 1
+  ? int not null
+  | 1
+  count 1
+UPDATE goods SET price = price + 1 OUTPUT DELETED.price AS was, INSERTED.price AS now, INSERTED.id WHERE maker = 1
+  was decimal(18,2) not null, now decimal(18,2) not null, id int not null identity
+  | 7.00 | 8.00 | 1
+  | 3.00 | 4.00 | 2
+  | 3.00 | 4.00 | 4
+  count 3
+UPDATE goods SET price = 7 OUTPUT 1 WHERE id = 99
+  ? int not null
+  count 0
+DELETE FROM goods OUTPUT 1 WHERE id = 5
+  ? int not null
+  | 1
+  count 1
+DELETE FROM goods OUTPUT DELETED.id, DELETED.name WHERE id IN (4)
+  id int not null identity, name nvarchar(20)
+  | 4 | 'd'
+  count 1
+INSERT INTO goods(name) OUTPUT INSERTED.id, INSERTED.price, INSERTED.name SELECT name FROM makers WHERE id < 3
+  id int not null identity, price decimal(18,2) not null, name nvarchar(20)
+  | 6 | 0.00 | 'Ann'
+  | 7 | 0.00 | 'Bob'
+  count 2
+INSERT INTO goods(name, maker) OUTPUT INSERTED.id VALUES (N'x', 99)
+  id int not null identity
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY constraint "fk_goods". The conflict occurred in database "Cases", table "dbo.makers", column 'id'.
+INSERT INTO makers (name) OUTPUT DELETED.id VALUES (N'no')
+  error 4104, 16: The multi-part identifier "DELETED.id" could not be bound.
+UPDATE makers SET name = name OUTPUT nothing.id WHERE id = 1
+  error 4104, 16: The multi-part identifier "nothing.id" could not be bound.
+INSERT INTO makers (name) OUTPUT INSERTED.id VALUES (N'Ida'); SELECT @@ROWCOUNT, SCOPE_IDENTITY()
+  id int not null identity
+  | 9
+  count 1
+  ? int not null, ? decimal(38,0)
+  | 1 | 9
+  count 1
+DECLARE @new TABLE (id int); INSERT INTO makers (name) OUTPUT INSERTED.id INTO @new VALUES (N'Jo'); SELECT id FROM @new
+  count 1
+  id int
+  | 10
+  count 1
+MERGE makers USING (VALUES (N'Kim', 0), (N'Lea', 1)) AS i (name, _Position) ON 1 = 0 WHEN NOT MATCHED THEN INSERT (name) VALUES (i.name) OUTPUT INSERTED.id, i._Position;
+  id int not null identity, _Position int not null
+  | 11 | 0
+  | 12 | 1
+  count 2
+MERGE goods USING (VALUES (N'm1', 1.5, 1, 0), (N'm2', 2.5, NULL, 1), (N'm3', 3.5, 2, 2)) AS i (name, price, maker, _Position) ON 1=0 WHEN NOT MATCHED THEN INSERT (name, price, maker) VALUES (i.name, i.price, i.maker) OUTPUT INSERTED.id, i._Position;
+  id int not null identity, _Position int not null
+  | 9 | 0
+  | 10 | 1
+  | 11 | 2
+  count 3
+SELECT id, name, price, maker FROM goods ORDER BY id
+  id int not null identity, name nvarchar(20), price decimal(18,2) not null, maker int
+  | 1 | 'a' | 8.00 | 1
+  | 2 | 'b' | 4.00 | 1
+  | 3 | 'c' | 4.00 | 2
+  | 6 | 'Ann' | 0.00 | NULL
+  | 7 | 'Bob' | 0.00 | NULL
+  | 9 | 'm1' | 1.50 | 1
+  | 10 | 'm2' | 2.50 | NULL
+  | 11 | 'm3' | 3.50 | 2
+  count 8
+MERGE INTO makers AS t USING (SELECT 1 AS id, N'Ann2' AS name UNION ALL SELECT 77, N'New') AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = s.name WHEN NOT MATCHED BY TARGET THEN INSERT (name) VALUES (s.name);
+  count 2
+SELECT id, name FROM makers ORDER BY id
+  id int not null identity, name nvarchar(20) not null
+  | 1 | 'Ann2'
+  | 2 | 'Bob'
+  | 3 | 'Cyd'
+  | 4 | 'Dan'
+  | 5 | 'Eve'
+  | 6 | 'Fay'
+  | 7 | 'Gus'
+  | 8 | 'Hal'
+  | 9 | 'Ida'
+  | 10 | 'Jo'
+  | 11 | 'Kim'
+  | 12 | 'Lea'
+  | 13 | 'New'
+  count 13
+MERGE makers AS t USING (SELECT 77 AS id) AS s ON t.id = s.id WHEN NOT MATCHED THEN INSERT (name) VALUES (N'z') OUTPUT $action, INSERTED.name;
+  $action nvarchar(10) not null, name nvarchar(20) not null
+  | 'INSERT' | 'z'
+  count 1
+MERGE makers AS t USING (SELECT 2 AS id) AS s ON t.id = s.id WHEN MATCHED AND t.name = N'Bob' THEN DELETE;
+  error 547, 16: The MERGE statement conflicted with the REFERENCE constraint "fk_goods". The conflict occurred in database "Cases", table "dbo.goods", column 'maker'.
+  error 3621, 0: The statement has been terminated.
+MERGE makers AS t USING (SELECT 6 AS id UNION ALL SELECT 6) AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = N'twice';
+  error 8672, 16: The MERGE statement attempted to UPDATE or DELETE the same row more than once. This happens when a target row matches more than one source row. A MERGE statement cannot UPDATE/DELETE the same row of the target table multiple times. Refine the ON clause to ensure a target row matches at most one source row, or use the GROUP BY clause to group the source rows.
+MERGE makers AS t USING (SELECT 6 AS id) AS s ON t.id = s.id WHEN MATCHED THEN UPDATE SET name = N'once'
+  error 10713, 15: A MERGE statement must be terminated by a semi-colon (;).
+MERGE goods USING (VALUES (N'bad', 99, 0)) AS i (name, maker, _Position) ON 1=0 WHEN NOT MATCHED THEN INSERT (name, maker) VALUES (i.name, i.maker) OUTPUT INSERTED.id, i._Position;
+  id int not null identity, _Position int not null
+  error 547, 16: The MERGE statement conflicted with the FOREIGN KEY constraint "fk_goods". The conflict occurred in database "Cases", table "dbo.makers", column 'id'.
+CREATE TABLE stamped (id int IDENTITY PRIMARY KEY, name nvarchar(20) NULL, v rowversion NOT NULL)
+INSERT INTO stamped (name) VALUES (N'one')
+  count 1
+SELECT id, name, DATALENGTH(v), CASE WHEN v > 0x0000000000000000 THEN 'more' END FROM stamped
+  id int not null identity, name nvarchar(20), ? int, ? varchar(4)
+  | 1 | 'one' | 8 | 'more'
+  count 1
+SELECT v FROM stamped WHERE id = 0
+  v timestamp not null
+  count 0
+DECLARE @was binary(8); SELECT @was = v FROM stamped WHERE id = 1; UPDATE stamped SET name = N'two' WHERE id = 1 AND v = @was; SELECT @@ROWCOUNT; SELECT CASE WHEN v > @was THEN 'more' ELSE 'same' END FROM stamped
+  count 1
+  ? int not null
+  | 1
+  count 1
+  ? varchar(4) not null
+  | 'more'
+  count 1
+DECLARE @was binary(8) = 0x01; UPDATE stamped SET name = N'three' OUTPUT INSERTED.id WHERE id = 1 AND v = @was; SELECT @@ROWCOUNT
+  id int not null identity
+  count 0
+  ? int not null
+  | 0
+  count 1
+INSERT INTO stamped (name, v) VALUES (N'no', 0x01)
+  error 273, 16: Cannot insert an explicit value into a timestamp column. Use INSERT with a column list to exclude the timestamp column, or insert a DEFAULT into the timestamp column.
+UPDATE stamped SET v = 0x01
+  error 272, 16: Cannot update a timestamp column.
+INSERT INTO stamped DEFAULT VALUES; SELECT COUNT(DISTINCT v) FROM stamped
+  count 1
+  ? int
+  | 2
+  count 1
+CREATE TABLE stamped2 (a int, v timestamp, w rowversion)
+  error 2738, 16: A table can only have one timestamp column. Because table 'stamped2' already has one, the column 'w' cannot be added.
+CREATE TABLE stamped3 (a int, timestamp)
+SELECT name, max_length, is_nullable FROM sys.columns WHERE object_id = OBJECT_ID('stamped') ORDER BY column_id
+  name nvarchar(128), max_length smallint not null, is_nullable bit
+  | 'id' | 4 | False
+  | 'name' | 40 | True
+  | 'v' | 8 | False
+  count 3
+IF EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE') SELECT 1 ELSE SELECT 0
+  ? int not null
+  | 1
+  count 1
+IF EXISTS (SELECT * FROM [sys].[objects] o WHERE [o].[type] = 'U' AND [o].[is_ms_shipped] = 0 AND [o].[object_id] NOT IN (SELECT [ep].[major_id] FROM [sys].[extended_properties] AS [ep] WHERE [ep].[minor_id] = 0 AND [ep].[class] = 1 AND [ep].[name] = N'microsoft_database_tools_support')) SELECT 1 ELSE SELECT 0
+  ? int not null
+  | 1
+  count 1
+DECLARE @result int; EXEC @result = sp_getapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session', @LockMode = 'Exclusive'; SELECT @result
+  ? int
+  | 0
+  count 1
+DECLARE @result int; EXEC @result = sp_releaseapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session'; SELECT @result
+  ? int
+  | 0
+  count 1
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'id', N'name') AND [object_id] = OBJECT_ID(N'[makers]')) SELECT 'has numbers'
+  ? varchar(11) not null
+  | 'has numbers'
+  count 1
+SELECT name, is_identity FROM sys.identity_columns WHERE object_id = OBJECT_ID('makers')
+  name nvarchar(128), is_identity bit not null
+  | 'id' | True
+  count 1
+CREATE TABLE few (id int PRIMARY KEY, name nvarchar(20) NULL, kind int NULL)
+CREATE UNIQUE INDEX ix_few ON few (name) WHERE name IS NOT NULL
+INSERT INTO few VALUES (1, NULL, 1), (2, NULL, 1), (3, N'a', 1)
+  count 3
+INSERT INTO few VALUES (4, N'a', 1)
+  error 2601, 14: Cannot insert duplicate key row in object 'dbo.few' with unique index 'ix_few'. The duplicate key value is (a).
+  error 3621, 0: The statement has been terminated.
+CREATE INDEX ix_few2 ON few (kind) INCLUDE (name) WHERE kind > 1 AND name IS NOT NULL
+CREATE UNIQUE INDEX ix_few3 ON few (kind) WHERE name = N'a'
+DECLARE @var nvarchar(max); SELECT @var = QUOTENAME(OBJECT_NAME([c].[default_object_id])) FROM [sys].[columns] [c] WHERE [c].[object_id] = OBJECT_ID(N'[goods]') AND [c].[name] = N'price'; SELECT LEFT(@var, 12); IF @var IS NOT NULL EXEC(N'ALTER TABLE [goods] DROP CONSTRAINT ' + @var + ';')
+  ? nvarchar(max)
+  | '[DF__goods__'
+  count 1
+DECLARE @var sysname; SELECT @var = [d].[name] FROM [sys].[default_constraints] [d] INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id] WHERE ([d].[parent_object_id] = OBJECT_ID(N'[goods]') AND [c].[name] = N'price'); SELECT @var
+  ? nvarchar(128)
+  | NULL
+  count 1
+ALTER TABLE goods ALTER COLUMN price decimal(18,3) NOT NULL
+ALTER TABLE goods ADD DEFAULT 1.5 FOR price
+INSERT INTO goods(name) OUTPUT INSERTED.price VALUES (N'preset')
+  price decimal(18,3) not null
+  | 1.500
+  count 1
+SELECT OBJECT_NAME(OBJECT_ID('goods')), OBJECT_NAME(0), SCHEMA_NAME(1), SCHEMA_NAME()
+  ? nvarchar(128), ? nvarchar(128), ? nvarchar(128), ? nvarchar(128)
+  | 'goods' | NULL | 'dbo' | 'dbo'
+  count 1
+SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = DB_NAME()
+  is_read_committed_snapshot_on bit
+  | False
+  count 1
+SELECT state_desc, state FROM sys.databases WHERE name = 'Cases'
+  state_desc nvarchar(60), state tinyint
+  | 'ONLINE' | 0
+  count 1
+SELECT Count(*) FROM INFORMATION_SCHEMA.TABLES AS t WHERE t.TABLE_SCHEMA + '.' + t.TABLE_NAME IN ('dbo.makers','dbo.goods') OR t.TABLE_NAME = 'EdmMetadata'
+  ? int
+  | 2
+  count 1
+DECLARE @t TABLE (id int PRIMARY KEY, name nvarchar(10) DEFAULT N'none', n int IDENTITY); INSERT INTO @t(id) VALUES (3), (1); INSERT INTO @t(id, name) VALUES (2, N'two'); UPDATE @t SET name = N'x' WHERE id = 3; DELETE FROM @t WHERE id = 1; SELECT t.id, t.name, t.n FROM @t AS t ORDER BY t.id
+  count 2
+  count 1
+  count 1
+  count 1
+  id int not null, name nvarchar(10), n int not null identity
+  | 2 | 'two' | 3
+  | 3 | 'x' | 1
+  count 2
+DECLARE @t TABLE (id int); INSERT INTO @t SELECT id FROM makers WHERE id < 3; SELECT m.name FROM makers m JOIN @t t ON t.id = m.id ORDER BY m.id
+  count 2
+  name nvarchar(20) not null
+  | 'Ann2'
+  | 'Bob'
+  count 2
+SELECT id FROM @t
+  error 1087, 15: Must declare the table variable "@t".
+BEGIN TRAN; DECLARE @t TABLE (id int); INSERT INTO @t VALUES (1); ROLLBACK; SELECT COUNT(*) FROM @t
+  count 1
+  ? int
+  | 1
+  count 1
+CREATE TABLE wrong_rule (a int, b int CHECK (b > a))
+  error 8141, 16: Column CHECK constraint for column 'b' references another column, table 'wrong_rule'.
+  error 1750, 16: Could not create constraint or index. See previous errors.
+CREATE TABLE parts (id int IDENTITY CONSTRAINT pk_parts PRIMARY KEY, rate int NOT NULL CONSTRAINT df_rate DEFAULT 3, kind nvarchar(10) NULL, up int NULL CONSTRAINT fk_up REFERENCES parts(id), CONSTRAINT ck_kind CHECK (kind <> N'no' AND rate > 0))
+CREATE INDEX ix_rate ON parts(rate, kind); CREATE UNIQUE INDEX ux_kind ON parts(kind) WHERE rate > 5
+CREATE TABLE pieces (id int PRIMARY KEY, part int NOT NULL CONSTRAINT fk_part REFERENCES parts(id) ON DELETE CASCADE)
+INSERT INTO parts(rate, kind) VALUES (1, N'a'), (9, N'b'); INSERT INTO pieces VALUES (1, 1), (2, 2)
+  count 2
+  count 2
+EXEC sp_rename N'[parts].[rate]', N'weight', 'COLUMN'
+  error 15336, 16: Object '[parts].[rate]' cannot be renamed because the object participates in enforced dependencies.
+EXEC sp_rename N'parts.id', N'number', N'COLUMN'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+SELECT * FROM parts ORDER BY number
+  number int not null identity, rate int not null, kind nvarchar(10), up int
+  | 1 | 1 | 'a' | NULL
+  | 2 | 9 | 'b' | NULL
+  count 2
+SELECT rate FROM parts
+  rate int not null
+  | 1
+  | 9
+  count 2
+INSERT INTO parts(kind) VALUES (N'c'); SELECT number, weight FROM parts WHERE kind = N'c'
+  error 207, 16: Invalid column name 'weight'.
+INSERT INTO parts(weight) VALUES (0)
+  error 207, 16: Invalid column name 'weight'.
+INSERT INTO parts(weight, kind) VALUES (7, N'b')
+  error 207, 16: Invalid column name 'weight'.
+INSERT INTO pieces VALUES (3, 99)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY constraint "fk_part". The conflict occurred in database "Cases", table "dbo.parts", column 'number'.
+  error 3621, 0: The statement has been terminated.
+EXEC sp_rename N'[parts].[ix_rate]', N'ix_weight', N'INDEX'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+SELECT name FROM sys.indexes WHERE object_id = OBJECT_ID('parts') ORDER BY name
+  name nvarchar(128)
+  | 'ix_weight'
+  | 'pk_parts'
+  | 'ux_kind'
+  count 3
+EXEC sp_rename N'[dbo].[parts]', N'things'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+SELECT COUNT(*) FROM parts
+  error 208, 16: Invalid object name 'parts'.
+SELECT t.number, p.id FROM things t JOIN pieces p ON p.part = t.number ORDER BY p.id
+  number int not null identity, id int not null
+  | 1 | 1
+  | 2 | 2
+  count 2
+DELETE FROM things WHERE number = 1; SELECT id, part FROM pieces
+  count 1
+  id int not null, part int not null
+  | 2 | 2
+  count 1
+INSERT INTO pieces VALUES (3, 99)
+  error 547, 16: The INSERT statement conflicted with the FOREIGN KEY constraint "fk_part". The conflict occurred in database "Cases", table "dbo.things", column 'number'.
+  error 3621, 0: The statement has been terminated.
+INSERT INTO things(weight, kind) VALUES (7, N'b')
+  error 207, 16: Invalid column name 'weight'.
+DROP INDEX ix_weight ON things
+EXEC sp_rename N'[pk_parts]', N'pk_things', N'OBJECT'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+EXEC sp_rename N'things.nothing', N'x', N'COLUMN'
+  error 15248, 11: Either the parameter @objname is ambiguous or the claimed @objtype (COLUMN) is wrong.
+EXEC sp_rename N'nowhere', N'x'
+  error 15225, 11: No item by the name of 'nowhere' could be found in the current database 'Cases', given that @itemtype was input as '(null)'.
+EXEC sp_rename N'things.weight', N'kind', N'COLUMN'
+  error 15248, 11: Either the parameter @objname is ambiguous or the claimed @objtype (COLUMN) is wrong.
+EXEC sp_rename N'things', N'pieces'
+  error 15335, 11: Error: The new name 'pieces' is already in use as a object name and would cause a duplicate that is not permitted.
+SELECT name FROM sys.objects WHERE name LIKE '%things%' ORDER BY name
+  name nvarchar(128) not null
+  | 'pk_things'
+  | 'things'
+  count 2
+DECLARE @l nvarchar(max) = N'abcdef'; SELECT SUBSTRING(@l, 2, 3), LEFT(@l, 2), RIGHT(@l, 2), UPPER(@l), REPLACE(@l, N'a', N'b'), LTRIM(@l), STUFF(@l, 1, 1, N'x')
+  ? nvarchar(max), ? nvarchar(max), ? nvarchar(max), ? nvarchar(max), ? nvarchar(max), ? nvarchar(max), ? nvarchar(max)
+  | 'bcd' | 'ab' | 'ef' | 'ABCDEF' | 'bbcdef' | 'abcdef' | 'xbcdef'
+  count 1
+CREATE TABLE anew (id int CONSTRAINT pk_anew PRIMARY KEY, plain int NULL CONSTRAINT df_plain DEFAULT 3, held int NULL CONSTRAINT ck_held CHECK (held > 0), few int NULL, one int NULL CONSTRAINT uq_one UNIQUE)
+CREATE INDEX ix_few3 ON anew(id) WHERE few > 5
+INSERT INTO anew VALUES (1, 1, 1, 1, 1), (2, 2, 2, 2, 2)
+  count 2
+EXEC sp_rename N'[anew].[plain]', N'weight', 'COLUMN'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+EXEC sp_rename N'anew.held', N'kept', 'COLUMN'
+  error 15336, 16: Object 'anew.held' cannot be renamed because the object participates in enforced dependencies.
+EXEC sp_rename N'anew.few', N'any', 'COLUMN'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+  error 5074, 16: The index 'ix_few3' is dependent on column 'few'.
+  error 4922, 16: RENAME COLUMN few failed because one or more objects access this column.
+EXEC sp_rename @objname = N'dbo.anew.one', @newname = N'single', @objtype = N'COLUMN'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+INSERT INTO anew(id, held) VALUES (3, 3); SELECT * FROM anew ORDER BY id
+  count 1
+  id int not null, weight int, held int, few int, single int
+  | 1 | 1 | 1 | 1 | 1
+  | 2 | 2 | 2 | 2 | 2
+  | 3 | 3 | 3 | NULL | NULL
+  count 3
+INSERT INTO anew(id, single) VALUES (4, 1)
+  error 2627, 14: Violation of UNIQUE KEY constraint 'uq_one'. Cannot insert duplicate key in object 'dbo.anew'. The duplicate key value is (1).
+  error 3621, 0: The statement has been terminated.
+EXEC sp_rename N'anew.weight', N'single', N'COLUMN'
+  error 15335, 11: Error: The new name 'single' is already in use as a COLUMN name and would cause a duplicate that is not permitted.
+EXEC sp_rename N'df_plain', N'df_weight', N'OBJECT'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+EXEC sp_rename N'ck_held', N'ck_kept'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+ALTER TABLE anew DROP CONSTRAINT df_weight, ck_kept
+EXEC sp_rename N'anew.pk_anew', N'pk_new', N'INDEX'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+EXEC sp_rename N'anew', N'Anew'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+EXEC sp_rename N'Anew.ID', N'Id', N'COLUMN'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+SELECT * FROM anew ORDER BY id
+  Id int not null, weight int, held int, few int, single int
+  | 1 | 1 | 1 | 1 | 1
+  | 2 | 2 | 2 | 2 | 2
+  | 3 | 3 | 3 | NULL | NULL
+  count 3
+SELECT name FROM sys.indexes WHERE object_id = OBJECT_ID('anew') ORDER BY name
+  name nvarchar(128)
+  | 'ix_few3'
+  | 'pk_new'
+  | 'uq_one'
+  count 3
+DECLARE @r int; EXEC @r = sp_rename N'nowhere', N'x'; SELECT @r
+  count 1
+  error 15225, 11: No item by the name of 'nowhere' could be found in the current database 'Cases', given that @itemtype was input as '(null)'.
+DECLARE @r int; EXEC @r = sp_rename N'Anew.weight', N'plain', N'COLUMN'; SELECT @r
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+  ? int
+  | 0
+  count 1
+EXEC sp_rename N'Anew.weight', N'plain'
+  error 15225, 11: No item by the name of 'Anew.weight' could be found in the current database 'Cases', given that @itemtype was input as '(null)'.
+EXEC sp_rename N'Anew.weight', NULL, N'COLUMN'
+  error 15223, 11: Error: The input parameter 'NewName' is not allowed to be null.
+EXEC sp_rename N'Anew.weight', N'', N'COLUMN'
+  error 15004, 16: Name cannot be NULL.
+  error 15224, 11: Error: The value for the @newname parameter contains invalid characters or violates a basic restriction ().
+EXEC sp_rename N'Anew.weight', N'plain', N'SOMETHING'
+  error 15249, 11: Error: Explicit @objtype 'SOMETHING' is unrecognized.
+EXEC sp_rename N'other.Anew.weight', N'plain', N'COLUMN'
+  error 15248, 11: Either the parameter @objname is ambiguous or the claimed @objtype (COLUMN) is wrong.
+EXEC sp_rename N'Anew', N'a b.c'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+SELECT COUNT(*) FROM [a b.c]
+  ? int
+  | 3
+  count 1
+CREATE PROCEDURE old_one AS SELECT 1 AS one
+EXEC sp_rename N'old_one', N'new_one'
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+EXEC new_one
+  one int not null
+  | 1
+  count 1
+BEGIN TRAN; EXEC sp_rename N'[a b.c]', N'back'; ROLLBACK; SELECT COUNT(*) FROM [a b.c]
+  said 15477, 0: Caution: Changing any part of an object name could break scripts and stored procedures.
+  ? int
+  | 3
+  count 1

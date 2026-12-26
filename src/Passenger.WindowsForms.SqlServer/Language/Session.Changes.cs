@@ -116,7 +116,7 @@ internal sealed partial class Session
 
     /// <summary>The key of a table that a foreign key's columns can lead to: one of just those, in their order.</summary>
     private static Key? Candidate(Table table, IReadOnlyList<string> columns) =>
-        table.Keys.FirstOrDefault(each => each.Kind is KeyKind.Primary or KeyKind.Unique or KeyKind.UniqueIndex && each.Columns.SequenceEqual(columns, StringComparer.OrdinalIgnoreCase));
+        table.Keys.FirstOrDefault(each => each.Kind is KeyKind.Primary or KeyKind.Unique or KeyKind.UniqueIndex && each is not { Kind: KeyKind.UniqueIndex, Clause: not null } && each.Columns.SequenceEqual(columns, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>Makes an index whose rows must be one of a kind, and names two that aren't where it can't be.</summary>
     private void Unite(Table table, Key key, Action make)

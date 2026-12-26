@@ -62,7 +62,7 @@ internal sealed partial class Binder(Session session)
     {
         if (source.Type == to && !source.IsNothing)
         {
-            return isAsked ? source with { Digits = 0, Called = to.Name } : source;
+            return isAsked ? source with { Digits = 0, Called = to.Name, IsVariant = false } : source;
         }
         if (source.IsNothing)
         {
@@ -139,6 +139,8 @@ internal sealed partial class Binder(Session session)
                 return Global(global);
             case ColumnReferenceExpression { ColumnType: ColumnType.Regular } column:
                 return scope.Find([.. column.MultiPartIdentifier.Identifiers.Select(each => each.Value)]);
+            case ColumnReferenceExpression { ColumnType: ColumnType.PseudoColumnAction }:
+                return scope.Find([Action]);
             case UnaryExpression unary:
                 return Unary(unary, scope);
             case BinaryExpression two:

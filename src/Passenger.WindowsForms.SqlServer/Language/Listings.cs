@@ -57,15 +57,21 @@ internal sealed partial class Binder
         IEnumerable<(Table Table, Column Column, long At)> columns = tables.SelectMany(table => table.Columns.Select((column, i) => (table, column, i + 1L)));
         return view switch
         {
-            "sys.DATABASES" => new(view, [("name", Name, false), ("database_id", whole, false)], [.. session.Databases.Select((each, i) => (object?[])[each, i + 1L])]),
+            "sys.DATABASES" => new(view, [("name", Name, false), ("database_id", whole, false), ("state", Tiny, true), ("state_desc", Sixty, true)], [.. session.Databases.Select((each, i) => (object?[])[each, i + 1L, 0L, "ONLINE"])]),
+            "sys.IDENTITY_COLUMNS" => new(view, [("object_id", whole, false), ("name", Name, true), ("column_id", whole, false), ("is_nullable", bit, true), ("is_identity", bit, false)],
+                [.. columns.Where(each => each.Column.IsIdentity).Select(each => (object?[])[Id(each.Table.Name), each.Column.Name, each.At, 0L, 1L])]),
+            "sys.DEFAULT_CONSTRAINTS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("parent_column_id", whole, false), ("is_ms_shipped", bit, false)],
+                [.. columns.Where(each => each.Column.Default is not null).Select(each => (object?[])[each.Column.Called, Id(each.Column.Called), 1L, Id(each.Table.Name), each.At, 0L])]),
+            // Notes for a person's tools, none of which is kept.
+            "sys.EXTENDED_PROPERTIES" => new(view, [("class", Tiny, false), ("major_id", whole, false), ("minor_id", whole, false), ("name", Name, false)], []),
             "SYSDATABASES" => new(view, [("name", Name, false), ("dbid", Small, true)], [.. session.Databases.Select((each, i) => (object?[])[each, i + 1L])]),
             "sys.TABLES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. tables.Select(each => (object?[])[each.Name, Id(each.Name), 1L, "U ", "USER_TABLE"])]),
-            "sys.OBJECTS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. Objects().Select(each => (object?[])[each.Name, Id(each.Name), 1L, Id(each.Parent), each.Kind, each.Said])]),
+            "sys.OBJECTS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true), ("is_ms_shipped", bit, false)], [.. Objects().Select(each => (object?[])[each.Name, Id(each.Name), 1L, Id(each.Parent), each.Kind, each.Said, 0L])]),
             "sys.PROCEDURES" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("type", Two, true), ("type_desc", Sixty, true)], [.. session.Catalog.Procedures.Select(each => (object?[])[each, Id(each), 1L, "P ", "SQL_STORED_PROCEDURE"])]),
             "INFORMATION_SCHEMA.ROUTINES" => new(view, [("ROUTINE_CATALOG", Name, true), ("ROUTINE_SCHEMA", Name, true), ("ROUTINE_NAME", Name, false), ("ROUTINE_TYPE", new(SqlKind.NVarChar, 20), true)], [.. session.Catalog.Procedures.Select(each => (object?[])[session.Database, "dbo", each, "PROCEDURE"])]),
             "SYSOBJECTS" => new(view, [("name", Name, false), ("id", whole, false), ("xtype", Two, false), ("type", Two, true), ("uid", Small, true), ("parent_obj", whole, false)], [.. Objects().Select(each => (object?[])[each.Name, Id(each.Name), each.Kind, each.Kind is "PK" or "UQ" ? "K " : each.Kind, 1L, Id(each.Parent)])]),
-            "sys.COLUMNS" => new(view, [("object_id", whole, false), ("name", Name, true), ("column_id", whole, false), ("max_length", Small, false), ("precision", Tiny, false), ("scale", Tiny, false), ("is_nullable", bit, true), ("is_identity", bit, false)],
-                [.. columns.Select(each => (object?[])[Id(each.Table.Name), each.Column.Name, each.At, Size(each.Column.Type), Digits(each.Column.Type).Precision, Digits(each.Column.Type).Scale, each.Column.IsNull ? 1L : 0L, each.Column.IsIdentity ? 1L : 0L])]),
+            "sys.COLUMNS" => new(view, [("object_id", whole, false), ("name", Name, true), ("column_id", whole, false), ("max_length", Small, false), ("precision", Tiny, false), ("scale", Tiny, false), ("is_nullable", bit, true), ("is_identity", bit, false), ("default_object_id", whole, false)],
+                [.. columns.Select(each => (object?[])[Id(each.Table.Name), each.Column.Name, each.At, Size(each.Column.Type), Digits(each.Column.Type).Precision, Digits(each.Column.Type).Scale, each.Column.IsNull ? 1L : 0L, each.Column.IsIdentity ? 1L : 0L, Id(each.Column.Called)])]),
             "SYSCOLUMNS" => new(view, [("id", whole, false), ("name", Name, true), ("colid", Small, true), ("length", Small, false), ("isnullable", whole, true)], [.. columns.Select(each => (object?[])[Id(each.Table.Name), each.Column.Name, each.At, Size(each.Column.Type), each.Column.IsNull ? 1L : 0L])]),
             "sys.INDEXES" => new(view, [("object_id", whole, false), ("name", Name, true), ("is_unique", bit, true), ("is_primary_key", bit, true), ("is_unique_constraint", bit, true)], [.. tables.SelectMany(Indexes)]),
             "sys.FOREIGN_KEYS" => new(view, [("name", Name, false), ("object_id", whole, false), ("schema_id", whole, false), ("parent_object_id", whole, false), ("referenced_object_id", whole, true)],
@@ -159,6 +165,12 @@ internal sealed partial class Binder
                 Listed? found = Object(Known(given[0]), call);
                 string? kind = given.Count == 2 ? Known(given[1]) : found?.Kind;
                 return Value(found is not null && kind is not null && kind.Trim().Equals(found.Kind.Trim(), StringComparison.OrdinalIgnoreCase) ? Id(found.Name) : null, SqlType.Int);
+            case ("OBJECT_NAME", 1):
+                Bound which = Cast(Of(given[0], scope), SqlType.Int);
+                IEnumerable<string> named = Objects().DistinctBy(each => Id(each.Name)).Select(each => $"WHEN {Id(each.Name).ToString(CultureInfo.InvariantCulture)} THEN {Text(each.Name)}");
+                return new Bound($"CASE {which.Sql} {string.Join(' ', named.DefaultIfEmpty("WHEN 0 THEN NULL"))} END", Name);
+            case ("SCHEMA_NAME", 0 or 1):
+                return given.Count == 0 ? Value("dbo", Name) : new Bound($"CASE {Cast(Of(given[0], scope), SqlType.Int).Sql} WHEN 1 THEN 'dbo' END", Name);
             case ("COL_LENGTH", 2):
                 Column? column = Object(Known(given[0]), call) is { Kind: "U " } table && Known(given[1]) is { } sought ? session.Catalog.Find(table.Name)!.Of(sought) : null;
                 return Value(column is null ? null : Size(column.Type), Small);

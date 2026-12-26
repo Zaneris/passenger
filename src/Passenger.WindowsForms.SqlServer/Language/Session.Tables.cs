@@ -53,18 +53,30 @@ internal sealed partial class Session
         {
             throw IsThere(table);
         }
+        (Table made, List<Key> beside) = Shaped(create.Definition, table, create);
+        return () =>
+        {
+            store.Run(Composed(made, table));
+            beside.ForEach(each => Prepare(made, each));
+            Catalog.Keep(made);
+        };
+    }
+
+    /// <summary>A table as it is defined, and those of its keys that need something beside it.</summary>
+    private (Table Made, List<Key> Beside) Shaped(TableDefinition definition, string table, TSqlFragment whole)
+    {
         List<Column> columns = [];
         List<(ConstraintDefinition Rule, Column? Of)> rules = [];
-        foreach (ColumnDefinition each in create.Definition.ColumnDefinitions)
+        foreach (ColumnDefinition each in definition.ColumnDefinitions)
         {
             Column column = Declared(each, table, columns);
             columns.Add(column);
             rules.AddRange(each.Constraints.Where(rule => rule is not (NullableConstraintDefinition or DefaultConstraintDefinition)).Select(rule => (rule, (Column?)column)));
         }
-        rules.AddRange(create.Definition.TableConstraints.Select(rule => (rule, (Column?)null)));
-        if (create.Definition.Indexes.Count > 0 || create.Definition.SystemTimePeriod is not null)
+        rules.AddRange(definition.TableConstraints.Select(rule => (rule, (Column?)null)));
+        if (definition.Indexes.Count > 0 || definition.SystemTimePeriod is not null)
         {
-            throw Binder.No(create);
+            throw Binder.No(whole);
         }
         List<Key> keys = [];
         foreach ((ConstraintDefinition rule, Column? of) in rules)
@@ -76,15 +88,7 @@ internal sealed partial class Session
             keys.Add(key.Kind == KeyKind.Primary && rule is UniqueConstraintDefinition { Clustered: false } && new Table(table, columns, [key]).RowNumber is null ? key with { Theirs = [] } : key);
         }
         Table made = new(table, columns, keys);
-        return () =>
-        {
-            store.Run(Composed(made, table));
-            foreach (Key each in keys.Where(each => each.Kind is KeyKind.Unique or KeyKind.Foreign || each is { Kind: KeyKind.Primary, Theirs: not null }).OrderBy(each => each.Kind == KeyKind.Foreign))
-            {
-                Prepare(made, each);
-            }
-            Catalog.Keep(made);
-        };
+        return (made, [.. keys.Where(each => each.Kind is KeyKind.Unique or KeyKind.Foreign || each is { Kind: KeyKind.Primary, Theirs: not null }).OrderBy(each => each.Kind == KeyKind.Foreign)]);
     }
 
     /// <summary>A table's declaration to SQLite, under a name.</summary>
@@ -93,7 +97,7 @@ internal sealed partial class Session
         List<string> declared = [.. table.Columns.Select(each => each == table.RowNumber ? $"{Catalog.Quoted(each.Name)} INTEGER PRIMARY KEY" : Declaration(each))];
         bool isOrdered = table.Primary is { Theirs: null } && table.RowNumber is null;
         declared.AddRange(isOrdered ? [$"PRIMARY KEY ({Listed(table.Primary!.Columns)})"] : []);
-        declared.AddRange(table.Keys.Select(each => each.Clause).OfType<string>());
+        declared.AddRange(table.Keys.Where(each => each.Kind is not (KeyKind.Index or KeyKind.UniqueIndex)).Select(each => each.Clause).OfType<string>());
         return $"CREATE TABLE {Catalog.Quoted(name)} ({string.Join(", ", declared)}) STRICT{(isOrdered ? ", WITHOUT ROWID" : string.Empty)}";
     }
 
@@ -112,7 +116,12 @@ internal sealed partial class Session
         {
             throw Binder.No(each);
         }
-        SqlType type = Binder.TypeOf(each.DataType, SqlType.Of, bare: 1);
+        // A column may be called timestamp and be one, with no type said.
+        SqlType type = each.DataType is null && name.Equals("timestamp", StringComparison.OrdinalIgnoreCase) ? SqlType.RowVersion : Binder.TypeOf(each.DataType ?? throw Binder.No(each), SqlType.Of, bare: 1);
+        if (type.Kind == SqlKind.RowVersion && before.Any(other => other.Type.Kind == SqlKind.RowVersion))
+        {
+            throw new SqlFault(2738, $"A table can only have one timestamp column. Because table '{table}' already has one, the column '{name}' cannot be added.");
+        }
         if (!isPadded && type.Kind is SqlKind.VarChar or SqlKind.Char or SqlKind.VarBinary or SqlKind.Binary)
         {
             // Made after SET ANSI_PADDING OFF it would lose the spaces at the end of what it is given, for good.
@@ -183,7 +192,12 @@ internal sealed partial class Session
                 Mentioned mentions = new();
                 check.CheckCondition.Accept(mentions);
                 string called = named ?? Catalog.MadeUp("CK", table.Name, of?.Name);
-                return new Key(KeyKind.Check, called, [.. mentions.Names.Select(each => Known(each, static name => SqlFault.NoColumn(name)))]) { Clause = $"CONSTRAINT {Catalog.Quoted(called)}{Checks}{Tested(check, table)})" };
+                List<string> mentioned = [.. mentions.Names.Select(each => Known(each, static name => SqlFault.NoColumn(name)))];
+                if (of is not null && mentioned.Exists(each => each != of.Name))
+                {
+                    throw SqlFault.Unmade(8141, $"Column CHECK constraint for column '{of.Name}' references another column, table '{table.Name}'.");
+                }
+                return new Key(KeyKind.Check, called, mentioned) { Clause = $"CONSTRAINT {Catalog.Quoted(called)}{Checks}{Tested(check.CheckCondition, table)})" };
             default:
                 throw Binder.No(rule);
         }
@@ -247,12 +261,12 @@ internal sealed partial class Session
         public override void Visit(ColumnReferenceExpression node) => Names.Add(node.MultiPartIdentifier.Identifiers[^1].Value);
     }
 
-    private string Tested(CheckConstraintDefinition check, Table table)
+    private string Tested(BooleanExpression condition, Table table)
     {
         Binder binder = new(this) { IsInline = true };
         Scope scope = new();
         scope.Sources.Add((table.Name, table, [.. table.Columns.Select(each => new Field(each.Name, new Bound(Catalog.Quoted(each.Name), each.Type, each.IsNull) { Column = each, Table = table }))]));
-        return binder.Test(check.CheckCondition, scope);
+        return binder.Test(condition, scope);
     }
 
     private static string Refers(Key key, ForeignKeyConstraintDefinition foreign)
@@ -269,7 +283,7 @@ internal sealed partial class Session
     {
         bool isUnique = key.Kind != KeyKind.Index;
         IEnumerable<string> parts = key.Columns.Select((each, i) => (table.Of(each) is { IsNull: true } column && isUnique ? $"ifnull({Catalog.Quoted(each)},{Nothing(column.Type)}){(column.Type.IsText ? $" {Catalog.Order(column.Type)}" : string.Empty)}" : Catalog.Quoted(each)) + (order is null ? string.Empty : order[i]));
-        return $"CREATE {(isUnique ? "UNIQUE " : string.Empty)}INDEX {Catalog.Quoted(Physical(table, key))} ON {Catalog.Quoted(table.Name)} ({string.Join(',', parts)})";
+        return $"CREATE {(isUnique ? "UNIQUE " : string.Empty)}INDEX {Catalog.Quoted(Physical(table, key))} ON {Catalog.Quoted(table.Name)} ({string.Join(',', parts)}){key.Clause}";
 
         // Of another kind than the column's own, and so none of its values.
         static string Nothing(SqlType type) => type.IsText ? "x'00'" : "''";
@@ -314,7 +328,7 @@ internal sealed partial class Session
 
     private Action Made(CreateIndexStatement create)
     {
-        if (create.FilterPredicate is not null || create.Clustered == true || create.IncludeColumns.Count > 0 && create.Unique)
+        if (create.Clustered == true || create.IncludeColumns.Count > 0 && create.Unique)
         {
             throw Binder.No(create);
         }
@@ -325,7 +339,7 @@ internal sealed partial class Session
             throw new SqlFault(1913, $"The operation failed because an index or statistics with name '{create.Name.Value}' already exists on table '{table.Name}'.");
         }
         List<string> names = [.. create.Columns.Select(each => each.Column.MultiPartIdentifier.Identifiers[^1].Value).Select(name => table.Of(name)?.Name ?? throw new SqlFault(1911, $"Column name '{name}' does not exist in the target table or view."))];
-        Key key = new(create.Unique ? KeyKind.UniqueIndex : KeyKind.Index, create.Name.Value, names);
+        Key key = new(create.Unique ? KeyKind.UniqueIndex : KeyKind.Index, create.Name.Value, names) { Clause = create.FilterPredicate is null ? null : $" WHERE {Tested(create.FilterPredicate, table)}" };
         string sql = Indexed(table, key, [.. create.Columns.Select(each => each.SortOrder == SortOrder.Descending ? " DESC" : string.Empty)]);
         return () =>
         {

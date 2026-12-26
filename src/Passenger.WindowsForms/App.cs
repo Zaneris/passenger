@@ -48,6 +48,7 @@ public static class App
     internal static int Run(Func<int> program)
     {
         MakeFolders();
+        Watch();
         if (AppContext.GetData(ServesData) is not Action<Thread> serves)
         {
             Threads.Main = Thread.CurrentThread;
@@ -61,6 +62,30 @@ public static class App
         Threads.Main = runs;
         serves(runs);
         return code;
+    }
+
+    /// <summary>Has what stands for the app's SQL Server hear of the connections its libraries make by themselves, where its build has put that beside
+    /// the app: before anything of the app can have opened one. Of an app in a single file nothing lies beside it, and it is asked for by its name.</summary>
+    [DebuggerNonUserCode]
+    private static void Watch()
+    {
+        const string Servers = "Passenger.WindowsForms.SqlServer";
+        if (OperatingSystem.IsWindows() || !File.Exists(Path.Combine(AppContext.BaseDirectory, Servers + ".dll")) && Assembly.GetEntryAssembly()?.Location is { Length: > 0 })
+        {
+            return;
+        }
+        try
+        {
+            Assembly.Load(Servers).GetType(Servers + ".Openings", throwOnError: true)!.GetMethod("Watch")!.Invoke(null, null);
+        }
+        catch (FileNotFoundException)
+        {
+            // An app without a client of SQL Server has none of it.
+        }
+        catch (Exception e) when (e is IOException or BadImageFormatException or TypeLoadException or TargetInvocationException)
+        {
+            Console.Error.WriteLine($"Passenger.WindowsForms: connections to SQL Server that a library opens go where they say: {(e.InnerException ?? e).Message}");
+        }
     }
 
     /// <summary>Makes the person's two folders for apps' data where they aren't there yet, as in a new account on Linux: .NET gives no path to one that isn't, and on

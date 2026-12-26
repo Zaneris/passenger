@@ -162,6 +162,7 @@ internal sealed partial class Session : IDisposable
         }
         finally
         {
+            Drop(frame);
             ScopeIdentity = given is null ? ScopeIdentity : outside;
         }
     }, hears);
@@ -225,9 +226,14 @@ internal sealed partial class Session : IDisposable
     /// <summary>Gives the frame every variable that is declared in it, without a value: one is there from its declaration on, run or not.</summary>
     private void Declare(IEnumerable<TSqlStatement> statements, IEnumerable<string> given, bool isProcedure)
     {
-        foreach (DeclareVariableElement each in Shape.Hold(statements, given, isProcedure))
+        IReadOnlyList<DeclareVariableElement> variables = Shape.Hold(statements, given, isProcedure, out IReadOnlyList<DeclareTableVariableBody> tables);
+        foreach (DeclareVariableElement each in variables)
         {
             frame.Variables[each.VariableName.Value] = (Binder.TypeOf(each.DataType, SqlType.Of, bare: 1), null);
+        }
+        foreach (DeclareTableVariableBody each in tables)
+        {
+            Declare(each);
         }
     }
 
@@ -279,6 +285,8 @@ internal sealed partial class Session : IDisposable
         }
         string message = Named(error, script);
         int number = message.StartsWith("Must pass parameter number", StringComparison.Ordinal) ? 119 : message.StartsWith("Cannot use the OUTPUT option", StringComparison.Ordinal) ? 179 : 102;
+        const string Unended = "A MERGE statement must be terminated by a semi-colon (;)";
+        (number, message) = message == Unended ? (10713, message + ".") : (number, message);
         return new SqlFault(number, message, 15) { Line = error.Line };
     }
 
@@ -374,6 +382,8 @@ internal sealed partial class Session : IDisposable
         return isChanged;
     }
 
+    private static bool IsOfRows(TSqlStatement statement) => statement is InsertStatement or UpdateStatement or DeleteStatement or MergeStatement;
+
     private static bool IsOfTables(TSqlStatement statement) => statement is CreateTableStatement or AlterTableStatement or DropTableStatement or CreateIndexStatement or DropIndexStatement or TruncateTableStatement or CreateDatabaseStatement or DropDatabaseStatement or ProcedureStatementBody or DropProcedureStatement;
 
     /// <summary>Binds a statement and runs nothing; false where it changes what those after it would find.</summary>
@@ -387,6 +397,11 @@ internal sealed partial class Session : IDisposable
             case InsertStatement insert:
                 _ = Inserted(insert.InsertSpecification);
                 return insertsNumbers is null;
+            case MergeStatement merge:
+                _ = Merged(merge.MergeSpecification);
+                return true;
+            case DeclareTableVariableStatement:
+                return true;
             case UpdateStatement update:
                 _ = Updated(update.UpdateSpecification);
                 return true;
@@ -442,6 +457,7 @@ internal sealed partial class Session : IDisposable
         }
         finally
         {
+            Drop(frame);
             frame = outer;
             _ = foreseen.Remove(text);
         }
@@ -474,8 +490,8 @@ internal sealed partial class Session : IDisposable
             }
             catch (SqlFault fault) when (Placed(fault, statement).IsRunning && (tries > 0 || !fault.EndsBatch) && !IsLost)
             {
-                bool isOfRows = statement is InsertStatement or UpdateStatement or DeleteStatement;
-                fault.IsTerminated = isOfRows && fault.Number != Doomed && !fault.IsAborting;
+                bool isOfRows = IsOfRows(statement);
+                fault.IsTerminated = isOfRows && fault.Number is not (Doomed or Twice) && !fault.IsAborting;
                 LastCount = 0;
                 if (tries > 0)
                 {
@@ -500,7 +516,7 @@ internal sealed partial class Session : IDisposable
             return;
         }
         LastError = 0;
-        LastCount = statement is SelectStatement or InsertStatement or UpdateStatement or DeleteStatement or TryCatchStatement ? LastCount : statement is SetVariableStatement or DeclareVariableStatement ? 1 : 0;
+        LastCount = statement is SelectStatement or TryCatchStatement || IsOfRows(statement) ? LastCount : statement is SetVariableStatement or DeclareVariableStatement ? 1 : 0;
     }
 
     /// <summary>An error with the line and the procedure of its statement, where it tells none of its own.</summary>
@@ -530,13 +546,12 @@ internal sealed partial class Session : IDisposable
 
     private Flow Run(TSqlStatement statement, IHears hears)
     {
-        long? count = null;
-        if (isDoomed && Depth > 0 && statement is not (SelectStatement or DeclareVariableStatement or SetVariableStatement or PrintStatement or PredicateSetStatement or IfStatement or WhileStatement or BeginEndBlockStatement or TryCatchStatement
+        if (isDoomed && Depth > 0 && statement is not (SelectStatement or DeclareVariableStatement or DeclareTableVariableStatement or SetVariableStatement or PrintStatement or PredicateSetStatement or IfStatement or WhileStatement or BeginEndBlockStatement or TryCatchStatement
             or ReturnStatement or BreakStatement or ContinueStatement or ThrowStatement or RaiseErrorStatement or ExecuteStatement) && !(statement is RollbackTransactionStatement rolled && !IsSaved(Named(rolled.Name))))
         {
             throw statement is RollbackTransactionStatement ? new SqlFault(3931, "The current transaction cannot be committed and cannot be rolled back to a savepoint. Roll back the entire transaction.") { IsRunning = true, IsLast = true } : new SqlFault(Doomed, "The current transaction cannot be committed and cannot support operations that write to the log file. Roll back the transaction.") { IsRunning = true };
         }
-        if (isShapeOnly && (statement is InsertStatement or UpdateStatement or DeleteStatement || IsOfTables(statement)))
+        if (isShapeOnly && (IsOfRows(statement) || IsOfTables(statement)))
         {
             // Only the columns of what is asked for are to be told, as a data adapter does of a procedure that may write.
             return Flow.On;
@@ -547,14 +562,19 @@ internal sealed partial class Session : IDisposable
                 Selected(select)(hears);
                 return Flow.On;
             case InsertStatement insert:
-                count = Inserted(insert.InsertSpecification)();
-                break;
+                Inserted(insert.InsertSpecification)(hears);
+                return Flow.On;
             case UpdateStatement update:
-                count = Updated(update.UpdateSpecification)();
-                break;
+                Updated(update.UpdateSpecification)(hears);
+                return Flow.On;
             case DeleteStatement delete:
-                count = Deleted(delete.DeleteSpecification)();
-                break;
+                Deleted(delete.DeleteSpecification)(hears);
+                return Flow.On;
+            case MergeStatement merge:
+                Merged(merge.MergeSpecification)(hears);
+                return Flow.On;
+            case DeclareTableVariableStatement:
+                return Flow.On;
             case DeclareVariableStatement declare:
                 Declare(declare, isRun: true);
                 return Flow.On;
@@ -675,9 +695,6 @@ internal sealed partial class Session : IDisposable
                 }
                 return lost is { } missing ? throw missing : Flow.On;
         }
-        LastCount = count.Value;
-        hears.Done(isCounted ? count : null);
-        return Flow.On;
     }
 
     private bool IsSo(BooleanExpression said)
@@ -929,6 +946,7 @@ internal sealed partial class Session : IDisposable
     /// <summary>What a pooled connection is given back as: with nothing open, and nothing set.</summary>
     public void Reset(Database first)
     {
+        LetGoOfAll();
         if (Depth > 0)
         {
             Undo();
@@ -943,6 +961,7 @@ internal sealed partial class Session : IDisposable
 
     public void Dispose()
     {
+        LetGoOfAll();
         try
         {
             if (Depth > 0)

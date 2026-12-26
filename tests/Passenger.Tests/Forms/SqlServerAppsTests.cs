@@ -40,6 +40,7 @@ public sealed class SqlServerAppsTests
         Directory.CreateDirectory(Path.Combine(home, "config"));
         Assert.Equal(["made", "added 1", "Novák 19.99 2024-05-06", "its own string: True"], await RunAsync("Novák"));
         Assert.Equal(["added 1", "Adam 19.99 2024-05-06", "Novák 19.99 2024-05-06", "its own string: True"], await RunAsync("Adam"));
+        Assert.Equal(["4060", "2 in Own", "its own string: True"], await RunAsync("--library"));
         // Nothing beside the app, which a person deletes to build it anew.
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(app)!, "*.mdf*", SearchOption.AllDirectories));
         Assert.Single(Directory.GetFiles(home, "master.mdf", SearchOption.AllDirectories));
@@ -152,7 +153,7 @@ public sealed class SqlServerAppsTests
         SqlServerRig rig = Rig();
         using DbConnection connection = rig.Made(SqlServerRig.Newer, "Shop");
         SqlServerRig.Do(connection, "CREATE TABLE log (what varchar(20))");
-        SqlServerRig.Do(connection, "CREATE PROCEDURE ranks AS INSERT INTO log VALUES ('in'); SELECT ROW_NUMBER() OVER (ORDER BY what) FROM log");
+        SqlServerRig.Do(connection, "CREATE PROCEDURE ranks AS INSERT INTO log VALUES ('in'); SELECT STRING_AGG(what, N',') FROM log");
         SqlServerRig.Do(connection, "CREATE PROCEDURE calls AS EXEC ranks");
         Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO log VALUES ('before'); EXEC calls")));
         Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM log"));
@@ -397,24 +398,55 @@ public sealed class SqlServerAppsTests
         Assert.Equal((0, 1), ((int)SqlServerRig.Ask(next, "SELECT @@TRANCOUNT")!, (int)SqlServerRig.Ask(next, "SELECT COUNT(*) FROM log")!));
     }
 
-    /// <summary>MultipleActiveResultSets, which Entity Framework's strings have: taken, though one reader is open at a time here.</summary>
+    /// <summary>MultipleActiveResultSets, which Entity Framework's strings have: while one answer is read, another is asked for each of its rows, and what
+    /// is written meanwhile isn't seen in it.</summary>
     [Theory]
     [MemberData(nameof(Clients))]
-    public void A_string_that_asks_for_several_readers_at_once_connects(string client)
+    public void An_answer_is_read_while_others_are_asked_for_over_the_same_connection(string client)
     {
+        const int Many = 400;
         SqlServerRig rig = Rig();
-        rig.Made(Client(client), "Shop").Dispose();
-        using DbConnection connection = rig.Again(Client(client), "Shop", "MultipleActiveResultSets=True");
-        SqlServerRig.Do(connection, "CREATE TABLE log (id int)");
-        using DbTransaction transaction = connection.BeginTransaction();
-        using (DbCommand insert = SqlServerRig.Command(connection, "INSERT INTO log VALUES (1); INSERT INTO log VALUES (2); SELECT id FROM log ORDER BY id"))
+        using (DbConnection made = rig.Made(Client(client), "Shop"))
         {
-            insert.Transaction = transaction;
-            using DbDataReader reader = insert.ExecuteReader();
-            Assert.True(reader.Read() && reader.GetInt32(0) == 1 && reader.Read() && !reader.Read(), "The rows of an answer are not all there");
+            SqlServerRig.Do(made, $"CREATE TABLE makers (id int PRIMARY KEY, name nvarchar(300)); CREATE TABLE goods (id int IDENTITY PRIMARY KEY, maker int); DECLARE @i int = 0; BEGIN TRAN; WHILE @i < {Many} BEGIN SET @i += 1; INSERT INTO makers VALUES (@i, REPLICATE(N'ž', 300)); INSERT INTO goods(maker) VALUES (@i), (@i) END; COMMIT");
         }
-        transaction.Commit();
-        Assert.Equal(2, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM log"));
+        using DbConnection connection = rig.Again(Client(client), "Shop", "MultipleActiveResultSets=True");
+        (int makers, int goods) = (0, 0);
+        using (DbTransaction transaction = connection.BeginTransaction())
+        {
+            using DbCommand all = SqlServerRig.Command(connection, "SELECT id, name FROM makers ORDER BY id");
+            all.Transaction = transaction;
+            using (DbDataReader reader = all.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    makers++;
+                    Assert.Equal(300, reader.GetString(1).Length);
+                    using DbCommand each = SqlServerRig.Command(connection, "UPDATE makers SET name = N'read' WHERE id > @id; SELECT id FROM goods WHERE maker = @id", ("@id", reader.GetInt32(0)));
+                    each.Transaction = transaction;
+                    using DbDataReader inner = each.ExecuteReader();
+                    while (inner.Read())
+                    {
+                        goods++;
+                    }
+                }
+            }
+            transaction.Rollback();
+        }
+        Assert.Equal((Many, Many * 2), (makers, goods));
+
+        // One that takes too long is stopped while another still waits to be read to its end.
+        using DbCommand first = SqlServerRig.Command(connection, "SELECT id, name FROM makers ORDER BY id"), endless = SqlServerRig.Command(connection, "SELECT COUNT(*) FROM makers a, makers b, makers c, makers d");
+        using DbDataReader waits = first.ExecuteReader();
+        Assert.True(waits.Read(), "The makers are gone");
+        endless.CommandTimeout = 1;
+        Assert.ThrowsAny<DbException>(() => endless.ExecuteScalar());
+        int left = 1;
+        while (waits.Read())
+        {
+            left++;
+        }
+        Assert.Equal((Many, 1), (left, SqlServerRig.Ask(connection, "SELECT 1")));
     }
 
     [Fact]
@@ -477,10 +509,10 @@ public sealed class SqlServerAppsTests
         SqlServerRig rig = Rig();
         using DbConnection connection = rig.Made(SqlServerRig.Newer, "Shop");
         SqlServerRig.Do(connection, "CREATE TABLE log (who varchar(20))");
-        Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO log VALUES ('first'); MERGE log USING log AS other ON 1 = 1 WHEN MATCHED THEN DELETE;")));
+        Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "INSERT INTO log VALUES ('first'); SELECT STRING_AGG(who, ',') FROM log")));
         Assert.Equal(0, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM log"));
         // Nor where one before it makes the table it is for, or it stands in a block.
-        Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "BEGIN TRANSACTION; CREATE TABLE made (a int); INSERT INTO made VALUES (1); BEGIN CREATE INDEX by_a ON made(a) WHERE a > 0; END; COMMIT")));
+        Assert.Equal(50000, SqlServerRig.Refused(() => SqlServerRig.Do(connection, "BEGIN TRANSACTION; CREATE TABLE made (a int); INSERT INTO made VALUES (1); BEGIN CREATE CLUSTERED INDEX by_a ON made(a); END; COMMIT")));
         Assert.Equal((0, 0), ((int)SqlServerRig.Ask(connection, "SELECT @@TRANCOUNT")!, (int)SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM sys.tables WHERE name = 'made'")!));
         // What has no turn is no reason to refuse the rest.
         SqlServerRig.Do(connection, "IF OBJECT_ID('reports', 'P') IS NOT NULL DROP PROCEDURE reports; INSERT INTO log VALUES ('kept')");

@@ -20,7 +20,7 @@ internal static class ConnectionText
     private static readonly string[] Replaced =
     [
         "data source", "server", "address", "addr", "network address", "attachdbfilename", "extended properties", "initial file name", "initial catalog", "database", "integrated security", "trusted_connection", "user id", "uid", "user", "password", "pwd",
-        "encrypt", "trustservercertificate", "trust server certificate", "user instance", "failover partner", "network library", "net", "network", "authentication", "context connection", "hostnameincertificate", "host name in certificate", "servercertificate", "server certificate", "connectretrycount", "connect retry count",
+        "persist security info", "persistsecurityinfo", "encrypt", "trustservercertificate", "trust server certificate", "user instance", "failover partner", "network library", "net", "network", "authentication", "context connection", "hostnameincertificate", "host name in certificate", "servercertificate", "server certificate", "connectretrycount", "connect retry count",
     ];
 
     private static readonly Lazy<(Door Door, Instance Instance)> Own = new(static () => (Door.Own.Value, Made()));
@@ -59,7 +59,8 @@ internal static class ConnectionText
             return text;
         }
         (Door door, Instance instance) = own.Value;
-        string user = door.Ask(instance, One("initial catalog", "database"), file);
+        string? database = One("initial catalog", "database");
+        string user = door.Ask(instance, database, file);
         foreach (string name in Replaced)
         {
             given.Remove(name);
@@ -69,6 +70,12 @@ internal static class ConnectionText
         given["Password"] = door.Word;
         given["Encrypt"] = "False";
         given["ConnectRetryCount"] = "0";
+        // A library that makes another string of this one, for another database, has what it takes to come in with it.
+        given["Persist Security Info"] = "True";
+        if (database is not null)
+        {
+            given["Initial Catalog"] = database;
+        }
         return given.ConnectionString;
 
         // A name and a password are for a server that knows them, wherever it is.

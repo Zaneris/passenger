@@ -5,7 +5,7 @@ namespace Passenger.WindowsForms.SqlServer;
 /// <summary>SQL Server's types, each stronger than those after it: where two meet, the weaker becomes the stronger.</summary>
 internal enum SqlKind
 {
-    DateTime2, DateTime, SmallDateTime, Date, Time, Float, Real, Decimal, Money, SmallMoney, BigInt, Int, SmallInt, TinyInt, Bit, NText, Text, Image, UniqueIdentifier, NVarChar, NChar, VarChar, Char, VarBinary, Binary,
+    DateTime2, DateTime, SmallDateTime, Date, Time, Float, Real, Decimal, Money, SmallMoney, BigInt, Int, SmallInt, TinyInt, Bit, NText, Text, Image, RowVersion, UniqueIdentifier, NVarChar, NChar, VarChar, Char, VarBinary, Binary,
 }
 
 /// <summary>A type with what its name takes: a length in letters or bytes (<see cref="Max"/> for max), or a precision and a scale.</summary>
@@ -19,13 +19,13 @@ internal readonly record struct SqlType(SqlKind Kind, int Length = 0, byte Preci
     private const byte MostDigits = 38;
 
     public static readonly SqlType Int = new(SqlKind.Int), BigInt = new(SqlKind.BigInt), Bit = new(SqlKind.Bit), Float = new(SqlKind.Float), Money = new(SqlKind.Money), Date = new(SqlKind.Date), DateTime = new(SqlKind.DateTime),
-        Identity = new(SqlKind.Decimal, 0, MostDigits), LongText = new(SqlKind.VarChar, Max), LongWide = new(SqlKind.NVarChar, Max);
+        Identity = new(SqlKind.Decimal, 0, MostDigits), RowVersion = new(SqlKind.RowVersion, 8), LongText = new(SqlKind.VarChar, Max), LongWide = new(SqlKind.NVarChar, Max);
 
     public bool IsText => Kind is SqlKind.VarChar or SqlKind.NVarChar or SqlKind.Char or SqlKind.NChar or SqlKind.Text or SqlKind.NText;
 
     public bool IsWide => Kind is SqlKind.NVarChar or SqlKind.NChar or SqlKind.NText;
 
-    public bool IsBinary => Kind is SqlKind.VarBinary or SqlKind.Binary or SqlKind.Image;
+    public bool IsBinary => Kind is SqlKind.VarBinary or SqlKind.Binary or SqlKind.Image or SqlKind.RowVersion;
 
     /// <summary>text, ntext and image: kept and given, but taken by few operators.</summary>
     public bool IsOld => Kind is SqlKind.Text or SqlKind.NText or SqlKind.Image;
@@ -107,7 +107,7 @@ internal readonly record struct SqlType(SqlKind Kind, int Length = 0, byte Preci
             "MONEY" => Money, "SMALLMONEY" => new(SqlKind.SmallMoney), "REAL" => new(SqlKind.Real), "FLOAT" => new(First(53) <= 24 ? SqlKind.Real : SqlKind.Float),
             "DATE" => Date, "DATETIME" => DateTime, "SMALLDATETIME" => new(SqlKind.SmallDateTime), "TIME" => new(SqlKind.Time, 0, 0, (byte)First(7)), "DATETIME2" => new(SqlKind.DateTime2, 0, 0, (byte)First(7)),
             "CHAR" or "CHARACTER" => new(SqlKind.Char, First(1)), "VARCHAR" => new(SqlKind.VarChar, First(1)), "NCHAR" => new(SqlKind.NChar, First(1)), "NVARCHAR" => new(SqlKind.NVarChar, First(1)), "SYSNAME" => new(SqlKind.NVarChar, 128),
-            "TEXT" => new(SqlKind.Text), "NTEXT" => new(SqlKind.NText), "IMAGE" => new(SqlKind.Image), "BINARY" => new(SqlKind.Binary, First(1)), "VARBINARY" => new(SqlKind.VarBinary, First(1)), "UNIQUEIDENTIFIER" => new(SqlKind.UniqueIdentifier),
+            "TEXT" => new(SqlKind.Text), "NTEXT" => new(SqlKind.NText), "IMAGE" => new(SqlKind.Image), "BINARY" => new(SqlKind.Binary, First(1)), "VARBINARY" => new(SqlKind.VarBinary, First(1)), "UNIQUEIDENTIFIER" => new(SqlKind.UniqueIdentifier), "ROWVERSION" or "TIMESTAMP" => RowVersion,
             _ => null,
         };
     }
@@ -120,7 +120,7 @@ internal readonly record struct SqlType(SqlKind Kind, int Length = 0, byte Preci
     }
 
     /// <summary>The type's bare name, as SQL Server's own messages have it.</summary>
-    public string Name => Kind.ToString().ToLowerInvariant();
+    public string Name => Kind == SqlKind.RowVersion ? "timestamp" : Kind.ToString().ToLowerInvariant();
 
     /// <summary>The name where a conversion or a sum is spoken of: a decimal is numeric there.</summary>
     public string NumericName => Kind == SqlKind.Decimal ? "numeric" : Name;

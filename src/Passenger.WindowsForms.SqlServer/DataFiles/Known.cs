@@ -16,7 +16,7 @@ internal enum FileParts
 /// <param name="LongMarks">The bits of a page of those' own that were met.</param>
 internal sealed record Known(SqlKind[] Types, FileParts Parts, int RowMarks, int PageMarks, bool HasMoved, int[] LongKinds, int LongMarks)
 {
-    private static readonly SqlKind[] Every = Enum.GetValues<SqlKind>();
+    private static readonly SqlKind[] Every = [.. Enum.GetValues<SqlKind>().Where(each => each != SqlKind.RowVersion)];
 
     /// <summary>Whether files with all that is read of any were there to be held to. A server that raises an older one makes it one of these, its rows
     /// as they were, so that what is refused of the older is read then.</summary>

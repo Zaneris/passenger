@@ -20,7 +20,8 @@ internal sealed class Talk(Door door, Socket client) : IHears
     private IReadOnlyList<Field> fields = [];
     private ulong transaction;
     private byte done = Token.Done;
-    private bool isSelect, isAnew;
+    private bool isSelect, isAnew, isSeveral;
+    private Lanes? lanes;
 
     public void Run()
     {
@@ -49,7 +50,7 @@ internal sealed class Talk(Door door, Socket client) : IHears
     private bool Rested()
     {
         const int Moment = 1_000_000;
-        if (session is not null && !client.Poll(Moment, SelectMode.SelectRead))
+        if (session is not null && lanes?.HasMore != true && !client.Poll(Moment, SelectMode.SelectRead))
         {
             session.Settle();
         }
@@ -59,18 +60,29 @@ internal sealed class Talk(Door door, Socket client) : IHears
     private byte[]? Message(out byte kind, out bool isReset)
     {
         (kind, isReset) = (0, false);
+        Stream from = stream;
+        if (isSeveral && session is not null)
+        {
+            // From its login on, a client that asks several questions at once sends each in a lane of its own.
+            lanes ??= new Lanes(stream, client);
+            if (lanes.Next() is not { } next)
+            {
+                return null;
+            }
+            (from, answer) = (new MemoryStream(next.Question), next.Answer);
+        }
         byte[] head = new byte[Head];
         using MemoryStream all = new();
         do
         {
-            if (stream.ReadAtLeast(head, Head, throwOnEndOfStream: false) < Head)
+            if (from.ReadAtLeast(head, Head, throwOnEndOfStream: false) < Head)
             {
                 return null;
             }
             kind = head[0];
             isReset |= (head[1] & Token.Reset) != 0;
             byte[] part = new byte[Math.Max(0, BinaryPrimitives.ReadUInt16BigEndian(head.AsSpan(2)) - Head)];
-            stream.ReadExactly(part);
+            from.ReadExactly(part);
             all.Write(part);
         }
         while ((head[1] & Token.Last) == 0);
@@ -83,8 +95,9 @@ internal sealed class Talk(Door door, Socket client) : IHears
         switch (kind)
         {
             case Token.PreLogin:
-                // This version, no encryption, as what is said here never leaves the process, and one answer at a time: a client takes silence on that for a yes.
-                answer!.Bytes(0, 0, 16, 0, 6, 1, 0, 22, 0, 1, 4, 0, 23, 0, 1, 0xFF, 16, 0, 0x03, 0xE8, 0, 0, 2, 0);
+                // This version, no encryption, as what is said here never leaves the process, and several questions at once where the client asks for that.
+                isSeveral = IsSeveral(body);
+                answer!.Bytes(0, 0, 16, 0, 6, 1, 0, 22, 0, 1, 4, 0, 23, 0, 1, 0xFF, 16, 0, 0x03, 0xE8, 0, 0, 2, isSeveral ? (byte)1 : (byte)0);
                 return true;
             case Token.Login:
                 return LoggedIn(body);
@@ -141,9 +154,25 @@ internal sealed class Talk(Door door, Socket client) : IHears
         return true;
     }
 
+    /// <summary>Whether a client means to ask several questions at once, as the list its first message begins with says.</summary>
+    private static bool IsSeveral(ReadOnlySpan<byte> body)
+    {
+        const byte Several = 4, End = 0xFF;
+        const int Each = 5;
+        for (ReadOnlySpan<byte> list = body; list.Length >= Each && list[0] != End; list = list[Each..])
+        {
+            if (list[0] == Several)
+            {
+                int at = BinaryPrimitives.ReadUInt16BigEndian(list[1..]);
+                return at < body.Length && body[at] != 0;
+            }
+        }
+        return false;
+    }
+
     private bool LoggedIn(byte[] body)
     {
-        const int User = 40, Password = 44;
+        const int User = 40, Password = 44, Named = 68;
         string name = Encoding.Unicode.GetString(Part(body, User));
         // Each byte's halves are changed about, and it is turned by a number everybody knows.
         byte[] word = [.. Part(body, Password).ToArray().Select(each => (byte)((each ^ 0xA5) >> 4 | (each ^ 0xA5) << 4))];
@@ -152,13 +181,19 @@ internal sealed class Talk(Door door, Socket client) : IHears
             answer!.Told(18456, 14, $"Login failed for user '{name}'.").Done(Token.Done, Token.Failed, 0, 0).End();
             return false;
         }
+        // Another database than the string was led here for, by a library that has made its own of it.
+        string named = Encoding.Unicode.GetString(Part(body, Named));
+        if (named.Length > 0 && !named.Equals(wanted.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            wanted = (wanted.Instance, named, null);
+        }
         try
         {
             first = wanted.Instance.Open(wanted.Name, wanted.File);
             door.Open(first);
-            session = new Session(wanted.Instance, first) { IsStopped = () => client.Poll(0, SelectMode.SelectRead) };
+            session = new Session(wanted.Instance, first) { IsStopped = () => lanes?.IsStopped() ?? client.Poll(0, SelectMode.SelectRead) };
         }
-        catch (Exception e) when (e is SqlFault or SqliteFault or IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception e) when (e is not (SocketException or ObjectDisposedException))
         {
             SqlFault fault = e as SqlFault ?? new SqlFault(5120, e.Message);
             answer!.Told(fault.Number, Math.Max((byte)11, fault.Grade), fault.Message).Done(Token.Done, Token.Failed, 0, 0).End();
@@ -291,8 +326,9 @@ internal sealed class Talk(Door door, Socket client) : IHears
         answer!.Bytes(Token.Columns).Short(fields.Count);
         foreach (Field each in fields)
         {
-            bool isIdentity = each.From.Column?.IsIdentity == true;
-            answer.Int(0).Short((IsNull(each) ? Nullable : 0) | (isIdentity ? Identity : each.From.Column is not null ? Updatable : 0)).Type(each.Type, IsNull(each)).Text(each.Name);
+            bool isIdentity = each.From.IsIdentity;
+            const uint IsStamp = 80;
+            answer.Int(each.Type.Kind == SqlKind.RowVersion ? IsStamp : 0).Short((IsNull(each) ? Nullable : 0) | (isIdentity ? Identity : each.From.Column is not null ? Updatable : 0)).Kind(each).Text(each.Name);
         }
         if (!withKeys)
         {
@@ -327,6 +363,11 @@ internal sealed class Talk(Door door, Socket client) : IHears
         {
             for (int i = 0; i < row.Count; i++)
             {
+                if (fields[i].From.IsVariant)
+                {
+                    answer.Variant(row[i]);
+                    continue;
+                }
                 answer.Value(row[i], fields[i].Type, IsNull(fields[i]));
             }
         }

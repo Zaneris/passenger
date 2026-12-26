@@ -33,9 +33,13 @@ internal sealed partial class Session
     }
 
     /// <summary>What a batch, a procedure or a text run by one has of its own.</summary>
-    private sealed class Frame(string? name)
+    private sealed class Frame(string? name, Frame? outer = null)
     {
         public string? Name => name;
+
+        public Frame? Outer { get; set; } = outer;
+
+        public Dictionary<string, Table> Tables { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public Dictionary<string, (SqlType Type, object? Value)> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -107,6 +111,7 @@ internal sealed partial class Session
         }
         finally
         {
+            Drop(frame);
             frame = outer;
         }
         string text = string.Concat(create.ScriptTokenStream.Select(each => each.Text));
@@ -258,7 +263,7 @@ internal sealed partial class Session
     private bool IsKnown(SchemaObjectName name)
     {
         string bare = name.BaseIdentifier.Value;
-        return Procedure(name) is not null || bare.Equals(ExecuteSql, StringComparison.OrdinalIgnoreCase) || IsHere(name) && name.SchemaIdentifier?.Value.Equals("sys", StringComparison.OrdinalIgnoreCase) != true
+        return Procedure(name) is not null || bare.Equals(ExecuteSql, StringComparison.OrdinalIgnoreCase) || IsOfLocks(bare) || IsRename(bare) || IsHere(name) && name.SchemaIdentifier?.Value.Equals("sys", StringComparison.OrdinalIgnoreCase) != true
             && !bare.StartsWith("sp_", StringComparison.OrdinalIgnoreCase) && !bare.StartsWith("xp_", StringComparison.OrdinalIgnoreCase) && !bare.StartsWith('#');
     }
 
@@ -295,10 +300,18 @@ internal sealed partial class Session
     {
         if (Procedure(name) is not { } text)
         {
+            if (IsOfLocks(name.BaseIdentifier.Value))
+            {
+                return (Lock(name.BaseIdentifier.Value, given), []);
+            }
+            if (IsRename(name.BaseIdentifier.Value))
+            {
+                return (Rename(given, hears), []);
+            }
             return name.BaseIdentifier.Value.Equals(ExecuteSql, StringComparison.OrdinalIgnoreCase) ? ExecuteText(given, hears) : throw Unfit(new SqlFault(2812, $"Could not find stored procedure '{Whole(name)}'."));
         }
         ProcedureStatementBody made = Written(text);
-        string known = made.ProcedureReference.Name.BaseIdentifier.Value;
+        string known = Catalog.Procedures.First(each => each.Equals(name.BaseIdentifier.Value, StringComparison.OrdinalIgnoreCase));
         List<Parameter> parameters = Parameters(made.Parameters);
         if (given.Count > parameters.Count)
         {
@@ -427,6 +440,7 @@ internal sealed partial class Session
             throw new SqlFault(217, $"Maximum stored procedure, function, trigger, or view nesting level exceeded (limit {Deepest}).") { IsRunning = true, IsLast = true };
         }
         (Frame outer, bool counted, bool padded, bool aborting, object? identity, int depth) = (frame, isCounted, isPadded, isAborting, ScopeIdentity, Depth);
+        inner.Outer = frame;
         (frame, ScopeIdentity) = (inner, null);
         Level++;
         bool isWhole = true;
@@ -453,6 +467,7 @@ internal sealed partial class Session
         finally
         {
             Level--;
+            Drop(inner);
             (frame, isCounted, isPadded, isAborting, ScopeIdentity) = (outer, counted, padded, aborting, identity);
         }
         if (Depth != depth)

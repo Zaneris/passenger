@@ -11,12 +11,58 @@ internal sealed partial class Binder
 
     private Bound Call(FunctionCall call, Scope scope)
     {
-        if (call.OverClause is not null || call.CallTarget is not null || call.WithinGroupClause is not null)
+        if (call.CallTarget is not null || call.WithinGroupClause is not null)
         {
             throw No(call);
         }
         string name = call.FunctionName.Value.ToUpperInvariant();
+        if (call.OverClause is not null || name is "ROW_NUMBER" or "RANK" or "DENSE_RANK")
+        {
+            return Over(name, call, scope);
+        }
         return name is "COUNT" or "COUNT_BIG" or "SUM" or "AVG" or "MIN" or "MAX" ? OfGroup(name, call, scope) : Call(name, call, call.Parameters, scope);
+    }
+
+    /// <summary>A row's number among those of its query, or how many there are, for all of them or for those alike.</summary>
+    private Bound Over(string name, FunctionCall call, Scope scope)
+    {
+        const string All = "COUNT";
+        if (call.OverClause is not { } over)
+        {
+            throw new SqlFault(10753, $"The function '{name}' must have an OVER clause.", 15);
+        }
+        if (scope.IsCondition)
+        {
+            throw new SqlFault(4108, "Windowed functions can only appear in the SELECT or ORDER BY clauses.", 15);
+        }
+        bool isCount = name == All;
+        if (over.WindowFrameClause is not null || over.WindowName is not null || !(name is "ROW_NUMBER" or "RANK" or "DENSE_RANK" && call.Parameters.Count == 0 || isCount && over.OrderByClause is null && call.Parameters is [ColumnReferenceExpression { ColumnType: ColumnType.Wildcard }]))
+        {
+            throw No(call);
+        }
+        if (!isCount && over.OrderByClause is null)
+        {
+            throw new SqlFault(4112, $"The function '{name}' must have an OVER clause with ORDER BY.", 15);
+        }
+        if (over.OrderByClause?.OrderByElements.Any(each => each.Expression is IntegerLiteral) == true)
+        {
+            throw new SqlFault(5308, "Windowed functions, aggregates and NEXT VALUE FOR functions do not support integer indices as ORDER BY clause expressions.");
+        }
+        string alike = over.Partitions.Count == 0 ? string.Empty : $"PARTITION BY {string.Join(',', over.Partitions.Select(each => Of(each, scope).Ordered))}";
+        string order = over.OrderByClause is null ? string.Empty : $" ORDER BY {string.Join(',', over.OrderByClause.OrderByElements.Select(each => $"{Of(each.Expression, scope).Ordered}{(each.SortOrder == SortOrder.Descending ? " DESC" : string.Empty)}"))}";
+        return new Bound($"{name}({(isCount ? "*" : string.Empty)}) OVER ({alike}{order})", isCount ? SqlType.Int : SqlType.BigInt);
+    }
+
+    /// <summary>What the server says of itself (SERVERPROPERTY): what LocalDB of SQL Server 2022 would, as far as an app goes by it.</summary>
+    private Bound Property(string asked, TSqlFragment call)
+    {
+        const long Express = 4;
+        object value = asked.ToUpperInvariant() switch
+        {
+            "ENGINEEDITION" => Express, "EDITION" => "Express Edition (64-bit)", "PRODUCTVERSION" => $"{Session.ServerVersion}.6", "PRODUCTMAJORVERSION" => "16", "PRODUCTMINORVERSION" => "0", "PRODUCTLEVEL" => "RTM", "COLLATION" => "SQL_Latin1_General_CP1_CI_AS",
+            "ISCLUSTERED" or "ISINTEGRATEDSECURITYONLY" or "ISFULLTEXTINSTALLED" => 0L, "ISLOCALDB" => 1L, "MACHINENAME" or "SERVERNAME" => Environment.MachineName, _ => throw No(call),
+        };
+        return Value(value, value is long ? SqlType.Int : Name) with { IsVariant = true };
     }
 
     /// <summary>A function of a whole group.</summary>
@@ -102,6 +148,8 @@ internal sealed partial class Binder
                 return Value(session.ScopeIdentity, SqlType.Identity);
             case "IDENT_CURRENT" when given is [StringLiteral table]:
                 return Value(session.Catalog.LastNumber(table.Value) is { } last ? Numbers.Decimal(last, SqlType.Identity) : null, SqlType.Identity);
+            case "SERVERPROPERTY" when given is [StringLiteral asked]:
+                return Property(asked.Value, call);
             case "ERROR_NUMBER":
                 return Value((long?)session.Caught?.Number, SqlType.Int);
             case "ERROR_SEVERITY":
@@ -142,12 +190,12 @@ internal sealed partial class Binder
                 Takes(3);
                 Counts(2);
                 Bound cut = At(0).Type.IsBinary ? At(0) : Texted(At(0));
-                return new Bound(Function(name, cut, Whole(1), Whole(2)), cut.Type with { Kind = Varying(cut.Type), Length = Long(2, cut.Type.Length) });
+                return new Bound(Function(name, cut, Whole(1), Whole(2)), cut.Type with { Kind = Varying(cut.Type), Length = cut.Type.IsMax ? SqlType.Max : Long(2, cut.Type.Length) });
             case "LEFT" or "RIGHT":
                 Takes(2);
                 Counts(1);
                 Bound side = Texted(At(0));
-                return new Bound(Function(name, side, Whole(1)), side.Type with { Kind = Varying(side.Type), Length = Long(1, side.Type.Length) });
+                return new Bound(Function(name, side, Whole(1)), side.Type with { Kind = Varying(side.Type), Length = side.Type.IsMax ? SqlType.Max : Long(1, side.Type.Length) });
             case "UPPER" or "LOWER" or "LTRIM" or "RTRIM" or "TRIM" or "REVERSE":
                 Takes(1);
                 Bound changed = Texted(At(0));

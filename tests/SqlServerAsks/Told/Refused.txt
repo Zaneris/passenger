@@ -1,12 +1,12 @@
 CREATE TABLE Plain (a int, b varchar(5) DEFAULT 'dflt', c int UNIQUE, d AS a*2)
 EXEC sp_who
-MERGE goods USING sales ON goods.id = sales.id WHEN MATCHED THEN DELETE;
 SELECT 'a' COLLATE Latin1_General_BIN
 SELECT QUOTENAME('a]b'), FORMAT(5,'00')
-SELECT ROW_NUMBER() OVER (ORDER BY price DESC) FROM goods
 SELECT STRING_AGG(x,',') FROM (VALUES ('a'),('b')) v(x)
 SELECT nothing FROM sys.tables
 WITH c AS (SELECT kind FROM goods) SELECT COUNT(*) FROM c
 DECLARE @s varchar(50) = ''; SELECT @s = @s + name FROM names WHERE name IS NOT NULL ORDER BY UPPER(name); SELECT @s
 DECLARE @s varchar(50) = ''; SELECT @s = @s + name FROM names WHERE name IS NOT NULL ORDER BY LEN(name), name; SELECT @s
 DECLARE @s varchar(50) = ''; SELECT TOP 2 @s = @s + name FROM names WHERE name IS NOT NULL ORDER BY name; SELECT @s
+SELECT SERVERPROPERTY('NoSuchThing')
+SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = DB_NAME()

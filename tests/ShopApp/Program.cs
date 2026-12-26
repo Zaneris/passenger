@@ -11,6 +11,11 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--library"])
+        {
+            Library();
+            return;
+        }
         if (args is ["--pairs", { } who])
         {
             Pairs(who);
@@ -55,6 +60,39 @@ internal static class Program
             Console.WriteLine($"{row.Cells[0].Value} {row.Cells[1].Value} {row.Cells[2].Value:yyyy-MM-dd}");
         }
         Console.WriteLine($"its own string: {connection.ConnectionString == shop}");
+    }
+
+    /// <summary>Does as a library does whose own code no build of the app's changes, Entity Framework above all: connections made where nobody has turned
+    /// their strings, and strings for other databases made of theirs.</summary>
+    private static void Library()
+    {
+        const string Own = Server + ";Initial Catalog=Own;MultipleActiveResultSets=True";
+        using SqlConnection own = Made(Own);
+        try
+        {
+            own.Open();
+        }
+        catch (SqlException e)
+        {
+            Console.WriteLine(e.Number);
+        }
+        using (SqlConnection master = Made(new SqlConnectionStringBuilder(Text(own)) { InitialCatalog = "master" }.ConnectionString))
+        {
+            master.Open();
+            Run(master, "CREATE DATABASE Own");
+        }
+        using SqlConnection again = Made(Own);
+        again.Open();
+        Run(again, "CREATE TABLE goods (id int); INSERT INTO goods VALUES (1), (2)");
+        using SqlConnection beside = Made(new SqlConnectionStringBuilder(Text(again)) { ApplicationName = "beside" }.ConnectionString);
+        beside.Open();
+        using SqlCommand count = new("SELECT COUNT(*) FROM goods", beside);
+        Console.WriteLine($"{count.ExecuteScalar()} in {beside.Database}");
+        Console.WriteLine($"its own string: {again.ConnectionString == Own}");
+
+        static string Text(SqlConnection of) => (string)typeof(SqlConnection).GetProperty("ConnectionString")!.GetValue(of)!;
+
+        static SqlConnection Made(string text) => (SqlConnection)Activator.CreateInstance(typeof(SqlConnection), text)!;
     }
 
     /// <summary>Saves two rows and their count at a time, over and over, and says each once it is saved: until the program is ended.</summary>
