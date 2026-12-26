@@ -26,6 +26,14 @@ public sealed class McpWpfAppTests : McpRig
     private static void ClosedAsAsked(string stopped) =>
         Assert.True(stopped.Contains(ExitCodes.Said(0), StringComparison.Ordinal), $"The app did not end by its window's close: {stopped}");
 
+    /// <summary>The pointer can't be left to rest here, as the framework reads the real one: the agent is refused, and what the
+    /// test reads next of the button's presses says none came of it.</summary>
+    private async Task RefusesToRestAsync(McpClient client)
+    {
+        CallToolResult rested = await Result(client, McpTools.AppClick, new() { ["control"] = "#Count", ["count"] = 0 });
+        Assert.True(rested.IsError == true, $"Resting the pointer in an app that reads the person's own answered: {Text(rested)}");
+    }
+
     private async Task An_agent_runs_a_wpf_app_sees_it_clicks_its_button_types_into_it_and_reads_its_failed_bindings()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "WPF runs on Windows alone");
@@ -67,6 +75,7 @@ public sealed class McpWpfAppTests : McpRig
         Assert.Contains("Button#Count \"Count\"", Text(await Call(client, McpTools.AppTree, new() { ["filter"] = "Button" })), StringComparison.Ordinal);
         string clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" }));
         Assert.StartsWith("Clicked Button#Count @", clicked, StringComparison.Ordinal);
+        await RefusesToRestAsync(client);
         Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
 
         JsonElement button = await Call(client, McpTools.AppDetails, new() { ["control"] = "#Count" });
@@ -138,6 +147,7 @@ public sealed class McpWpfAppTests : McpRig
         Assert.Contains("Button#Count \"Count\"", Text(await Call(client, McpTools.AppTree, new() { ["filter"] = "Button" })), StringComparison.Ordinal);
         string clicked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" }));
         Assert.StartsWith("Clicked Button#Count @", clicked, StringComparison.Ordinal);
+        await RefusesToRestAsync(client);
         Assert.Contains("\"Clicked once\"", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Counter" })), StringComparison.Ordinal);
 
         JsonElement button = await Call(client, McpTools.AppDetails, new() { ["control"] = "#Count" });

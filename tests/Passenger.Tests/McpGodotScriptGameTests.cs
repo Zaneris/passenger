@@ -147,12 +147,14 @@ public sealed class McpGodotScriptGameTests : McpRig
         + "[node name=\"Press\" type=\"Button\" parent=\"Second\"]\noffset_left = 10.0\noffset_top = 100.0\noffset_right = 110.0\noffset_bottom = 130.0\ntext = \"Press\"\n";
 
     /// <summary>Input aimed at a second window goes to it: a click on its text box, which sits where the main window's does, and
-    /// typing land there, a click at a point of the window named presses what is there, and the main window takes input again
+    /// typing land there, the pointer rests on its button pressing nothing, a click at a point of the window named presses what is there, and the main window takes input again
     /// once aimed at. Godot runs headless, whose windows are embedded in the main one.</summary>
     private async Task Input_aimed_at_a_second_window_goes_to_it_by_control_and_by_a_point_of_the_window_named()
     {
         File.WriteAllText(Path.Combine(folder, "main.tscn"), TwoWindows);
-        File.WriteAllText(Path.Combine(folder, "second.gd"), "extends Control\n\nfunc _ready() -> void:\n\t$Second/Press.pressed.connect(func() -> void: print(\"pressed in second\"))\n");
+        File.WriteAllText(Path.Combine(folder, "second.gd"), "extends Control\n\nfunc _ready() -> void:\n\t$Second/Press.pressed.connect(func() -> void: print(\"pressed in second\"))\n"
+            + "\t$Second/Press.gui_input.connect(_over)\n\n"
+            + "func _over(event: InputEvent) -> void:\n\tif event is InputEventMouseMotion:\n\t\tprint(\"moved in second\")\n");
         await using McpClient client = await Start(["--mcp", folder], languageServer: false,
             environment: new() { [Passenger.App.Godot.GodotUserFolders.HomeVariable] = folder + "-home" });
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = "Ticker", ["waitSeconds"] = 10 });
@@ -162,6 +164,12 @@ public sealed class McpGodotScriptGameTests : McpRig
         Assert.True(clicked.Contains("LineEdit#Inner @", StringComparison.Ordinal) && clicked.Contains("has the focus", StringComparison.Ordinal) && !clicked.Contains("#Field", StringComparison.Ordinal),
             $"A click on the second window's text box answered: {clicked}");
         Assert.Contains("it shows \"Ada\"", Text(await Call(client, McpTools.AppType, new() { ["control"] = "#Inner", ["text"] = "Ada" })), StringComparison.Ordinal);
+
+        // With no click the pointer alone goes there: the game hears it move and no press.
+        string rested = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Press", ["count"] = 0 }));
+        Assert.Contains("Button#Press @", rested, StringComparison.Ordinal);
+        await Until(async () => Text(await Call(client, McpTools.Output)).Contains("moved in second", StringComparison.Ordinal), $"the game to hear the pointer over the button ({rested})");
+        Assert.DoesNotContain("pressed in second", Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
 
         string pressed = Text(await Call(client, McpTools.AppClick, new() { ["window"] = "#Second", ["x"] = 50, ["y"] = 115 }));
         Assert.Contains("Button#Press @", pressed, StringComparison.Ordinal);
