@@ -42,6 +42,11 @@
         <target state="translated" state-qualifier="leveraged-mt">जिस सिस्टम पर ऐप चलता है, उसके विभाजक पर काटें</target>
         <note>A change offered for a place in a program's code that cuts a file's path at the sign \: at / on macOS and Linux.</note>
       </trans-unit>
+      <trans-unit id="Control">
+        <source>Turn {control} off on macOS and Linux</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS और Linux पर {control} बंद रखें</target>
+        <note>A change offered for a method that a button or a menu item runs, which works on Windows alone: elsewhere the button is there but can't be pressed. {control} is its name in the program's code, such as printButton.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

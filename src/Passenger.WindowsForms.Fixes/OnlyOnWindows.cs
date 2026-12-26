@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
+using System.Globalization;
 using System.Linq;
 using System.Resources;
 using System.Threading.Tasks;
@@ -71,11 +72,16 @@ public sealed class OnlyOnWindows : CodeFixProvider
             && model.Compilation.GetTypeByMetadataName("System.Runtime.Versioning.SupportedOSPlatformAttribute") is not null
             && await declared[0].GetSyntaxAsync(context.CancellationToken).ConfigureAwait(false) is { } written && written != root)
         {
-            Offer("Method", written, (made, _) => [made.AddAttributes(written, made.Attribute("System.Runtime.Versioning.SupportedOSPlatform", made.LiteralExpression("windows")).WithAdditionalAnnotations(Simplifier.Annotation))]);
+            if (await ControlOff.OfAsync(context.Document.Project.Solution, method, context.CancellationToken).ConfigureAwait(false) is { } off)
+            {
+                // The words name the control, which tells one button's change from another's too where all of a file are done at once.
+                context.RegisterCodeFix(CodeAction.Create(string.Format(CultureInfo.InvariantCulture, Said("Control").Replace("{control}", "{0}"), off.Name), cancel => off.ChangedAsync(context.Document.Project.Solution, cancel), equivalenceKey: "Control"), context.Diagnostics);
+            }
+            Offer("Method", written, (made, _) => [made.AddAttributes(written, Mark(made))]);
         }
 
         void Offer(string words, SyntaxNode old, Func<SyntaxGenerator, SyntaxNode, SyntaxNode[]> become) => context.RegisterCodeFix(
-            CodeAction.Create(new LocalizableResourceString(words, Names, typeof(OnlyOnWindows)).ToString(), _ => Task.FromResult(Changed(old, become)), equivalenceKey: words), context.Diagnostics);
+            CodeAction.Create(Said(words), _ => Task.FromResult(Changed(old, become)), equivalenceKey: words), context.Diagnostics);
 
         Document Changed(SyntaxNode old, Func<SyntaxGenerator, SyntaxNode, SyntaxNode[]> become)
         {
@@ -93,6 +99,11 @@ public sealed class OnlyOnWindows : CodeFixProvider
 
         int Errors(SemanticModel read) => read.GetDiagnostics(cancellationToken: context.CancellationToken).Count(each => each.Severity == DiagnosticSeverity.Error);
     }
+
+    /// <summary>The attribute that says a method is Windows' alone.</summary>
+    internal static SyntaxNode Mark(SyntaxGenerator made) => made.Attribute("System.Runtime.Versioning.SupportedOSPlatform", made.LiteralExpression("windows")).WithAdditionalAnnotations(Simplifier.Annotation);
+
+    private static string Said(string words) => new LocalizableResourceString(words, Names, typeof(OnlyOnWindows)).ToString();
 
     /// <summary>An expression in brackets, which go again where nothing around it needs them: what the opposite of it is asked of.</summary>
     private static SyntaxNode Apart(SyntaxGenerator made, SyntaxNode expression) => made.LogicalNotExpression(expression).ChildNodes().Last();

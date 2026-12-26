@@ -52,6 +52,26 @@ internal static class Places
         return lines.StartLinePosition.Line == lines.EndLinePosition.Line;
     }
 
+    /// <summary>What of a kind the code at a place is part of; null where it is part of none.</summary>
+    public static T? Up<T>(SemanticModel model, SyntaxNode at, CancellationToken cancel) where T : class, IOperation
+    {
+        for (SyntaxNode? node = at; node is not null; node = node.Parent)
+        {
+            if (model.GetOperation(node, cancel) is { } asked)
+            {
+                for (IOperation? each = asked; each is not null; each = each.Parent)
+                {
+                    if (each is T found)
+                    {
+                        return found;
+                    }
+                }
+                return null;
+            }
+        }
+        return null;
+    }
+
     /// <summary>The method something is in, a lambda's and a local function's being the one they are written in.</summary>
     public static IMethodSymbol? Method(SemanticModel model, SyntaxNode at, CancellationToken cancel)
     {
