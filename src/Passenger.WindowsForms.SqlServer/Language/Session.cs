@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 using Passenger.WindowsForms.SqlServer.Store;
 
@@ -83,6 +84,8 @@ internal sealed partial class Session : IDisposable
             next.Run("PRAGMA journal_mode=WAL");
             next.Run("PRAGMA foreign_keys=ON");
             Scalars.AddTo(next);
+            next.Add("s_get", given => kept[(long)given[0]!], isSteady: false);
+            next.Add("s_put", given => kept[(long)given[0]!] = given[1], isSteady: false);
             Catalog = new Catalog(next);
             instance.Opening?.Invoke(next);
         }
@@ -552,13 +555,26 @@ internal sealed partial class Session : IDisposable
 
     private void Set(SetVariableStatement set)
     {
-        if (set.Expression is null || set.AssignmentKind != AssignmentKind.Equals)
+        if (set.Expression is null)
         {
             throw Binder.No(set);
         }
         SqlType type = Variable(set.Variable.Name).Type;
-        variables[set.Variable.Name] = (type, One(set.Expression, type));
+        variables[set.Variable.Name] = (type, One(Assigned(set.AssignmentKind, set.Variable, set.Expression), type));
     }
+
+    /// <summary>What a variable becomes: a value, or what it is itself with one (SET @a += 1).</summary>
+    private static ScalarExpression Assigned(AssignmentKind kind, VariableReference variable, ScalarExpression value) => kind == AssignmentKind.Equals ? value : new BinaryExpression
+    {
+        BinaryExpressionType = kind switch
+        {
+            AssignmentKind.AddEquals => BinaryExpressionType.Add, AssignmentKind.SubtractEquals => BinaryExpressionType.Subtract, AssignmentKind.MultiplyEquals => BinaryExpressionType.Multiply, AssignmentKind.DivideEquals => BinaryExpressionType.Divide,
+            AssignmentKind.ModEquals => BinaryExpressionType.Modulo, AssignmentKind.BitwiseAndEquals => BinaryExpressionType.BitwiseAnd, AssignmentKind.BitwiseOrEquals => BinaryExpressionType.BitwiseOr, AssignmentKind.BitwiseXorEquals => BinaryExpressionType.BitwiseXor,
+            _ => throw Binder.No(value),
+        },
+        FirstExpression = variable,
+        SecondExpression = new ParenthesisExpression { Expression = value },
+    };
 
     private void Set(PredicateSetStatement set)
     {
@@ -621,10 +637,14 @@ internal sealed partial class Session : IDisposable
         List<SelectSetVariable> sets = [.. query.SelectElements.Select(each => each as SelectSetVariable ?? throw new SqlFault(141, "A SELECT statement that assigns a value to a variable must not be combined with data-retrieval operations.", 15))];
         QuerySpecification plain = new() { FromClause = query.FromClause, WhereClause = query.WhereClause, GroupByClause = query.GroupByClause, HavingClause = query.HavingClause, OrderByClause = query.OrderByClause, TopRowFilter = query.TopRowFilter };
         List<SqlType> types = [];
+        if (Follows.Any(sets))
+        {
+            return Gathered(query, sets);
+        }
         foreach (SelectSetVariable each in sets)
         {
             types.Add(Variable(each.Variable.Name).Type);
-            plain.SelectElements.Add(new SelectScalarExpression { Expression = each.AssignmentKind == AssignmentKind.Equals ? each.Expression : throw Binder.No(each) });
+            plain.SelectElements.Add(new SelectScalarExpression { Expression = Assigned(each.AssignmentKind, each.Variable, each.Expression) });
         }
         Binder binder = new(this);
         Asked asked = binder.Query(plain, null);
@@ -645,6 +665,51 @@ internal sealed partial class Session : IDisposable
             return count;
         });
     }
+
+    /// <summary>SELECT @a = @a + name FROM …: each row's values are made from those of the row before it, and each value from those left of it.</summary>
+    private Action<IHears> Gathered(QuerySpecification query, List<SelectSetVariable> sets)
+    {
+        if (query.OrderByClause is not null || query.GroupByClause is not null || query.UniqueRowFilter == UniqueRowFilter.Distinct || query.WhereClause is not null && Follows.Any(sets, query.WhereClause))
+        {
+            // In which order the rows are gathered then is not even SQL Server's to promise.
+            throw Binder.No(query);
+        }
+        gathered.Clear();
+        gathered.AddRange(sets.Select(each => each.Variable.Name).Distinct(StringComparer.OrdinalIgnoreCase));
+        try
+        {
+            QuerySpecification plain = new() { FromClause = query.FromClause, WhereClause = query.WhereClause, TopRowFilter = query.TopRowFilter };
+            foreach (SelectSetVariable each in sets)
+            {
+                plain.SelectElements.Add(new SelectScalarExpression { Expression = Assigned(each.AssignmentKind, each.Variable, each.Expression) });
+            }
+            string[] names = [.. gathered];
+            Binder binder = new(this) { Puts = (i, value) => $"s_put({Gathers(sets[i].Variable.Name)!.Value.ToString(CultureInfo.InvariantCulture)},{Binder.Cast(value, Variable(sets[i].Variable.Name).Type).Sql})" };
+            Asked asked = binder.Query(plain, null);
+            return _ => Running(() =>
+            {
+                Keep(binder);
+                kept = [.. names.Select(each => Variable(each).Value)];
+                LastCount = store.Ask(asked.Sql, binder.Given).LongCount();
+                foreach ((int i, string each) in names.Index())
+                {
+                    variables[each] = (Variable(each).Type, kept[i]);
+                }
+                return LastCount;
+            });
+        }
+        finally
+        {
+            gathered.Clear();
+        }
+    }
+
+    /// <summary>The variables whose values are made row by row in the query that is bound now, and those values as it runs.</summary>
+    private readonly List<string> gathered = [];
+    private object?[] kept = [];
+
+    /// <summary>Which of those a variable is; null for another.</summary>
+    public int? Gathers(string variable) => gathered.FindIndex(each => each.Equals(variable, StringComparison.OrdinalIgnoreCase)) is >= 0 and var at ? at : null;
 
     /// <summary>Puts all that was saved into the database's one file, where nobody is in its way: what a person copies is whole then.</summary>
     public void Settle()

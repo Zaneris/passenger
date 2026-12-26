@@ -28,6 +28,9 @@ internal sealed partial class Binder(Session session)
         return Refusals.Unanswered(text.Length > Most ? $"{text.ToString(0, Most)}…" : text.ToString(), part.StartLine);
     }
 
+    /// <summary>What becomes of each value of a query's rows, where they are kept and not answered with.</summary>
+    public Func<int, Bound, string>? Puts { get; init; }
+
     /// <summary>Whether values stand in the text itself, as in a rule a table keeps.</summary>
     public bool IsInline { get; init; }
 
@@ -127,6 +130,8 @@ internal sealed partial class Binder(Session session)
                 string figures = bytes.Value[2..];
                 byte[] all = Convert.FromHexString(figures.Length % 2 == 0 ? figures : $"0{figures}");
                 return Value(all, new SqlType(SqlKind.VarBinary, Room(all.Length, isWide: false)), isNull: false);
+            case VariableReference variable when session.Gathers(variable.Name) is { } at:
+                return new Bound($"s_get({at.ToString(CultureInfo.InvariantCulture)})", session.Variable(variable.Name).Type);
             case VariableReference variable:
                 (SqlType kind, object? value) = session.Variable(variable.Name);
                 return Value(value, kind);
