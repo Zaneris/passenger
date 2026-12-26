@@ -28,6 +28,8 @@ internal static partial class Dates
         Set(form, day);
         Changed(form, day);
         Timed(form, day);
+        Agreed(form, day);
+        None(form, day);
     }
 
     private static DateTimePicker Worded(Form form, DateTimePicker box)
@@ -80,6 +82,50 @@ internal static partial class Dates
         Step("left so", Right);
         Step("one digit of a month", () => Typing.Type("1"));
         Step("the other", () => Typing.Type("1"));
+    }
+
+    /// <summary>What an app reads as its default button is pressed by Enter while a part of the date is half typed, the keys staying in the box.</summary>
+    private static void Agreed(Form form, DateTime day)
+    {
+        using Button agrees = new() { Name = "agrees", Text = "Agree", Bounds = new Rectangle(10, 60, 90, 25) };
+        form.Controls.Add(agrees);
+        form.AcceptButton = agrees;
+        foreach ((string typed, string what) in new[] { ("7", "a digit of the day"), ("1", "a digit that may be of two"), ("17", "both digits") })
+        {
+            using DateTimePicker box = Worded(form, new DateTimePicker { Name = "agreed", Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy-MM-dd", Value = day });
+            void Agree(object? sender, EventArgs e) => Log.Add($"agreed:{Words(box)} {Whole(box.Value)}");
+            agrees.Click += Agree;
+            On(box, () => $"{Words(box)} {Whole(box.Value)}");
+            Step($"{what}, then Enter", () => { Typing.Key(Right); Typing.Key(Right); Typing.Type(typed); Typing.Key(Enter); });
+            Step($"{what}, left after that", () => agrees.Focus());
+            agrees.Click -= Agree;
+        }
+        form.AcceptButton = null;
+    }
+
+    /// <summary>A date not chosen yet whose value its app has set all the same, before it was ever shown and after.</summary>
+    private static void None(Form form, DateTime day)
+    {
+        foreach (bool shown in new[] { false, true })
+        {
+            using DateTimePicker box = new() { Name = shown ? "none, set as it shows" : "none, set before", Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy-MM-dd", ShowCheckBox = true, Bounds = new Rectangle(10, 10, 220, 23) };
+            if (shown)
+            {
+                form.Controls.Add(box);
+            }
+            box.Value = day;
+            box.Checked = false;
+            if (!shown)
+            {
+                form.Controls.Add(box);
+            }
+            On(box, () => $"{Day(box)} {(box.Checked ? "yes" : "no")}");
+            Step("as it stands", () => { });
+            Step("chosen by Space", Space);
+        }
+
+        // Today differs from run to run.
+        string Day(DateTimePicker box) => $"says {(box.Text == DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ? "today" : box.Text)} is {(box.Value.Date == DateTime.Today ? "today" : Whole(box.Value))}";
     }
 
     private static void Timed(Form form, DateTime day)

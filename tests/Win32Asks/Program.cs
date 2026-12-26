@@ -53,6 +53,7 @@ internal static class Program
         ["sent"] = Sent.Ask,
         ["buttons"] = Buttons.Ask,
         ["strips"] = Strips.Ask,
+        ["menus"] = MenusUnder.Ask,
         ["loads"] = Loads.Ask,
         ["loads-groups"] = Loads.AskGroups,
         ["colors"] = Choosers.AskColors,
