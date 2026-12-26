@@ -50,6 +50,19 @@ internal static class Asks
         return false;
     }
 
+    /// <summary>Whether .NET says of a member of its own that it works on Windows alone: of the member, a type it is in or its whole assembly, the nearest one's word.</summary>
+    public static bool IsMarked(ISymbol member)
+    {
+        for (ISymbol? each = member; each is not null; each = (each as IMethodSymbol)?.AssociatedSymbol ?? each.ContainingSymbol)
+        {
+            if (Platforms(each, "SupportedOSPlatformAttribute") is { Length: > 0 } named)
+            {
+                return named.All(IsWindows);
+            }
+        }
+        return false;
+    }
+
     private static bool IsWindows(string platform) => platform.StartsWith(Windows, StringComparison.OrdinalIgnoreCase);
 
     private static string[] Platforms(ISymbol member, string attribute) =>

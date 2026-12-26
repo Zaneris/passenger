@@ -57,6 +57,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{program} Windows का अपना प्रोग्राम है और macOS या Linux पर शुरू नहीं किया जाता, भले ही वहाँ उसी नाम का कोई दूसरा हो: पहले OperatingSystem.IsWindows() पूछें और बाकी जगह इसे दूसरे तरीके से करें</target>
         <note>A problem at a place in a program's code that starts another program. {program} is that program's file, such as cmd.exe.</note>
       </trans-unit>
+      <trans-unit id="MemberTitle">
+        <source>A part of .NET that works on Windows only</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET का वह हिस्सा जो केवल Windows पर चलता है</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code.</note>
+      </trans-unit>
+      <trans-unit id="Member">
+        <source>{member} works on Windows only, not on macOS or Linux: ask OperatingSystem.IsWindows() first, and do it another way elsewhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">{member} केवल Windows पर चलता है, macOS या Linux पर नहीं: पहले OperatingSystem.IsWindows() पूछें और बाकी जगह इसे दूसरे तरीके से करें</target>
+        <note>A problem at a place in a program's code. {member} is the name of something of .NET's, such as EventLog.WriteEntry.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

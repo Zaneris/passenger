@@ -158,7 +158,7 @@ public sealed class WindowsCallsTests
     private static async Task<int[]> Told(string text, DiagnosticAnalyzer analyzer) => [.. (await Of(Compiled(text), analyzer)).Select(said => int.Parse(said.Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture))];
 
     internal static readonly MetadataReference[] References = [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-        .Where(path => Path.GetFileName(path) is "System.Private.CoreLib.dll" or "System.Runtime.dll" or "System.Runtime.InteropServices.dll" or "System.Linq.dll" or "System.Diagnostics.Process.dll" or "System.ComponentModel.Primitives.dll" or "Microsoft.VisualBasic.Core.dll").Select(path => MetadataReference.CreateFromFile(path))];
+        .Where(path => Path.GetFileName(path) is "System.Private.CoreLib.dll" or "System.Runtime.dll" or "System.Runtime.InteropServices.dll" or "System.Linq.dll" or "System.Diagnostics.Process.dll" or "System.ComponentModel.Primitives.dll" or "System.Console.dll" or "System.Security.Cryptography.dll" or "System.Threading.Thread.dll" or "Microsoft.VisualBasic.Core.dll").Select(path => MetadataReference.CreateFromFile(path))];
 
     private static CSharpCompilation Compiled(string text) => CSharpCompilation.Create("App", [CSharpSyntaxTree.ParseText(text, cancellationToken: TestContext.Current.CancellationToken)], References,
         new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));

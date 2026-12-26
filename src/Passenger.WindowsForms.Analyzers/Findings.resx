@@ -56,4 +56,12 @@
     <value>{program} is one of Windows' own programs and isn't started on macOS or Linux, even where they have another by that name: ask OperatingSystem.IsWindows() first, and do it another way elsewhere</value>
     <comment>A problem at a place in a program's code that starts another program. {program} is that program's file, such as cmd.exe.</comment>
   </data>
+  <data name="MemberTitle" xml:space="preserve">
+    <value>A part of .NET that works on Windows only</value>
+    <comment>The name of a rule in a list of rules, and of the problems it finds in a program's code.</comment>
+  </data>
+  <data name="Member" xml:space="preserve">
+    <value>{member} works on Windows only, not on macOS or Linux: ask OperatingSystem.IsWindows() first, and do it another way elsewhere</value>
+    <comment>A problem at a place in a program's code. {member} is the name of something of .NET's, such as EventLog.WriteEntry.</comment>
+  </data>
 </root>

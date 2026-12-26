@@ -57,6 +57,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{program} は Windows 自身のプログラムで、同じ名前の別のプログラムがあっても macOS や Linux では起動しません。先に OperatingSystem.IsWindows() を確かめ、ほかでは別の方法を使ってください</target>
         <note>A problem at a place in a program's code that starts another program. {program} is that program's file, such as cmd.exe.</note>
       </trans-unit>
+      <trans-unit id="MemberTitle">
+        <source>A part of .NET that works on Windows only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows でしか動かない .NET の機能</target>
+        <note>The name of a rule in a list of rules, and of the problems it finds in a program's code.</note>
+      </trans-unit>
+      <trans-unit id="Member">
+        <source>{member} works on Windows only, not on macOS or Linux: ask OperatingSystem.IsWindows() first, and do it another way elsewhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">{member} は Windows でしか動かず、macOS や Linux では動きません。先に OperatingSystem.IsWindows() を確かめ、ほかでは別の方法を使ってください</target>
+        <note>A problem at a place in a program's code. {member} is the name of something of .NET's, such as EventLog.WriteEntry.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

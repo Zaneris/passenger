@@ -1,0 +1,28 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Passenger.WindowsForms.Analyzers;
+
+/// <summary>What .NET has for Windows alone and whether Passenger has it off Windows as well (Passenger.Win32's Areas.txt, whose head says how a line is read).</summary>
+internal static class Areas
+{
+    private const string Lacking = "no";
+
+    private static readonly Lazy<Dictionary<string, bool>> Names = new(() => Answers.Lines("Areas.txt").Where(line => !line.StartsWith("#", StringComparison.Ordinal)).Select(line => line.Split('|'))
+        .ToDictionary(parts => parts[0].Trim(), parts => parts[1].Trim() == Lacking, StringComparer.Ordinal));
+
+    /// <summary>Whether a member is lacking off Windows: by the longest line its name begins with, by whole parts, else by its assembly's. One under no line isn't .NET's.</summary>
+    public static bool IsLacking(string member, string assembly)
+    {
+        Dictionary<string, bool> names = Names.Value;
+        for (string name = member; name.Length > 0; name = name.LastIndexOf('.') is > 0 and var end ? name.Substring(0, end) : string.Empty)
+        {
+            if (names.TryGetValue(name, out bool isLacking))
+            {
+                return isLacking;
+            }
+        }
+        return names.TryGetValue(assembly, out bool isLackingWhole) && isLackingWhole;
+    }
+}

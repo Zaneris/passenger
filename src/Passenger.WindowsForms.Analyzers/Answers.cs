@@ -26,7 +26,7 @@ internal static class Answers
         return names.Contains(name) || names.Contains(name + "W") || names.Contains(stem + "W") || (letters is CharSet.None or CharSet.Ansi && !isExact && names.Contains(name + "A"));
     }
 
-    private static string[] Lines(string resource)
+    internal static string[] Lines(string resource)
     {
         using Stream held = typeof(Answers).Assembly.GetManifestResourceStream(resource)!;
         using StreamReader reader = new(held);

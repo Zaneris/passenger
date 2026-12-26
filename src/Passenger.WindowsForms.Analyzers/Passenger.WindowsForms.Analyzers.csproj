@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../Passenger.Win32/Areas.txt" LogicalName="Areas.txt" />
     <Compile Include="../Passenger.Win32/WindowsLibraries.cs" Link="WindowsLibraries.cs" />
     <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../../tools/Passenger.WindowsForms.Build/Passenger.WindowsForms.Build.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" />
