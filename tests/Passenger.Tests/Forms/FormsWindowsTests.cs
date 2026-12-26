@@ -1118,6 +1118,32 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>An app has never seen empty what Windows always tells of a machine: each such thing is told here too, or stands in Questions.txt as one that may be
+    /// missing, and then the app's author hears of it.</summary>
+    [Fact]
+    public async Task What_windows_always_tells_of_a_machine_is_told_here_or_listed_as_missing()
+    {
+        const string Always = "always";
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows answers for itself");
+        HashSet<string> always = [];
+        string of = string.Empty;
+        foreach (string line in await File.ReadAllLinesAsync(Path.Combine(Debugging.Helpers.Debuggees.Root, "src", "Passenger.Management", "Questions.txt"), TestContext.Current.CancellationToken))
+        {
+            string[] words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            (of, bool isProperty) = line.StartsWith(' ') ? (of, true) : (words.FirstOrDefault() ?? of, false);
+            if (isProperty && words is [_, _, Always])
+            {
+                always.Add($"empty {of} {words[0]}");
+            }
+        }
+        ProcessStartInfo app = FormsAppRun.Command("management");
+        FormsAppRun.AtHome(app, PathNames.Canonical(TestFolders.Create("forms-empties-")));
+        ChildResult ended = await ChildProcesses.RunAsync(app, cancel: TestContext.Current.CancellationToken);
+        string[] told = [.. ended.Output.Split('\n').Select(line => line.Trim()).Distinct()];
+        Assert.True(told.Contains("all asked"), $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
+        Assert.True(always.Count > 0 && !told.Any(always.Contains), $"Empty here, and Questions.txt says there is always one: {string.Join(", ", told.Where(always.Contains))}");
+    }
+
     /// <summary>A program's dialogs for files and folders are the system's own panels, off-screen a stand-in for them; what the program says
     /// to an answer (FileOk) and adds to it holds as on Windows.</summary>
     [Fact]

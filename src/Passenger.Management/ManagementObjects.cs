@@ -46,7 +46,7 @@ public partial class ManagementBaseObject : Component, ICloneable, ISerializable
                 Of("__CLASS", Kind.Name), Of("__PATH", (this as ManagementObject)?.Path.Path), Of("__RELPATH", (this as ManagementObject)?.Path.RelativePath), Of("__SERVER", Environment.MachineName), Of("__NAMESPACE", ClassPath.NamespacePath),
             ]);
 
-            PropertyData Of(string name, object value) => new(Kind.Name, new Question.Property(name, CimType.String, false), value);
+            PropertyData Of(string name, object value) => new(Kind.Name, new Question.Property(name, CimType.String, IsArray: false, IsAlways: false), value, null);
         }
     }
 
@@ -163,7 +163,7 @@ public partial class ManagementObject
         Kind = Question.OfPath(path.ClassName);
         if (this is ManagementClass)
         {
-            Told = new PropertyDataCollection(Kind.Name, [.. Kind.Properties.Select(each => new PropertyData(Kind.Name, each, null))]);
+            Told = new PropertyDataCollection(Kind.Name, [.. Kind.Properties.Select(each => new PropertyData(Kind.Name, each, null, null))]);
             return;
         }
         ManagementObject found = Kind.Ask(Scope, Kind.Reads(path.RelativePath), []).FirstOrDefault() ?? throw new ManagementException(ManagementStatus.NotFound, $"There is no {path.RelativePath}.");

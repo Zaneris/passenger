@@ -1,214 +1,216 @@
 # Windows 11's own classes as it told tests/Win32Asks/Managed.ps1: each with its keys, and below it its properties in its order, with their types.
+# "always": Windows had a value for it of every such thing on the machine asked, and there is one here too. "missing": Windows had, and here a system or a machine
+# may have none, or none has: what a program that goes by it has to reckon with, which its author is told as it is asked for.
 Win32_OperatingSystem
-  BootDevice String
-  BuildNumber String
-  BuildType String
-  Caption String
-  CodeSet String
-  CountryCode String
-  CreationClassName String
-  CSCreationClassName String
+  BootDevice String missing
+  BuildNumber String always
+  BuildType String missing
+  Caption String always
+  CodeSet String always
+  CountryCode String missing
+  CreationClassName String always
+  CSCreationClassName String always
   CSDVersion String
-  CSName String
-  CurrentTimeZone SInt16
-  DataExecutionPrevention_32BitApplications Boolean
-  DataExecutionPrevention_Available Boolean
-  DataExecutionPrevention_Drivers Boolean
-  DataExecutionPrevention_SupportPolicy UInt8
-  Debug Boolean
-  Description String
-  Distributed Boolean
-  EncryptionLevel UInt32
-  ForegroundApplicationBoost UInt8
-  FreePhysicalMemory UInt64
-  FreeSpaceInPagingFiles UInt64
-  FreeVirtualMemory UInt64
-  InstallDate DateTime
+  CSName String always
+  CurrentTimeZone SInt16 always
+  DataExecutionPrevention_32BitApplications Boolean missing
+  DataExecutionPrevention_Available Boolean missing
+  DataExecutionPrevention_Drivers Boolean missing
+  DataExecutionPrevention_SupportPolicy UInt8 missing
+  Debug Boolean always
+  Description String always
+  Distributed Boolean always
+  EncryptionLevel UInt32 missing
+  ForegroundApplicationBoost UInt8 missing
+  FreePhysicalMemory UInt64 always
+  FreeSpaceInPagingFiles UInt64 always
+  FreeVirtualMemory UInt64 always
+  InstallDate DateTime missing
   LargeSystemCache UInt32
-  LastBootUpTime DateTime
-  LocalDateTime DateTime
-  Locale String
-  Manufacturer String
-  MaxNumberOfProcesses UInt32
-  MaxProcessMemorySize UInt64
-  MUILanguages String[]
-  Name String
+  LastBootUpTime DateTime missing
+  LocalDateTime DateTime always
+  Locale String always
+  Manufacturer String missing
+  MaxNumberOfProcesses UInt32 missing
+  MaxProcessMemorySize UInt64 missing
+  MUILanguages String[] always
+  Name String always
   NumberOfLicensedUsers UInt32
-  NumberOfProcesses UInt32
-  NumberOfUsers UInt32
-  OperatingSystemSKU UInt32
+  NumberOfProcesses UInt32 always
+  NumberOfUsers UInt32 missing
+  OperatingSystemSKU UInt32 missing
   Organization String
-  OSArchitecture String
-  OSLanguage UInt32
-  OSProductSuite UInt32
-  OSType UInt16
+  OSArchitecture String always
+  OSLanguage UInt32 always
+  OSProductSuite UInt32 missing
+  OSType UInt16 always
   OtherTypeDescription String
   PAEEnabled Boolean
   PlusProductID String
   PlusVersionNumber String
-  PortableOperatingSystem Boolean
-  Primary Boolean
-  ProductType UInt32
-  RegisteredUser String
-  SerialNumber String
-  ServicePackMajorVersion UInt16
-  ServicePackMinorVersion UInt16
-  SizeStoredInPagingFiles UInt64
-  Status String
-  SuiteMask UInt32
-  SystemDevice String
-  SystemDirectory String
-  SystemDrive String
+  PortableOperatingSystem Boolean missing
+  Primary Boolean always
+  ProductType UInt32 always
+  RegisteredUser String always
+  SerialNumber String missing
+  ServicePackMajorVersion UInt16 always
+  ServicePackMinorVersion UInt16 always
+  SizeStoredInPagingFiles UInt64 always
+  Status String always
+  SuiteMask UInt32 missing
+  SystemDevice String missing
+  SystemDirectory String missing
+  SystemDrive String always
   TotalSwapSpaceSize UInt64
-  TotalVirtualMemorySize UInt64
-  TotalVisibleMemorySize UInt64
-  Version String
-  WindowsDirectory String
+  TotalVirtualMemorySize UInt64 always
+  TotalVisibleMemorySize UInt64 always
+  Version String always
+  WindowsDirectory String missing
 Win32_ComputerSystem Name
-  AdminPasswordStatus UInt16
-  AutomaticManagedPagefile Boolean
-  AutomaticResetBootOption Boolean
-  AutomaticResetCapability Boolean
+  AdminPasswordStatus UInt16 missing
+  AutomaticManagedPagefile Boolean missing
+  AutomaticResetBootOption Boolean missing
+  AutomaticResetCapability Boolean missing
   BootOptionOnLimit UInt16
   BootOptionOnWatchDog UInt16
-  BootROMSupported Boolean
-  BootStatus UInt16[]
-  BootupState String
-  Caption String
-  ChassisBootupState UInt16
+  BootROMSupported Boolean missing
+  BootStatus UInt16[] missing
+  BootupState String missing
+  Caption String always
+  ChassisBootupState UInt16 missing
   ChassisSKUNumber String
-  CreationClassName String
-  CurrentTimeZone SInt16
+  CreationClassName String always
+  CurrentTimeZone SInt16 always
   DaylightInEffect Boolean
-  Description String
-  DNSHostName String
-  Domain String
-  DomainRole UInt16
-  EnableDaylightSavingsTime Boolean
-  FrontPanelResetStatus UInt16
-  HypervisorPresent Boolean
-  InfraredSupported Boolean
+  Description String always
+  DNSHostName String always
+  Domain String missing
+  DomainRole UInt16 missing
+  EnableDaylightSavingsTime Boolean always
+  FrontPanelResetStatus UInt16 missing
+  HypervisorPresent Boolean missing
+  InfraredSupported Boolean missing
   InitialLoadInfo String[]
   InstallDate DateTime
-  KeyboardPasswordStatus UInt16
+  KeyboardPasswordStatus UInt16 missing
   LastLoadInfo String
-  Manufacturer String
-  Model String
-  Name String
+  Manufacturer String missing
+  Model String missing
+  Name String always
   NameFormat String
-  NetworkServerModeEnabled Boolean
-  NumberOfLogicalProcessors UInt32
-  NumberOfProcessors UInt32
+  NetworkServerModeEnabled Boolean missing
+  NumberOfLogicalProcessors UInt32 always
+  NumberOfProcessors UInt32 always
   OEMLogoBitmap UInt8[]
   OEMStringArray String[]
-  PartOfDomain Boolean
-  PauseAfterReset SInt64
-  PCSystemType UInt16
-  PCSystemTypeEx UInt16
+  PartOfDomain Boolean missing
+  PauseAfterReset SInt64 missing
+  PCSystemType UInt16 missing
+  PCSystemTypeEx UInt16 missing
   PowerManagementCapabilities UInt16[]
   PowerManagementSupported Boolean
-  PowerOnPasswordStatus UInt16
-  PowerState UInt16
-  PowerSupplyState UInt16
+  PowerOnPasswordStatus UInt16 missing
+  PowerState UInt16 missing
+  PowerSupplyState UInt16 missing
   PrimaryOwnerContact String
-  PrimaryOwnerName String
-  ResetCapability UInt16
-  ResetCount SInt16
-  ResetLimit SInt16
-  Roles String[]
-  Status String
+  PrimaryOwnerName String always
+  ResetCapability UInt16 missing
+  ResetCount SInt16 missing
+  ResetLimit SInt16 missing
+  Roles String[] missing
+  Status String always
   SupportContactDescription String[]
-  SystemFamily String
-  SystemSKUNumber String
+  SystemFamily String missing
+  SystemSKUNumber String missing
   SystemStartupDelay UInt16
   SystemStartupOptions String[]
   SystemStartupSetting UInt8
-  SystemType String
-  ThermalState UInt16
-  TotalPhysicalMemory UInt64
-  UserName String
-  WakeUpType UInt16
-  Workgroup String
+  SystemType String always
+  ThermalState UInt16 missing
+  TotalPhysicalMemory UInt64 always
+  UserName String always
+  WakeUpType UInt16 missing
+  Workgroup String missing
 Win32_Processor DeviceID
-  AddressWidth UInt16
-  Architecture UInt16
+  AddressWidth UInt16 always
+  Architecture UInt16 always
   AssetTag String
-  Availability UInt16
-  Caption String
+  Availability UInt16 always
+  Caption String always
   Characteristics UInt32
   ConfigManagerErrorCode UInt32
   ConfigManagerUserConfig Boolean
-  CpuStatus UInt16
-  CreationClassName String
-  CurrentClockSpeed UInt32
+  CpuStatus UInt16 always
+  CreationClassName String always
+  CurrentClockSpeed UInt32 missing
   CurrentVoltage UInt16
-  DataWidth UInt16
-  Description String
-  DeviceID String
+  DataWidth UInt16 always
+  Description String always
+  DeviceID String always
   ErrorCleared Boolean
   ErrorDescription String
   ExtClock UInt32
-  Family UInt16
+  Family UInt16 missing
   InstallDate DateTime
-  L2CacheSize UInt32
+  L2CacheSize UInt32 missing
   L2CacheSpeed UInt32
-  L3CacheSize UInt32
-  L3CacheSpeed UInt32
+  L3CacheSize UInt32 missing
+  L3CacheSpeed UInt32 missing
   LastErrorCode UInt32
-  Level UInt16
-  LoadPercentage UInt16
-  Manufacturer String
-  MaxClockSpeed UInt32
-  Name String
-  NumberOfCores UInt32
+  Level UInt16 missing
+  LoadPercentage UInt16 always
+  Manufacturer String missing
+  MaxClockSpeed UInt32 missing
+  Name String always
+  NumberOfCores UInt32 missing
   NumberOfEnabledCore UInt32
-  NumberOfLogicalProcessors UInt32
+  NumberOfLogicalProcessors UInt32 always
   OtherFamilyDescription String
   PartNumber String
   PNPDeviceID String
   PowerManagementCapabilities UInt16[]
-  PowerManagementSupported Boolean
+  PowerManagementSupported Boolean missing
   ProcessorId String
   ProcessorType UInt16
-  Revision UInt16
-  Role String
-  SecondLevelAddressTranslationExtensions Boolean
+  Revision UInt16 missing
+  Role String always
+  SecondLevelAddressTranslationExtensions Boolean missing
   SerialNumber String
   SocketDesignation String
-  Status String
-  StatusInfo UInt16
-  Stepping String
-  SystemCreationClassName String
-  SystemName String
+  Status String always
+  StatusInfo UInt16 always
+  Stepping String missing
+  SystemCreationClassName String always
+  SystemName String always
   ThreadCount UInt32
   UniqueId String
-  UpgradeMethod UInt16
-  Version String
-  VirtualizationFirmwareEnabled Boolean
-  VMMonitorModeExtensions Boolean
+  UpgradeMethod UInt16 missing
+  Version String missing
+  VirtualizationFirmwareEnabled Boolean missing
+  VMMonitorModeExtensions Boolean missing
   VoltageCaps UInt32
 Win32_PhysicalMemory Tag
-  Attributes UInt32
-  BankLabel String
-  Capacity UInt64
-  Caption String
-  ConfiguredClockSpeed UInt32
-  ConfiguredVoltage UInt32
-  CreationClassName String
-  DataWidth UInt16
-  Description String
-  DeviceLocator String
-  FormFactor UInt16
+  Attributes UInt32 missing
+  BankLabel String missing
+  Capacity UInt64 always
+  Caption String always
+  ConfiguredClockSpeed UInt32 missing
+  ConfiguredVoltage UInt32 missing
+  CreationClassName String always
+  DataWidth UInt16 missing
+  Description String always
+  DeviceLocator String missing
+  FormFactor UInt16 missing
   HotSwappable Boolean
   InstallDate DateTime
   InterleaveDataDepth UInt16
   InterleavePosition UInt32
   Manufacturer String
-  MaxVoltage UInt32
-  MemoryType UInt16
-  MinVoltage UInt32
+  MaxVoltage UInt32 missing
+  MemoryType UInt16 missing
+  MinVoltage UInt32 missing
   Model String
-  Name String
+  Name String always
   OtherIdentifyingInfo String
   PartNumber String
   PositionInRow UInt32
@@ -217,25 +219,25 @@ Win32_PhysicalMemory Tag
   Replaceable Boolean
   SerialNumber String
   SKU String
-  SMBIOSMemoryType UInt32
+  SMBIOSMemoryType UInt32 missing
   Speed UInt32
   Status String
-  Tag String
-  TotalWidth UInt16
-  TypeDetail UInt16
+  Tag String always
+  TotalWidth UInt16 missing
+  TypeDetail UInt16 missing
   Version String
 Win32_LogicalDisk DeviceID
   Access UInt16
   Availability UInt16
   BlockSize UInt64
-  Caption String
+  Caption String always
   Compressed Boolean
   ConfigManagerErrorCode UInt32
   ConfigManagerUserConfig Boolean
-  CreationClassName String
-  Description String
-  DeviceID String
-  DriveType UInt32
+  CreationClassName String always
+  Description String always
+  DeviceID String always
+  DriveType UInt32 always
   ErrorCleared Boolean
   ErrorDescription String
   ErrorMethodology String
@@ -244,8 +246,8 @@ Win32_LogicalDisk DeviceID
   InstallDate DateTime
   LastErrorCode UInt32
   MaximumComponentLength UInt32
-  MediaType UInt32
-  Name String
+  MediaType UInt32 always
+  Name String always
   NumberOfBlocks UInt64
   PNPDeviceID String
   PowerManagementCapabilities UInt16[]
@@ -260,180 +262,180 @@ Win32_LogicalDisk DeviceID
   StatusInfo UInt16
   SupportsDiskQuotas Boolean
   SupportsFileBasedCompression Boolean
-  SystemCreationClassName String
-  SystemName String
+  SystemCreationClassName String always
+  SystemName String always
   VolumeDirty Boolean
   VolumeName String
   VolumeSerialNumber String
 Win32_DiskDrive DeviceID
   Availability UInt16
-  BytesPerSector UInt32
-  Capabilities UInt16[]
-  CapabilityDescriptions String[]
-  Caption String
+  BytesPerSector UInt32 missing
+  Capabilities UInt16[] missing
+  CapabilityDescriptions String[] missing
+  Caption String missing
   CompressionMethod String
-  ConfigManagerErrorCode UInt32
-  ConfigManagerUserConfig Boolean
-  CreationClassName String
+  ConfigManagerErrorCode UInt32 missing
+  ConfigManagerUserConfig Boolean missing
+  CreationClassName String always
   DefaultBlockSize UInt64
-  Description String
-  DeviceID String
+  Description String missing
+  DeviceID String always
   ErrorCleared Boolean
   ErrorDescription String
   ErrorMethodology String
-  FirmwareRevision String
-  Index UInt32
+  FirmwareRevision String missing
+  Index UInt32 always
   InstallDate DateTime
-  InterfaceType String
+  InterfaceType String missing
   LastErrorCode UInt32
-  Manufacturer String
+  Manufacturer String missing
   MaxBlockSize UInt64
   MaxMediaSize UInt64
-  MediaLoaded Boolean
-  MediaType String
+  MediaLoaded Boolean always
+  MediaType String always
   MinBlockSize UInt64
-  Model String
-  Name String
+  Model String missing
+  Name String always
   NeedsCleaning Boolean
   NumberOfMediaSupported UInt32
-  Partitions UInt32
-  PNPDeviceID String
+  Partitions UInt32 always
+  PNPDeviceID String missing
   PowerManagementCapabilities UInt16[]
   PowerManagementSupported Boolean
-  SCSIBus UInt32
-  SCSILogicalUnit UInt16
-  SCSIPort UInt16
-  SCSITargetId UInt16
-  SectorsPerTrack UInt32
-  SerialNumber String
+  SCSIBus UInt32 missing
+  SCSILogicalUnit UInt16 missing
+  SCSIPort UInt16 missing
+  SCSITargetId UInt16 missing
+  SectorsPerTrack UInt32 missing
+  SerialNumber String always
   Signature UInt32
-  Size UInt64
-  Status String
+  Size UInt64 missing
+  Status String missing
   StatusInfo UInt16
-  SystemCreationClassName String
-  SystemName String
-  TotalCylinders UInt64
-  TotalHeads UInt32
-  TotalSectors UInt64
-  TotalTracks UInt64
-  TracksPerCylinder UInt32
+  SystemCreationClassName String always
+  SystemName String always
+  TotalCylinders UInt64 missing
+  TotalHeads UInt32 missing
+  TotalSectors UInt64 missing
+  TotalTracks UInt64 missing
+  TracksPerCylinder UInt32 missing
 Win32_Process Handle
-  Caption String
+  Caption String always
   CommandLine String
-  CreationClassName String
-  CreationDate DateTime
-  CSCreationClassName String
-  CSName String
-  Description String
+  CreationClassName String always
+  CreationDate DateTime missing
+  CSCreationClassName String always
+  CSName String always
+  Description String always
   ExecutablePath String
   ExecutionState UInt16
-  Handle String
-  HandleCount UInt32
+  Handle String always
+  HandleCount UInt32 missing
   InstallDate DateTime
-  KernelModeTime UInt64
+  KernelModeTime UInt64 missing
   MaximumWorkingSetSize UInt32
   MinimumWorkingSetSize UInt32
-  Name String
-  OSCreationClassName String
-  OSName String
-  OtherOperationCount UInt64
-  OtherTransferCount UInt64
-  PageFaults UInt32
-  PageFileUsage UInt32
-  ParentProcessId UInt32
-  PeakPageFileUsage UInt32
-  PeakVirtualSize UInt64
-  PeakWorkingSetSize UInt32
-  Priority UInt32
-  PrivatePageCount UInt64
-  ProcessId UInt32
-  QuotaNonPagedPoolUsage UInt32
-  QuotaPagedPoolUsage UInt32
-  QuotaPeakNonPagedPoolUsage UInt32
-  QuotaPeakPagedPoolUsage UInt32
-  ReadOperationCount UInt64
-  ReadTransferCount UInt64
-  SessionId UInt32
+  Name String always
+  OSCreationClassName String always
+  OSName String missing
+  OtherOperationCount UInt64 missing
+  OtherTransferCount UInt64 missing
+  PageFaults UInt32 missing
+  PageFileUsage UInt32 missing
+  ParentProcessId UInt32 missing
+  PeakPageFileUsage UInt32 missing
+  PeakVirtualSize UInt64 missing
+  PeakWorkingSetSize UInt32 missing
+  Priority UInt32 missing
+  PrivatePageCount UInt64 missing
+  ProcessId UInt32 always
+  QuotaNonPagedPoolUsage UInt32 missing
+  QuotaPagedPoolUsage UInt32 missing
+  QuotaPeakNonPagedPoolUsage UInt32 missing
+  QuotaPeakPagedPoolUsage UInt32 missing
+  ReadOperationCount UInt64 missing
+  ReadTransferCount UInt64 missing
+  SessionId UInt32 missing
   Status String
   TerminationDate DateTime
-  ThreadCount UInt32
-  UserModeTime UInt64
-  VirtualSize UInt64
-  WindowsVersion String
-  WorkingSetSize UInt64
-  WriteOperationCount UInt64
-  WriteTransferCount UInt64
+  ThreadCount UInt32 missing
+  UserModeTime UInt64 missing
+  VirtualSize UInt64 missing
+  WindowsVersion String missing
+  WorkingSetSize UInt64 missing
+  WriteOperationCount UInt64 missing
+  WriteTransferCount UInt64 missing
 Win32_VideoController DeviceID
   AcceleratorCapabilities UInt16[]
-  AdapterCompatibility String
-  AdapterDACType String
-  AdapterRAM UInt32
-  Availability UInt16
+  AdapterCompatibility String missing
+  AdapterDACType String missing
+  AdapterRAM UInt32 missing
+  Availability UInt16 missing
   CapabilityDescriptions String[]
-  Caption String
+  Caption String always
   ColorTableEntries UInt32
-  ConfigManagerErrorCode UInt32
-  ConfigManagerUserConfig Boolean
-  CreationClassName String
-  CurrentBitsPerPixel UInt32
-  CurrentHorizontalResolution UInt32
-  CurrentNumberOfColors UInt64
-  CurrentNumberOfColumns UInt32
-  CurrentNumberOfRows UInt32
-  CurrentRefreshRate UInt32
-  CurrentScanMode UInt16
-  CurrentVerticalResolution UInt32
-  Description String
-  DeviceID String
+  ConfigManagerErrorCode UInt32 missing
+  ConfigManagerUserConfig Boolean missing
+  CreationClassName String always
+  CurrentBitsPerPixel UInt32 missing
+  CurrentHorizontalResolution UInt32 missing
+  CurrentNumberOfColors UInt64 missing
+  CurrentNumberOfColumns UInt32 missing
+  CurrentNumberOfRows UInt32 missing
+  CurrentRefreshRate UInt32 missing
+  CurrentScanMode UInt16 missing
+  CurrentVerticalResolution UInt32 missing
+  Description String always
+  DeviceID String always
   DeviceSpecificPens UInt32
-  DitherType UInt32
-  DriverDate DateTime
-  DriverVersion String
+  DitherType UInt32 missing
+  DriverDate DateTime missing
+  DriverVersion String missing
   ErrorCleared Boolean
   ErrorDescription String
   ICMIntent UInt32
   ICMMethod UInt32
-  InfFilename String
-  InfSection String
+  InfFilename String missing
+  InfSection String missing
   InstallDate DateTime
-  InstalledDisplayDrivers String
+  InstalledDisplayDrivers String missing
   LastErrorCode UInt32
   MaxMemorySupported UInt32
   MaxNumberControlled UInt32
-  MaxRefreshRate UInt32
-  MinRefreshRate UInt32
-  Monochrome Boolean
-  Name String
+  MaxRefreshRate UInt32 missing
+  MinRefreshRate UInt32 missing
+  Monochrome Boolean missing
+  Name String always
   NumberOfColorPlanes UInt16
   NumberOfVideoPages UInt32
-  PNPDeviceID String
+  PNPDeviceID String missing
   PowerManagementCapabilities UInt16[]
   PowerManagementSupported Boolean
   ProtocolSupported UInt16
   ReservedSystemPaletteEntries UInt32
   SpecificationVersion UInt32
-  Status String
+  Status String missing
   StatusInfo UInt16
-  SystemCreationClassName String
-  SystemName String
+  SystemCreationClassName String always
+  SystemName String always
   SystemPaletteEntries UInt32
   TimeOfLastReset DateTime
-  VideoArchitecture UInt16
-  VideoMemoryType UInt16
+  VideoArchitecture UInt16 missing
+  VideoMemoryType UInt16 missing
   VideoMode UInt16
-  VideoModeDescription String
-  VideoProcessor String
+  VideoModeDescription String missing
+  VideoProcessor String missing
 Win32_NetworkAdapterConfiguration Index
   ArpAlwaysSourceRoute Boolean
   ArpUseEtherSNAP Boolean
-  Caption String
+  Caption String always
   DatabasePath String
   DeadGWDetectEnabled Boolean
   DefaultIPGateway String[]
   DefaultTOS UInt8
   DefaultTTL UInt8
-  Description String
-  DHCPEnabled Boolean
+  Description String always
+  DHCPEnabled Boolean missing
   DHCPLeaseExpires DateTime
   DHCPLeaseObtained DateTime
   DHCPServer String
@@ -447,11 +449,11 @@ Win32_NetworkAdapterConfiguration Index
   FullDNSRegistrationEnabled Boolean
   GatewayCostMetric UInt16[]
   IGMPLevel UInt8
-  Index UInt32
-  InterfaceIndex UInt32
+  Index UInt32 always
+  InterfaceIndex UInt32 missing
   IPAddress String[]
   IPConnectionMetric UInt32
-  IPEnabled Boolean
+  IPEnabled Boolean always
   IPFilterSecurityEnabled Boolean
   IPPortSecurityEnabled Boolean
   IPSecPermitIPProtocols String[]
@@ -472,8 +474,8 @@ Win32_NetworkAdapterConfiguration Index
   NumForwardPackets UInt32
   PMTUBHDetectEnabled Boolean
   PMTUDiscoveryEnabled Boolean
-  ServiceName String
-  SettingID String
+  ServiceName String missing
+  SettingID String always
   TcpipNetbiosOptions UInt32
   TcpMaxConnectRetransmissions UInt32
   TcpMaxDataRetransmissions UInt32
@@ -489,136 +491,136 @@ Win32_NetworkAdapter DeviceID
   AdapterType String
   AdapterTypeId UInt16
   AutoSense Boolean
-  Availability UInt16
-  Caption String
-  ConfigManagerErrorCode UInt32
-  ConfigManagerUserConfig Boolean
-  CreationClassName String
-  Description String
-  DeviceID String
+  Availability UInt16 missing
+  Caption String always
+  ConfigManagerErrorCode UInt32 missing
+  ConfigManagerUserConfig Boolean missing
+  CreationClassName String always
+  Description String always
+  DeviceID String always
   ErrorCleared Boolean
   ErrorDescription String
   GUID String
-  Index UInt32
+  Index UInt32 always
   InstallDate DateTime
-  Installed Boolean
-  InterfaceIndex UInt32
+  Installed Boolean always
+  InterfaceIndex UInt32 missing
   LastErrorCode UInt32
   MACAddress String
-  Manufacturer String
-  MaxNumberControlled UInt32
+  Manufacturer String missing
+  MaxNumberControlled UInt32 missing
   MaxSpeed UInt64
-  Name String
+  Name String always
   NetConnectionID String
   NetConnectionStatus UInt16
   NetEnabled Boolean
   NetworkAddresses String[]
   PermanentAddress String
-  PhysicalAdapter Boolean
-  PNPDeviceID String
+  PhysicalAdapter Boolean missing
+  PNPDeviceID String missing
   PowerManagementCapabilities UInt16[]
-  PowerManagementSupported Boolean
-  ProductName String
-  ServiceName String
+  PowerManagementSupported Boolean missing
+  ProductName String always
+  ServiceName String missing
   Speed UInt64
   Status String
   StatusInfo UInt16
-  SystemCreationClassName String
-  SystemName String
-  TimeOfLastReset DateTime
+  SystemCreationClassName String always
+  SystemName String always
+  TimeOfLastReset DateTime missing
 Win32_PerfFormattedData_PerfOS_Processor Name
-  C1TransitionsPersec UInt64
-  C2TransitionsPersec UInt64
-  C3TransitionsPersec UInt64
+  C1TransitionsPersec UInt64 missing
+  C2TransitionsPersec UInt64 missing
+  C3TransitionsPersec UInt64 missing
   Caption String
   Description String
-  DPCRate UInt32
-  DPCsQueuedPersec UInt32
+  DPCRate UInt32 missing
+  DPCsQueuedPersec UInt32 missing
   Frequency_Object UInt64
   Frequency_PerfTime UInt64
   Frequency_Sys100NS UInt64
-  InterruptsPersec UInt32
-  Name String
-  PercentC1Time UInt64
-  PercentC2Time UInt64
-  PercentC3Time UInt64
-  PercentDPCTime UInt64
-  PercentIdleTime UInt64
-  PercentInterruptTime UInt64
-  PercentPrivilegedTime UInt64
-  PercentProcessorTime UInt64
-  PercentUserTime UInt64
+  InterruptsPersec UInt32 missing
+  Name String always
+  PercentC1Time UInt64 missing
+  PercentC2Time UInt64 missing
+  PercentC3Time UInt64 missing
+  PercentDPCTime UInt64 missing
+  PercentIdleTime UInt64 always
+  PercentInterruptTime UInt64 missing
+  PercentPrivilegedTime UInt64 always
+  PercentProcessorTime UInt64 always
+  PercentUserTime UInt64 always
   Timestamp_Object UInt64
   Timestamp_PerfTime UInt64
   Timestamp_Sys100NS UInt64
 Win32_BIOS Name SoftwareElementID SoftwareElementState TargetOperatingSystem Version
-  BiosCharacteristics UInt16[]
-  BIOSVersion String[]
+  BiosCharacteristics UInt16[] missing
+  BIOSVersion String[] missing
   BuildNumber String
-  Caption String
+  Caption String missing
   CodeSet String
   CurrentLanguage String
-  Description String
-  EmbeddedControllerMajorVersion UInt8
-  EmbeddedControllerMinorVersion UInt8
+  Description String missing
+  EmbeddedControllerMajorVersion UInt8 missing
+  EmbeddedControllerMinorVersion UInt8 missing
   IdentificationCode String
   InstallableLanguages UInt16
   InstallDate DateTime
   LanguageEdition String
   ListOfLanguages String[]
-  Manufacturer String
-  Name String
+  Manufacturer String missing
+  Name String missing
   OtherTargetOS String
-  PrimaryBIOS Boolean
+  PrimaryBIOS Boolean always
   ReleaseDate DateTime
-  SerialNumber String
-  SMBIOSBIOSVersion String
-  SMBIOSMajorVersion UInt16
-  SMBIOSMinorVersion UInt16
-  SMBIOSPresent Boolean
-  SoftwareElementID String
-  SoftwareElementState UInt16
-  Status String
-  SystemBiosMajorVersion UInt8
-  SystemBiosMinorVersion UInt8
-  TargetOperatingSystem UInt16
-  Version String
+  SerialNumber String always
+  SMBIOSBIOSVersion String missing
+  SMBIOSMajorVersion UInt16 missing
+  SMBIOSMinorVersion UInt16 missing
+  SMBIOSPresent Boolean missing
+  SoftwareElementID String missing
+  SoftwareElementState UInt16 missing
+  Status String missing
+  SystemBiosMajorVersion UInt8 missing
+  SystemBiosMinorVersion UInt8 missing
+  TargetOperatingSystem UInt16 missing
+  Version String missing
 Win32_BaseBoard Tag
-  Caption String
+  Caption String always
   ConfigOptions String[]
-  CreationClassName String
+  CreationClassName String always
   Depth Real32
-  Description String
+  Description String always
   Height Real32
-  HostingBoard Boolean
-  HotSwappable Boolean
+  HostingBoard Boolean always
+  HotSwappable Boolean missing
   InstallDate DateTime
-  Manufacturer String
+  Manufacturer String missing
   Model String
-  Name String
+  Name String always
   OtherIdentifyingInfo String
   PartNumber String
-  PoweredOn Boolean
-  Product String
-  Removable Boolean
-  Replaceable Boolean
+  PoweredOn Boolean always
+  Product String missing
+  Removable Boolean missing
+  Replaceable Boolean missing
   RequirementsDescription String
-  RequiresDaughterBoard Boolean
+  RequiresDaughterBoard Boolean missing
   SerialNumber String
   SKU String
   SlotLayout String
   SpecialRequirements Boolean
-  Status String
-  Tag String
-  Version String
+  Status String missing
+  Tag String always
+  Version String missing
   Weight Real32
   Width Real32
 Win32_ComputerSystemProduct IdentifyingNumber Name Version
-  Caption String
-  Description String
-  IdentifyingNumber String
-  Name String
+  Caption String missing
+  Description String missing
+  IdentifyingNumber String always
+  Name String missing
   SKUNumber String
-  UUID String
-  Vendor String
-  Version String
+  UUID String always
+  Vendor String missing
+  Version String missing

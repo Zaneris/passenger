@@ -71,6 +71,11 @@ internal static class Program
             Managed.Ask(file);
             return;
         }
+        if (arguments is [AsksManagement])
+        {
+            Managed.Empties();
+            return;
+        }
         if (arguments is [ShowsPages, { } shown])
         {
             WebShown.Run(shown);

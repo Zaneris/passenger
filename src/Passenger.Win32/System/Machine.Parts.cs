@@ -34,6 +34,15 @@ internal static unsafe partial class Machine
 
     public static string? Maker() => OperatingSystem.IsMacOS() ? "Apple Inc." : Board("sys_vendor");
 
+    /// <summary>Who made the system: on Linux who gives it out, by its own word for itself.</summary>
+    public static string? SystemMaker()
+    {
+        const string Told = "/etc/os-release";
+        return OperatingSystem.IsMacOS() ? "Apple Inc." : Of("VENDOR_NAME=") ?? Of("NAME=");
+
+        static string? Of(string mark) => File.Exists(Told) && File.ReadLines(Told).FirstOrDefault(line => line.StartsWith(mark, StringComparison.Ordinal))?[mark.Length..].Trim('"') is { Length: > 0 } name ? name : null;
+    }
+
     public static string? Model() => OperatingSystem.IsMacOS() ? WordsOf("hw.model") : Board("product_name") ?? TextOf("/proc/device-tree/model");
 
     /// <summary>How many processors are in the machine as parts of their own, and how many cores they have together.</summary>

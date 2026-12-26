@@ -23,15 +23,30 @@ internal static class Facts
         "Win32_ComputerSystemProduct" => Product, _ => throw new InvalidOperationException($"Questions.txt has {name}, which nothing answers"),
     };
 
+    /// <summary>What holds of a thing of any kind, asked only of what Windows always tells: which kind it is and which machine it is of, and the words for it, one for another
+    /// where the system has but one.</summary>
+    public static object? OfAny(string kind, string property, Told known) => property switch
+    {
+        "CreationClassName" => kind, "SystemCreationClassName" or "CSCreationClassName" => "Win32_ComputerSystem", "OSCreationClassName" => "Win32_OperatingSystem", "SystemName" or "CSName" => Environment.MachineName,
+        "Caption" or "Description" or "Name" => known.GetValueOrDefault("Caption") ?? known.GetValueOrDefault("Name") ?? known.GetValueOrDefault("Description"), _ => null,
+    };
+
     private static bool IsArm => RuntimeInformation.OSArchitecture == Architecture.Arm64;
+
+    /// <summary>Of what the program is running on this moment.</summary>
+    private const string Works = "OK";
 
     private static IEnumerable<Told> OperatingSystemNow()
     {
+        const int MacOS = 2, Linux = 36, Workstation = 1;
         Told told = new()
         {
-            ["Caption"] = RuntimeInformation.OSDescription, ["Name"] = RuntimeInformation.OSDescription, ["Version"] = Environment.OSVersion.Version.ToString(), ["BuildNumber"] = Machine.Build(), ["OSArchitecture"] = IsArm ? "ARM 64-bit Processor" : "64-bit",
+            ["Caption"] = RuntimeInformation.OSDescription, ["Name"] = RuntimeInformation.OSDescription, ["Version"] = Environment.OSVersion.Version.ToString(), ["BuildNumber"] = Machine.Build() ?? Environment.OSVersion.Version.Build.ToString(CultureInfo.InvariantCulture), ["OSArchitecture"] = IsArm ? "ARM 64-bit Processor" : "64-bit",
             ["CSName"] = Environment.MachineName, ["CurrentTimeZone"] = (short)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes, ["LocalDateTime"] = Moment(DateTime.Now), ["LastBootUpTime"] = Machine.Began() is { } began ? Moment(began.ToLocalTime()) : null,
-            ["NumberOfProcesses"] = (uint)Process.GetProcesses().Length, ["Primary"] = true,
+            ["NumberOfProcesses"] = (uint)Process.GetProcesses().Length, ["Primary"] = true, ["Status"] = Works, ["Description"] = string.Empty, ["Debug"] = false, ["Distributed"] = false, ["Manufacturer"] = Machine.SystemMaker(),
+            ["OSType"] = OperatingSystem.IsMacOS() ? MacOS : Linux, ["ProductType"] = Workstation, ["ServicePackMajorVersion"] = 0, ["ServicePackMinorVersion"] = 0, ["RegisteredUser"] = Environment.UserName, ["SystemDrive"] = "C:",
+            ["OSLanguage"] = CultureInfo.InstalledUICulture.LCID, ["Locale"] = CultureInfo.InstalledUICulture.LCID.ToString("x4", CultureInfo.InvariantCulture), ["MUILanguages"] = new[] { CultureInfo.InstalledUICulture.Name },
+            ["CodeSet"] = CultureInfo.CurrentCulture.TextInfo.ANSICodePage.ToString(CultureInfo.InvariantCulture),
         };
         if (Machine.MemoryNow() is { } now)
         {
@@ -49,7 +64,9 @@ internal static class Facts
         new()
         {
             ["Name"] = Environment.MachineName, ["Caption"] = Environment.MachineName, ["DNSHostName"] = Dns.GetHostName(), ["Manufacturer"] = Machine.Maker(), ["Model"] = Machine.Model(), ["UserName"] = $@"{Environment.MachineName}\{Environment.UserName}",
-            ["SystemType"] = IsArm ? "ARM64-based PC" : "x64-based PC", ["TotalPhysicalMemory"] = Machine.MemoryNow() is { } now ? (ulong)now.Total : null, ["NumberOfLogicalProcessors"] = (uint)Environment.ProcessorCount, ["NumberOfProcessors"] = Machine.Packages() is { } packages ? (uint)packages : null,
+            ["SystemType"] = IsArm ? "ARM64-based PC" : "x64-based PC", ["TotalPhysicalMemory"] = Machine.MemoryNow() is { } now ? (ulong)now.Total : null, ["NumberOfLogicalProcessors"] = (uint)Environment.ProcessorCount, ["NumberOfProcessors"] = Machine.Packages() ?? 1,
+            ["Status"] = Works, ["CurrentTimeZone"] = (short)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes, ["EnableDaylightSavingsTime"] = TimeZoneInfo.Local.SupportsDaylightSavingTime, ["PrimaryOwnerName"] = Environment.UserName,
+            ["SystemFamily"] = OperatingSystem.IsMacOS() ? "Mac" : Machine.Board("product_family"), ["SystemSKUNumber"] = Machine.Board("product_sku"),
         },
     ];
 
@@ -57,32 +74,33 @@ internal static class Facts
     {
         for (int i = 0; i < (Machine.Packages() ?? 1); i++)
         {
-            const ushort X64 = 9, Arm64 = 12, Bits = 64;
+            const ushort X64 = 9, Arm64 = 12, Bits = 64, Running = 3, Enabled = 3, InUse = 1;
             int packages = Machine.Packages() ?? 1;
             yield return new Told
             {
                 ["DeviceID"] = $"CPU{i}", ["Name"] = Machine.ProcessorName(), ["Architecture"] = IsArm ? Arm64 : X64, ["AddressWidth"] = Bits, ["DataWidth"] = Bits, ["NumberOfLogicalProcessors"] = (uint)(Environment.ProcessorCount / packages),
                 ["NumberOfCores"] = Machine.Cores() is { } cores ? (uint)(cores / packages) : null, ["MaxClockSpeed"] = Machine.FastestInMegahertz() is { } fastest ? (uint)fastest : null, ["SystemName"] = Environment.MachineName,
                 ["LoadPercentage"] = (Func<object?>)(() => Busy() is [.., var (_, all, _, _, _)] ? (ushort)all : null), ["ProcessorId"] = Question.Secret,
+                ["Manufacturer"] = Machine.ProcessorMaker(), ["Role"] = "CPU", ["Status"] = Works, ["StatusInfo"] = Enabled, ["CpuStatus"] = InUse, ["Availability"] = Running,
             };
         }
     }
 
     /// <summary>A Mac's memory is in one piece, of a size the system tells; how it is made up on another machine only an administrator is told.</summary>
     private static IEnumerable<Told> MemoryModules() => OperatingSystem.IsMacOS() && Machine.MemoryNow() is { } now
-        ? [new() { ["Tag"] = "Physical Memory 0", ["Capacity"] = (ulong)now.Total, ["SerialNumber"] = Question.Secret }] : throw Refusals.OfSecret("the memory's modules (Win32_PhysicalMemory)");
+        ? [new() { ["Tag"] = "Physical Memory 0", ["Name"] = "Physical Memory", ["Capacity"] = (ulong)now.Total, ["SerialNumber"] = Question.Secret }] : throw Refusals.OfSecret("the memory's modules (Win32_PhysicalMemory)");
 
     /// <summary>The app's drive, which is where the person's files are.</summary>
     private static IEnumerable<Told> Drives()
     {
         const string Name = "C:";
-        const uint Fixed = 3;
+        const uint Fixed = 3, FixedMedium = 12;
         DriveInfo drive = Machine.DriveOf(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify) is { Length: > 0 } folder ? folder : "/");
         return
         [
             new()
             {
-                ["DeviceID"] = Name, ["Name"] = Name, ["Caption"] = Name, ["Description"] = "Local Fixed Disk", ["DriveType"] = Fixed, ["Size"] = (ulong)drive.TotalSize, ["FreeSpace"] = (ulong)drive.AvailableFreeSpace, ["FileSystem"] = drive.DriveFormat.ToUpperInvariant(),
+                ["DeviceID"] = Name, ["Name"] = Name, ["Caption"] = Name, ["Description"] = "Local Fixed Disk", ["DriveType"] = Fixed, ["MediaType"] = FixedMedium, ["Size"] = (ulong)drive.TotalSize, ["FreeSpace"] = (ulong)drive.AvailableFreeSpace, ["FileSystem"] = drive.DriveFormat.ToUpperInvariant(),
                 ["SystemName"] = Environment.MachineName, ["VolumeSerialNumber"] = Question.Secret,
             },
         ];
@@ -105,6 +123,9 @@ internal static class Facts
             {
                 ["DeviceID"] = $@"\\.\PHYSICALDRIVE{index}", ["Name"] = $@"\\.\PHYSICALDRIVE{index}", ["Index"] = index, ["Model"] = model, ["Caption"] = model, ["Size"] = ulong.TryParse(Machine.TextOf(Path.Combine(disk, "size")), CultureInfo.InvariantCulture, out ulong sectors) ? sectors * Sector : null,
                 ["SystemName"] = Environment.MachineName, ["SerialNumber"] = Question.Secret,
+                ["Manufacturer"] = Machine.TextOf(Path.Combine(disk, "device", "vendor")), ["FirmwareRevision"] = Machine.TextOf(Path.Combine(disk, "device", "rev")) ?? Machine.TextOf(Path.Combine(disk, "device", "firmware_rev")),
+                ["BytesPerSector"] = uint.TryParse(Machine.TextOf(Path.Combine(disk, "queue", "logical_block_size")), CultureInfo.InvariantCulture, out uint bytes) ? bytes : null, ["Partitions"] = Directory.GetDirectories(disk).Count(part => File.Exists(Path.Combine(part, "partition"))),
+                ["MediaType"] = Machine.TextOf(Path.Combine(disk, "removable")) == "0" ? "Fixed hard disk media" : "Removable Media", ["MediaLoaded"] = sectors > 0,
             };
             index++;
         }
@@ -121,6 +142,9 @@ internal static class Facts
                 (told["Name"], told["Caption"], told["Description"]) = (process.ProcessName, process.ProcessName, process.ProcessName);
                 (told["UserModeTime"], told["KernelModeTime"]) = ((ulong)process.UserProcessorTime.Ticks, (ulong)process.PrivilegedProcessorTime.Ticks);
                 (told["WorkingSetSize"], told["VirtualSize"], told["ThreadCount"], told["CreationDate"]) = ((ulong)process.WorkingSet64, (ulong)process.VirtualMemorySize64, (uint)process.Threads.Count, Moment(process.StartTime));
+                (told["SessionId"], told["WindowsVersion"], told["OSName"]) = (process.SessionId, Environment.OSVersion.Version.ToString(), RuntimeInformation.OSDescription);
+                // .NET says 0 where the system has no such number, which is none.
+                (told["PeakWorkingSetSize"], told["PeakVirtualSize"], told["PrivatePageCount"], told["HandleCount"]) = (Counted(process.PeakWorkingSet64 / Kilo), Counted(process.PeakVirtualMemorySize64), Counted(process.PrivateMemorySize64), HandlesOf(process));
                 (told["ExecutablePath"], told["ParentProcessId"]) = (Machine.ProgramOf(process.Id), (uint)Machine.ParentOf(process.Id));
             }
             catch (Exception unseen) when (unseen is Win32Exception or InvalidOperationException or NotSupportedException)
@@ -134,6 +158,21 @@ internal static class Facts
         }
     }
 
+    /// <summary>How many a process has open, which Linux tells of the person's own alone.</summary>
+    private static object? HandlesOf(Process process)
+    {
+        try
+        {
+            return Counted(process.HandleCount);
+        }
+        catch (Exception kept) when (kept is UnauthorizedAccessException or IOException)
+        {
+            return null;
+        }
+    }
+
+    private static object? Counted(long number) => number > 0 ? number : null;
+
     private static IEnumerable<Told> Graphics()
     {
         string[] names = Machine.GraphicsNames();
@@ -144,6 +183,10 @@ internal static class Facts
 
     private static string? AddressOf(NetworkInterface network) => network.GetPhysicalAddress().GetAddressBytes() is { Length: > 0 } bytes ? string.Join(':', bytes.Select(each => each.ToString("X2", CultureInfo.InvariantCulture))) : null;
 
+    /// <summary>The system's own number of a connection; null for one that speaks neither kind of address.</summary>
+    private static object? IndexOf(NetworkInterface network) => network.Supports(NetworkInterfaceComponent.IPv4) ? network.GetIPProperties().GetIPv4Properties().Index
+        : network.Supports(NetworkInterfaceComponent.IPv6) ? network.GetIPProperties().GetIPv6Properties().Index : null;
+
     private static IEnumerable<Told> Connections() => Networks().Select((each, i) =>
     {
         IPInterfaceProperties of = each.GetIPProperties();
@@ -151,7 +194,7 @@ internal static class Facts
         bool isOn = each.OperationalStatus == OperationalStatus.Up && own.Length > 0;
         return new Told
         {
-            ["Index"] = (uint)i, ["Caption"] = each.Description, ["Description"] = each.Description, ["SettingID"] = each.Id, ["MACAddress"] = AddressOf(each), ["IPEnabled"] = isOn, ["DNSHostName"] = isOn ? Dns.GetHostName() : null, ["IPAddress"] = isOn ? Texts(own.Select(one => one.Address)) : null,
+            ["Index"] = (uint)i, ["Caption"] = each.Description, ["Description"] = each.Description, ["SettingID"] = each.Id, ["InterfaceIndex"] = IndexOf(each), ["MACAddress"] = AddressOf(each), ["IPEnabled"] = isOn, ["DNSHostName"] = isOn ? Dns.GetHostName() : null, ["IPAddress"] = isOn ? Texts(own.Select(one => one.Address)) : null,
             ["IPSubnet"] = isOn ? own.Select(one => one.Address.AddressFamily == AddressFamily.InterNetwork ? one.IPv4Mask.ToString() : one.PrefixLength.ToString(CultureInfo.InvariantCulture)).ToArray() : null,
             ["DefaultIPGateway"] = Texts(of.GatewayAddresses.Select(one => one.Address)), ["DNSServerSearchOrder"] = isOn ? Texts(of.DnsAddresses) : null,
         };
@@ -166,7 +209,7 @@ internal static class Facts
         return new Told
         {
             ["DeviceID"] = $"{i}", ["Index"] = (uint)i, ["Name"] = each.Description, ["Caption"] = each.Description, ["Description"] = each.Description, ["NetConnectionID"] = each.Name, ["MACAddress"] = AddressOf(each), ["NetEnabled"] = isUp,
-            ["NetConnectionStatus"] = isUp ? Connected : Disconnected, ["Speed"] = isUp && each.Speed > 0 ? (ulong)each.Speed : null, ["GUID"] = each.Id, ["SystemName"] = Environment.MachineName,
+            ["NetConnectionStatus"] = isUp ? Connected : Disconnected, ["Speed"] = isUp && each.Speed > 0 ? (ulong)each.Speed : null, ["GUID"] = each.Id, ["ProductName"] = each.Description, ["Installed"] = true, ["InterfaceIndex"] = IndexOf(each), ["SystemName"] = Environment.MachineName,
         };
     });
 
@@ -201,11 +244,11 @@ internal static class Facts
         new()
         {
             ["Manufacturer"] = OperatingSystem.IsMacOS() ? Machine.Maker() : Machine.Board("bios_vendor"), ["Version"] = Machine.Board("bios_version"), ["Name"] = Machine.Board("bios_version"), ["Caption"] = Machine.Board("bios_version"), ["SMBIOSBIOSVersion"] = Machine.Board("bios_version"),
-            ["PrimaryBIOS"] = true, ["SerialNumber"] = Machine.Serial() ?? Question.Secret,
+            ["BIOSVersion"] = Machine.Board("bios_version") is { } version ? new[] { version } : null, ["PrimaryBIOS"] = true, ["SerialNumber"] = Machine.Serial() ?? Question.Secret,
         },
     ];
 
-    private static IEnumerable<Told> Board() => [new() { ["Tag"] = "Base Board", ["Manufacturer"] = OperatingSystem.IsMacOS() ? Machine.Maker() : Machine.Board("board_vendor"), ["Product"] = Machine.Board("board_name"), ["Version"] = Machine.Board("board_version"), ["SerialNumber"] = Question.Secret }];
+    private static IEnumerable<Told> Board() => [new() { ["Tag"] = "Base Board", ["Name"] = "Base Board", ["HostingBoard"] = true, ["PoweredOn"] = true, ["Manufacturer"] = OperatingSystem.IsMacOS() ? Machine.Maker() : Machine.Board("board_vendor"), ["Product"] = Machine.Board("board_name"), ["Version"] = Machine.Board("board_version"), ["SerialNumber"] = Question.Secret }];
 
     private static IEnumerable<Told> Product() => [new() { ["Name"] = Machine.Model(), ["Vendor"] = Machine.Maker(), ["Version"] = Machine.Board("product_version"), ["IdentifyingNumber"] = Machine.Serial() ?? Question.Secret, ["UUID"] = Machine.Identity() ?? Question.Secret }];
 }

@@ -164,17 +164,32 @@ internal static unsafe partial class Machine
         }
     }
 
-    /// <summary>What the processor's maker calls it.</summary>
-    public static string? ProcessorName()
+    /// <summary>What the processor's maker calls it; where the system has no words for it, as of most Arm ones on Linux, its maker's name and its kind, by the numbers it has for
+    /// itself. There is always something, as on Windows.</summary>
+    public static string ProcessorName()
     {
         if (OperatingSystem.IsMacOS())
         {
             Span<byte> into = stackalloc byte[256];
-            return Fill("machdep.cpu.brand_string", into) ? System.Text.Encoding.UTF8.GetString(into[..into.IndexOf((byte)0)]) : null;
+            return Fill("machdep.cpu.brand_string", into) ? System.Text.Encoding.UTF8.GetString(into[..into.IndexOf((byte)0)]) : Kind;
         }
-        const string Told = "/proc/cpuinfo", Mark = "model name";
-        return File.Exists(Told) && File.ReadLines(Told).FirstOrDefault(line => line.StartsWith(Mark, StringComparison.Ordinal))?.Split(':', 2) is [_, var name] ? name.Trim() : null;
+        return WordIn("model name") ?? ArmProcessors.Name(NumberIn("CPU implementer"), NumberIn("CPU part")) ?? Kind;
     }
+
+    /// <summary>What Linux says of the first processor by a word of its own.</summary>
+    private static string? WordIn(string mark)
+    {
+        const string Told = "/proc/cpuinfo";
+        return File.Exists(Told) && File.ReadLines(Told).FirstOrDefault(line => line.StartsWith(mark, StringComparison.Ordinal))?.Split(':', 2) is [_, var words] && words.Trim() is { Length: > 0 } word ? word : null;
+    }
+
+    private static int? NumberIn(string mark) => WordIn(mark) is { } told && told.StartsWith("0x", StringComparison.Ordinal) && int.TryParse(told[2..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int number) ? number : null;
+
+    /// <summary>Who made the processor, as it says itself.</summary>
+    public static string? ProcessorMaker() => OperatingSystem.IsMacOS() ? RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "Apple" : WordsOf("machdep.cpu.vendor") : WordIn("vendor_id") ?? ArmProcessors.Maker(NumberIn("CPU implementer"));
+
+    /// <summary>The kind of processor, which is known of every one.</summary>
+    private static string Kind => $"{RuntimeInformation.OSArchitecture} processor";
 
     private static long Number(string text) => long.Parse(text, CultureInfo.InvariantCulture);
 

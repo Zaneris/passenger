@@ -14,6 +14,38 @@ internal static class Managed
 
     private static readonly List<string> Told = [];
 
+    /// <summary>Which properties of all there is have no value, by class and name; a class nothing answers here says so by itself.</summary>
+    public static void Empties()
+    {
+        foreach (string name in Classes)
+        {
+            try
+            {
+                foreach (ManagementObject each in new ManagementObjectSearcher($"SELECT * FROM {name}").Get().Cast<ManagementObject>())
+                {
+                    Array.ForEach([.. each.Properties.Cast<PropertyData>().Where(IsEmpty)], property => Program.Say($"empty {name} {property.Name}"));
+                }
+            }
+            catch (ManagementException none) when (none.ErrorCode is ManagementStatus.InvalidClass or ManagementStatus.AccessDenied)
+            {
+                Program.Say($"refused {name}");
+            }
+        }
+        Program.Say("all asked");
+    }
+
+    private static bool IsEmpty(PropertyData property)
+    {
+        try
+        {
+            return property.Value is null;
+        }
+        catch (ManagementException kept) when (kept.ErrorCode == ManagementStatus.AccessDenied)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Asks it all, and writes what it was told to a file, a line each.</summary>
     public static void Ask(string file)
     {

@@ -18,8 +18,8 @@ internal sealed class Question
 
     private Question(string name, Property[] properties, string[] keys, Func<IEnumerable<Dictionary<string, object?>>> now) => (Name, Properties, this.keys, this.now) = (name, properties, keys, now);
 
-    /// <summary>A property as Windows has it, one of the keys a thing is told from others by or not.</summary>
-    public sealed record Property(string Name, CimType Type, bool IsArray);
+    /// <summary>A property as Windows has it, and whether it had a value for it of every thing it was asked of: a program goes by that, and has never seen it empty.</summary>
+    public sealed record Property(string Name, CimType Type, bool IsArray, bool IsAlways);
 
     public string Name { get; }
 
@@ -39,7 +39,12 @@ internal sealed class Question
         Property[] shown = asked.Length == 0 ? Properties : [.. asked.Select(name => Array.Find(Properties, each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? throw new ManagementException(ManagementStatus.InvalidQuery, $"{Name} has no {name}."))];
         foreach (Dictionary<string, object?> known in now())
         {
-            PropertyDataCollection all = new(Name, [.. Properties.Select(each => new PropertyData(Name, each, known.GetValueOrDefault(each.Name)))]);
+            foreach (Property each in Properties.Where(each => each.IsAlways && known.GetValueOrDefault(each.Name) is null))
+            {
+                known[each.Name] = Facts.OfAny(Name, each.Name, known);
+            }
+            string[] lacking = [.. Properties.Where(each => each.IsAlways && known.GetValueOrDefault(each.Name) is null).Select(each => each.Name)];
+            PropertyDataCollection all = new(Name, [.. Properties.Select(each => new PropertyData(Name, each, known.GetValueOrDefault(each.Name), each.IsAlways ? lacking : null))]);
             if (holds(name => all.Cast<PropertyData>().FirstOrDefault(each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } one ? one.Compared : throw new ManagementException(ManagementStatus.InvalidQuery, $"{Name} has no {name}.")))
             {
                 string key = keys.Length == 0 ? "=@" : "." + string.Join(',', keys.Select(name => $"{name}=\"{Convert.ToString(all[name].Compared, CultureInfo.InvariantCulture)?.Replace(@"\", @"\\", StringComparison.Ordinal)}\""));
@@ -80,7 +85,7 @@ internal sealed class Question
                 (at, properties) = ((words[0], words[1..]), []);
                 continue;
             }
-            properties.Add(new Property(words[0], Enum.Parse<CimType>(words[1].TrimEnd('[', ']')), words[1].EndsWith(']')));
+            properties.Add(new Property(words[0], Enum.Parse<CimType>(words[1].TrimEnd('[', ']')), words[1].EndsWith(']'), words is [_, _, "always" or "missing"]));
         }
         Add();
         return read;
