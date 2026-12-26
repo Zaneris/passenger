@@ -322,6 +322,19 @@ internal sealed unsafe partial class ComboBox(Window window) : SystemControl(win
         return Desk.Tell(Window, message, Window.Id, l);
     }
 
+    /// <summary>Gives its edit box and its list the theme it has, which on Windows whoever sets one gives each of them.</summary>
+    public void PassTheme()
+    {
+        MakeList();
+        foreach (nint part in new[] { edit, list })
+        {
+            if (Desk.Of(part) is { } window)
+            {
+                window.Theme = Window.Theme;
+            }
+        }
+    }
+
     /// <summary>Where its field, its arrow, its edit box and its list are (GetComboBoxInfo).</summary>
     public void Describe(Described* into)
     {

@@ -27,6 +27,9 @@ internal abstract unsafe class SystemDialog : SystemControl
     private nint last;
     private bool? answer;
 
+    /// <summary>The window that waits for it, which takes nothing meanwhile.</summary>
+    private Window? held;
+
     protected SystemDialog(Window window, Window? owner, nint asked, nint hook) : base(window)
     {
         const int Letters = -12;
@@ -79,7 +82,14 @@ internal abstract unsafe class SystemDialog : SystemControl
     protected Window Part(string type, string text, uint style, int id, Rect at, uint extended = 0)
     {
         Window part = Named(type, text, new Creating { Style = PartStyles | style, ExtendedStyle = ExtendedStyle.NoParentNotify | extended, Parent = Window.Handle, Menu = id, X = at.Left, Y = at.Top, Width = at.Width, Height = at.Height });
-        part.Theme = IsDark ? DarkParts.ThemeOfControls : null;
+        if (IsDark)
+        {
+            part.Theme = DarkParts.ThemeOfControls;
+            if (part.State is ComboBox combo)
+            {
+                combo.PassTheme();
+            }
+        }
         Desk.Send(part, Wm.SetFont, font);
         return part;
     }
@@ -128,7 +138,7 @@ internal abstract unsafe class SystemDialog : SystemControl
     protected bool Run(Window first)
     {
         const int ShownAsItself = 1;
-        Window? held = Owner is { IsEnabled: true } ? Owner : null;
+        held = Owner is { IsEnabled: true } ? Owner : null;
         if (held is not null)
         {
             WindowKeeper.Enable(held, false);
@@ -146,7 +156,7 @@ internal abstract unsafe class SystemDialog : SystemControl
             if (MessageCalls.GetMessageW(&message, 0, 0, 0) == 0)
             {
                 Desk.Mine.Quit((int)message.W);
-                answer = false;
+                End(0);
             }
             else if (!DialogKeys.Take(Window, message))
             {
@@ -154,17 +164,26 @@ internal abstract unsafe class SystemDialog : SystemControl
                 MessageCalls.DispatchMessageW(&message);
             }
         }
-        if (held is not null)
-        {
-            WindowKeeper.Enable(held, true);
-        }
+        End(0);
         WindowKeeper.Destroy(Window);
         Handles.Remove(font);
         return answer == true;
     }
 
-    /// <summary>EndDialog: answers in the person's place, 0 as Cancel does.</summary>
-    public void End(nint with) => answer ??= with != 0;
+    /// <summary>EndDialog: answers in the person's place, 0 as Cancel does. It is out of sight at once, and gone once its loop hears of it.</summary>
+    public void End(nint with)
+    {
+        answer ??= with != 0;
+        if (held is not null)
+        {
+            WindowKeeper.Enable(held, true);
+            held = null;
+        }
+        if (!Window.Destroyed)
+        {
+            WindowKeeper.Show(Window, false);
+        }
+    }
 
     /// <summary>What a person chose or changed: a part by its number and what it tells of itself.</summary>
     protected abstract void Heard(int id, int what);
