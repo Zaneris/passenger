@@ -930,8 +930,8 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
-    /// <summary>The icon in a real menu bar and macOS's own panels for files, looked at on a runner alone, as they would come up on a person's
-    /// own screen: the pictures are in the run's results.</summary>
+    /// <summary>The icon in a real menu bar, a web page with what lies over it and macOS's own panels for files, looked at on a runner alone, as they would come up on a
+    /// person's own screen: the pictures are in the run's results.</summary>
     [Fact]
     public async Task On_a_runners_Mac_the_menu_bar_has_the_icon_and_the_panels_are_the_systems()
     {
@@ -946,6 +946,38 @@ public sealed class FormsWindowsTests
             await LookAsync("menu bar");
             await app.AskAsync("close");
             Assert.Equal(0, await app.EndsAsync());
+        }
+        await using (FormsAppRun app = await FormsAppRun.OnScreenAsync())
+        {
+            await app.SaysAsync("there");
+            await app.AskAsync("web-tries");
+            await app.SaysAsync("there about:blank 'Tried'");
+            await LookAsync("web page");
+            foreach (string over in new[] { "tip", "menu", "context" })
+            {
+                await DoAsync(over);
+                await LookAsync($"web page below a {over}");
+                await DoAsync($"{over}-off");
+            }
+            await app.AskAsync("web-do dialog");
+            await LookAsync("web page below a dialog");
+            await app.AskAsync("web-do dialog-off");
+            await app.SaysAsync("dialog OK");
+            await DoAsync("size 720 460");
+            await LookAsync("web page made wide");
+            await DoAsync("tab 1");
+            await LookAsync("web page hidden with its tab");
+            await DoAsync("tab 0");
+            await LookAsync("web page shown again");
+            await DoAsync("close");
+            await app.AskAsync("where");
+            await app.SaysAsync("form at ");
+
+            async Task DoAsync(string what)
+            {
+                await app.AskAsync($"web-do {what}");
+                await app.SaysAsync($"did {what}");
+            }
         }
         foreach ((string name, string asks) in new[] { ("open panel", $"open {folder}"), ("save panel", $"save-as {folder} csv 1 asks"), ("folder panel", $"folder {folder}") })
         {

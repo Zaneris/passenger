@@ -21,7 +21,7 @@ public sealed partial class Win32AnswersTests
     private static string Asks => Built("Win32Asks");
 
     /// <summary>Windows Management is asked by a program compiled against Passenger's, as an app is against .NET's.</summary>
-    private const string Managed = "management";
+    private const string Managed = "management", Pages = "pages";
 
     /// <summary>What is asked of windows somebody sees, over off-screen ones: a message box waits for a person only there, and a window
     /// has the keys.</summary>
@@ -45,7 +45,8 @@ public sealed partial class Win32AnswersTests
         string program = arguments[0] == Managed ? Built("FormsApp") : Asks;
         System.Diagnostics.ProcessStartInfo start = ChildProcesses.FormsCommand(program, arguments);
         Forms.FormsAppRun.AtHome(start, PathNames.Canonical(TestFolders.Create("asks-home-")));
-        if (arguments.Intersect(Shown).Any())
+        // A web page lies in a window somebody sees, as those of Shown do.
+        if (arguments.Intersect(Shown).Any() || arguments[0] == Pages)
         {
             int at = start.ArgumentList.IndexOf(program);
             start.ArgumentList.Insert(at, Built("FormsUnseen"));
@@ -83,6 +84,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("counters")]
     [InlineData("inis")]
     [InlineData(Hooks)]
+    [InlineData(Pages)]
     [InlineData("byhand")]
     [InlineData("byhandclips")]
     [InlineData(Managed)]

@@ -7,7 +7,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] arguments)
     {
-        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered", GetsLess = "less", WindowsPaths = "paths", KeepsInRegistry = "registry", StartsOthers = "starts", StartsAtLogin = "login", AsksManagement = "management", CallsByHand = "hand";
+        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered", GetsLess = "less", WindowsPaths = "paths", KeepsInRegistry = "registry", StartsOthers = "starts", StartsAtLogin = "login", AsksManagement = "management", CallsByHand = "hand", ShowsPages = "pages";
         ApplicationConfiguration.Initialize();
         Application.ThreadException += (_, thrown) => Say($"failed {thrown.Exception}");
         if (arguments is [FormOnceMainEnds])
@@ -69,6 +69,11 @@ internal static class Program
         if (arguments is [AsksManagement, { } file])
         {
             Managed.Ask(file);
+            return;
+        }
+        if (arguments is [ShowsPages, { } shown])
+        {
+            WebShown.Run(shown);
             return;
         }
         if (arguments is [StartsAtLogin, { } turned])

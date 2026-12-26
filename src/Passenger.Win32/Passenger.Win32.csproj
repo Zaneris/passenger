@@ -32,6 +32,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="FormsUnseen" />
+    <InternalsVisibleTo Include="Passenger.FormsBrowser" />
     <InternalsVisibleTo Include="Passenger.FormsWindows" />
     <InternalsVisibleTo Include="Passenger.UnitTests" />
   </ItemGroup>

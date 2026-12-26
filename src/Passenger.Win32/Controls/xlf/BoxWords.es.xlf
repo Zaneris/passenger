@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">No se pudo mover «{name}» a la papelera, así que se queda donde está.</target>
         <note>Said where a file could not be put in the Trash, the reason below it. {name} is its name.</note>
       </trans-unit>
+      <trans-unit id="NoWebView">
+        <source>This page can’t be shown here, as {name} is missing on this system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta página no se puede mostrar aquí, ya que falta {name} en este sistema.</target>
+        <note>Said in the place of a web page a program shows, where the system has no web view. {name} is the package the system lacks, as WebKitGTK 4.1.</note>
+      </trans-unit>
       <trans-unit id="Color">
         <source>Color</source>
         <target state="translated" state-qualifier="leveraged-mt">Color</target>

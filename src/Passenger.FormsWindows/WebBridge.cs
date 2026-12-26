@@ -1,0 +1,82 @@
+using System.Runtime.InteropServices;
+using Avalonia.Platform;
+
+namespace Passenger.FormsWindows;
+
+/// <summary>Takes out of a web view what Avalonia puts in every page for a program to be called by, a message handler and a function (invokeCSharpAction): on Windows a page
+/// calls a program by window.external alone, and only where the program gave it an object.</summary>
+internal static unsafe partial class WebBridge
+{
+    private const string Gtk = "libwebkit2gtk-4.1.so.0", Glib = "libglib-2.0.so.0", Objc = "/usr/lib/libobjc.dylib", Handler = "postAvWebViewMessage";
+
+    /// <summary>Before the first page, on the windows' thread.</summary>
+    public static void TakeOut(IPlatformHandle? handle)
+    {
+        switch (handle)
+        {
+            case IGtkWebViewPlatformHandle gtk:
+                nint view = gtk.WebKitWebView;
+                OnGtk(() =>
+                {
+                    nint scripts = webkit_web_view_get_user_content_manager(view);
+                    webkit_user_content_manager_remove_all_scripts(scripts);
+                    webkit_user_content_manager_unregister_script_message_handler(scripts, Handler);
+                });
+                break;
+            case IAppleWKWebViewPlatformHandle apple:
+                nint controller = Send(Send(apple.WKWebView, "configuration"), "userContentController"), name = objc_msgSend(Send(objc_getClass("NSString"), "alloc"), sel_registerName("initWithUTF8String:"), Handler);
+                Send(controller, "removeAllUserScripts");
+                objc_msgSend(controller, sel_registerName("removeScriptMessageHandlerForName:"), name);
+                Send(name, "release");
+                break;
+        }
+    }
+
+    /// <summary>Runs something on GTK's own thread, which alone may ask anything of a web view, in turn with what Avalonia asks there.</summary>
+    internal static void OnGtk(Action does) => _ = g_timeout_add(0, (nint)(delegate* unmanaged<nint, int>)&Does, GCHandle.ToIntPtr(GCHandle.Alloc(does)));
+
+    [UnmanagedCallersOnly]
+    private static int Does(nint held)
+    {
+        GCHandle handle = GCHandle.FromIntPtr(held);
+        try
+        {
+            ((Action)handle.Target!)();
+        }
+        catch (Exception failed) when (failed is DllNotFoundException or EntryPointNotFoundException)
+        {
+            Win32.Failures.Of("a web page's scripts", failed);
+        }
+        handle.Free();
+        return 0;
+    }
+
+    private static nint Send(nint to, string what) => objc_msgSend(to, sel_registerName(what));
+
+    [LibraryImport(Gtk)]
+    private static partial nint webkit_web_view_get_user_content_manager(nint view);
+
+    [LibraryImport(Gtk)]
+    private static partial void webkit_user_content_manager_remove_all_scripts(nint scripts);
+
+    [LibraryImport(Gtk, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial void webkit_user_content_manager_unregister_script_message_handler(nint scripts, string name);
+
+    [LibraryImport(Glib)]
+    private static partial uint g_timeout_add(uint after, nint does, nint held);
+
+    [LibraryImport(Objc, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint objc_getClass(string name);
+
+    [LibraryImport(Objc, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint sel_registerName(string name);
+
+    [LibraryImport(Objc)]
+    private static partial nint objc_msgSend(nint to, nint what);
+
+    [LibraryImport(Objc)]
+    private static partial nint objc_msgSend(nint to, nint what, nint with);
+
+    [LibraryImport(Objc, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint objc_msgSend(nint to, nint what, string with);
+}

@@ -92,6 +92,16 @@ internal sealed class AvaloniaWindows : WindowSystem
 
     private static void Do(Action call) => Dispatcher.UIThread.Post(call, DispatcherPriority.Send);
 
+    /// <summary>The pages there are, for the windows' thread alone.</summary>
+    private readonly List<WebPage> pages = [];
+
+    public override ShownPage Page(IPageHeard heard)
+    {
+        WebPage page = new(window => (forms.GetValueOrDefault(window) as WindowForm)?.Over, heard);
+        Do(() => pages.Add(page));
+        return page;
+    }
+
     private void With(nint window, Action<ShownForm> call) => Do(() =>
     {
         if (forms.TryGetValue(window, out ShownForm? form))
@@ -114,6 +124,8 @@ internal sealed class AvaloniaWindows : WindowSystem
             if (form is null)
             {
                 forms[window.Handle] = form = Made(window, pixels);
+                pages.RemoveAll(each => each.IsGone);
+                pages.ForEach(each => each.Lie());
             }
             form.Put(window);
         });

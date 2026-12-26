@@ -71,6 +71,7 @@ public static class Program
     {
         Unanswered.Follow(Telling.Say);
         Answers.AtLogin = command => ProgramPlan.OfCommand(Environment.ExpandEnvironmentVariables(command), ProgramPlaces.Here);
+        Answers.BrowserMade = () => (nint)AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(own, "Passenger.FormsBrowser.dll")).GetType("Passenger.FormsBrowser.Browsers", throwOnError: true)!.GetMethod("Make", [])!.Invoke(null, null)!;
         Answers.Said = words => Telling.Say($"passenger-forms: {words}");
         AppContext.SetData(WindowsForms.App.TellsData, (Action<string>)Answers.Tell);
         (Answers.PathAt, Answers.PathShown) = (path => Here.At(path), path => Here.Shown(path));

@@ -46,6 +46,13 @@ hooks | a thread there isn't | the system's number of a thread, which .NET's old
 hooks | a message box | its button has the keys once the box is at the front, where Windows gives them before and tells the box of them after
 byhand | which Windows | the VM's is a preview, and the answers are like the one people have
 byhand | a hole in what is drawn on | Windows counts what GDI+ hands over as cut already
+pages | a second file | a page gone from is gone back to, which Internet Explorer in a program does only after a page's own places
+pages | back | the same
+pages | forward | the same
+pages | forward where there is no more | the same
+pages | again | the same
+pages | a place in it | the place is found, where Internet Explorer says it can't reach a file's
+pages | a file there isn't | the system's web view says so in the page and its title in its own words
 pictures | progress-marquee | Windows' bar is caught as it moves
 pictures | progress | Windows' bar is caught as it fills
 pictures | status | Windows' bar is caught as it fills

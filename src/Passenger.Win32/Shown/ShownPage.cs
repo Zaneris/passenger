@@ -1,0 +1,62 @@
+using System.Text.Json;
+
+namespace Passenger.Win32;
+
+/// <summary>A web page shown over a part of one of the program's windows, by the system's own web view: asked by the program's thread, which waits for nothing but a
+/// script's answer.</summary>
+internal abstract class ShownPage
+{
+    /// <summary>On which of the program's top windows it lies, where on what that shows, and whether it does: a control made before its form lies on another one first.</summary>
+    public abstract void Place(nint top, Rect place, bool isShown);
+
+    /// <summary>Goes to an address the program was asked about already.</summary>
+    public abstract void Go(Uri address);
+
+    /// <summary>Shows a text of the program's own as a page of no address (about:blank).</summary>
+    public abstract void Show(string html);
+
+    public abstract void Again();
+
+    public abstract void Stop();
+
+    public abstract void Back();
+
+    public abstract void Forward();
+
+    /// <summary>What a script gives, as JSON; null where it fails or the page is gone.</summary>
+    public abstract Task<string?> AskAsync(string script);
+
+    public abstract void End();
+}
+
+/// <summary>What the web view tells of a page, on a thread of its own.</summary>
+internal interface IPageHeard
+{
+    /// <summary>Whether the page may go where a person or a script of its own sends it: the program is asked and waited for a moment. One that answers later is taken at its
+    /// word then.</summary>
+    /// <param name="isNew">Whether a window of its own is asked for.</param>
+    bool MayGo(Uri address, bool isNew);
+
+    /// <summary>A page is there, whole or as the system says it can't be reached.</summary>
+    void Landed(PageLanded page);
+
+    /// <summary>There is no web view here, by the name of what the system lacks.</summary>
+    void Lacks(string what);
+}
+
+/// <summary>A page that is there: its address, what its text and its title are, and whether there is one before it and one after.</summary>
+internal sealed record PageLanded(Uri Address, string Title, bool HasBack, bool HasForward);
+
+/// <summary>What a script gave as the text it is to be; a page's own scripts say what they like, so anything else is none.</summary>
+internal static class PageText
+{
+    public static string? Of(string? told)
+    {
+        if (told is null)
+        {
+            return null;
+        }
+        using JsonDocument read = JsonDocument.Parse(told);
+        return read.RootElement.ValueKind == JsonValueKind.String ? read.RootElement.GetString() : null;
+    }
+}

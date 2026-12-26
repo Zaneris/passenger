@@ -12,7 +12,7 @@ internal static unsafe class ComCalls
     private static readonly StrategyBasedComWrappers Wrappers = new();
     private static readonly Guid InterfaceTable = new("00000323-0000-0000-C000-000000000046");
     private static readonly Guid OpenDialog = new("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"), SaveDialog = new("C0B4E2F3-BA21-4773-8DBA-335EC946EB8B");
-    private static readonly Guid Completer = new("00BB2763-6A77-11D0-A535-00C04FD7D062");
+    private static readonly Guid Completer = new("00BB2763-6A77-11D0-A535-00C04FD7D062"), Browser = new("8856F961-340A-11D0-A96B-00C04FD705A2");
     private static readonly KeptInterfaces Kept = new();
 
     /// <summary>One of an object's interfaces, as a COM caller holds it.</summary>
@@ -36,6 +36,32 @@ internal static unsafe class ComCalls
     internal static T? Given<T>(nint given) where T : class => given == 0 ? null : Wrappers.GetOrCreateObjectForComInstance(given, CreateObjectFlags.None) as T;
 
     public static int OleInitialize(nint reserved) => Results.Ok;
+
+    /// <summary>Lets go of what a value holds, a text or an object, and leaves it with none.</summary>
+    public static int PropVariantClear(ushort* value)
+    {
+        const int Size = 24, At = 8;
+        const ushort Text = 8, Dispatch = 9, Unknown = 13, Array = 0x2000;
+        if (value == null)
+        {
+            return Results.Ok;
+        }
+        nint held = *(nint*)((byte*)value + At);
+        if (*value == Text)
+        {
+            Marshal.FreeBSTR(held);
+        }
+        else if (*value is Dispatch or Unknown && held != 0)
+        {
+            Marshal.Release(held);
+        }
+        else if ((*value & Array) != 0)
+        {
+            Failures.Tell("a list in a value of COM's is not let go of: the program keeps it until it ends");
+        }
+        new Span<byte>(value, Size).Clear();
+        return Results.Ok;
+    }
 
     public static void OleUninitialize()
     {
@@ -89,6 +115,12 @@ internal static unsafe class ComCalls
         if (*which == Completer)
         {
             return Face(new Completing(), face, made);
+        }
+        if (*which == Browser && Answers.BrowserMade?.Invoke() is { } browser and not 0)
+        {
+            int got = Marshal.QueryInterface(browser, in *face, out *made);
+            Marshal.Release(browser);
+            return got;
         }
         Failures.Tell($"no class {*which} is registered");
         *made = 0;

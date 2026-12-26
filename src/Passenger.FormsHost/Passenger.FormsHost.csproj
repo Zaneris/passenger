@@ -4,6 +4,8 @@
        assemblies (Microsoft.WindowsDesktop.App's, MIT, from its Windows runtime package) as tools/Passenger.WinFormsPatch
        writes them, whose calls of Windows go to Passenger.Win32's answers through the native library
        src/Passenger.Win32.Entries. Built for Windows it is the program alone, as nothing there runs it. -->
+  <Import Project="../Passenger.FormsPack.props" />
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>passenger-forms</AssemblyName>
@@ -12,8 +14,6 @@
     <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
     <FormsRuntime>$(RuntimeIdentifier)</FormsRuntime>
     <FormsRuntime Condition="'$(FormsRuntime)' == ''">$(NETCoreSdkRuntimeIdentifier)</FormsRuntime>
-    <FormsPackageId>Microsoft.WindowsDesktop.App.Runtime.win-arm64</FormsPackageId>
-    <FormsRuntimePackageId>Microsoft.NETCore.App.Runtime.win-arm64</FormsRuntimePackageId>
     <FormsTriple Condition="'$(FormsRuntime)' == 'osx-arm64'">aarch64-apple-darwin</FormsTriple>
     <FormsTriple Condition="'$(FormsRuntime)' == 'osx-x64'">x86_64-apple-darwin</FormsTriple>
     <FormsTriple Condition="'$(FormsRuntime)' == 'linux-arm64'">aarch64-unknown-linux-gnu</FormsTriple>
@@ -32,17 +32,18 @@
     <!-- What a program's calls and Windows Forms' own go through, beside the host and not among its own, as a program may bring a newer one. -->
     <ProjectReference Include="../Passenger.WindowsForms/Passenger.WindowsForms.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsHelpers" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+    <!-- Internet Explorer's objects as Windows Forms' WebBrowser holds them, over the system's own web view. -->
+    <ProjectReference Include="../Passenger.FormsBrowser/Passenger.FormsBrowser.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsBrowser" SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- Windows Management as a program asks it, in the place of the package's assembly, which answers on Windows alone. -->
     <ProjectReference Include="../Passenger.Management/Passenger.Management.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsManagement" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
   </ItemGroup>
 
-  <!-- Windows Forms of the same release as the runtime it runs on, each package with its content's hash, as nuget.org's copy
-       has it: no lock file holds a package a project only downloads, so HoldForms does, and a new release of .NET's gives new
-       ones. The package for either processor has the same assemblies once they are IL alone. -->
+  <!-- Windows Forms of the same release as the runtime it runs on. -->
   <ItemGroup Condition="'$(FormsTriple)' != ''">
-    <FormsPack Include="$(FormsPackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="82eMFpZ1TPC80uVdKkGDUtjTi9E6Cw6TWbUSKGPhDUh1HHjwmBi/ceybNjBgq2jMnXhEMS8DMLRYIHMelU25kA==" />
-    <FormsPack Include="$(FormsRuntimePackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="Pci2S0JSteHXsaK/wUfnE8J+oUaaxrz0an49yo1synsR0bSPONh5hapV+j+vHERFus00K9Y1GZ7tO5BAWCzIKw==" />
+    <FormsPack Include="$(FormsPackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="$(FormsPackHash)" />
+    <FormsPack Include="$(FormsRuntimePackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="$(FormsRuntimePackHash)" />
     <RustCrate Include="../Passenger.Win32.Entries/" Triple="$(FormsTriple)" File="$(FormsLibrary)" Environment="PASSENGER_WIN32_ENTRIES=$(FormsEntries)" Sources="$(FormsEntries)" />
   </ItemGroup>
 
@@ -110,6 +111,7 @@
       <None Include="@(FormsWritten)" Link="winforms/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="@(FormsManagement)" Link="winforms/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="@(FormsHelpers)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <None Include="@(FormsBrowser)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <FormsBuilt Include="@(RustCrate->'%(Built)')" />
       <None Include="@(FormsBuilt)" Condition="Exists('%(FormsBuilt.FullPath)')" Link="$(FormsLibrary)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
@@ -120,7 +122,7 @@
   <Target Name="GetFormsHost" DependsOnTargets="GetTargetPath;FindFormsParts" Returns="@(FormsHostFile)">
     <ItemGroup>
       <FormsHostFile Include="$(TargetDir)$(TargetName).dll;$(TargetDir)$(TargetName).deps.json;$(TargetDir)$(TargetName).runtimeconfig.json;$(TargetDir)$(TargetName)$(_NativeExecutableExtension)" />
-      <FormsHostFile Include="$(TargetDir)Passenger.Win32.dll;$(TargetDir)Passenger.WindowsForms.dll" />
+      <FormsHostFile Include="$(TargetDir)Passenger.Win32.dll;$(TargetDir)Passenger.WindowsForms.dll;$(TargetDir)Passenger.FormsBrowser.dll" />
       <FormsHostFile Include="$(TargetDir)$(FormsLibrary)" Condition="Exists('$(TargetDir)$(FormsLibrary)')" />
       <FormsHostFile Include="$(TargetDir)winforms/System.Management.dll" Folder="winforms/" Condition="'$(FormsTriple)' != ''" />
       <FormsHostFile Include="@(FormsWritten->'$(TargetDir)winforms/%(Filename)%(Extension)')" Folder="winforms/" />

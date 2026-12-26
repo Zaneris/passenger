@@ -38,7 +38,7 @@ internal static class Unanswered
         };
         AppDomain.CurrentDomain.FirstChanceException += (_, thrown) =>
         {
-            if (thrown.Exception is EntryPointNotFoundException or DllNotFoundException)
+            if (thrown.Exception is EntryPointNotFoundException or DllNotFoundException && !IsOurs())
             {
                 string what = thrown.Exception.Message.Split('\n')[0].Trim();
                 Tell(what, $"for something of Windows' that isn't here, and .NET throws: {what}");
@@ -89,6 +89,10 @@ internal static class Unanswered
     private static bool IsOwnCall() => new StackTrace().GetFrames().Select(frame => frame.GetMethod()?.DeclaringType?.Assembly)
         .FirstOrDefault(each => each is { IsDynamic: false } && each != typeof(object).Assembly && each != typeof(Unanswered).Assembly && AssemblyLoadContext.GetLoadContext(each) is not AnswersContext && !Between.Contains(each.GetName().Name!)) is { Location: { Length: > 0 } from } asks
         && Path.GetDirectoryName(from) is { } folder && !Provided.Contains(folder) && asks.GetName().Name is { } name && !name.StartsWith("System.", StringComparison.Ordinal) && !name.StartsWith("Microsoft.", StringComparison.Ordinal);
+
+    /// <summary>Whether what shows the windows looks for a library of its own, one of this system's that it can do without.</summary>
+    private static bool IsOurs() => new StackTrace().GetFrames().Select(frame => frame.GetMethod()?.DeclaringType?.Assembly).FirstOrDefault(each => each is not null && each != typeof(object).Assembly && each != typeof(Unanswered).Assembly) is { } asks
+        && AssemblyLoadContext.GetLoadContext(asks) is AnswersContext;
 
     /// <summary>Whether it is code of the program's, and not only its word for the function called.</summary>
     private static bool IsOwn(MethodBase? method) =>

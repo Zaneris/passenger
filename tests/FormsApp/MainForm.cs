@@ -212,6 +212,21 @@ internal sealed class MainForm : Form
                 Drops drops = new();
                 drops.Show(this);
                 break;
+            case "web":
+                WebShown.Made("stays", string.Join(' ', asked[1..])).Show(this);
+                break;
+            case "web-go":
+                WebShown.Last!.Navigate(asked[1]);
+                break;
+            case "web-tries":
+                WebShown.Tries().Show();
+                break;
+            case "web-do":
+                WebShown.Does(asked[1..]);
+                break;
+            case "web-back":
+                Program.Say($"went back {WebShown.Last!.GoBack()}");
+                break;
             case "days":
                 Days days = new();
                 days.Show(this);

@@ -28,6 +28,8 @@ internal static class Program
         ["counters"] = Counted.Ask,
         ["inis"] = Inis.Ask,
         ["hooks"] = Hooked.Ask,
+        ["pages"] = Pages.Ask,
+        ["elements"] = Pages.AskParts,
         ["byhand"] = ByHand.Ask,
         ["byhandclips"] = ByHand.AskClips,
         ["clips"] = Typing.AskClips,

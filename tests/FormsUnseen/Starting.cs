@@ -31,7 +31,7 @@ public static class Starting
         // Heard on the windows' own thread: Avalonia's dispatcher is of the first thread that asks for it, never the pipe's.
         Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Hands.Opened(opened));
         Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }), hasPopups: false);
-        (AvaloniaWindows.Panels, AvaloniaWindows.Icons) = (Panels.Ask, Icons.Held);
+        (AvaloniaWindows.Panels, AvaloniaWindows.Icons, PageView.Made) = (Panels.Ask, Icons.Held, UnseenPage.Make);
         string pipe = Environment.GetEnvironmentVariable(PipeVariable) ?? throw new InvalidOperationException($"{PipeVariable} names no pipe");
         _ = Task.Run(() => Hands.FollowAsync(pipe));
     }
@@ -58,6 +58,7 @@ internal static class Hands
                     "clip" => await ClipAsync(null),
                     "clip-put" => await ClipAsync(string.Join(' ', words[1..])),
                     "drag" => await DragAsync(words),
+                    "page" => await Dispatcher.UIThread.InvokeAsync(() => UnseenPage.Do(words[1..])),
                     "icon-rows" => await Icons.Held.RowsAsync(),
                     "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),
                     _ => await Dispatcher.UIThread.InvokeAsync(() => Do(words)),

@@ -1,0 +1,120 @@
+using System.Runtime.InteropServices;
+using Passenger.Core;
+
+namespace Passenger.Tests.Forms;
+
+/// <summary>A Windows Forms app's WebBrowser off Windows: Microsoft's own control over Passenger's answers for Internet Explorer's objects, its page shown by a web view
+/// nobody sees (tests/FormsUnseen).</summary>
+[AboutMacOS]
+[Collection(Beside.Name)]
+public sealed class WebPageTests
+{
+    private static UnseenHands Hands(FormsAppRun app) => (UnseenHands)app.Hands;
+
+    /// <summary>Most forms give their page in the constructor, long before there is a window for it to lie in.</summary>
+    [Fact]
+    public async Task A_page_given_before_its_form_is_shown_lies_in_the_forms_window_and_is_told_of()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows it by Internet Explorer's own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, "pages", "stays"))!;
+        await app.SaysAsync("there about:blank 'Words' Complete");
+        Assert.Equal("about:blank;20,30,300,200;True", await Hands(app).OfDeskAsync("page"));
+    }
+
+    [Fact]
+    public async Task A_page_is_shown_where_its_control_is_and_leaves_for_nowhere_the_app_refuses()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows it by Internet Explorer's own");
+        string home = PathNames.Canonical(TestFolders.Create("forms-web-")), page = Path.Combine(home, "next.html");
+        File.WriteAllText(page, "<title>Next</title>Further");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home, ["pages", "stays"]))!;
+        List<string> before = [];
+        Assert.Equal("there about:blank 'Words' Complete back False text <title>Words</title>Hello", await app.SaysAsync("there ", before));
+        // As on Windows a text goes on the empty page, which the control goes to first.
+        Assert.Equal(["leaving for about:blank", "at about:blank", "at about:blank"], before);
+        Assert.Equal("about:blank;20,30,300,200;True", await Hands(app).OfDeskAsync("page"));
+
+        await Hands(app).OfDeskAsync("page go https://example.org/");
+        Assert.Contains("refused", await app.SaysAsync("leaving for https://example.org/"), StringComparison.Ordinal);
+        await Hands(app).OfDeskAsync("page new https://example.org/");
+        await app.SaysAsync("a window asked for");
+        Assert.StartsWith("about:blank;", await Hands(app).OfDeskAsync("page"), StringComparison.Ordinal);
+
+        await Hands(app).OfDeskAsync($"page go {new Uri(page)}");
+        Assert.Equal("there next.html 'Next' Complete back False text <title>Next</title>Further", await app.SaysAsync("there "));
+    }
+
+    /// <summary>The app's thread waits for the page's answer while the page asks the app whether it may go: neither waits for ever.</summary>
+    [Fact]
+    public async Task A_page_that_asks_the_app_while_the_app_waits_for_the_page_is_answered()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows it by Internet Explorer's own");
+        string home = PathNames.Canonical(TestFolders.Create("forms-web-")), page = Path.Combine(home, "next.html");
+        File.WriteAllText(page, "Further");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, home, ["pages", "stays"]))!;
+        await app.SaysAsync("there ");
+        await Hands(app).OfDeskAsync($"page go {new Uri(page)}");
+        await app.SaysAsync("there next.html");
+        await Hands(app).OfDeskAsync("page asks https://example.org/");
+        SystemWindow form = (await Hands(app).WindowsAsync()).Single(window => window.Title == "Web");
+        (int x, int y) = (form.Place.Left + 40, form.Place.Top + 260);
+        await Hands(app).MoveAsync(x, y);
+        await Hands(app).ButtonAsync("Left", down: true, x, y);
+        await Hands(app).ButtonAsync("Left", down: false, x, y);
+        List<string> before = [];
+        await app.SaysAsync("leaving for https://example.org/, refused", before);
+        // Answered only once its own question had run out of time, the page's text would come first.
+        Assert.Empty(before);
+        await app.SaysAsync("text of True");
+    }
+
+    [Fact]
+    public async Task An_app_goes_on_where_the_system_has_nothing_to_show_a_page_with_and_what_is_missing_is_named()
+    {
+        const string Package = "WebKitGTK 4.1";
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows it by Internet Explorer's own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        await app.SaysAsync("there");
+        await Hands(app).OfDeskAsync($"page lacks {Package}");
+        await app.AskAsync("web <title>Words</title>Hello");
+        await app.SaysAsync("there about:blank '' Complete");
+        await app.AskAsync("web-go about:blank");
+        await app.SaysAsync("there about:blank '' Complete");
+        await app.AskAsync("close");
+        Assert.Contains(await app.ErrorsAsync(), line => line.Contains(Package, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_form_closed_as_its_page_is_there_ends_the_app()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows it by Internet Explorer's own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, "pages", "closes"))!;
+        await app.SaysAsync("form ends");
+        Assert.Equal(0, await app.EndsAsync());
+    }
+
+    /// <summary>In a real web view, WebKitGTK's on an X server or a runner Mac's: a page finds nothing in its window that a frame made this moment hasn't, and neither of the two
+    /// things Avalonia puts in every page for a program to be called by.</summary>
+    [Fact]
+    public async Task A_page_sees_nothing_of_ours_nor_of_what_shows_it()
+    {
+        const string Nothing = "none, undefined, undefined";
+        bool isMac = OperatingSystem.IsMacOS() && TestRun.OnRunner;
+        Assert.SkipUnless(isMac || (OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libwebkit2gtk-4.1.so.0", out _)), "Needs a web view of the system's, on a runner's screen or an X server of the test's");
+        string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "looks.html");
+        await File.WriteAllTextAsync(page, """
+            <title>-</title><body><script>(function(){
+            var frame = document.createElement('iframe'); document.body.appendChild(frame);
+            var plain = new Set(Object.getOwnPropertyNames(frame.contentWindow)), more = Object.getOwnPropertyNames(window).filter(function (name) { return !plain.has(name) && isNaN(name); });
+            document.title = [more.join(' ') || 'none', typeof window.invokeCSharpAction, typeof (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.postAvWebViewMessage || undefined)].join(', ');
+            })();</script></body>
+            """, TestContext.Current.CancellationToken);
+        await using FormsAppRun? app = isMac ? await FormsAppRun.OnScreenAsync() : await FormsAppRun.StartAsync(seen: true);
+        Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
+        await app.SaysAsync("there");
+        await app.AskAsync("web-tries");
+        await app.SaysAsync("there about:blank");
+        await app.AskAsync($"web-do go {new Uri(page)}");
+        Assert.Contains($"'{Nothing}'", await app.SaysAsync("there file:"), StringComparison.Ordinal);
+    }
+}

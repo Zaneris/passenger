@@ -122,6 +122,11 @@
         <target state="translated" state-qualifier="leveraged-mt">“{name}” ਨੂੰ ਰੱਦੀ ਵਿੱਚ ਨਹੀਂ ਪਾਇਆ ਜਾ ਸਕਿਆ, ਇਸ ਲਈ ਇਹ ਆਪਣੀ ਥਾਂ ’ਤੇ ਹੀ ਹੈ।</target>
         <note>Said where a file could not be put in the Trash, the reason below it. {name} is its name.</note>
       </trans-unit>
+      <trans-unit id="NoWebView">
+        <source>This page can’t be shown here, as {name} is missing on this system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਪੰਨਾ ਇੱਥੇ ਨਹੀਂ ਦਿਖਾਇਆ ਜਾ ਸਕਦਾ, ਕਿਉਂਕਿ ਇਸ ਸਿਸਟਮ ’ਤੇ {name} ਨਹੀਂ ਹੈ।</target>
+        <note>Said in the place of a web page a program shows, where the system has no web view. {name} is the package the system lacks, as WebKitGTK 4.1.</note>
+      </trans-unit>
       <trans-unit id="Color">
         <source>Color</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰੰਗ</target>

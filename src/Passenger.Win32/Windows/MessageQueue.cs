@@ -82,6 +82,22 @@ internal sealed class MessageQueue
         return done.Wait(MostSent) ? answer : 0;
     }
 
+    /// <summary>Waits here for something another thread does, and answers what is asked of this one meanwhile, so neither waits for the other; no message is taken.</summary>
+    public void WaitFor(Task done)
+    {
+        done.GetAwaiter().OnCompleted(Wake);
+        while (!done.IsCompleted)
+        {
+            RunSent();
+            if (!done.IsCompleted)
+            {
+                woken.WaitOne();
+            }
+        }
+        // What came meanwhile is still to be looked at.
+        Wake();
+    }
+
     /// <summary>A timer begun, or begun again under its id: the id, one of the system's where it has no window.</summary>
     public nint Start(nint window, nint id, int every, nint procedure)
     {
@@ -134,6 +150,7 @@ internal sealed class MessageQueue
     {
         RunSent();
         Caret.Look();
+        PagePlaces.Look();
         Shown.DrawMine(atOnce: false);
         Window? within = Desk.Of(window);
         bool every = first == 0 && last == 0;

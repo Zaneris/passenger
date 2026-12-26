@@ -73,6 +73,9 @@ internal abstract class WindowSystem
     /// unasked.</summary>
     public virtual (SKBitmap Pixels, float Scale)? Screened(Rect part) => null;
 
+    /// <summary>A page over whichever window it is placed on, which says to <paramref name="heard"/> what becomes of it; null where nothing shows any.</summary>
+    public virtual ShownPage? Page(IPageHeard heard) => null;
+
     public abstract void End(nint window);
 
     /// <summary>Whether icons of programs are shown now in what is this system's notification area; <see cref="Heard.IconsCame"/> says of each change.</summary>

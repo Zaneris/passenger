@@ -107,7 +107,7 @@ internal sealed class WindowForm : ShownForm
     public WindowForm(AvaloniaWindows system, ShownWindow window, Pixels pixels, WindowForm? owner) : base(window, pixels)
     {
         (this.system, this.owner, now) = (system, owner, window);
-        shell = new Shell { Template = new FuncControlTemplate<Shell>((_, _) => Face), WindowStartupLocation = WindowStartupLocation.Manual, Background = Brushes.Transparent };
+        shell = new Shell { Template = new FuncControlTemplate<Shell>((_, _) => new Panel { Children = { Face, Over } }), WindowStartupLocation = WindowStartupLocation.Manual, Background = Brushes.Transparent };
         settling = new DispatcherTimer(Look, DispatcherPriority.Background, (_, _) => Settle());
         settling.Stop();
         shell.Resized += (_, _) => Moved();
@@ -147,6 +147,9 @@ internal sealed class WindowForm : ShownForm
     }
 
     public Window Window => shell;
+
+    /// <summary>What lies over all the program draws: the web pages it shows, each a view of the system's own.</summary>
+    public Canvas Over { get; } = new();
 
     public bool IsActive => shell.IsActive;
 

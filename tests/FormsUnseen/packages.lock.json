@@ -116,11 +116,12 @@
       "passenger.formswindows": {
         "type": "Project",
         "dependencies": {
+          "Avalonia.Controls.WebView": "[12.1.2, )",
           "Avalonia.Desktop": "[12.2.2, )",
           "Avalonia.HarfBuzz": "[12.2.2, )",
           "HarfBuzzSharp.NativeAssets.Linux": "[15.0.0.100, )",
-          "Passenger.Win32": "[0.5.9, )",
-          "Passenger.WindowsForms": "[0.5.9, )",
+          "Passenger.Win32": "[0.5.10, )",
+          "Passenger.WindowsForms": "[0.5.10, )",
           "SkiaSharp.NativeAssets.Linux": "[4.159.0, )"
         }
       },
@@ -143,6 +144,15 @@
           "Avalonia.BuildServices": "12.0.0",
           "Avalonia.Remote.Protocol": "12.2.2",
           "MicroCom.Runtime": "0.11.7"
+        }
+      },
+      "Avalonia.Controls.WebView": {
+        "type": "CentralTransitive",
+        "requested": "[12.1.2, )",
+        "resolved": "12.1.2",
+        "contentHash": "vMP8KLA0avtchWxqP/NAhU6MyTbJcExPGvkj8sW73cn7XvcCSW68XOWG6OEv/G34MAQIBlLChxbhKPJ1C6LWPw==",
+        "dependencies": {
+          "Avalonia": "12.0.0"
         }
       },
       "Avalonia.Desktop": {

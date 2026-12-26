@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Internet Explorer's objects as Windows Forms' own WebBrowser holds them (IWebBrowser2, and a page's IHTMLDocument2 and its like), answered over the system's
+       web view: managed classes of the interfaces Windows Forms' assemblies declare for themselves, which they wrap as COM's and take back out. Those interfaces
+       are internal, so it is compiled with the assemblies of Windows Forms' runtime package, made public; a member that is renamed or comes new in another release
+       of .NET fails this build by its name. The *.g.cs files say of each member not answered here which it is. Built on Windows it has nothing in it. -->
+  <Import Project="../Passenger.FormsPack.props" />
+
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <FormsHere Condition="!$([MSBuild]::IsOSPlatform('Windows'))">true</FormsHere>
+    <EnableDefaultCompileItems Condition="'$(FormsHere)' != 'true'">false</EnableDefaultCompileItems>
+    <FormsFolder>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(FormsPackageId.ToLowerInvariant())/$(BundledNETCoreAppPackageVersion)/runtimes/win-arm64/lib/net11.0/</FormsFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(FormsHere)' == 'true'">
+    <FormsDownload Include="$(FormsPackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" />
+    <FormsUsed Include="System.Private.Windows.Core;System.Windows.Forms;System.Windows.Forms.Primitives" />
+    <Reference Include="@(FormsUsed)" HintPath="$(FormsFolder)%(Identity).dll" Private="false" />
+    <Publicize Include="@(FormsUsed)" IncludeCompilerGeneratedMembers="false" />
+    <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <Import Project="../Publicize.targets" />
+
+  <Target Name="DownloadForms" Condition="'$(FormsHere)' == 'true'" AfterTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <FormsMissing Include="@(FormsDownload)" Exclude="@(PackageDownload)" />
+      <PackageDownload Include="@(FormsMissing)" />
+    </ItemGroup>
+  </Target>
+</Project>
