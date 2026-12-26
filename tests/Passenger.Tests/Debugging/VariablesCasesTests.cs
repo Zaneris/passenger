@@ -21,6 +21,31 @@ public class VariablesCasesTests(ITestOutputHelper testOutputHelper)
         ("DebuggerDisplay renders as Visual Studio does", t => t.DebuggerDisplay_renders_as_Visual_Studio_does()),
         ("a value whose ToString throws shows its type and opens to its members", t => t.A_value_whose_ToString_throws_shows_its_type_and_opens_to_its_members()));
 
+    /// <summary>In a component's markup, in the markup it gives another component and in a method of the person's that writes
+    /// markup, the variables are those a person wrote: not Razor's builder nor its render mode, but one of the person's whose
+    /// name begins with two underscores too, and the builder their own method takes.</summary>
+    [Fact]
+    public async Task A_components_frames_list_the_variables_a_person_wrote_and_none_Razor_made()
+    {
+        const string App = "MinimalApiApp";
+        await using DebugSession host = await DebugSession.LaunchToBreakpoint(testOutputHelper, App, Debuggees.Line(App, "string html = await"), []);
+        await host.WaitForStoppedEvent();
+        (string Code, string[] Listed)[] stops =
+        [
+            ("<i>@__size</i>", ["this", "__size", "apple"]),
+            ("<u>@label</u>", ["__builder", "label"]),
+            ("<b>@apple", ["apple"]),
+        ];
+        await host.BreakpointsAsync([.. stops.Select(s => Debuggees.Line(App, "Shelf.razor", s.Code))], Debuggees.Source(App, "Shelf.razor"));
+        foreach ((string code, string[] listed) in stops)
+        {
+            StoppedEvent stop = await host.ContinueAsync().WaitForStoppedEvent();
+            Assert.Equal(Debuggees.Line(App, "Shelf.razor", code), stop.ReadStopInfo().line);
+            List<DapVariable> locals = await host.LocalsAsync(stop);
+            Assert.True(listed.ToHashSet().SetEquals(locals.Select(v => v.Name)), $"At {code} the variables are {string.Join(", ", locals.Select(v => $"{v.Name} ({v.Type})"))}");
+        }
+    }
+
     private async Task A_variable_a_lambda_captures_is_listed_once_with_its_live_value_one_an_async_methods_block_captures_too()
     {
         int line = Debuggees.Line("PassengerCases", "Console.WriteLine(f());");

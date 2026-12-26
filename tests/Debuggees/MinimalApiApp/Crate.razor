@@ -1,0 +1,7 @@
+@using Microsoft.AspNetCore.Components
+<p>@ChildContent</p>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

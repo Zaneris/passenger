@@ -1,0 +1,24 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Rendering
+@* Its frames hold what Razor makes of the markup beside the component's own variables. *@
+@foreach (string apple in Apples)
+{
+    int __size = apple.Length;
+    <Crate @rendermode="Mode">
+        <b>@apple.ToUpperInvariant()</b>
+    </Crate>
+    <i>@__size</i>
+}
+@{ Label(__builder); }
+
+@code {
+    private static readonly string[] Apples = ["Gala"];
+
+    private static IComponentRenderMode? Mode => null;
+
+    private static void Label(RenderTreeBuilder __builder)
+    {
+        string label = "apples";
+        <u>@label</u>
+    }
+}

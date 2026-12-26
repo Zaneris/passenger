@@ -411,6 +411,10 @@ public sealed class WebAssemblyAdapter : InProcessAdapter
                 continue;
             }
             string named = expression is null ? member : $"{expression}.{member}";
+            if (expression is null && RazorNames.IsMade(member, JsonMembers.Object(property, "value") is { } made ? WebAssemblyValues.TypeOf(made) : null, frame.Method[(frame.Method.LastIndexOf('.') + 1)..], frame.Path))
+            {
+                continue;
+            }
             if (JsonMembers.Object(property, "value") is { } value)
             {
                 rows.Add(Row(member, named, value, frame));

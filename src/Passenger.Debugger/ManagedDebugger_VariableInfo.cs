@@ -19,11 +19,20 @@ namespace Passenger.Debugger;
 
 public partial class ManagedDebugger
 {
-    /// <summary>A frame's rows: its arguments, then its locals, those its state machine or closure hoists among them.</summary>
+    /// <summary>A frame's rows: its arguments, then its locals, those its state machine or closure hoists among them, without
+    /// what Razor made for a component's markup (<see cref="RazorNames"/>).</summary>
     private async Task AddFrameVariables(ModuleInfo module, ICorDebugFunction function, List<VariableInfo> result, ThreadId threadId, FrameStackDepth stackDepth)
     {
-        ICorDebugValue? hoisted = await AddArguments(module, function, result, threadId, stackDepth);
-        await AddLocalVariables(module, function, result, threadId, stackDepth, hoisted);
+        List<VariableInfo> named = [];
+        ICorDebugValue? hoisted = await AddArguments(module, function, named, threadId, stackDepth);
+        await AddLocalVariables(module, function, named, threadId, stackDepth, hoisted);
+        if (named.Exists(static v => v.Name.StartsWith("__", StringComparison.Ordinal)))
+        {
+            string method = module.Module.GetMetaDataInterface<IMetaDataImport>().GetMethodProps(function.Token).szMethod;
+            string? file = module.MetadataReader.VisibleSequencePoints(function.Token) is [var first, ..] ? first.Document : null;
+            named.RemoveAll(v => RazorNames.IsMade(v.Name, v.Type, method, file));
+        }
+        result.AddRange(named);
         await AddStaticLocals(module, function, result, threadId, stackDepth);
     }
 
