@@ -230,6 +230,7 @@ public sealed class WebPageTests
     public async Task A_control_in_front_of_a_page_is_seen_and_takes_its_presses()
     {
         const uint Lime = 0x00FF00;
+        Assert.SkipWhen(OperatingSystem.IsMacOS() && TestRun.OnRunner && !MacHands.MayPress, "macOS lets no test press its mouse here");
         await using FormsAppRun app = await InAViewAsync();
         await app.AskAsync("web-do over-off");
         SKRectI bare = FormsAppRun.Place(await app.SaysAsync("over at "));

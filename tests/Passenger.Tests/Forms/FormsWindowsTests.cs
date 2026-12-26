@@ -1016,6 +1016,51 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>On a runner's screen alone: macOS takes the window along by a press the program handed on, each of the two ways programs do, and the program hears that the person has done with it.</summary>
+    [Fact]
+    public async Task On_a_runners_Mac_a_window_without_a_title_bar_is_moved_by_the_bar_the_program_draws()
+    {
+        const int Across = 90, Down = 60, Steps = 6, Near = 3;
+        Assert.SkipUnless(OperatingSystem.IsMacOS() && TestRun.OnRunner, "Shows windows on the screen, which a runner's alone is for");
+        Assert.SkipUnless(MacHands.MayPress, "macOS lets no test press its mouse here");
+        await using FormsAppRun app = await FormsAppRun.OnScreenAsync();
+        await app.SaysAsync("there");
+        await app.AskAsync("bare None");
+        SKRectI at = FormsAppRun.Place(await app.SaysAsync("bare there "));
+        foreach ((string bar, int left) in new[] { ("command", 50), ("title", 150) })
+        {
+            (int x, int y) = (at.Left + left, at.Top + 30);
+            // The app says it is there before macOS has it on the screen, and a press until then is another's.
+            Assert.True(await Waiting.UntilAsync(async () =>
+            {
+                await app.Hands.MoveAsync(x, y);
+                await app.Hands.ButtonAsync("Left", down: true, x, y);
+                if (await Waiting.UntilAsync(() => app.Said().Contains($"bar {bar} taken"), TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken))
+                {
+                    return true;
+                }
+                await app.Hands.ButtonAsync("Left", down: false, x, y);
+                return false;
+            }, TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken), $"no press reaches the bar \"{bar}\"");
+            for (int step = 1; step <= Steps; step++)
+            {
+                await app.Hands.MoveAsync(x + (Across * step / Steps), y + (Down * step / Steps));
+                await Waiting.ForAsync(TimeSpan.FromMilliseconds(50), "macOS follows a mouse that moves as a hand does, and passes over one that jumps", TestContext.Current.CancellationToken);
+            }
+            await app.Hands.ButtonAsync("Left", down: false, x + Across, y + Down);
+            await app.SaysAsync("bare let go of");
+            SKRectI before = at;
+            Assert.True(await Waiting.UntilAsync(async () =>
+            {
+                await app.AskAsync("bare Normal");
+                at = FormsAppRun.Place(await app.SaysAsync("bare Normal "));
+                return Math.Abs(at.Left - before.Left - Across) <= Near && Math.Abs(at.Top - before.Top - Down) <= Near;
+            }, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), $"the bar \"{bar}\" left the window at {at}, from {before}");
+            Assert.Equal(before.Size, at.Size);
+        }
+        await app.AskAsync("close");
+    }
+
     /// <summary>Visual Basic's copies and deletes with the system's questions: done with none where the app wants only errors shown, else asked
     /// once before anything is touched, and a no leaves what is there.</summary>
     [Fact]

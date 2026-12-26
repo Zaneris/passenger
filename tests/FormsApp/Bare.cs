@@ -16,6 +16,7 @@ internal sealed partial class Bare : Form
 
     public Bare(bool isSized)
     {
+        ResizeEnd += (_, _) => Program.Say("bare let go of");
         // Its text is set once it is there, as a title makes a title bar of one with a frame to size it by.
         (StartPosition, Location, ClientSize) = (FormStartPosition.Manual, new Point(120, 90), new Size(320, 200));
         (FormBorderStyle, ControlBox) = (isSized ? FormBorderStyle.Sizable : FormBorderStyle.None, false);

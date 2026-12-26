@@ -89,7 +89,7 @@ internal sealed class FormsAppRun : IAsyncDisposable
         start.ArgumentList.Insert(program, "--windows");
         (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);
         AtHome(start, PathNames.Canonical(TestFolders.Create("forms-home-")));
-        return new FormsAppRun(await ChildProcesses.StartAsync(start), new UnseenHands($"nobody-{Guid.NewGuid():N}"[..20]));
+        return new FormsAppRun(await ChildProcesses.StartAsync(start), new MacHands());
     }
 
     /// <summary>What the app says next that begins so; all before it is passed over, into a list where one is given.</summary>
