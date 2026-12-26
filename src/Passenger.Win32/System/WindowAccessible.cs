@@ -91,8 +91,8 @@ internal unsafe partial interface IWindowAccessible
     int SetValue(Which child, nint text);
 }
 
-/// <summary>What the system itself says of a window to who reads the screen: where it is, by which Windows Forms finds where the rows and cells of a grid are,
-/// and nothing else, as it says the rest of its own controls.</summary>
+/// <summary>What the system itself says of a window to who reads the screen, which Windows Forms builds what it says itself on: where it is, how it stands, and what the rows
+/// of a list box and the tabs of a strip are (<see cref="SystemSays"/>).</summary>
 [GeneratedComClass]
 internal sealed unsafe partial class WindowAccessible(nint handle, bool isWhole) : IWindowAccessible
 {
@@ -105,6 +105,15 @@ internal sealed unsafe partial class WindowAccessible(nint handle, bool isWhole)
         if (Desk.Of(handle) is not { } window)
         {
             return Results.Failed;
+        }
+        if (child.Value != 0)
+        {
+            if (SystemSays.RowAt(window, (int)child.Value - 1) is not { } row)
+            {
+                return Results.Failed;
+            }
+            (*left, *top, *width, *height) = (window.ClientCorner.X + row.Left, window.ClientCorner.Y + row.Top, row.Width, row.Height);
+            return Results.Ok;
         }
         Point corner = isWhole ? window.Corner : window.ClientCorner;
         Rect place = isWhole ? window.Bounds : window.Client;
@@ -136,13 +145,32 @@ internal sealed unsafe partial class WindowAccessible(nint handle, bool isWhole)
 
     public int GetName(IWindowAccessible.Which child, nint* text) => None(text);
 
-    public int GetValue(IWindowAccessible.Which child, nint* text) => None(text);
+    public int GetValue(IWindowAccessible.Which child, nint* text)
+    {
+        if (child.Value != 0 || Desk.Of(handle) is not { } window || SystemSays.ValueOf(window) is not { } value)
+        {
+            return None(text);
+        }
+        *text = Marshal.StringToBSTR(value);
+        return Results.Ok;
+    }
 
     public int GetDescription(IWindowAccessible.Which child, nint* text) => None(text);
 
-    public int GetRole(IWindowAccessible.Which child, IWindowAccessible.Which* role) => None(role);
+    public int GetRole(IWindowAccessible.Which child, IWindowAccessible.Which* role) => Number(Desk.Of(handle) is { } window ? SystemSays.RoleOf(window, (int)child.Value) : null, role);
 
-    public int GetState(IWindowAccessible.Which child, IWindowAccessible.Which* state) => None(state);
+    public int GetState(IWindowAccessible.Which child, IWindowAccessible.Which* state) => Number(Desk.Of(handle) is { } window ? (int?)SystemSays.StateOf(window, (int)child.Value) : null, state);
+
+    private static int Number(int? found, IWindowAccessible.Which* into)
+    {
+        const ushort Whole = 3;
+        if (found is not { } number)
+        {
+            return None(into);
+        }
+        *into = new IWindowAccessible.Which { Kind = Whole, Value = number };
+        return Results.Ok;
+    }
 
     public int GetHelp(IWindowAccessible.Which child, nint* text) => None(text);
 
@@ -182,7 +210,8 @@ internal sealed unsafe partial class WindowAccessible(nint handle, bool isWhole)
 
     public int SetName(IWindowAccessible.Which child, nint text) => HasNone;
 
-    public int SetValue(IWindowAccessible.Which child, nint text) => HasNone;
+    public int SetValue(IWindowAccessible.Which child, nint text) =>
+        child.Value == 0 && Desk.Of(handle) is { } window && SystemSays.Do(window, SaidDeed.Write, Marshal.PtrToStringBSTR(text)) ? Results.Ok : HasNone;
 
     private static int None(nint* into)
     {

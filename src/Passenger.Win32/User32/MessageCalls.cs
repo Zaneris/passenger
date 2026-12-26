@@ -180,6 +180,10 @@ internal static unsafe class MessageCalls
 
     public static void NotifyWinEvent(uint what, nint window, int id, int child)
     {
+        if (ScreenReader.Listens && Desk.Of(window) is { } changed)
+        {
+            ScreenReader.Drawn(changed.Top);
+        }
     }
 
     public static nint DefWindowProcW(nint handle, uint message, nint w, nint l) => Desk.Of(handle) is { } window ? DefaultProcedure.Answer(window, message, w, l) : 0;

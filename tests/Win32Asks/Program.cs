@@ -65,6 +65,7 @@ internal static class Program
         ["prints"] = Prints.Ask,
         ["setups"] = Setups.Ask,
         ["dialogs"] = DialogKeys.Ask,
+        ["readers"] = Readers.Ask,
     };
 
     /// <summary>What is being done now, for one that never ends to say.</summary>

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.TextInput;
@@ -49,6 +50,26 @@ internal sealed class Face : Control
 
     /// <summary>What is dragged over the window now, read once as it comes: on some systems that asks the other program.</summary>
     private Clipped? dragged;
+
+    /// <summary>What the program said last of what is in the window, once a reader came.</summary>
+    public Said? LastSaid { get; private set; }
+
+    public void Says(Said said)
+    {
+        LastSaid = said;
+        (ControlAutomationPeer.FromElement(this) as FacePeer)?.Take(said);
+    }
+
+    public void Forgets()
+    {
+        LastSaid = null;
+        (ControlAutomationPeer.FromElement(this) as FacePeer)?.Forget();
+    }
+
+    /// <summary>The peer a reader meets, made as the first asks.</summary>
+    public FacePeer Peer => (FacePeer)ControlAutomationPeer.CreatePeerForElement(this);
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new FacePeer(this);
 
     /// <summary>What another program drags over the window, or drops there: the program says what it would do with it.</summary>
     private void Dragged(DragEventArgs e, bool isDropped)

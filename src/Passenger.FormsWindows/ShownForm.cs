@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
@@ -67,13 +68,22 @@ internal sealed class PopupForm : ShownForm
 
     public override void Put(ShownWindow now)
     {
+        bool opens = popup.IsOpen != now.IsShown;
         (Face.Width, Face.Height) = (now.Place.Width, now.Place.Height);
         (popup.HorizontalOffset, popup.VerticalOffset) = (now.Place.Left - Holder.Place.Left, now.Place.Top - Holder.Place.Top);
         popup.IsOpen = now.IsShown;
+        if (opens && ReaderWatch.It.IsThere)
+        {
+            Holder.ThingsChanged();
+        }
         Heard.Scaled(now.Handle, (float)(TopLevel.GetTopLevel(Face)?.RenderScaling ?? Holder.Scale));
     }
 
-    public override void End() => popup.IsOpen = false;
+    public override void End()
+    {
+        popup.IsOpen = false;
+        Holder.ThingsChanged();
+    }
 }
 
 /// <summary>A window with a place of its own on the screen, in the system's frame or in none.</summary>
@@ -109,8 +119,16 @@ internal sealed class WindowForm : ShownForm
     private bool ends;
     private bool puts;
 
-    private sealed class Shell : Window
+    /// <summary>The window has other things in it, or a menu over it: who reads the screen finds both with the window.</summary>
+    public void ThingsChanged() => (ControlAutomationPeer.FromElement(shell) as ShellPeer)?.ThingsChanged();
+
+    /// <summary>What has the keys went elsewhere, in the window or in a menu open over it.</summary>
+    public void KeysWent(ThingPeer? over) => (ControlAutomationPeer.FromElement(shell) as ShellPeer)?.Went(over);
+
+    private sealed class Shell(Face face, Func<IEnumerable<Face>> open) : Window
     {
+        protected override AutomationPeer OnCreateAutomationPeer() => new ShellPeer(this, face, open);
+
         /// <summary>Styled as any window is, though it is of a class of its own.</summary>
         protected override Type StyleKeyOverride => typeof(Window);
     }
@@ -118,7 +136,7 @@ internal sealed class WindowForm : ShownForm
     public WindowForm(AvaloniaWindows system, ShownWindow window, Pixels pixels, WindowForm? owner) : base(window, pixels)
     {
         (this.system, this.owner, now) = (system, owner, window);
-        shell = new Shell { Template = new FuncControlTemplate<Shell>((_, _) => new Panel { Children = { Face, Over } }), WindowStartupLocation = WindowStartupLocation.Manual, Background = Brushes.Transparent };
+        shell = new Shell(Face, () => system.Over(this)) { Template = new FuncControlTemplate<Shell>((_, _) => new Panel { Children = { Face, Over } }), WindowStartupLocation = WindowStartupLocation.Manual, Background = Brushes.Transparent };
         settling = new DispatcherTimer(Look, DispatcherPriority.Background, (_, _) => Settle());
         settling.Stop();
         moving = new DispatcherTimer(ToRest, DispatcherPriority.Background, (_, _) => Rest());
@@ -165,6 +183,9 @@ internal sealed class WindowForm : ShownForm
     public Canvas Over { get; } = new();
 
     public bool IsActive => shell.IsActive;
+
+    /// <summary>Whether it is a menu or a tip, which never has the keys itself.</summary>
+    public bool IsQuiet => now.IsQuiet;
 
     public override bool IsShown => shell.IsVisible;
 

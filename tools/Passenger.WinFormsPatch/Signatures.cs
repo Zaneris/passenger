@@ -1,3 +1,4 @@
+using System.Globalization;
 using Mono.Cecil;
 
 namespace Passenger.WinFormsPatch;
@@ -94,6 +95,36 @@ public static class Signatures
             return Kind(found.Fields.First(field => !field.IsStatic).FieldType, null);
         }
         string[] parts = [.. found.Fields.Where(field => !field.IsStatic).Select(field => Kind(field.FieldType, field.MarshalInfo))];
-        return parts.Length == 1 ? parts[0] : $"[{string.Join(',', parts)}]";
+        string shape = parts.Length == 1 ? parts[0] : $"[{string.Join(',', parts)}]";
+        // A larger one goes through memory whole, whatever is in it, unless it is all fractions: the two are the same where they are as long.
+        return parts.Length > 1 && !parts.All(part => part is "float" or "double") && SizeOf(found).Size is var size and > InRegisters ? $"{size} in memory" : shape;
+    }
+
+    /// <summary>The most of a structure's bytes that go in registers, on x64 and Arm alike.</summary>
+    private const int InRegisters = 16;
+
+    /// <summary>How many bytes a type of the fields' kinds takes, and what its place is a multiple of; fields that lie over one another count once.</summary>
+    private static (int Size, int Aligned) SizeOf(TypeReference type)
+    {
+        if (type is RequiredModifierType or OptionalModifierType)
+        {
+            return SizeOf(((TypeSpecification)type).ElementType);
+        }
+        if (type.IsPrimitive || type.IsPointer || type.IsByReference || type.IsFunctionPointer || type.IsArray || type.Resolve() is not { IsValueType: true, IsEnum: false } found)
+        {
+            int width = Kind(type, null) switch { "float" => 4, "double" => 8, string bytes => int.Parse(bytes, CultureInfo.InvariantCulture) };
+            return (width, width);
+        }
+        (int size, int most) = (0, 1);
+        foreach (FieldDefinition field in found.Fields.Where(field => !field.IsStatic))
+        {
+            (int wide, int aligned) = SizeOf(field.FieldType);
+            aligned = found.PackingSize > 0 ? Math.Min(aligned, found.PackingSize) : aligned;
+            int at = found.IsExplicitLayout ? field.Offset : Up(size, aligned);
+            (size, most) = (Math.Max(size, at + wide), Math.Max(most, aligned));
+        }
+        return (Math.Max(Up(size, most), found.ClassSize), most);
+
+        static int Up(int at, int to) => (at + to - 1) / to * to;
     }
 }

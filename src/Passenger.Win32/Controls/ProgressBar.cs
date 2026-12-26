@@ -27,6 +27,8 @@ internal sealed unsafe class ProgressBar(Window window) : SystemControl(window)
     private int step = 10;
     private int state = Normal;
 
+    public int Percent => SystemSays.Percent(least, most, at);
+
     protected override nint? Answer(uint message, nint w, nint l)
     {
         switch (message)

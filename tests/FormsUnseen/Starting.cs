@@ -33,6 +33,7 @@ public static class Starting
         TaskCompletionSource stands = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Hands.Opened(opened));
         Window.WindowStateProperty.Changed.AddClassHandler<Window>((window, changed) => Desktop.Stood(window, changed.GetNewValue<WindowState>()));
+        ReaderWatch.It = Listener.Watch;
         Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AfterSetup(_ => stands.SetResult()), hasPopups: false);
         (AvaloniaWindows.Panels, AvaloniaWindows.Icons, PageView.Made) = (Panels.Ask, Icons.Held, UnseenPage.Make);
         string pipe = Environment.GetEnvironmentVariable(PipeVariable) ?? throw new InvalidOperationException($"{PipeVariable} names no pipe");
@@ -295,6 +296,17 @@ internal static class Hands
                 client.Client!.SetPreeditText(asked.Length > 2 ? asked[2] : null, asked.Length > 2 ? Number(asked[1]) : null);
                 Rect at = client.Client.CursorRectangle;
                 return $"at {Whole(at.X)},{Whole(at.Y)},{Whole(at.Width)},{Whole(at.Height)}";
+            case "listens":
+                return Listener.Listen(Windows);
+            case "reader-goes":
+                return Listener.Go();
+            case "read":
+                return ScreenReader.Listens ? "somebody reads" : "nobody reads";
+            case "heard":
+                return Listener.Heard();
+            case "reader":
+                // reader press|focus|choose|open|shut|write NAME [WORDS]: what a person has their screen reader do.
+                return Listener.Do(Windows, asked[1], asked[2], string.Join(' ', asked[3..]));
             case "icons":
                 return Icons.Held.Said();
             case "icon":

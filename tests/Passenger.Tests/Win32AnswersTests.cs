@@ -125,6 +125,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("fonts")]
     [InlineData("prints")]
     [InlineData("setups")]
+    [InlineData("readers")]
     [InlineData("emoji")]
     [InlineData("headings")]
     [InlineData("sent")]

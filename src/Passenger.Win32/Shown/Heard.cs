@@ -92,6 +92,15 @@ internal static class Heard
     /// <summary>What an input method composes where the program types.</summary>
     public static void Composed(nint window, string text, int at) => Add(window, new TextComposed(text, at));
 
+    /// <summary>Somebody reads the screen, and asked what is in a window: it is told of that, and of all that changes, from now on.</summary>
+    public static void ReaderCame(nint window) => Tell(window, ScreenReader.Came);
+
+    /// <summary>Nobody reads the screen any more.</summary>
+    public static void ReaderWent(nint window) => Tell(window, _ => ScreenReader.Went());
+
+    /// <summary>A reader has a thing do something in the person's place.</summary>
+    public static void ReaderDoes(SaidKey key, SaidDeed deed, string value) => Tell(key.Window, _ => ScreenReader.Do(key, deed, value));
+
     /// <summary>An icon in the notification area was pressed at a point of the screen and let go; twice where that made a double click of it.</summary>
     public static void IconPressed(IconKey icon, PointerButton button, bool twice, Point at)
     {

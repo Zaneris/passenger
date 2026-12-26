@@ -11,6 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- What has the keys in a window is one of the program's things, no control of Avalonia's: a window's peer says which by an interface
+         whose members Avalonia keeps to itself (ShellPeer), those the compiler
+         made for its event among them. The Avalonia this is built on is the one carried beside it. -->
+    <Publicize Include="Avalonia.Controls" MemberPattern="^Avalonia\.Automation\.Provider\.IRootProvider\..*" />
+    <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
     <PackageReference Include="Avalonia.Controls.WebView" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.HarfBuzz" />
@@ -33,4 +38,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="FormsUnseen" />
   </ItemGroup>
+
+  <Import Project="../Publicize.targets" />
 </Project>

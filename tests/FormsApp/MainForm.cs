@@ -278,6 +278,9 @@ internal sealed class MainForm : Form
                 Texts texts = new();
                 texts.Show(this);
                 break;
+            case "readers":
+                new Spoken().Show(this);
+                break;
             case "choices":
                 Choices choices = new();
                 choices.Show(this);

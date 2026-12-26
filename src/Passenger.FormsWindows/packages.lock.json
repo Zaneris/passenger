@@ -43,6 +43,12 @@
         "resolved": "15.0.0.100",
         "contentHash": "1pQm0g1M7sBXSv340PHH7xZgG2F3uLhIc9r4/cWYo6U1Kps7DFPHZ39lkAMdx9z7DmiAn/c3KisQHxv+P9nCTg=="
       },
+      "Krafs.Publicizer": {
+        "type": "Direct",
+        "requested": "[2.3.2, )",
+        "resolved": "2.3.2",
+        "contentHash": "SPk1Bv/k8yX3L0PLNSxeYg+tLB3o9Iyd9wEBb9tFEYHqMu+/x9N8kjEbwW55B7RGEu+cm7ly/7hwRmCnVCjgVw=="
+      },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
         "requested": "[5.6.0, )",

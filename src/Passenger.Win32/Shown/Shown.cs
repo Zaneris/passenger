@@ -191,6 +191,10 @@ internal static class Shown
             {
                 bool isWhole = pixels.IsDrawnOn;
                 (pixels.IsDrawnOn, pixels.HasBlinked) = (false, false);
+                if (isWhole)
+                {
+                    ScreenReader.Drawn(window);
+                }
                 Rect face = FaceOf(window);
                 SKRectI part = SKRectI.Round(new SKRect(face.Left * pixels.Scale, face.Top * pixels.Scale, face.Right * pixels.Scale, face.Bottom * pixels.Scale));
                 if (SKRectI.Intersect(part, pixels.Bitmap.Info.Rect) is { IsEmpty: false } shown)

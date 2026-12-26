@@ -20,6 +20,8 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
     private int line = 1;
     private int? page;
 
+    public int Percent => SystemSays.Percent(least, most, at);
+
     private bool IsUpright => Window.Has(Upright);
 
     private int Length => IsUpright ? Client.Height : Client.Width;

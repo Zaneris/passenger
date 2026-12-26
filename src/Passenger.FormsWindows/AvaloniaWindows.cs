@@ -34,6 +34,7 @@ internal sealed class AvaloniaWindows : WindowSystem
         AvaloniaWindows system = new() { HasPopups = hasPopups };
         system.ReadScreens();
         It = system;
+        ReaderWatch.It.Changed = system.ReaderChanged;
         return system;
     }
 
@@ -126,6 +127,10 @@ internal sealed class AvaloniaWindows : WindowSystem
                 forms[window.Handle] = form = Made(window, pixels);
                 pages.RemoveAll(each => each.IsGone);
                 pages.ForEach(each => each.Lie());
+                if (ReaderWatch.It.IsThere)
+                {
+                    Heard.ReaderCame(window.Handle);
+                }
             }
             form.Put(window);
         });
@@ -196,6 +201,48 @@ internal sealed class AvaloniaWindows : WindowSystem
             With(window, form => form.Face.Shows());
         }
     }
+
+    /// <summary>The menus and lists open over a window.</summary>
+    public IEnumerable<Face> Over(WindowForm window) => forms.Values.OfType<PopupForm>().Where(popup => popup.Holder == window && popup.IsShown).Select(popup => popup.Face);
+
+    /// <summary>A reader came, or the last has gone: each window's program is told, on the windows' own thread.</summary>
+    private void ReaderChanged(bool isThere)
+    {
+        foreach ((nint window, ShownForm form) in forms)
+        {
+            if (isThere)
+            {
+                Heard.ReaderCame(window);
+                continue;
+            }
+            Heard.ReaderWent(window);
+            form.Face.Forgets();
+        }
+    }
+
+    /// <summary>What comes after the reader has gone was on its way before that.</summary>
+    public override void Said(nint window, Said said) => With(window, form =>
+    {
+        if (ReaderWatch.It.IsThere)
+        {
+            form.Face.Says(said);
+            (form as WindowForm ?? (form as PopupForm)?.Holder)?.ThingsChanged();
+        }
+    });
+
+    /// <summary>What has the keys in a menu or a list open over a window, that window has for it.</summary>
+    public override void SaidKeys(nint window, SaidKey key) => With(window, form =>
+    {
+        foreach (ShownForm each in forms.Values)
+        {
+            each.Face.Peer.SaidKeys(each == form ? key : null);
+        }
+        // One that opens has them once the system has given it the front, and says so itself then.
+        WindowForm? front = form is WindowForm { IsQuiet: false } itself ? itself : (form as PopupForm)?.Holder ?? forms.Values.OfType<WindowForm>().LastOrDefault(each => each.IsActive);
+        front?.KeysWent(front == form ? null : form.Face.Peer.Keys);
+    });
+
+    public override void Announce(nint window, string words, bool isUrgent) => With(window, form => form.Face.Peer.Announce(words, isUrgent));
 
     public override void PutClip(Clipped? given) => Do(() => clipboard.Put(ClipboardOwner, given));
 

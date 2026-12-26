@@ -21,7 +21,7 @@ the caret, scroll bars, menus and dialogs of a window: EnableScrollBar SetClassL
 keeping a window out of pictures of the screen: GetWindowDisplayAffinity SetWindowDisplayAffinity
 a screen's modes and a person's desktop: EnumDisplaySettingsW CloseDesktop CloseWindowStation OpenInputDesktop
 another program's or thread's input: AttachThreadInput BlockInput WaitForInputIdle
-readers of the screen: UiaGetReservedNotSupportedValue UiaHostProviderFromHwnd UiaRaiseAutomationEvent UiaRaiseAutomationPropertyChangedEvent UiaRaiseNotificationEvent UiaRaiseStructureChangedEvent
+readers of the screen: UiaGetReservedNotSupportedValue
 ActiveX controls and COM: CoGetClassObject CreateILockBytesOnHGlobal CreateOleAdviseHolder GetErrorInfo GetHGlobalFromILockBytes LoadTypeLib OleCreatePropertyFrame OleCreatePropertyFrameIndirect ReadClassStg SafeArrayGetRecordInfo StgCreateDocfileOnILockBytes StgOpenStorageOnILockBytes VarFormat
 starting another program: CreateProcess FindExecutableW ShellExecuteW
 a system's folders and disks: GetDiskFreeSpaceEx GetShortPathNameW SHGetKnownFolderPath SHGetSpecialFolderLocation

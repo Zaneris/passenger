@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Passenger.Win32;
 
-/// <summary>What Windows Forms asks of the shell, the desktop's compositor, an input method, a screen reader and the session: none
+/// <summary>What Windows Forms asks of the shell, the desktop's compositor, an input method and the session: none
 /// is here, as a host of designs speaks to none, so each is answered as where there is none.</summary>
 [Answers(Failed = Results.Failed)]
 internal static unsafe class ShellCalls
@@ -92,16 +92,6 @@ internal static unsafe class ShellCalls
     public static int WTSRegisterSessionNotification(nint window, uint flags) => 1;
 
     public static int WTSUnRegisterSessionNotification(nint window) => 1;
-
-    [Same]
-    public static nint LresultFromObject(Guid* face, nint w, nint unknown) => 0;
-
-    public static int UiaDisconnectProvider(nint provider) => Results.Ok;
-
-    public static int UiaClientsAreListening() => 0;
-
-    [Same]
-    public static nint UiaReturnRawElementProvider(nint window, nint w, nint l, nint provider) => 0;
 
     /// <summary>A file or folder that is there, by its path, as one of the shell's items.</summary>
     public static int SHCreateItemFromParsingName(char* path, nint context, Guid* face, nint* made)

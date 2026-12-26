@@ -14,6 +14,7 @@ public static class Starting
     public static void Start()
     {
         PrintSystem.It = new Cups();
+        ReaderWatch.It = OperatingSystem.IsMacOS() ? new MacReaders() : new LinuxReaders();
         AvaloniaWindows.Icons = OperatingSystem.IsMacOS() ? new MacIcons(() => WindowSystem.It?.Screens.FirstOrDefault().Whole.Height ?? 0) : new LinuxIcons();
         Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()).AfterPlatformServicesSetup(_ => ComposedKeys.Keep()));
     }
@@ -96,6 +97,7 @@ public static class Starting
             thrown.Handled = true;
         };
         AvaloniaWindows.Take(hasPopups);
+        ReaderWatch.It.Begin();
         ready();
         Dispatcher.UIThread.MainLoop(until);
     }

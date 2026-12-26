@@ -190,6 +190,7 @@ internal sealed class MessageQueue
             return true;
         }
         Shown.DrawMine(atOnce: true);
+        ScreenReader.Look();
         return false;
     }
 
@@ -246,6 +247,7 @@ internal sealed class MessageQueue
         }
         most = Input.RestsIn is int rests ? Sooner(most, rests) : most;
         most = Caret.Due is int blinks ? Sooner(most, blinks) : most;
+        most = ScreenReader.Due is int due ? Sooner(most, due) : most;
         return woken.WaitOne(most) || most != asked;
 
         static int Sooner(int most, int due) => most < 0 ? due : Math.Min(most, due);

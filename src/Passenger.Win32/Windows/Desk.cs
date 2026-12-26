@@ -287,6 +287,10 @@ internal static unsafe class Desk
             return 0;
         }
         Mine.Input.Focus = handle;
+        if (Of(handle) is { } gets)
+        {
+            ScreenReader.Drawn(gets.Top);
+        }
         if (Of(before) is { } was)
         {
             Send(was, Wm.KillFocus, handle);
