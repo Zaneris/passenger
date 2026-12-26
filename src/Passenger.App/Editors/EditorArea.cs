@@ -1703,10 +1703,38 @@ public sealed partial class EditorArea : UserControl
         Bottom,
     }
 
-    /// <summary>The lit place a tab dragged from a frame is over, in the overlay of the window it would drop in; a tool
-    /// window's tab out of the editors, the place it would dock in.</summary>
-    private DropZone? ZoneAt(EditorFrame frame, OpenDocument document, Point at) => Target(frame, at) is { } target ? new DropZone(target.Zone, Overlay: target.Frame.Drop)
-        : document.Tool is { } tool && TopLevel.GetTopLevel(frame.Surface) is not null ? ToolZoneAt?.Invoke(tool, frame.Surface.PointToScreen(at)) : null;
+    /// <summary>The place a tab dragged from a group of a frame is over, in the overlay of the window it would drop in: a line
+    /// between the two tabs it would go between, or the part of a group it would take, by its name and the place's; none
+    /// where it would stay. Out of the editors a tool window's tab is over the place it would dock in, and any other's place
+    /// is a window yet to be made.</summary>
+    private DropZone? ZoneAt(EditorFrame frame, EditorGroup from, OpenDocument document, Point at)
+    {
+        if (TopLevel.GetTopLevel(frame.Surface) is null)
+        {
+            return null;
+        }
+        if (Target(frame, at) is not { } target)
+        {
+            return document.Tool is { } tool ? ToolZoneAt?.Invoke(tool, frame.Surface.PointToScreen(at)) : new DropZone(null, DockingWords.DropIn(document.Titled, DockingWords.NewWindow));
+        }
+        if (target.Place == DropPlace.Strip)
+        {
+            return target.Group.LineAt(document, from, target.Index, target.Frame.Surface) is { } line ? line with { Overlay = target.Frame.Drop } : null;
+        }
+        if (target.Group == from && (target.Place == DropPlace.Middle || from.Tabs.Count == 1))
+        {
+            return null;
+        }
+        Words place = target.Place switch
+        {
+            DropPlace.Left => DockingWords.LeftHalf,
+            DropPlace.Right => DockingWords.RightHalf,
+            DropPlace.Top => DockingWords.TopHalf,
+            DropPlace.Bottom => DockingWords.BottomHalf,
+            _ => DockingWords.TheseTabs,
+        };
+        return new DropZone(target.Zone, DockingWords.DropIn(document.Titled, place), target.Frame.Drop);
+    }
 
     /// <summary>Where a tool window's tab dragged out of the editors would dock, at a point on the screen, lit in the dock's
     /// own overlay; null where it would not.</summary>

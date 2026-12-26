@@ -1,52 +1,47 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
-using Avalonia.Media;
-using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Docking;
 
 /// <summary>The layer over a frame (the tool windows', the editors') that lights up where a drag would drop what it
-/// carries: an accent outline over the place, naming what goes there when there is a name to give, on a popup's ground in
-/// its middle, so the name reads clear of the tabs and words under it. It takes no pointer, and stands above the hairline
-/// dividers, which stand above the panes.</summary>
+/// carries: an accent outline over the place, whose name the pointer carries (<see cref="DragName"/>). It takes no pointer,
+/// and stands above the hairline dividers, which stand above the panes.</summary>
 public sealed class DropOverlay : Canvas
 {
     // Ringed as broad as the focus ring, which marks where the keys go as this marks where the drop would.
     private readonly Border zone = new() { BorderThickness = new Thickness(FocusRing.RingWidth), Classes = { StyleClasses.Box } };
-    private readonly WrappingWords label = new() { Classes = { StyleClasses.Strong }, TextAlignment = TextAlignment.Center };
-    private readonly Border named = new()
-    {
-        Classes = { StyleClasses.Box },
-        Padding = new Thickness(Gaps.Wide, Gaps.Normal),
-        Margin = new Thickness(Gaps.Normal),
-        HorizontalAlignment = HorizontalAlignment.Center,
-        VerticalAlignment = VerticalAlignment.Center,
-    };
+
+    private IDisposable ground;
+    private bool isLine;
 
     public DropOverlay()
     {
         IsHitTestVisible = false;
         IsVisible = false;
         ZIndex = 2;
-        named.Child = label;
-        named.Bind(Border.BackgroundProperty, named.GetResourceObservable(TokenKeys.Popup));
-        zone.Child = named;
         zone.Bind(Border.BorderBrushProperty, zone.GetResourceObservable(TokenKeys.Accent));
-        zone.Bind(Border.BackgroundProperty, zone.GetResourceObservable(TokenKeys.DropZone));
+        ground = zone.Bind(Border.BackgroundProperty, zone.GetResourceObservable(TokenKeys.DropZone));
         Children.Add(zone);
     }
 
-    /// <summary>Lights up a place, in the overlay's own coordinates, its outline drawn just inside it.</summary>
-    public void Show(Rect place, Words? name)
+    /// <summary>Lights up a place, in the overlay's own coordinates, its outline drawn just inside it; a line between two items
+    /// (<see cref="DropZone.Between"/>) is the accent alone, as an outline has no room in it and would draw nothing.</summary>
+    public void Show(Rect place)
     {
+        bool line = Math.Min(place.Width, place.Height) <= DropZone.Thick;
+        if (line != isLine)
+        {
+            isLine = line;
+            zone.BorderThickness = new Thickness(line ? 0 : FocusRing.RingWidth);
+            zone.Classes.Set(StyleClasses.Box, !line);
+            ground.Dispose();
+            ground = zone.Bind(Border.BackgroundProperty, zone.GetResourceObservable(line ? TokenKeys.Accent : TokenKeys.DropZone));
+        }
         SetLeft(zone, place.X + 2);
         SetTop(zone, place.Y + 2);
         zone.Width = Math.Max(0, place.Width - 4);
         zone.Height = Math.Max(0, place.Height - 4);
-        ShownWords.Set(label, TextBlock.TextProperty, name);
-        named.IsVisible = name is not null;
         IsVisible = true;
     }
 

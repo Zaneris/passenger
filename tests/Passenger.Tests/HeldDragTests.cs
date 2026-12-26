@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Database;
@@ -51,12 +52,71 @@ public sealed class HeldDragTests : IDisposable
                 Ui.Drag(window, tab, half);
                 Assert.Equal(2, window.EditorArea.Groups.Count);
             });
+            Flow.Step("a tab dragged along its strip shows the line it would go in at, by its name beside the pointer, and goes there", () =>
+            {
+                // Both in one group again, One.cs first.
+                window.EditorArea.Unsplit(window.EditorArea.ActiveGroup, all: true);
+                window.OpenFile(Path.Combine(folder, "Inner", "Three.cs"), null);
+                Ui.Settle();
+                group = Assert.Single(window.EditorArea.Groups);
+                string[] order = [.. group.Tabs.Select(t => t.Document.Name)];
+                Control last = Tab(group, order[^1]);
+                Rect first = new(Tab(group, order[0]).TranslatePoint(default, window)!.Value, Tab(group, order[0]).Bounds.Size);
+                Point to = new(first.X + 6, first.Center.Y);
+                Ui.DragHeld(window, Ui.Centre(last, window), to, () =>
+                {
+                    Border line = window.GetVisualDescendants().OfType<DropOverlay>().Single(o => o.IsVisible).GetVisualDescendants().OfType<Border>().First(b => b.Bounds.Width > 0);
+                    double x = line.TranslatePoint(new Point(line.Bounds.Width / 2, 0), window)!.Value.X;
+                    double strip = group.TabStrip.TranslatePoint(default, window)!.Value.X;
+                    Assert.True(line.Bounds.Width < 10 && Math.Abs(x - first.X) < 6 && line.TranslatePoint(default, window)!.Value.X >= strip && Carried(window, to) == order[^1],
+                        $"A tab carried before the first at {first.X:0} lights {line.Bounds.Width:0} px at {x:0}, by the name '{Carried(window, to)}'");
+                    Color accent = Assert.IsAssignableFrom<ISolidColorBrush>(Tokens.Find(line, TokenKeys.Accent)).Color;
+                    Assert.True(Ui.Pixels(window, [new Point(x - 1, first.Center.Y), new Point(x, first.Center.Y)]).Contains(accent), $"The line at {x:0} where the tab would go in is not drawn");
+                    Assert.True(last.Opacity < 1, "The tab dragged stays as it was where it stood");
+                });
+                Ui.Settle();
+                Assert.Equal([order[^1], .. order[..^1]], group.Tabs.Select(t => t.Document.Name));
+                Assert.True(Carried(window, to) is null && last.Opacity == 1, "The tab's name stays beside the pointer once it was let go");
+            });
+            Flow.Step("a tab dragged off the editors says it would open in a new window, and Escape has none opened", () =>
+            {
+                string name = group.Tabs[0].Document.Name;
+                Point off = Ui.Centre(window.ExplorerView, window);
+                int windows = window.OwnedWindows.Count;
+                Ui.DragHeld(window, Ui.Centre(Tab(group, name), window), off, () =>
+                {
+                    Assert.Equal(DockingWords.DropIn(name, DockingWords.NewWindow).Shown, Carried(window, off));
+                    Ui.Press(window, "ESCAPE", settle: false);
+                    Assert.Null(Carried(window, off));
+                });
+                Ui.Settle();
+                Assert.True(window.OwnedWindows.Count == windows && group.Tabs[0].Document.Name == name, "Escape left the tab to open in a window of its own");
+            });
+            Flow.Step("a tab dragged to a group's side says which half it takes, as a tool window says its place", () =>
+            {
+                string name = group.Tabs[0].Document.Name;
+                Point side = Ui.Centre(group.Editor, window) + new Vector((group.Editor.Bounds.Width / 2) - 20, 0);
+                Ui.DragHeld(window, Ui.Centre(Tab(group, name), window), side, () =>
+                {
+                    Assert.True(Lit(window), "No half of the group is lit");
+                    Assert.Equal(DockingWords.DropIn(name, DockingWords.RightHalf).Shown, Carried(window, side));
+                    Ui.Press(window, "ESCAPE", settle: false);
+                });
+                Ui.Settle();
+                Assert.Single(window.EditorArea.Groups);
+            });
             Flow.Step("a tool window dragged by its header stays on its side", () =>
             {
                 ToolAnchor stood = dock[ToolWindowIds.Explorer].Anchor;
                 TextBlock header = window.DockHost.GetVisualDescendants().OfType<TextBlock>()
                     .First(t => t.Classes.Contains(StyleClasses.ToolTitle) && t.Text == dock[ToolWindowIds.Explorer].Title.Shown && t.IsEffectivelyVisible);
-                Escaped(window, Ui.Centre(header, window), new Point(window.Bounds.Width - 60, 200));
+                Point right = new(window.Bounds.Width - 60, 200);
+                Ui.DragHeld(window, Ui.Centre(header, window), right, () =>
+                {
+                    Assert.Equal(DockingWords.DropIn(dock[ToolWindowIds.Explorer].Title, ToolWindow.Name(ToolAnchor.RightTop)).Shown, Carried(window, right));
+                    Ui.Press(window, "ESCAPE", settle: false);
+                });
+                Ui.Settle();
                 Assert.True(dock[ToolWindowIds.Explorer].Anchor == stood && dock[ToolWindowIds.Explorer].IsShown, $"The Explorer went to {dock[ToolWindowIds.Explorer].Anchor}");
             });
             Flow.Step("a stripe's button carried off and back over itself is no click once Escape ended the drag", () =>
@@ -165,6 +225,10 @@ public sealed class HeldDragTests : IDisposable
         });
         Ui.Settle();
     }
+
+    /// <summary>What a drag carries, by the name beside a point the pointer is at; null where none stands there.</summary>
+    private static string? Carried(MainWindow window, Point at) => window.GetVisualDescendants().OfType<OverlayPopupHost>().SelectMany(p => p.GetVisualDescendants()).OfType<TextBlock>()
+        .FirstOrDefault(t => t.IsEffectivelyVisible && t.TranslatePoint(default, window) is { } stands && new Rect(stands, t.Bounds.Size).Inflate(40).Contains(at))?.Text;
 
     private static bool Lit(MainWindow window) => window.GetVisualDescendants().OfType<DropOverlay>().Any(o => o.IsVisible);
 

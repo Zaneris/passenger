@@ -32,6 +32,36 @@
         <target state="translated">Unten rechts</target>
         <note>A tool window's place: the right half of the bottom.</note>
       </trans-unit>
+      <trans-unit id="LeftHalf">
+        <source>Left Half</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linke Hälfte</target>
+        <note>Where a dragged editor tab goes, after its name (Basket.cs: Left Half): a dragged tab splits the group it is over, taking its left half.</note>
+      </trans-unit>
+      <trans-unit id="RightHalf">
+        <source>Right Half</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rechte Hälfte</target>
+        <note>Where a dragged editor tab goes, after its name (Basket.cs: Right Half): a dragged tab splits the group it is over, taking its right half.</note>
+      </trans-unit>
+      <trans-unit id="TopHalf">
+        <source>Top Half</source>
+        <target state="translated" state-qualifier="leveraged-mt">Obere Hälfte</target>
+        <note>Where a dragged editor tab goes, after its name (Basket.cs: Top Half): a dragged tab splits the group it is over, taking its upper half.</note>
+      </trans-unit>
+      <trans-unit id="BottomHalf">
+        <source>Bottom Half</source>
+        <target state="translated" state-qualifier="leveraged-mt">Untere Hälfte</target>
+        <note>Where a dragged editor tab goes, after its name (Basket.cs: Bottom Half): a dragged tab splits the group it is over, taking its lower half.</note>
+      </trans-unit>
+      <trans-unit id="TheseTabs">
+        <source>These Tabs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zu diesen Tabs</target>
+        <note>Where a dragged editor tab goes, after its name (Basket.cs: These Tabs): a dragged tab joins the tabs of the group it is over.</note>
+      </trans-unit>
+      <trans-unit id="NewWindow">
+        <source>New Window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Neues Fenster</target>
+        <note>Where a dragged editor tab goes, after its name (Basket.cs: New Window): a dragged tab opens in a window of its own where it is let go.</note>
+      </trans-unit>
       <trans-unit id="ExpandAll">
         <source>Expand All</source>
         <target state="translated">Alle ausklappen</target>
@@ -140,7 +170,7 @@
       <trans-unit id="DropIn">
         <source>{window}: {place}</source>
         <target state="translated">{window}: {place}</target>
-        <note>Where a dragged tool window goes; {window} is its name and {place} the place, as Left Top.</note>
+        <note>Where a dragged tool window or an editor's tab goes; {window} is its name (Terminal, Basket.cs) and {place} the place, as Left Top or New Window.</note>
       </trans-unit>
     </body>
   </file>

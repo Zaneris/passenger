@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -13,7 +14,8 @@ namespace Passenger.App;
 /// its cursor, as Avalonia places one; and where no room is left below it (a control by a screen's foot), above the
 /// control the pointer is on, clear of it, or a row's height above the pointer on a taller one, so a click as the tip
 /// shows reaches the control. Avalonia's own turn upward keeps the offset downwards, laying the tip over the pointer
-/// (AvaloniaUI/Avalonia#19829). A tip placed otherwise (above the status bar, beside a stripe) is left as it is.</summary>
+/// (AvaloniaUI/Avalonia#19829). A tip placed otherwise (above the status bar, beside a stripe) is left as it is. None
+/// opens during a drag.</summary>
 public static class PointerTips
 {
     /// <summary>The room between a tip turned upward and what it stands above.</summary>
@@ -58,6 +60,12 @@ public static class PointerTips
 
     private static void Opening(Control host, CancelRoutedEventArgs e)
     {
+        // A tip of what a drag passes over would lie over where it lands.
+        if (HeldDrag.IsUnderWay(host))
+        {
+            e.Cancel = true;
+            return;
+        }
         if (e.Cancel || ToolTip.GetPlacement(host) != PlacementMode.Pointer || TopLevel.GetTopLevel(host) is not { } top
             || !Pointers.TryGetValue(top, out StrongBox<Point>? last) || top.TranslatePoint(last.Value, host) is not { } pointer)
         {

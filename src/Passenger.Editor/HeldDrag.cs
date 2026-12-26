@@ -38,6 +38,9 @@ public sealed class HeldDrag
         }
     }
 
+    /// <summary>Whether something is dragged in the window a control stands in.</summary>
+    public static bool IsUnderWay(Visual on) => TopLevel.GetTopLevel(on)?.GetValue(CurrentProperty) is not null;
+
     /// <summary>Whether a key was Escape with a drag under way in a window, which it ended: a window that takes its keys
     /// itself asks before it does.</summary>
     public static bool Ends(TopLevel window, KeyEventArgs e)

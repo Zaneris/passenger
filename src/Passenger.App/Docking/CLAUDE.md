@@ -9,7 +9,8 @@
   button and edge (`PressedKeys`, a control pressed as a button marked `LeavesKeys`); a window asks its split through
   `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; a header cuts the name of the view it
   shows last (`ToolPane.NamesView`); the room between panels and their line only through `Panels`; where a dragged
-  window will stand `DockHost.LandingOf`; every row of tabs short of room is laid out by `TabsInSight`, a tab cut at
+  window will stand `DockHost.LandingOf`, what a drag carries said beside the pointer by its gesture's `DragName`, a place
+  between two items a line of `DropZone.Between`; every row of tabs short of room is laid out by `TabsInSight`, a tab cut at
   its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a `PropertyList<T>`. A view is built
   when first shown: what the IDE writes while it's hidden lives in a model; a view letting go on
   `DetachedFromVisualTree` shows itself again on attach. A side's two places share its height only through

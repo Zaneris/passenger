@@ -36,6 +36,30 @@
     <value>Bottom Right</value>
     <comment>A tool window's place: the right half of the bottom.</comment>
   </data>
+  <data name="LeftHalf" xml:space="preserve">
+    <value>Left Half</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: Left Half): a dragged tab splits the group it is over, taking its left half.</comment>
+  </data>
+  <data name="RightHalf" xml:space="preserve">
+    <value>Right Half</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: Right Half): a dragged tab splits the group it is over, taking its right half.</comment>
+  </data>
+  <data name="TopHalf" xml:space="preserve">
+    <value>Top Half</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: Top Half): a dragged tab splits the group it is over, taking its upper half.</comment>
+  </data>
+  <data name="BottomHalf" xml:space="preserve">
+    <value>Bottom Half</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: Bottom Half): a dragged tab splits the group it is over, taking its lower half.</comment>
+  </data>
+  <data name="TheseTabs" xml:space="preserve">
+    <value>These Tabs</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: These Tabs): a dragged tab joins the tabs of the group it is over.</comment>
+  </data>
+  <data name="NewWindow" xml:space="preserve">
+    <value>New Window</value>
+    <comment>Where a dragged editor tab goes, after its name (Basket.cs: New Window): a dragged tab opens in a window of its own where it is let go.</comment>
+  </data>
   <data name="ExpandAll" xml:space="preserve">
     <value>Expand All</value>
     <comment>The tip of a tool window's header button opening every row of its tree.</comment>
@@ -122,6 +146,6 @@
   </data>
   <data name="DropIn" xml:space="preserve">
     <value>{window}: {place}</value>
-    <comment>Where a dragged tool window goes; {window} is its name and {place} the place, as Left Top.</comment>
+    <comment>Where a dragged tool window or an editor's tab goes; {window} is its name (Terminal, Basket.cs) and {place} the place, as Left Top or New Window.</comment>
   </data>
 </root>

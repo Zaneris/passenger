@@ -12,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Passenger.App.Docking;
 using Passenger.App.History;
 using Passenger.App.State;
 using Passenger.App.Tables;
@@ -928,7 +929,7 @@ public sealed class EditorGroup : DockPanel
     {
         int index = 0;
         bool down = tabsPlace != EditorTabsPlace.Top;
-        foreach (Control tab in tabBar.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains(StyleClasses.Tab)))
+        foreach (Control tab in TabsShown())
         {
             Point centre = tab.TranslatePoint(new Point(tab.Bounds.Width / 2, tab.Bounds.Height / 2), tabBar) ?? default;
             if (down ? at.Y > centre.Y : at.X > centre.X)
@@ -938,6 +939,31 @@ public sealed class EditorGroup : DockPanel
         }
         return index;
     }
+
+    /// <summary>The line on the strip where a tab dragged from a group would go in at an index (<see cref="IndexAt"/>), in a
+    /// surface's coordinates: a pinned tab among the pinned and another after them, as it is dropped (<see cref="Reorder"/>,
+    /// <see cref="Add"/>); null where it stands there already.</summary>
+    internal DropZone? LineAt(OpenDocument document, EditorGroup from, int index, Visual surface)
+    {
+        int fence = tabs.Count(t => t.IsPinned);
+        index = from.IsPinned(document) ? Math.Clamp(index, 0, fence) : Math.Clamp(index, fence, tabs.Count);
+        int stands = from == this ? tabs.IndexOf(tabs.First(t => t.Document == document)) : -1;
+        if (from == this && (index == stands || index == stands + 1) || tabBar.TranslatePoint(default, surface) is not { } corner)
+        {
+            return null;
+        }
+        Rect strip = new(corner, tabBar.Bounds.Size);
+        Control[] shown = [.. TabsShown()];
+        Control? beside = index < shown.Length ? shown[index] : shown.LastOrDefault();
+        bool down = tabsPlace != EditorTabsPlace.Top;
+        Point edge = beside?.TranslatePoint(index < shown.Length ? default : new Point(beside.Bounds.Width, beside.Bounds.Height), surface) ?? corner;
+        // Whole inside the strip at its ends too, where the window's edge or a panel would hide half of it.
+        const double within = DropZone.Thick / 2;
+        return DropZone.Between(strip, down ? Math.Clamp(edge.Y, strip.Y + within, strip.Bottom - within) : Math.Clamp(edge.X, strip.X + within, strip.Right - within), down);
+    }
+
+    /// <summary>The strip's tabs as they are drawn, in their order.</summary>
+    private IEnumerable<Border> TabsShown() => tabBar.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains(StyleClasses.Tab));
 
     /// <summary>Where a tab's carets are in this group: the editor's for the one shown, else as it was left.</summary>
     public SelectionSet SelectionsOf(OpenDocument document) =>
