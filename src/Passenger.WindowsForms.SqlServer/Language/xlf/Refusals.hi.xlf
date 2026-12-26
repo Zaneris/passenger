@@ -37,6 +37,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ऐप की एक से ज़्यादा स्क्रिप्ट इसे बनाती हैं, इसलिए कोई भी नहीं चलाई गई: {files}</target>
         <note>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</note>
       </trans-unit>
+      <trans-unit id="ScriptLeft">
+        <source>There is no database {name} on this computer yet. The script that makes it, {file}, was left out when the app was published. The app's author can publish it with the app.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस कंप्यूटर पर अभी {name} नाम का कोई डेटाबेस नहीं है। इसे बनाने वाली स्क्रिप्ट, {file}, ऐप को प्रकाशित करते समय छोड़ दी गई थी। ऐप के लेखक इसे ऐप के साथ प्रकाशित कर सकते हैं।</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name, {file} a .sql file's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -37,6 +37,11 @@
         <target state="translated" state-qualifier="leveraged-mt">应用有多个脚本会创建它，因此没有运行任何一个：{files}</target>
         <note>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</note>
       </trans-unit>
+      <trans-unit id="ScriptLeft">
+        <source>There is no database {name} on this computer yet. The script that makes it, {file}, was left out when the app was published. The app's author can publish it with the app.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此计算机上还没有数据库 {name}。创建它的脚本 {file} 在发布应用时未包含在内。应用的作者可以将其与应用一起发布。</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name, {file} a .sql file's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

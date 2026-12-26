@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text;
+using Passenger.WindowsForms.SqlServer;
 using Passenger.WindowsForms.SqlServer.Language;
 
 namespace Passenger.Tests.Forms;
@@ -99,6 +100,20 @@ public sealed class SqlServerScriptsTests
         SqlServerRig rig = Rig(("a.sql", "CREATE DATABASE Shop"), ("b.sql", "create /* it */ database [shop]"));
         Assert.Equal(4060, SqlServerRig.Refused(() => rig.Again(SqlServerRig.Newer, "Shop")));
         Assert.Empty(Left(rig));
+    }
+
+    /// <summary>What a publish says beside the app of a script it left out: which database an app's user lacks, and why.</summary>
+    [Fact]
+    public void A_published_app_names_the_script_its_publish_left_out()
+    {
+        SqlServerRig rig = Rig(("other.sql", "CREATE DATABASE Other"));
+        File.WriteAllText(Path.Combine(rig.Folder, "app", Scripts.LeftName), "Shop\tshop.sql\n");
+        Microsoft.Data.SqlClient.SqlException refused = Assert.Throws<Microsoft.Data.SqlClient.SqlException>(() => rig.Again(SqlServerRig.Newer, "shop"));
+        Assert.Equal(4060, refused.Number);
+        Assert.Contains(Refusals.With(Refusals.ScriptLeftKey, ("{name}", "shop"), ("{file}", "shop.sql")), refused.Message, StringComparison.Ordinal);
+        rig.Made(SqlServerRig.Newer, "Shop").Dispose();
+        // Made some other way, it is one as any.
+        rig.Again(SqlServerRig.Newer, "Shop").Dispose();
     }
 
     [Fact]

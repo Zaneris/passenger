@@ -40,4 +40,8 @@
     <value>More than one of the app's scripts makes it, so none was run: {files}</value>
     <comment>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</comment>
   </data>
+  <data name="ScriptLeft" xml:space="preserve">
+    <value>There is no database {name} on this computer yet. The script that makes it, {file}, was left out when the app was published. The app's author can publish it with the app.</value>
+    <comment>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name, {file} a .sql file's name.</comment>
+  </data>
 </root>

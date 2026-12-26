@@ -13,6 +13,9 @@ internal static class Scripts
     /// <summary>The folder beside the app its build puts them in.</summary>
     public const string FolderName = "Passenger.WindowsForms.SqlServer.scripts";
 
+    /// <summary>The file beside a published app that names the databases it lacks the scripts for, each with its script's name after a tab.</summary>
+    public const string LeftName = "Passenger.WindowsForms.SqlServer.left";
+
     private static readonly Lock Running = new();
 
     /// <summary>The database made by the script for it; null where no script makes it.</summary>
@@ -26,6 +29,11 @@ internal static class Scripts
         }
         if (making is not [var script])
         {
+            string left = Path.Combine(instance.Beside, LeftName);
+            if (File.Exists(left) && File.ReadLines(left).Select(each => each.Split('\t')).FirstOrDefault(each => each is [{ } lacked, _] && lacked.Equals(name, StringComparison.OrdinalIgnoreCase)) is [_, { } file])
+            {
+                throw Refusals.ScriptLeft(name, file);
+            }
             return null;
         }
         lock (Running)
@@ -79,7 +87,7 @@ internal static class Scripts
             Database? made = instance.Find(name);
             if (made is not null)
             {
-string passed = hearing.Passed switch
+                string passed = hearing.Passed switch
                 {
                     0 => string.Empty,
                     var count => $". {count.ToString(CultureInfo.InvariantCulture)} of its statements were refused as SQL Server refuses them too, the first in line {hearing.First.Line.ToString(CultureInfo.InvariantCulture)}: {hearing.First.Why}",

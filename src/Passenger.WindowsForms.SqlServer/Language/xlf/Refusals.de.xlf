@@ -37,6 +37,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Mehr als ein Skript der App legt sie an, deshalb wurde keines ausgeführt: {files}</target>
         <note>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</note>
       </trans-unit>
+      <trans-unit id="ScriptLeft">
+        <source>There is no database {name} on this computer yet. The script that makes it, {file}, was left out when the app was published. The app's author can publish it with the app.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Auf diesem Computer gibt es noch keine Datenbank {name}. Das Skript, das sie anlegt, {file}, wurde beim Veröffentlichen der App weggelassen. Wer die App entwickelt, kann es mit ihr veröffentlichen.</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name, {file} a .sql file's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

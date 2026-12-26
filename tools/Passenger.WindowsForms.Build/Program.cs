@@ -5,7 +5,9 @@ namespace Passenger.WindowsForms.Build;
 /// writes those of the projects it references that need it to a folder; <c>tell ASSEMBLY HELPERS</c> changes nothing and says
 /// what will not work so. HELPERS is Passenger.WindowsForms.dll, which says what it stands in for, and after a semicolon each such assembly that goes with it for this app; <c>answers FILE</c> before the
 /// rest names Passenger.Win32.dll, whose functions of Windows' the app's own imports are given the whole names of; <c>names</c> then gives each assembly
-/// changed all the helpers stand in for by name, for code edited while the app runs.</summary>
+/// changed all the helpers stand in for by name, for code edited while the app runs. Apart from them, <c>scripts PROJECT SOLUTION INTO</c> gathers the
+/// scripts the app's database is made by (<see cref="ScriptFiles"/>), and <c>published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...</c> says which of them a
+/// publish leaves out, and writes that to a file for the app (<see cref="PublishedScripts"/>).</summary>
 public static class Program
 {
     private const string By = "Passenger.WindowsForms", Stays = "its calls stay as they are, and those only Windows takes fail elsewhere";
@@ -47,8 +49,21 @@ public static class Program
                         Console.WriteLine($"{By}: {about} is left as it is, so off Windows these fail: {AppEdit.Told(left)}");
                     }
                     return 0;
+                case ["scripts", { } project, { } solution, { } into]:
+                    (IReadOnlyList<string> added, IReadOnlyList<string> unread) = ScriptFiles.Mirror(project, solution, into);
+                    foreach (string script in unread)
+                    {
+                        Console.WriteLine($"{By}: {script} is over {ScriptText.Longest / 1_000_000} MB or can't be read, so it isn't looked into: where it makes the app's database, that isn't made off Windows");
+                    }
+                    foreach (string script in added)
+                    {
+                        Console.WriteLine($"{By}: {script} goes beside the app as it is built, whose database it can make off Windows");
+                    }
+                    return 0;
+                case ["published", { } scripts, { } folder, { } solution, { } lacking, { } carried, .. string[] files]:
+                    return Published(scripts, (folder, solution), lacking, carried, files);
                 default:
-                    Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., or tell ASSEMBLY HELPERS");
+                    Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., tell ASSEMBLY HELPERS, scripts PROJECT SOLUTION INTO, or published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...");
                     return 1;
             }
         }
@@ -56,6 +71,29 @@ public static class Program
         {
             Refuse(about, e.Message, Stays);
             return 0;
+        }
+    }
+
+    private static int Published(string scripts, (string Folder, string Solution) project, string left, string carried, string[] files)
+    {
+        try
+        {
+            (IReadOnlyList<(bool IsWarning, string Text)> said, IReadOnlyList<(string Database, string Script)> lacks) = PublishedScripts.Of(scripts, project, carried.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), files);
+            foreach ((bool isWarning, string text) in said)
+            {
+                Console.WriteLine($"{By}{(isWarning ? " : warning PWF0003: " : ": ")}{text}");
+            }
+            File.Delete(left);
+            if (lacks.Count > 0)
+            {
+                File.WriteAllLines(left, lacks.Select(each => $"{each.Database}\t{each.Script}"));
+            }
+            return 0;
+        }
+        catch (EditException e)
+        {
+            Console.WriteLine($"{By} : error PWF0004: {e.Message}");
+            return 1;
         }
     }
 

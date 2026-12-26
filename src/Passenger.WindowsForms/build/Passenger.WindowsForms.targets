@@ -79,6 +79,40 @@
     </ItemGroup>
   </Target>
 
+  <!-- The scripts an app's database is made by where nobody has made it: looked for at each build, as one may have come or
+       gone. Once the projects referenced are built, as Passenger's own tests have the step itself from one of them. -->
+  <Target Name="ScriptsForOffWindows" AfterTargets="ResolveProjectReferences" DependsOnTargets="AddSqlServerForOffWindows"
+          Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe') And Exists('$(PassengerFormsSqlServer)')">
+    <PropertyGroup>
+      <PassengerFormsScripts>$(IntermediateOutputPath)off-windows/scripts</PassengerFormsScripts>
+      <PassengerFormsSolution Condition="'$(SolutionDir)' != '' And '$(SolutionDir)' != '*Undefined*'">$(SolutionDir.TrimEnd('/\'))</PassengerFormsSolution>
+    </PropertyGroup>
+    <Exec Condition="'@(PassengerFormsClientFound)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; scripts &quot;$(MSBuildProjectDirectory)&quot; &quot;$(PassengerFormsSolution)&quot; &quot;$(PassengerFormsScripts)&quot;" StandardOutputImportance="high" />
+    <ItemGroup Condition="'@(PassengerFormsClientFound)' != ''">
+      <PassengerFormsScript Include="$(PassengerFormsScripts)/**/*" />
+      <None Include="@(PassengerFormsScript)" Link="Passenger.WindowsForms.SqlServer.scripts/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Visible="false" />
+      <!-- The copy beside the app too, so that a build takes away that of a script that is gone. -->
+      <FileWrites Include="@(PassengerFormsScript);@(PassengerFormsScript->'$(OutDir)Passenger.WindowsForms.SqlServer.scripts/%(RecursiveDir)%(Filename)%(Extension)');$(PassengerFormsScripts).list" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A publish goes to others, and a script may hold what isn't for them: it carries those PassengerWindowsFormsScripts names, and says which the app
+       will lack. The app has that in a file, to say it too. -->
+  <Target Name="PublishScriptsForOffWindows" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PassengerFormsScripts)' != '' And '@(PassengerFormsClientFound)' != ''">
+    <PropertyGroup>
+      <PassengerFormsLeft>$(IntermediateOutputPath)off-windows/Passenger.WindowsForms.SqlServer.left</PassengerFormsLeft>
+    </PropertyGroup>
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; published &quot;$(PassengerFormsScripts)&quot; &quot;$(MSBuildProjectDirectory)&quot; &quot;$(PassengerFormsSolution)&quot; &quot;$(PassengerFormsLeft)&quot; &quot;$(PassengerWindowsFormsScripts)&quot; @(IntermediateAssembly->'&quot;%(FullPath)&quot;', ' ') @(PassengerFormsOther->'&quot;%(FullPath)&quot;', ' ') @(AppConfigWithTargetPath->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
+    <!-- Of an earlier publish to the same folder. -->
+    <RemoveDir Directories="$(PublishDir)Passenger.WindowsForms.SqlServer.scripts" />
+    <Delete Files="$(PublishDir)Passenger.WindowsForms.SqlServer.left" />
+    <ItemGroup>
+      <PassengerFormsCarried Include="$(PassengerWindowsFormsScripts)" />
+      <ResolvedFileToPublish Include="@(PassengerFormsCarried->'%(FullPath)')" RelativePath="Passenger.WindowsForms.SqlServer.scripts/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <ResolvedFileToPublish Include="$(PassengerFormsLeft)" RelativePath="Passenger.WindowsForms.SqlServer.left" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" Condition="Exists('$(PassengerFormsLeft)')" />
+    </ItemGroup>
+  </Target>
+
   <!-- Once for each time the compiler writes the assembly: one it left alone was changed already. -->
   <Target Name="EditForOffWindows" AfterTargets="CoreCompile" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(DesignTimeBuild)' != 'true'"
           Inputs="@(IntermediateAssembly);$(PassengerFormsBuild);$(PassengerFormsHelpers);$(PassengerFormsAnswers)" Outputs="$(IntermediateOutputPath)$(TargetName).off-windows">

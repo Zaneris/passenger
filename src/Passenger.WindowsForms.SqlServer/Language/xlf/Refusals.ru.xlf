@@ -37,6 +37,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Её создаёт больше одного скрипта приложения, поэтому не выполнен ни один: {files}</target>
         <note>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</note>
       </trans-unit>
+      <trans-unit id="ScriptLeft">
+        <source>There is no database {name} on this computer yet. The script that makes it, {file}, was left out when the app was published. The app's author can publish it with the app.</source>
+        <target state="translated" state-qualifier="leveraged-mt">На этом компьютере ещё нет базы данных {name}. Скрипт, который её создаёт, {file}, не был включён при публикации приложения. Автор приложения может опубликовать его вместе с приложением.</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name, {file} a .sql file's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

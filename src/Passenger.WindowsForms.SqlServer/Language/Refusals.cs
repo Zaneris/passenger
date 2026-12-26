@@ -7,7 +7,7 @@ namespace Passenger.WindowsForms.SqlServer;
 /// error's message to whoever uses it.</summary>
 internal static class Refusals
 {
-    public const string UnansweredKey = "Unanswered", NotMadeKey = "NotMade", NoFileKey = "NoFile", NotReadableKey = "NotReadable", UndoneKey = "Undone", ScriptRefusedKey = "ScriptRefused", SeveralScriptsKey = "SeveralScripts";
+    public const string UnansweredKey = "Unanswered", NotMadeKey = "NotMade", NoFileKey = "NoFile", NotReadableKey = "NotReadable", UndoneKey = "Undone", ScriptLeftKey = "ScriptLeft", ScriptRefusedKey = "ScriptRefused", SeveralScriptsKey = "SeveralScripts";
 
     private static readonly ResourceManager Held = new("Passenger.WindowsForms.SqlServer.Language.Refusals", typeof(Refusals).Assembly);
 
@@ -18,6 +18,9 @@ internal static class Refusals
 
     /// <summary>The script that makes a database has a part that isn't run here.</summary>
     public static SqlFault ScriptRefused(string name, string file, int line, string why) => Unopened(name, With(ScriptRefusedKey, ("{file}", file), ("{line}", line.ToString(CultureInfo.InvariantCulture)), ("{why}", why)));
+
+    /// <summary>The script that makes a database is one the app's publish left out.</summary>
+    public static SqlFault ScriptLeft(string name, string file) => Unopened(name, With(ScriptLeftKey, ("{name}", name), ("{file}", file)));
 
     public static SqlFault SeveralScripts(string name, string files) => Unopened(name, With(SeveralScriptsKey, ("{files}", files)));
 

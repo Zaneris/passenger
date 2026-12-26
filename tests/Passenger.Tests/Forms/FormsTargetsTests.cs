@@ -49,4 +49,68 @@ public sealed class FormsTargetsTests
 
         IEnumerable<string> Of(string kind, string metadata) => told.RootElement.GetProperty("Items").GetProperty(kind).EnumerateArray().Select(item => item.GetProperty(metadata).GetString()!);
     }
+
+    /// <summary>An app's build takes the scripts of its repository beside it, and its publish only the one its project names.</summary>
+    [Fact]
+    public async Task Scripts_go_with_a_build_and_with_a_publish_only_as_the_project_says()
+    {
+        const string Beside = "Passenger.WindowsForms.SqlServer.scripts", Left = "Passenger.WindowsForms.SqlServer.left";
+        string repository = PathNames.Canonical(TestFolders.Create("forms-scripts-")), project = Path.Combine(repository, "App", "App.csproj"), output = Path.Combine(repository, "App", "built"), published = Path.Combine(repository, "published");
+        string made = Path.Combine(Debuggees.Root, "artifacts", "bin"), configuration = Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
+        Directory.CreateDirectory(Path.Combine(repository, ".git"));
+        Directory.CreateDirectory(Path.Combine(repository, "App"));
+        Directory.CreateDirectory(Path.Combine(repository, "db"));
+        File.WriteAllText(Path.Combine(repository, "db", "shop.sql"), "CREATE DATABASE Shop\nGO\nCREATE LOGIN shop WITH PASSWORD = 'x'");
+        File.WriteAllText(Path.Combine(repository, "db", "other.sql"), "CREATE DATABASE Other");
+        File.WriteAllText(Path.Combine(repository, "App", "Program.cs"), "System.Console.WriteLine(\"Data Source=.;Initial Catalog=Shop\");");
+        File.WriteAllText(project, $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net{Environment.Version.Major}.0</TargetFramework>
+                <UseAppHost>false</UseAppHost>
+                <OutDir>built/</OutDir>
+                <PassengerFormsOffWindows>true</PassengerFormsOffWindows>
+                <PassengerFormsHelpers>{Made("Passenger.WindowsForms")}</PassengerFormsHelpers>
+                <PassengerFormsSqlServer>{Made(SqlServer)}</PassengerFormsSqlServer>
+                <PassengerFormsAnswers>{Made("Passenger.Win32")}</PassengerFormsAnswers>
+                <PassengerFormsBuild>{Made("Passenger.WindowsForms.Build")}</PassengerFormsBuild>
+                <PassengerFormsHasSqlite>true</PassengerFormsHasSqlite>
+              </PropertyGroup>
+              <ItemGroup>
+                <Reference Include="Microsoft.Data.SqlClient" HintPath="{typeof(Microsoft.Data.SqlClient.SqlConnection).Assembly.Location}" />
+              </ItemGroup>
+              <Import Project="{Path.Combine(Debuggees.Root, "src", "Passenger.WindowsForms", "build", "Passenger.WindowsForms.targets")}" />
+            </Project>
+            """);
+        await RunAsync("build");
+        Assert.Equal(["db/other.sql", "db/shop.sql"], In(output));
+
+        File.Delete(Path.Combine(repository, "db", "other.sql"));
+        await RunAsync("build");
+        Assert.Equal(["db/shop.sql"], In(output));
+        string said = await RunAsync("publish", "-o", published);
+        Assert.Contains("warning PWF0003", said, StringComparison.Ordinal);
+        Assert.Empty(In(published));
+        Assert.Equal(["Shop\tshop.sql"], File.ReadAllLines(Path.Combine(published, Left)));
+
+        said = await RunAsync("publish", "-o", published, "-p:PassengerWindowsFormsScripts=../db/shop.sql");
+        Assert.DoesNotContain("warning PWF0003", said, StringComparison.Ordinal);
+        Assert.Equal(["shop.sql"], In(published));
+        Assert.False(File.Exists(Path.Combine(published, Left)));
+
+        await RunAsync("publish", "-o", published);
+        Assert.Empty(In(published));
+
+        string Made(string name) => Path.Combine(made, name, configuration, name + ".dll");
+
+        static string[] In(string folder) => !Directory.Exists(Path.Combine(folder, Beside)) ? [] : [.. Directory.EnumerateFiles(Path.Combine(folder, Beside), "*", SearchOption.AllDirectories).Select(each => PathNames.Relative(each, Path.Combine(folder, Beside))!).Order(StringComparer.Ordinal)];
+
+        async Task<string> RunAsync(params string[] asked)
+        {
+            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand([asked[0], project, "-nologo", .. asked[1..]], repository), cancel: TestContext.Current.CancellationToken);
+            Assert.True(ran.ExitCode == 0, ran.Output + ran.Error);
+            return ran.Output;
+        }
+    }
 }

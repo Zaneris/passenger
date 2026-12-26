@@ -37,6 +37,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Plusieurs scripts de l'application la créent, donc aucun n'a été exécuté : {files}</target>
         <note>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</note>
       </trans-unit>
+      <trans-unit id="ScriptLeft">
+        <source>There is no database {name} on this computer yet. The script that makes it, {file}, was left out when the app was published. The app's author can publish it with the app.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il n'y a pas encore de base de données {name} sur cet ordinateur. Le script qui la crée, {file}, a été laissé de côté lors de la publication de l'application. L'auteur de l'application peut le publier avec elle.</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name, {file} a .sql file's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
