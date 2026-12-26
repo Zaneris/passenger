@@ -82,6 +82,9 @@ internal sealed class Window
     /// <summary>Whether a top window was shown without being brought to the front, as a menu or a tip is.</summary>
     public bool IsQuiet { get; set; }
 
+    /// <summary>Whether a hook of the program's refused it the front as it was shown.</summary>
+    public bool IsRefused { get; set; }
+
     /// <summary>Where a top window stood before it was made small or large, and goes back to.</summary>
     public Rect? Normal { get; set; }
 

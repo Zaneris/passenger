@@ -102,7 +102,7 @@ internal sealed class WindowForm : ShownForm
     public WindowForm(AvaloniaWindows system, ShownWindow window, Pixels pixels, WindowForm? owner) : base(window, pixels)
     {
         (this.system, this.owner, now) = (system, owner, window);
-        shell = new Shell { Template = new FuncControlTemplate<Shell>((_, _) => Face), WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, Background = Brushes.Transparent };
+        shell = new Shell { Template = new FuncControlTemplate<Shell>((_, _) => Face), WindowStartupLocation = WindowStartupLocation.Manual, Background = Brushes.Transparent };
         settling = new DispatcherTimer(Look, DispatcherPriority.Background, (_, _) => Settle());
         settling.Stop();
         shell.Resized += (_, _) => Moved();
@@ -111,9 +111,18 @@ internal sealed class WindowForm : ShownForm
         shell.Activated += (_, _) =>
         {
             Face.Focus();
+            system.Stays();
             Heard.Activated(window.Handle, true);
         };
-        shell.Deactivated += (_, _) => Heard.Activated(window.Handle, false);
+        shell.Deactivated += (_, _) =>
+        {
+            // One that goes takes the front with it, and the person nowhere: a splash screen's program is still theirs as its first form comes.
+            if (now.IsShown && !ends)
+            {
+                system.Leaves();
+            }
+            Heard.Activated(window.Handle, false);
+        };
         shell.Opened += (_, _) => Heard.Scaled(window.Handle, Scale);
         shell.Closing += (_, closing) =>
         {
@@ -170,6 +179,8 @@ internal sealed class WindowForm : ShownForm
         shell.WindowState = asked.State switch { ShownState.Minimized => WindowState.Minimized, ShownState.Maximized => WindowState.Maximized, _ => WindowState.Normal };
         if (asked.IsShown && !shell.IsVisible)
         {
+            // Said as it comes: a desktop gives no keys to a window that says it wants none, and may take what is asked of it after that for a call for the person's eye.
+            shell.ShowActivated = asked.IsAlone || (!asked.IsQuiet && !system.IsLeft);
             (isFramed, shownAt) = (asked.Frame == ShownFrame.None, Stopwatch.GetTimestamp());
             if (owner is { shell.IsVisible: true })
             {

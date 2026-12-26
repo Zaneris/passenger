@@ -103,6 +103,21 @@ internal sealed class MainForm : Form
             case "title":
                 Text = asked[1];
                 break;
+            case "later":
+                // later stays|goes: a form a timer opens, the one before it still there or gone by then
+                const int While = 2000;
+                System.Windows.Forms.Timer opens = new() { Interval = While };
+                opens.Tick += (_, _) =>
+                {
+                    opens.Dispose();
+                    new Asking { Text = "Later" }.Show();
+                };
+                opens.Start();
+                Visible = asked[1] == "stays";
+                break;
+            case "quiet":
+                new Quiet { Text = "Quiet" }.Show();
+                break;
             case "dialog":
                 Program.Say($"dialog said {new Asking().ShowDialog(this)}");
                 break;

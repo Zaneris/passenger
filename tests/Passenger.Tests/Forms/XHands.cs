@@ -31,6 +31,10 @@ internal sealed unsafe partial class XHands(string display) : IHands
     [LibraryImport(Test)] private static partial int XTestFakeKeyEvent(nint display, uint code, int down, nuint delay);
 
     [LibraryImport(X)] private static partial nint XSetErrorHandler(nint handler);
+    [LibraryImport(X)] private static partial int XSelectInput(nint display, nint window, nint mask);
+    [LibraryImport(X)] private static partial int XCheckTypedEvent(nint display, int type, nint* into);
+    [LibraryImport(X)] private static partial int XGetWindowProperty(nint display, nint window, nint name, nint from, nint most, int removes, nint wanted, nint* type, int* format, nint* count, nint* left, nint** all);
+    [LibraryImport(X)] private static partial int XMapWindow(nint display, nint window);
 
     private readonly nint server = Opened(display);
 
@@ -151,6 +155,51 @@ internal sealed unsafe partial class XHands(string display) : IHands
     public void Front(string title)
     {
         XSetInputFocus(server, Named(title), 2, 0);
+        XSync(server, 0);
+    }
+
+    /// <summary>Takes the keys from every window, as another program that is gone to does.</summary>
+    public void Leave()
+    {
+        const int Nowhere = 0;
+        XSetInputFocus(server, Nowhere, Nowhere, 0);
+        XSync(server, 0);
+    }
+
+    /// <summary>Stands in the place of a desktop's window manager from now on, or no longer: a window a program shows waits for it, as it comes.</summary>
+    public void Manage(bool does)
+    {
+        const nint ToManager = 1 << 20;
+        XSelectInput(server, XDefaultRootWindow(server), does ? ToManager : 0);
+        XSync(server, 0);
+    }
+
+    /// <summary>The window that waits to be shown, which is held there until <see cref="LetCome"/>, and whether it says that it wants no keys (_NET_WM_USER_TIME, 0), which a desktop
+    /// goes by at this moment and no later; null for none.</summary>
+    public (nint Window, bool WantsNoKeys)? Coming()
+    {
+        const int Shown = 20, Which = 5, Longs = 24;
+        nint* told = stackalloc nint[Longs];
+        XSync(server, 0);
+        if (XCheckTypedEvent(server, Shown, told) == 0)
+        {
+            return null;
+        }
+        nint type, count, left;
+        nint* time = null;
+        int format;
+        XGetWindowProperty(server, told[Which], XInternAtom(server, "_NET_WM_USER_TIME", 0), 0, 1, 0, 0, &type, &format, &count, &left, &time);
+        bool wantsNone = count > 0 && *time == 0;
+        if (time != null)
+        {
+            XFree(time);
+        }
+        return (told[Which], wantsNone);
+    }
+
+    public void LetCome(nint window)
+    {
+        XMapWindow(server, window);
         XSync(server, 0);
     }
 

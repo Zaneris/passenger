@@ -95,6 +95,7 @@ internal static unsafe class WindowCalls
         if (command is not (Hide or ShowNoActivate or ShowNA or ShowMinNoActive or Minimize) && window.Parent is null && (!before || (window.Style & (Style.Minimize | Style.Maximize)) != stood))
         {
             Desk.Activate(window);
+            window.IsRefused = !before && window.Thread == Environment.CurrentManagedThreadId && Desk.Active != handle;
             if (Desk.Active == handle)
             {
                 Shown.Front(window);
@@ -109,11 +110,13 @@ internal static unsafe class WindowCalls
         {
             return 0;
         }
-        window.IsQuiet = (flags & Place.ShowWindow) != 0 && !window.IsVisible ? (flags & Place.NoActivate) != 0 : window.IsQuiet;
+        bool before = window.IsVisible;
+        window.IsQuiet = (flags & Place.ShowWindow) != 0 && !before ? (flags & Place.NoActivate) != 0 : window.IsQuiet;
         WindowKeeper.Put(window, after, new Rect(x, y, x + width, y + height), flags);
         if ((flags & (Place.NoActivate | Place.NoZOrder | Place.HideWindow)) == 0 && window is { Parent: null, IsVisible: true })
         {
             Desk.Activate(window);
+            window.IsRefused = !before && window.Thread == Environment.CurrentManagedThreadId && Desk.Active != handle;
             Shown.Front(window);
         }
         return 1;

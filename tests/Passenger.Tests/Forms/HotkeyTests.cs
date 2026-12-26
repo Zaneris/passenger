@@ -1,7 +1,8 @@
 namespace Passenger.Tests.Forms;
 
-/// <summary>Keys an app hears of wherever the person is (RegisterHotKey), on an X server's own keyboard with a second app beside it. A Mac's are the real system's, which
-/// no test presses.</summary>
+/// <summary>Keys an app hears of wherever the person is (RegisterHotKey), on an X server's own keyboard with a second app beside it, and which new window
+/// takes the keys. A Mac's are the real system's, which no test presses.</summary>
+[Collection(Beside.Name)]
 public sealed class HotkeyTests
 {
     private const string First = "Forms app", Other = "Other", Control = "2", Key = "K", None = "False", Taken = "True";
@@ -18,9 +19,13 @@ public sealed class HotkeyTests
         FormsAppRun two = (await FormsAppRun.StartAsync(seen: true))!;
         await two.SaysAsync("there");
         await two.AskAsync($"title {Other}");
-        await Waiting.UntilAsync(async () => (await two.Hands.WindowsAsync()).Any(each => each.Title == Other), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        await ShownAsync(two, Other);
         return (one, two);
     }
+
+    /// <summary>Waits until the X server shows a window, which is after the app has said it is there.</summary>
+    private static Task ShownAsync(FormsAppRun app, string title) =>
+        Waiting.UntilAsync(async () => (await app.Hands.WindowsAsync()).Any(each => each.Title == title), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
     private static async Task<string> TakesAsync(FormsAppRun app, int number)
     {
@@ -59,6 +64,40 @@ public sealed class HotkeyTests
         hands.PressTogether(Pressed);
         await two.SaysAsync("pressed 3");
         Assert.DoesNotContain(one.Said(), line => line.StartsWith("pressed", StringComparison.Ordinal));
+    }
+
+    /// <summary>A desktop looks at what a window says of itself as it is to be shown, and gives it the keys or not by that. The window is held at that moment here, however long
+    /// the app takes to ask for its front after it: a form wants the keys, but for one that is to come quietly and one that comes while the person is at another program. One a
+    /// timer opens over the form they type in takes them, and so does the first form after a splash screen that has gone. Windows did each of these when it was asked, by a click
+    /// in another program's window and on a machine whose lock on taking the front was the longest there is; one set otherwise may let more through.</summary>
+    [Theory]
+    [InlineData("dialog", false, false)]
+    [InlineData("later stays", false, false)]
+    [InlineData("later goes", false, false)]
+    [InlineData("quiet", false, true)]
+    [InlineData("dialog", true, true)]
+    public async Task A_new_window_says_as_it_comes_whether_it_wants_the_keys(string asked, bool isLeft, bool wantsNone)
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "An X server's desktop is Linux's");
+        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen: true);
+        Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
+        await app.SaysAsync("there");
+        await ShownAsync(app, First);
+        XHands hands = (XHands)app.Hands;
+        hands.Front(First);
+        if (isLeft)
+        {
+            hands.Leave();
+            await app.SaysAsync("form deactivated");
+            await Waiting.ForAsync(TimeSpan.FromSeconds(2), "a program is left only once none of its windows has been in front for a second", TestContext.Current.CancellationToken);
+        }
+        hands.Manage(true);
+        await app.AskAsync(asked);
+        (nint Window, bool WantsNoKeys)? coming = null;
+        await Waiting.UntilAsync(() => (coming = hands.Coming()) is not null, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        Assert.Equal(wantsNone, coming!.Value.WantsNoKeys);
+        hands.Manage(false);
+        hands.LetCome(coming.Value.Window);
     }
 
     /// <summary>There the X server hears of a key in front of its own windows alone, and holds it all the same until it is let go of.</summary>

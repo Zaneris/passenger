@@ -40,6 +40,12 @@ internal static class Heard
             // Said of a window that waits for the one over it, or told late, once that has come up: the front is that one's.
             return;
         }
+        if (active && top.IsRefused)
+        {
+            // The program refused it the front as it showed it, and isn't asked again because the desktop gives it the front as it comes.
+            top.IsRefused = false;
+            return;
+        }
         if (active)
         {
             Desk.Activate(top);

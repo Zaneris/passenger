@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -50,6 +51,19 @@ internal sealed class AvaloniaWindows : WindowSystem
     /// <summary>How many of the system's units of place there are to one of the program's: macOS counts in the program's own, X11 in
     /// pixels.</summary>
     public double PlaceScale { get; private set; } = 1;
+
+    /// <summary>When the last of the program's windows in front stopped being so while it stood there; null while one is, or since it went by itself.</summary>
+    private long? leftAt;
+
+    /// <summary>How long none of the program's windows may be in front on the way from one to the next.</summary>
+    private static readonly TimeSpan OnTheWay = TimeSpan.FromSeconds(1);
+
+    /// <summary>Whether the person is at another program: a window that comes now takes no keys from them, as on Windows.</summary>
+    public bool IsLeft => leftAt is { } at && Stopwatch.GetElapsedTime(at) > OnTheWay;
+
+    public void Leaves() => leftAt = Stopwatch.GetTimestamp();
+
+    public void Stays() => leftAt = null;
 
     /// <summary>Reads the screens there are, by a window never shown, and again whenever they change.</summary>
     private void ReadScreens()
