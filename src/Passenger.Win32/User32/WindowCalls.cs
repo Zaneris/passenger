@@ -73,6 +73,10 @@ internal static unsafe class WindowCalls
             return 0;
         }
         bool before = window.IsVisible;
+        if (window.Parent is not null && ChildStand.Is(command))
+        {
+            ChildStand.Show(window, command);
+        }
         uint stood = window.Style & (Style.Minimize | Style.Maximize);
         if (window.Parent is null && command is ShowMaximized or ShowMinimized or Minimize or ShowMinNoActive or Restore or ShowNormal)
         {
@@ -443,17 +447,27 @@ internal static unsafe class WindowCalls
             Length = (uint)sizeof(Placement), Show = window.Has(Style.Minimize) ? ShowMinimized : window.Has(Style.Maximize) ? ShowMaximized : ShowNormal, Minimized = new Point(-1, -1), Maximized = new Point(-1, -1),
             Normal = window.Has(Style.Minimize) || window.Has(Style.Maximize) ? window.Normal ?? window.Bounds : window.Bounds,
         };
+        if (window.Parent is not null)
+        {
+            ChildStand.Tell(window, ref *into);
+        }
         return 1;
     }
 
     public static int SetWindowPlacement(nint handle, Placement* from)
     {
-        if (Desk.Of(handle) is null)
+        if (Desk.Of(handle) is not { } window)
         {
             return 0;
         }
-        Rect place = from->Normal;
-        SetWindowPos(handle, 0, place.Left, place.Top, place.Width, place.Height, Place.NoZOrder | Place.NoActivate);
+        if (window.Parent is not null)
+        {
+            ChildStand.Take(window, *from);
+        }
+        else
+        {
+            WindowKeeper.Put(window, 0, from->Normal, Place.NoZOrder | Place.NoActivate);
+        }
         ShowWindow(handle, (int)from->Show);
         return 1;
     }

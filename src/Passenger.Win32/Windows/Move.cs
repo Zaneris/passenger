@@ -41,6 +41,10 @@ internal sealed unsafe class Move
     public void Make()
     {
         Do();
+        if (!Asks(Place.NoActivate) && MdiClient.Of(window) is not null)
+        {
+            Desk.Send(window, Wm.ChildActivate);
+        }
         Tell();
     }
 
@@ -69,7 +73,7 @@ internal sealed unsafe class Move
             | (restacked ? 0 : Place.NoZOrder) | (shownBefore || window.IsShown ? 0 : Place.NoRedraw);
         if (changes && !Asks(Place.NoRedraw))
         {
-            Repaint(shows, sized);
+            Repaint(shows, sized, restacked);
         }
         Shown.Follow(window);
     }
@@ -97,7 +101,7 @@ internal sealed unsafe class Move
 
     /// <summary>What shows of the change is painted again: the window, and the part of the one it stands in that it leaves or comes
     /// over, whose ground is erased at once, as a top window's frame and ground are as it is first shown.</summary>
-    private void Repaint(bool shows, bool sized)
+    private void Repaint(bool shows, bool sized, bool restacked)
     {
         Painter.Invalidate(window, children: true, frame: true);
         if (window.Parent is { } holder)
@@ -110,6 +114,14 @@ internal sealed unsafe class Move
             {
                 Painter.Invalidate(holder, left, children: true);
                 Painter.EraseNow(holder, frame: false);
+            }
+            if (restacked && shownBefore && MdiClient.Of(window) is not null)
+            {
+                // One that goes behind others uncovers them.
+                foreach (Window over in holder.Children.TakeWhile(each => each != window).Where(each => each.IsVisible).ToArray())
+                {
+                    Painter.Invalidate(over, children: true, frame: true);
+                }
             }
         }
         else if (shows)

@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Passenger.Win32;
 
 /// <summary>A menu of Windows' own: its items in order. Windows Forms draws its menus itself, so none of these is shown; what a program does to a window's own menu
@@ -5,7 +7,7 @@ namespace Passenger.Win32;
 internal sealed class SystemMenu
 {
     /// <summary>What an item is and how it stands (MF_).</summary>
-    public const uint Gray = 1, Off = 2, Checked = 8, Within = 0x10, ByPlace = 0x400, Line = 0x800, OfSystem = 0x20000000;
+    public const uint Gray = 1, Off = 2, Checked = 8, ByItself = 0x1000, Within = 0x10, ByPlace = 0x400, Line = 0x800, OfSystem = 0x20000000;
 
     public sealed class Item(uint how, nint id, string text)
     {
@@ -18,13 +20,46 @@ internal sealed class SystemMenu
 
     /// <summary>The one every window with a menu in its title has: as it was, moved, sized, small, large, and closed.</summary>
     /// <param name="isBack">Whether it is put back after the program changed it: then nothing in it is gray.</param>
-    public static SystemMenu OfWindow(bool isBack)
+    /// <param name="isChild">Whether it is one's that stands in another, which it goes on to the next from.</param>
+    public static SystemMenu OfWindow(bool isBack, bool isChild = false)
     {
-        const int Size = 0xF000, Move = 0xF010, Minimize = 0xF020, Maximize = 0xF030, Restore = 0xF120;
         SystemMenu made = new();
-        made.Items.AddRange([new(OfSystem | (isBack ? 0 : Gray), Restore, "Restore"), new(0, Move, "Move"), new(0, Size, "Size"), new(OfSystem, Minimize, "Minimize"), new(OfSystem, Maximize, "Maximize"),
-            new(Line | Gray | Off, 0, string.Empty), new(OfSystem, SystemCommand.Close, "Close")]);
+        made.Items.AddRange([new(OfSystem | (isBack ? 0 : Gray), SystemCommand.Restore, "&Restore"), new(0, SystemCommand.Move, "&Move"), new(0, SystemCommand.Size, "&Size"), new(OfSystem, SystemCommand.Minimize, "Mi&nimize"),
+            new(OfSystem, SystemCommand.Maximize, "Ma&ximize"), new(Line | Gray | Off, 0, string.Empty), new(OfSystem, SystemCommand.Close, isChild ? "&Close\tCtrl+F4" : "&Close\tAlt+F4")]);
+        if (isChild)
+        {
+            made.Items.AddRange([new(Line | Gray | Off, 0, string.Empty), new(0, SystemCommand.NextWindow, "Nex&t\tCtrl+F6")]);
+        }
         return made;
+    }
+
+    /// <summary>Has the items of a window within another say what can be done with it as it stands: large, small or as itself.</summary>
+    public void Stands(Window window)
+    {
+        const uint Both = Gray | Off;
+        (bool large, bool small, bool toLarge, bool toSmall) = (window.Has(Style.Maximize), window.Has(Style.Minimize), window.Has(Style.MaximizeBox), window.Has(Style.MinimizeBox));
+        if (window.HasExtended(ExtendedStyle.DialogFrame))
+        {
+            // A dialog's says no more than which of them a double click is.
+            Set(SystemCommand.Restore, small ? ByItself : 0);
+            Set(SystemCommand.Minimize, Gray);
+            Set(SystemCommand.Close, large ? ByItself : 0);
+            return;
+        }
+        Set(SystemCommand.Restore, large && !toLarge ? Both : small ? ByItself : 0);
+        Set(SystemCommand.Move, large && toLarge ? Both : 0);
+        Set(SystemCommand.Size, small || (large && (toLarge || !window.Has(Style.SizeFrame))) ? Both : 0);
+        Set(SystemCommand.Minimize, small || (large && !toSmall) ? Both : large ? 0 : Gray);
+        Set(SystemCommand.Maximize, large || (small && !toLarge) ? Both : 0);
+        Set(SystemCommand.Close, large ? ByItself : 0);
+
+        void Set(int id, uint how)
+        {
+            if (Items.Find(item => item.Id == id) is { } item)
+            {
+                item.How = (item.How & ~(Both | ByItself)) | how;
+            }
+        }
     }
 
     /// <summary>An item by its place, or by its number in the menu or one within it, with the menu it is in.</summary>
@@ -86,13 +121,68 @@ internal static unsafe class MenuCalls
         if (revert != 0)
         {
             Handles.Remove(window.OwnMenu);
-            window.OwnMenu = Handles.Add(SystemMenu.OfWindow(isBack: true));
+            window.OwnMenu = Handles.Add(SystemMenu.OfWindow(isBack: true, isChild: MdiClient.Of(window) is not null));
+            Stands(window);
             return 0;
         }
-        return window.OwnMenu = window.OwnMenu != 0 ? window.OwnMenu : Handles.Add(SystemMenu.OfWindow(isBack: false));
+        if (window.OwnMenu == 0)
+        {
+            window.OwnMenu = Handles.Add(SystemMenu.OfWindow(isBack: false, isChild: MdiClient.Of(window) is not null));
+            Stands(window);
+        }
+        return window.OwnMenu;
     }
 
-    public static nint GetMenu(nint window) => 0;
+    /// <summary>The menu of a window within another says how that stands now, once there is one.</summary>
+    internal static void Stands(Window window)
+    {
+        if (window.Parent is not null)
+        {
+            Handles.Of<SystemMenu>(window.OwnMenu)?.Stands(window);
+        }
+    }
+
+    /// <summary>MENUITEMINFOW.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct ItemDescribed
+    {
+        public uint Size, Asked, Type, State, Id;
+        public nint Opens, WhenChecked, WhenNot;
+        public nuint Data;
+        public char* Text;
+        public uint Length;
+        public nint Picture;
+    }
+
+    /// <summary>What a program asks of an item (MIIM_): its state, number, the menu it opens, its text, its kind, and the system's sign for one of its own.</summary>
+    public static int GetMenuItemInfoW(nint menu, uint item, int byPlace, ItemDescribed* into)
+    {
+        const uint State = 0x1, Number = 0x2, Opens = 0x4, OldType = 0x10, Text = 0x40, Picture = 0x80, Type = 0x100;
+        if (Of(menu)?.Find(item, byPlace != 0 ? SystemMenu.ByPlace : 0) is not { Of: { } found })
+        {
+            return 0;
+        }
+        uint asked = into->Asked;
+        bool opens = (found.How & SystemMenu.Within) != 0;
+        into->State = (asked & State) != 0 ? found.How & (SystemMenu.Gray | SystemMenu.Off | SystemMenu.Checked | SystemMenu.ByItself) : into->State;
+        into->Id = (asked & Number) != 0 ? (uint)found.Id : into->Id;
+        into->Opens = (asked & Opens) != 0 ? opens ? found.Id : 0 : into->Opens;
+        into->Type = (asked & (Type | OldType)) != 0 ? found.How & SystemMenu.Line : into->Type;
+        into->Picture = (asked & Picture) != 0 ? SignOf(found) : into->Picture;
+        if ((asked & (Text | OldType)) != 0)
+        {
+            into->Length = into->Text == null ? (uint)found.Text.Length : (uint)Strings.Put(found.Text, into->Text, (int)into->Length);
+        }
+        return 1;
+    }
+
+    /// <summary>The system's own sign beside an item (HBMMENU_POPUP); none for any but those of a window's own menu.</summary>
+    private static nint SignOf(SystemMenu.Item item) => (item.How & SystemMenu.OfSystem) == 0 ? 0 : (int)item.Id switch
+    {
+        SystemCommand.Close => 8, SystemCommand.Restore => 9, SystemCommand.Maximize => 10, SystemCommand.Minimize => 11, _ => 0,
+    };
+
+    public static nint GetMenu(nint window) => Desk.Of(window)?.Menu ?? 0;
 
     [Same]
     public static int SetMenu(nint window, nint menu) => 1;
@@ -130,7 +220,7 @@ internal static unsafe class MenuCalls
             return NoItem;
         }
         // One that opens a menu says how many that has, above how it stands.
-        return (found.How & (0xFF | SystemMenu.Line | SystemMenu.OfSystem)) | ((found.How & SystemMenu.Within) != 0 ? (uint)(Handles.Of<SystemMenu>(found.Id)?.Items.Count ?? 0) << 8 : 0);
+        return (found.How & (0xFF | SystemMenu.Line | SystemMenu.OfSystem | SystemMenu.ByItself)) | ((found.How & SystemMenu.Within) != 0 ? (uint)(Handles.Of<SystemMenu>(found.Id)?.Items.Count ?? 0) << 8 : 0);
     }
 
     public static int GetMenuStringW(nint menu, uint item, char* into, int most, uint how)

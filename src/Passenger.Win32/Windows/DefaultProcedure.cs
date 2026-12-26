@@ -20,8 +20,13 @@ internal static unsafe class DefaultProcedure
         {
             case Wm.NcCreate:
                 return 1;
+            case Wm.NcCalcSize when window.IsChild && window.Has(Style.Minimize):
+                Rect* small = (Rect*)l;
+                (small->Right, small->Bottom) = (small->Left, small->Top);
+                return 0;
             case Wm.NcCalcSize:
                 *(Rect*)l = Frames.Inner(*(Rect*)l, window.Style, window.ExtendedStyle);
+                ((Rect*)l)->Top += ChildMenuBar.Of(window) is null ? 0 : ChildMenuBar.Height;
                 return 0;
             case Wm.SetText:
                 window.Text = l == 0 ? string.Empty : new string((char*)l);
@@ -57,6 +62,7 @@ internal static unsafe class DefaultProcedure
                 Frames.Draw(window);
                 return 0;
             case Wm.NcActivate:
+                window.IsLit = w != 0;
                 window.FrameWaits |= window.IsVisible;
                 return 1;
             case Wm.Activate:
@@ -68,7 +74,7 @@ internal static unsafe class DefaultProcedure
             case Wm.Print:
                 return Print(window, w, (uint)l);
             case Wm.SystemCommand:
-                return HookCalls.May(HookCalls.Commands, w, l) ? Command(window, (int)w & SystemCommand.Mask) : 0;
+                return HookCalls.May(HookCalls.Commands, w, l) ? Command(window, (int)w & 0xFFFF) : 0;
             case Wm.Close:
                 WindowCalls.DestroyWindow(window.Handle);
                 return 0;
@@ -83,6 +89,16 @@ internal static unsafe class DefaultProcedure
             case Wm.NcLeftButtonDown or Wm.NcLeftButtonDoubleClick when (int)w is Hit.Across or Hit.Down:
                 bool upright = (int)w == Hit.Down;
                 BarPress.Take(window, window.Bars[upright ? 1 : 0], upright, () => Frames.BarOf(window, upright), window, 0, new Point((short)l, (short)(l >> 16)));
+                return 0;
+            case Wm.NcLeftButtonDown or Wm.NcLeftButtonDoubleClick when (int)w == Hit.MenuBar:
+                ChildMenuBar.Press(window, new Point((short)l, (short)(l >> 16)), twice: message == Wm.NcLeftButtonDoubleClick);
+                return 0;
+            case Wm.NcMouseMove:
+                Point on = new((short)l - window.Corner.X, (short)(l >> 16) - window.Corner.Y);
+                Desk.Mine.Input.Heat(window, window.Parent is null ? ChildMenuBar.PartAt(window, on) : ChildFrame.PartAt(window, on));
+                return 0;
+            case Wm.NcLeftButtonDown or Wm.NcLeftButtonDoubleClick when ChildPress.Takes(window, (int)w):
+                ChildPress.Press(window, (int)w, new Point((short)l, (short)(l >> 16)), twice: message == Wm.NcLeftButtonDoubleClick);
                 return 0;
             case Wm.SetCursor:
                 return SetCursor(window, w, l);
@@ -130,12 +146,16 @@ internal static unsafe class DefaultProcedure
     private static nint Command(Window window, int command)
     {
         const int Maximized = 3, Minimized = 6, Restored = 9;
-        switch (command)
+        switch (command & SystemCommand.Mask)
         {
+            case SystemCommand.Move or SystemCommand.Size:
+                ChildPress.Drag(window, command);
+                return 0;
             case SystemCommand.Close:
                 return Desk.Send(window, Wm.Close);
             case SystemCommand.Minimize or SystemCommand.Maximize or SystemCommand.Restore:
-                WindowCalls.ShowWindow(window.Handle, command == SystemCommand.Minimize ? Minimized : command == SystemCommand.Maximize ? Maximized : Restored);
+                int asked = command & SystemCommand.Mask;
+                WindowCalls.ShowWindow(window.Handle, asked == SystemCommand.Minimize ? Minimized : asked == SystemCommand.Maximize ? Maximized : Restored);
                 return 0;
             default:
                 return 0;
@@ -150,12 +170,16 @@ internal static unsafe class DefaultProcedure
         {
             return 1;
         }
+        const nint Falling = 32642, Rising = 32643, Across = 32644, Down = 32645;
         bool isClient = (short)where == Hit.Client;
         if (isClient && (Desk.Of(over) ?? window).Class.Cursor == 0)
         {
             return 0;
         }
-        InputCalls.SetCursor(isClient ? (Desk.Of(over) ?? window).Class.Cursor : InputCalls.LoadCursorW(0, InputCalls.Arrow));
+        InputCalls.SetCursor(isClient ? (Desk.Of(over) ?? window).Class.Cursor : InputCalls.LoadCursorW(0, (short)where switch
+        {
+            Hit.Left or Hit.Right => Across, Hit.Top or Hit.Foot => Down, Hit.TopLeft or Hit.FootRight => Falling, Hit.TopRight or Hit.FootLeft => Rising, _ => InputCalls.Arrow,
+        }));
         return isClient ? 0 : 1;
     }
 

@@ -36,9 +36,8 @@ internal static class ClassicMarks
     /// <summary>A cross of two strokes two pixels thick, as a window's close button has it.</summary>
     public static void Cross(SKCanvas canvas, Rect at, uint ink)
     {
-        const int Side = 8, Thick = 2, Box = 16;
-        int scale = Math.Max(1, Math.Min(at.Width, at.Height) / Box);
-        (int left, int top) = (((at.Left + at.Right) / 2) - (Side / 2 * scale), ((at.Top + at.Bottom) / 2) - (Side / 2 * scale));
+        const int Side = 8, Thick = 2;
+        (int scale, int left, int top) = Middle(at, Side);
         for (int i = 0; i < Side; i++)
         {
             // Both strokes, each a pixel wider than it is thick but at its ends.
@@ -47,6 +46,45 @@ internal static class ClassicMarks
             Fill(canvas, new Rect(left + from, row, left + to, row + scale), ink);
             Fill(canvas, new Rect(left + (Side * scale) - to, row, left + (Side * scale) - from, row + scale), ink);
         }
+    }
+
+    /// <summary>What a title's button is for (DFCS_CAPTION).</summary>
+    public const uint Closes = 0, Small = 1, Large = 2, Itself = 3;
+
+    /// <summary>A title's button's sign in the middle of a box: a line at the foot, a window, two of them, or a cross.</summary>
+    public static void Caption(SKCanvas canvas, Rect at, uint which, uint ink)
+    {
+        const int Box = 16;
+        (int scale, int left, int top) = Middle(at, Box);
+        switch (which)
+        {
+            case Closes:
+                Cross(canvas, at, ink);
+                break;
+            case Small:
+                Part(4, 10, 6, 2);
+                break;
+            case Large:
+                Window(3, 2, 9, 9);
+                break;
+            case Itself:
+                Window(3, 6, 7, 6);
+                Part(5, 3, 7, 2);
+                Part(5, 5, 1, 1);
+                Part(11, 5, 1, 4);
+                Part(10, 8, 1, 1);
+                break;
+        }
+
+        void Window(int x, int y, int width, int height)
+        {
+            Part(x, y, width, 2);
+            Part(x, y, 1, height);
+            Part(x + width - 1, y, 1, height);
+            Part(x, y + height - 1, width, 1);
+        }
+
+        void Part(int x, int y, int width, int height) => Fill(canvas, new Rect(left + (x * scale), top + (y * scale), left + ((x + width) * scale), top + ((y + height) * scale)), ink);
     }
 
     /// <summary>A radio button: two rings sunken towards the bottom right, its dot where it is chosen.</summary>
@@ -72,6 +110,14 @@ internal static class ClassicMarks
             paint.Color = new SKColor(shaded);
             canvas.DrawArc(round, Turned + Half, Half, true, paint);
         }
+    }
+
+    /// <summary>How large a sign is drawn in a box, twice in one of twice sixteen, and where one so many of its own pixels wide begins in the middle.</summary>
+    private static (int Scale, int Left, int Top) Middle(Rect at, int side)
+    {
+        const int Box = 16;
+        int scale = Math.Max(1, Math.Min(at.Width, at.Height) / Box);
+        return (scale, ((at.Left + at.Right) / 2) - (side / 2 * scale), ((at.Top + at.Bottom) / 2) - (side / 2 * scale));
     }
 
     private static void Fill(SKCanvas canvas, Rect at, uint ink)

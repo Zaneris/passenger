@@ -250,9 +250,9 @@ internal static unsafe class SystemCalls
             {
                 ClassicMarks.Arrow(canvas, at, Pointing.Right, ink);
             }
-            else if (kind == Caption && (state & KindMask) == 0)
+            else if (kind == Caption)
             {
-                ClassicMarks.Cross(canvas, at, ink);
+                ClassicMarks.Caption(canvas, at, state & KindMask, ink);
             }
         });
         return 1;
@@ -300,7 +300,7 @@ internal static unsafe class SystemCalls
 
     private const int Across = 0, Down = 1, Both = 3;
 
-    private static ScrollBar? BarOf(Window window, int bar) => bar is Across or Down ? window.Bars[bar] : Builtin.Of<ScrollBarControl>(window)?.Bar;
+    private static ScrollBar? BarOf(Window window, int bar) => bar is Across or Down ? Builtin.Of<MdiClient>(window) is { ShowsBars: false } ? null : window.Bars[bar] : Builtin.Of<ScrollBarControl>(window)?.Bar;
 
     private static uint StyleOf(int bar) => bar switch { Across => Style.HorizontalScroll, Down => Style.VerticalScroll, _ => 0 };
 

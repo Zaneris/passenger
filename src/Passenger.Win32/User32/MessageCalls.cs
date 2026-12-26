@@ -183,8 +183,4 @@ internal static unsafe class MessageCalls
     }
 
     public static nint DefWindowProcW(nint handle, uint message, nint w, nint l) => Desk.Of(handle) is { } window ? DefaultProcedure.Answer(window, message, w, l) : 0;
-
-    public static nint DefFrameProcW(nint handle, nint client, uint message, nint w, nint l) => DefWindowProcW(handle, message, w, l);
-
-    public static nint DefMDIChildProcW(nint handle, uint message, nint w, nint l) => DefWindowProcW(handle, message, w, l);
 }

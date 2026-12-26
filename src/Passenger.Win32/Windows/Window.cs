@@ -88,6 +88,29 @@ internal sealed class Window
     /// <summary>Where a top window stood before it was made small or large, and goes back to.</summary>
     public Rect? Normal { get; set; }
 
+    /// <summary>A window within another: where it stands small and large once it did or was told to, and whether it was large before it was made small.</summary>
+    public Point? SmallAt { get; set; }
+
+    public Point? LargeAt { get; set; }
+
+    public bool WasLarge { get; set; }
+
+    /// <summary>Whether a large one was small before, which it is again once another is large in its place.</summary>
+    public bool WasSmall { get; set; }
+
+    /// <summary>Whether the window it stands in has heard that it is small, and not yet that it no longer is.</summary>
+    public bool IsTakenSmall { get; set; }
+
+    /// <summary>Whether its frame is drawn as the active one's (WM_NCACTIVATE), and which part of it the mouse is on and which it holds (HT).</summary>
+    public bool IsLit { get; set; }
+
+    public int? HotPart { get; set; }
+
+    public int? PressedPart { get; set; }
+
+    /// <summary>The menu its app gave it, of Windows' own.</summary>
+    public nint Menu { get; set; }
+
     /// <summary>The icons it was given (WM_SETICON).</summary>
     public nint LargeIcon { get; set; }
 

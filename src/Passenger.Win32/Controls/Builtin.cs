@@ -8,6 +8,11 @@ internal static class Builtin
     /// <summary>A class told of double clicks (CS_DBLCLKS), and an edit box's, which draws on its holder's own context (CS_PARENTDC).</summary>
     private const uint DoubleClicks = 0x8, HoldersContext = 0x80;
 
+    /// <summary>The class an app's windows inside its main one stand in, which is every program's (CS_GLOBALCLASS) and asks for no double clicks.</summary>
+    private const string Mdi = "MDICLIENT";
+
+    private const uint ForAll = 0x4000;
+
     private delegate nint WindowProcedure(nint window, uint message, nint w, nint l);
 
     /// <summary>The procedures, kept for as long as a window may call one.</summary>
@@ -19,7 +24,7 @@ internal static class Builtin
         ("RICHEDIT50W", window => new RichBox(window)), ("RichEdit20W", window => new RichBox(window)), ("ListBox", window => new ListBox(window)), ("ComboLBox", window => new ListBox(window)),
         ("ComboBox", window => new ComboBox(window)), ("SysTabControl32", window => new TabStrip(window)), ("SysListView32", window => new ListView(window)), ("SysTreeView32", window => new TreeView(window)),
         ("msctls_progress32", window => new ProgressBar(window)), ("msctls_trackbar32", window => new TrackBar(window)), ("SysMonthCal32", window => new MonthView(window)), ("SysDateTimePick32", window => new DateBox(window)),
-        ("SysHeader32", window => new ListHeadings(window)), ("tooltips_class32", window => new ToolTips(window)), ("msctls_updown32", window => new UpDown(window)), (DropWindow.ClassName, window => new DropWindow(window)), (Completing.ClassName, window => new DropWindow(window)),
+        ("SysHeader32", window => new ListHeadings(window)), ("tooltips_class32", window => new ToolTips(window)), ("msctls_updown32", window => new UpDown(window)), (Mdi, window => new MdiClient(window)), (DropWindow.ClassName, window => new DropWindow(window)), (Completing.ClassName, window => new DropWindow(window)),
     ];
 
     public static IReadOnlyDictionary<string, WindowClass> Classes { get; } = Made();
@@ -31,7 +36,7 @@ internal static class Builtin
         {
             Add(name, make);
         }
-        foreach (string plain in new[] { "MDICLIENT", "ToolbarWindow32", "ReBarWindow32", "msctls_statusbar32", "#32770" })
+        foreach (string plain in new[] { "ToolbarWindow32", "ReBarWindow32", "msctls_statusbar32", "#32770" })
         {
             Add(plain, window => new PlainControl(window));
         }
@@ -41,7 +46,7 @@ internal static class Builtin
         {
             WindowProcedure procedure = (handle, message, w, l) => Take(make, handle, message, w, l);
             Kept.Add(procedure);
-            classes[name] = new WindowClass(name, Marshal.GetFunctionPointerForDelegate(procedure), 0, name == "Edit" ? DoubleClicks | HoldersContext : DoubleClicks, 0, 0, Desk.Atom()) { System = true };
+            classes[name] = new WindowClass(name, Marshal.GetFunctionPointerForDelegate(procedure), name == Mdi ? SystemColor.AppWorkspace + 1 : 0, name == Mdi ? ForAll : name == "Edit" ? DoubleClicks | HoldersContext : DoubleClicks, 0, 0, Desk.Atom()) { System = true };
         }
     }
 

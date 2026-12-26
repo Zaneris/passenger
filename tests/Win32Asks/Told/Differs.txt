@@ -132,3 +132,33 @@ setups | copies "40000" | more copies than a program can hold (32,767) are refus
 setups | a page past the last | an error is told before anything comes up, where Windows shows a window and takes it away
 setups | a margin "-5" | a margin that is no length is said to be none, where Windows takes it for no margin
 setups | a margin "abc" | a margin that is no length is said to be none, where Windows takes it for no margin
+mdi | the frame in front again, told | a top window brought to the front is not told of its place, nothing of which changes
+mdi | the next while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | closed while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | Control+F4 while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | Control+F6 while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | Control+Tab while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | Control+Shift+F4 while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
+mdi | cascaded with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | beside each other with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | over each other with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | cascaded passing | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | over each other passing | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | bars, one small, the bars | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi | the last closed, told | the keys go to the window round one that ends once, where Windows gives them back and forth between the two
+mdi | the active one ended outright, told | the keys go to the window round one that ends once, where Windows gives them back and forth between the two
+mdi | fixed, down at the right | a frame that is no edge to size by counts as its inside alike all the way down
+mdi | dialog, down at the right | a frame that is no edge to size by counts as its inside alike all the way down
+mdi | sunken, down at the right | a frame that is no edge to size by counts as its inside alike all the way down
+mdi | tool, across at 3 | the corners of a tool window reach as far along in its third row as in those below
+mdi-forms | the active one hidden | the keys go on to the active window, where Windows leaves them with the main one
+mdi-forms | it shown again, told | the same: the keys come from the active window
+mdi-stands | one shown small, told | it is told once that it is small, not again as it is put in its place
+mdi-stands | Cascade with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | Cascade after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | TileHorizontal with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | TileHorizontal after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | TileVertical with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-stands | TileVertical after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+mdi-hands | Alt+Minus, moved | a window's own menu is not shown yet, so nothing is chosen in it
+mdi-hands | a press on the icon, then | the same: it stands where it was before

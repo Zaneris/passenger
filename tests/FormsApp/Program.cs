@@ -7,7 +7,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] arguments)
     {
-        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered", GetsLess = "less", WindowsPaths = "paths", KeepsInRegistry = "registry", StartsOthers = "starts", StartsAtLogin = "login", AsksManagement = "management", CallsByHand = "hand", ShowsPages = "pages";
+        const string FormOnceMainEnds = "late", EachColorMode = "modes", CallsUnanswered = "unanswered", GetsLess = "less", WindowsPaths = "paths", KeepsInRegistry = "registry", StartsOthers = "starts", StartsAtLogin = "login", AsksManagement = "management", CallsByHand = "hand", ShowsPages = "pages", WindowsInside = "inside";
         ApplicationConfiguration.Initialize();
         Application.ThreadException += (_, thrown) => Say($"failed {thrown.Exception}");
         if (arguments is [FormOnceMainEnds])
@@ -84,6 +84,12 @@ internal static class Program
         if (arguments is [StartsOthers, { } what])
         {
             Starts.Run(what);
+            return;
+        }
+        if (arguments is [WindowsInside, .. var look])
+        {
+            Application.SetColorMode(look is ["dark"] ? SystemColorMode.Dark : SystemColorMode.Classic);
+            Application.Run(new Inside());
             return;
         }
         Application.Run(new MainForm());

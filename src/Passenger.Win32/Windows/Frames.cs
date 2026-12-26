@@ -46,15 +46,26 @@ internal static class Frames
     public static int HitAt(Window window, Point at)
     {
         (int x, int y) = (at.X - window.Corner.X, at.Y - window.Corner.Y);
+        // How far in from its foot and sides the frame of one that can't be sized counts as its client area.
+        const int Within = 3;
         Rect client = window.Client;
         if (client.Holds(new Point(x, y)))
         {
             return Hit.Client;
         }
+        if (window.Parent is not null && ChildFrame.PartAt(window, new Point(x, y)) is { } part)
+        {
+            return part;
+        }
+        if (ChildMenuBar.Of(window) is not null && y >= client.Top - ChildMenuBar.Height && y < client.Top)
+        {
+            return Hit.MenuBar;
+        }
         bool besideRows = y >= client.Top && y < client.Bottom;
         bool belowColumns = x >= client.Left && x < client.Right;
         return window.Has(Style.VerticalScroll) && besideRows && x >= DownBar(window) && x < DownBar(window) + ScrollBar ? Hit.Down
-            : window.Has(Style.HorizontalScroll) && belowColumns && y >= client.Bottom && y < client.Bottom + ScrollBar ? Hit.Across : Hit.Border;
+            : window.Has(Style.HorizontalScroll) && belowColumns && y >= client.Bottom && y < client.Bottom + ScrollBar ? Hit.Across
+            : ChildFrame.Has(window) && x >= Within && y <= window.Bounds.Height - Within && x <= window.Bounds.Width - Within ? Hit.Client : Hit.Border;
     }
 
     /// <summary>Draws a window's frame on its own pixels, its client area left alone, a themed control's lines round it where it has some.</summary>
@@ -66,10 +77,30 @@ internal static class Frames
         Draw(window, new DeviceContext(Painter.PixelsOf(window), corner.X, corner.Y, visible), edge);
     }
 
-    public static void Draw(Window window, DeviceContext context, ControlEdge? edge = null) => context.Draw(canvas =>
+    public static void Draw(Window window, DeviceContext context, ControlEdge? edge = null)
+    {
+        bool titled = ChildFrame.Has(window);
+        if (titled)
+        {
+            ChildFrame.Draw(window, context);
+        }
+        context.Draw(canvas => DrawEdge(canvas, window, edge, titled));
+    }
+
+    private static void DrawEdge(SKCanvas canvas, Window window, ControlEdge? edge, bool titled)
     {
         Rect whole = new(0, 0, window.Bounds.Width, window.Bounds.Height);
-        if (window.Parent is null && window.Has(Style.Caption))
+        if (titled)
+        {
+            // Its title bar's frame is drawn; what is sunken lies within that.
+            if (window.HasExtended(ExtendedStyle.ClientEdge))
+            {
+                const int Edge = 2;
+                Rect client = window.Client;
+                ClassicEdge.Window(canvas, new Rect(client.Left - Edge, client.Top - Edge, client.Right + Edge + (window.Has(Style.VerticalScroll) ? ScrollBar : 0), client.Bottom + Edge + (window.Has(Style.HorizontalScroll) ? ScrollBar : 0)));
+            }
+        }
+        else if (window.Has(Style.Caption))
         {
             DrawTitleBar(canvas, window, whole);
         }
@@ -94,8 +125,12 @@ internal static class Frames
         {
             Shapes.Box(canvas, whole, 0, (uint)SystemColors.Of(window.Class.Name == ListBox.OfCombo ? SystemColor.Highlight : SystemColor.WindowFrame));
         }
+        if (ChildMenuBar.Of(window) is { } filling)
+        {
+            ChildMenuBar.Draw(canvas, window, filling);
+        }
         DrawBars(canvas, window);
-    });
+    }
 
     private static void DrawTitleBar(SKCanvas canvas, Window window, SKRect whole)
     {

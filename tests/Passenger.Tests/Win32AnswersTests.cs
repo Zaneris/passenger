@@ -27,6 +27,9 @@ public sealed partial class Win32AnswersTests
     /// has the keys.</summary>
     private const string Boxes = "boxes", Dark = "dark", Common = "common", DarkCommon = "dark-common", Hooks = "hooks";
 
+    /// <summary>An app's windows inside its main one: asked of plain windows and of Windows Forms', and drawn.</summary>
+    private const string Mdi = "mdi", DarkMdi = "dark-mdi", MdiForms = "mdi-forms", MdiStands = "mdi-stands", MdiBorders = "mdi-borders", MdiHands = "mdi-hands";
+
     private static readonly string[] Shown = [Boxes, Dark, Common, DarkCommon, Hooks];
 
     /// <summary>An area's differences allowed: the start of each question told otherwise. A line that is neither one nor a remark fails.</summary>
@@ -72,6 +75,11 @@ public sealed partial class Win32AnswersTests
     /// third of a pixel or two in a hundred, as two drawings of a curve differ.</summary>
     [Theory]
     [InlineData("windows")]
+    [InlineData(Mdi)]
+    [InlineData(MdiForms)]
+    [InlineData(MdiStands)]
+    [InlineData(MdiBorders)]
+    [InlineData(MdiHands)]
     [InlineData("fronts")]
     [InlineData("clicks")]
     [InlineData("bars")]
@@ -148,7 +156,7 @@ public sealed partial class Win32AnswersTests
         string folder = TestFolders.Create("win32-pictures-");
         await AskAsync("pictures", folder);
         // An app is dark from its start on, so each of these is one of its own.
-        foreach (string only in new[] { Boxes, Common, DarkCommon, "dark-theme", Lists, DarkLists, Turned })
+        foreach (string only in new[] { Boxes, Common, DarkCommon, "dark-theme", Lists, DarkLists, Turned, Mdi, DarkMdi })
         {
             await AskAsync("pictures", folder, only);
         }

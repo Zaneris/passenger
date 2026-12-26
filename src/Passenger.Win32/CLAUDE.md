@@ -10,6 +10,10 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   `WindowSystem` (`Passenger.FormsWindows`, over Avalonia's; `tests/FormsUnseen` the same off-screen), what the system
   and the person do comes in only through `Heard`, and focus, front and mouse belong to a thread's `ThreadInput`, each
   as Windows told `tests/Win32Asks` (#3533).
+- **Windows inside an app's window** (MDI, #3755) are the layer's own, frame and all, as no system draws them: which is
+  active, large or closed is `MdiClient`'s, how a child stands `ChildStand`'s, its title bar's parts are placed once, in
+  `ChildFrame`, and pressed through `ChildPress`. Windows 11 still frames them as Windows 7 did, light in a dark app too:
+  that is measured, not a fault.
 - `Passenger.WindowsForms` goes with an app off Windows and stands in for its calls (`[InsteadOf]`). A path the app gives
   reaches the disk only through `Here.At`, one it is answered with through `Here.Shown`, what a search finds through
   `PathPlaces.Back`; `File.WriteAll…` stands in `FileWrites.cs` alone. A member of .NET's that takes a path is stood in

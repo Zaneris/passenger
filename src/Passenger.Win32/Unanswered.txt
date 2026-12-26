@@ -15,9 +15,9 @@ a region's or a matrix's own numbers: GdipCreateMatrix3I GdipCreateRegionRgnData
 drawing in units of a program's own: GetViewportExtEx SetViewportExtEx SetWindowExtEx
 a font from a file: AddFontResourceExW OleCreateFontIndirect
 what the theme says beside its parts: DrawThemeEdge GetThemeBackgroundRegion GetThemeDocumentationProperty GetThemeFilename GetThemePosition GetThemeString GetThemeSysBool GetThemeSysInt GetThemeTextMetrics HitTestThemeBackground
-keys and keyboards: ActivateKeyboardLayout CreateAcceleratorTableW DestroyAcceleratorTable IsAccelerator OemKeyScan TranslateMDISysAccel UnloadKeyboardLayout
+keys and keyboards: ActivateKeyboardLayout CreateAcceleratorTableW DestroyAcceleratorTable IsAccelerator OemKeyScan UnloadKeyboardLayout
 typing letters a keyboard has not (an input method): ImmGetConversionStatus ImmNotifyIME ImmSetConversionStatus ImmSetOpenStatus
-the caret, scroll bars, menus and dialogs of a window: EnableScrollBar GetMenuItemInfoW SetClassLongW DestroyPropertySheetPage
+the caret, scroll bars, menus and dialogs of a window: EnableScrollBar SetClassLongW DestroyPropertySheetPage
 keeping a window out of pictures of the screen: GetWindowDisplayAffinity SetWindowDisplayAffinity
 a screen's modes and a person's desktop: EnumDisplaySettingsW CloseDesktop CloseWindowStation OpenInputDesktop
 another program's or thread's input: AttachThreadInput BlockInput WaitForInputIdle

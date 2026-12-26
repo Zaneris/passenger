@@ -9,6 +9,11 @@ internal static class Program
     private static readonly Dictionary<string, Action> Areas = new(StringComparer.Ordinal)
     {
         ["windows"] = Windows.Ask,
+        ["mdi"] = Mdi.Ask,
+        ["mdi-forms"] = MdiForms.Ask,
+        ["mdi-stands"] = MdiForms.AskStands,
+        ["mdi-borders"] = MdiForms.AskBorders,
+        ["mdi-hands"] = MdiForms.AskHands,
         ["fronts"] = Fronts.Ask,
         ["clicks"] = Clicks.Ask,
         ["boxes"] = Boxes.Ask,
@@ -80,6 +85,15 @@ internal static class Program
             if (only is "" or "drawn")
             {
                 Drawing.Pictures(args[1]);
+            }
+            if (only == "mdi-parts")
+            {
+                MdiForms.Parts(args[1]);
+            }
+            if (only is "mdi" or "dark-mdi")
+            {
+                Application.SetColorMode(only == "mdi" ? SystemColorMode.Classic : SystemColorMode.Dark);
+                MdiForms.Pictures(args[1], dark: only == "dark-mdi");
             }
             Controls.Pictures(args[1], only);
             if (only is "" or "boxes" or "dark")

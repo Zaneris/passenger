@@ -18,7 +18,7 @@ internal static class Shown
 
     /// <summary>What a person sees of a top window as the program draws it, from its corner: its client area where the system gives
     /// it a title bar, else all of it.</summary>
-    public static Rect FaceOf(Window top) => top.Has(Style.Caption) ? top.Client : new Rect(0, 0, top.Bounds.Width, top.Bounds.Height);
+    public static Rect FaceOf(Window top) => top.Has(Style.Caption) ? ChildMenuBar.Of(top) is null ? top.Client : new Rect(top.Client.Left, top.Client.Top - ChildMenuBar.Height, top.Client.Right, top.Client.Bottom) : new Rect(0, 0, top.Bounds.Width, top.Bounds.Height);
 
     /// <summary>Where on the screen what the system shows of a window is.</summary>
     public static Rect PlaceOf(Window top) => FaceOf(top).Offset(top.Bounds.Left, top.Bounds.Top);

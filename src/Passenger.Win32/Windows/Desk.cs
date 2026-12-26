@@ -269,6 +269,14 @@ internal static unsafe class Desk
         {
             return before;
         }
+        for (Window? round = Of(handle); round is { IsChild: true }; round = round.Parent)
+        {
+            if (round.Has(Style.Minimize))
+            {
+                // Nothing in a window made small within another takes the keys.
+                return 0;
+            }
+        }
         if (Of(handle) is { } asked)
         {
             Activate(asked.Top);

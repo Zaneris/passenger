@@ -26,6 +26,24 @@ internal sealed class ThreadInput
     /// <summary>The window the mouse was over, in its client area, as it was told of last.</summary>
     private nint over;
 
+    /// <summary>The window whose frame has a button the mouse is on.</summary>
+    private Window? hot;
+
+    /// <summary>The mouse is on a part of a window's frame, or on none that shows it: the one it was on before looks as it did.</summary>
+    public void Heat(Window? window, int? part)
+    {
+        int? shown = part is Hit.Smallest or Hit.Largest or Hit.Close ? part : null;
+        if (hot is { } before && before != window)
+        {
+            (before.HotPart, before.FrameWaits) = (null, before.FrameWaits | before.IsShown);
+        }
+        if (window is not null && window.HotPart != shown)
+        {
+            (window.HotPart, window.FrameWaits) = (shown, window.FrameWaits | window.IsShown);
+        }
+        hot = shown is null ? null : window;
+    }
+
     /// <summary>How far a double click's number is from its press's.</summary>
     private const uint Twice = 2;
 
@@ -198,6 +216,7 @@ internal sealed class ThreadInput
         if (input is PointerLeft)
         {
             over = 0;
+            Heat(null, null);
             ToolTips.Left();
         }
         Set(VirtualKey.Shift, HeldKeys.Shift);
@@ -436,6 +455,10 @@ internal sealed class ThreadInput
         if (Capture == 0)
         {
             over = meaning.Hit == Hit.Client ? window.Handle : 0;
+            if (hot is not null && (hot != window || meaning.Hit == Hit.Client))
+            {
+                Heat(null, null);
+            }
             if (Leaving() is { } left && (leaves != window.Handle || meaning.Hit != Hit.Client))
             {
                 // The window the mouse left hears so once the one it is on has been told of it.
@@ -468,7 +491,7 @@ internal sealed class ThreadInput
     private static bool BringsForward(Window window, uint number, Point at, nint where)
     {
         const nint ActivateAndEat = 2, NoActivate = 3, NoActivateAndEat = 4;
-        for (Window? child = window; child is { Parent: { } holder } && !child.HasExtended(ExtendedStyle.NoParentNotify); child = holder)
+        for (Window? child = window; child is { Parent: { } holder } && !child.HasExtended(ExtendedStyle.NoParentNotify) && child.State is not MdiClient; child = holder)
         {
             Desk.Send(holder, Wm.ParentNotify, (nint)number, Within(holder, at));
         }

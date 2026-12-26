@@ -54,7 +54,8 @@ internal static unsafe class Clicks
 
     /// <summary>Does something with the mouse from a thread of its own while this one takes its messages: Windows holds a thread in a loop of its own while
     /// a scroll bar is held, and what comes next must come from elsewhere.</summary>
-    internal static void Hand(Action does)
+    /// <param name="takes">How this thread takes its messages meanwhile, where that isn't by hand: Windows Forms' own way, by which keys are looked at first.</param>
+    internal static void Hand(Action does, Action? takes = null)
     {
         Exception? failed = null;
         Thread hand = new(() =>
@@ -72,9 +73,19 @@ internal static unsafe class Clicks
         hand.Start();
         while (!hand.Join(5))
         {
-            Pump(1);
+            if (takes is null)
+            {
+                Pump(1);
+            }
+            else
+            {
+                takes();
+            }
         }
-        Pump();
+        if (takes is null)
+        {
+            Pump();
+        }
         if (failed is not null)
         {
             throw new InvalidOperationException("the hand failed", failed);

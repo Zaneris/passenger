@@ -145,9 +145,11 @@ internal sealed unsafe partial class XHands(string display) : IHands
         // With no window manager nobody gives a window the keys: the app's last does as one would.
         XSetInputFocus(server, Titled()[^1].Window, 2, 0);
         string? held = control ? "Control_L" : shift ? "Shift_L" : null;
+        // X names a letter's key by the small letter, and any other as it is written, as F6.
+        string named = key.Length == 1 ? key.ToLowerInvariant() : key;
         Press(held, down: true);
-        Press(key.ToLowerInvariant(), down: true);
-        Press(key.ToLowerInvariant(), down: false);
+        Press(named, down: true);
+        Press(named, down: false);
         Press(held, down: false);
         XSync(server, 0);
     });

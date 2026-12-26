@@ -220,7 +220,7 @@ public sealed class FormsWindowsTests
         });
     }
 
-    private static async Task PressAsync(IHands hands, int x, int y)
+    internal static async Task PressAsync(IHands hands, int x, int y)
     {
         await hands.ButtonAsync("Left", down: true, x, y);
         await hands.ButtonAsync("Left", down: false, x, y);

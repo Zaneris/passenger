@@ -5,7 +5,7 @@ namespace Passenger.Win32;
 internal static unsafe class WindowKeeper
 {
     /// <summary>CW_USEDEFAULT: a place or a size left to the system.</summary>
-    private const int Default = int.MinValue;
+    public const int Default = int.MinValue;
 
     /// <summary>The least a window with a title bar is sized to.</summary>
     public const int LeastWidth = 136, LeastHeight = 39;
@@ -17,11 +17,15 @@ internal static unsafe class WindowKeeper
     {
         Window? holder = Desk.Of(asked.Parent);
         bool child = (asked.Style & Style.Child) != 0;
+        MdiClient? among = (asked.ExtendedStyle & ExtendedStyle.OfMdi) != 0 ? Builtin.Of<MdiClient>(holder) : null;
+        among?.Ready(ref asked);
+        child |= among is not null;
         Point left = asked.X == Default && !child ? Screen.Next() : default;
         (asked.X, asked.Y) = asked.X == Default ? (left.X, left.Y) : (asked.X, asked.Y == Default ? 0 : asked.Y);
         asked.Width = asked.Width == Default ? Screen.Width * 3 / 4 : Math.Max(0, asked.Width);
         asked.Height = asked.Height == Default ? Screen.Height * 3 / 4 : Math.Max(0, asked.Height);
-        uint style = child ? asked.Style : asked.Style | Style.ClipSiblings | ((asked.Style & Style.Popup) == 0 ? Style.Caption : 0);
+        uint stands = among is null ? 0 : asked.Style & (Style.Maximize | Style.Minimize);
+        uint style = child ? asked.Style & ~stands : asked.Style | Style.ClipSiblings | ((asked.Style & Style.Popup) == 0 ? Style.Caption : 0);
         Window window = new()
         {
             Class = made, Procedure = made.Procedure, Style = style & ~Style.Visible, ExtendedStyle = Edged(style, asked.ExtendedStyle), Id = asked.Menu, Instance = asked.Instance, Thread = Desk.Mine.Thread,
@@ -52,6 +56,10 @@ internal static unsafe class WindowKeeper
         {
             TellPlace(window);
         }
+        if (stands != 0)
+        {
+            ChildStand.Begin(window, (stands & Style.Maximize) != 0 ? ShownState.Maximized : ShownState.Minimized);
+        }
         if (child)
         {
             TellParent(window, Wm.Create);
@@ -60,6 +68,7 @@ internal static unsafe class WindowKeeper
         {
             Show(window, true);
         }
+        among?.Came(window);
         return window;
     }
 
@@ -76,7 +85,7 @@ internal static unsafe class WindowKeeper
     {
         if (!window.HasExtended(ExtendedStyle.NoParentNotify))
         {
-            for (Window? holder = window.Parent; holder is not null; holder = holder.Parent)
+            for (Window? holder = window.Parent; holder is not null; holder = holder.State is MdiClient ? null : holder.Parent)
             {
                 Desk.Send(holder, Wm.ParentNotify, Pair((int)what, (int)window.Id), window.Handle);
             }
@@ -105,7 +114,15 @@ internal static unsafe class WindowKeeper
         }
         if (window.IsShown)
         {
+            if (window.IsChild)
+            {
+                Desk.Send(window, Wm.ShowWindow);
+            }
             new Move(window, 0, default, Hiding).Make();
+            if (window.Parent is { } holder && Desk.Of(Desk.Focus)?.IsUnder(window) == true)
+            {
+                Desk.FocusOn(holder.Handle);
+            }
             Desk.PassOn(window);
         }
         foreach (Window owned in Desk.Tops.Where(top => top.Owner == window.Handle))
@@ -220,6 +237,12 @@ internal static unsafe class WindowKeeper
             MaximizedSize = new Point(Screen.Width + (2 * Over), Screen.Height + (2 * Over)), MaximizedAt = new Point(-Over, -Over), Least = new Point(LeastWidth, LeastHeight),
             Most = new Point(Screen.MostWidth, Screen.MostHeight),
         };
+        if (window.Parent is { } holder)
+        {
+            // Large, a window within another has its client area over all of that one's.
+            Rect large = Frames.Outer(new Rect(0, 0, holder.Client.Width, holder.Client.Height), window.Style, menu: false, window.ExtendedStyle);
+            (limits.MaximizedAt, limits.MaximizedSize) = (new Point(large.Left, large.Top), new Point(large.Width, large.Height));
+        }
         Desk.Send(window, Wm.GetMinMaxInfo, 0, (nint)(&limits));
         return limits;
     }
@@ -228,6 +251,10 @@ internal static unsafe class WindowKeeper
     public static void Limit(Window window, ref int width, ref int height)
     {
         SizeLimits limits = LimitsOf(window);
+        if (window.IsChild && window.Has(Style.Minimize))
+        {
+            return;
+        }
         width = Math.Clamp(width, limits.Least.X, Math.Max(limits.Least.X, limits.Most.X));
         height = Math.Clamp(height, limits.Least.Y, Math.Max(limits.Least.Y, limits.Most.Y));
     }

@@ -11,7 +11,7 @@ internal static class Painter
     {
         Point corner = window.PixelCorner;
         SKRegion region = new((whole ? new Rect(0, 0, window.Bounds.Width, window.Bounds.Height) : window.Client).Offset(corner.X, corner.Y));
-        if (window.Shape is { } shape)
+        if ((window.Shape ?? ChildFrame.Outline(window)) is { } shape)
         {
             using SKRegion moved = Moved(shape, corner.X, corner.Y);
             region.Op(moved, SKRegionOperation.Intersect);
@@ -36,7 +36,7 @@ internal static class Painter
     {
         foreach (Window window in over.Where(window => window.IsVisible && !window.HasExtended(ExtendedStyle.Transparent)))
         {
-            if (window.Shape is { } shape)
+            if ((window.Shape ?? ChildFrame.Outline(window)) is { } shape)
             {
                 using SKRegion moved = Moved(shape, x + window.Bounds.Left, y + window.Bounds.Top);
                 region.Op(moved, SKRegionOperation.Difference);

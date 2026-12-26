@@ -15,6 +15,9 @@ internal static class ExtendedStyle
 {
     public const uint DialogFrame = 0x1, NoParentNotify = 0x4, Topmost = 0x8, Transparent = 0x20, ToolWindow = 0x80, ClientEdge = 0x200, Right = 0x1000, RightToLeft = 0x2000, BarAtLeft = 0x4000, ControlParent = 0x10000, StaticEdge = 0x20000,
         AppWindow = 0x40000, Layered = 0x80000, RightToLeftLayout = 0x400000, NoActivate = 0x08000000;
+
+    /// <summary>A window of an app's own inside its main one (MDI).</summary>
+    public const uint OfMdi = 0x40;
 }
 
 /// <summary>Window messages (WM_).</summary>
@@ -28,18 +31,27 @@ internal static class Wm
         ColorScrollBar = 0x137, ColorStatic = 0x138, MouseMove = 0x200, LastOfMouse = 0x20E, LeftButtonDown = 0x201, LeftButtonUp = 0x202, LeftButtonDoubleClick = 0x203,
         RightButtonDown = 0x204, RightButtonUp = 0x205, MiddleButtonDown = 0x207, MouseWheel = 0x20A, SideButtonDown = 0x20B, MouseWheelAcross = 0x20E, ParentNotify = 0x210, CaptureChanged = 0x215, MouseHover = 0x2A1,
         MouseLeave = 0x2A3, Cut = 0x300, Copy = 0x301, Paste = 0x302, Clear = 0x303, Undo = 0x304, Print = 0x317, PrintClient = 0x318, ThemeChanged = 0x31A, User = 0x400;
+
+    /// <summary>What a window within another is told as it comes to the front, and one as a person moves or sizes it.</summary>
+    public const uint ChildActivate = 0x22, Sizing = 0x214, Moving = 0x216, EnterSizeMove = 0x231, ExitSizeMove = 0x232;
 }
 
 /// <summary>Where on a window a point is (HT).</summary>
 internal static class Hit
 {
     public const int Error = -2, Transparent = -1, Client = 1, Across = 6, Down = 7, Border = 18;
+
+    /// <summary>A title bar, what stands in it, the bar under it, and the edges a window is sized by.</summary>
+    public const int Title = 2, OwnMenu = 3, MenuBar = 5, Smallest = 8, Largest = 9, Left = 10, Right = 11, Top = 12, TopLeft = 13, TopRight = 14, Foot = 15, FootLeft = 16, FootRight = 17, Close = 20;
 }
 
 /// <summary>What a window's frame or its keys ask of it (SC_).</summary>
 internal static class SystemCommand
 {
     public const int Mask = 0xFFF0, Minimize = 0xF020, Maximize = 0xF030, Close = 0xF060, KeyMenu = 0xF100, Restore = 0xF120;
+
+    /// <summary>Moved or sized, and on to the next of an app's windows inside its main one, or back.</summary>
+    public const int Size = 0xF000, Move = 0xF010, NextWindow = 0xF040, PreviousWindow = 0xF050;
 }
 
 /// <summary>The keys whose numbers mean something here (VK_).</summary>
@@ -48,6 +60,8 @@ internal static class VirtualKey
     public const int LeftButton = 0x1, RightButton = 0x2, MiddleButton = 0x4, BackButton = 0x5, ForwardButton = 0x6, Backspace = 0x8, Tab = 0x9, Enter = 0xD, Shift = 0x10, Control = 0x11, Alt = 0x12, Escape = 0x1B,
         Space = 0x20, PageUp = 0x21, PageDown = 0x22, End = 0x23, Home = 0x24, Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Insert = 0x2D, Delete = 0x2E, Menu = 0x5D, Multiply = 0x6A, Add = 0x6B, Subtract = 0x6D, Divide = 0x6F, F4 = 0x73, F10 = 0x79, LeftShift = 0xA0, RightShift = 0xA1, LeftControl = 0xA2, RightControl = 0xA3,
         LeftAlt = 0xA4, RightAlt = 0xA5, OpenBracket = 0xDB, Backslash = 0xDC, CloseBracket = 0xDD;
+
+    public const int F6 = 0x75;
 }
 
 /// <summary>SetWindowPos' flags (SWP_).</summary>
@@ -77,4 +91,6 @@ internal static class SystemColor
 {
     public const int Menu = 4, Window = 5, WindowFrame = 6, WindowText = 8, Highlight = 13, HighlightText = 14, ButtonFace = 15, ButtonShadow = 16, GrayText = 17, ButtonText = 18, ButtonHighlight = 20, HotTrack = 26,
         DarkShadow = 21, Light = 22, InfoBackground = 24;
+
+    public const int AppWorkspace = 12;
 }
