@@ -19,7 +19,7 @@ public static class VisualBasicFiles
     public static void ChDir(string path) => Old.ChDir(Here.At(path));
 
     [InsteadOf(typeof(Old), nameof(Old.FileCopy))]
-    public static void FileCopy(string source, string destination) => Old.FileCopy(Here.At(source), Here.At(destination));
+    public static void FileCopy(string source, string destination) => Old.FileCopy(Here.At(source), Here.Into(destination));
 
     [InsteadOf(typeof(Old), nameof(Old.FileDateTime))]
     public static DateTime FileDateTime(string pathName) => Old.FileDateTime(Here.At(pathName));
@@ -140,10 +140,10 @@ public static class VisualBasicFiles
     public static void CopyDirectory(string sourceDirectoryName, string destinationDirectoryName, bool overwrite) => Asked.CopyDirectory(Here.At(sourceDirectoryName), Here.At(destinationDirectoryName), overwrite);
 
     [InsteadOf(typeof(Asked), nameof(Asked.CopyFile))]
-    public static void CopyFile(string sourceFileName, string destinationFileName) => Asked.CopyFile(Here.At(sourceFileName), Here.At(destinationFileName));
+    public static void CopyFile(string sourceFileName, string destinationFileName) => Asked.CopyFile(Here.At(sourceFileName), Here.Into(destinationFileName));
 
     [InsteadOf(typeof(Asked), nameof(Asked.CopyFile))]
-    public static void CopyFile(string sourceFileName, string destinationFileName, bool overwrite) => Asked.CopyFile(Here.At(sourceFileName), Here.At(destinationFileName), overwrite);
+    public static void CopyFile(string sourceFileName, string destinationFileName, bool overwrite) => Asked.CopyFile(Here.At(sourceFileName), Here.Into(destinationFileName), overwrite);
 
     [InsteadOf(typeof(Asked), nameof(Asked.CreateDirectory))]
     public static void CreateDirectory(string directory) => Asked.CreateDirectory(Here.At(directory));
@@ -173,10 +173,10 @@ public static class VisualBasicFiles
     public static void MoveDirectory(string sourceDirectoryName, string destinationDirectoryName, bool overwrite) => Asked.MoveDirectory(Here.At(sourceDirectoryName), Here.At(destinationDirectoryName), overwrite);
 
     [InsteadOf(typeof(Asked), nameof(Asked.MoveFile))]
-    public static void MoveFile(string sourceFileName, string destinationFileName) => Asked.MoveFile(Here.At(sourceFileName), Here.At(destinationFileName));
+    public static void MoveFile(string sourceFileName, string destinationFileName) => Asked.MoveFile(Here.At(sourceFileName), Here.Into(destinationFileName));
 
     [InsteadOf(typeof(Asked), nameof(Asked.MoveFile))]
-    public static void MoveFile(string sourceFileName, string destinationFileName, bool overwrite) => Asked.MoveFile(Here.At(sourceFileName), Here.At(destinationFileName), overwrite);
+    public static void MoveFile(string sourceFileName, string destinationFileName, bool overwrite) => Asked.MoveFile(Here.At(sourceFileName), Here.Into(destinationFileName), overwrite);
 
     [InsteadOf(typeof(Asked), nameof(Asked.OpenTextFieldParser))]
     public static TextFieldParser OpenTextFieldParser(string file) => Asked.OpenTextFieldParser(Here.At(file));
@@ -194,10 +194,10 @@ public static class VisualBasicFiles
     public static StreamReader OpenTextFileReader(string file, Encoding encoding) => Asked.OpenTextFileReader(Here.At(file), encoding);
 
     [InsteadOf(typeof(Asked), nameof(Asked.OpenTextFileWriter))]
-    public static StreamWriter OpenTextFileWriter(string file, bool append) => LineEnds.Windows(Asked.OpenTextFileWriter(Here.At(file), append));
+    public static StreamWriter OpenTextFileWriter(string file, bool append) => LineEnds.Windows(Asked.OpenTextFileWriter(Here.Into(file), append));
 
     [InsteadOf(typeof(Asked), nameof(Asked.OpenTextFileWriter))]
-    public static StreamWriter OpenTextFileWriter(string file, bool append, Encoding encoding) => LineEnds.Windows(Asked.OpenTextFileWriter(Here.At(file), append, encoding));
+    public static StreamWriter OpenTextFileWriter(string file, bool append, Encoding encoding) => LineEnds.Windows(Asked.OpenTextFileWriter(Here.Into(file), append, encoding));
 
     [InsteadOf(typeof(Asked), nameof(Asked.ReadAllBytes))]
     public static byte[] ReadAllBytes(string file) => Asked.ReadAllBytes(Here.At(file));
@@ -220,13 +220,13 @@ public static class VisualBasicFiles
         : Path.GetFileName(Here.At(Path.Join(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Here.At(path)))), newName)));
 
     [InsteadOf(typeof(Asked), nameof(Asked.WriteAllBytes))]
-    public static void WriteAllBytes(string file, byte[] data, bool append) => Asked.WriteAllBytes(Here.At(file), data, append);
+    public static void WriteAllBytes(string file, byte[] data, bool append) => Asked.WriteAllBytes(Here.Into(file), data, append);
 
     [InsteadOf(typeof(Asked), nameof(Asked.WriteAllText))]
-    public static void WriteAllText(string file, string text, bool append) => Asked.WriteAllText(Here.At(file), text, append);
+    public static void WriteAllText(string file, string text, bool append) => Asked.WriteAllText(Here.Into(file), text, append);
 
     [InsteadOf(typeof(Asked), nameof(Asked.WriteAllText))]
-    public static void WriteAllText(string file, string text, bool append, Encoding encoding) => Asked.WriteAllText(Here.At(file), text, append, encoding);
+    public static void WriteAllText(string file, string text, bool append, Encoding encoding) => Asked.WriteAllText(Here.Into(file), text, append, encoding);
 
     [InsteadOf(typeof(Asked), "get_CurrentDirectory")]
     public static string CurrentDirectory() => Here.Shown(Asked.CurrentDirectory);

@@ -55,7 +55,7 @@ public static class Folders
     public static IEnumerable<string> EnumerateFileSystemEntries(string path, string searchPattern, SearchOption searchOption) => OperatingSystem.IsWindows() ? Directory.EnumerateFileSystemEntries(path, searchPattern, searchOption) : Here.Search(path, folder => Directory.EnumerateFileSystemEntries(folder, Here.Pattern(searchPattern), Here.Options(searchOption)));
 
     [InsteadOf(typeof(Directory), "Exists")]
-    public static bool Exists(string? path) => Directory.Exists(Here.At(path));
+    public static bool Exists(string? path) => Here.At(path) is var there && (Directory.Exists(there) || Here.IsToBeMade(there));
 
     [InsteadOf(typeof(Directory), "GetCreationTime")]
     public static DateTime GetCreationTime(string path) => Directory.GetCreationTime(Here.At(path));

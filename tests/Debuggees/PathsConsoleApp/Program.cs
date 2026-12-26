@@ -54,6 +54,13 @@ if (!OperatingSystem.IsWindows())
     Say("a file put on it", Refused<DirectoryNotFoundException>(() => File.WriteAllText(@"Q:\a.txt", "a")));
     Directory.CreateDirectory(@"Q:\Backups");
     Say("once a folder was", $"{Directory.Exists(@"Q:\")} {Directory.Exists(@"C:\")}");
+
+    // A new home, where a person has none of the folders Windows makes for them: each is told, and made only for a file.
+    string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+    Say("a new person's folders", $"{Path.IsPathRooted(documents)} {Directory.Exists(documents)} {Directory.GetFiles(documents).Length} {Directory.Exists(desktop)} {Microsoft.VisualBasic.FileIO.SpecialDirectories.MyDocuments == documents}");
+    Say("nothing read there", Refused<IOException>(() => File.ReadAllText(Path.Combine(documents, "kept.txt"))));
+    File.WriteAllText(Path.Combine(documents, "kept.txt"), "kept");
+    Say("a file kept there", $"{Directory.GetFiles(documents).Length} {File.ReadAllText(Path.Combine(documents, "kept.txt"))}");
 }
 
 // Visual Basic's own calls.

@@ -13,10 +13,10 @@ public static class Streams
     public static FileInfo NewFileInfo(string fileName) => new(Here.At(fileName));
 
     [InsteadOf(typeof(FileInfo), "CopyTo")]
-    public static FileInfo CopyTo(FileInfo on, string destFileName) => on.CopyTo(Here.At(destFileName));
+    public static FileInfo CopyTo(FileInfo on, string destFileName) => on.CopyTo(Here.Into(destFileName));
 
     [InsteadOf(typeof(FileInfo), "CopyTo")]
-    public static FileInfo CopyTo(FileInfo on, string destFileName, bool overwrite) => on.CopyTo(Here.At(destFileName), overwrite);
+    public static FileInfo CopyTo(FileInfo on, string destFileName, bool overwrite) => on.CopyTo(Here.Into(destFileName), overwrite);
 
     [InsteadOf(typeof(FileInfo), "AppendText")]
     public static StreamWriter AppendText(FileInfo on) => LineEnds.Windows(on.AppendText());
@@ -37,25 +37,25 @@ public static class Streams
     public static FileInfo Replace(FileInfo on, string destinationFileName, string? destinationBackupFileName, bool ignoreMetadataErrors) => on.Replace(Here.At(destinationFileName), Here.At(destinationBackupFileName), ignoreMetadataErrors);
 
     [InsteadOf(typeof(FileStream), ".ctor")]
-    public static FileStream NewFileStream(string path, FileMode mode) => new(Here.At(path), mode);
+    public static FileStream NewFileStream(string path, FileMode mode) => new(Here.Into(path, mode), mode);
 
     [InsteadOf(typeof(FileStream), ".ctor")]
-    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access) => new(Here.At(path), mode, access);
+    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access) => new(Here.Into(path, mode), mode, access);
 
     [InsteadOf(typeof(FileStream), ".ctor")]
-    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access, FileShare share) => new(Here.At(path), mode, access, share);
+    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access, FileShare share) => new(Here.Into(path, mode), mode, access, share);
 
     [InsteadOf(typeof(FileStream), ".ctor")]
-    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access, FileShare share, int bufferSize) => new(Here.At(path), mode, access, share, bufferSize);
+    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access, FileShare share, int bufferSize) => new(Here.Into(path, mode), mode, access, share, bufferSize);
 
     [InsteadOf(typeof(FileStream), ".ctor")]
-    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access, FileShare share, int bufferSize, bool useAsync) => new(Here.At(path), mode, access, share, bufferSize, useAsync);
+    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access, FileShare share, int bufferSize, bool useAsync) => new(Here.Into(path, mode), mode, access, share, bufferSize, useAsync);
 
     [InsteadOf(typeof(FileStream), ".ctor")]
-    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access, FileShare share, int bufferSize, FileOptions options) => new(Here.At(path), mode, access, share, bufferSize, options);
+    public static FileStream NewFileStream(string path, FileMode mode, FileAccess access, FileShare share, int bufferSize, FileOptions options) => new(Here.Into(path, mode), mode, access, share, bufferSize, options);
 
     [InsteadOf(typeof(FileStream), ".ctor")]
-    public static FileStream NewFileStream(string path, FileStreamOptions options) => new(Here.At(path), options);
+    public static FileStream NewFileStream(string path, FileStreamOptions options) => new(Here.Into(path, options), options);
 
     [InsteadOf(typeof(StreamReader), ".ctor")]
     public static StreamReader NewStreamReader(string path) => new(Here.At(path));
@@ -79,10 +79,10 @@ public static class Streams
     public static StreamReader NewStreamReader(string path, Encoding? encoding, bool detectEncodingFromByteOrderMarks, FileStreamOptions options) => new(Here.At(path), encoding, detectEncodingFromByteOrderMarks, options);
 
     [InsteadOf(typeof(TextWriterTraceListener), ".ctor")]
-    public static TextWriterTraceListener NewTextWriterTraceListener(string? fileName) => new TraceFile(Here.At(fileName), null);
+    public static TextWriterTraceListener NewTextWriterTraceListener(string? fileName) => new TraceFile(Here.Into(fileName), null);
 
     [InsteadOf(typeof(TextWriterTraceListener), ".ctor")]
-    public static TextWriterTraceListener NewTextWriterTraceListener(string? fileName, string? name) => new TraceFile(Here.At(fileName), name);
+    public static TextWriterTraceListener NewTextWriterTraceListener(string? fileName, string? name) => new TraceFile(Here.Into(fileName), name);
 
     [InsteadOf(typeof(TextWriterTraceListener), ".ctor")]
     public static TextWriterTraceListener NewTextWriterTraceListener(Stream stream) => new(LineEnds.To(stream, null, -1, leaveOpen: false));
@@ -116,22 +116,22 @@ public static class Streams
     public static StreamWriter NewStreamWriter(Stream stream, Encoding? encoding, int bufferSize, bool leaveOpen) => LineEnds.To(stream, encoding, bufferSize, leaveOpen);
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path) => new(Here.At(path)) { NewLine = LineEnds.New };
+    public static StreamWriter NewStreamWriter(string path) => new(Here.Into(path)) { NewLine = LineEnds.New };
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, bool append) => new(Here.At(path), append) { NewLine = LineEnds.New };
+    public static StreamWriter NewStreamWriter(string path, bool append) => new(Here.Into(path), append) { NewLine = LineEnds.New };
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, bool append, Encoding? encoding) => new(Here.At(path), append, encoding) { NewLine = LineEnds.New };
+    public static StreamWriter NewStreamWriter(string path, bool append, Encoding? encoding) => new(Here.Into(path), append, encoding) { NewLine = LineEnds.New };
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, bool append, Encoding? encoding, int bufferSize) => new(Here.At(path), append, encoding, bufferSize) { NewLine = LineEnds.New };
+    public static StreamWriter NewStreamWriter(string path, bool append, Encoding? encoding, int bufferSize) => new(Here.Into(path), append, encoding, bufferSize) { NewLine = LineEnds.New };
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, FileStreamOptions options) => new(Here.At(path), options) { NewLine = LineEnds.New };
+    public static StreamWriter NewStreamWriter(string path, FileStreamOptions options) => new(Here.Into(path, options), options) { NewLine = LineEnds.New };
 
     [InsteadOf(typeof(StreamWriter), ".ctor")]
-    public static StreamWriter NewStreamWriter(string path, Encoding? encoding, FileStreamOptions options) => new(Here.At(path), encoding, options) { NewLine = LineEnds.New };
+    public static StreamWriter NewStreamWriter(string path, Encoding? encoding, FileStreamOptions options) => new(Here.Into(path, options), encoding, options) { NewLine = LineEnds.New };
 
     [InsteadOf(typeof(FileSystemWatcher), ".ctor")]
     public static FileSystemWatcher NewFileSystemWatcher(string path) => new(Here.At(path));
@@ -146,16 +146,16 @@ public static class Streams
     public static MemoryMappedFile CreateFromFile(string path) => MemoryMappedFile.CreateFromFile(Here.At(path));
 
     [InsteadOf(typeof(MemoryMappedFile), "CreateFromFile")]
-    public static MemoryMappedFile CreateFromFile(string path, FileMode mode) => MemoryMappedFile.CreateFromFile(Here.At(path), mode);
+    public static MemoryMappedFile CreateFromFile(string path, FileMode mode) => MemoryMappedFile.CreateFromFile(Here.Into(path, mode), mode);
 
     [InsteadOf(typeof(MemoryMappedFile), "CreateFromFile")]
-    public static MemoryMappedFile CreateFromFile(string path, FileMode mode, string? mapName) => MemoryMappedFile.CreateFromFile(Here.At(path), mode, mapName);
+    public static MemoryMappedFile CreateFromFile(string path, FileMode mode, string? mapName) => MemoryMappedFile.CreateFromFile(Here.Into(path, mode), mode, mapName);
 
     [InsteadOf(typeof(MemoryMappedFile), "CreateFromFile")]
-    public static MemoryMappedFile CreateFromFile(string path, FileMode mode, string? mapName, long capacity) => MemoryMappedFile.CreateFromFile(Here.At(path), mode, mapName, capacity);
+    public static MemoryMappedFile CreateFromFile(string path, FileMode mode, string? mapName, long capacity) => MemoryMappedFile.CreateFromFile(Here.Into(path, mode), mode, mapName, capacity);
 
     [InsteadOf(typeof(MemoryMappedFile), "CreateFromFile")]
-    public static MemoryMappedFile CreateFromFile(string path, FileMode mode, string? mapName, long capacity, MemoryMappedFileAccess access) => MemoryMappedFile.CreateFromFile(Here.At(path), mode, mapName, capacity, access);
+    public static MemoryMappedFile CreateFromFile(string path, FileMode mode, string? mapName, long capacity, MemoryMappedFileAccess access) => MemoryMappedFile.CreateFromFile(Here.Into(path, mode), mode, mapName, capacity, access);
 
     [InsteadOf(typeof(ZipFile), "CreateFromDirectory")]
     public static void CreateFromDirectory(string sourceDirectoryName, Stream destination) => ZipFile.CreateFromDirectory(Here.At(sourceDirectoryName), destination);
@@ -167,13 +167,13 @@ public static class Streams
     public static void CreateFromDirectory(string sourceDirectoryName, Stream destination, CompressionLevel compressionLevel, bool includeBaseDirectory, Encoding? entryNameEncoding) => ZipFile.CreateFromDirectory(Here.At(sourceDirectoryName), destination, compressionLevel, includeBaseDirectory, entryNameEncoding);
 
     [InsteadOf(typeof(ZipFile), "CreateFromDirectory")]
-    public static void CreateFromDirectory(string sourceDirectoryName, string destinationArchiveFileName) => ZipFile.CreateFromDirectory(Here.At(sourceDirectoryName), Here.At(destinationArchiveFileName));
+    public static void CreateFromDirectory(string sourceDirectoryName, string destinationArchiveFileName) => ZipFile.CreateFromDirectory(Here.At(sourceDirectoryName), Here.Into(destinationArchiveFileName));
 
     [InsteadOf(typeof(ZipFile), "CreateFromDirectory")]
-    public static void CreateFromDirectory(string sourceDirectoryName, string destinationArchiveFileName, CompressionLevel compressionLevel, bool includeBaseDirectory) => ZipFile.CreateFromDirectory(Here.At(sourceDirectoryName), Here.At(destinationArchiveFileName), compressionLevel, includeBaseDirectory);
+    public static void CreateFromDirectory(string sourceDirectoryName, string destinationArchiveFileName, CompressionLevel compressionLevel, bool includeBaseDirectory) => ZipFile.CreateFromDirectory(Here.At(sourceDirectoryName), Here.Into(destinationArchiveFileName), compressionLevel, includeBaseDirectory);
 
     [InsteadOf(typeof(ZipFile), "CreateFromDirectory")]
-    public static void CreateFromDirectory(string sourceDirectoryName, string destinationArchiveFileName, CompressionLevel compressionLevel, bool includeBaseDirectory, Encoding? entryNameEncoding) => ZipFile.CreateFromDirectory(Here.At(sourceDirectoryName), Here.At(destinationArchiveFileName), compressionLevel, includeBaseDirectory, entryNameEncoding);
+    public static void CreateFromDirectory(string sourceDirectoryName, string destinationArchiveFileName, CompressionLevel compressionLevel, bool includeBaseDirectory, Encoding? entryNameEncoding) => ZipFile.CreateFromDirectory(Here.At(sourceDirectoryName), Here.Into(destinationArchiveFileName), compressionLevel, includeBaseDirectory, entryNameEncoding);
 
     [InsteadOf(typeof(ZipFile), "CreateFromDirectoryAsync")]
     public static Task CreateFromDirectoryAsync(string sourceDirectoryName, Stream destination, CompressionLevel compressionLevel, bool includeBaseDirectory, Encoding? entryNameEncoding, CancellationToken cancellationToken) => ZipFile.CreateFromDirectoryAsync(Here.At(sourceDirectoryName), destination, compressionLevel, includeBaseDirectory, entryNameEncoding, cancellationToken);
@@ -185,13 +185,13 @@ public static class Streams
     public static Task CreateFromDirectoryAsync(string sourceDirectoryName, Stream destination, CancellationToken cancellationToken) => ZipFile.CreateFromDirectoryAsync(Here.At(sourceDirectoryName), destination, cancellationToken);
 
     [InsteadOf(typeof(ZipFile), "CreateFromDirectoryAsync")]
-    public static Task CreateFromDirectoryAsync(string sourceDirectoryName, string destinationArchiveFileName, CompressionLevel compressionLevel, bool includeBaseDirectory, Encoding? entryNameEncoding, CancellationToken cancellationToken) => ZipFile.CreateFromDirectoryAsync(Here.At(sourceDirectoryName), Here.At(destinationArchiveFileName), compressionLevel, includeBaseDirectory, entryNameEncoding, cancellationToken);
+    public static Task CreateFromDirectoryAsync(string sourceDirectoryName, string destinationArchiveFileName, CompressionLevel compressionLevel, bool includeBaseDirectory, Encoding? entryNameEncoding, CancellationToken cancellationToken) => ZipFile.CreateFromDirectoryAsync(Here.At(sourceDirectoryName), Here.Into(destinationArchiveFileName), compressionLevel, includeBaseDirectory, entryNameEncoding, cancellationToken);
 
     [InsteadOf(typeof(ZipFile), "CreateFromDirectoryAsync")]
-    public static Task CreateFromDirectoryAsync(string sourceDirectoryName, string destinationArchiveFileName, CompressionLevel compressionLevel, bool includeBaseDirectory, CancellationToken cancellationToken) => ZipFile.CreateFromDirectoryAsync(Here.At(sourceDirectoryName), Here.At(destinationArchiveFileName), compressionLevel, includeBaseDirectory, cancellationToken);
+    public static Task CreateFromDirectoryAsync(string sourceDirectoryName, string destinationArchiveFileName, CompressionLevel compressionLevel, bool includeBaseDirectory, CancellationToken cancellationToken) => ZipFile.CreateFromDirectoryAsync(Here.At(sourceDirectoryName), Here.Into(destinationArchiveFileName), compressionLevel, includeBaseDirectory, cancellationToken);
 
     [InsteadOf(typeof(ZipFile), "CreateFromDirectoryAsync")]
-    public static Task CreateFromDirectoryAsync(string sourceDirectoryName, string destinationArchiveFileName, CancellationToken cancellationToken) => ZipFile.CreateFromDirectoryAsync(Here.At(sourceDirectoryName), Here.At(destinationArchiveFileName), cancellationToken);
+    public static Task CreateFromDirectoryAsync(string sourceDirectoryName, string destinationArchiveFileName, CancellationToken cancellationToken) => ZipFile.CreateFromDirectoryAsync(Here.At(sourceDirectoryName), Here.Into(destinationArchiveFileName), cancellationToken);
 
     [InsteadOf(typeof(ZipFile), "ExtractToDirectory")]
     public static void ExtractToDirectory(Stream source, string destinationDirectoryName) => ZipFile.ExtractToDirectory(source, Here.At(destinationDirectoryName));
@@ -284,14 +284,14 @@ public static class Streams
     public static Task ExtractToDirectoryAsync(ZipArchive source, string destinationDirectoryName, CancellationToken cancellationToken) => ZipFileExtensions.ExtractToDirectoryAsync(source, Here.At(destinationDirectoryName), cancellationToken);
 
     [InsteadOf(typeof(ZipFileExtensions), "ExtractToFile")]
-    public static void ExtractToFile(ZipArchiveEntry source, string destinationFileName) => ZipFileExtensions.ExtractToFile(source, Here.At(destinationFileName));
+    public static void ExtractToFile(ZipArchiveEntry source, string destinationFileName) => ZipFileExtensions.ExtractToFile(source, Here.Into(destinationFileName));
 
     [InsteadOf(typeof(ZipFileExtensions), "ExtractToFile")]
-    public static void ExtractToFile(ZipArchiveEntry source, string destinationFileName, bool overwrite) => ZipFileExtensions.ExtractToFile(source, Here.At(destinationFileName), overwrite);
+    public static void ExtractToFile(ZipArchiveEntry source, string destinationFileName, bool overwrite) => ZipFileExtensions.ExtractToFile(source, Here.Into(destinationFileName), overwrite);
 
     [InsteadOf(typeof(ZipFileExtensions), "ExtractToFileAsync")]
-    public static Task ExtractToFileAsync(ZipArchiveEntry source, string destinationFileName, bool overwrite, CancellationToken cancellationToken) => ZipFileExtensions.ExtractToFileAsync(source, Here.At(destinationFileName), overwrite, cancellationToken);
+    public static Task ExtractToFileAsync(ZipArchiveEntry source, string destinationFileName, bool overwrite, CancellationToken cancellationToken) => ZipFileExtensions.ExtractToFileAsync(source, Here.Into(destinationFileName), overwrite, cancellationToken);
 
     [InsteadOf(typeof(ZipFileExtensions), "ExtractToFileAsync")]
-    public static Task ExtractToFileAsync(ZipArchiveEntry source, string destinationFileName, CancellationToken cancellationToken) => ZipFileExtensions.ExtractToFileAsync(source, Here.At(destinationFileName), cancellationToken);
+    public static Task ExtractToFileAsync(ZipArchiveEntry source, string destinationFileName, CancellationToken cancellationToken) => ZipFileExtensions.ExtractToFileAsync(source, Here.Into(destinationFileName), cancellationToken);
 }

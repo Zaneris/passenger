@@ -31,7 +31,7 @@ public sealed class PathsAppTests
             "beside it: the logo", "there: False", "two: True 3", @"a text that looks like a path: C:\Not\A\File", @"found: Deep\two.TXT, one.txt", "on the drive: True", "shown as it was given: True True True",
             "its name: list.csv", "names: b, c", @"together: C:\Data\list.csv",
             "in letter case alone: Inner, One.txt; Inner, ONE.txt; INNER, ONE.txt; ONE.txt, inner", "a drive with nothing on it: False False",
-            .. OperatingSystem.IsWindows() ? (string[])[] : ["a file put on it: refused", "once a folder was: True True"],
+            .. OperatingSystem.IsWindows() ? (string[])[] : ["a file put on it: refused", "once a folder was: True True", "a new person's folders: True True 0 True True", "nothing read there: refused", "a file kept there: 1 kept"],
             "one after another: First.TXT, Third.txt, True", "none: 0", @"Visual Basic found: \Old\First.TXT, \Old\Third.txt", "left: False 8 First.TXT True", "killed by a pattern: C.txt, ONE.txt, inner; refused", "a name that is taken: refused",
         ];
         Assert.True(ran.ExitCode == 0 && said.SequenceEqual(expected), $"It ended with {ran.ExitCode}, saying\n{ran.Output}{ran.Error}\nwhere on Windows it says\n{string.Join('\n', expected)}");
@@ -42,6 +42,8 @@ public sealed class PathsAppTests
                 $"What the app put on C: is not in a folder of its own: {string.Join(", ", Under(home))}");
             string[] drives = [.. Directory.GetDirectories(home, "Drive *", SearchOption.AllDirectories).Select(each => Path.GetFileName(each)).Order(StringComparer.Ordinal)];
             Assert.Equal(["Drive C", "Drive Q"], drives);
+            Assert.True(File.Exists(Path.Combine(home, "Documents", "kept.txt")) && !Directory.Exists(Path.Combine(home, "Desktop")),
+                $"What the app kept in Documents is not there, or a folder it only asked of was made: {string.Join(", ", Directory.GetDirectories(home).Select(Path.GetFileName))}");
         }
     }
 

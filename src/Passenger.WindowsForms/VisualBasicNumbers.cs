@@ -25,7 +25,7 @@ public static class VisualBasicNumbers
     public static void FileOpen(int fileNumber, string fileName, OpenMode mode, OpenAccess access, OpenShare share, int recordLength)
     {
         Assembly asks = Assembly.GetCallingAssembly();
-        By(asks, (Action<int, string, OpenMode, OpenAccess, OpenShare, int>)FileSystem.FileOpen)(fileNumber, Here.At(fileName), mode, access, share, recordLength);
+        By(asks, (Action<int, string, OpenMode, OpenAccess, OpenShare, int>)FileSystem.FileOpen)(fileNumber, Here.Into(fileName, mode is OpenMode.Input ? FileMode.Open : FileMode.OpenOrCreate), mode, access, share, recordLength);
         if (!OperatingSystem.IsWindows() && mode is OpenMode.Output or OpenMode.Append)
         {
             EndLinesAsOnWindows(asks, fileNumber);

@@ -49,6 +49,6 @@ public sealed partial class BannedFileWritesTests
     [GeneratedRegex(@"\bFile\.WriteAll\w+\s*\(")]
     private static partial Regex Call();
 
-    [GeneratedRegex(@"\[InsteadOf\(typeof\(File\), ""(?<marked>WriteAll\w+)""\)\]\s+public static \w+ \w+\([^\n]*\) => File\.(?<called>WriteAll\w+)\(Here\.At\(path\)")]
+    [GeneratedRegex(@"\[InsteadOf\(typeof\(File\), ""(?<marked>WriteAll\w+)""\)\]\s+public static \w+ \w+\([^\n]*\) => File\.(?<called>WriteAll\w+)\(Here\.Into\(path\)")]
     private static partial Regex Helper();
 }

@@ -8,16 +8,16 @@ namespace Passenger.WindowsForms;
 public static class Files
 {
     [InsteadOf(typeof(File), "AppendAllBytes")]
-    public static void AppendAllBytes(string path, byte[] bytes) => File.AppendAllBytes(Here.At(path), bytes);
+    public static void AppendAllBytes(string path, byte[] bytes) => File.AppendAllBytes(Here.Into(path), bytes);
 
     [InsteadOf(typeof(File), "AppendAllBytes")]
-    public static void AppendAllBytes(string path, ReadOnlySpan<byte> bytes) => File.AppendAllBytes(Here.At(path), bytes);
+    public static void AppendAllBytes(string path, ReadOnlySpan<byte> bytes) => File.AppendAllBytes(Here.Into(path), bytes);
 
     [InsteadOf(typeof(File), "AppendAllBytesAsync")]
-    public static Task AppendAllBytesAsync(string path, byte[] bytes, CancellationToken cancellationToken) => File.AppendAllBytesAsync(Here.At(path), bytes, cancellationToken);
+    public static Task AppendAllBytesAsync(string path, byte[] bytes, CancellationToken cancellationToken) => File.AppendAllBytesAsync(Here.Into(path), bytes, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendAllBytesAsync")]
-    public static Task AppendAllBytesAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) => File.AppendAllBytesAsync(Here.At(path), bytes, cancellationToken);
+    public static Task AppendAllBytesAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) => File.AppendAllBytesAsync(Here.Into(path), bytes, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendAllLines")]
     public static void AppendAllLines(string path, IEnumerable<string> contents) => WholeLines.Write(path, FileMode.Append, contents, WholeLines.Letters);
@@ -32,52 +32,52 @@ public static class Files
     public static Task AppendAllLinesAsync(string path, IEnumerable<string> contents, CancellationToken cancellationToken) => WholeLines.WriteAsync(path, FileMode.Append, contents, WholeLines.Letters, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendAllText")]
-    public static void AppendAllText(string path, ReadOnlySpan<char> contents) => File.AppendAllText(Here.At(path), contents);
+    public static void AppendAllText(string path, ReadOnlySpan<char> contents) => File.AppendAllText(Here.Into(path), contents);
 
     [InsteadOf(typeof(File), "AppendAllText")]
-    public static void AppendAllText(string path, ReadOnlySpan<char> contents, Encoding encoding) => File.AppendAllText(Here.At(path), contents, encoding);
+    public static void AppendAllText(string path, ReadOnlySpan<char> contents, Encoding encoding) => File.AppendAllText(Here.Into(path), contents, encoding);
 
     [InsteadOf(typeof(File), "AppendAllText")]
-    public static void AppendAllText(string path, string? contents) => File.AppendAllText(Here.At(path), contents);
+    public static void AppendAllText(string path, string? contents) => File.AppendAllText(Here.Into(path), contents);
 
     [InsteadOf(typeof(File), "AppendAllText")]
-    public static void AppendAllText(string path, string? contents, Encoding encoding) => File.AppendAllText(Here.At(path), contents, encoding);
+    public static void AppendAllText(string path, string? contents, Encoding encoding) => File.AppendAllText(Here.Into(path), contents, encoding);
 
     [InsteadOf(typeof(File), "AppendAllTextAsync")]
-    public static Task AppendAllTextAsync(string path, ReadOnlyMemory<char> contents, Encoding encoding, CancellationToken cancellationToken) => File.AppendAllTextAsync(Here.At(path), contents, encoding, cancellationToken);
+    public static Task AppendAllTextAsync(string path, ReadOnlyMemory<char> contents, Encoding encoding, CancellationToken cancellationToken) => File.AppendAllTextAsync(Here.Into(path), contents, encoding, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendAllTextAsync")]
-    public static Task AppendAllTextAsync(string path, ReadOnlyMemory<char> contents, CancellationToken cancellationToken) => File.AppendAllTextAsync(Here.At(path), contents, cancellationToken);
+    public static Task AppendAllTextAsync(string path, ReadOnlyMemory<char> contents, CancellationToken cancellationToken) => File.AppendAllTextAsync(Here.Into(path), contents, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendAllTextAsync")]
-    public static Task AppendAllTextAsync(string path, string? contents, Encoding encoding, CancellationToken cancellationToken) => File.AppendAllTextAsync(Here.At(path), contents, encoding, cancellationToken);
+    public static Task AppendAllTextAsync(string path, string? contents, Encoding encoding, CancellationToken cancellationToken) => File.AppendAllTextAsync(Here.Into(path), contents, encoding, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendAllTextAsync")]
-    public static Task AppendAllTextAsync(string path, string? contents, CancellationToken cancellationToken) => File.AppendAllTextAsync(Here.At(path), contents, cancellationToken);
+    public static Task AppendAllTextAsync(string path, string? contents, CancellationToken cancellationToken) => File.AppendAllTextAsync(Here.Into(path), contents, cancellationToken);
 
     [InsteadOf(typeof(File), "AppendText")]
-    public static StreamWriter AppendText(string path) => LineEnds.Windows(File.AppendText(Here.At(path)));
+    public static StreamWriter AppendText(string path) => LineEnds.Windows(File.AppendText(Here.Into(path)));
 
     [InsteadOf(typeof(File), "Copy")]
-    public static void Copy(string sourceFileName, string destFileName) => File.Copy(Here.At(sourceFileName), Here.At(destFileName));
+    public static void Copy(string sourceFileName, string destFileName) => File.Copy(Here.At(sourceFileName), Here.Into(destFileName));
 
     [InsteadOf(typeof(File), "Copy")]
-    public static void Copy(string sourceFileName, string destFileName, bool overwrite) => File.Copy(Here.At(sourceFileName), Here.At(destFileName), overwrite);
+    public static void Copy(string sourceFileName, string destFileName, bool overwrite) => File.Copy(Here.At(sourceFileName), Here.Into(destFileName), overwrite);
 
     [InsteadOf(typeof(File), "Create")]
-    public static FileStream Create(string path) => File.Create(Here.At(path));
+    public static FileStream Create(string path) => File.Create(Here.Into(path));
 
     [InsteadOf(typeof(File), "Create")]
-    public static FileStream Create(string path, int bufferSize) => File.Create(Here.At(path), bufferSize);
+    public static FileStream Create(string path, int bufferSize) => File.Create(Here.Into(path), bufferSize);
 
     [InsteadOf(typeof(File), "Create")]
-    public static FileStream Create(string path, int bufferSize, FileOptions options) => File.Create(Here.At(path), bufferSize, options);
+    public static FileStream Create(string path, int bufferSize, FileOptions options) => File.Create(Here.Into(path), bufferSize, options);
 
     [InsteadOf(typeof(File), "CreateSymbolicLink")]
     public static FileSystemInfo CreateSymbolicLink(string path, string pathToTarget) => File.CreateSymbolicLink(Here.At(path), Here.At(pathToTarget));
 
     [InsteadOf(typeof(File), "CreateText")]
-    public static StreamWriter CreateText(string path) => LineEnds.Windows(File.CreateText(Here.At(path)));
+    public static StreamWriter CreateText(string path) => LineEnds.Windows(File.CreateText(Here.Into(path)));
 
     [InsteadOf(typeof(File), "Delete")]
     public static void Delete(string path) => File.Delete(Here.At(path));
@@ -113,19 +113,19 @@ public static class Files
     public static void Move(string sourceFileName, string destFileName, bool overwrite) => File.Move(Here.At(sourceFileName), Here.To(sourceFileName, destFileName), overwrite);
 
     [InsteadOf(typeof(File), "Open")]
-    public static FileStream Open(string path, FileMode mode) => File.Open(Here.At(path), mode);
+    public static FileStream Open(string path, FileMode mode) => File.Open(Here.Into(path, mode), mode);
 
     [InsteadOf(typeof(File), "Open")]
-    public static FileStream Open(string path, FileMode mode, FileAccess access) => File.Open(Here.At(path), mode, access);
+    public static FileStream Open(string path, FileMode mode, FileAccess access) => File.Open(Here.Into(path, mode), mode, access);
 
     [InsteadOf(typeof(File), "Open")]
-    public static FileStream Open(string path, FileMode mode, FileAccess access, FileShare share) => File.Open(Here.At(path), mode, access, share);
+    public static FileStream Open(string path, FileMode mode, FileAccess access, FileShare share) => File.Open(Here.Into(path, mode), mode, access, share);
 
     [InsteadOf(typeof(File), "Open")]
-    public static FileStream Open(string path, FileStreamOptions options) => File.Open(Here.At(path), options);
+    public static FileStream Open(string path, FileStreamOptions options) => File.Open(Here.Into(path, options), options);
 
     [InsteadOf(typeof(File), "OpenHandle")]
-    public static Microsoft.Win32.SafeHandles.SafeFileHandle OpenHandle(string path, FileMode mode, FileAccess access, FileShare share, FileOptions options, long preallocationSize) => File.OpenHandle(Here.At(path), mode, access, share, options, preallocationSize);
+    public static Microsoft.Win32.SafeHandles.SafeFileHandle OpenHandle(string path, FileMode mode, FileAccess access, FileShare share, FileOptions options, long preallocationSize) => File.OpenHandle(Here.Into(path, mode), mode, access, share, options, preallocationSize);
 
     [InsteadOf(typeof(File), "OpenRead")]
     public static FileStream OpenRead(string path) => File.OpenRead(Here.At(path));
@@ -134,7 +134,7 @@ public static class Files
     public static StreamReader OpenText(string path) => File.OpenText(Here.At(path));
 
     [InsteadOf(typeof(File), "OpenWrite")]
-    public static FileStream OpenWrite(string path) => File.OpenWrite(Here.At(path));
+    public static FileStream OpenWrite(string path) => File.OpenWrite(Here.Into(path));
 
     [InsteadOf(typeof(File), "ReadAllBytes")]
     public static byte[] ReadAllBytes(string path) => File.ReadAllBytes(Here.At(path));

@@ -24,13 +24,19 @@ public static class Here
         Alike = new FolderNames().Alike,
     });
 
+    /// <summary>The kinds of folder a person has from the start on Windows, which a new home may be without here.</summary>
+    internal static readonly Environment.SpecialFolder[] PersonsKinds = [Environment.SpecialFolder.Personal, Environment.SpecialFolder.Desktop, Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyMusic,
+        Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyVideos];
+
+    private static readonly Lazy<string[]> Persons = new(() => [.. PersonsKinds.Select(Folder).Where(folder => folder.Length > 0)]);
+
     /// <summary>Whether <c>C:</c> was seen to be there.</summary>
     private static bool hasDrive;
 
     /// <summary>The app's places, for a file dialog to name its drives.</summary>
     public static PathPlaces Places => Found.Value;
 
-    private static string Folder(Environment.SpecialFolder folder) => Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+    internal static string Folder(Environment.SpecialFolder folder) => Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
 
     /// <summary>The folder with each link in its path followed, as far as it is there.</summary>
     private static string Followed(string folder)
@@ -64,13 +70,30 @@ public static class Here
         return here;
     }
 
+    /// <summary>What to ask .NET by for a file that is written, or for one opened so that it is made where it isn't there: the person's folder it goes in is made first.</summary>
+    public static string Into(string? path, FileMode mode = FileMode.Create)
+    {
+        string there = At(path);
+        if (mode is not (FileMode.Open or FileMode.Truncate) && !string.IsNullOrEmpty(there) && Path.GetDirectoryName(there) is { } folder && IsToBeMade(folder))
+        {
+            Directory.CreateDirectory(folder);
+        }
+        return there;
+    }
+
+    /// <summary><see cref="Into(string, FileMode)"/> by the options an app opens a file with; none are .NET's to refuse.</summary>
+    public static string Into(string? path, FileStreamOptions? options) => options is null ? At(path) : Into(path, options.Mode);
+
+    /// <summary>Whether a folder is one of those every person has on Windows and not here yet: it is told as there and empty, and made as the first file goes in it.</summary>
+    public static bool IsToBeMade(string? folder) => !OperatingSystem.IsWindows() && folder is { Length: > 0 } && Persons.Value.Contains(Path.TrimEndingDirectorySeparator(folder)) && !Directory.Exists(folder);
+
     private static bool IsBelow(string path, string folder) => path.StartsWith(folder, StringComparison.Ordinal) && (path.Length == folder.Length || path[folder.Length] == '/');
 
     /// <summary>Where <paramref name="from"/> goes, both as the app gives them: where what is found there is that itself, in another
     /// letter case, it takes the name as it is written now.</summary>
     public static string To(string from, string? to)
     {
-        string there = At(to);
+        string there = Into(to);
         if (OperatingSystem.IsWindows() || string.IsNullOrEmpty(from) || string.IsNullOrEmpty(there))
         {
             return there;
@@ -117,13 +140,13 @@ public static class Here
     public static string[] Search(string path, Func<string, string[]> search)
     {
         string folder = At(path);
-        return Array.ConvertAll(search(folder), each => PathPlaces.Back(path, folder, each));
+        return IsToBeMade(folder) ? [] : Array.ConvertAll(search(folder), each => PathPlaces.Back(path, folder, each));
     }
 
     /// <summary><see cref="Search(string, Func{string, string[]})"/> of answers read as they come.</summary>
     public static IEnumerable<string> Search(string path, Func<string, IEnumerable<string>> search)
     {
         string folder = At(path);
-        return search(folder).Select(each => PathPlaces.Back(path, folder, each));
+        return IsToBeMade(folder) ? [] : search(folder).Select(each => PathPlaces.Back(path, folder, each));
     }
 }

@@ -41,6 +41,6 @@ internal static class WholeLines
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(encoding);
         ArgumentNullException.ThrowIfNull(contents);
-        return LineEnds.Windows(new StreamWriter(new FileStream(Here.At(path), mode, FileAccess.Write, FileShare.Read, Room, options), encoding));
+        return LineEnds.Windows(new StreamWriter(new FileStream(Here.Into(path), mode, FileAccess.Write, FileShare.Read, Room, options), encoding));
     }
 }
