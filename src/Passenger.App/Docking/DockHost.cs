@@ -69,6 +69,10 @@ public sealed class DockHost : Grid
     private double rightWidth = DefaultRight;
     private double bottomHeight = DefaultBottom;
 
+    /// <summary>The window lifted (<see cref="Lift"/>), and the share of the frame's height it stands at then.</summary>
+    private ToolWindow? lifted;
+    private const double LiftedShare = 0.5;
+
     /// <summary>The areas' sizes in the layout the IDE starts with.</summary>
     private const double DefaultLeft = 300;
 
@@ -755,6 +759,15 @@ public sealed class DockHost : Grid
     {
         PlaceBeside(id, stays);
         Come(id);
+    }
+
+    /// <summary>Has the bottom area stand at half the frame's height or more while a window docked there shows, as something
+    /// came to it that wants the room (a recording's rows), until the person sizes the area: the size they gave it is kept,
+    /// and comes back with the window hidden.</summary>
+    public void Lift([IdentifierOf(typeof(ToolWindowIds))] string id)
+    {
+        lifted = this[id];
+        Fit();
     }
 
     /// <summary>Moves a docked window out of a place where one that is to stay in view stands docked open, to the nearest
@@ -1955,7 +1968,8 @@ public sealed class DockHost : Grid
         double down = Math.Max(0, Bounds.Height - foot - apart);
         double left = Open(ToolAnchor.LeftTop, ToolAnchor.LeftBottom) ? leftWidth : 0;
         double right = Open(ToolAnchor.RightTop, ToolAnchor.RightBottom) ? rightWidth : 0;
-        double bottom = bottomOpen ? bottomHeight : 0;
+        bool lifts = maximized is null && lifted is not null && (shown(ToolAnchor.BottomLeft)?.Window == lifted || shown(ToolAnchor.BottomRight)?.Window == lifted);
+        double bottom = !bottomOpen ? 0 : lifts ? Math.Max(bottomHeight, down * LiftedShare) : bottomHeight;
         double between = Math.Max(across * share, wide && bottomOpen ? Least(ToolAnchor.BottomLeft) + Least(ToolAnchor.BottomRight) + apart : 0);
         double leastLeft = Math.Max(Least(ToolAnchor.LeftTop), Least(ToolAnchor.LeftBottom));
         double leastRight = Math.Max(Least(ToolAnchor.RightTop), Least(ToolAnchor.RightBottom));
@@ -2236,7 +2250,10 @@ public sealed class DockHost : Grid
         }
         leftWidth = Dragged(ColumnDefinitions[1].Width, given.Left, leftWidth);
         rightWidth = Dragged(ColumnDefinitions[5].Width, given.Right, rightWidth);
-        bottomHeight = Dragged(RowDefinitions[2].Height, given.Bottom, bottomHeight);
+        if (Dragged(RowDefinitions[2].Height, given.Bottom, -1) is > 0 and double sized)
+        {
+            (bottomHeight, lifted) = (sized, null);
+        }
 
         static double Dragged(GridLength now, double given, double kept) => now.IsAbsolute && now.Value > 40 && now.Value != given ? now.Value : kept;
     }

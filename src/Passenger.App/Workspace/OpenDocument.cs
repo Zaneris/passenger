@@ -662,6 +662,22 @@ public sealed class OpenDocument : Observable
 
     private Testing.CoveredLines? coverage;
 
+    /// <summary>Its lines' shares of the recording open in the profiler window, null while none holds any.</summary>
+    public Profiling.TimedLines? Times
+    {
+        get => times;
+        set
+        {
+            Profiling.TimedLines? was = times;
+            if (Set(ref times, value))
+            {
+                was?.Clear();
+            }
+        }
+    }
+
+    private Profiling.TimedLines? times;
+
     /// <summary>Which tests run the file's lines and how they last ended, as continuous testing mapped them, marked on its lines
     /// and carried with its text; null while it tests nothing here. Marks set in place of others let the others go.</summary>
     public Testing.ReachedLines? Reach

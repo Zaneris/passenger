@@ -683,9 +683,9 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
             {
                 if (frame < frames.Count && OfMachine(frames[frame].Method, nested))
                 {
-                    if (!byFrame.TryGetValue(frame, out int known))
+                    if (!byFrame.TryGetValue(frames[frame].Of, out int known))
                     {
-                        byFrame[frame] = known = methods.Count;
+                        byFrame[frames[frame].Of] = known = methods.Count;
                         ProfiledName? called = frames[frame].Called;
                         methods.Add(new AsyncMethod(called?.Whole.English ?? frames[frame].Method, called?.Written, frames[frame].Method, frames[frame].Code));
                     }
@@ -729,9 +729,9 @@ internal sealed class AsyncReader(Func<TraceEvent, ReadOnlySpan<int>> stackOf, I
                 {
                     continue;
                 }
-                if (!byDelegate.TryGetValue((frame, method), out int known))
+                if (!byDelegate.TryGetValue((frames[frame].Of, method), out int known))
                 {
-                    byDelegate[(frame, method)] = known = methods.Count;
+                    byDelegate[(frames[frame].Of, method)] = known = methods.Count;
                     ProfiledName? named = ProfiledNames.Of($"{frames[frame].Method[..at]}.{method}()");
                     methods.Add(new AsyncMethod(named is null ? TaskPrefix + method : ProfilerWords.TaskOf(named.Whole).English, named is null ? null : ProfilerWords.TaskOf(named.Written), null, null));
                 }

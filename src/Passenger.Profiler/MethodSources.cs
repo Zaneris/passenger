@@ -6,26 +6,49 @@ using Passenger.Core;
 
 namespace Passenger.Profiler;
 
+/// <summary>A method's source, as its PDB says it: its file, and the line (from one) each stretch of its IL is of, by where the
+/// stretch begins; no stretches where only its first line is known.</summary>
+public sealed record MethodLines(string File, int[] Offsets, int[] Lines)
+{
+    /// <summary>The line the method's code begins at.</summary>
+    public int First => Lines[0];
+
+    /// <summary>Whether its lines are told apart, so time can be told of each.</summary>
+    public bool Exact => Offsets.Length > 0;
+
+    /// <summary>The line an IL offset is of; the first where they are not told apart.</summary>
+    public int LineAt(int offset) => Exact && offset >= 0 ? Lines[Math.Max(0, Sorted.FirstAfter<int>(Offsets, offset) - 1)] : First;
+
+    /// <summary>The line the most of some samples were at, by the IL offsets they were at; the first for none.</summary>
+    public int Costliest(IReadOnlyDictionary<int, int> samples) => !Exact || samples.Count == 0 ? First
+        : samples.GroupBy(s => LineAt(s.Key), s => s.Value).OrderByDescending(g => g.Sum()).ThenBy(g => g.Key).First().Key;
+}
+
 /// <summary>Where profiled methods are written, from their modules' portable PDBs (beside the module or embedded in
 /// it): a method's file and the line of its first sequence point. Each module is read once, and let go with
 /// this.</summary>
 public sealed class MethodSources : IDisposable
 {
-    private readonly Dictionary<string, (PEReader Module, MetadataReaderProvider? Pdb)?> read = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (PEReader Module, MetadataReaderProvider? Pdb, Guid Build)?> read = new(StringComparer.Ordinal);
 
     /// <summary>The method's source file, as its PDB names it, and line; null where the module has no PDB that matches it
     /// (a framework's or a package's, or one built since) or the method no sequence point (a generated one).</summary>
-    public (string File, int Line)? Find(MethodCode code)
+    public (string File, int Line)? Find(MethodCode code) => Lines(code) is { } lines ? (lines.File, lines.First) : null;
+
+    /// <summary>The method's file and the line each stretch of its IL is of, a hidden one's the line before it; null as
+    /// <see cref="Find"/> answers it.</summary>
+    public MethodLines? Lines(MethodCode code)
     {
         if ((code.Token >>> 24) != 0x06)
         {
             return null;
         }
-        if (!read.TryGetValue(code.ModuleFile, out (PEReader Module, MetadataReaderProvider? Pdb)? opened))
+        if (!read.TryGetValue(code.ModuleFile, out (PEReader Module, MetadataReaderProvider? Pdb, Guid Build)? opened))
         {
             read[code.ModuleFile] = opened = Open(code.ModuleFile);
         }
-        if (opened?.Pdb is not { } pdb)
+        // A module built since the trace has other methods by its tokens, and other lines.
+        if (opened is not { Pdb: { } pdb, Build: var build } || (code.Build != default && build != default && build != code.Build))
         {
             return null;
         }
@@ -37,20 +60,52 @@ public sealed class MethodSources : IDisposable
             {
                 return null;
             }
+            DocumentHandle document = default;
+            List<int> offsets = [];
+            List<int> lines = [];
             foreach (SequencePoint point in reader.GetMethodDebugInformation(method).GetSequencePoints())
             {
-                if (!point.IsHidden)
+                // A constructor may hold a field's initializer from another file of its type.
+                if (!point.IsHidden && (document.IsNil || point.Document == document))
                 {
-                    return (reader.GetString(reader.GetDocument(point.Document).Name), point.StartLine);
+                    document = point.Document;
+                    offsets.Add(point.Offset);
+                    lines.Add(point.StartLine);
                 }
             }
-            return null;
+            return lines.Count == 0 ? null : new MethodLines(reader.GetString(reader.GetDocument(document).Name), [.. offsets], [.. lines]);
         }
         catch (BadImageFormatException)
         {
             return null;
         }
     }
+
+    /// <summary>Whether a module is the framework's own, in the folder a .NET installation keeps its shared frameworks in.</summary>
+    internal static bool OfFramework(string module) => module.Replace('\\', '/').Contains("/shared/Microsoft.", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Where some of a snapshot's methods are written, line by line, those found: as <see cref="FindAsync"/> finds
+    /// them, a program's in a container by its first line alone.</summary>
+    public static async Task<IReadOnlyDictionary<MethodCode, MethodLines>> LinesAsync(Snapshot snapshot, IEnumerable<MethodCode> codes, CancellationToken cancel = default) =>
+        snapshot.Place is null ? await ReadAsync([.. codes.Distinct()], static (sources, code) => sources.Lines(code), cancel).ConfigureAwait(false)
+            : (await FindAsync(snapshot, codes, cancel).ConfigureAwait(false)).ToDictionary(f => f.Key, f => new MethodLines(f.Value.File, [], [f.Value.Line]));
+
+    /// <summary>What is read of some methods from their modules on this machine, off the caller's thread, of those that have it.</summary>
+    private static Task<Dictionary<MethodCode, T>> ReadAsync<T>(MethodCode[] asked, Func<MethodSources, MethodCode, T?> read, CancellationToken cancel) where T : class =>
+        // Not held, and back on no thread of the caller's: whoever asked waits for what it finds.
+        BackgroundWork.Unheld(() =>
+        {
+            using MethodSources sources = new();
+            Dictionary<MethodCode, T> found = [];
+            foreach (MethodCode code in asked)
+            {
+                if (read(sources, code) is { } its)
+                {
+                    found[code] = its;
+                }
+            }
+            return found;
+        }, cancel);
 
     /// <summary>Where some of a snapshot's methods are written, those found: from their modules' PDBs here, or, for a
     /// run of a program in a container (<see cref="Snapshot.Place"/>), there by Passenger's tools (<c>sources</c>),
@@ -67,19 +122,7 @@ public sealed class MethodSources : IDisposable
         }
         if (snapshot.Place is not { } place)
         {
-            // Not held, and back on no thread of the caller's: whoever asked waits for what it finds.
-            return await BackgroundWork.Unheld(() =>
-            {
-                using MethodSources sources = new();
-                foreach (MethodCode code in asked)
-                {
-                    if (sources.Find(code) is { } at)
-                    {
-                        found[code] = at;
-                    }
-                }
-                return found;
-            }, cancel).ConfigureAwait(false);
+            return (await ReadAsync(asked, static (sources, code) => sources.Lines(code), cancel).ConfigureAwait(false)).ToDictionary(f => f.Key, f => (f.Value.File, f.Value.First));
         }
         string input = string.Concat(asked.Select(c => $"{c.Token.ToString(CultureInfo.InvariantCulture)}\t{c.ModuleFile}\n"));
         ChildResult answered;
@@ -115,7 +158,7 @@ public sealed class MethodSources : IDisposable
 
     public void Dispose()
     {
-        foreach ((PEReader Module, MetadataReaderProvider? Pdb)? opened in read.Values)
+        foreach ((PEReader Module, MetadataReaderProvider? Pdb, Guid Build)? opened in read.Values)
         {
             opened?.Pdb?.Dispose();
             opened?.Module.Dispose();
@@ -123,7 +166,7 @@ public sealed class MethodSources : IDisposable
         read.Clear();
     }
 
-    private static (PEReader, MetadataReaderProvider?)? Open(string named)
+    private static (PEReader, MetadataReaderProvider?, Guid)? Open(string named)
     {
         if (OnDisk(named) is not { } module)
         {
@@ -134,7 +177,8 @@ public sealed class MethodSources : IDisposable
         {
             pe = new PEReader(File.OpenRead(module));
             PortablePdbs.TryOpenAssociated(pe, module, path => File.Exists(path) ? File.OpenRead(path) : null, out MetadataReaderProvider? pdb);
-            return (pe, pdb);
+            Guid build = pe.ReadDebugDirectory().Where(e => e.Type == DebugDirectoryEntryType.CodeView).Select(e => pe.ReadCodeViewDebugDirectoryData(e).Guid).FirstOrDefault();
+            return (pe, pdb, build);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
         {

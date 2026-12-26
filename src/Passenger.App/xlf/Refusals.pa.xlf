@@ -1457,6 +1457,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ</target>
         <note>Why the Unit Tests window's Run and Debug, which take the tests chosen there, are greyed.</note>
       </trans-unit>
+      <trans-unit id="NoCodeBehindRow">
+        <source>This isn't a .NET method, so it has no source to go to</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ .NET ਦੀ ਕੋਈ ਮੈਥਡ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇਸਦਾ ਕੋਈ ਸੋਰਸ ਨਹੀਂ ਹੈ</target>
+        <note>Why the Profiler's Go to Source is greyed on a row that stands for a thread, a type or native code.</note>
+      </trans-unit>
       <trans-unit id="NoProfileShown">
         <source>No profile is shown yet</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਾਲੇ ਕੋਈ ਪ੍ਰੋਫਾਈਲ ਨਹੀਂ ਦਿਖਾਈ ਗਈ</target>

@@ -481,6 +481,22 @@
     <value>{snapshot}: {duration}, {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}, {samples} samples{cut, select, cut {, its trace cut short} other {}}</value>
     <comment>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</comment>
   </data>
+  <data name="LineColumn" xml:space="preserve">
+    <value>Line</value>
+    <comment>The title of the Hot Spots' column of a line of the person's own code: Program.cs:120.</comment>
+  </data>
+  <data name="TimeInLineColumn" xml:space="preserve">
+    <value>Time</value>
+    <comment>The title of the Hot Spots' column of a line's time, what it called of a library's counted to it; beside Time in all.</comment>
+  </data>
+  <data name="MyCodeOnly" xml:space="preserve">
+    <value>My Code Only</value>
+    <comment>The Hot Spots page's check box: lists the lines of the person's own code alone.</comment>
+  </data>
+  <data name="MyCodeOnlyTip" xml:space="preserve">
+    <value>Lists the lines of your own code, a library's time counted to the line that called it</value>
+    <comment>The tip of the check box My Code Only.</comment>
+  </data>
   <data name="RunBuiltAs" xml:space="preserve">
     <value>{program} ({configuration})</value>
     <comment>A profiled run in the Profiler window's status: the program, then the build configuration it was built in (Shop (Debug)).</comment>

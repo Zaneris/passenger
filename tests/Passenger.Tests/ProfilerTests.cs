@@ -357,7 +357,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Assert.Equal(line.Lanes.NameOf(1).Shown, line.Tip);
     }
 
-    /// <summary>Go to Source on a hot spot opens its method where its PDB says it is, at its first statement's line, in a
+    /// <summary>Go to Source on a hot spot opens its method where its PDB says it is, at the line its time went to, in a
     /// folder with no language server to look a name up in: an async method's (its state machine's MoveNext), a nested
     /// type's, a generic type's (shared code, its type argument __Canon) and a lambda's, which its row names as the Call
     /// Stack does; and Enter on the call tree's row of the nested type's method opens it too.</summary>
@@ -365,9 +365,9 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
     {
         string program = apps.ProgramPath;
         string[] lines = File.ReadAllLines(program);
-        // The line (from zero) of a method's opening brace, its first statement in its PDB; a lambda's is on its own line.
-        int Brace(string signature) => Array.FindIndex(lines, l => l.Contains(signature, StringComparison.Ordinal)) + 1;
-        int lambda = Array.FindIndex(lines, l => l.Contains("Func<int, long> spin", StringComparison.Ordinal));
+        // The line (from zero) each method spends its time in, its loop's.
+        int LineOf(string code) => Array.FindIndex(lines, l => l.Contains(code, StringComparison.Ordinal));
+        int lambda = LineOf("Func<int, long> spin");
         ConfigureApps(window, "Shapes", "shapes");
         Snapshot? before = window.ProfilerView.Snapshot;
         Ui.Launched(window, window.ProfileAsync(), "the build and the start", TimeSpan.FromMinutes(3));
@@ -375,11 +375,14 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
         view.ShowPage(Passenger.App.Profiling.ProfilerPage.HotSpots);
         Ui.Settle();
+        Its_own_lines_hold_the_time_of_what_they_call(window, program, LineOf("sum += i % 11"));
+        view.MyCodeOnly = false;
+        Ui.Settle();
         Passenger.App.Tables.CellGrid spots = view.HotSpotsGrid;
         bool sourced = false;
         foreach ((string frame, string written, int line) in (ReadOnlySpan<(string, string, int)>)[
-            ("Worker+<CrunchAsync>d__0.MoveNext(", "Worker.CrunchAsync", Brace("static async Task CrunchAsync()")), ("Outer+Inner.Spin(", "Outer.Inner.Spin()", Brace("static void Spin()")),
-            ("Box`1[System.__Canon].Churn(", "Box<T>.Churn()", Brace("static void Churn()")), ("Program+<>c.<Main>b__", "Program.Main.lambda(", lambda)])
+            ("Worker+<CrunchAsync>d__0.MoveNext(", "Worker.CrunchAsync", LineOf("sum += i % 13")), ("Outer+Inner.Spin(", "Outer.Inner.Spin()", LineOf("sum += i % 11")),
+            ("Box`1[System.__Canon].Churn(", "Box<T>.Churn()", LineOf("sum += i % 5")), ("Program+<>c.<Main>b__", "Program.Main.lambda(", lambda)])
         {
             int row = view.HotSpots.ToList().FindIndex(h => h.Name.StartsWith(frame, StringComparison.Ordinal));
             HotSpot spot = row >= 0 ? view.HotSpots[row]
@@ -404,7 +407,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
             Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program),
                 () => $"Go to Source on {spot.Name} to open Program.cs, where {window.EditorArea.Active?.Path} is open ({window.Status})");
             Assert.True(window.EditorArea.CodeEditor.CaretPosition.Line == line,
-                $"Go to Source on {spot.Name} opened line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not its method's first line, {line + 1}");
+                $"Go to Source on {spot.Name} opened line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not the line its time went to, {line + 1}");
         }
 
         view.ShowPage(Passenger.App.Profiling.ProfilerPage.CallTree);
@@ -418,7 +421,31 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Ui.Press(window, "ENTER");
         Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program),
             () => $"Enter on the call tree's {spin.Node.Name} to open Program.cs, where {window.EditorArea.Active?.Path} is open ({window.Status})");
-        Assert.Equal(Brace("static void Spin()"), window.EditorArea.CodeEditor.CaretPosition.Line);
+        Assert.Equal(LineOf("sum += i % 11"), window.EditorArea.CodeEditor.CaretPosition.Line);
+    }
+
+    /// <summary>Hot Spots opens on the lines of the folder's own code, a double click on one opening it, and its open file
+    /// says each line's share beside it while the profiler window shows.</summary>
+    private static void Its_own_lines_hold_the_time_of_what_they_call(MainWindow window, string program, int spinning)
+    {
+        Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+        Passenger.App.Tables.CellGrid mine = view.OwnLinesGrid;
+        Assert.True(mine.IsEffectivelyVisible && !view.HotSpotsGrid.IsEffectivelyVisible, "Hot Spots does not open on the folder's own lines");
+        Assert.All(view.OwnLines, line => Assert.True(PathNames.Same(line.File, program), $"{line.Spot.Name} at {line.File}:{line.Line} is listed as the folder's own"));
+        int row = view.OwnLines.ToList().FindIndex(l => l.Line == spinning + 1);
+        Assert.True(row >= 0, $"No line listed is {spinning + 1}, where Spin loops: {string.Join(", ", view.OwnLines.Select(l => $"{l.Spot.Name}:{l.Line}"))}");
+        Ui.DoubleClick(mine, new Point(40, (row * ListRow.Height) - mine.ScrollOffset.Y + (ListRow.Height / 2)));
+        Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program) && window.EditorArea.CodeEditor.CaretPosition.Line == spinning,
+            () => $"the line's double click to open it, where line {window.EditorArea.CodeEditor.CaretPosition.Line + 1} of {window.EditorArea.Active?.Path} is ({window.Status})");
+        Passenger.App.Profiling.TimedLines? times = window.EditorArea.Active!.Times;
+        OwnLine shown = view.OwnLines[row];
+        Assert.Equal((double)shown.Spot.Total / view.Snapshot!.Samples, times?.At(spinning)?.Share);
+        window.DockHost.Hide(ToolWindowIds.Profiler);
+        Ui.Settle();
+        Assert.Null(window.EditorArea.Active!.Times);
+        window.DockHost.Show(ToolWindowIds.Profiler);
+        Ui.Settle();
+        Assert.NotNull(window.EditorArea.Active!.Times);
     }
 
     /// <summary>The Async page of a run whose request awaits a slow call through two async methods: a run begun with Profile

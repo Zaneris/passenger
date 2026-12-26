@@ -901,7 +901,7 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.Profile, Title = "Profile a configuration", Destructive = true), Description(
         "Profiles a configuration from its start until it ends or for seconds (then the snapshot; it runs on " +
-        "until stop). Returns its length, the hot spots by own time (the folder's with source, path:line), the busiest " +
+        "until stop). Returns its length, hot spots by own time, the folder's lines (path:line) by time, the busiest " +
         "thread's hot path, the async operations and what each awaited, and for an Avalonia app its frames: the UI thread's " +
         "median and longest, measure, arrange, render and compositor totals, the layout table by control type with the " +
         "heaviest controls and their XAML lines, and the longest frame's breakdown (or 0 and why). With attach, records from now instead, left running: " +
@@ -1028,6 +1028,8 @@ public sealed partial class PassengerTools
             heap)
         {
             HeapNote = heapNote,
+            Lines = window.ProfilerView is { } shown && shown.Snapshot == snapshot && shown.OwnLines.Count > 0
+                ? [.. shown.OwnLines.Take(Math.Clamp(top, 1, 200)).Select(l => Frame(l.Spot.NameSaid, l.Spot.Total, l.Spot.Self) with { Source = Placed(l.File, l.Line) })] : null,
             Build = snapshot.BuiltAs?.Configuration,
             Optimized = snapshot.BuiltAs?.Optimized,
             CutShort = snapshot.CutShort is null ? null : read.Message.English,
@@ -1052,11 +1054,12 @@ public sealed partial class PassengerTools
                 return null;
             }
             string file = PathNames.Canonical(at.File);
-            // The PDB's line is its compiler's, counted apart from the editor's in a file holding a break only it counts.
-            return PathNames.IsUnder(file, folder)
-                ? string.Create(CultureInfo.InvariantCulture, $"{Relative(file)}:{CSharp.ServerPlaces.PositionOfCompiled(file, texts(file), new Lsp.LspPosition(at.Line - 1, 0)).Line + 1}")
-                : null;
+            return PathNames.IsUnder(file, folder) ? Placed(file, at.Line) : null;
         }
+
+        // The PDB's line is its compiler's, counted apart from the editor's in a file holding a break only it counts.
+        string Placed(string file, int line) =>
+            string.Create(CultureInfo.InvariantCulture, $"{Relative(file)}:{CSharp.ServerPlaces.PositionOfCompiled(file, texts(file), new Lsp.LspPosition(line - 1, 0)).Line + 1}");
 
         // The async operations, the longest first; what the first few awaited, a few deep, each level's longest few.
         AsyncOperationsInfo AsyncOf()
@@ -1482,6 +1485,10 @@ public sealed record ProfileInfo(double DurationMs, int Samples, int Threads, IR
     /// <summary>Why there is no heap when a memory snapshot was asked for, what taking it put into the program's output, or
     /// what a snapshot read from the runtime's own heap dump lacks.</summary>
     public string? HeapNote { get; init; }
+
+    /// <summary>The folder's own lines by their time, a library's counted to the line that called it; null where the run holds
+    /// none.</summary>
+    public IReadOnlyList<ProfileFrame>? Lines { get; init; }
 
     /// <summary>The configuration the program was built in (Debug); null where it is not known.</summary>
     public string? Build { get; init; }

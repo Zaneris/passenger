@@ -589,6 +589,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{snapshot}: {duration}, {threads, plural, one {{threads, number} थ्रेड} other {{threads, number} थ्रेड}}, {samples} सैंपल{cut, select, cut {, इसका ट्रेस बीच में कटा} other {}}</target>
         <note>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</note>
       </trans-unit>
+      <trans-unit id="LineColumn">
+        <source>Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">लाइन</target>
+        <note>The title of the Hot Spots' column of a line of the person's own code: Program.cs:120.</note>
+      </trans-unit>
+      <trans-unit id="TimeInLineColumn">
+        <source>Time</source>
+        <target state="translated" state-qualifier="leveraged-mt">समय</target>
+        <note>The title of the Hot Spots' column of a line's time, what it called of a library's counted to it; beside Time in all.</note>
+      </trans-unit>
+      <trans-unit id="MyCodeOnly">
+        <source>My Code Only</source>
+        <target state="translated" state-qualifier="leveraged-mt">केवल मेरा कोड</target>
+        <note>The Hot Spots page's check box: lists the lines of the person's own code alone.</note>
+      </trans-unit>
+      <trans-unit id="MyCodeOnlyTip">
+        <source>Lists the lines of your own code, a library's time counted to the line that called it</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपके अपने कोड की लाइनें दिखाता है; लाइब्रेरी का समय उसे कॉल करने वाली लाइन में गिना जाता है</target>
+        <note>The tip of the check box My Code Only.</note>
+      </trans-unit>
       <trans-unit id="RunBuiltAs">
         <source>{program} ({configuration})</source>
         <target state="translated" state-qualifier="leveraged-mt">{program} ({configuration})</target>

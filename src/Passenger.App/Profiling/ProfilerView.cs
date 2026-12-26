@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Passenger.Editor;
 using Passenger.Profiler;
 using Passenger.Core;
+using Passenger.App.Navigation;
 using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 
@@ -16,7 +17,14 @@ namespace Passenger.App.Profiling;
 
 /// <summary>A method a row of the profiler window names: as the profiler gives it, and its module and token, which find
 /// its source by its PDB; none for a native frame.</summary>
-public readonly record struct ProfiledMethod(string Name, MethodCode? Code);
+public readonly record struct ProfiledMethod(string Name, MethodCode? Code)
+{
+    /// <summary>Where in it the row's samples were (<see cref="HotSpot.Offsets"/>), the costliest line of which is opened.</summary>
+    public IReadOnlyDictionary<int, int>? Offsets { get; init; }
+
+    /// <summary>The line opened, by its file and number (from one), for a row that stands for one; null for a method's.</summary>
+    public (string File, int Line)? At { get; init; }
+}
 
 /// <summary>The profiler window's pages, in the order of their tabs.</summary>
 public enum ProfilerPage
@@ -46,6 +54,9 @@ public sealed class ProfilerView : DockPanel
     /// <summary>A tree's share column, as wide as "100.0%" with a cell's room, so a call's name keeps the rest.</summary>
     private const double ShareWidth = 60;
 
+    /// <summary>A line's place's column, "Program.cs:120" and what tells its file apart.</summary>
+    private const string PlaceColumn = "200";
+
     private readonly MeasuredTree<CallNode> calls;
 
     /// <summary>The call tree shown (threads, and a Godot game's GDScript and engine), and a sample's milliseconds.</summary>
@@ -53,6 +64,14 @@ public sealed class ProfilerView : DockPanel
     private double samplePeriod = 1;
     private readonly CellGrid spots;
     private readonly DockPanel spotsTable;
+    private readonly CellGrid mine;
+    private readonly DockPanel mineTable;
+
+    /// <summary>My Code Only, over the Hot Spots page, there where the run holds any of the person's own code.</summary>
+    private readonly CheckBox mineOnly;
+
+    /// <summary>The person's own methods the run holds, by the lines they are written on.</summary>
+    private IReadOnlyDictionary<MethodCode, MethodLines> own = new Dictionary<MethodCode, MethodLines>();
     private readonly CellGrid types;
     private readonly DockPanel typesTable;
 
@@ -116,6 +135,7 @@ public sealed class ProfilerView : DockPanel
             FullName = node => node.Whole.Shown,
             Tip = node => node.Whole,
             Open = row => OpenRow(row.Node),
+            Menu = node => SourceOf(() => OpenRow(node), node.Script is not null || (node.NameWords is null && node.Called is not null)),
             Order = TreeLook<CallNode>.AsGiven,
             Named = ProfilingWords.CallTreeTab,
         });
@@ -123,6 +143,12 @@ public sealed class ProfilerView : DockPanel
             (ProfilingWords.OwnTimeColumn, NumberWidth), (ProfilingWords.TimeInAllColumn, NumberWidth)), out spotsTable);
         spots.RowActed += (_, row) => OpenSpot(row);
         spots.RowSourced += (_, row) => OpenSpot(row);
+        spots.RowMenu = () => MenuOf(spots, row => row < HotSpots.Count && HotSpots[row].Called is not null, OpenSpot);
+        mine = TableOf(ProfilingWords.HotSpotsTab, ColumnTitles.Of($"*,{PlaceColumn},{NumberColumn},{NumberColumn},{NumberColumn}", [ProfilingWords.MethodColumn, ProfilingWords.LineColumn,
+            ProfilingWords.ShareColumn, ProfilingWords.TimeInLineColumn, ProfilingWords.TimeInAllColumn], ColumnTitles.OverList, cell: 0, numbersAt: column => column > 1), out mineTable);
+        mine.RowActed += (_, row) => OpenLine(row);
+        mine.RowSourced += (_, row) => OpenLine(row);
+        mine.RowMenu = () => MenuOf(mine, row => row < OwnLines.Count, OpenLine);
         types = TableOf(ProfilingWords.AllocationsTab, ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ShareColumn, NumberWidth),
             (ProfilingWords.SizeColumn, NumberWidth)), out typesTable);
         types.CaretMoved += (_, _) => ShowBackTraces();
@@ -136,7 +162,8 @@ public sealed class ProfilerView : DockPanel
         {
             FullName = node => node.Whole.Shown,
             Tip = node => node.Whole,
-            Open = row => Open(row.Node.Name, row.Node.Code),
+            Open = row => Open(row.Node.Name, row.Node.Code, row.Node.Offsets),
+            Menu = node => SourceOf(() => Open(node.Name, node.Code, node.Offsets), node.Called is not null),
             Order = TreeLook<CallNode>.AsGiven,
         });
         allocations = new PaneSplit(typesTable, backTraces.Table, "2*,1,3*");
@@ -203,7 +230,9 @@ public sealed class ProfilerView : DockPanel
         heap = new Button { Name = "ProfilerGetMemorySnapshot", [ShownWords.ContentProperty] = ProfilingWords.GetMemorySnapshot, IsVisible = false };
         heap.Click += (_, _) => MemoryRequested?.Invoke(this, EventArgs.Empty);
         ActionButtons.Mark(heap, AppActions.MemorySnapshot);
-        StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = new Thickness(Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, Children = { heap, stop, kill, open } };
+        mineOnly = new CheckBox { Name = "ProfilerMyCodeOnly", [ShownWords.ContentProperty] = ProfilingWords.MyCodeOnly, [ShownWords.TipProperty] = ProfilingWords.MyCodeOnlyTip, IsChecked = true, IsVisible = false, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
+        mineOnly.IsCheckedChanged += (_, _) => ShowPage(Page);
+        StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = new Thickness(Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, Children = { mineOnly, heap, stop, kill, open } };
         DockPanel bar = new();
         DockPanel.SetDock(right, Dock.Right);
         bar.Children.Add(right);
@@ -229,7 +258,7 @@ public sealed class ProfilerView : DockPanel
         timelineBand = new Border { [DockProperty] = Dock.Top, BorderThickness = Hairlines.Below, Child = timeline, IsVisible = false, Padding = new Thickness(0, Gaps.Tight) };
         timelineBand.Bind(Border.BorderBrushProperty, timelineBand.GetResourceObservable(TokenKeys.Divider));
         Children.Add(timelineBand);
-        Children.Add(new Panel { Children = { calls.Table, spotsTable, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage, placeholder } });
+        Children.Add(new Panel { Children = { calls.Table, spotsTable, mineTable, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage, placeholder } });
         ticking = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         ticking.Tick += (_, _) => ShownWords.Set(status, TextBlock.TextProperty, ProfilingWords.ProfilingFor(running, Durations.Words(elapsed?.Invoke() ?? TimeSpan.Zero)));
         ShowPage(ProfilerPage.CallTree);
@@ -338,9 +367,23 @@ public sealed class ProfilerView : DockPanel
     {
         if (row < HotSpots.Count)
         {
-            Open(HotSpots[row].Name, HotSpots[row].Code);
+            Open(HotSpots[row].Name, HotSpots[row].Code, HotSpots[row].Offsets);
         }
     }
+
+    private void OpenLine(int row)
+    {
+        if (row < OwnLines.Count && OwnLines[row] is { } line)
+        {
+            OpenRequested?.Invoke(this, new ProfiledMethod(line.Spot.Name, line.Spot.Code) { At = (line.File, line.Line) });
+        }
+    }
+
+    /// <summary>A row's menu: its source first, greyed for one that stands for no code.</summary>
+    private static IReadOnlyList<Control> SourceOf(Action open, bool coded) => [ListMenus.Source(open, coded ? null : Refusals.NoCodeBehindRow)];
+
+    private static IReadOnlyList<Control> MenuOf(CellGrid grid, Func<int, bool> coded, Action<int> open) =>
+        grid.ChosenRows is [int row, ..] ? SourceOf(() => open(row), coded(row)) : [];
 
     private void OpenKept(int row)
     {
@@ -468,10 +511,11 @@ public sealed class ProfilerView : DockPanel
     public string Placeholder => placeholder.IsVisible ? placeholder.Text ?? string.Empty : string.Empty;
 
     /// <summary>Shows a snapshot of the run named; <paramref name="released"/> where its Release build may be profiled in
-    /// its place, offered beside one not optimized.</summary>
-    public void Show(Snapshot snapshot, string name, bool released = false)
+    /// its place, offered beside one not optimized, and <paramref name="ownCode"/> the person's own methods in it.</summary>
+    public void Show(Snapshot snapshot, string name, bool released = false, IReadOnlyDictionary<MethodCode, MethodLines>? ownCode = null)
     {
         Stopped();
+        own = ownCode ?? new Dictionary<MethodCode, MethodLines>();
         release.IsVisible = released && snapshot.BuiltAs is { Optimized: false };
         snapshotName = name;
         choosing++;
@@ -558,11 +602,24 @@ public sealed class ProfilerView : DockPanel
                 }
                 at = heaviest;
             }
+            // As far as the last method of the person's own on it, open where it calls others of theirs, a library's folded below.
+            if (opened.Append(at).LastOrDefault(IsOwn) is { } last)
+            {
+                opened = [.. opened.TakeWhile(node => node != last)];
+                if (last.Children.Any(IsOwn))
+                {
+                    opened.Add(last);
+                }
+                at = last;
+            }
             calls.Open(opened);
             calls.Choose(calls.Rows.FirstOrDefault(r => r.Node == at));
         }
         spots.Table = new ListedTable<HotSpot>(SpotColumns(snapshot), snapshot.HotSpots, tip: spot => spot.Called?.Whole, key: spot => (spot.Name, spot.Module, spot.Code));
-        spotsTable.IsVisible = snapshot.HotSpots.Count > 0;
+        IReadOnlyList<OwnLine> lines = snapshot.LinesOf(own);
+        IReadOnlyDictionary<string, string> apart = Workspace.NamesApart.OfEach(lines.Select(l => l.File), null);
+        mine.Table = new ListedTable<OwnLine>(LineColumns(snapshot, apart), lines, tip: line => line.Spot.Called?.Whole, key: line => (line.File, line.Line, line.Spot.Code));
+        LinesShown?.Invoke(this, EventArgs.Empty);
         flame.SampleMs = snapshot.SampleMs;
         flame.Root = snapshot.All;
         frames.Show(snapshot.UiFrames, whole.StartMs, FramesView.WhyNone(snapshot));
@@ -602,6 +659,22 @@ public sealed class ProfilerView : DockPanel
 
     /// <summary>The hot spots, the most own time first.</summary>
     public IReadOnlyList<HotSpot> HotSpots => (spots.Table as ListedTable<HotSpot>)?.Items ?? [];
+
+    /// <summary>The time by the lines of the person's own code, as My Code Only lists it, the most first.</summary>
+    public IReadOnlyList<OwnLine> OwnLines => (mine.Table as ListedTable<OwnLine>)?.Items ?? [];
+
+    /// <summary>Other lines are shown (<see cref="OwnLines"/>): another recording's, or another stretch's.</summary>
+    public event EventHandler? LinesShown;
+
+    /// <summary>Whether Hot Spots lists the person's own lines alone, each with the time of what it called.</summary>
+    public bool MyCodeOnly
+    {
+        get => mineOnly.IsChecked == true;
+        set => mineOnly.IsChecked = value;
+    }
+
+    /// <summary>The table of the person's own lines, for their keys and clicks.</summary>
+    public CellGrid OwnLinesGrid => mine;
 
     /// <summary>The Hot Spots page's table, the Allocations page's types and the GC page's collections, for a person's keys
     /// and clicks.</summary>
@@ -692,8 +765,11 @@ public sealed class ProfilerView : DockPanel
             ScriptOpened?.Invoke(this, (function, game.Folder));
             return true;
         }
-        return !callTree.Tops.Contains(node) && Open(node.Name, node.Code);
+        return !callTree.Tops.Contains(node) && Open(node.Name, node.Code, node.Offsets);
     }
+
+    /// <summary>Whether a call is of a method of the person's own.</summary>
+    private bool IsOwn(CallNode node) => node.Code is { } code && own.ContainsKey(code);
 
     /// <summary>The page last asked shown.</summary>
     public ProfilerPage Page { get; private set; }
@@ -744,13 +820,13 @@ public sealed class ProfilerView : DockPanel
     }
 
     /// <summary>Goes to a method's source; false for a row no source has (a thread, the runtime's own frames).</summary>
-    private bool Open(string method, MethodCode? code)
+    private bool Open(string method, MethodCode? code, IReadOnlyDictionary<int, int>? offsets = null)
     {
         if (method.StartsWith('[') || method.StartsWith("Thread ", StringComparison.Ordinal))
         {
             return false;
         }
-        OpenRequested?.Invoke(this, new ProfiledMethod(method, code));
+        OpenRequested?.Invoke(this, new ProfiledMethod(method, code) { Offsets = offsets });
         return true;
     }
 
@@ -807,6 +883,10 @@ public sealed class ProfilerView : DockPanel
             views[i].IsVisible = showing;
             shown |= showing;
         }
+        // The person's own lines in the place of every method, while asked for and there are any.
+        mineOnly.IsVisible = page == ProfilerPage.HotSpots && spotsTable.IsVisible && OwnLines.Count > 0;
+        mineTable.IsVisible = mineOnly.IsVisible && MyCodeOnly;
+        spotsTable.IsVisible = spotsTable.IsVisible && !mineTable.IsVisible;
         SayNothing(page == ProfilerPage.Memory);
         placeholder.IsVisible = !shown;
         TreeShownChanged?.Invoke(this, EventArgs.Empty);
@@ -825,6 +905,16 @@ public sealed class ProfilerView : DockPanel
         new(ProfilingWords.ShareColumn, spot => shot.Samples > 0 ? Numbers.Percent(100.0 * spot.Self / shot.Samples, 1).Shown : string.Empty, Number: true),
         new(ProfilingWords.OwnTimeColumn, spot => ProfilingWords.Milliseconds(Numbers.Column(spot.Self * shot.SampleMs, 0)).Shown, Number: true),
         new(ProfilingWords.TimeInAllColumn, spot => ProfilingWords.Milliseconds(Numbers.Column(spot.Total * shot.SampleMs, 0)).Shown, Number: true),
+    ];
+
+    /// <summary>A line's cells: its method, where it is, its share of the run's samples and its time with what it called of a
+    /// library's, and with every call under it.</summary>
+    private static TableColumn<OwnLine>[] LineColumns(Snapshot shot, IReadOnlyDictionary<string, string> apart) =>
+    [
+        new(ProfilingWords.MethodColumn, line => NamedMethod.Of(line.Spot.Name, line.Spot.Called, false).Whole, Strong: _ => true,
+            MutedBefore: line => NamedMethod.Of(line.Spot.Name, line.Spot.Called, false).Owner.Length),
+        new(ProfilingWords.LineColumn, line => FilePlace.Of(line.File, line.Line - 1, apart).Shown),
+        .. SpotColumns(shot)[1..].Select(column => new TableColumn<OwnLine>(column.Title, line => column.Text(line.Spot), Number: true)),
     ];
 
     /// <summary>A method's name as a row shows it: its type's and namespace's part, muted before its own (none for a thread,

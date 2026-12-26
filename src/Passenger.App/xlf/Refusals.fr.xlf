@@ -1457,6 +1457,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Aucun test n’est choisi</target>
         <note>Why the Unit Tests window's Run and Debug, which take the tests chosen there, are greyed.</note>
       </trans-unit>
+      <trans-unit id="NoCodeBehindRow">
+        <source>This isn't a .NET method, so it has no source to go to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce n’est pas une méthode .NET, elle n’a donc pas de source où aller</target>
+        <note>Why the Profiler's Go to Source is greyed on a row that stands for a thread, a type or native code.</note>
+      </trans-unit>
       <trans-unit id="NoProfileShown">
         <source>No profile is shown yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucun profil n’est encore affiché</target>

@@ -589,6 +589,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{snapshot}: {duration}、{threads, plural, other {{threads, number} スレッド}}、{samples} 個のサンプル{cut, select, cut {、トレースは途中で切れています} other {}}</target>
         <note>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</note>
       </trans-unit>
+      <trans-unit id="LineColumn">
+        <source>Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">行</target>
+        <note>The title of the Hot Spots' column of a line of the person's own code: Program.cs:120.</note>
+      </trans-unit>
+      <trans-unit id="TimeInLineColumn">
+        <source>Time</source>
+        <target state="translated" state-qualifier="leveraged-mt">時間</target>
+        <note>The title of the Hot Spots' column of a line's time, what it called of a library's counted to it; beside Time in all.</note>
+      </trans-unit>
+      <trans-unit id="MyCodeOnly">
+        <source>My Code Only</source>
+        <target state="translated" state-qualifier="leveraged-mt">マイ コードのみ</target>
+        <note>The Hot Spots page's check box: lists the lines of the person's own code alone.</note>
+      </trans-unit>
+      <trans-unit id="MyCodeOnlyTip">
+        <source>Lists the lines of your own code, a library's time counted to the line that called it</source>
+        <target state="translated" state-qualifier="leveraged-mt">自分のコードの行だけを一覧表示します。ライブラリの時間は、それを呼び出した行に含まれます</target>
+        <note>The tip of the check box My Code Only.</note>
+      </trans-unit>
       <trans-unit id="RunBuiltAs">
         <source>{program} ({configuration})</source>
         <target state="translated" state-qualifier="leveraged-mt">{program} ({configuration})</target>

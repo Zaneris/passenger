@@ -589,6 +589,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{snapshot}: {duration}, {threads, plural, one {{threads, number} Thread} other {{threads, number} Threads}}, {samples} Stichproben{cut, select, cut {, Trace abgeschnitten} other {}}</target>
         <note>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</note>
       </trans-unit>
+      <trans-unit id="LineColumn">
+        <source>Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zeile</target>
+        <note>The title of the Hot Spots' column of a line of the person's own code: Program.cs:120.</note>
+      </trans-unit>
+      <trans-unit id="TimeInLineColumn">
+        <source>Time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zeit</target>
+        <note>The title of the Hot Spots' column of a line's time, what it called of a library's counted to it; beside Time in all.</note>
+      </trans-unit>
+      <trans-unit id="MyCodeOnly">
+        <source>My Code Only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nur eigenen Code</target>
+        <note>The Hot Spots page's check box: lists the lines of the person's own code alone.</note>
+      </trans-unit>
+      <trans-unit id="MyCodeOnlyTip">
+        <source>Lists the lines of your own code, a library's time counted to the line that called it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Listet nur die Zeilen deines eigenen Codes auf; die Zeit einer Bibliothek zählt zu der Zeile, die sie aufgerufen hat</target>
+        <note>The tip of the check box My Code Only.</note>
+      </trans-unit>
       <trans-unit id="RunBuiltAs">
         <source>{program} ({configuration})</source>
         <target state="translated" state-qualifier="leveraged-mt">{program} ({configuration})</target>

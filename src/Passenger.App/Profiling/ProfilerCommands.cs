@@ -6,6 +6,7 @@ using Passenger.App.Editors;
 using Passenger.App.LiveTree;
 using Passenger.App.Run;
 using Passenger.App.ToolWindows;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Profiler;
 using Passenger.Text;
@@ -104,6 +105,9 @@ public sealed class ProfilerCommands
             TreeShown = () => view?.TreeShown == true,
         };
         parts.Dock.Add(window);
+        // Each line's share stands beside it while its recording is in sight.
+        window.FollowShown(MarkTimes);
+        parts.Editors.Opened += (_, document) => MarkTimes(document);
         parts.Actions.Add(new IdeAction(AppActions.Profile, ActionTitles.Profile, ActionGroups.Run, context =>
         {
             if (!parts.Builds().Hurry(AppActions.Profile))
@@ -145,6 +149,7 @@ public sealed class ProfilerCommands
         ProfilerView made = view = new ProfilerView();
         made.TreeShownChanged += (_, _) => window.FollowTree();
         made.AsyncPage.RecordsNow = () => Tasks;
+        made.LinesShown += (_, _) => MarkTimes();
         made.StopRequested += (_, _) => IdeErrors.Observe(SnapshotAsync());
         made.ActionRequested += (_, action) =>
         {
@@ -1153,12 +1158,74 @@ public sealed class ProfilerCommands
 
     /// <summary>Shows a snapshot in the profiler window, its controls' rows naming their elements' lines in the editor's
     /// count, each file read once for it.</summary>
-    private void Show(Snapshot snapshot, string name, bool released = false)
+    private void Show(Snapshot snapshot, string name, IReadOnlyDictionary<MethodCode, MethodLines> own, bool released = false)
     {
         Func<string, TextSnapshot?> texts = CSharp.ServerPlaces.Texts(parts.Editors);
         View.FramesPage.LineOf = control => AppPlaces.LineOf(control, texts);
-        View.Show(snapshot, name, released);
+        View.Show(snapshot, name, released, own);
+        // Room for its rows as it comes, until the person sizes the window themselves.
+        parts.Dock.Lift(ToolWindowIds.Profiler);
     }
+
+    /// <summary>The folders whose code is the person's own: the open one and its solution's projects beside it.</summary>
+    private static IReadOnlyList<string> OwnFolders(ProjectSession of) => of.Folder is { } folder ? [folder, .. of.Reached] : [];
+
+    /// <summary>The methods of a snapshot written in some folders, by their lines, those a build makes left out; read off the
+    /// UI thread.</summary>
+    private static async Task<IReadOnlyDictionary<MethodCode, MethodLines>> OwnCodeAsync(Snapshot snapshot, IReadOnlyList<string> folders)
+    {
+        if (folders.Count == 0)
+        {
+            return new Dictionary<MethodCode, MethodLines>();
+        }
+        IReadOnlyDictionary<MethodCode, MethodLines> found = await MethodSources.LinesAsync(snapshot, snapshot.Candidates).ConfigureAwait(false);
+        return await BackgroundWork.Unheld(() =>
+        {
+            Dictionary<string, string?> files = new(StringComparer.Ordinal);
+            Dictionary<MethodCode, MethodLines> own = [];
+            foreach ((MethodCode code, MethodLines lines) in found)
+            {
+                if (!files.TryGetValue(lines.File, out string? file))
+                {
+                    string named = PathNames.Canonical(lines.File);
+                    files[lines.File] = file = folders.Any(folder => PathNames.IsUnder(named, folder)) && !named.Split('/', '\\').Contains("obj", StringComparer.OrdinalIgnoreCase) ? named : null;
+                }
+                if (file is not null)
+                {
+                    own[code] = lines with { File = file };
+                }
+            }
+            return own;
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>The open files' lines marked with their shares of the recording shown, none while the window is hidden.</summary>
+    private void MarkTimes()
+    {
+        foreach (OpenDocument document in parts.Editors.Documents)
+        {
+            MarkTimes(document);
+        }
+    }
+
+    private void MarkTimes(OpenDocument document)
+    {
+        if (!window.IsShown || view is not { Snapshot: { Samples: > 0 } snapshot } || !document.HoldsText)
+        {
+            document.Times = null;
+            return;
+        }
+        // Lines of methods told apart alone: a container's say where each method begins, not where its time went.
+        Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(document.Path, document.Text.Snapshot);
+        List<LineTime> times = [.. view.OwnLines.Where(l => l.Exact && PathNames.Same(l.File, document.Path))
+            .GroupBy(l => compiled is null ? l.Line : compiled.EditorLineOf(l.Line - 1) + 1)
+            .Select(l => new LineTime(l.Key, Math.Min(1, (double)l.Max(of => of.Spot.Total) / snapshot.Samples)))
+            .Where(l => l.Share >= LeastShare).OrderBy(l => l.Line)];
+        document.Times = times.Count == 0 ? null : new TimedLines(document.Text, times);
+    }
+
+    /// <summary>The least share said beside a line: less is written as none.</summary>
+    private const double LeastShare = 0.0005;
 
     /// <summary>Ends the run (Get Snapshot) and shows what it found: the last run's snapshot, or why it has none. Asked
     /// again while the snapshot is read (Get Snapshot as the program ends, say), it answers with that same reading. While
@@ -1206,6 +1273,7 @@ public sealed class ProfilerCommands
         CancellationToken closing = profiled.Aspire.ClosingToken;
         string name = profilingName;
         string kept = SnapshotFolder;
+        IReadOnlyList<string> folders = OwnFolders(profiled);
         parts.Say(ProfilingWords.ReadingSnapshot(name));
         using IDisposable held = BackgroundWork.Scope();
         try
@@ -1217,6 +1285,7 @@ public sealed class ProfilerCommands
             // Held by the scope, and back on no thread of the window's, which may be gone by then.
             Snapshot snapshot = await BackgroundWork.Unheld(() => run.StopAsync()).ConfigureAwait(false);
             Words read = SnapshotSaid(name, snapshot, Ended(run));
+            IReadOnlyDictionary<MethodCode, MethodLines> own = await OwnCodeAsync(snapshot, folders).ConfigureAwait(false);
             if (closing.IsCancellationRequested)
             {
                 // Its folder was left as it was read: it is that folder's to list when it opens again.
@@ -1234,7 +1303,7 @@ public sealed class ProfilerCommands
                     if (!closing.IsCancellationRequested && profiled == Session && !profiled.IsEnded)
                     {
                         shownProcess = run.Place is null ? run.ProcessId : null;
-                        Show(snapshot, name, released: release is not null);
+                        Show(snapshot, name, own, released: release is not null);
                         parts.Dock.Show(ToolWindowIds.Profiler);
                         ShowKept(kept, files);
                         parts.Say(read);
@@ -1402,9 +1471,14 @@ public sealed class ProfilerCommands
         parts.Say(ProfilingWords.ReadingFile(Path.GetFileName(path)));
         try
         {
-            Snapshot snapshot = await BackgroundWork.Run(() => Snapshot.Read(path));
+            IReadOnlyList<string> folders = OwnFolders(Session);
+            (Snapshot snapshot, IReadOnlyDictionary<MethodCode, MethodLines> own) = await BackgroundWork.Run(async () =>
+            {
+                Snapshot read = Snapshot.Read(path);
+                return (read, await OwnCodeAsync(read, folders));
+            });
             shownProcess = null;
-            Show(snapshot, Path.GetFileNameWithoutExtension(path));
+            Show(snapshot, Path.GetFileNameWithoutExtension(path), own);
             ShowKill();
             parts.Say(snapshot.CutShort is { } cut ? ProfilingWords.FileSamplesCutShort(Path.GetFileName(path), snapshot.Samples, cut.TrimEnd('.'))
                 : ProfilingWords.FileSamples(Path.GetFileName(path), snapshot.Samples));
@@ -1456,14 +1530,19 @@ public sealed class ProfilerCommands
     }
 
     /// <summary>A method a row names opened at its source: by its module's PDB where it has one (read in its container for
-    /// a program there), at its first statement's line; else by Roslyn's symbol search for its name in its type.</summary>
+    /// a program there), at the line its row's samples were at the most, else its first statement's; else by Roslyn's symbol
+    /// search for its name in its type.</summary>
     private async Task OpenMethodAsync(ProfiledMethod method)
     {
         using IDisposable held = BackgroundWork.Scope();
         if (method.Code is { } code && View.Snapshot is { } snapshot)
         {
-            IReadOnlyDictionary<MethodCode, (string File, int Line)> found = await MethodSources.FindAsync(snapshot, [code]);
-            if (found.TryGetValue(code, out (string File, int Line) at) && File.Exists(at.File))
+            (string File, int Line)? place = method.At;
+            if (place is null && (await MethodSources.LinesAsync(snapshot, [code])).TryGetValue(code, out MethodLines? lines))
+            {
+                place = (lines.File, method.Offsets is { } offsets ? lines.Costliest(offsets) : lines.First);
+            }
+            if (place is { } at && File.Exists(at.File))
             {
                 string file = PathNames.Canonical(at.File);
                 // The PDB's line is its compiler's, counted apart from the editor's in a file holding a break only it counts.

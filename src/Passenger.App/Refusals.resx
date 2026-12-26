@@ -1169,6 +1169,10 @@ The databases its files name</value>
     <value>No test is chosen</value>
     <comment>Why the Unit Tests window's Run and Debug, which take the tests chosen there, are greyed.</comment>
   </data>
+  <data name="NoCodeBehindRow" xml:space="preserve">
+    <value>This isn't a .NET method, so it has no source to go to</value>
+    <comment>Why the Profiler's Go to Source is greyed on a row that stands for a thread, a type or native code.</comment>
+  </data>
   <data name="NoProfileShown" xml:space="preserve">
     <value>No profile is shown yet</value>
     <comment>Why the Profiler's pages (Call Tree, Hot Spots, Flame Graph…) are greyed: no recording or snapshot is open in it.</comment>
