@@ -1180,6 +1180,17 @@ public sealed class FormsWindowsTests
         static SKSizeI Size(string told) => told.Split(',') is [var width, var height] ? new SKSizeI(int.Parse(width, CultureInfo.InvariantCulture), int.Parse(height, CultureInfo.InvariantCulture)) : default;
     }
 
+    /// <summary>An app that writes to Excel, or calls another program by COM, says to the person that it isn't installed, by what .NET on Windows throws then.</summary>
+    [Fact]
+    public async Task A_class_of_com_that_is_not_there_fails_as_it_does_on_windows()
+    {
+        ProcessStartInfo app = OperatingSystem.IsWindows() ? ChildProcesses.DotnetCommand([FormsAppRun.Built("FormsApp"), "com"]) : FormsAppRun.Command("com");
+        FormsAppRun.AtHome(app, PathNames.Canonical(TestFolders.Create("forms-com-")));
+        ChildResult ended = await ChildProcesses.RunAsync(app, cancel: TestContext.Current.CancellationToken);
+        string[] told = [.. ended.Output.Split('\n').Select(line => line.Trim()).Where(line => line.StartsWith("com ", StringComparison.Ordinal))];
+        Assert.Equal(Enumerable.Repeat("com System.__ComObject True True COMException 80040154", 3), told);
+    }
+
     /// <summary>A program's dialogs for files and folders are the system's own panels, off-screen a stand-in for them; what the program says
     /// to an answer (FileOk) and adds to it holds as on Windows.</summary>
     [Fact]

@@ -76,6 +76,12 @@ internal static class Program
             Managed.Empties();
             return;
         }
+        const string MakesOfCom = "com";
+        if (arguments is [MakesOfCom])
+        {
+            Com();
+            return;
+        }
         if (arguments is [ShowsPages, { } shown])
         {
             WebShown.Run(shown);
@@ -99,6 +105,24 @@ internal static class Program
         }
         Application.Run(new MainForm());
         Say("Main ends");
+    }
+
+    /// <summary>Asks for a class of COM's nobody has, each way a program does, and says what making one ends in.</summary>
+    private static void Com()
+    {
+        Guid number = new("12345678-0000-0000-C000-000000000046");
+        foreach (Func<Type?> asks in new Func<Type?>[] { () => Type.GetTypeFromCLSID(number), () => Type.GetTypeFromCLSID(number, throwOnError: true), () => System.Runtime.InteropServices.Marshal.GetTypeFromCLSID(number) })
+        {
+            Type? type = asks();
+            try
+            {
+                Say($"com {type?.FullName} {type?.GUID == number} {type?.IsCOMObject} made {Activator.CreateInstance(type!)}");
+            }
+            catch (Exception e) when (e is System.Runtime.InteropServices.COMException or ArgumentException or PlatformNotSupportedException or System.Reflection.TargetInvocationException)
+            {
+                Say($"com {type?.FullName} {type?.GUID == number} {type?.IsCOMObject} {e.GetType().Name} {e.HResult:X8}");
+            }
+        }
     }
 
     /// <summary>Makes nothing of windows until Main is well past its end, as a thread with much to load first.</summary>
