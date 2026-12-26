@@ -261,8 +261,8 @@ public sealed class FormsWindowsTests
         Assert.Equal(0, await app.EndsAsync());
     }
 
-    /// <summary>One that Windows Forms calls fails as Windows' own would, one that the program declares itself throws; both are told of once,
-    /// with the program's own method that led there.</summary>
+    /// <summary>One that Windows Forms calls fails as Windows' own would, one that the program declares itself throws, as a member of .NET's does that it refuses here;
+    /// each is told of once, with the program's own method that led there.</summary>
     [Fact]
     public async Task A_windows_function_nobody_answers_is_named_once_with_who_called_it_and_the_program_goes_on()
     {
@@ -272,8 +272,8 @@ public sealed class FormsWindowsTests
         Assert.Contains(NotImplemented, await app!.SaysAsync("asked, "), StringComparison.Ordinal);
         await app.SaysAsync("goes on");
         IReadOnlyList<string> told = await app.ErrorsAsync();
-        Assert.True(told.Count == 2, $"each function is not told of once: {string.Join('\n', told)}");
-        foreach ((string line, string function, string caller) in new[] { (told[0], "PassengerAnswersNoSuchFunction", "FormsApp.Program.Swallows"), (told[1], "HitTestThemeBackground", "FormsApp.Program.Asks") })
+        Assert.True(told.Count == 3, $"each function is not told of once: {string.Join('\n', told)}");
+        foreach ((string line, string function, string caller) in new[] { (told[0], "PassengerAnswersNoSuchFunction", "FormsApp.Program.Swallows"), (told[1], "System.Console.Title", "FormsApp.Program.Swallows"), (told[2], "HitTestThemeBackground", "FormsApp.Program.Asks") })
         {
             Assert.True(line.Contains(function, StringComparison.Ordinal) && line.Contains(caller, StringComparison.Ordinal), $"{function} or who called it isn't named: {line}");
         }
@@ -1102,11 +1102,11 @@ public sealed class FormsWindowsTests
     }
 
     /// <summary>An app started from the desktop has an error output nobody reads: what its author is to know is in a file beside its data then,
-    /// of the last start alone, and there is none where the error output is read. So it is of a function nobody answers, and of what the app gets less of here.</summary>
+    /// of the last start alone, and there is none where the error output is read. So it is of a function nobody answers, of what .NET refuses, and of what the app gets less of here.</summary>
     [Theory]
-    [InlineData("unanswered", "PassengerAnswersNoSuchFunction", "HitTestThemeBackground")]
+    [InlineData("unanswered", "PassengerAnswersNoSuchFunction", "System.Console.Title", "HitTestThemeBackground")]
     [InlineData("less", "", "AllocConsole")]
-    public async Task What_an_apps_author_is_to_know_is_told_once_where_a_person_reads_it(string asked, string first, string second)
+    public async Task What_an_apps_author_is_to_know_is_told_once_where_a_person_reads_it(string asked, params string[] told)
     {
         const string Read = "2>&1", Unread = "2>/dev/null", Ours = "passenger-forms: ";
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows answers its own functions");
@@ -1125,7 +1125,7 @@ public sealed class FormsWindowsTests
             string[] kept = [.. Directory.EnumerateFiles(home, "passenger-forms.log", SearchOption.AllDirectories)];
             Assert.True(kept.Length == (where == Read ? 0 : 1), $"with {where} there are {kept.Length} files");
             string[] lines = [.. (where == Read ? ended.Output.Split('\n') : await File.ReadAllLinesAsync(kept[0], TestContext.Current.CancellationToken)).Where(line => line.StartsWith(Ours, StringComparison.Ordinal))];
-            Assert.True(lines.Length == 2 && lines[0].Contains(first, StringComparison.Ordinal) && lines[1].Contains(second, StringComparison.Ordinal), $"with {where} the two aren't told once each: {string.Join('\n', lines)}");
+            Assert.True(lines.Length == told.Length && lines.Zip(told).All(pair => pair.First.Contains(pair.Second, StringComparison.Ordinal)), $"with {where} they aren't told once each: {string.Join('\n', lines)}");
         }
     }
 

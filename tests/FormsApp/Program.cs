@@ -230,6 +230,20 @@ internal static class Program
         catch (EntryPointNotFoundException)
         {
         }
+        try
+        {
+            _ = Console.Title;
+        }
+        catch (PlatformNotSupportedException)
+        {
+        }
+        try
+        {
+            throw new PlatformNotSupportedException("the program's own, which nobody else tells of");
+        }
+        catch (PlatformNotSupportedException)
+        {
+        }
     }
 
     public static void Say(string what)

@@ -43,6 +43,10 @@ internal static class Unanswered
                 string what = thrown.Exception.Message.Split('\n')[0].Trim();
                 Tell(what, $"for something of Windows' that isn't here, and .NET throws: {what}");
             }
+            else if (!isTelling && thrown.Exception is PlatformNotSupportedException && Refused() is { } refused)
+            {
+                Tell(refused, $"{refused}, which .NET refuses here: {thrown.Exception.Message.Split('\n')[0].Trim()}");
+            }
         };
 
         void Tell(string once, string called)
@@ -79,6 +83,15 @@ internal static class Unanswered
     {
         MethodBase? own = new StackTrace().GetFrames().Select(frame => frame.GetMethod()).FirstOrDefault(IsOwn);
         return own is null ? null : $"{own.DeclaringType?.FullName}.{own.Name}";
+    }
+
+    /// <summary>What of .NET's the program called that has just refused, by the name its author wrote: .NET's own words often name nothing. Null where the program
+    /// throws by itself, or the runtime does for it.</summary>
+    private static string? Refused()
+    {
+        MethodBase[] calls = [.. new StackTrace().GetFrames().Select(frame => frame.GetMethod()).OfType<MethodBase>()];
+        MethodBase? called = calls.Take(Math.Max(Array.FindIndex(calls, IsOwn), 0)).LastOrDefault(method => method.DeclaringType?.Assembly is { } from && !Between.Contains(from.GetName().Name!));
+        return called?.DeclaringType is { IsVisible: true } type ? $"{type.FullName}.{(called.IsConstructor ? type.Name : called.IsSpecialName ? called.Name[(called.Name.IndexOf('_', StringComparison.Ordinal) + 1)..] : called.Name)}" : null;
     }
 
     /// <summary>What a call goes through on its way here, which is not who made it: .NET's registry, and the helpers a program's build puts in the place of .NET's calls.</summary>
