@@ -120,6 +120,10 @@
     <value>The code uses it, and {framework} has it only as a package</value>
     <comment>Why a package is added. {framework} is such as .NET 10.</comment>
   </data>
+  <data name="PackageNotLookedUp" xml:space="preserve">
+    <value>The versions of {package} couldn''t be looked up: {version} is the newest Passenger knows of</value>
+    <comment>Something to look at in a project being upgraded, of a NuGet package added to it while no feed answered.</comment>
+  </data>
   <data name="PackageServesNone" xml:space="preserve">
     <value>{package} has no version for {framework}: look for another package, or try it as it is</value>
     <comment>Something to look at in a project being upgraded, at a package reference's line.</comment>

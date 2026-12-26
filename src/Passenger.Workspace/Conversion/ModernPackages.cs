@@ -30,6 +30,15 @@ public static class ModernPackages
         return has;
     }
 
+    /// <summary>The version of a package a project gets for its types: the newest the feeds offer for the .NET, else the newest before it.
+    /// Where they say none, the one the types were read from, which is said not to be looked up.</summary>
+    /// <param name="offered">What the feeds say, newest first; null where none could say.</param>
+    public static (string Version, bool IsLookedUp) Added(string id, int major, ModernTypes there, IReadOnlyList<string>? offered)
+    {
+        IReadOnlyList<string> released = [.. (offered ?? []).Where(v => !VersionOrder.IsPrerelease(v))];
+        return (released.FirstOrDefault(v => VersionOrder.Major(v) == major) ?? released.FirstOrDefault(v => VersionOrder.Major(v) < major)) is { } newest ? (newest, true) : (there.Packages[id], false);
+    }
+
     public static async Task<Outcome> OfAsync(string id, string version, int major, IReadOnlyDictionary<string, string> inFramework, IPackageLook feeds, CancellationToken cancel)
     {
         if (inFramework.TryGetValue(id, out string? had) && (version.Length == 0 || VersionOrder.Instance.Compare(version, had) <= 0))

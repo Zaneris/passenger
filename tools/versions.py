@@ -130,6 +130,24 @@ def dotnet_pins():
     return pins
 
 
+def conversion_pins():
+    """What the conversion to modern .NET was read from (tools/framework-types.py), at whose versions it adds a package
+    where no feed answers: each release's reference assemblies, with which most are released, and each package apart."""
+    path = "tools/framework-types.py"
+    text = read(path)
+    pins = []
+    for match in re.finditer(r'"(\d+)": "(\d+\.\d+\.\d+)"', text):
+        pin = Pin(f"nuget:Microsoft.NETCore.App.Ref (conversion, .NET {match.group(1)})", match.group(2), f"{path}:{line_of(text, match.start())}", ("nuget", "Microsoft.NETCore.App.Ref"))
+        pin.line = f"{match.group(1)}.0"
+        pins.append(pin)
+    shared = dict(re.findall(r'^(\w+) = "([\d.]+)"', text, re.M))
+    for match in re.finditer(r'\("([\w.]+)", (?:"([\d.]+)"|(\w+))\)', text):
+        package, version, named = match.groups()
+        if version or named in shared:
+            pins.append(Pin(f"nuget:{package} (conversion)", version or shared[named], f"{path}:{line_of(text, match.start())}", ("nuget", package)))
+    return pins
+
+
 def npm_pins():
     """Each package.json's dependencies (an alias's package by its own name), Unity's package by Unity's registry."""
     pins = []
@@ -269,7 +287,7 @@ def image_pins():
 
 
 def pins():
-    return nuget_pins() + dotnet_pins() + npm_pins() + cargo_pins() + action_pins() + program_pins() + image_pins()
+    return nuget_pins() + dotnet_pins() + conversion_pins() + npm_pins() + cargo_pins() + action_pins() + program_pins() + image_pins()
 
 
 # ---- Versions and their order.

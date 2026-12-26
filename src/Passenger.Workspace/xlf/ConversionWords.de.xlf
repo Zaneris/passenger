@@ -137,6 +137,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Der Code nutzt es, und {framework} hat es nur als Paket</target>
         <note>Why a package is added. {framework} is such as .NET 10.</note>
       </trans-unit>
+      <trans-unit id="PackageNotLookedUp">
+        <source>The versions of {package} couldn''t be looked up: {version} is the newest Passenger knows of</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Versionen von {package} konnten nicht abgefragt werden: {version} ist die neueste, die Passenger kennt</target>
+        <note>Something to look at in a project being upgraded, of a NuGet package added to it while no feed answered.</note>
+      </trans-unit>
       <trans-unit id="PackageServesNone">
         <source>{package} has no version for {framework}: look for another package, or try it as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">{package} hat keine Version für {framework}: Such ein anderes Paket, oder probiere es so, wie es ist</target>

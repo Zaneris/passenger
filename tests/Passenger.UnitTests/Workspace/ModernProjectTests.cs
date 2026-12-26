@@ -124,6 +124,24 @@ public class ModernProjectTests
         Assert.True(use.Place.IsGone);
     })))]);
 
+    /// <summary>A package its types come from is added at a version the feeds offer; where they say none, at the one the types were read
+    /// from, which each has, as not every maker numbers a package as .NET.</summary>
+    [Fact]
+    public void A_package_is_added_at_a_version_there_is_and_one_not_looked_up_is_told() => Cases.All(
+        ("the newest for the .NET", () => Assert.Equal(("10.0.3", true), Added("11.0.1", "10.1.0-preview.1", "10.0.3", "9.0.1"))),
+        ("the newest before it", () => Assert.Equal(("4.9.0", true), Added("11.0.1", "4.9.0", "4.8.6"))),
+        ("none that serves it", () => Assert.False(Added("11.0.1").IsLookedUp)),
+        ("no feed that answers", () => Assert.Equal((ModernTypes.For(10).Packages["System.Data.SqlClient"], false), ModernPackages.Added("System.Data.SqlClient", 10, ModernTypes.For(10), null))),
+        ("each package of a table", () => Assert.All(ModernProject.Offered(99, new DateTime(2026, 12, 1)), major =>
+        {
+            using StreamReader table = new(typeof(ModernTypes).Assembly.GetManifestResourceStream($"Passenger.Workspace.NetFrameworkTypes.{major}.txt")!);
+            string[] named = [.. table.ReadToEnd().Split('\n').Where(line => line.StartsWith("# ", StringComparison.Ordinal)).Select(line => line.TrimEnd().Split(' ')[^1]).Where(name => name.Contains('.', StringComparison.Ordinal)).Distinct()];
+            string[] without = [.. named.Where(name => !ModernTypes.For(major).Packages.TryGetValue(name, out string? version) || !Version.TryParse(version, out _))];
+            Assert.True(named.Length > 10 && without.Length == 0, $".NET {major}'s table names no version of {string.Join(", ", without)}, so one would be made up without a feed");
+        })));
+
+    private static (string Version, bool IsLookedUp) Added(params string[] offered) => ModernPackages.Added("System.Data.SqlClient", 10, ModernTypes.For(10), offered);
+
     [Fact]
     public void A_release_without_a_table_says_so_rather_than_find_nothing() => Assert.Throws<ArgumentOutOfRangeException>(() => ModernTypes.For(99));
 

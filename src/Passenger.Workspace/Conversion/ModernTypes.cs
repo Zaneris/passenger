@@ -27,6 +27,7 @@ public sealed class ModernTypes
     private static readonly ConcurrentDictionary<int, Lazy<ModernTypes>> Tables = new();
 
     private readonly Dictionary<string, Dictionary<string, TypePlace>> table = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> packages = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> absent = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> components = new(StringComparer.Ordinal);
 
@@ -40,6 +41,10 @@ public sealed class ModernTypes
             if (line.StartsWith("; ", StringComparison.Ordinal))
             {
                 MadeFrom = line[2..];
+                foreach (string[] package in MadeFrom[(MadeFrom.IndexOf(" from ", StringComparison.Ordinal) + " from ".Length)..].Split(", ").Select(p => p.Split(' ')).Where(p => p.Length == 2))
+                {
+                    packages[package[0]] = package[1];
+                }
             }
             else if (line.StartsWith("! ", StringComparison.Ordinal))
             {
@@ -76,6 +81,9 @@ public sealed class ModernTypes
 
     /// <summary>What the table was made from, by its own first line.</summary>
     public string MadeFrom { get; } = string.Empty;
+
+    /// <summary>The packages the table was read from, each at that version: one there is, whichever numbers its maker gives it.</summary>
+    public IReadOnlyDictionary<string, string> Packages => packages;
 
     /// <summary>Whether a release has a table, so that what it lacks is found.</summary>
     public static bool Knows(int major) => typeof(ModernTypes).Assembly.GetManifestResourceInfo(NameOf(major)) is not null;

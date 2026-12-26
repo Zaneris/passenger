@@ -99,7 +99,7 @@ public sealed class FrameworkUpgrade : ISolutionStep
 
     /// <summary>What one project uses that modern .NET hasn't, and what it takes to move.</summary>
     private sealed record Found(string Text, IReadOnlyList<CodeRead> Code, bool Forms, bool Wpf, bool Runs, IReadOnlyList<MovedPackage> Moves, IReadOnlyList<(string Id, string Version)> Added,
-        IReadOnlyList<PlannedNote> Notes, IReadOnlyList<MadeItem> Items, int? NamedAgain);
+        IReadOnlyList<PlannedNote> NotLookedUp, IReadOnlyList<PlannedNote> Notes, IReadOnlyList<MadeItem> Items, int? NamedAgain);
 
     /// <summary>The names of every type the solution's own code declares, and those of its components.</summary>
     private static async Task<(IReadOnlySet<string> Declared, IReadOnlySet<string> Components)> DeclaredAsync(SolutionLook look, ModernTypes there, CancellationToken cancel)
@@ -184,11 +184,16 @@ public sealed class FrameworkUpgrade : ISolutionStep
             }
         }
         List<(string, string)> added = [];
+        List<PlannedNote> notLookedUp = [];
         foreach (string id in uses.Where(u => !(forms && u.Place.Desktop == TypePlace.Forms)).Select(u => u.Place.Package).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(p => !packages.Any(had => had.Id.Equals(p, StringComparison.OrdinalIgnoreCase))))
         {
-            IReadOnlyList<string> versions = [.. (await look.Packages.VersionsAsync(id, cancel).ConfigureAwait(false) ?? []).Where(v => !VersionOrder.IsPrerelease(v))];
-            added.Add((id, versions.FirstOrDefault(v => VersionOrder.Major(v) == major) ?? versions.FirstOrDefault(v => VersionOrder.Major(v) < major) ?? $"{ModernProject.Said(major)}.0.0"));
+            (string version, bool isLookedUp) = ModernPackages.Added(id, major, there, await look.Packages.VersionsAsync(id, cancel).ConfigureAwait(false));
+            added.Add((id, version));
+            if (!isLookedUp)
+            {
+                notLookedUp.Add(new PlannedNote(model.Path, 1, ConversionWords.PackageNotLookedUp(package: id, version: version)) { Named = id });
+            }
         }
         foreach (CodeRead file in code)
         {
@@ -207,7 +212,7 @@ public sealed class FrameworkUpgrade : ISolutionStep
         // A using of what nothing brings goes where the file takes nothing from it.
         code = [.. code.Select(c => c with { Fixes = [.. c.Fixes, .. c.Usings.Where(u => !u.Named && !Brings(u.Namespace)).Select(u => new CodeFix(CodeFixes.Usings, u.Start, u.Length, string.Empty))] })];
         bool runs = now.Each.Count > 0 && now.Each[0].Properties[MSBuildNames.OutputType] is { } output && output.EndsWith("exe", StringComparison.OrdinalIgnoreCase);
-        return new Found(text, code, forms, wpf, runs, moves, added, notes, items, ModernProject.NamedAgain(text));
+        return new Found(text, code, forms, wpf, runs, moves, added, notLookedUp, notes, items, ModernProject.NamedAgain(text));
 
         bool Brings(string space) => there.In(space).Values.Any(p => (forms && p.Desktop == TypePlace.Forms) || (wpf && p.Desktop == TypePlace.Wpf)
             || (p.Package is { } package && (added.Any(a => a.Item1 == package) || packages.Any(had => had.Id.Equals(package, StringComparison.OrdinalIgnoreCase)))));
@@ -297,7 +302,7 @@ public sealed class FrameworkUpgrade : ISolutionStep
             string code = look.Read(path)!;
             writes.Add(new PlannedWrite(path, code, fixes.OrderByDescending(f => f.Start).Aggregate(code, (made, fix) => made.Remove(fix.Start, fix.Length).Insert(fix.Start, fix.With))));
         }
-        return plan with { Changes = changes, Notes = [.. plan.Notes, .. of.Notes, .. unplaced], Done = done, Writes = [writes.First(w => PathNames.Same(w.Path, project)), .. writes.Where(w => !PathNames.Same(w.Path, project))], Target = target };
+        return plan with { Changes = changes, Notes = [.. plan.Notes, .. of.Notes, .. of.NotLookedUp, .. unplaced], Done = done, Writes = [writes.First(w => PathNames.Same(w.Path, project)), .. writes.Where(w => !PathNames.Same(w.Path, project))], Target = target };
 
         void Offer(string id, Words said, Words? reason, IEnumerable<(string Path, CodeFix Fix)> of)
         {

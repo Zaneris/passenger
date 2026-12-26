@@ -211,6 +211,15 @@ public sealed class UpgradeFrameworkTests
             PlannedNote gone = Assert.Single(Plan("Remote").Notes, n => n.Breaks);
             Assert.Equal((Path.Combine(folder, "Remote", "Server.cs"), 5), (gone.Path, gone.Line));
 
+            // No feed answers here: a package its code takes comes at a version there is, said not to be looked up before anything is written.
+            Tick(dialog, "Remote", FrameworkUpgrade.ModernChange, true);
+            Ui.WaitFor(() => Plan("Remote").Target is not null, "Remote to move all the same");
+            string carried = ModernTypes.For(dialog.Looked.Offered[0]).Packages["System.Data.SqlClient"];
+            Assert.Single(Plan("Remote").Notes, n => n.What.English == ConversionWords.PackageNotLookedUp(package: "System.Data.SqlClient", version: carried).English);
+            Assert.Contains($"<PackageReference Include=\"System.Data.SqlClient\" Version=\"{carried}\"", Plan("Remote").Writes[0].After, StringComparison.Ordinal);
+            Tick(dialog, "Remote", FrameworkUpgrade.ModernChange, false);
+            Ui.WaitFor(() => Plan("Remote").Target is null && !Plan("Remote").Notes.Any(n => n.Named == "System.Data.SqlClient"), "Remote to stay, with nothing said of a package it isn't given");
+
             // Its references come with the SDK the tests run on, 10's only from a feed.
             dialog.Release.SelectedIndex = dialog.Looked.Offered.ToList().IndexOf(11);
             Ui.WaitFor(() => Plan("Report").Target == "net11.0", () => $"the look at .NET 11: {Plan("Report").Target}");
@@ -290,8 +299,8 @@ public sealed class UpgradeFrameworkTests
         Write("Report/Report.csproj", Project("Exe", "Report", "v4.8", 2, Item("Reference", "System") + Item("Compile", "Program.cs") + Item("ProjectReference", @"..\Stats\Stats.csproj", ("Project", Guid(1)), ("Name", "Stats"))));
         Write("Report/Program.cs", "using System.Diagnostics;\n\nnamespace Report\n{\n    internal static class Program\n    {\n        private static void Main(string[] args)\n        {\n            string page = \"report.html\";\n"
             + "            if (new Stats.Counts().Bytes(page) > 100)\n            {\n                Process.Start(page);\n            }\n        }\n    }\n}\n");
-        Write("Remote/Remote.csproj", Project("Library", "Remote", "v4.8", 3, Item("Reference", "System") + Item("Reference", "System.Runtime.Remoting") + Item("Compile", "Server.cs")));
-        Write("Remote/Server.cs", "namespace Remote\n{\n    public class Server\n    {\n        private System.Runtime.Remoting.Channels.Tcp.TcpChannel channel;\n\n        public bool Runs { get { return channel != null; } set { channel = null; } }\n    }\n}\n");
+        Write("Remote/Remote.csproj", Project("Library", "Remote", "v4.8", 3, Item("Reference", "System") + Item("Reference", "System.Data") + Item("Reference", "System.Runtime.Remoting") + Item("Compile", "Server.cs")));
+        Write("Remote/Server.cs", "namespace Remote\n{\n    public class Server\n    {\n        private System.Runtime.Remoting.Channels.Tcp.TcpChannel channel;\n\n        public bool Runs { get { return channel != null; } set { channel = null; } }\n\n        public System.Data.SqlClient.SqlConnection Stock { get; set; }\n    }\n}\n");
         Write("Directory.Build.targets", "<Project />");
         File.WriteAllText(Path.Combine(folder, "nuget.config"), TestRun.Feedless);
         return folder;
