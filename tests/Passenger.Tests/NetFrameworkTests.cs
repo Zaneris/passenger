@@ -182,6 +182,8 @@ public sealed class NetFrameworkTests
             + "  <config><add key=\"globalPackagesFolder\" value=\"packages\" /></config>\n</configuration>\n");
         Directory.CreateDirectory(Path.Combine(folder, "feed"));
         TestFolders.Write(folder, "Lib.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFrameworks>net48;net11.0</TargetFrameworks>\n"
+            // Visual Studio brings them to a machine, so the project looks for them where there are none.
+            + "    <TargetFrameworkRootPath Condition=\"'$(TargetFramework)' == 'net48'\">$(MSBuildProjectDirectory)/none</TargetFrameworkRootPath>\n"
             + "  </PropertyGroup>\n</Project>\n");
         string path = TestFolders.Write(folder, "One.cs", "public class One\n{\n    public string Name() => \"one\";\n}\n");
         TestFolders.Write(folder, "Two.cs", "public class Two\n{\n    public int Count() => 2;\n}\n");
