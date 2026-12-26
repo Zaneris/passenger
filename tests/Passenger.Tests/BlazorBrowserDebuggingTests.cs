@@ -53,7 +53,7 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
     }
 
     /// <summary>A component that throws as the page runs it: the page's tab, behind the server's, is marked, the status bar says
-    /// it, and a click there shows the error in that tab's console, the mark gone.</summary>
+    /// it, and a click there shows the error in that tab's console, the mark gone. Its browser closed, the server ends too.</summary>
     private void A_page_that_fails_in_the_browser_marks_its_tab_until_its_console_is_seen_and_says_so_with_the_way_there()
     {
         SkipWithoutBrowser();
@@ -74,6 +74,13 @@ public sealed class BlazorBrowserDebuggingTests(StandInAppHost appHost, BlazorBr
             window.StatusPlace!.Go();
             Ui.WaitFor(() => Page() is { IsChosen: true, HasUnseenFailure: false } && window.BottomPanel.Debug.IsConsoleShown, "the status bar's click to show the page's console, its tab's mark gone");
             Assert.Contains("no count today", Page()!.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            // The browser closed behind the server's tab ends the app whole: its server is asked to end, and the window hears it.
+            Ui.Await(window.Debugger.ChooseAsync(window.Debugger.Tabs.First(t => t.Name == "Bwa: http")), "choosing the server's tab");
+            int browser = DebuggingBrowser();
+            Assert.True(browser > 0, "The page's browser runs while the page is debugged");
+            OwnProcess.Of(browser).Kill(waited: true);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the browser's end to end the server too ({Sessions(window)}; {Ui.Shared(IdeLog.PathOf(IdeLog.Debugger))})", TimeSpan.FromMinutes(1));
         }
         finally
         {
