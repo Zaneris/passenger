@@ -50,6 +50,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
             ShowErrorStripe = false,
             SoftWrap = true,
             WrapsShortOfFoldLabels = true,
+            ScrollsPastEnd = false,
             Highlighter = colours,
         };
         ShownWords.SetName(editor, ToolWindowWords.ConsoleTab);

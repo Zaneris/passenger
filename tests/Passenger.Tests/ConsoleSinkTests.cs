@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App.Containers;
 using Passenger.App.Settings;
@@ -34,6 +35,7 @@ public sealed class ConsoleSinkTests
         Flow.StepApart<ConsoleSinkTests>("a line the sink says shows in the persons language between a programs and reads in english for an agent", t => t.A_line_the_sink_says_shows_in_the_persons_language_between_a_programs_and_reads_in_english_for_an_agent());
         Flow.StepApart<ConsoleSinkTests>("a debugged programs log its console has too shows once and one its debugger alone is given shows", t => t.A_debugged_programs_log_its_console_has_too_shows_once_and_one_its_debugger_alone_is_given_shows());
         Flow.StepApart<ConsoleSinkTests>("a console taking a line at a time draws no ground and costs the same however much it holds", t => t.A_console_taking_a_line_at_a_time_draws_no_ground_and_costs_the_same_however_much_it_holds());
+        Flow.StepApart<ConsoleSinkTests>("a console stops with its last line at the bottom and scrolls nowhere while its output fits", t => t.A_console_stops_with_its_last_line_at_the_bottom_and_scrolls_nowhere_while_its_output_fits());
     }
 
     /// <summary>A debugged program's log, given to its console and to its debugger, shows once whichever comes first; an
@@ -68,6 +70,49 @@ public sealed class ConsoleSinkTests
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>Output that fits its console doesn't scroll, however far the wheel turns; longer output stops with its last line
+    /// at the bottom, in a view made taller too, and is followed there as more comes (#3564).</summary>
+    private void A_console_stops_with_its_last_line_at_the_bottom_and_scrolls_nowhere_while_its_output_fits()
+    {
+        OutputView console = new();
+        Avalonia.Controls.Window window = new() { Width = 700, Height = 300, Content = console };
+        window.Show();
+        try
+        {
+            console.Append(string.Concat(Enumerable.Range(1, 5).Select(i => $"line {i}\n")));
+            Turned(-50);
+            Assert.True(console.Editor.ScrollOffset.Y == 0, $"The wheel scrolled five lines that fit {console.Editor.ScrollOffset.Y} down");
+
+            console.Append(string.Concat(Enumerable.Range(6, 95).Select(i => $"line {i}\n")));
+            AtFoot("as its output came");
+            Turned(20);
+            Assert.True(console.Editor.ScrollOffset.Y < Foot() - console.Editor.LineHeight, "The wheel did not scroll the console up");
+            Turned(-500);
+            AtFoot("once the wheel turned past its end");
+            window.Height = 420;
+            AtFoot("once its window was made taller");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Turned(double by)
+        {
+            Ui.Settle();
+            window.MouseWheel(new Avalonia.Point(200, 150), new Avalonia.Vector(0, by));
+            Ui.Settle();
+        }
+
+        double Foot() => (console.Editor.RowsShown * console.Editor.LineHeight) - console.Editor.Bounds.Height;
+
+        void AtFoot(string when)
+        {
+            Ui.Settle();
+            Assert.True(Math.Abs(console.Editor.ScrollOffset.Y - Foot()) < 1, $"The console's last line stands {Foot() - console.Editor.ScrollOffset.Y} from the bottom {when}");
         }
     }
 

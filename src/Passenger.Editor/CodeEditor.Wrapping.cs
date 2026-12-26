@@ -673,6 +673,8 @@ public sealed partial class CodeEditor
             // The text wraps at the new width, on screen at once; the line at the top stays at the top.
             KeepTopLine(() => { });
         }
+        // A taller view of a text only read may reach past its last line now.
+        ScrollWithinRows();
         // The rows span the new width, and those come into view are drawn with this frame, not the next.
         rowsStale = true;
         // The bars measured at arrange took the size before it: Bounds is set only once arranged.

@@ -511,6 +511,11 @@ public sealed partial class CodeEditor : Control
     /// without, a long line cut at the edge.</summary>
     public bool ShowScrollBars { get; set; } = true;
 
+    /// <summary>Whether the view scrolls on until the last line stands at its top, which leaves room below the end of a text
+    /// being written; one only read (a console's output) stops with its last line at the bottom, and doesn't scroll while all
+    /// of it fits.</summary>
+    public bool ScrollsPastEnd { get; init; } = true;
+
     /// <summary>Scrolls so the last line sits at the bottom of the view, as output follows its end; not yet laid out (a
     /// console written to while its window is hidden), once it is.</summary>
     public void ScrollToEnd()
@@ -520,11 +525,12 @@ public sealed partial class CodeEditor : Control
             pendingEnd = true;
             return;
         }
-        // Output that fits stays at its top; longer output ends clear of the sideways bar drawn over the view's foot.
-        double height = RowCount * metrics.LineHeight;
-        double bottom = height <= Viewport.Height ? 0 : height - Viewport.Height + horizontal.DesiredSize.Height;
-        ScrollTo(new Vector(0, bottom));
+        ScrollTo(new Vector(0, LastAtFoot));
     }
+
+    /// <summary>The view's top that puts the last line at the bottom, clear of the sideways bar drawn over the view's foot;
+    /// zero where the text fits.</summary>
+    private double LastAtFoot => Math.Max(0, (RowCount * metrics.LineHeight) - Viewport.Height + horizontal.DesiredSize.Height);
 
     /// <summary>The keymap whose gestures of the mouse pressed on an editor's text run, the window's in force: set on a
     /// window, every editor there follows it, unless it has a <see cref="Keymap"/> of its own.</summary>
@@ -1291,8 +1297,9 @@ public sealed partial class CodeEditor : Control
         updatingBars = false;
     }
 
-    /// <summary>How far the view scrolls down: to where the last row stands at its top.</summary>
-    private double MaxScrollY => Math.Max(0, (RowCount - 1) * metrics.LineHeight);
+    /// <summary>How far the view scrolls down: to where the last row stands at its top, or at its bottom
+    /// (<see cref="ScrollsPastEnd"/>).</summary>
+    private double MaxScrollY => ScrollsPastEnd ? Math.Max(0, (RowCount - 1) * metrics.LineHeight) : LastAtFoot;
 
     /// <summary>A scroll's height brought within the rows: from past the last, to where the last stands at the view's foot,
     /// so as many show as fit; as it is while soft wrap waits for the width that makes them.</summary>
