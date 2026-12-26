@@ -12,7 +12,7 @@
     <RootNamespace>Passenger.FormsHost</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
-    <FormsRuntime>$(RuntimeIdentifier)</FormsRuntime>
+    <FormsRuntime Condition="'$(FormsRuntime)' == ''">$(RuntimeIdentifier)</FormsRuntime>
     <FormsRuntime Condition="'$(FormsRuntime)' == ''">$(NETCoreSdkRuntimeIdentifier)</FormsRuntime>
     <FormsTriple Condition="'$(FormsRuntime)' == 'osx-arm64'">aarch64-apple-darwin</FormsTriple>
     <FormsTriple Condition="'$(FormsRuntime)' == 'osx-x64'">x86_64-apple-darwin</FormsTriple>
@@ -21,13 +21,14 @@
     <FormsLibrary Condition="$(FormsRuntime.StartsWith('osx'))">libpassenger_win32.dylib</FormsLibrary>
     <FormsLibrary Condition="$(FormsRuntime.StartsWith('linux'))">libpassenger_win32.so</FormsLibrary>
     <FormsIdentityFile>System.Security.Principal.Windows.dll</FormsIdentityFile>
+    <!-- A Mac's library says its own name, which is the path it was built at unless it is told another. -->
+    <FormsLibraryFlags Condition="$(FormsRuntime.StartsWith('osx'))">-C link-arg=-Wl,-install_name,@rpath/$(FormsLibrary)</FormsLibraryFlags>
     <FormsEntries>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))obj/Passenger.Win32.Entries/entries.rs</FormsEntries>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" />
-    <!-- Where a program's Main runs beside its windows, the same for one started here as for one that starts by itself. -->
-    <Compile Include="../Passenger.WindowsForms/App.cs;../Passenger.WindowsForms/Threads.cs;../Passenger.WindowsForms/InsteadOfAttribute.cs;../Passenger.WindowsForms/Here.cs;../Passenger.WindowsForms/PathPlaces.cs;../Passenger.WindowsForms/WindowsPath.cs;../Passenger.WindowsForms/Programs.cs;../Passenger.WindowsForms/AlikeNames.cs;../Passenger.WindowsForms/FolderNames.cs;../Passenger.WindowsForms/FolderWatches.cs" LinkBase="WindowsForms" />
+    <ProjectReference Include="../Passenger.FormsLayer/Passenger.FormsLayer.csproj" />
     <ProjectReference Include="../../tools/Passenger.WinFormsPatch/Passenger.WinFormsPatch.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- What a program's calls and Windows Forms' own go through, beside the host and not among its own, as a program may bring a newer one. -->
@@ -48,7 +49,7 @@
   <ItemGroup Condition="'$(FormsTriple)' != ''">
     <FormsPack Include="$(FormsPackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="$(FormsPackHash)" />
     <FormsPack Include="$(FormsRuntimePackageId)" Version="[$(BundledNETCoreAppPackageVersion)]" ContentHash="$(FormsRuntimePackHash)" />
-    <RustCrate Include="../Passenger.Win32.Entries/" Triple="$(FormsTriple)" File="$(FormsLibrary)" Environment="PASSENGER_WIN32_ENTRIES=$(FormsEntries)" Sources="$(FormsEntries)" />
+    <RustCrate Include="../Passenger.Win32.Entries/" Triple="$(FormsTriple)" File="$(FormsLibrary)" RustFlags="$(FormsLibraryFlags)" Environment="PASSENGER_WIN32_ENTRIES=$(FormsEntries)" Sources="$(FormsEntries);$(MSBuildProjectFullPath)" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(FormsTriple)' != ''">
@@ -127,15 +128,22 @@
   <Target Name="GetFormsHost" DependsOnTargets="GetTargetPath;FindFormsParts" Returns="@(FormsHostFile)">
     <ItemGroup>
       <FormsHostFile Include="$(TargetDir)$(TargetName).dll;$(TargetDir)$(TargetName).deps.json;$(TargetDir)$(TargetName).runtimeconfig.json;$(TargetDir)$(TargetName)$(_NativeExecutableExtension)" />
-      <FormsHostFile Include="$(TargetDir)Passenger.Win32.dll;$(TargetDir)Passenger.WindowsForms.dll;$(TargetDir)Passenger.FormsBrowser.dll" />
+      <FormsHostFile Include="$(TargetDir)Passenger.FormsLayer.dll;$(TargetDir)Passenger.Win32.dll;$(TargetDir)Passenger.WindowsForms.dll;$(TargetDir)Passenger.FormsBrowser.dll" />
       <FormsHostFile Include="$(TargetDir)$(FormsLibrary)" Condition="Exists('$(TargetDir)$(FormsLibrary)')" />
       <FormsHostFile Include="$(TargetDir)winforms/System.Management.dll;$(TargetDir)winforms/$(FormsIdentityFile)" Folder="winforms/" Condition="'$(FormsTriple)' != ''" />
       <FormsHostFile Include="@(FormsWritten->'$(TargetDir)winforms/%(Filename)%(Extension)')" Folder="winforms/" />
     </ItemGroup>
   </Target>
 
-  <!-- The host's .deps.json, with those assemblies among the runtime's. -->
+  <!-- One system's library of the entries, for the package (Passenger.FormsPackage). -->
+  <Target Name="GetFormsEntries" DependsOnTargets="WriteEntries;PlanRustCrates;BuildRustCrates" Returns="@(FormsEntriesBuilt)">
+    <ItemGroup>
+      <FormsEntriesBuilt Include="@(RustCrate->'%(Built)')" System="$(FormsRuntime)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The host's .deps.json, with those assemblies among the runtime's: each by .NET's own version, Passenger's too, as an older one gives way to the runtime's. -->
   <Target Name="WriteFormsDependencies" AfterTargets="GenerateBuildDependencyFile" DependsOnTargets="FindFormsParts" Condition="'$(FormsTriple)' != '' And '$(GenerateDependencyFile)' == 'true'">
-    <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; dependencies &quot;$(ProjectDepsFilePath)&quot; winforms $(FormsPackageId)/$(BundledNETCoreAppPackageVersion) @(FormsAssembly->'%(Identity).dll', ' ') $(FormsRuntimePackageId)/$(BundledNETCoreAppPackageVersion) @(FormsRuntimeAssembly->'%(Identity).dll', ' ') Passenger.Identity/1.0.0 $(FormsIdentityFile)" />
+    <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; dependencies &quot;$(ProjectDepsFilePath)&quot; winforms $(FormsPackageId)/$(BundledNETCoreAppPackageVersion) @(FormsAssembly->'%(Identity).dll', ' ') $(FormsRuntimePackageId)/$(BundledNETCoreAppPackageVersion) @(FormsRuntimeAssembly->'%(Identity).dll', ' ') Passenger.Identity/$(BundledNETCoreAppPackageVersion) $(FormsIdentityFile)" />
   </Target>
 </Project>

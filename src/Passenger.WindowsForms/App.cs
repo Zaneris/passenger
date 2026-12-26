@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.Loader;
 
 namespace Passenger.WindowsForms;
 
@@ -27,6 +28,10 @@ public static class App
     /// <summary>AppContext's name for how what the app gets less of here is told (an <see cref="Action{String}"/>). Set by what runs the app, whose way it is.</summary>
     public const string TellsData = "Passenger.Forms.Tells";
 
+    /// <summary>AppContext's name for the assembly that shows the windows of an app that is its own program (a string, its path), for who starts the app and wants another than
+    /// the one it carries: a startup hook of a test's.</summary>
+    public const string WindowsData = "Passenger.Forms.Windows";
+
     /// <summary>The main thread's room for its calls, which the thread the app's Main runs on in its place has too.</summary>
     private const int MainStack = 8 * 1024 * 1024;
 
@@ -48,6 +53,7 @@ public static class App
     internal static int Run(Func<int> program)
     {
         MakeFolders();
+        StartLayer();
         Watch();
         if (AppContext.GetData(ServesData) is not Action<Thread> serves)
         {
@@ -64,13 +70,38 @@ public static class App
         return code;
     }
 
+    /// <summary>The folder beside the app that its build has put in it what it runs over where there is no Windows, and the one in it for what stands for its SQL Server.</summary>
+    private const string Folder = "Passenger.WindowsForms", ServerFolder = "sql";
+
+    /// <summary>Has an app that is its own program run where there is no Windows, by what lies in that folder, unless another program runs it and has done so already. It is
+    /// found by its name, as nothing of it is an app's to refer to.</summary>
+    [DebuggerNonUserCode]
+    private static void StartLayer()
+    {
+        const string Layer = "Passenger.FormsLayer";
+        string layer = Path.Combine(AppContext.BaseDirectory, Folder, Layer + ".dll");
+        if (!OperatingSystem.IsWindows() && AppContext.GetData(TellsData) is null && File.Exists(layer))
+        {
+            _ = AssemblyLoadContext.Default.LoadFromAssemblyPath(layer).GetType($"{Layer}.Layer", throwOnError: true)!.GetMethod("Start", [])!.Invoke(null, BindingFlags.DoNotWrapExceptions, null, null, null);
+        }
+    }
+
     /// <summary>Has what stands for the app's SQL Server hear of the connections its libraries make by themselves, where its build has put that beside
     /// the app: before anything of the app can have opened one. Of an app in a single file nothing lies beside it, and it is asked for by its name.</summary>
     [DebuggerNonUserCode]
     private static void Watch()
     {
         const string Servers = "Passenger.WindowsForms.SqlServer";
-        if (OperatingSystem.IsWindows() || !File.Exists(Path.Combine(AppContext.BaseDirectory, Servers + ".dll")) && Assembly.GetEntryAssembly()?.Location is { Length: > 0 })
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        string own = Path.Combine(AppContext.BaseDirectory, Folder, ServerFolder);
+        if (Directory.Exists(own))
+        {
+            AssemblyLoadContext.Default.Resolving += (context, wanted) => Path.Combine(own, wanted.Name + ".dll") is var path && File.Exists(path) ? context.LoadFromAssemblyPath(path) : null;
+        }
+        else if (!File.Exists(Path.Combine(AppContext.BaseDirectory, Servers + ".dll")) && Assembly.GetEntryAssembly()?.Location is { Length: > 0 })
         {
             return;
         }

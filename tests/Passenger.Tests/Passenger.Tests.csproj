@@ -180,6 +180,8 @@
     <!-- One whose data is in SQL Server LocalDB (SqlServerAppsTests). -->
     <ProjectReference Include="../ShopApp/ShopApp.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../FormsUnseen/FormsUnseen.csproj" ReferenceOutputAssembly="false" />
+    <!-- The package an app has of it, packed by its own test from what is built here (FormsPackageTests). -->
+    <ProjectReference Include="../../src/Passenger.FormsPackage/Passenger.FormsPackage.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
   <!-- VSTest's SDK and xunit's adapter at the versions this project restores, for the VSTest project TestFramesTests make

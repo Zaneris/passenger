@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Reflection;
 using Passenger.Win32;
 
-namespace Passenger.FormsHost;
+namespace Passenger.FormsLayer;
 
 /// <summary>The menu a program has given an icon of its (NotifyIcon.ContextMenuStrip), read off Windows Forms' own objects for a desktop
 /// that shows such menus itself. The host has no Windows Forms to name in its code, so each is asked for by its name.</summary>

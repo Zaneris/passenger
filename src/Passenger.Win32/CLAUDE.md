@@ -6,7 +6,11 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   documentation, its MIT code or a measurement on Windows, never from Wine or ReactOS, what isn't known logged, held
   to Windows by `tests/Win32Asks`. `Passenger.FormsHost` runs Microsoft's own Windows Forms over it
   (`tools/Passenger.WinFormsPatch`), started only by `ChildProcesses.FormsCommand`. It takes nothing from the IDE's
-  projects, as it becomes a NuGet package, `Passenger.WindowsForms` (#3537). Real windows go only through
+  projects, as it goes into a NuGet package, `Passenger.WindowsForms` (#3537, `Passenger.FormsPackage`, `just pack-forms`): an
+  app that has it is its own program, which starts the layer itself (`App.Run`, `Passenger.FormsLayer`) from one folder beside
+  it, so nothing of ours goes elsewhere there; what goes along is what lies in the host's `winforms/` and in FormsWindows'
+  output. Its parts are of .NET 10, the oldest served, but for `Passenger.FormsBrowser`. A build for Windows has nothing of it
+  (FormsPackageTests). Real windows go only through
   `WindowSystem` (`Passenger.FormsWindows`, over Avalonia's; `tests/FormsUnseen` the same off-screen), what the system
   and the person do comes in only through `Heard`, and focus, front and mouse belong to a thread's `ThreadInput`, each
   as Windows told `tests/Win32Asks` (#3533).

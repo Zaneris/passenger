@@ -7,7 +7,8 @@ namespace Passenger.WindowsForms.Build;
 /// rest names Passenger.Win32.dll, whose functions of Windows' the app's own imports are given the whole names of; <c>names</c> then gives each assembly
 /// changed all the helpers stand in for by name, for code edited while the app runs. Apart from them, <c>scripts PROJECT SOLUTION INTO</c> gathers the
 /// scripts the app's database is made by (<see cref="ScriptFiles"/>), and <c>published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...</c> says which of them a
-/// publish leaves out, and writes that to a file for the app (<see cref="PublishedScripts"/>).</summary>
+/// publish leaves out, and writes that to a file for the app (<see cref="PublishedScripts"/>); <c>dependencies DEPS FOLDER (ID/VERSION FILE...)...</c> names
+/// Microsoft's Windows Forms in the app's .deps.json (<see cref="Dependencies"/>).</summary>
 public static class Program
 {
     private const string By = "Passenger.WindowsForms", Stays = "its calls stay as they are, and those only Windows takes fail elsewhere";
@@ -26,6 +27,8 @@ public static class Program
                 case ["app", { } assembly, { } helpers, .. string[] rest] when rest is [] or ["start"]:
                     Edit(assembly, assembly, helpers, rest.Length > 0, names, answers);
                     return 0;
+                case ["dependencies", { } deps, { } folder, .. string[] packages]:
+                    return Depend(deps, folder, packages);
                 case ["others", { } folder, { } helpers, .. string[] assemblies]:
                     Directory.CreateDirectory(folder);
                     foreach (string assembly in assemblies)
@@ -74,6 +77,21 @@ public static class Program
         {
             Refuse(about, e.Message, Stays);
             return 0;
+        }
+    }
+
+    /// <summary>An app whose .deps.json names no Windows Forms does not start, so its build ends where that can't be written.</summary>
+    private static int Depend(string deps, string folder, string[] packages)
+    {
+        try
+        {
+            Dependencies.Write(deps, folder, packages);
+            return 0;
+        }
+        catch (EditException e)
+        {
+            Console.Error.WriteLine($"{By} : error PWF0009: {e.Message}");
+            return 1;
         }
     }
 

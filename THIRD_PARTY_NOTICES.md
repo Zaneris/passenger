@@ -307,8 +307,10 @@ here.
 
 ## In a Windows Forms app off Windows
 
-What the `Passenger.WindowsForms` package puts beside an app on macOS and Linux that has SQL Server's client, to stand for
-SQL Server LocalDB there (`src/Passenger.WindowsForms.SqlServer`); an app without one has none of it.
+The `Passenger.WindowsForms` package (`src/Passenger.FormsPackage`) puts beside an app on macOS and Linux what Passenger itself has above for
+Windows Forms (its own assemblies, Avalonia, SkiaSharp and HarfBuzzSharp), and carries its own `THIRD-PARTY-NOTICES.txt`, written as it is
+packed. What follows it puts beside one that has SQL Server's client, to stand for SQL Server LocalDB there
+(`src/Passenger.WindowsForms.SqlServer`); an app without one has none of it.
 
 | Package | In the app | Licence | Copyright |
 |---|---|---|---|

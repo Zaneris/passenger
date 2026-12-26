@@ -8,6 +8,8 @@
     <PassengerFormsBuild>$(ArtifactsPath)/bin/Passenger.WindowsForms.Build/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.Build.dll</PassengerFormsBuild>
     <PassengerFormsSqlServer>$(ArtifactsPath)/bin/Passenger.WindowsForms.SqlServer/$(Configuration.ToLowerInvariant())/Passenger.WindowsForms.SqlServer.dll</PassengerFormsSqlServer>
     <PassengerFormsSqlite>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))sqlite/$(SqliteVersion)/runtimes/</PassengerFormsSqlite>
+    <!-- None: passenger-forms runs them. -->
+    <PassengerFormsLayer>none</PassengerFormsLayer>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Passenger.WindowsForms/Passenger.WindowsForms.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />

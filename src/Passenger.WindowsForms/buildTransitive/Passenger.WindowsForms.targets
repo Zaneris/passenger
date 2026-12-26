@@ -1,0 +1,5 @@
+<Project>
+  <!-- NuGet gives this to a project that names the package, and to one that has it by way of a library it references: the same for both, so that an app runs off Windows
+       whichever of a solution's projects was given the reference. -->
+  <Import Project="$(MSBuildThisFileDirectory)../build/Passenger.WindowsForms.targets" />
+</Project>

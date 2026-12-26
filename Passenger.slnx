@@ -12,6 +12,8 @@
     <Project Path="src/Passenger.Editor/Passenger.Editor.csproj" />
     <Project Path="src/Passenger.FormsBrowser/Passenger.FormsBrowser.csproj" />
     <Project Path="src/Passenger.FormsHost/Passenger.FormsHost.csproj" />
+    <Project Path="src/Passenger.FormsLayer/Passenger.FormsLayer.csproj" />
+    <Project Path="src/Passenger.FormsPackage/Passenger.FormsPackage.csproj" />
     <Project Path="src/Passenger.FormsWindows/Passenger.FormsWindows.csproj" />
     <Project Path="src/Passenger.Helper/Passenger.Helper.csproj" />
     <Project Path="src/Passenger.Host/Passenger.Host.csproj" />

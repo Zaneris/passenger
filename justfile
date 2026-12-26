@@ -71,6 +71,10 @@ publish rid:
 publish rid:
     $sh = (Get-Command sh -ErrorAction SilentlyContinue).Source; if (-not $sh) { $sh = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\sh.exe' }; & $sh -c '. tools/release-common.sh && version=$(release_version .) && publish_app . $1 $version' publish {{rid}}
 
+# The package Passenger.WindowsForms into artifacts/package, with the native entries this machine builds: just pack-forms [a folder of the other systems', by <rid>/]
+pack-forms entries="":
+    dotnet pack src/Passenger.FormsPackage -c Release -o artifacts/package -p:ContinuousIntegrationBuild=true {{ if entries == "" { "" } else { "-p:EntriesFolder=" + absolute_path(entries) } }}
+
 # Passenger's container tools (its debug adapter and process lister, run inside a Linux container) self-contained for one
 # system into artifacts/container-tools/<rid>/, where a dev build finds them; --archive also packs the release's
 # Passenger-container-tools-<rid>.tar.gz. No RID: the glibc one for the container engine's processor.

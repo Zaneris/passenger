@@ -1,11 +1,11 @@
-using Microsoft.Win32.SafeHandles;
+using System.Runtime.InteropServices;
 using Passenger.WindowsForms;
 
-namespace Passenger.FormsHost;
+namespace Passenger.FormsLayer;
 
 /// <summary>What a program's author is to know: said on its error output, and where nobody reads that, as with an app started from the
 /// desktop, in a file too, for a person to hand on. It names functions and the program's methods, never what the person gave it.</summary>
-internal static class Telling
+internal static partial class Telling
 {
     /// <summary>The file's name, in the program's own folder among the person's app data.</summary>
     private const string FileName = "passenger-forms.log";
@@ -53,8 +53,35 @@ internal static class Telling
     /// device that is no terminal is that which keeps nothing, and a socket is the system's journal.</summary>
     private static bool IsRead()
     {
-        const int ErrorOutput = 2;
-        using SafeFileHandle output = new(ErrorOutput, ownsHandle: false);
-        return !Console.IsErrorRedirected || output.Type is not (FileHandleType.CharacterDevice or FileHandleType.Socket);
+        const int ErrorOutput = 2, KindMask = 0xF000, Device = 0x2000, Socket = 0xC000;
+        return !Console.IsErrorRedirected || Mode(ErrorOutput) is not { } mode || (mode & KindMask) is not (Device or Socket);
     }
+
+    /// <summary>What kind of file a descriptor is of, as the system has it (st_mode), which .NET tells from 11 on; null where it doesn't say.</summary>
+    private static unsafe int? Mode(int descriptor)
+    {
+        // Past the largest of the systems' own, and where each has it.
+        const int Room = 512, OnMac = 4, OnLinuxX64 = 24, OnLinuxArm64 = 16;
+        byte* told = stackalloc byte[Room];
+        try
+        {
+            bool isIntelMac = OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.X64;
+            if ((isIntelMac ? FileStatusOfIntelMac(descriptor, told) : FileStatus(descriptor, told)) != 0)
+            {
+                return null;
+            }
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // An older C library of Linux's has it by another name.
+            return null;
+        }
+        return OperatingSystem.IsMacOS() ? *(ushort*)(told + OnMac) : RuntimeInformation.ProcessArchitecture switch { Architecture.X64 => *(int*)(told + OnLinuxX64), Architecture.Arm64 => *(int*)(told + OnLinuxArm64), _ => null };
+    }
+
+    [LibraryImport("libc", EntryPoint = "fstat")]
+    private static unsafe partial int FileStatus(int descriptor, byte* told);
+
+    [LibraryImport("libc", EntryPoint = "fstat$INODE64")]
+    private static unsafe partial int FileStatusOfIntelMac(int descriptor, byte* told);
 }

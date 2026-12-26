@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
-using Passenger.Win32;
+using Passenger.FormsLayer;
 using Passenger.WindowsForms;
 
 namespace Passenger.FormsHost;
@@ -12,13 +12,13 @@ namespace Passenger.FormsHost;
 /// Windows function they or the program's own assemblies import is Passenger.Win32's answer.</summary>
 public static class Program
 {
-    private const string Forms = "winforms", Helpers = "Passenger.WindowsForms", Management = "System.Management";
+    private const string Helpers = "Passenger.WindowsForms", Management = "System.Management";
 
     /// <summary>What .NET keeps a program's folder under (AppContext.BaseDirectory).</summary>
     private const string FolderData = "APP_CONTEXT_BASE_DIRECTORY";
 
-    /// <summary>The argument before the assembly that shows the windows, and the type of its own namespace there whose Start does.</summary>
-    private const string WindowsArgument = "--windows", WindowsType = "Starting";
+    /// <summary>The argument before the assembly that shows the windows.</summary>
+    private const string WindowsArgument = "--windows";
 
     public static int Main(string[] args)
     {
@@ -33,17 +33,11 @@ public static class Program
             return 2;
         }
         string own = AppContext.BaseDirectory;
-        AnswersContext answers = new(windows is null ? [own] : [own, Path.GetDirectoryName(windows)!]);
-        AssemblyLoadContext.Default.Resolving += (_, wanted) => wanted.Name == AnswersContext.Answers ? answers.LoadFromAssemblyName(wanted) : null;
-        Start(own);
         AppContext.SetData(WindowsForms.App.NameData, Path.GetFileNameWithoutExtension(program));
-        if (windows is not null)
-        {
-            answers.LoadFromAssemblyPath(windows).GetType($"{Path.GetFileNameWithoutExtension(windows)}.{WindowsType}", throwOnError: true)!.GetMethod("Start", [])!.CreateDelegate<Action>()();
-        }
+        Layer.Start(own, windows);
         AssemblyDependencyResolver resolver = new(program);
-        AssemblyLoadContext.Default.Resolving += (context, wanted) => (wanted.Name == Helpers ? NewestHelpers(own, resolver.ResolveAssemblyToPath(wanted)) : wanted.Name == Management ? Path.Combine(own, Forms, Management + ".dll") : resolver.ResolveAssemblyToPath(wanted)) is { } path ? context.LoadFromAssemblyPath(path) : null;
-        AssemblyLoadContext.Default.ResolvingUnmanagedDll += (_, library) => resolver.ResolveUnmanagedDllToPath(library) is { } path ? NativeLibrary.Load(path) : Answered(library);
+        AssemblyLoadContext.Default.Resolving += (context, wanted) => (wanted.Name == Helpers ? NewestHelpers(own, resolver.ResolveAssemblyToPath(wanted)) : wanted.Name == Management ? Path.Combine(own, Layer.Forms, Management + ".dll") : resolver.ResolveAssemblyToPath(wanted)) is { } path ? context.LoadFromAssemblyPath(path) : null;
+        AssemblyLoadContext.Default.ResolvingUnmanagedDll += (_, library) => resolver.ResolveUnmanagedDllToPath(library) is { } path ? NativeLibrary.Load(path) : Layer.Answered(library);
         Assembly run = AssemblyLoadContext.Default.LoadFromAssemblyPath(program);
         Assembly.SetEntryAssembly(run);
         // An app looks beside itself for its files by this, which .NET reads anew each time.
@@ -64,57 +58,5 @@ public static class Program
     {
         string ours = Path.Combine(own, Helpers + ".dll");
         return programs is not null && AssemblyName.GetAssemblyName(programs).Version > AssemblyName.GetAssemblyName(ours).Version ? programs : ours;
-    }
-
-    /// <summary>Puts the answers in place of Windows' libraries, before anything asks for one.</summary>
-    private static void Start(string own)
-    {
-        Unanswered.Follow(Telling.Say);
-        Answers.AtLogin = command => ProgramPlan.OfCommand(Environment.ExpandEnvironmentVariables(command), ProgramPlaces.Here);
-        Answers.BrowserMade = () => (nint)AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(own, "Passenger.FormsBrowser.dll")).GetType("Passenger.FormsBrowser.Browsers", throwOnError: true)!.GetMethod("Make", [])!.Invoke(null, null)!;
-        Answers.Said = words => Telling.Say($"passenger-forms: {words}");
-        AppContext.SetData(WindowsForms.App.TellsData, (Action<string>)Answers.Tell);
-        (Answers.PathAt, Answers.PathInto, Answers.PathShown) = (path => Here.At(path), path => Here.Into(path), path => Here.Shown(path));
-        (Answers.PanelStart, Answers.PanelUsed) = (PanelFolders.Start, PanelFolders.Used);
-        (Answers.IconMenu, Answers.IconMenuChosen) = (IconMenus.Rows, IconMenus.Chosen);
-        Answers.Start(Path.Combine(own, Answers.FileName));
-        // Windows Forms' own calls are answered at once, with no look for a library of that name first.
-        AppDomain.CurrentDomain.AssemblyLoad += (_, loaded) => Answer(loaded.LoadedAssembly);
-    }
-
-    private static void Answer(Assembly assembly)
-    {
-        if (!assembly.IsDynamic && Path.GetFileName(Path.GetDirectoryName(assembly.Location)) == Forms)
-        {
-            NativeLibrary.SetDllImportResolver(assembly, (library, _, _) => Answered(library));
-        }
-    }
-
-    private static nint Answered(string library) => Answers.Library(library);
-}
-
-/// <summary>Where the answers, what they draw with and what shows the windows are loaded, apart from the program: one with a Skia
-/// or an Avalonia of its own has its own.</summary>
-internal sealed class AnswersContext(string[] folders) : AssemblyLoadContext("Passenger.Win32")
-{
-    public const string Answers = "Passenger.Win32";
-
-    protected override Assembly? Load(AssemblyName name) => folders.Select(folder => Path.Combine(folder, name.Name + ".dll")).FirstOrDefault(File.Exists) is { } path ? LoadFromAssemblyPath(path) : null;
-
-    /// <summary>Skia's and HarfBuzz's own libraries: beside the host in a publish, below runtimes/ in a build for no one system.</summary>
-    protected override nint LoadUnmanagedDll(string unmanagedDllName)
-    {
-        string file = OperatingSystem.IsMacOS() ? $"{Prefixed(unmanagedDllName)}.dylib" : $"{Prefixed(unmanagedDllName)}.so";
-        string system = OperatingSystem.IsMacOS() ? "osx" : RuntimeInformation.RuntimeIdentifier;
-        foreach (string path in folders.SelectMany(folder => new[] { Path.Combine(folder, file), Path.Combine(folder, "runtimes", system, "native", file), Path.Combine(folder, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", file) }))
-        {
-            if (File.Exists(path))
-            {
-                return NativeLibrary.Load(path);
-            }
-        }
-        return 0;
-
-        static string Prefixed(string name) => name.StartsWith("lib", StringComparison.Ordinal) ? name : "lib" + name;
     }
 }

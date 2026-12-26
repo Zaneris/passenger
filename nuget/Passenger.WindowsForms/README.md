@@ -1,8 +1,22 @@
 # Passenger.WindowsForms
 
-**This is a placeholder. It holds nothing yet, so please don't reference it.**
+Runs a Windows Forms app on macOS and Linux, with its forms, its code and its Windows build as they are.
 
-The name is kept for work under way in [Passenger](https://passenger-ide.net), an open-source .NET IDE: running Windows
-Forms apps on macOS and Linux. Where that stands is on
-[GitHub](https://github.com/Zaneris/passenger/issues/3096), and what this package is to be on
-[its own issue](https://github.com/Zaneris/passenger/issues/3537).
+```xml
+<PropertyGroup>
+  <EnableWindowsTargeting>true</EnableWindowsTargeting>
+</PropertyGroup>
+<ItemGroup>
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.1" />
+</ItemGroup>
+```
+
+Add both to the app's own project, not only to a library it references. Then, on any system the .NET SDK runs on:
+
+- `dotnet run` starts the app.
+- `dotnet publish -r osx-arm64` (`osx-x64`, `linux-x64`, `linux-arm64`) makes it for another system, with `--self-contained` for one without .NET.
+- `dotnet publish -r win-x64` makes the Windows app it always was: this package adds nothing to it.
+
+An app that uses WPF beside Windows Forms is for Windows alone, and its build says so.
+
+Part of [Passenger](https://passenger-ide.net), an open-source .NET IDE. Its own licence is MIT; what it carries of others is named, with their licences, in `THIRD-PARTY-NOTICES.txt` in this package.

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "dependencies": {
-    "net11.0": {
+    "net10.0": {
       "Avalonia.Controls.WebView": {
         "type": "Direct",
         "requested": "[12.1.2, )",
@@ -209,7 +209,7 @@
         }
       }
     },
-    "net11.0/linux-arm64": {
+    "net10.0/linux-arm64": {
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[15.0.0.100, )",
@@ -256,7 +256,7 @@
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       }
     },
-    "net11.0/linux-musl-arm64": {
+    "net10.0/linux-musl-arm64": {
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[15.0.0.100, )",
@@ -303,7 +303,7 @@
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       }
     },
-    "net11.0/linux-musl-x64": {
+    "net10.0/linux-musl-x64": {
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[15.0.0.100, )",
@@ -350,7 +350,7 @@
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       }
     },
-    "net11.0/linux-x64": {
+    "net10.0/linux-x64": {
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[15.0.0.100, )",
@@ -397,7 +397,7 @@
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       }
     },
-    "net11.0/osx-arm64": {
+    "net10.0/osx-arm64": {
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[15.0.0.100, )",
@@ -444,7 +444,7 @@
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       }
     },
-    "net11.0/osx-x64": {
+    "net10.0/osx-x64": {
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[15.0.0.100, )",
@@ -491,7 +491,7 @@
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       }
     },
-    "net11.0/win-arm64": {
+    "net10.0/win-arm64": {
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[15.0.0.100, )",
@@ -538,7 +538,7 @@
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       }
     },
-    "net11.0/win-x64": {
+    "net10.0/win-x64": {
       "HarfBuzzSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[15.0.0.100, )",

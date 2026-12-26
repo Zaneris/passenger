@@ -2,10 +2,10 @@ using System.Text.RegularExpressions;
 
 namespace Passenger.Tests.Forms;
 
-/// <summary>What the Windows Forms layer has to say goes by one way, which a person reads (src/Passenger.FormsHost's Telling): nothing in it writes anywhere by itself.</summary>
+/// <summary>What the Windows Forms layer has to say goes by one way, which a person reads (src/Passenger.FormsLayer's Telling): nothing in it writes anywhere by itself.</summary>
 public sealed partial class FormsTellingRulesTests
 {
-    private static readonly string[] Layer = ["Passenger.Win32", "Passenger.WindowsForms", "Passenger.WindowsForms.SqlServer", "Passenger.FormsWindows", "Passenger.FormsHost", "Passenger.FormsBrowser", "Passenger.Management"];
+    private static readonly string[] Layer = ["Passenger.Win32", "Passenger.WindowsForms", "Passenger.WindowsForms.SqlServer", "Passenger.FormsWindows", "Passenger.FormsHost", "Passenger.FormsLayer", "Passenger.FormsBrowser", "Passenger.Management"];
 
     /// <summary>The one way itself, and the host's word to who starts it with no program.</summary>
     private static readonly string[] Allowed = ["Telling.cs", "Program.cs"];

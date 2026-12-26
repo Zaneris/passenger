@@ -28,6 +28,12 @@
         "resolved": "4.159.0",
         "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
       },
+      "passenger.formslayer": {
+        "type": "Project",
+        "dependencies": {
+          "Passenger.Win32": "[0.5.10, )"
+        }
+      },
       "passenger.win32": {
         "type": "Project",
         "dependencies": {

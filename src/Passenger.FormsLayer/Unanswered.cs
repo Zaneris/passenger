@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using Passenger.Win32;
 
-namespace Passenger.FormsHost;
+namespace Passenger.FormsLayer;
 
 /// <summary>Says of each Windows function the program calls that nobody answers here, or whose answer breaks, once, what it is for and who called it: a person who
 /// presses a button and sees nothing happen has to be able to find out why. Those Windows Forms calls fail as Windows' own would;

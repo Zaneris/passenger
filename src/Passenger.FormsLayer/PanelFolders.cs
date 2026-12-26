@@ -1,6 +1,6 @@
 using Passenger.WindowsForms;
 
-namespace Passenger.FormsHost;
+namespace Passenger.FormsLayer;
 
 /// <summary>Where the system's panel for files opens. What a program asks for holds, but for a drive's bare root, as Windows' own sample
 /// names it, and a folder on a drive that holds nothing: a person would see an empty folder deep in a hidden one, and never find

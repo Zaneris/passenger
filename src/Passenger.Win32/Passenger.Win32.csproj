@@ -6,6 +6,8 @@
        with the entries Passenger.Analyzers writes from the classes marked [Answers]. -->
   <PropertyGroup>
     <RootNamespace>Passenger.Win32</RootNamespace>
+    <!-- The oldest .NET whose apps it goes with. -->
+    <TargetFramework>net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PassengerPlainWords>true</PassengerPlainWords>
   </PropertyGroup>

@@ -43,8 +43,10 @@ public sealed class FormsTargetsTests
         ChildResult asked = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["msbuild", project, "-nologo", "-t:ResolveAssemblyReferences", "-getItem:None", "-getItem:Reference"], folder), cancel: TestContext.Current.CancellationToken);
         Assert.True(asked.ExitCode == 0, asked.Output + asked.Error);
         using JsonDocument told = JsonDocument.Parse(asked.Output);
-        Assert.Equal(beside.Order(StringComparer.Ordinal), Of("None", "Link").Order(StringComparer.Ordinal));
-        Assert.Equal(client != "Another.Client", Of("Reference", "Identity").Contains(SqlServer));
+        const string Place = "Passenger.WindowsForms/sql/";
+        // The server itself lies there too, with its parser, wherever there is a client of it; an app's own folder has none of either.
+        Assert.Equal(beside.Concat(client == "Another.Client" ? [] : [SqlServer + ".dll", "Microsoft.SqlServer.TransactSql.ScriptDom.dll"]).Select(each => Place + each).Order(StringComparer.Ordinal), Of("None", "Link").Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(SqlServer, Of("Reference", "Identity"));
         Assert.All(told.RootElement.GetProperty("Items").GetProperty("None").EnumerateArray(), item => Assert.Equal("PreserveNewest", item.GetProperty("CopyToPublishDirectory").GetString()));
 
         IEnumerable<string> Of(string kind, string metadata) => told.RootElement.GetProperty("Items").GetProperty(kind).EnumerateArray().Select(item => item.GetProperty(metadata).GetString()!);

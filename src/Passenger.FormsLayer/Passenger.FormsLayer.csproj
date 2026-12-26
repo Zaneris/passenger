@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What has a Windows Forms program run where there is no Windows, before its Main: the answers to Windows' functions put in the place of Windows'
+       libraries, and its windows begun. passenger-forms starts it for a program it runs (the designer), and an app that has the Passenger.WindowsForms
+       package for itself. -->
+  <PropertyGroup>
+    <RootNamespace>Passenger.FormsLayer</RootNamespace>
+    <!-- The oldest .NET whose apps it goes with. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" />
+    <!-- Where a program's Main runs beside its windows, the same for one started here as for one that starts by itself. -->
+    <Compile Include="../Passenger.WindowsForms/App.cs;../Passenger.WindowsForms/Threads.cs;../Passenger.WindowsForms/InsteadOfAttribute.cs;../Passenger.WindowsForms/Here.cs;../Passenger.WindowsForms/PathPlaces.cs;../Passenger.WindowsForms/WindowsPath.cs;../Passenger.WindowsForms/Programs.cs;../Passenger.WindowsForms/AlikeNames.cs;../Passenger.WindowsForms/FolderNames.cs;../Passenger.WindowsForms/FolderWatches.cs" LinkBase="WindowsForms" />
+    <InternalsVisibleTo Include="passenger-forms" />
+  </ItemGroup>
+</Project>
