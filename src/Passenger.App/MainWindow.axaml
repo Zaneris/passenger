@@ -170,6 +170,8 @@
             <app:Banner Name="GoneBanner" Wraps="True" />
             <!-- That text typed in a file no tab shows was never saved, with Compare (MainWindow.Unsaved.cs). -->
             <app:Banner Name="UnsavedBanner" Wraps="True" />
+            <!-- What a page moved to another folder lost or gained there, its protection above all, until hidden (MainWindow.MovedPages.cs). -->
+            <app:Banner Name="MovedBanner" Wraps="True" />
             <!-- That MSBuild reaches none of the processes it starts, and what goes without them (MainWindow.Nodes.cs). -->
             <app:Banner Name="NodesBanner" Wraps="True" />
             <!-- A question Passenger asks once of its own accord about the folder or its files (MainWindow.Questions.cs). -->

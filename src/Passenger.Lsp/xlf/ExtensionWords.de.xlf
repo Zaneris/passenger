@@ -347,6 +347,36 @@
         <target state="translated" state-qualifier="leveraged-mt">die Verwendungen von {type}, dessen Namespace nicht ermittelt werden konnte</target>
         <note>What moving a Razor component's file left as it was, after the file's name; {type} the component's.</note>
       </trans-unit>
+      <trans-unit id="ImportLineLeft">
+        <source>{fileName} gave it {line}, which goes over several lines and was not brought along</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} gab ihr {line}, was über mehrere Zeilen geht und nicht mitgenommen wurde</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: the _Imports.razor of the folder it left gave it a directive that goes over several lines, its first {line}.</note>
+      </trans-unit>
+      <trans-unit id="PageGuardedThere">
+        <source>{line} was not brought along, as pages are protected there: who could open it before may not now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line} wurde nicht mitgenommen, da Seiten dort geschützt sind: Wer sie bisher öffnen konnte, kann es jetzt vielleicht nicht mehr</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a page opened to anybody by its old folder came under a folder that asks for authorization; {line} is @attribute [AllowAnonymous] as written.</note>
+      </trans-unit>
+      <trans-unit id="PageOpenThere">
+        <source>anybody can open it there: {line} of its new folder undoes every [Authorize]</source>
+        <target state="translated" state-qualifier="leveraged-mt">jeder kann sie dort öffnen: {line} ihres neuen Ordners hebt jedes [Authorize] auf</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a page that asked for authorization came under a folder that opens its pages to anybody; {line} is @attribute [AllowAnonymous] as written, [Authorize] an attribute's name.</note>
+      </trans-unit>
+      <trans-unit id="ImportGivesOther">
+        <source>{line} was not brought along, as its new folder gives it {other}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line} wurde nicht mitgenommen, da ihr neuer Ordner ihr {other} gibt</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a class takes the attribute only once, and the new folder gives another; both as written.</note>
+      </trans-unit>
+      <trans-unit id="OwnGaveWay">
+        <source>its own {line} was taken out, as its new folder gives it {other} and a class takes only one</source>
+        <target state="translated" state-qualifier="leveraged-mt">ihr eigenes {line} wurde entfernt, da ihr neuer Ordner ihr {other} gibt und eine Klasse nur eines annimmt</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: both attributes as written.</note>
+      </trans-unit>
+      <trans-unit id="GivenTwice">
+        <source>it does not build there: its code-behind and its new folder both give it {line}, which a class takes only once</source>
+        <target state="translated" state-qualifier="leveraged-mt">sie lässt sich dort nicht erstellen: ihr Code-Behind und ihr neuer Ordner geben ihr beide {line}, das eine Klasse nur einmal annimmt</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: {line} the attribute as written.</note>
+      </trans-unit>
       <trans-unit id="ComponentOutOfReach">
         <source>a use of {type}, which is in {project} now, and {user} does not reference it</source>
         <target state="translated" state-qualifier="leveraged-mt">eine Verwendung von {type}, das jetzt in {project} liegt, worauf {user} nicht verweist</target>

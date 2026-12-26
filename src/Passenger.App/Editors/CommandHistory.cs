@@ -1436,7 +1436,29 @@ public sealed class CommandHistory
             {
                 closed.Remove(madeAt.GetValueOrDefault(path) ?? path);
             }
+            await TakeIntoCopiesAsync();
             return refused is { } first ? [first, .. unlanded] : unlanded;
+        }
+
+        /// <summary>The files not open it wrote in what it copied made part of the copies, which Undo takes to the Trash whole and
+        /// Redo brings back so. One somebody wrote since is not taken for its own, so Undo leaves that copy alone.</summary>
+        private async Task TakeIntoCopiesAsync()
+        {
+            foreach (Trashing copied in copies.ToList())
+            {
+                (string Path, string Text)[] given = [.. closed.Where(c => c.Value.After is not null && PathNames.Within(c.Key, copied.Path)).Select(c => (c.Key, c.Value.After!.ToString()))];
+                if (given.Length == 0 || copied.Left is not { } left)
+                {
+                    continue;
+                }
+                Array.ForEach(given, g => closed.Remove(g.Path));
+                copied.Left = await BackgroundWork.Run(() =>
+                {
+                    Dictionary<string, (long Length, DateTime Written)> now = MadeFolders.Stamps(copied.Path);
+                    return left.ToDictionary(l => l.Key, l => now.TryGetValue(l.Key, out (long Length, DateTime Written) stamp)
+                        && given.Any(g => PathNames.Same(g.Path, Path.Join(copied.Path, l.Key)) && FileText.Load(g.Path)?.Text == g.Text) ? stamp : l.Value, left.Comparer);
+                });
+            }
         }
 
         /// <summary>The gate over files the command is about to change, open or not (<see cref="EditorArea.ClearAsync"/>), for a

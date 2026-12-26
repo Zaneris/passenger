@@ -347,6 +347,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} 的使用，其命名空间无法确定</target>
         <note>What moving a Razor component's file left as it was, after the file's name; {type} the component's.</note>
       </trans-unit>
+      <trans-unit id="ImportLineLeft">
+        <source>{fileName} gave it {line}, which goes over several lines and was not brought along</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} 为其提供了 {line}，它跨越多行，未随之移动</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: the _Imports.razor of the folder it left gave it a directive that goes over several lines, its first {line}.</note>
+      </trans-unit>
+      <trans-unit id="PageGuardedThere">
+        <source>{line} was not brought along, as pages are protected there: who could open it before may not now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line} 未随之移动，因为那里的页面受保护：以前能打开它的人现在可能无法打开</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a page opened to anybody by its old folder came under a folder that asks for authorization; {line} is @attribute [AllowAnonymous] as written.</note>
+      </trans-unit>
+      <trans-unit id="PageOpenThere">
+        <source>anybody can open it there: {line} of its new folder undoes every [Authorize]</source>
+        <target state="translated" state-qualifier="leveraged-mt">在那里任何人都可以打开它：新文件夹的 {line} 使所有 [Authorize] 失效</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a page that asked for authorization came under a folder that opens its pages to anybody; {line} is @attribute [AllowAnonymous] as written, [Authorize] an attribute's name.</note>
+      </trans-unit>
+      <trans-unit id="ImportGivesOther">
+        <source>{line} was not brought along, as its new folder gives it {other}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line} 未随之移动，因为新文件夹为其提供了 {other}</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a class takes the attribute only once, and the new folder gives another; both as written.</note>
+      </trans-unit>
+      <trans-unit id="OwnGaveWay">
+        <source>its own {line} was taken out, as its new folder gives it {other} and a class takes only one</source>
+        <target state="translated" state-qualifier="leveraged-mt">其自己的 {line} 已移除，因为新文件夹为其提供了 {other}，而一个类只接受一个</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: both attributes as written.</note>
+      </trans-unit>
+      <trans-unit id="GivenTwice">
+        <source>it does not build there: its code-behind and its new folder both give it {line}, which a class takes only once</source>
+        <target state="translated" state-qualifier="leveraged-mt">它在那里无法生成：其代码隐藏文件和新文件夹都提供了 {line}，而一个类只接受一次</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: {line} the attribute as written.</note>
+      </trans-unit>
       <trans-unit id="ComponentOutOfReach">
         <source>a use of {type}, which is in {project} now, and {user} does not reference it</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} 的一处使用，它现在位于 {project} 中，而 {user} 未引用该项目</target>

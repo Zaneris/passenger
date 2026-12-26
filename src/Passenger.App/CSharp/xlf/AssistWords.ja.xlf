@@ -4024,6 +4024,16 @@ Click to toggle the increments at the ends of lines</source>
         <target state="translated" state-qualifier="leveraged-mt">{components} を使用している箇所を検索しています…</target>
         <note>The status bar as Razor components are about to move to another folder; {components} their names, two of them and how many more where there are many.</note>
       </trans-unit>
+      <trans-unit id="ImportsUnfollowed">
+        <source>{file} may have lost what its old folder gave it, its protection too: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} は、保護を含め、元のフォルダーが与えていたものを失った可能性があります: {why}</target>
+        <note>A warning after a Razor page was moved while Passenger could not read the C# code: {file} its file, {why} why not, as a clause. Its protection is an attribute such as [Authorize], which its old folder's _Imports.razor may have given it.</note>
+      </trans-unit>
+      <trans-unit id="ImportsGiven">
+        <source>{file} was given {lines}, as its old folder gave it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} に、元のフォルダーが与えていた {lines} を書き込みました</target>
+        <note>The status bar after a Razor component was moved or copied to another folder: {file} its file, {lines} the lines now written in it that its old folder's _Imports.razor gave it, such as @attribute [Authorize].</note>
+      </trans-unit>
       <trans-unit id="ComponentUsesFollowed">
         <source>{files, plural, one {# file} other {# files}} changed to follow</source>
         <target state="translated" state-qualifier="leveraged-mt">それに合わせて {files, plural, other {# 個のファイル}}を変更しました</target>

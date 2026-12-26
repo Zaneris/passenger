@@ -207,6 +207,24 @@ public static class Wordings
     public static Wording ComponentMoveUnread(string type) =>
         Of($"the uses of {type}, whose namespace could not be worked out", nameof(ComponentMoveUnread), Text("type", type));
 
+    public static Wording ImportLineLeft(string line, string fileName) =>
+        Of($"{fileName} gave it {line}, which goes over several lines and was not brought along", nameof(ImportLineLeft), Text("line", line), Text("fileName", fileName));
+
+    public static Wording PageGuardedThere(string line) =>
+        Of($"{line} was not brought along, as pages are protected there: who could open it before may not now", nameof(PageGuardedThere), Text("line", line));
+
+    public static Wording PageOpenThere(string line) =>
+        Of($"anybody can open it there: {line} of its new folder undoes every [Authorize]", nameof(PageOpenThere), Text("line", line));
+
+    public static Wording ImportGivesOther(string line, string other) =>
+        Of($"{line} was not brought along, as its new folder gives it {other}", nameof(ImportGivesOther), Text("line", line), Text("other", other));
+
+    public static Wording OwnGaveWay(string line, string other) =>
+        Of($"its own {line} was taken out, as its new folder gives it {other} and a class takes only one", nameof(OwnGaveWay), Text("line", line), Text("other", other));
+
+    public static Wording GivenTwice(string line) =>
+        Of($"it does not build there: its code-behind and its new folder both give it {line}, which a class takes only once", nameof(GivenTwice), Text("line", line));
+
     public static Wording ComponentOutOfReach(string type, string project, string user) =>
         Of($"a use of {type}, which is in {project} now, and {user} does not reference it", nameof(ComponentOutOfReach), Text("type", type), Text("project", project), Text("user", user));
 

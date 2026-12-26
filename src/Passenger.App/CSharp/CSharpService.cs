@@ -3351,8 +3351,8 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     /// <summary>What follows Razor components about to move, asked of Passenger's extension while the server holds them where
     /// they are.</summary>
-    internal async Task<Roslyn.Extension.ComponentsFollow> ComponentsMovingAsync(IReadOnlyList<Roslyn.Extension.FileMoving> moves) => session is { } roslyn
-        ? await roslyn.ExtensionAsync<Roslyn.Extension.ComponentsFollow>(Roslyn.Extension.Handlers.ComponentsMoved, new Roslyn.Extension.ComponentsMoving(moves), CancellationToken.None)
+    internal async Task<Roslyn.Extension.ComponentsFollow> ComponentsMovingAsync(IReadOnlyList<Roslyn.Extension.FileMoving> moves, bool copies) => session is { } roslyn
+        ? await roslyn.ExtensionAsync<Roslyn.Extension.ComponentsFollow>(Roslyn.Extension.Handlers.ComponentsMoved, new Roslyn.Extension.ComponentsMoving(moves, copies), CancellationToken.None)
         : Roslyn.Extension.ComponentsFollow.Nothing;
 
     /// <summary>The members a component's <c>@code</c> gave up put in its code-behind, and a code-behind's in its component's

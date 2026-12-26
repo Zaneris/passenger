@@ -152,10 +152,11 @@ public partial class MainWindow
             : null;
         CommandHistory.Recording recording = within ?? own!;
         // Asked while they are where they were, as what uses a component is found by where it is.
-        CSharp.ComponentsPlan? components = copy ? null : await assist.Languages.CSharp.ComponentsMovingAsync([.. paths.Where(p => !dependents.Contains(p) && Path.Exists(p))
-            .SelectMany(p => following[p].Prepend(p)).Select(p => (p, Path.Combine(into, Path.GetFileName(p)))).Where(m => !PathNames.Same(m.Item1, m.Item2))]);
+        CSharp.ComponentsPlan? components = await assist.Languages.CSharp.ComponentsMovingAsync([.. paths.Where(p => !dependents.Contains(p) && Path.Exists(p))
+            .SelectMany(p => following[p].Prepend(p)).Select(p => (p, Path.Combine(into, Path.GetFileName(p)))).Where(m => !PathNames.Same(m.Item1, m.Item2))], copy);
         List<string> put = [];
         List<(string From, string To)> moved = [];
+        List<(string From, string To)> copied = [];
         // The ends of the moves, followed with the copies once all are put.
         List<string> came = [];
         List<Words> refused = unput;
@@ -201,20 +202,19 @@ public partial class MainWindow
                     continue;
                 }
                 put.Add(PathNames.Canonical(to));
-                if (!copy)
-                {
-                    moved.Add((from, PathNames.Canonical(to)));
-                }
+                (copy ? copied : moved).Add((from, PathNames.Canonical(to)));
             }
         }
         // What comes into a project that names its files is given its items in the command that put it there, Undo taking back both.
         Words? unfollowed = !copy ? FollowMoved(moved, recording) ?? await FollowEnginesAsync(moved, recording, kept) ?? IntoListing([.. put.SelectMany(FilesAt)], recording)
             : IntoProjects([.. put.SelectMany(FilesAt)], recording);
         IReadOnlyList<string> followed = [];
-        if (unfollowed is null && components is not null && moved.Count > 0)
+        if (unfollowed is null && components is not null && (copy ? copied : moved) is { Count: > 0 } gone)
         {
-            (followed, IReadOnlyList<Words> told) = await assist.Languages.CSharp.ComponentsFollowAsync(components, moved, recording);
-            refused.AddRange(told);
+            CSharp.ComponentsFollowed told = await assist.Languages.CSharp.ComponentsFollowAsync(components, gone, recording);
+            followed = told.Changed;
+            refused.AddRange(told.Said);
+            WarnOfMoved(told.Warned);
         }
         // A folder a project kept empty lets its item go once something came into it, as does one moved out of its project.
         unfollowed ??= put.Count > 0 ? KeepFolders([], put, [.. moved.Select(m => m.From)], recording) : null;

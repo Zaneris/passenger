@@ -121,20 +121,30 @@ public sealed record FileMoving(
     [property: JsonPropertyName("from")] string From,
     [property: JsonPropertyName("to")] string To);
 
-/// <summary>Files and folders about to move, Razor components among them, asked about while they are where they were.</summary>
+/// <summary>Files and folders about to move, or be copied, Razor components among them, asked about while they are where they
+/// were.</summary>
 public sealed record ComponentsMoving(
-    [property: JsonPropertyName("moves")] IReadOnlyList<FileMoving> Moves);
+    [property: JsonPropertyName("moves")] IReadOnlyList<FileMoving> Moves,
+    [property: JsonPropertyName("copies")] bool Copies);
 
 /// <summary>What follows Razor components moved: the changes to files, by their paths before the move, with the text each was
-/// worked out from; the uses left wrong; and what a component names that the project it comes to does not reach.</summary>
+/// worked out from; the uses left wrong; what a component names that the project it comes to does not reach; the lines of its
+/// old folder's _Imports.razor a component now has itself; and what a person must be warned of.</summary>
 public sealed record ComponentsFollow(
     [property: JsonPropertyName("changes")] IReadOnlyList<FileChange> Changes,
     [property: JsonPropertyName("texts")] IReadOnlyList<TextHeld> Texts,
     [property: JsonPropertyName("left")] IReadOnlyList<UseLeft> Left,
-    [property: JsonPropertyName("lacks")] IReadOnlyList<ComponentLacks> Lacks)
+    [property: JsonPropertyName("lacks")] IReadOnlyList<ComponentLacks> Lacks,
+    [property: JsonPropertyName("gave")] IReadOnlyList<ImportsGave> Gave,
+    [property: JsonPropertyName("warned")] IReadOnlyList<UseLeft> Warned)
 {
-    public static readonly ComponentsFollow Nothing = new([], [], [], []);
+    public static readonly ComponentsFollow Nothing = new([], [], [], [], [], []);
 }
+
+/// <summary>A component given lines its old folder's _Imports.razor gave it, each as written.</summary>
+public sealed record ImportsGave(
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("lines")] IReadOnlyList<string> Lines);
 
 /// <summary>A component moved to a project that does not reach types it names, by their names.</summary>
 public sealed record ComponentLacks(

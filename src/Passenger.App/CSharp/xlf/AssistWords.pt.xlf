@@ -4024,6 +4024,16 @@ Clique para mostrar ou ocultar os incrementos no fim das linhas</target>
         <target state="translated" state-qualifier="leveraged-mt">Procurando o que usa {components}…</target>
         <note>The status bar as Razor components are about to move to another folder; {components} their names, two of them and how many more where there are many.</note>
       </trans-unit>
+      <trans-unit id="ImportsUnfollowed">
+        <source>{file} may have lost what its old folder gave it, its protection too: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} pode ter perdido o que a pasta antiga lhe dava, inclusive a proteção: {why}</target>
+        <note>A warning after a Razor page was moved while Passenger could not read the C# code: {file} its file, {why} why not, as a clause. Its protection is an attribute such as [Authorize], which its old folder's _Imports.razor may have given it.</note>
+      </trans-unit>
+      <trans-unit id="ImportsGiven">
+        <source>{file} was given {lines}, as its old folder gave it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} recebeu {lines}, como a pasta antiga lhe dava</target>
+        <note>The status bar after a Razor component was moved or copied to another folder: {file} its file, {lines} the lines now written in it that its old folder's _Imports.razor gave it, such as @attribute [Authorize].</note>
+      </trans-unit>
       <trans-unit id="ComponentUsesFollowed">
         <source>{files, plural, one {# file} other {# files}} changed to follow</source>
         <target state="translated" state-qualifier="leveraged-mt">{files, plural, one {# arquivo alterado} other {# arquivos alterados}} de acordo</target>

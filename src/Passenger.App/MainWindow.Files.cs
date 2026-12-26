@@ -519,8 +519,9 @@ public partial class MainWindow
         }
         else if (components is not null)
         {
-            (_, IReadOnlyList<Words> told) = await assist.Languages.CSharp.ComponentsFollowAsync(components, [.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording);
-            status.Text = Joined([.. told, .. Words.Names(left)]) ?? string.Empty;
+            CSharp.ComponentsFollowed told = await assist.Languages.CSharp.ComponentsFollowAsync(components, [.. moves.Select(m => (m.From, PathNames.Canonical(m.To)))], recording);
+            status.Text = Joined([.. told.Said, .. Words.Names(left)]) ?? string.Empty;
+            WarnOfMoved(told.Warned);
         }
         else if (left.Count > 0)
         {

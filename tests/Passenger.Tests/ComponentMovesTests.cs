@@ -1,6 +1,8 @@
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.CSharp;
+using Passenger.App.Editors;
+using Passenger.App.Mcp;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -15,6 +17,9 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
 {
     private const string Shelf = "Orchard/Components/Shelf";
     private const string Stores = "Orchard/Components/Pages/Stores";
+    private const string Admin = "Orchard/Components/Pages/Admin";
+    private const string Lobby = "Orchard/Components/Pages/Lobby";
+    private const string Guarded = "@attribute [Authorize(Roles = \"Keeper\")]";
 
     /// <summary>The files that name a jar or are one, with their texts before any move.</summary>
     private static readonly Dictionary<string, string> Files = new()
@@ -27,6 +32,12 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         [Stores + "/Attic.razor"] = "@page \"/attic\"\n\n<Flask />\n<p>@typeof(Pot).Name</p>\n",
         [Shelf + "/Jar.razor.cs"] = "using Microsoft.AspNetCore.Components;\n\nnamespace Orchard.Components.Shelf;\n\npublic partial class Jar\n{\n    [Parameter]\n    public int Size { get; set; }\n\n"
             + "    private Type Cover => typeof(Lid);\n\n    private Ledger? Kept { get; set; }\n}\n",
+        ["Orchard/Clock.cs"] = "namespace Orchard;\n\npublic sealed class Clock\n{\n    public string Now => \"now\";\n}\n",
+        [Admin + "/_Imports.razor"] = "@using Microsoft.AspNetCore.Authorization\n@layout Orchard.Components.Layout.MainLayout\n" + Guarded + "\n@attribute [StreamRendering(true)]\n@inject Orchard.Clock Clock\n@inject Orchard.Ledger Ledger\n",
+        [Admin + "/Keys.razor"] = "@page \"/keys\"\n\n<h1>@Clock.Now</h1>\n",
+        [Admin + "/Inner/Vault.razor"] = "@page \"/vault\"\n\n<h1>Vault</h1>\n",
+        [Lobby + "/_Imports.razor"] = "@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]\n@attribute [StreamRendering(false)]\n",
+        [Lobby + "/Door.razor"] = "@page \"/door\"\n\n<h1>Door</h1>\n",
         ["Orchard/Ledger.cs"] = "namespace Orchard;\n\npublic sealed class Ledger;\n",
         ["Orchard/Jars.cs"] = "using Orchard.Components.Shelf;\nusing Crock = Orchard.Components.Shelf.Jar;\n\nnamespace Orchard.Counting;\n\npublic static class Jars\n{\n    public static Type Kind => typeof(Jar);\n\n"
             + "    public static Type Other => typeof(Crock);\n}\n",
@@ -48,6 +59,8 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         {
             Flow.Step(nameof(A_component_dragged_to_a_folder_keeps_every_file_compiling), () => A_component_dragged_to_a_folder_keeps_every_file_compiling(window));
             Flow.Step(nameof(A_folder_of_components_renamed_takes_its_usings_with_it), () => A_folder_of_components_renamed_takes_its_usings_with_it(window));
+            Flow.Step(nameof(A_page_keeps_what_its_folder_gave_it_its_protection_first), () => A_page_keeps_what_its_folder_gave_it_its_protection_first(window));
+            Flow.Step(nameof(A_page_open_or_shut_by_its_new_folder_is_warned_of), () => A_page_open_or_shut_by_its_new_folder_is_warned_of(window));
             Flow.Step(nameof(A_component_moved_to_a_project_that_lacks_what_it_names_says_so), () => A_component_moved_to_a_project_that_lacks_what_it_names_says_so(window));
         }
         finally
@@ -83,6 +96,91 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         Assert.Equal(Files[Shelf + "/Jar.razor"], Read(window, "Orchard/Components/Larder/Jar.razor"));
         Compiles(window, "after the folder was renamed");
         Undone(window);
+    }
+
+    private void A_page_keeps_what_its_folder_gave_it_its_protection_first(MainWindow window)
+    {
+        // Moved and copied alike: the lines its folder gave it, but for a service it never names, and the using they need.
+        const string Came = "Orchard/Components/Pages/Keys.razor";
+        const string Given = "@layout Orchard.Components.Layout.MainLayout\n" + Guarded + "\n@attribute [StreamRendering(true)]\n";
+        foreach (bool copy in new[] { false, true })
+        {
+            Put(window, Admin + "/Keys.razor", "Orchard/Components/Pages", copy);
+            Assert.Equal("@page \"/keys\"\n@using Microsoft.AspNetCore.Authorization\n" + Given + "@inject Orchard.Clock Clock\n\n<h1>@Clock.Now</h1>\n", Read(window, Came));
+            Assert.True(window.MovedPagesSaid is null && window.Status?.Contains(Guarded, StringComparison.Ordinal) == true, $"What the page was given is not said: {window.Status}, {window.MovedPagesSaid}");
+            if (!copy)
+            {
+                Compiles(window, "after the page left the folder that protects it");
+            }
+            else
+            {
+                IsKeptOnceEdited();
+            }
+            Undone(window);
+            Gone("Undo");
+        }
+        // The copy comes back with the lines it was given, and goes again.
+        Ui.Run(window, EditorActions.Redo);
+        Ui.WaitFor(() => File.Exists(app.PathOf(Came)) && Read(window, Came).Contains(Guarded, StringComparison.Ordinal), () => $"Redo to bring the copy back whole ({window.Status})");
+        Undone(window);
+        Gone("Undo after Redo");
+        // A folder below the one that gives them, moved whole.
+        Put(window, Admin + "/Inner", "Orchard/Components/Pages", copy: false);
+        Assert.Equal("@page \"/vault\"\n@using Microsoft.AspNetCore.Authorization\n" + Given + "\n<h1>Vault</h1>\n", Read(window, "Orchard/Components/Pages/Inner/Vault.razor"));
+        Undone(window);
+
+        // A copy somebody wrote by hand since stays, whatever Passenger wrote in it before.
+        void IsKeptOnceEdited()
+        {
+            string path = app.PathOf(Came);
+            (string left, DateTime written) = (File.ReadAllText(path), File.GetLastWriteTimeUtc(path));
+            File.WriteAllText(path, left + "<p>by hand</p>\n");
+            Ui.Settle();
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => window.Status?.Contains(EditorWords.ChangedSince("Keys.razor").Shown, StringComparison.Ordinal) == true, () => $"Undo to say that the copy was changed since ({window.Status})");
+            Assert.True(File.Exists(path) && File.ReadAllText(path) == left + "<p>by hand</p>\n", "Undo took away a copy somebody had written in since");
+            File.WriteAllText(path, left);
+            File.SetLastWriteTimeUtc(path, written);
+            Ui.Settle();
+        }
+
+        void Gone(string by) => Ui.WaitFor(() => !File.Exists(app.PathOf(Came)), () => $"{by} to take the page away from where it went ({window.Status})");
+    }
+
+    private void A_page_open_or_shut_by_its_new_folder_is_warned_of(MainWindow window)
+    {
+        // [AllowAnonymous] undoes any [Authorize]; and of an attribute a class takes once, the folder's stays alone.
+        Put(window, Admin + "/Keys.razor", Lobby, copy: false);
+        string open = Read(window, Lobby + "/Keys.razor");
+        Assert.True(open.Contains(Guarded, StringComparison.Ordinal) && !open.Contains("StreamRendering", StringComparison.Ordinal), $"The page under [AllowAnonymous] reads:\n{open}");
+        Assert.True(window.MovedPagesSaid?.Contains("AllowAnonymous", StringComparison.Ordinal) == true, $"Nothing warns that anybody can open the page: {window.MovedPagesSaid}");
+        Compiles(window, "after the page came to a folder open to anybody");
+        Undone(window);
+        Assert.True(window.MovedPagesSaid is null, $"The warning outlived the move Undo took back: {window.MovedPagesSaid}");
+
+        // An agent's move says so in its answer, as it never looks at the window.
+        Assert.True(Ui.Await(ToldOfAsync(window, Admin + "/Keys.razor", Lobby), "an agent's move")?.Contains("AllowAnonymous", StringComparison.Ordinal) == true, "An agent that opened a page to anybody was not told so");
+        Ui.Settle();
+        Undone(window);
+
+        Put(window, Lobby + "/Door.razor", Admin, copy: false);
+        Assert.Equal(Files[Lobby + "/Door.razor"], Read(window, Admin + "/Door.razor"));
+        Assert.True(window.MovedPagesSaid?.Contains("AllowAnonymous", StringComparison.Ordinal) == true, $"Nothing says that the page is protected now: {window.MovedPagesSaid}");
+        Compiles(window, "after the page came to a folder that protects it");
+        Undone(window);
+    }
+
+    private async Task<string?> ToldOfAsync(MainWindow window, string what, string into)
+    {
+        await using AgentCall call = AgentCall.Begin(null, null, null, McpTools.IdeAction, "an agent's move", Words.Verbatim("an agent"), "a test", traced: false);
+        await window.PutAsync([app.PathOf(what)], app.PathOf(into), copy: false);
+        return call.ToldToo;
+    }
+
+    private void Put(MainWindow window, string what, string into, bool copy)
+    {
+        Ui.Await(window.PutAsync([app.PathOf(what)], app.PathOf(into), copy), $"{what} into {into}");
+        Ui.Settle();
     }
 
     private void A_component_moved_to_a_project_that_lacks_what_it_names_says_so(MainWindow window)

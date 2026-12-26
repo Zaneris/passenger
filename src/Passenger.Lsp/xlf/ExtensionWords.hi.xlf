@@ -347,6 +347,36 @@
         <target state="translated" state-qualifier="leveraged-mt">{type} के उपयोग, जिसका नेमस्पेस पता नहीं चल सका</target>
         <note>What moving a Razor component's file left as it was, after the file's name; {type} the component's.</note>
       </trans-unit>
+      <trans-unit id="ImportLineLeft">
+        <source>{fileName} gave it {line}, which goes over several lines and was not brought along</source>
+        <target state="translated" state-qualifier="leveraged-mt">{fileName} इसे {line} देता था, जो कई पंक्तियों में है और साथ नहीं लाया गया</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: the _Imports.razor of the folder it left gave it a directive that goes over several lines, its first {line}.</note>
+      </trans-unit>
+      <trans-unit id="PageGuardedThere">
+        <source>{line} was not brought along, as pages are protected there: who could open it before may not now</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line} साथ नहीं लाया गया, क्योंकि वहाँ पेज सुरक्षित हैं: जो पहले इसे खोल सकता था, शायद अब न खोल सके</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a page opened to anybody by its old folder came under a folder that asks for authorization; {line} is @attribute [AllowAnonymous] as written.</note>
+      </trans-unit>
+      <trans-unit id="PageOpenThere">
+        <source>anybody can open it there: {line} of its new folder undoes every [Authorize]</source>
+        <target state="translated" state-qualifier="leveraged-mt">वहाँ इसे कोई भी खोल सकता है: इसके नए फ़ोल्डर का {line} हर [Authorize] को निष्प्रभावी कर देता है</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a page that asked for authorization came under a folder that opens its pages to anybody; {line} is @attribute [AllowAnonymous] as written, [Authorize] an attribute's name.</note>
+      </trans-unit>
+      <trans-unit id="ImportGivesOther">
+        <source>{line} was not brought along, as its new folder gives it {other}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line} साथ नहीं लाया गया, क्योंकि इसका नया फ़ोल्डर इसे {other} देता है</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: a class takes the attribute only once, and the new folder gives another; both as written.</note>
+      </trans-unit>
+      <trans-unit id="OwnGaveWay">
+        <source>its own {line} was taken out, as its new folder gives it {other} and a class takes only one</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसका अपना {line} हटा दिया गया, क्योंकि इसका नया फ़ोल्डर इसे {other} देता है और क्लास केवल एक लेती है</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: both attributes as written.</note>
+      </trans-unit>
+      <trans-unit id="GivenTwice">
+        <source>it does not build there: its code-behind and its new folder both give it {line}, which a class takes only once</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह वहाँ बिल्ड नहीं होता: इसका कोड-बिहाइंड और नया फ़ोल्डर दोनों इसे {line} देते हैं, जिसे क्लास केवल एक बार लेती है</target>
+        <note>Said of a Razor component moved to another folder, as a clause after its file's name: {line} the attribute as written.</note>
+      </trans-unit>
       <trans-unit id="ComponentOutOfReach">
         <source>a use of {type}, which is in {project} now, and {user} does not reference it</source>
         <target state="translated" state-qualifier="leveraged-mt">{type} का एक उपयोग, जो अब {project} में है, और {user} में उसका संदर्भ नहीं है</target>

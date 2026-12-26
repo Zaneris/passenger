@@ -3220,6 +3220,14 @@ Click to toggle the increments at the ends of lines</value>
     <value>Finding what uses {components}…</value>
     <comment>The status bar as Razor components are about to move to another folder; {components} their names, two of them and how many more where there are many.</comment>
   </data>
+  <data name="ImportsUnfollowed" xml:space="preserve">
+    <value>{file} may have lost what its old folder gave it, its protection too: {why}</value>
+    <comment>A warning after a Razor page was moved while Passenger could not read the C# code: {file} its file, {why} why not, as a clause. Its protection is an attribute such as [Authorize], which its old folder's _Imports.razor may have given it.</comment>
+  </data>
+  <data name="ImportsGiven" xml:space="preserve">
+    <value>{file} was given {lines}, as its old folder gave it</value>
+    <comment>The status bar after a Razor component was moved or copied to another folder: {file} its file, {lines} the lines now written in it that its old folder's _Imports.razor gave it, such as @attribute [Authorize].</comment>
+  </data>
   <data name="ComponentUsesFollowed" xml:space="preserve">
     <value>{files, plural, one {# file} other {# files}} changed to follow</value>
     <comment>Said after Razor components were moved to another folder, whose namespace they take: how many files were given a using of it or changed otherwise, as a clause after what was moved.</comment>

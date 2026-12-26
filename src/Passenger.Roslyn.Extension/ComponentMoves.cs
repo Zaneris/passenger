@@ -42,6 +42,9 @@ internal sealed partial class ComponentMoves
 
     private readonly Solution solution;
     private readonly IReadOnlyList<(string From, string To)> moves;
+
+    /// <summary>Whether they are copied: what is copied follows as if moved, and nothing else changes.</summary>
+    private readonly bool copies;
     private readonly CancellationToken cancel;
     private readonly Dictionary<string, RazorFile> files = new(PathNames.Comparer);
 
@@ -64,6 +67,7 @@ internal sealed partial class ComponentMoves
         this.solution = solution;
         this.cancel = cancel;
         moves = [.. asked.Moves.Select(m => (m.From, m.To))];
+        copies = asked.Copies;
     }
 
     public static async Task<ComponentsFollow> FollowAsync(Solution solution, ComponentsMoving asked, CancellationToken cancel)
@@ -186,7 +190,7 @@ internal sealed partial class ComponentMoves
     {
         Dictionary<string, IReadOnlyList<string>> gone = await GoneAsync().ConfigureAwait(false);
         Solution after = await WithCodeAsync(gone).ConfigureAwait(false);
-        foreach (RazorFile file in files.Values)
+        foreach (RazorFile file in files.Values.Where(f => !copies || f.To != f.Path))
         {
             await FollowRazorAsync(file, gone).ConfigureAwait(false);
         }
@@ -201,7 +205,7 @@ internal sealed partial class ComponentMoves
             texts.Add(new TextHeld(change.Path, await DocumentTexts.HashOfAsync(solution, change.Path, cancel).ConfigureAwait(false)));
         }
         return new ComponentsFollow(changes, texts, left,
-            [.. absent.Select(static a => new ComponentLacks(Path.GetFileNameWithoutExtension(a.Key.Path), Path.GetFileNameWithoutExtension(a.Key.Target.FilePath!), [.. a.Value]))]);
+            [.. absent.Select(static a => new ComponentLacks(Path.GetFileNameWithoutExtension(a.Key.Path), Path.GetFileNameWithoutExtension(a.Key.Target.FilePath!), [.. a.Value]))], gave, warned);
     }
 
     /// <summary>The namespaces the moves leave with no type in them or below, which a using would then name in vain, each with
@@ -211,7 +215,7 @@ internal sealed partial class ComponentMoves
         Dictionary<string, IReadOnlyList<string>> gone = new(StringComparer.Ordinal);
         // Razor makes a class of an _Imports.razor as well, which goes with its folder and which nothing names.
         HashSet<string> imports = new(files.Values.Where(static f => f.To != f.Path && IsImports(f.Path)).Select(f => $"{SpaceOf(f, moving: false)}.{Path.GetFileNameWithoutExtension(f.Path)}"), StringComparer.Ordinal);
-        foreach (IGrouping<string, Moved> leaving in moved.Values.Where(static m => m.From.Length > 0 && m.From != m.Space).GroupBy(static m => m.From, StringComparer.Ordinal))
+        foreach (IGrouping<string, Moved> leaving in moved.Values.Where(m => !copies && m.From.Length > 0 && m.From != m.Space).GroupBy(static m => m.From, StringComparer.Ordinal))
         {
             bool stands = false;
             foreach (Project project in solution.Projects)
@@ -302,6 +306,7 @@ internal sealed partial class ComponentMoves
     {
         HashSet<string> needed = new(StringComparer.Ordinal);
         bool moves = file.To != file.Path;
+        IReadOnlyList<Imported> carried = moves && !IsImports(file.Path) && file.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase) ? await CarriedAsync(file).ConfigureAwait(false) : [];
         Scope? was = moves ? await ScopeAsync(file, moving: false, gone).ConfigureAwait(false) : null;
         foreach (SourceGeneratedDocument made in file.Made)
         {
@@ -338,7 +343,12 @@ internal sealed partial class ComponentMoves
                 (AdditionalDocument File, SourceText Text, TextSpan Span)? source = await MadeCode.SourceOfAsync(solution, made, name.Span, cancel).ConfigureAwait(false);
                 if (source is { } other && other.File.Id != file.Document.Id)
                 {
-                    // An _Imports.razor's own name, found as that file is.
+                    // An _Imports.razor's own name, found as that file is, but on a line the file is to have itself now.
+                    int line = other.Text.Lines.GetLineFromPosition(other.Span.Start).LineNumber;
+                    if (named.Payload is { } brought && was?.Has(brought) == true && Bare(name) && carried.Any(c => c.File.Document.Id == other.File.Id && c.Line == line))
+                    {
+                        needed.Add(brought);
+                    }
                     continue;
                 }
                 bool written = source is not null;
@@ -360,6 +370,14 @@ internal sealed partial class ComponentMoves
                     needed.Add(payload);
                 }
             }
+        }
+        foreach (Imported line in carried)
+        {
+            EditsOf(file).Give(line.Written);
+        }
+        if (carried.Count > 0)
+        {
+            gave.Add(new ImportsGave(file.Path, [.. carried.Select(static c => c.Written)]));
         }
         if (needed.Count == 0)
         {
@@ -501,7 +519,7 @@ internal sealed partial class ComponentMoves
         Dictionary<DocumentId, Moved> behind = [];
         foreach (Project project in Projects)
         {
-            foreach (Document document in project.Documents)
+            foreach (Document document in project.Documents.Where(d => !copies || d.FilePath is { } path && moves.Any(m => PathNames.Within(path, m.From))))
             {
                 if (await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is not { } root
                     || !root.DescendantTokens().Any(t => t.IsKind(SyntaxKind.IdentifierToken) && renamed.Any(m => m.Type.Name == t.ValueText)))
@@ -641,20 +659,25 @@ internal sealed partial class ComponentMoves
     {
         private readonly Dictionary<TextSpan, string> replaced = [];
         private readonly List<string> usings = [];
+        private readonly List<string> lines = [];
 
         public void Replace(TextSpan span, string written) => replaced[span] = written;
 
-        public void Use(string payload) => usings.Add(payload);
+        public void Use(string payload) => usings.Add("@using " + payload);
+
+        /// <summary>A directive the file is to have itself, under its usings.</summary>
+        public void Give(string directive) => lines.Add(directive);
 
         public SourceText Changed()
         {
-            List<TextChange> changes = [.. replaced.Select(static r => new TextChange(r.Key, r.Value))];
-            if (usings.Count > 0)
+            // In turn, as a line taken out may be the one the others go under.
+            SourceText now = text.WithChanges(replaced.OrderBy(static r => r.Key.Start).Select(static r => new TextChange(r.Key, r.Value)));
+            if (usings.Count + lines.Count == 0)
             {
-                (int at, string lines) = TypeMoves.AtTop(text, string.Join(TypeMoves.LineBreakOf(text), usings.Select(static u => "@using " + u)));
-                changes.Add(new TextChange(new TextSpan(at, 0), lines));
+                return now;
             }
-            return text.WithChanges(changes.OrderBy(static c => c.Span.Start));
+            (int at, string written) = TypeMoves.AtTop(now, string.Join(TypeMoves.LineBreakOf(now), usings.Concat(lines)));
+            return now.WithChanges(new TextChange(new TextSpan(at, 0), written));
         }
     }
 }
