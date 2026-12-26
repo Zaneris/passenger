@@ -41,7 +41,7 @@ internal static unsafe class ComCalls
     public static int PropVariantClear(ushort* value)
     {
         const int Size = 24, At = 8;
-        const ushort Text = 8, Dispatch = 9, Unknown = 13, Array = 0x2000;
+        const ushort Text = 8, Dispatch = 9, Unknown = 13, Array = 0x2000, Elsewhere = 0x4000;
         if (value == null)
         {
             return Results.Ok;
@@ -55,9 +55,9 @@ internal static unsafe class ComCalls
         {
             Marshal.Release(held);
         }
-        else if ((*value & Array) != 0)
+        else if ((*value & (Array | Elsewhere)) == Array)
         {
-            Failures.Tell("a list in a value of COM's is not let go of: the program keeps it until it ends");
+            ComLists.SafeArrayDestroy((ComList*)held);
         }
         new Span<byte>(value, Size).Clear();
         return Results.Ok;
