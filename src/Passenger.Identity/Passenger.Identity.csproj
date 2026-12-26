@@ -21,7 +21,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="../Passenger.Win32/System/Machine.cs;../Passenger.Win32/System/Machine.Parts.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../Passenger.Win32/System/Machine.cs;../Passenger.Win32/System/Machine.Parts.cs;../Passenger.Win32/System/ArmProcessors.cs" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- The types are its own, so it isn't compiled against .NET's. -->
