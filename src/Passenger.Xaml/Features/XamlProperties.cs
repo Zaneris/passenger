@@ -71,7 +71,8 @@ public static class XamlProperties
             {
                 foreach (XamlProperty property in file.Dialect.AttachedOf(file.Types, owner).Where(Offered))
                 {
-                    if (Named(file, element, owner) is { } named)
+                    // WPF attaches some of an element's own to what it holds (FrameworkElement.FlowDirection), listed as its own already.
+                    if (file.Dialect.Property(file.Types, type, property.Name)?.Owner != owner && Named(file, element, owner) is { } named)
                     {
                         Add($"{named}.{property.Name}", property);
                     }

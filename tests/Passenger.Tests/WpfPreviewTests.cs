@@ -80,6 +80,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Ui.Settle();
         Ui.WaitFor(() => window.XamlValuesShown?.Rows.Any(r => r is { Property: "MinWidth", IsSet: false }) == true, () => $"the button's properties in the Properties window, not {window.XamlValuesShown?.Shown.Element}'s");
         Passenger.App.Xaml.XamlValues values = window.XamlValuesShown!;
+        Assert.DoesNotContain(values.Rows, r => r.Property.EndsWith(".FlowDirection", StringComparison.Ordinal));
         Told(window, "MinWidth", "0", given: false);
         Told(window, "HorizontalAlignment", "Stretch", given: false);
         Told(window, "Foreground", "#FF000000", given: true);
