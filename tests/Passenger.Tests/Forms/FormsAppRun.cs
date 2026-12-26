@@ -49,17 +49,18 @@ internal sealed class FormsAppRun : IAsyncDisposable
     /// <summary>The app on the off-screen platform, or in the windows of an X server that draws to memory; null where there is no such server.</summary>
     public static Task<FormsAppRun?> StartAsync(bool seen, params string[] arguments) => StartAsync(seen, home: null, arguments);
 
-    /// <summary>One whose person has a home of the test's, where the app's own drives are.</summary>
-    public static async Task<FormsAppRun?> StartAsync(bool seen, string? home, string[] arguments, string? printServer = null)
+    /// <summary>One whose person has a home of the test's, where the app's own drives are; another app than FormsApp where one is named.</summary>
+    public static async Task<FormsAppRun?> StartAsync(bool seen, string? home, string[] arguments, string? printServer = null, string? app = null)
     {
+        app ??= Built("FormsApp");
         const string PipeVariable = "PASSENGER_UNSEEN_PIPE", DisplayVariable = "DISPLAY";
         string? display = seen ? await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken) : null;
         if (seen && display is null)
         {
             return null;
         }
-        ProcessStartInfo start = ChildProcesses.FormsCommand(Built("FormsApp"), arguments);
-        int program = start.ArgumentList.IndexOf(Built("FormsApp"));
+        ProcessStartInfo start = ChildProcesses.FormsCommand(app, arguments);
+        int program = start.ArgumentList.IndexOf(app);
         start.ArgumentList.Insert(program, Built(seen ? "Passenger.FormsWindows" : "FormsUnseen"));
         start.ArgumentList.Insert(program, "--windows");
         (start.RedirectStandardInput, start.RedirectStandardOutput, start.RedirectStandardError) = (true, true, true);

@@ -124,10 +124,11 @@ public sealed class PathCallsTests
         ["ProcessStartInfo..ctor"] = "System.CodeDom's, which starts the compiler of .NET Framework that only Windows has",
     };
 
-    /// <summary>Why nothing a type of Passenger's own calls with a path is an app's, in what stands among those assemblies (System.Management.dll).</summary>
+    /// <summary>Why nothing a type of Passenger's own calls with a path is an app's, in what stands among those assemblies (System.Management.dll, System.Security.Principal.Windows.dll).</summary>
     private static readonly Dictionary<string, string> SystemsOwn = new(StringComparer.Ordinal)
     {
         ["Passenger.Win32.Machine"] = "asks the system of the machine by the system's own files (/proc, /sys, the list of parts' names) and of the drive its app data is on",
+        ["System.Security.Principal.Accounts"] = "asks the system for the machine's id by its own names (/etc/machine-id)",
         ["System.Management.Facts"] = "asks Linux of its disks by the kernel's own names (/sys/block)",
     };
 

@@ -15,6 +15,7 @@
     <Project Path="src/Passenger.FormsWindows/Passenger.FormsWindows.csproj" />
     <Project Path="src/Passenger.Helper/Passenger.Helper.csproj" />
     <Project Path="src/Passenger.Host/Passenger.Host.csproj" />
+    <Project Path="src/Passenger.Identity/Passenger.Identity.csproj" />
     <Project Path="src/Passenger.Inspector/Passenger.Inspector.csproj" />
     <Project Path="src/Passenger.Inspector.Maui/Passenger.Inspector.Maui.csproj" />
     <Project Path="src/Passenger.Inspector.WinForms/Passenger.Inspector.WinForms.csproj" />
@@ -120,6 +121,7 @@
     <Project Path="tests/Debuggees/NumberedFilesLibrary/NumberedFilesLibrary.csproj" />
     <Project Path="tests/Debuggees/PathsConsoleApp/PathsConsoleApp.csproj" />
     <Project Path="tests/Debuggees/EditedLibrary/EditedLibrary.csproj" />
+    <Project Path="tests/Debuggees/IdentityConsoleApp/IdentityConsoleApp.csproj" />
     <Project Path="tests/Debuggees/LineEndsApp/LineEndsApp.csproj" />
     <Project Path="tests/Debuggees/LinkedLibrary/LinkedLibrary.csproj" />
     <Project Path="tests/Debuggees/LoopingConsoleApp/LoopingConsoleApp.csproj" />

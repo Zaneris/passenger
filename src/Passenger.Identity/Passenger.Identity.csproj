@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Who is signed in and what they may do (WindowsIdentity, WindowsPrincipal, SIDs and accounts), as programs written for Windows ask it of .NET, whose own
+       assembly refuses in every member on macOS and Linux: answered with the system's person and groups in the shapes Windows gives. It stands in
+       the place of the runtime's (passenger-forms' winforms/), so Windows Forms' own code and the program's have the same objects, and it has that one's
+       name and public key alone (PublicSign). Written from .NET's documentation and what Windows told tests/Debuggees/IdentityConsoleApp. -->
+  <PropertyGroup>
+    <AssemblyName>System.Security.Principal.Windows</AssemblyName>
+    <RootNamespace>System.Security.Principal</RootNamespace>
+    <!-- The oldest .NET whose apps it goes with. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyVersion>11.0.0.0</AssemblyVersion>
+    <!-- Past any of Microsoft's, by which .NET's host takes it over the runtime's own, a later release's too. -->
+    <FileVersion>9999.0.0.0</FileVersion>
+    <Product>Passenger</Product>
+    <AssemblyTitle>Passenger's System.Security.Principal.Windows, for macOS and Linux</AssemblyTitle>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SignAssembly>true</SignAssembly>
+    <PublicSign>true</PublicSign>
+    <AssemblyOriginatorKeyFile>public.snk</AssemblyOriginatorKeyFile>
+    <PassengerPlainWords>true</PassengerPlainWords>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Passenger.Win32/System/Machine.cs;../Passenger.Win32/System/Machine.Parts.cs" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The types are its own, so it isn't compiled against .NET's. -->
+  <Target Name="WithoutTheRuntimes" AfterTargets="ResolveTargetingPackAssets">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'System.Security.Principal.Windows'" />
+    </ItemGroup>
+  </Target>
+</Project>

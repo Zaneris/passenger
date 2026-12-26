@@ -5,12 +5,15 @@ namespace Passenger.WinFormsPatch;
 
 /// <summary>Names the assemblies written for Windows Forms in the host's .deps.json, each below its folder, so the runtime the
 /// host starts on has them among its own and the notices know whose they are: in place of its own where it has one too (System.Drawing.Primitives,
-/// Microsoft.Win32.Registry), as the newer file. What answers Win32 and draws is left out, so it never stands for what a
+/// Microsoft.Win32.Registry, System.Security.Principal.Windows), as the newer file. What answers Win32 and draws is left out, so it never stands for what a
 /// program's own dependencies bring: the host loads it apart (Passenger.FormsHost's Program).</summary>
 public static class Dependencies
 {
     /// <summary>A file version past any of Microsoft's, by which the host takes the file over the runtime's of the same assembly.</summary>
     private const string Newest = "11.0.9999.0";
+
+    /// <summary>What the name of an assembly's package begins with where it is Passenger's own, which no notice names.</summary>
+    private const string Ours = "Passenger.";
 
     private static readonly string[] Apart = ["Passenger.Win32/", "SkiaSharp", "HarfBuzzSharp"];
 
@@ -62,7 +65,7 @@ public static class Dependencies
                 assets[$"{folder}/{name}"] = new JsonObject { ["assemblyVersion"] = "11.0.0.0", ["fileVersion"] = Newest, ["localPath"] = $"{folder}/{name}" };
             }
             libraries[package] = new JsonObject { ["runtime"] = assets };
-            (root["libraries"] as JsonObject)![package] = new JsonObject { ["type"] = "package", ["serviceable"] = false, ["sha512"] = string.Empty, ["path"] = package.ToLowerInvariant() };
+            (root["libraries"] as JsonObject)![package] = new JsonObject { ["type"] = package.StartsWith(Ours, StringComparison.Ordinal) ? "project" : "package", ["serviceable"] = false, ["sha512"] = string.Empty, ["path"] = package.ToLowerInvariant() };
         }
         Program.Put(deps, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }

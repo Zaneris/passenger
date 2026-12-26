@@ -24,6 +24,10 @@ The layer, what runs over it (Passenger.FormsHost, Passenger.FormsWindows) and t
   system's ends, so `Split` and `Replace` take either where they are given the very object `LineEnds.New` is, while a
   search for a place by it stays .NET's, as the app counts on from there by two letters; what goes to a program the app
   starts goes through `ProgramInput`.
+- `Passenger.Identity` is System.Security.Principal.Windows for a program off Windows (#3760): the same types, in the place of
+  .NET's, which refuses there, by the host's `.deps.json` and a file version past any of Microsoft's. Its surface is held to
+  .NET's (IdentityTests), what it answers to Windows (FormsIdentityTests). A machine's id is used only as the key of a hash;
+  an administrator is root alone.
 - `Passenger.WindowsForms.SqlServer` stands for SQL Server LocalDB in an app off Windows (#3748): a server inside the
   app's process that speaks TDS to Microsoft's own clients over a socket file, its databases SQLite files. Nothing it
   answers is a guess: `tests/SqlServerAsks` asks a real server its `Cases/`, `Told/` keeps what that said, and

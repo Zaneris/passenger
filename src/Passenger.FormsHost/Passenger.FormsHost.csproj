@@ -20,6 +20,7 @@
     <FormsTriple Condition="'$(FormsRuntime)' == 'linux-x64'">x86_64-unknown-linux-gnu</FormsTriple>
     <FormsLibrary Condition="$(FormsRuntime.StartsWith('osx'))">libpassenger_win32.dylib</FormsLibrary>
     <FormsLibrary Condition="$(FormsRuntime.StartsWith('linux'))">libpassenger_win32.so</FormsLibrary>
+    <FormsIdentityFile>System.Security.Principal.Windows.dll</FormsIdentityFile>
     <FormsEntries>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))obj/Passenger.Win32.Entries/entries.rs</FormsEntries>
   </PropertyGroup>
 
@@ -37,6 +38,9 @@
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- Windows Management as a program asks it, in the place of the package's assembly, which answers on Windows alone. -->
     <ProjectReference Include="../Passenger.Management/Passenger.Management.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsManagement" SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+    <!-- Who is signed in, in the place of the runtime's, which refuses to say off Windows. -->
+    <ProjectReference Include="../Passenger.Identity/Passenger.Identity.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="FormsIdentity" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
   </ItemGroup>
 
@@ -110,6 +114,7 @@
     <ItemGroup>
       <None Include="@(FormsWritten)" Link="winforms/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="@(FormsManagement)" Link="winforms/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <None Include="@(FormsIdentity)" Link="winforms/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="@(FormsHelpers)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="@(FormsBrowser)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <FormsBuilt Include="@(RustCrate->'%(Built)')" />
@@ -124,13 +129,13 @@
       <FormsHostFile Include="$(TargetDir)$(TargetName).dll;$(TargetDir)$(TargetName).deps.json;$(TargetDir)$(TargetName).runtimeconfig.json;$(TargetDir)$(TargetName)$(_NativeExecutableExtension)" />
       <FormsHostFile Include="$(TargetDir)Passenger.Win32.dll;$(TargetDir)Passenger.WindowsForms.dll;$(TargetDir)Passenger.FormsBrowser.dll" />
       <FormsHostFile Include="$(TargetDir)$(FormsLibrary)" Condition="Exists('$(TargetDir)$(FormsLibrary)')" />
-      <FormsHostFile Include="$(TargetDir)winforms/System.Management.dll" Folder="winforms/" Condition="'$(FormsTriple)' != ''" />
+      <FormsHostFile Include="$(TargetDir)winforms/System.Management.dll;$(TargetDir)winforms/$(FormsIdentityFile)" Folder="winforms/" Condition="'$(FormsTriple)' != ''" />
       <FormsHostFile Include="@(FormsWritten->'$(TargetDir)winforms/%(Filename)%(Extension)')" Folder="winforms/" />
     </ItemGroup>
   </Target>
 
   <!-- The host's .deps.json, with those assemblies among the runtime's. -->
   <Target Name="WriteFormsDependencies" AfterTargets="GenerateBuildDependencyFile" DependsOnTargets="FindFormsParts" Condition="'$(FormsTriple)' != '' And '$(GenerateDependencyFile)' == 'true'">
-    <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; dependencies &quot;$(ProjectDepsFilePath)&quot; winforms $(FormsPackageId)/$(BundledNETCoreAppPackageVersion) @(FormsAssembly->'%(Identity).dll', ' ') $(FormsRuntimePackageId)/$(BundledNETCoreAppPackageVersion) @(FormsRuntimeAssembly->'%(Identity).dll', ' ')" />
+    <Exec Command="&quot;$(FormsPatchHost)&quot; &quot;@(FormsPatchTool)&quot; dependencies &quot;$(ProjectDepsFilePath)&quot; winforms $(FormsPackageId)/$(BundledNETCoreAppPackageVersion) @(FormsAssembly->'%(Identity).dll', ' ') $(FormsRuntimePackageId)/$(BundledNETCoreAppPackageVersion) @(FormsRuntimeAssembly->'%(Identity).dll', ' ') Passenger.Identity/1.0.0 $(FormsIdentityFile)" />
   </Target>
 </Project>

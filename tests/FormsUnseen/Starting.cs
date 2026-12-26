@@ -28,12 +28,17 @@ public static class Starting
 
     public static void Start()
     {
-        // Heard on the windows' own thread: Avalonia's dispatcher is of the first thread that asks for it, never the pipe's.
+        // Avalonia's dispatcher is of the first thread that asks for it, never the pipe's: that is followed once the windows' own has it.
+        TaskCompletionSource stands = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Window.WindowOpenedEvent.AddClassHandler<Window>((opened, _) => Hands.Opened(opened));
-        Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }), hasPopups: false);
+        Passenger.FormsWindows.Starting.Start(builder => builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).AfterSetup(_ => stands.SetResult()), hasPopups: false);
         (AvaloniaWindows.Panels, AvaloniaWindows.Icons, PageView.Made) = (Panels.Ask, Icons.Held, UnseenPage.Make);
         string pipe = Environment.GetEnvironmentVariable(PipeVariable) ?? throw new InvalidOperationException($"{PipeVariable} names no pipe");
-        _ = Task.Run(() => Hands.FollowAsync(pipe));
+        _ = Task.Run(async () =>
+        {
+            await stands.Task;
+            await Hands.FollowAsync(pipe);
+        });
     }
 }
 
