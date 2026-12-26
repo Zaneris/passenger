@@ -103,6 +103,20 @@ public sealed class HotkeyTests
         hands.LetCome(coming.Value.Window);
     }
 
+    [Fact]
+    public async Task A_window_goes_by_the_apps_own_name_and_icon_and_not_by_what_runs_it()
+    {
+        const string App = "FormsApp";
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "An X server's desktop is Linux's");
+        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen: true);
+        Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
+        await app.SaysAsync("there");
+        await ShownAsync(app, First);
+        (string? Class, bool HasIcon) listed = default;
+        await Waiting.UntilAsync(() => (listed = ((XHands)app.Hands).Listed(First)).HasIcon, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        Assert.Equal((App, true), listed);
+    }
+
     /// <summary>What a desktop makes of it is its own: GNOME, seen in a session of its own, shows a note that the window is ready and leaves the icon in its Dash as it is.</summary>
     [Fact]
     public async Task A_window_that_isnt_in_front_asks_the_desktop_for_the_persons_eye_and_takes_it_back()

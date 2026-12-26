@@ -54,6 +54,7 @@ internal static class Hands
                 await answers.WriteLineAsync(words[0] switch
                 {
                     "stands" => await StandsAsync(),
+                    "called" => await Dispatcher.UIThread.InvokeAsync(() => Avalonia.Application.Current!.Name ?? string.Empty),
                     "clip" => await ClipAsync(null),
                     "clip-put" => await ClipAsync(string.Join(' ', words[1..])),
                     "drag" => await DragAsync(words),

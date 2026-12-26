@@ -31,9 +31,10 @@ internal sealed unsafe partial class XHands(string display) : IHands
     [LibraryImport(Test)] private static partial int XTestFakeKeyEvent(nint display, uint code, int down, nuint delay);
 
     [LibraryImport(X)] private static partial nint XSetErrorHandler(nint handler);
+    [LibraryImport(X)] private static partial int XGetClassHint(nint display, nint window, nint* into);
+    [LibraryImport(X)] private static partial int XGetWindowProperty(nint display, nint window, nint name, nint from, nint most, int removes, nint wanted, nint* type, int* format, nint* count, nint* left, nint** all);
     [LibraryImport(X)] private static partial int XSelectInput(nint display, nint window, nint mask);
     [LibraryImport(X)] private static partial int XCheckTypedEvent(nint display, int type, nint* into);
-    [LibraryImport(X)] private static partial int XGetWindowProperty(nint display, nint window, nint name, nint from, nint most, int removes, nint wanted, nint* type, int* format, nint* count, nint* left, nint** all);
     [LibraryImport(X)] private static partial int XMapWindow(nint display, nint window);
 
     private readonly nint server = Opened(display);
@@ -201,6 +202,27 @@ internal sealed unsafe partial class XHands(string display) : IHands
     {
         XMapWindow(server, window);
         XSync(server, 0);
+    }
+
+    /// <summary>What a desktop groups a window by, and whether the window has a picture for it to show.</summary>
+    public (string? Class, bool HasIcon) Listed(string title)
+    {
+        const int Named = 2;
+        nint window = this.Named(title), type, count, left;
+        nint* names = stackalloc nint[Named] { 0, 0 };
+        nint* all = null;
+        int format;
+        XGetClassHint(server, window, names);
+        XGetWindowProperty(server, window, XInternAtom(server, "_NET_WM_ICON", 0), 0, 1, 0, 0, &type, &format, &count, &left, &all);
+        (string? Class, bool HasIcon) told = (Marshal.PtrToStringUTF8(names[1]), count > 0);
+        foreach (nint held in new[] { names[0], names[1], (nint)all })
+        {
+            if (held != 0)
+            {
+                XFree((void*)held);
+            }
+        }
+        return told;
     }
 
     /// <summary>Hears from now on what programs ask of a desktop.</summary>

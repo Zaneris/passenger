@@ -374,6 +374,16 @@ public sealed class FormsWindowsTests
         }
     }
 
+    /// <summary>A Mac's menu bar and Dock take it from there; what an X server's desktop goes by is HotkeyTests'.</summary>
+    [Fact]
+    public async Task The_desktop_is_told_the_apps_own_name_and_not_that_of_what_runs_it()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows names it itself");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false))!;
+        await app.SaysAsync("there");
+        Assert.Equal("FormsApp", await ((UnseenHands)app.Hands).OfDeskAsync("called"));
+    }
+
     /// <summary>What other programs show isn't in it: round the app's own windows it is black, which is said.</summary>
     [Fact]
     public async Task A_picture_of_the_screen_has_the_apps_own_windows_where_they_stand()

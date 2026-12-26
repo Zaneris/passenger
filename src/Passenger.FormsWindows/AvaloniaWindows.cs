@@ -257,6 +257,9 @@ internal sealed class AvaloniaWindows : WindowSystem
 /// <summary>The windows' application: no theme, a popup showing what is in it and nothing round it.</summary>
 internal sealed class FormsApplication : Application
 {
+    /// <summary>A Mac's menu bar and its Dock call the app by this.</summary>
+    public FormsApplication() => Name = Starting.AppName;
+
     public override void Initialize() => Styles.Add(new Style(root => root.OfType<PopupRoot>())
     {
         Setters = { new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<PopupRoot>((root, _) => new ContentPresenter { [~ContentPresenter.ContentProperty] = root[~ContentControl.ContentProperty] })) },

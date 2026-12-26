@@ -17,9 +17,12 @@ public static class Starting
         Start(builder => OperatingSystem.IsMacOS() ? builder.UseAvaloniaNative() : builder.UseX11().With(X11()).AfterPlatformServicesSetup(_ => ComposedKeys.Keep()));
     }
 
-    /// <summary>X11's options: where a window is drawn without a GPU, its framebuffer is kept from frame to frame, so a frame draws
+    /// <summary>What the app is called where the desktop names it: its assembly's name, as in a publish of it.</summary>
+    internal static string AppName => AppContext.GetData(WindowsForms.App.NameData) as string ?? System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? AppDomain.CurrentDomain.FriendlyName;
+
+    /// <summary>X11's options: the class a desktop groups windows by is the app's. Where a window is drawn without a GPU, its framebuffer is kept from frame to frame, so a frame draws
     /// what changed and copies no whole window, as the IDE's own windows do.</summary>
-    private static X11PlatformOptions X11() => new() { UseRetainedFramebuffer = true };
+    private static X11PlatformOptions X11() => new() { UseRetainedFramebuffer = true, WmClass = AppName };
 
     /// <summary><see cref="Start()"/> on a platform of the caller's.</summary>
     internal static void Start(Func<AppBuilder, AppBuilder> platform, bool hasPopups = true)

@@ -20,6 +20,10 @@ public static class App
     /// that program, for an app that starts itself again or another of its own (<see cref="ProgramPlaces.RunBy"/>).</summary>
     public const string RunByData = "Passenger.Forms.RunBy";
 
+    /// <summary>AppContext's name for what the app is called (a string), where a program of another name runs it: the desktop lists and groups its windows by that. Set before
+    /// its windows are begun, when .NET knows only who runs it.</summary>
+    public const string NameData = "Passenger.Forms.Name";
+
     /// <summary>AppContext's name for how what the app gets less of here is told (an <see cref="Action{String}"/>). Set by what runs the app, whose way it is.</summary>
     public const string TellsData = "Passenger.Forms.Tells";
 

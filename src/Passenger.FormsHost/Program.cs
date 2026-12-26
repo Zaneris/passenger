@@ -36,6 +36,7 @@ public static class Program
         AnswersContext answers = new(windows is null ? [own] : [own, Path.GetDirectoryName(windows)!]);
         AssemblyLoadContext.Default.Resolving += (_, wanted) => wanted.Name == AnswersContext.Answers ? answers.LoadFromAssemblyName(wanted) : null;
         Start(own);
+        AppContext.SetData(WindowsForms.App.NameData, Path.GetFileNameWithoutExtension(program));
         if (windows is not null)
         {
             answers.LoadFromAssemblyPath(windows).GetType($"{Path.GetFileNameWithoutExtension(windows)}.{WindowsType}", throwOnError: true)!.GetMethod("Start", [])!.CreateDelegate<Action>()();

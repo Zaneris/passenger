@@ -222,7 +222,7 @@ internal sealed class LinuxIcons : TrayIcons
     }
 
     /// <summary>What the program is called, as a desktop names it.</summary>
-    internal static string Name => System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? AppDomain.CurrentDomain.FriendlyName;
+    internal static string Name => Starting.AppName;
 }
 
 /// <summary>One icon on the bus, by a connection and a name of its own, as every panel takes it.</summary>
