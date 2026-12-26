@@ -16,8 +16,11 @@ internal static class Counted
         ("Process", ["% Processor Time", "% User Time", "% Privileged Time", "ID Process", "Working Set", "Working Set - Private", "Private Bytes", "Virtual Bytes", "Thread Count", "Handle Count", "Elapsed Time", "Creating Process ID"], "own"),
         ("LogicalDisk", ["% Free Space", "Free Megabytes", "% Disk Time", "Disk Read Bytes/sec", "Disk Write Bytes/sec"], "C:"),
         ("PhysicalDisk", ["% Disk Time", "% Idle Time", "Disk Read Bytes/sec", "Disk Write Bytes/sec", "Avg. Disk Queue Length"], "_Total"),
-        ("Network Interface", ["Bytes Received/sec", "Bytes Sent/sec", "Bytes Total/sec", "Current Bandwidth"], "first"),
+        ("Network Interface", ["Bytes Received/sec", "Bytes Sent/sec", "Bytes Total/sec", Speed], "first"),
     ];
+
+    /// <summary>A network card's speed, which some machines' cards tell and others', as a virtual one's, don't.</summary>
+    private const string Speed = "Current Bandwidth";
 
     public static void Ask()
     {
@@ -34,7 +37,7 @@ internal static class Counted
                     Thread.Sleep(120);
                     float next = one.NextValue();
                     CounterSample sample = one.NextSample();
-                    return $"{one.CounterType} first {(first == 0 ? "nothing" : "some")} next {(next < 0 ? "less than nothing" : one.CounterType.ToString().Contains("100Ns", StringComparison.Ordinal) && next > 100 * Environment.ProcessorCount ? "too much" : "can be")} base {(sample.BaseValue == 0 ? "none" : "some")} by {(sample.CounterFrequency == sample.SystemFrequency ? "the system's clock" : sample.CounterFrequency)}, 100ns of a second {sample.TimeStamp100nSec > 0}";
+                    return $"{one.CounterType} first {(counter == Speed ? "what the machine has" : first == 0 ? "nothing" : "some")} next {(next < 0 ? "less than nothing" : one.CounterType.ToString().Contains("100Ns", StringComparison.Ordinal) && next > 100 * Environment.ProcessorCount ? "too much" : "can be")} base {(sample.BaseValue == 0 ? "none" : "some")} by {(sample.CounterFrequency == sample.SystemFrequency ? "the system's clock" : sample.CounterFrequency)}, 100ns of a second {sample.TimeStamp100nSec > 0}";
                 });
             }
         }

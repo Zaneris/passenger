@@ -35,7 +35,6 @@ counters | LogicalDisk: Disk Write Bytes/sec | the same
 counters | PhysicalDisk: | the same
 management | where not | the app has one drive here, and the Windows that was asked had four
 management | one by its path | a drive asked for in small letters is told by its own name, where Windows gives back the letters asked
-counters | Network Interface: Current Bandwidth | the first connection may be one that isn't plugged in, whose speed is 0
 counters | one of Windows' written | .NET itself asks who the person is on Windows first, which it can't here
 hooks | a window made | Windows makes a window for its input method beside a program's first
 hooks | shown | the same, and others for its typing services
