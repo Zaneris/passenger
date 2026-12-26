@@ -80,14 +80,12 @@ public sealed class FormProperties : DockPanel
 
     /// <summary>The values whose parts are shown, by their dotted names, kept as the rows are read again.</summary>
     private readonly HashSet<string> open = new(StringComparer.Ordinal);
-    private string? typing;
 
-    /// <summary>What <see cref="typing"/> is typed for and in, what the field held as it opened and what it holds now; none while nothing is typed.</summary>
-    private (FormDesign Design, string Component, FormPropertyRow Row, Control Field, string? Was, Func<string?> Now)? held;
+    /// <summary>The value or handler typed in its row, for the design and component it is typed for.</summary>
+    private readonly TypedRow<FormPropertyRow, Designed> typed;
 
-    /// <summary>What was typed and is yet to be written, in turn, and the writing of it, false where some may be written yet.</summary>
-    private readonly Queue<FormTyped> typedAhead = [];
-    private Task<bool> making = Task.FromResult(true);
+    /// <summary>A design's component whose rows are listed.</summary>
+    private sealed record Designed(FormDesign Design, string Component);
     private bool showing;
 
     /// <summary>The row last chosen among the properties and among the events, how far below the list's top it stood and how far
@@ -104,6 +102,12 @@ public sealed class FormProperties : DockPanel
     {
         this.showPopup = showPopup;
         this.closePopup = closePopup;
+        typed = new TypedRow<FormPropertyRow, Designed>(list, r => r.Name, () => Shown is { Inspected: { } component } design ? new Designed(design, component) : null, () => Refreshed?.Invoke(),
+            async (to, row, text, entered) => Typed is { } write && await write(new FormTyped(to.Design, to.Component, row, text, entered)))
+        {
+            // A handler's or a component's name taken out and nothing typed for it names none.
+            TakesNothing = row => row.Property is not null && !row.Naming,
+        };
         kinds.Add(PropertiesKey, FormWords.Properties);
         kinds.Add(EventsKey, FormWords.Events);
         kinds.Choice = PropertiesKey;
@@ -229,7 +233,7 @@ public sealed class FormProperties : DockPanel
 
     /// <summary>The box a row's value is typed in, while one is.</summary>
     public TextBox? Typing => list.GetVisualDescendants().OfType<TextBox>()
-        .FirstOrDefault(t => t.IsEffectivelyVisible && (t.DataContext as FormPropertyRow)?.Name == typing);
+        .FirstOrDefault(t => t.IsEffectivelyVisible && (t.DataContext as FormPropertyRow)?.Name == typed.Name);
 
     /// <summary>The editor a row shows in its value's place, for a test to drive: its list, its flags' toggles, its colour's
     /// button; null where it shows words.</summary>
@@ -284,7 +288,7 @@ public sealed class FormProperties : DockPanel
     {
         if (design != Shown)
         {
-            Leave();
+            typed.Leave();
         }
         if (Shown is { } before)
         {
@@ -324,12 +328,7 @@ public sealed class FormProperties : DockPanel
         }
         if (row.Event is not null || row.Property is { ReadOnly: false })
         {
-            if (typing != row.Name)
-            {
-                Leave();
-            }
-            typing = row.Name;
-            Refreshed?.Invoke();
+            typed.Open(row);
         }
         else
         {
@@ -358,102 +357,16 @@ public sealed class FormProperties : DockPanel
         }
     }
 
-    /// <summary>What a row is given is typed in the field that took the keys: a container the list keeps for later may hold a row
-    /// of the same name still, whose field opens too and is none a person types in.</summary>
-    private void Hold(FormPropertyRow row, Control field, string? was, Func<string?> now)
-    {
-        if (typing == row.Name && Shown is { Inspected: { } component } design)
-        {
-            held = (design, component, row, field, was, now);
-        }
-    }
-
-    /// <summary>What is typed in a row written, as Enter asks.</summary>
-    private void Enter()
-    {
-        if (held is not var (design, component, row, _, _, now))
-        {
-            return;
-        }
-        string text = now() ?? string.Empty;
-        StopTyping();
-        Write(new FormTyped(design, component, row, text, Entered: true));
-    }
-
-    /// <summary>What is typed and not entered written as its row is left, to the component and the property it was typed for
-    /// whichever are chosen by now: typed words are never lost by a press elsewhere, and one step of Undo takes them back. A
-    /// handler's or a component's name taken out and nothing typed for it names none, so nothing is written.</summary>
-    private void Leave()
-    {
-        if (held is not var (design, component, row, _, was, now))
-        {
-            return;
-        }
-        string? text = now();
-        bool keys = list.IsKeyboardFocusWithin;
-        StopTyping();
-        if (keys)
-        {
-            ListKeys.Hold(list);
-        }
-        if (text is not null && text != was && (text.Trim().Length > 0 || row.Property is not null && !row.Naming))
-        {
-            Write(new FormTyped(design, component, row, text, Entered: false));
-        }
-    }
-
-    /// <summary>A field's row left where neither it nor what it opened (its list, its menu) has the keys, told once the press that
-    /// took them has done what it does.</summary>
-    private void LeaveOnceLeft(Control field) => UiThread.Post(() =>
-    {
-        bool open = field is ComboBox { IsDropDownOpen: true } or TextBox { ContextFlyout.IsOpen: true };
-        bool kept = field.DataContext is FormPropertyRow row && row.Name == typing && (open || field.IsKeyboardFocusWithin);
-        if (held?.Field == field && !kept)
-        {
-            Leave();
-        }
-    });
-
-    private void StopTyping()
-    {
-        (typing, held) = (null, null);
-        Refreshed?.Invoke();
-    }
-
-    private void Write(FormTyped typed)
-    {
-        typedAhead.Enqueue(typed);
-        if (making.IsCompleted)
-        {
-            making = MakeAsync();
-            IdeErrors.Observe(making);
-        }
-    }
-
-    private async Task<bool> MakeAsync()
-    {
-        bool all = true;
-        while (typedAhead.TryDequeue(out FormTyped? next))
-        {
-            all &= Typed is { } write && await write(next);
-        }
-        return all;
-    }
-
     /// <summary>What is typed in a row written now, as by a press elsewhere, for what is asked next to find it in the code:
     /// false where some of it may be written yet, each reason said; null where nothing waits to be written.</summary>
-    public Task<bool>? TakeTyped()
-    {
-        Leave();
-        return making.IsCompleted ? null : making;
-    }
+    public Task<bool>? TakeTyped() => typed.Take();
 
     private void Fill()
     {
         // Another component chosen by no press, as an agent or the outline chooses one, leaves the row typed in too.
-        if (held is { } typed && typed.Component != Shown?.Inspected)
+        if (typed.For is { } written && written.Component != Shown?.Inspected)
         {
-            Leave();
+            typed.Leave();
         }
         FormDesign? design = Shown;
         DesignedBox? box = design?.Inspected is { } field ? design.Components.FirstOrDefault(c => c.Field == field) : null;
@@ -490,15 +403,13 @@ public sealed class FormProperties : DockPanel
             : design.Inspected is null ? (design.Running ? Refusals.NoComponentChosen : FormWords.DesignSaysWhy)
             : now.Count == 0 ? (design.Running ? FormWords.ReadingProperties : FormWords.DesignSaysWhy) : null;
         // A row whose value is being typed keeps its box, and what is typed in it, until Enter or Escape.
-        if (properties.Show(now, (shown, made) => shown.Alike(made) || shown.Name == typing, instead))
+        if (properties.Show(now, (shown, made) => shown.Alike(made) || shown.Name == typed.Name, instead))
         {
             Refreshed?.Invoke();
         }
         else
         {
-            // Its rows made anew under the field, what is typed is not lost with it.
-            Leave();
-            typing = null;
+            typed.Lose();
             ChooseAgain();
         }
 
@@ -527,10 +438,10 @@ public sealed class FormProperties : DockPanel
         Waits = true;
         list.IsHitTestVisible = false;
         slow.Restart();
-        if (typing is not null)
+        if (typed.Name is not null)
         {
             // Opened, and the next component chosen before it had the keys.
-            StopTyping();
+            typed.Stop();
         }
     }
 
@@ -543,49 +454,7 @@ public sealed class FormProperties : DockPanel
         RowExpander chevron = RowExpander.Of<FormPropertyRow>(Toggle);
         DockPanel.SetDock(chevron, Avalonia.Controls.Dock.Left);
         grid.Named.Children.Insert(0, chevron);
-        ToolDropDown choices = new() { HorizontalAlignment = HorizontalAlignment.Stretch, MaxDropDownHeight = 320, IsVisible = false };
-        ReusedRows.Use(choices, () =>
-        {
-            TextBlock choice = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-            return choice.Showing<string>(c => choice.Text = c);
-        });
-        grid.InValue(choices);
-        choices.SelectionChanged += (_, _) =>
-        {
-            if (showing || grid.DataContext is not FormPropertyRow { Property: { } property } || choices.SelectedItem is not string picked || picked == property.Text)
-            {
-                return;
-            }
-            if (ChosenByPerson(choices))
-            {
-                Ask(SetRequested, (property.Name, picked));
-            }
-            else
-            {
-                ShowAgain();
-            }
-        };
-        WrapPanel flags = new() { IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
-        grid.InValue(flags);
-        Border swatch = new() { Classes = { StyleClasses.Box }, Width = 22, Height = 14, BorderThickness = Hairlines.Round };
-        swatch.Bind(Border.BorderBrushProperty, swatch.GetResourceObservable(TokenKeys.FieldBorder));
-        TextBlock named = new() { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        Button colour = new()
-        {
-            HorizontalAlignment = HorizontalAlignment.Left,
-            IsVisible = false,
-            Padding = new Thickness(Gaps.Tight, Gaps.Hair, Gaps.Normal, Gaps.Hair),
-            Content = new ShrinkingRow { Spacing = Gaps.Small, Children = { swatch, named } },
-        };
-        ShownWords.Set(colour, ToolTip.TipProperty, FormWords.PickColour);
-        colour.Click += (_, _) =>
-        {
-            if (grid.DataContext is FormPropertyRow { Property: { Argb: uint argb } property })
-            {
-                Pick(colour, property, argb);
-            }
-        };
-        grid.InValue(colour);
+        ValueEditors editors = new(grid, (name, text) => Ask(SetRequested, (name, text)), Pick, ShowAgain);
         Button items = new() { [ShownWords.ContentProperty] = FormWords.EditItems, HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
         items.Click += (_, _) =>
         {
@@ -607,7 +476,7 @@ public sealed class FormProperties : DockPanel
             {
                 return;
             }
-            if (!ChosenByPerson(adds))
+            if (!ValueEditors.ChosenByPerson(adds))
             {
                 ShowAgain();
                 return;
@@ -639,17 +508,17 @@ public sealed class FormProperties : DockPanel
         handlers.DropDownClosed += (_, _) =>
         {
             // One taken from the list is chosen as it closes; closed otherwise, the field keeps what is typed.
-            if (!showing && grid.DataContext is FormPropertyRow { Event: not null } hooked && typing == hooked.Name && handlers.SelectedItem is string picked && picked == handlers.Text)
+            if (!showing && grid.DataContext is FormPropertyRow { Event: not null } hooked && typed.Name == hooked.Name && handlers.SelectedItem is string picked && picked == handlers.Text)
             {
-                Enter();
+                typed.Enter();
                 ListKeys.Hold(list);
             }
             else if (!showing)
             {
-                LeaveOnceLeft(handlers);
+                typed.LeaveOnceLeft(handlers);
             }
         };
-        handlers.LostFocus += (_, _) => LeaveOnceLeft(handlers);
+        handlers.LostFocus += (_, _) => typed.LeaveOnceLeft(handlers);
         handlers.AddHandler(KeyDownEvent, (_, e) =>
         {
             if (grid.DataContext is not FormPropertyRow shown || e.Key is not (Key.Enter or Key.Escape))
@@ -658,36 +527,18 @@ public sealed class FormProperties : DockPanel
             }
             e.Handled = true;
             // Enter, which closes an open list on what the field holds, takes that, where the list closing has not.
-            if (e.Key == Key.Enter && typing == shown.Name)
+            if (e.Key == Key.Enter && typed.Name == shown.Name)
             {
-                Enter();
+                typed.Enter();
             }
             else if (e.Key == Key.Escape)
             {
-                StopTyping();
+                typed.Stop();
             }
             ListKeys.Hold(list);
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
-        grid.Tag = new Control[] { choices, flags, colour, items, adds, picture };
-        TextBox box = grid.Box;
-        box.KeyDown += (_, e) =>
-        {
-            if (grid.DataContext is not FormPropertyRow || e.Key is not (Key.Enter or Key.Escape))
-            {
-                return;
-            }
-            e.Handled = true;
-            if (e.Key == Key.Enter)
-            {
-                Enter();
-            }
-            else
-            {
-                StopTyping();
-            }
-            ListKeys.Hold(list);
-        };
-        box.LostFocus += (_, _) => LeaveOnceLeft(box);
+        grid.Tag = (Control[])[.. editors.All, items, adds, picture];
+        typed.InBox(grid);
         Refreshed += () =>
         {
             if (grid.DataContext is FormPropertyRow shown)
@@ -714,41 +565,21 @@ public sealed class FormProperties : DockPanel
             ShownWords.Set(grid.Source, TextBlock.TextProperty, row.Property is { Drawn: { } drawn } ? FormWords.DrawnAt(Words.Verbatim(drawn))
                 : made ?? Words.Verbatim(row.Property is { } property ? $"{property.Category} · {property.Type}" : row.Event!.Category));
             ShownWords.Set(grid.Source, ToolTip.TipProperty, made is not null ? made : row.Property is not { Drawn: not null } sized ? null : sized.DrawnByLayout ? FormWords.DrawnByLayout : FormWords.DrawnByScale);
-            bool typed = typing == row.Name;
-            bool editable = !typed && row.Property is { ReadOnly: false };
-            bool listed = editable && row.Property is { Flags: null, Argb: null, Choices.Count: > 0, Exclusive: true };
-            if (listed)
-            {
-                choices.ItemsSource = row.Property!.Choices;
-                choices.SelectedItem = row.Property.Choices!.FirstOrDefault(c => c == row.Property.Text);
-            }
-            choices.IsVisible = listed;
-            bool flagged = editable && row.Property is { Flags.Count: > 0 and <= 8 };
-            if (flagged)
-            {
-                ShowFlags(flags, row.Property!);
-            }
-            flags.IsVisible = flagged;
-            bool coloured = editable && row.Property is { Argb: not null };
-            if (coloured)
-            {
-                uint argb = row.Property!.Argb!.Value;
-                swatch.Background = new SolidColorBrush(Color.FromUInt32(argb));
-                named.Text = text;
-            }
-            colour.IsVisible = coloured;
-            bool lined = !typed && row.Property is { Lines: not null };
+            bool opened = typed.Name == row.Name;
+            bool edited = editors.Show(!opened && row.Property is { ReadOnly: false } given
+                ? new EditedValue(given.Name, given.Text) { Choices = given.Exclusive ? given.Choices : null, Flags = given.Flags, Argb = given.Argb } : null);
+            bool lined = !opened && row.Property is { Lines: not null };
             items.IsVisible = lined;
-            bool adding = !typed && row.Property is { Adds.Count: > 0 };
+            bool adding = !opened && row.Property is { Adds.Count: > 0 };
             if (adding)
             {
                 adds.ItemsSource = FormKinds.UsualFirst(Shown?.Components.FirstOrDefault(c => c.Field == Shown.Inspected)?.Items?.Usual, row.Property!.Adds!);
                 adds.SelectedItem = null;
             }
             adds.IsVisible = adding;
-            bool pictured = !typed && row.Property is { Picture: true };
+            bool pictured = !opened && row.Property is { Picture: true };
             picture.IsVisible = pictured;
-            bool handling = typed && row.Event is not null;
+            bool handling = opened && row.Event is not null;
             if (handling && !handlers.IsVisible)
             {
                 IReadOnlyList<string> offered = Shown?.HandlersOf(row.Event!) ?? [];
@@ -761,7 +592,7 @@ public sealed class FormProperties : DockPanel
                     if (handlers.GetVisualDescendants().OfType<TextBox>().FirstOrDefault() is { } field && field.Focus())
                     {
                         field.SelectAll();
-                        Hold(row, handlers, was, () => handlers.Text);
+                        typed.Hold(row, handlers, was, () => handlers.Text);
                         handlers.IsDropDownOpen = handlers.IsVisible && offered.Count > 1;
                     }
                 });
@@ -771,72 +602,16 @@ public sealed class FormProperties : DockPanel
                 handlers.IsDropDownOpen = false;
             }
             handlers.IsVisible = handling;
-            typed &= !handling;
-            if (typed && !box.IsVisible)
-            {
-                box.Text = text;
-                string? was = box.Text;
-                UiThread.Post(() =>
-                {
-                    if (box.Focus())
-                    {
-                        box.SelectAll();
-                        Hold(row, box, was, () => box.Text);
-                    }
-                });
-            }
-            box.IsVisible = typed;
-            grid.Value.IsVisible = !typed && !handling && !listed && !flagged && !coloured && !lined && !adding && !pictured;
-            grid.SplitFor(editor: listed || typed || handling || flagged || coloured || lined || adding || pictured);
+            typed.ShowBox(grid, row, text, opened && !handling);
+            grid.Value.IsVisible = !opened && !edited && !lined && !adding && !pictured;
+            grid.SplitFor(editor: opened || edited || lined || adding || pictured);
             grid.Value.Classes.Set(StyleClasses.Muted, row.Property is { ReadOnly: true });
             showing = false;
         }
     }
 
-    /// <summary>Whether a row's list was changed by the person, its list open or it holding the keys: a reused row's list
-    /// settles on the choice it held for the row before as it is handed another, which is no one's choice and is shown over.</summary>
-    private static bool ChosenByPerson(ComboBox box) => box.IsDropDownOpen || box.IsKeyboardFocusWithin;
-
     /// <summary>Each row's own value shown over its lists again once a selection that settled on another row's has been told.</summary>
     private void ShowAgain() => UiThread.Post(() => Refreshed?.Invoke());
-
-    /// <summary>A flags value's toggles, one a flag, each on where the value holds it: a press writes the value with that
-    /// flag turned over, None where none is left.</summary>
-    private void ShowFlags(WrapPanel flags, DesignProperty property)
-    {
-        HashSet<string> held = [.. property.Text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
-        while (flags.Children.Count < property.Flags!.Count)
-        {
-            ToggleButton made = Segments.Toggle(string.Empty);
-            made.IsCheckedChanged += (_, _) =>
-            {
-                if (!showing && flags.DataContext is FormPropertyRow { Property: { } now } && made.Content is string flag)
-                {
-                    HashSet<string> turned = [.. now.Text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(f => f != "None")];
-                    if (made.IsChecked == true)
-                    {
-                        turned.Add(flag);
-                    }
-                    else
-                    {
-                        turned.Remove(flag);
-                    }
-                    Ask(SetRequested, (now.Name, turned.Count == 0 ? "None" : string.Join(", ", now.Flags!.Where(turned.Contains))));
-                }
-            };
-            flags.Children.Add(made);
-        }
-        for (int i = 0; i < flags.Children.Count; i++)
-        {
-            ToggleButton toggle = (ToggleButton)flags.Children[i];
-            toggle.IsVisible = i < property.Flags.Count;
-            if (toggle.IsVisible)
-            {
-                toggle.Content = property.Flags[i];
-                toggle.IsChecked = held.Contains(property.Flags[i]);
-            }
-        }
-    }
 
     /// <summary>A list of words' items edited as text in a popup over its row's button, the lines given written as the list.</summary>
     private void EditItems(Control from, DesignProperty property, IReadOnlyList<string> lines)
@@ -865,7 +640,7 @@ public sealed class FormProperties : DockPanel
 
     /// <summary>The colour picker over a colour's swatch: the one chosen written as its red, green and blue (and alpha where
     /// it is not opaque), as the type converter reads a colour.</summary>
-    private void Pick(Control from, DesignProperty property, uint argb)
+    private void Pick(Control from, EditedValue property, uint argb)
     {
         Argb start = new((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
         ColourPicker picker = new(start);
