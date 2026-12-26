@@ -193,9 +193,9 @@ internal sealed class Shaped
     private void Add(string text, Stretch stretch, Face face, bool hinted)
     {
         ReadOnlySpan<char> words = text.AsSpan(stretch.Start, stretch.Length);
-        if (hinted && stretch.Level != 1 && stretch.Typeface.Handle == face.Font.Typeface.Handle && !Needs(words))
+        if (hinted && stretch.Level != 1 && stretch.Typeface.Handle == face.Font.Typeface.Handle && !Needs(words) && !face.Lacks(words))
         {
-            // Letters of the face itself stand as they do in a text of them alone.
+            // Letters of the face itself stand as they do in a text of them alone; one no font has is the face's empty box, whose room it would ask of a lender for ever.
             (ushort[] own, SKPoint[] at) = face.Laid(words);
             float width = face.Width(words, kerned: true);
             runs.Add(new Run(face.Font, own, at, width));

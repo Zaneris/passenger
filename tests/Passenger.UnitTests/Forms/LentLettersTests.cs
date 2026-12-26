@@ -30,6 +30,22 @@ public sealed class LentLettersTests
         }
     }
 
+    /// <summary>A letter no font of this machine has, as on a Linux with few, is the face's own empty box: measuring one ended the program.</summary>
+    [Fact]
+    public void A_letter_no_font_has_takes_room_and_is_drawn_as_a_box()
+    {
+        Face face = Face.Of("Segoe UI", -15, 400, italic: false);
+        char[] rare = [.. "\u0378\u0530\u2FE0\uE123\uF8D0\uFFFE日ก✓☃".Where(letter => face.Lacks([letter]) && Shaped.Lender(letter, bold: false, Shaped.LanguageOf([letter])) is null)];
+        Assert.SkipWhen(rare.Length == 0, "The system names a font for each of these");
+        foreach (char letter in rare)
+        {
+            string text = $"a{letter}b";
+            Assert.True(face.Advance(letter) > 0, $"U+{(int)letter:X4} takes no room");
+            Assert.True(Shaped.Of(text, face).Width > Shaped.Of("ab", face).Width, $"U+{(int)letter:X4} takes no room in a text");
+            Assert.Contains(true, InkOf((surface, paint) => face.Draw(surface.Canvas, text, Left, Base, paint, kerned: false, SKFontEdging.Antialias)));
+        }
+    }
+
     /// <summary>A narrow space is as wide as Windows has it in each face, whatever the fonts of this machine have for it.</summary>
     [Theory]
     [InlineData("Microsoft Sans Serif", 11, '\u200A', 1)]
