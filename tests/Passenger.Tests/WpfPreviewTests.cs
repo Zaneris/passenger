@@ -71,6 +71,28 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Assert.True(button.Box.Width > 100, $"The button is drawn {button.Box.Width} wide, not across the window");
         Assert.Equal(Accent, At(new Point(button.Box.X + 24, button.Box.Center.Y)));
 
+        // The button's own values are edited in the Properties window as an Avalonia element's are: those its XAML doesn't set by name.
+        string written = document.Text.Snapshot.ToString();
+        Ui.PlaceAfter(editor, "<Button x:Name=\"Go\"");
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        // Shown, it takes the keys into its filter once it is laid out.
+        Ui.Settle();
+        Ui.WaitFor(() => window.XamlValuesShown?.Rows.Any(r => r is { Property: "MinWidth", IsSet: false }) == true, () => $"the button's properties in the Properties window, not {window.XamlValuesShown?.Shown.Element}'s");
+        Passenger.App.Xaml.XamlValues values = window.XamlValuesShown!;
+        values.List.List.SelectedItem = values.Rows.First(r => r.Property == "MinWidth");
+        values.RowOf("MinWidth");
+        ListKeys.Hold(values.List.List);
+        Ui.Press(window, "Enter");
+        Ui.WaitFor(() => values.RowOf("MinWidth")?.Box is { IsVisible: true, IsKeyboardFocusWithin: true }, () => $"MinWidth to be typed in its row, the keys in {window.FocusManager?.GetFocusedElement()} of {(window.FocusManager?.GetFocusedElement() as Control)?.DataContext}");
+        window.KeyTextInput("60");
+        Ui.Press(window, "Enter");
+        Ui.WaitFor(() => document.Text.Snapshot.ToString().Contains(" MinWidth=\"60\"", StringComparison.Ordinal), () => $"MinWidth in the page, which is now:\n{document.Text.Snapshot}");
+        editor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(written, document.Text.Snapshot.ToString());
+        window.DockHost.Close(ToolWindowIds.Properties);
+        Ui.Settle();
+
         // Below the panel's children, where its own background shows once the edit gives it one.
         PreviewElement panel = ElementOf(preview, editor, "<StackPanel Margin=\"12\"");
         Point below = new(panel.Box.Center.X, panel.Box.Bottom - 20);

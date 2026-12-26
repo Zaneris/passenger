@@ -663,6 +663,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             });
             Flow.Step("the Properties window shows what the caret's element sets itself beside its preview, whose header brings it back", () =>
                 The_Properties_window_shows_what_the_carets_element_sets_itself_beside_its_preview_whose_header_brings_it_back(window));
+            Flow.Step("a XAML element's values are edited in the Properties window, its page left as it is written but for them", () =>
+                A_xaml_elements_values_are_edited_in_the_Properties_window_its_page_left_as_it_is_written_but_for_them(window));
         }
         finally
         {
@@ -2871,12 +2873,16 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.PlaceAfter(editor, "<Button Name=\"G");
         Ui.WaitFor(() => values.Shown.Element == "Button #Go", () => $"the button's own values in the Properties window, not {values.Shown.Element}'s");
         Assert.Equal([("Name", "Go", ""), ("Content", "Go", ""), ("Background", "{StaticResource Accent}", "Resource · Accent")], values.Shown.Values.Select(v => (v.Property, v.Value, v.From.English)));
+        // Those it could be given stand after them until Defaults hides them.
+        Assert.True(values.Rows.Take(3).All(r => r.IsSet) && values.Rows.Skip(3).Any(r => r.Property == "IsEnabled") && !values.Rows.Skip(3).Any(r => r.IsSet),
+            $"The button's properties are not those it sets, then the rest: {string.Join(", ", values.Rows.Take(6).Select(r => r.Property))}…");
+        values.List.ShowsDefaults = false;
         // The widest name, measured in the list's own font, has its value beside it, as every narrower one has.
         Ui.WaitFor(() => values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Count(r => r.IsEffectivelyVisible) == 3,
             "the button's three rows in the Properties window");
         Assert.All(values.GetVisualDescendants().OfType<Passenger.App.LiveTree.PropertyRow>().Where(r => r.IsEffectivelyVisible),
             row => Assert.False(row.Stacked, $"{row.Label.Text}'s value dropped to the line under its name in a list {row.Bounds.Width} wide"));
-        // Only read here: no click on a value takes the keys to the code; the one link, beside the element's name, does.
+        // A click on a value never takes the keys to the code, where what is typed next would replace the page.
         Assert.Equal("MainWindow.axaml:12", values.Place.Content as string);
         editor.GoTo(new TextPosition(11, 30));
         Ui.WaitFor(() => values.Shown.Element == "Button #Go", "the caret still in the button");
@@ -2884,6 +2890,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Avalonia.Controls.ListBox listed = values.List.List;
         Ui.DoubleClick((Avalonia.Controls.Control)listed.ContainerFromItem(values.Rows[1])!, new Point(listed.Bounds.Width - 30, 8));
         Assert.True(editor.Selections.Primary == stood && !editor.IsKeyboardFocusWithin, $"A double click on a value put the caret at {editor.CaretPosition} and {(editor.IsKeyboardFocusWithin ? "gave" : "left")} the code the keys");
+        Ui.WaitFor(() => values.RowOf("Content")?.Box is { IsVisible: true, IsKeyboardFocusWithin: true }, "the value double-clicked to be typed over in its row");
+        Ui.Press(window, "Escape");
         Ui.Click(values.Place);
         Assert.True(editor.CaretPosition == new TextPosition(11, 9) && editor.IsKeyboardFocusWithin, $"The link beside the element's name went to {editor.CaretPosition}");
         // The one list of the Properties window: its filter, and Go to Source and F4 to where the value is written.
@@ -2891,7 +2899,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.WaitFor(() => values.Rows.Select(v => v.Property).SequenceEqual(["Background"]), () => $"the filter to leave Background alone, not {string.Join(", ", values.Rows.Select(v => v.Property))}");
         values.List.List.SelectedItem = values.Rows[0];
         Ui.Settle();
-        Assert.Equal(["Copy Value", "Go to Source"], values.List.List.ContextMenu?.ItemsSource?.OfType<Avalonia.Controls.MenuItem>().Select(m => m.Header as string) ?? []);
+        Assert.Equal(["Copy Value", "Go to Source", "Reset"], values.List.List.ContextMenu?.ItemsSource?.OfType<Avalonia.Controls.MenuItem>().Select(m => m.Header as string) ?? []);
         Passenger.App.ListKeys.Hold(values.List.List);
         Ui.Press(window, "F4");
         Assert.EndsWith("Background=\"{StaticResource Accent}\" />", editor.Document.Snapshot.GetLineText(editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)), StringComparison.Ordinal);
@@ -2958,6 +2966,81 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
         Ui.Settle();
         Assert.True(values.Shown.Element is null && window.PropertiesWindow.Shown is null, "The Properties window still shows an element's values with neither the XAML workspace nor its preview on");
+    }
+
+    /// <summary>The caret's element edited in the Properties window beside its preview (#3633): what the preview draws it with
+    /// stands beside what it doesn't set; a value typed or chosen goes into the page alone, the keys staying in the window, two
+    /// quickly after one another both landing; one that can't be read stays in its row, the page untouched; a resource is
+    /// edited as its own text; and Undo in the page puts each back, its row with it.</summary>
+    private static void A_xaml_elements_values_are_edited_in_the_Properties_window_its_page_left_as_it_is_written_but_for_them(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string original = editor.Document.Snapshot.ToString();
+        string Text() => editor.Document.Snapshot.ToString();
+        Ui.PlaceAfter(editor, "<Button Name=\"G");
+        window.ApplySettings(window.Settings with { XamlWorkspace = true });
+        Passenger.App.Xaml.XamlValues values = window.XamlValuesShown!;
+        values.List.ShowsDefaults = true;
+        Passenger.App.Xaml.XamlValue? Row(string property) => values.Rows.FirstOrDefault(r => r.Property == property);
+        Ui.WaitFor(() => values.Shown.Element == "Button #Go" && Row("IsEnabled") is { IsSet: false, Value: "True" },
+            () => $"the button's IsEnabled as its preview draws it, not \"{Row("IsEnabled")?.Value}\" of {values.Shown.Element} ({window.PreviewOf(window.EditorArea.Active!)?.Status})", TimeSpan.FromSeconds(60));
+
+        void Give(string property, string text)
+        {
+            values.List.List.SelectedItem = Row(property);
+            values.RowOf(property);
+            Passenger.App.ListKeys.Hold(values.List.List);
+            Ui.Press(window, "Enter");
+            Ui.WaitFor(() => values.RowOf(property)?.Box is { IsVisible: true, IsKeyboardFocusWithin: true }, () => $"{property}'s value to be typed over in its row");
+            window.KeyTextInput(text);
+            Ui.Press(window, "Enter");
+        }
+
+        Give("Content", "Stop <b>");
+        string stopped = original.Replace("Content=\"Go\"", "Content=\"Stop &lt;b>\"", StringComparison.Ordinal);
+        Ui.WaitFor(() => Text() == stopped, () => $"the button's Content alone changed in the page, which is now:\n{Text()}");
+        Assert.True(values.List.List.IsKeyboardFocusWithin && !editor.IsKeyboardFocusWithin, "A value entered took the keys from the Properties window");
+        Ui.WaitFor(() => Row("Content")?.Value == "Stop <b>", () => $"Content's row to say what the page does, not {Row("Content")?.Value}");
+
+        // Neither waits for the preview to draw the one before, and a property just set stays where the person set it.
+        int stood = values.Rows.IndexOf(Row("Width")!);
+        Give("Width", "120");
+        Give("Height", "40");
+        const string Accent = "Background=\"{StaticResource Accent}\"";
+        string sized = stopped.Replace(Accent, Accent + " Width=\"120\" Height=\"40\"", StringComparison.Ordinal);
+        Ui.WaitFor(() => Text() == sized, () => $"both sizes in the page, which is now:\n{Text()}");
+        Ui.WaitFor(() => Row("Width") is { IsSet: true } && Row("Height") is { IsSet: true }, "both sizes' rows to say they are set");
+        Assert.Equal(stood, values.Rows.IndexOf(Row("Width")!));
+
+        Give("Width", "wide");
+        Ui.WaitFor(() => values.Refused?.Property == "Width", "a width that is no number to be refused");
+        Ui.WaitFor(() => values.RowOf("Width")?.Box is { IsVisible: true, Text: "wide" }, "the width refused to stay in its box");
+        Assert.True(Text() == sized && values.RowOf("Width")!.GetVisualDescendants().OfType<WrappingWords>().Any(w => w.IsVisible && w.Text is { Length: > 0 }), "A width refused changed the page, or its row does not say why");
+        Ui.Press(window, "Escape");
+        Assert.True(values.Refused is null && values.RowOf("Width")!.Value.Text == "120", $"Escape left the width at {values.RowOf("Width")!.Value.Text}");
+
+        // A resource's row offers no choice, which would throw it away; its text is edited, and a slip in it refused.
+        Assert.False(values.RowOf("Background")!.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Any(b => b.IsVisible && b.Content is ShrinkingRow), "A resource's row offers the colour picker");
+        Give("Background", "{StaticResource Accent");
+        Ui.WaitFor(() => values.Refused?.Property == "Background", "a markup extension with no closing brace to be refused");
+        Assert.Equal(sized, Text());
+        Ui.Press(window, "Escape");
+
+        Avalonia.Controls.ComboBox enabled = values.RowOf("IsEnabled")!.GetVisualDescendants().OfType<Avalonia.Controls.ComboBox>().Single(c => c.IsVisible);
+        enabled.Focus();
+        enabled.SelectedItem = "False";
+        Ui.WaitFor(() => Text() == sized.Replace(" Height=\"40\"", " Height=\"40\" IsEnabled=\"False\"", StringComparison.Ordinal), () => $"IsEnabled in the page, which is now:\n{Text()}");
+
+        editor.Focus();
+        for (int undone = 0; undone < 4; undone++)
+        {
+            Ui.Press(window, Ui.Command("Z"));
+        }
+        Assert.Equal(original, Text());
+        Ui.WaitFor(() => Row("Content")?.Value == "Go" && Row("Width") is { IsSet: false }, () => $"Undo in the page to put the rows back, where Content says {Row("Content")?.Value}");
+        window.ApplySettings(window.Settings with { XamlWorkspace = false });
+        Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(window.EditorArea.Active!) is null, "XAML Preview stayed on");
+        Ui.Settle();
     }
 
     /// <summary>The bar's themes and its zoom (#3634): it starts in the app's own theme, here the system's, and a choice draws the
@@ -3079,12 +3162,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     }
 
     /// <summary>Whether the frame is a root of this size in the window's units drawn at the scale it was: a frame drawn
-    /// smaller for a narrow pane is whole pixels, and Avalonia rounds its layout up to whole pixels, so it stands up to two
-    /// pixels past the size times its scale, which read back in units is several units at a small scale.</summary>
+    /// smaller for a narrow pane is whole pixels, and Avalonia rounds its layout up to whole pixels at each level, so it stands
+    /// up to two pixels past those the size times its scale takes, which read back in units is several units at a small scale.</summary>
     internal static bool DrawnAt(Passenger.App.Xaml.XamlPreview preview, Size wanted) =>
         preview.Frame is { } frame && preview.FrameSize.Width > 0 && preview.FrameSize.Height > 0
-        && Math.Abs(frame.PixelSize.Width - (wanted.Width * frame.PixelSize.Width / preview.FrameSize.Width)) <= 2
-        && Math.Abs(frame.PixelSize.Height - (wanted.Height * frame.PixelSize.Height / preview.FrameSize.Height)) <= 2;
+        && Math.Abs(frame.PixelSize.Width - Math.Ceiling(wanted.Width * frame.PixelSize.Width / preview.FrameSize.Width)) <= 2
+        && Math.Abs(frame.PixelSize.Height - Math.Ceiling(wanted.Height * frame.PixelSize.Height / preview.FrameSize.Height)) <= 2;
 
     /// <summary>An app still on Avalonia 11, whose package carries its previewer under tools/netstandard2.0 where Avalonia
     /// 12's are under tools/net8.0 and later, and whose Directory.Build.props moves its obj and bin folders, previews as

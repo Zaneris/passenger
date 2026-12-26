@@ -747,7 +747,7 @@ internal static class Words
     {
         string text = value switch
         {
-            null => "(null)",
+            null => ShownValues.None,
             string s => $"\"{s}\"",
             _ => framed(value) ?? (value is IFormattable formattable ? formattable.ToString(null, CultureInfo.InvariantCulture) : Described(value)),
         };

@@ -17,6 +17,14 @@ public partial class MainWindow
             Serves = ToolWindowServes.Designs,
             Action = A.ShowProperties,
         });
+        Docking.ToolWindow shown = Dock[ToolWindowIds.Properties];
+        shown.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Docking.ToolWindow.IsShown) && shown.IsShown)
+            {
+                PropertiesSeen();
+            }
+        };
         Editors.ActiveChanged += (_, _) => FollowSceneProperties();
         Editors.Closed += (_, document) =>
         {

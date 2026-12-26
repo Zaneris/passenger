@@ -8,4 +8,5 @@
   `XamlDialect`): a C# expression is the compiler's to check, mapped only through `MauiExpressionCode` and answered
   through the extension's `MauiExpressionDocument`, never its `.xsg.cs`; a reference pack
   `FrameworkDependencies.TargetingPacks`, never `<framework>.Ref`; a page's design-time data is found,
-  written and left out only through `DesignData`.
+  written and left out only through `DesignData`; an element's property is set or taken out only through
+  `XamlValueEdits`, over what `XamlProperties` lists.

@@ -148,6 +148,9 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         Children.Insert(Children.IndexOf(Body), under);
     }
 
+    /// <summary>The rows whose names widen a list held to a steady name's width; null for none.</summary>
+    public Func<T, bool>? Widens { get; init; }
+
     /// <summary>The name column every row lays out by.</summary>
     public PropertyColumns Columns { get; }
 
@@ -253,15 +256,18 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
                 shown.Add(row);
             }
         }
-        Columns.Fit(shown.Select(row => (shownOf(row), before(row))));
+        Columns.Fit(shown.Select(row => (shownOf(row), before(row))), Widens is null ? null : shown.Where(Widens).Select(row => (shownOf(row), before(row))));
         string? chosen = Chosen() is { } was ? nameOf(was) : null;
         bool kept = shown.Count == Rows.Count && shown.Select(nameOf).SequenceEqual(Rows.Select(nameOf), StringComparer.Ordinal);
+        bool lost = false;
         if (kept)
         {
+            object? held = List.IsKeyboardFocusWithin ? (TopLevel.GetTopLevel(List)?.FocusManager?.GetFocusedElement() as Control)?.DataContext : null;
             for (int i = 0; i < shown.Count; i++)
             {
                 if (!ReferenceEquals(shown[i], Rows[i]) && !alike(Rows[i], shown[i]))
                 {
+                    lost |= ReferenceEquals(held, Rows[i]);
                     Rows[i] = shown[i];
                 }
             }
@@ -277,6 +283,11 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         if (chosen is not null && (Chosen() is not { } now || nameOf(now) != chosen) && Rows.FirstOrDefault(r => nameOf(r) == chosen) is { } again)
         {
             List.SelectedItem = again;
+        }
+        if (lost)
+        {
+            // Handed its new value, the row the keys were in is another: it has them still, so the next key goes on from there.
+            ListKeys.Hold(List);
         }
         placeholder.Say(said ?? (Rows.Count == 0 && this.all.Count > 0 ? SharedWords.NothingMatches : null));
         placeholder.IsVisible = placeholder.Text is { Length: > 0 };

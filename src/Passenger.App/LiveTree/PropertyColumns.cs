@@ -27,6 +27,7 @@ public sealed class PropertyColumns
     private readonly Dictionary<string, double> measured = new(StringComparer.Ordinal);
     private (FontFamily? Family, double Size) font;
     private IReadOnlyList<(string Name, double Before)> names = [];
+    private IReadOnlyList<(string Name, double Before)> widening = [];
     private double widest;
 
     /// <summary>The name the column and the list's least are held to whatever the rows' own, with what stands before it, so the
@@ -70,10 +71,12 @@ public sealed class PropertyColumns
     /// <summary>The widest name changed, and with it <see cref="Least"/>.</summary>
     public event Action? LeastChanged;
 
-    /// <summary>The list's names now, each with the width of what stands before it in its row (an indent, a chevron).</summary>
-    public void Fit(IEnumerable<(string Name, double Before)> names)
+    /// <summary>The list's names now, each with the width of what stands before it in its row (an indent, a chevron), and of
+    /// those the ones that widen a <see cref="Steady"/> list all the same.</summary>
+    public void Fit(IEnumerable<(string Name, double Before)> names, IEnumerable<(string Name, double Before)>? widening = null)
     {
         this.names = [.. names];
+        this.widening = [.. widening ?? []];
         TakeFont();
         Widen();
         Follow();
@@ -122,7 +125,7 @@ public sealed class PropertyColumns
     {
         double was = widest;
         widest = 0;
-        foreach ((string name, double before) in Steady is { } steady ? [steady] : names)
+        foreach ((string name, double before) in Steady is { } steady ? [steady, .. widening] : names)
         {
             widest = Math.Max(widest, Measured(name, before));
         }

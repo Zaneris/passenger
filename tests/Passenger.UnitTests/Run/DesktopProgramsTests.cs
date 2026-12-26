@@ -187,6 +187,10 @@ public sealed class DesktopProgramsTests : IDisposable
         Assert.Equal(DesktopPrograms.Avalonia, DesktopPrograms.OfProject(head, projects));
         Assert.True(DesktopPrograms.Inspected(head, projects), "The inspector missed Avalonia through a shared dependency");
         Assert.False(DesktopPrograms.Inspected(head, [head, left, right]), "The inspector counted an unloaded dependency");
+
+        // A library of views, opened alone, runs no app to inspect, but its pages are designed.
+        Assert.True(DesktopPrograms.WritesXaml(shared), "The Properties window stays away from a library's pages");
+        Assert.False(DesktopPrograms.WritesXaml(left), "The Properties window comes to a library of no pages");
     }
 
     /// <summary>What a program's reach makes it is kept while the program and what it reaches stand (#3397), as every batch

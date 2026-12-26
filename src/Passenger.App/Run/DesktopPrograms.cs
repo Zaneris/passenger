@@ -187,6 +187,13 @@ public static class DesktopPrograms
     internal static bool UsesForms(IReadOnlyList<ProjectModel> projects) =>
         projects.Any(p => p.Evaluated?.Dependencies.Any(d => FrameworkNames.UsesWindowsForms(d.FrameworkReferences)) == true);
 
+    /// <summary>Whether a project itself takes a framework whose pages are XAML Passenger previews, whether it is an app or a
+    /// library of views: Avalonia, WinUI or .NET MAUI by its packages, WPF by its framework reference.</summary>
+    public static bool WritesXaml(ProjectModel project) =>
+        project.Packages.Any(p => XamlFrameworks.Any(family => ProjectModel.InFamily(p.Name, family))) || FrameworkNames.UsesWpf(project.DesktopReferences());
+
+    private static readonly string[] XamlFrameworks = [AvaloniaPackage, "Microsoft.WindowsAppSDK", "Microsoft.Maui.Controls"];
+
     /// <summary>Whether Passenger's inspector looks into the app a project builds, by what it and the projects it references
     /// say: an Avalonia or WPF app of this computer's desktop (<see cref="TakesXaml"/>), a Windows Forms app
     /// (<see cref="TakesForms"/>), a WinUI app or a .NET MAUI app; never one on .NET Framework, whose program no inspector of

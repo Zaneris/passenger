@@ -11,7 +11,8 @@
   shows last (`ToolPane.NamesView`); the room between panels and their line only through `Panels`; where a dragged
   window will stand `DockHost.LandingOf`, what a drag carries said beside the pointer by its gesture's `DragName`, a place
   between two items a line of `DropZone.Between`; every row of tabs short of room is laid out by `TabsInSight`, a tab cut at
-  its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a `PropertyList<T>`. A view is built
+  its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a `PropertyList<T>`,
+  its values written through `ValueEditors` and `TypedRow`. A view is built
   when first shown: what the IDE writes while it's hidden lives in a model; a view letting go on
   `DetachedFromVisualTree` shows itself again on attach. A side's two places share its height only through
   `DockShares.Halves`, a view saying what it needs by `IWantsHeight`, the panels' gap between them laid by the same

@@ -62,6 +62,9 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// <summary>The text last loaded whose elements' boxes are yet to be asked for, once its frame is drawn.</summary>
     private TextSnapshot? unplaced;
 
+    /// <summary>The text whose elements the inspector was last asked to place, which the frame shows.</summary>
+    private TextSnapshot? placedText;
+
     /// <summary>What the previewer needs that a project published with AOT has turned off in every build: Avalonia's runtime
     /// loader makes code of the XAML, and the inspector goes in as a startup hook. Every other switch stays as the build has
     /// it, so what the project's own code asks for as it is drawn answers as in the app.</summary>
@@ -393,14 +396,36 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         {
             return;
         }
-        List<PreviewElement> placed = XamlPreview.Placed(drawn, [.. boxes.Select(b => (b.Line, b.Column, new Rect(b.Box.X, b.Box.Y, b.Box.Width, b.Box.Height)))]);
+        List<PreviewElement> placed = XamlPreview.PlacedIn(drawn, [.. boxes.Select(b => (b.Line, b.Column, new Rect(b.Box.X, b.Box.Y, b.Box.Width, b.Box.Height)))]);
         Passenger.Xaml.Syntax.XmlTree tree = Passenger.Xaml.Syntax.XmlTree.Parse(drawn.ToString());
         if (tree.Root is { } root && !placed.Any(p => p.Whole.Start == root.Start))
         {
             placed.Insert(0, new PreviewElement(TextRange.FromBounds(root.Start, root.StartTagEnd), TextRange.FromBounds(root.Start, root.End), new Rect(preview.FrameSize)));
         }
+        placedText = drawn;
         preview.Elements = placed;
         preview.Tell();
+    }
+
+    public async Task<IReadOnlyList<Passenger.Inspector.PropertyValue>?> PropertiesOfAsync(TextSnapshot text, Passenger.Xaml.Syntax.XmlElement element)
+    {
+        if (inspector is not { State: LiveTree.LiveAppState.Connected } live || text != placedText)
+        {
+            return null;
+        }
+        using IDisposable held = BackgroundWork.Scope();
+        int line = text.GetLineFromOffset(element.NameStart);
+        string? root = element.Parent is null ? Passenger.Xaml.XamlFile.Directive(element, "Class")?.Value : null;
+        Passenger.Inspector.XamlSpot spot = new(line + 1, element.NameStart - text.GetLineStart(line) + 1, root, []);
+        try
+        {
+            Passenger.Inspector.XamlValues made = await live.MadeAsync(new Passenger.Inspector.XamlRead(preview.Document.Document.Path, [spot], null));
+            return made.Elements is [{ Id: long id }, ..] ? (await live.DetailsAsync(id)).Properties : null;
+        }
+        catch (LiveTree.LiveAppException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The environment a start gives its process, which the inspector's startup hook goes before.</summary>

@@ -108,8 +108,18 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         {
             wholes.Set(document.Document.Text, value);
             tags.Set(document.Document.Text, [.. value.Select(e => e.Tag)]);
+            Placed?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    /// <summary>Raised once the previewer has told where its frame shows the file's elements, which it can then be asked of
+    /// (<see cref="PropertiesOfAsync"/>).</summary>
+    public event EventHandler? Placed;
+
+    /// <summary>Every property of an element of the file's text as the previewer drew it, with its value and where that comes
+    /// from; null where the previewer tells none, or has not drawn that text.</summary>
+    public Task<IReadOnlyList<Passenger.Inspector.PropertyValue>?> PropertiesOfAsync(TextSnapshot text, Passenger.Xaml.Syntax.XmlElement element) =>
+        host?.PropertiesOfAsync(text, element) ?? Task.FromResult<IReadOnlyList<Passenger.Inspector.PropertyValue>?>(null);
 
     internal XamlDocument Document => document;
 
@@ -653,7 +663,7 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
 
     /// <summary>A previewer's boxes on the elements of the text it drew: a box's line and column (from one) are its element's
     /// name, or its '&lt;', as an XML reader places it, a lone '\r' ending a line (<see cref="Lsp.ServerLines.OfXml"/>).</summary>
-    internal static List<PreviewElement> Placed(TextSnapshot text, IReadOnlyList<(int Line, int Column, Rect Box)> boxes)
+    internal static List<PreviewElement> PlacedIn(TextSnapshot text, IReadOnlyList<(int Line, int Column, Rect Box)> boxes)
     {
         XmlTree tree = XmlTree.Parse(text.ToString());
         Lsp.ServerLines lines = Lsp.ServerLines.OfXml(text);
@@ -767,6 +777,10 @@ internal interface IPreviewHost : IDisposable
     /// <summary>Whether it draws another of the project's files from its text (a view the file includes), so an edit there
     /// draws the file again.</summary>
     bool Includes(string path) => false;
+
+    /// <summary>What <see cref="XamlPreview.PropertiesOfAsync"/> answers; null from a previewer that tells none.</summary>
+    Task<IReadOnlyList<Passenger.Inspector.PropertyValue>?> PropertiesOfAsync(TextSnapshot text, Passenger.Xaml.Syntax.XmlElement element) =>
+        Task.FromResult<IReadOnlyList<Passenger.Inspector.PropertyValue>?>(null);
 }
 
 /// <summary>A build a previewer draws from: its assembly, found as <see cref="XamlPreview.Output"/> finds it

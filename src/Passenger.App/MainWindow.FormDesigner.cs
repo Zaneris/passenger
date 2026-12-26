@@ -485,7 +485,7 @@ public partial class MainWindow
     }
 
     /// <summary>What the person typed in place and hasn't entered, made now, so what is asked next has it: a table's cell at once,
-    /// a form's item and a value in its Properties (of <paramref name="of"/>'s design alone where named) in time, whether all of it was, null where there is none.
+    /// a form's item and a value in the Properties window (of <paramref name="of"/>'s design or page alone where named) in time, whether all of it was, null where there is none.
     /// Asked for the person alone: an agent's build never ends a word they are typing.</summary>
     private Task<bool>? TakeTyped(OpenDocument? of = null)
     {
@@ -494,6 +494,10 @@ public partial class MainWindow
         if (formProperties is { } listed && (of is null || designs.TryGetValue(of, out ShownDesign? closing) && closing.Design == listed.Shown) && listed.TakeTyped() is { } writing)
         {
             making.Add(writing);
+        }
+        if (xamlValues is { } page && (of is null || page.Target?.Document == of) && page.TakeTyped() is { } written)
+        {
+            making.Add(written);
         }
         return making.Count == 0 ? null : AllAsync(making);
 

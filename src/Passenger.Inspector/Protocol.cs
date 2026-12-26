@@ -549,6 +549,17 @@ public sealed record PropertyValue(string Name, string Owner, bool Attached,
     [property: VerbatimWords("a value's type, as its framework or engine names it")] string Type, string Value, InspectorSaid Source, InspectorSaid? Detail,
     SourcePlace? Place);
 
+/// <summary>A value's text as an inspector shows it, read back as one would write it.</summary>
+public static class ShownValues
+{
+    /// <summary>How no value shows.</summary>
+    public const string None = "(null)";
+
+    /// <summary>The text a shown value stands for: none for no value, and words without the quotes they show in.</summary>
+    public static string Written(string shown) =>
+        shown == None ? string.Empty : shown.Length >= 2 && shown[0] == '"' && shown[^1] == '"' ? shown[1..^1] : shown;
+}
+
 /// <summary>The sources a value can have, each the key of its words in the window (<see cref="InspectorSays.Source"/>).</summary>
 public static class ValueSources
 {

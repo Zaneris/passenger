@@ -152,7 +152,9 @@ public sealed class ValueEditors
                     {
                         turned.Remove(flag);
                     }
-                    set(now.Name, turned.Count == 0 ? "None" : string.Join(", ", all.Where(turned.Contains)));
+                    // The next press turns this one's value over, however long its writing takes.
+                    shown = now with { Text = turned.Count == 0 ? "None" : string.Join(", ", all.Where(turned.Contains)) };
+                    set(now.Name, shown.Text);
                 }
             };
             flags.Children.Add(made);

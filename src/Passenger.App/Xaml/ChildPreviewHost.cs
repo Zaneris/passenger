@@ -251,7 +251,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         {
             using MemoryStream bytes = new(png);
             frame = new Bitmap(bytes);
-            elements = sent is null ? [] : XamlPreview.Placed(sent, [.. (answer.Elements ?? []).Select(b => (b.Line, b.Column, new Rect(b.X, b.Y, b.Width, b.Height)))]);
+            elements = sent is null ? [] : XamlPreview.PlacedIn(sent, [.. (answer.Elements ?? []).Select(b => (b.Line, b.Column, new Rect(b.X, b.Y, b.Width, b.Height)))]);
         }
         UiThread.Post(() => Received(answer, frame, sent, elements));
     }

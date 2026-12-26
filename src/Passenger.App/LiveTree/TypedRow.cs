@@ -32,6 +32,9 @@ public sealed class TypedRow<TRow, TFor>(ListBox list, Func<TRow, string> nameOf
     /// <summary>Whether a row left with nothing typed in it is written so; every one is unless said.</summary>
     public Func<TRow, bool> TakesNothing { get; init; } = _ => true;
 
+    /// <summary>Told as what is typed is let go of by Escape; nothing by default.</summary>
+    public Action? LetGo { get; init; }
+
     /// <summary>Opens a row's value to be typed, the one typed before it left.</summary>
     public void Open(TRow row)
     {
@@ -138,6 +141,7 @@ public sealed class TypedRow<TRow, TFor>(ListBox list, Func<TRow, string> nameOf
             }
             else
             {
+                LetGo?.Invoke();
                 Stop();
             }
             ListKeys.Hold(list);

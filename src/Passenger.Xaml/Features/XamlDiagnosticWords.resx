@@ -276,4 +276,20 @@
     <value>Compiled as '{'CompiledBinding'}' is</value>
     <comment>Beside a fix of a XAML file's problem in Show Fixes and Refactorings' list: what using Binding in place of a &lt;CompiledBinding&gt; element makes of it, a binding compiled as the {CompiledBinding} markup extension is; {CompiledBinding} as written, quoted.</comment>
   </data>
+  <data name="MarkupNotClosed" xml:space="preserve">
+    <value>The markup extension has no closing brace, or more text after it</value>
+    <comment>Why a value typed for a XAML element's property is refused, under its box in the Properties window: it begins a {…} markup extension ({Binding Name) that doesn't end the value with its closing brace.</comment>
+  </data>
+  <data name="WrittenAsElement" xml:space="preserve">
+    <value>Written as an element: change it in the XAML</value>
+    <comment>Why a XAML element's property can't be edited in the Properties window: its value stands as elements inside it (&lt;Button.Content&gt;, or the text between its tags), not as an attribute.</comment>
+  </data>
+  <data name="TagNotFinished" xml:space="preserve">
+    <value>The element's tag isn't finished in the XAML</value>
+    <comment>Why a value typed for a XAML element's property is refused, under its box in the Properties window: the element's own start tag has no closing bracket or an attribute without its closing quote.</comment>
+  </data>
+  <data name="HasNoText" xml:space="preserve">
+    <value>{type} has no text form: give it a resource or a binding, or write it in the XAML</value>
+    <comment>Why a text typed for a XAML element's property is refused, under its box in the Properties window: no text makes a value of the property's type; {type} its name (ICommand, ContextMenu).</comment>
+  </data>
 </root>

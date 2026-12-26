@@ -12,7 +12,7 @@ internal static class Details
         foreach (PropertyRead read in values.Where(v => !v.Overridden).OrderBy(v => v.Name, StringComparer.Ordinal))
         {
             ValueGiver? giver = read.Giver >= 0 && read.Giver < givers.Count ? givers[read.Giver] : null;
-            properties.Add(new PropertyValue(read.Name, Short(read.DeclaringType), false, Short(read.Type), Words.CutValue(read.Value ?? "(null)"), InspectorSays.Source(SourceOf(read.Source)),
+            properties.Add(new PropertyValue(read.Name, Short(read.DeclaringType), false, Short(read.Type), Words.CutValue(read.Value ?? ShownValues.None), InspectorSays.Source(SourceOf(read.Source)),
                 DetailOf(read.Source, giver), giver is { File: { } file, Line: > 0 } ? inspector.PlaceOf(new Visual(0) { File = file, Line = giver.Line, Column = giver.Column }) : null));
         }
         object? shown = inspector.ObjectOf(visual);

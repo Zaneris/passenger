@@ -38,6 +38,9 @@ public enum FolderHolds
 
     /// <summary>A Unity project the folder is or lies in.</summary>
     UnityProject = 256,
+
+    /// <summary>A project of XAML pages Passenger previews (Avalonia's, WPF's, WinUI's or .NET MAUI's), an app or a library of views.</summary>
+    XamlPages = 512,
 }
 
 /// <summary>What a tool window serves, declared as each is made (<see cref="Docking.ToolWindow.Serves"/>): every folder, or
@@ -88,8 +91,8 @@ public sealed class ToolWindowServes
     public static ToolWindowServes FormsProjects { get; } = new(FolderHolds.WindowsForms, Refusals.NoFormsProject);
 
     /// <summary>What Passenger designs, whose chosen element the Properties window shows: a Windows Forms form, an Avalonia,
-    /// WPF or .NET MAUI app's XAML, a Godot scene.</summary>
-    public static ToolWindowServes Designs { get; } = new(FolderHolds.WindowsForms | FolderHolds.InspectedApp | FolderHolds.GodotProject, Refusals.NoDesigns);
+    /// WPF or .NET MAUI project's XAML, a library's too, a Godot scene.</summary>
+    public static ToolWindowServes Designs { get; } = new(FolderHolds.WindowsForms | FolderHolds.InspectedApp | FolderHolds.GodotProject | FolderHolds.XamlPages, Refusals.NoDesigns);
 
     /// <summary>Why it serves nothing in a folder holding <paramref name="holds"/>, in Refusals' words; null where it serves
     /// it. With no folder open (null), only a window of every folder serves.</summary>
@@ -172,6 +175,10 @@ public static class FolderHolding
         if (FrameworkNames.UsesWindowsForms(project.DesktopReferences()))
         {
             holds |= FolderHolds.WindowsForms;
+        }
+        if (DesktopPrograms.WritesXaml(project))
+        {
+            holds |= FolderHolds.XamlPages;
         }
         return holds;
     });

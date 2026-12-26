@@ -387,7 +387,8 @@ public static class XamlCompletion
         return file.Types.Resolve(value) is { Kind: ClrTypeKind.Enum };
     }
 
-    private static bool IsBrushOrColour(string name) =>
+    /// <summary>Whether a type, by its full name, is a colour or a brush written as one.</summary>
+    internal static bool IsBrushOrColour(string name) =>
         name is "Avalonia.Media.IBrush" or "Avalonia.Media.Brush" or "Avalonia.Media.ISolidColorBrush" or "Avalonia.Media.SolidColorBrush" or "Avalonia.Media.Color"
             or "System.Windows.Media.Brush" or "System.Windows.Media.Color";
 
