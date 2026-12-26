@@ -1,0 +1,77 @@
+# What .NET has for Windows alone ([SupportedOSPlatform("windows")]), and whether a program that is run off Windows by Passenger can use it. A line's name is an assembly's,
+# a namespace's, a type's or a member's. A member is under the longest name it begins with, by whole parts; else under the assembly it is compiled against.
+# "works" was tried there. "no" fails as it is called, after what a program is to know; where that names functions of Windows', none of them is answered yet.
+# FormsAreasTests holds each line to a program that tries it, and every such member of .NET's to being under one.
+Microsoft.Win32.Registry | works | kept in files of the person's; what is Windows' own to go by can't be written
+Microsoft.Win32.Registry.AccessControl | no | the registry has no permissions
+Microsoft.Win32.RegistryKey.GetAccessControl | no | the registry has no permissions
+Microsoft.Win32.RegistryKey.SetAccessControl | no | the registry has no permissions
+Microsoft.Win32.RegistryKey.OpenRemoteBaseKey | no | another machine's registry is not reached
+Microsoft.Win32.SafeHandles | no | Windows' own keys (CNG)
+Microsoft.Win32.SystemEvents | works |
+System.Diagnostics.PerformanceCounter | works | what is measured of the processors, the memory, the disks, the network and the program
+System.Diagnostics.PerformanceCounterCategory.Create | no | a program's own counters
+System.Diagnostics.PerformanceCounterCategory.Delete | no | a program's own counters
+System.Diagnostics.EventLog | no | Windows' event log: OpenEventLogW RegisterEventSourceW
+System.Diagnostics.Eventing.Reader | no | Windows' event log: EvtQuery
+System.Diagnostics.Process | no | starting a program as another person
+System.Diagnostics.ProcessStartInfo | no | starting a program as another person
+System.Diagnostics.ProcessThread | no | a thread's priority and processors
+System.ServiceProcess.ServiceController | no | Windows' services: OpenSCManagerW
+System.Management | works | the classes in Questions.txt; any other is refused by its name
+System.DirectoryServices | no | a directory of a Windows network
+System.Security.Cryptography.ProtectedData | no | secrets kept by Windows for a person: CryptProtectData
+System.Configuration.DpapiProtectedConfigurationProvider | no | secrets kept by Windows for a person: CryptProtectData
+System.Security.Cryptography | no | keys kept by Windows (CNG and its older providers)
+System.Security.Cryptography.X509Certificates.X509Certificate2UI | no | Windows' dialogs for certificates: CertOpenStore
+System.Security.Principal.Windows | works | who is signed in and in which groups; becoming somebody else is refused
+System.Security.AccessControl | no | Windows' permissions
+System.IO.FileSystem.AccessControl | no | Windows' permissions
+System.IO.Pipes.AccessControl | no | Windows' permissions
+System.Threading.AccessControl | no | Windows' permissions
+System.Threading.Overlapped | works |
+System.Threading.ThreadPool | no | input and output bound to a handle of Windows'
+System.Threading.EventWaitHandle.OpenExisting | no | an event by its name, shared by programs
+System.Threading.EventWaitHandle.TryOpenExisting | no | an event by its name, shared by programs
+System.Threading.Semaphore.OpenExisting | no | a semaphore by its name, shared by programs
+System.Threading.Semaphore.TryOpenExisting | no | a semaphore by its name, shared by programs
+System.Threading.Thread.SetApartmentState | works |
+System.IO.MemoryMappedFiles.MemoryMappedFile | no | memory by its name, shared by programs
+System.IO.Pipes | no | how many have a pipe open, and waiting until it is read
+System.IO.DriveInfo | no | giving a drive another name
+System.IO.File | no | Windows' own encryption of a file
+System.IO.FileInfo | no | Windows' own encryption of a file
+System.Net.HttpListenerTimeoutManager | no | the limits of Windows' own web server
+System.Net.NetworkInformation | no | what Windows alone tells of a connection, DHCP among it
+System.Net.Sockets | no | handing a socket to another program, and who may reach it
+System.Transactions.TransactionManager | no | transactions over several machines
+System.Drawing.Common | works |
+System.Private.Windows.Core | works |
+System.Private.Windows.GdiPlus | works |
+System.Drawing | works |
+System.Drawing.Design | works |
+System.Design | works |
+System.Windows.Forms | works |
+System.Windows.Forms.Design | works |
+System.Windows.Forms.Design.Editors | works |
+System.Windows.Forms.Primitives | works |
+System.Windows.Extensions | works |
+System.Media.SoundPlayer | no | playing a sound: PlaySoundW
+System.Xaml.Permissions | no | WPF
+Microsoft.VisualBasic | works |
+Microsoft.VisualBasic.Forms | works |
+Microsoft.VisualBasic.DateAndTime | no | setting the machine's clock
+Microsoft.VisualBasic.FileSystem | works |
+Microsoft.VisualBasic.Interaction | works |
+Microsoft.VisualBasic.Interaction.Beep | no | a sound
+Microsoft.VisualBasic.Interaction.CreateObject | no | another program's objects (COM)
+Microsoft.VisualBasic.Interaction.GetObject | no | another program's objects (COM)
+Microsoft.VisualBasic.Strings.StrConv | no | another writing of a text
+System.Console | no | the console's window: its size, its title as it is, its beep and its cursor
+System.Runtime.CompilerServices.IDispatchConstantAttribute | works |
+System.Type.GetTypeFromCLSID | no | other programs' objects (COM); the type is there, and making one of it fails
+System.Type.GetTypeFromProgID | no | other programs' objects (COM); none has that name
+System.Runtime.InteropServices | no | other programs' objects (COM)
+System.Runtime.InteropServices.Marshal.GetIUnknownForObject | works | an object of the program's own
+System.Runtime.InteropServices.Marshal.FinalReleaseComObject | works |
+System.Runtime.InteropServices.Marshal.GetNativeVariantForObject | works | texts, numbers, moments and yes or no

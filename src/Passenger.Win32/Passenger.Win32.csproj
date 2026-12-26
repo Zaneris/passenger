@@ -19,6 +19,7 @@
     <!-- What Windows 11's light theme has for each part it draws, as measured there; how wide Windows draws text in the faces a
          system without them draws in another; and the face that stands in for its own (Selawik, OFL). -->
     <EmbeddedResource Include="Theme/Parts.txt" LogicalName="Parts.txt" />
+    <EmbeddedResource Include="Areas.txt" LogicalName="Areas.txt" />
     <EmbeddedResource Include="Unanswered.txt" LogicalName="Unanswered.txt" />
     <EmbeddedResource Include="Text/Signs.txt" LogicalName="Signs.txt" />
     <EmbeddedResource Include="Text/Metrics.txt.gz" LogicalName="Metrics.txt.gz" />

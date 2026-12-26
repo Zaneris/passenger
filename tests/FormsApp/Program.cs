@@ -76,7 +76,12 @@ internal static class Program
             Managed.Empties();
             return;
         }
-        const string MakesOfCom = "com";
+        const string MakesOfCom = "com", TriesAreas = "areas";
+        if (arguments is [TriesAreas])
+        {
+            Areas.Run();
+            return;
+        }
         if (arguments is [MakesOfCom])
         {
             Com();
