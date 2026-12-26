@@ -553,7 +553,11 @@ public sealed class NewProjectDialog : IdeWindow
     public string? RepositoryNote => repositoryNote.IsVisible ? repositoryNote.Text : null;
 
     /// <summary>The solution's format: "slnx" or "sln", as dotnet new sln takes it.</summary>
-    public string SolutionFormat => format.SelectedItem as string is { } chosen ? chosen.TrimStart('.') : catalog?.SolutionFormat ?? "sln";
+    public string SolutionFormat
+    {
+        get => format.SelectedItem as string is { } chosen ? chosen.TrimStart('.') : catalog?.SolutionFormat ?? "sln";
+        set => format.SelectedItem = "." + value;
+    }
 
     /// <summary>The framework chosen; one the template does not offer is not taken.</summary>
     public string? Framework
@@ -712,13 +716,9 @@ public sealed class NewProjectDialog : IdeWindow
             {
                 WorkspaceTrust.Trust(PathNames.Canonical(plan.Root));
             }
-            if (plan.Solution is not null && !template.IsSolution)
+            if (plan.Solution is not null && !template.IsSolution && !IsSolutionLast(plan) && !await MakeSolutionAsync(plan, writes, cancel.Token))
             {
-                Stage(TemplateWords.CreatingSolution(SolutionName));
-                if (!await MakeSolutionAsync(plan, writes, cancel.Token))
-                {
-                    return;
-                }
+                return;
             }
             if (template.GodotGame)
             {
@@ -770,10 +770,14 @@ public sealed class NewProjectDialog : IdeWindow
                 await hold.Release.WaitAsync(cancel.Token);
             }
             if (!template.IsSolution && !template.OwnProject && (target is not null || plan.Solution is not null) && !there.Contains(OwnSolution(plan), PathNames.Comparer)
-                && File.Exists(OwnSolution(plan)) && (plan.Solution is null || !PathNames.Same(OwnSolution(plan), plan.Solution)))
+                && File.Exists(OwnSolution(plan)) && (IsSolutionLast(plan) || plan.Solution is null || !PathNames.Same(OwnSolution(plan), plan.Solution)))
             {
                 // A template of two projects brings the command line a solution of its own, a second beside the one they go in.
                 await FileText.WhileHeldAsync(() => File.Delete(OwnSolution(plan)));
+            }
+            if (IsSolutionLast(plan) && !await MakeSolutionAsync(plan, writes, cancel.Token))
+            {
+                return;
             }
             List<string> projects = ProjectsIn(plan.ProjectFolder);
             if (projects.Count == 0)
@@ -820,7 +824,6 @@ public sealed class NewProjectDialog : IdeWindow
                 madeSolution = SolutionIn(plan.Root);
                 if (madeSolution is null)
                 {
-                    Stage(TemplateWords.CreatingSolution(SolutionName));
                     if (!await MakeSolutionAsync(plan, writes, cancel.Token))
                     {
                         return;
@@ -1176,6 +1179,7 @@ public sealed class NewProjectDialog : IdeWindow
     /// <summary>dotnet new sln for the plan's solution; false, what Create made removed and why said, when it failed.</summary>
     private async Task<bool> MakeSolutionAsync(Plan plan, Writes writes, CancellationToken cancel)
     {
+        Stage(TemplateWords.CreatingSolution(SolutionName));
         ChildResult solution = await writes.During(() => RunAsync(["sln", "--name", SolutionName, "--output", plan.Root, .. FormatArguments()], plan.Root, cancel));
         if (!solution.Succeeded)
         {
@@ -1310,6 +1314,11 @@ public sealed class NewProjectDialog : IdeWindow
     /// <summary>The solution a template of several projects writes for the command line, by the name it gives it: the project's, in
     /// its folder. No other file of a solution's is taken for it, which another program may have put there.</summary>
     private string OwnSolution(Plan plan) => Path.Combine(plan.ProjectFolder, $"{ProjectName}.sln");
+
+    /// <summary>Whether the solution is made once the project is: where it is the very file a template of several projects writes,
+    /// a .sln in the project's folder by its name, dotnet new would refuse to write over it.</summary>
+    private bool IsSolutionLast(Plan plan) => plan.Solution is { } solution && template is { IsSolution: false, OwnProject: false, GodotGame: false, UnityProject: false }
+        && PathNames.Same(OwnSolution(plan), solution);
 
     /// <summary>The solution files at a folder's top; none in one not there yet.</summary>
     private static IReadOnlyList<string> SolutionsIn(string folder) =>
