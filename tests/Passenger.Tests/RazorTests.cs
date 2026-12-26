@@ -81,6 +81,7 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         {
             Flow.Step(nameof(Structure_lists_the_component_as_written), () => Structure_lists_the_component_as_written(window));
             Flow.Step(nameof(The_line_over_the_code_follows_the_markup), () => The_line_over_the_code_follows_the_markup(window));
+            Flow.Step(nameof(What_a_code_block_declares_has_its_usages_counted_once), () => What_a_code_block_declares_has_its_usages_counted_once(window));
             Flow.Step(nameof(A_page_lists_its_model_and_its_handlers), () => A_page_lists_its_model_and_its_handlers(window));
         }
         finally
@@ -132,6 +133,36 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.PlaceAfter(editor, "<Greeting Na");
         Ui.WaitFor(() => window.Breadcrumbs.TakeLast(4).SequenceEqual(path), () => $"the status bar's path to follow the caret, where it shows {string.Join(" › ", window.Breadcrumbs)}");
         window.ApplySettings(window.Settings with { ShowNavigationBar = true });
+    }
+
+    private void What_a_code_block_declares_has_its_usages_counted_once(MainWindow window)
+    {
+        // The markup, the block itself and the code-behind each use the field; a member's count is one, whichever half asks.
+        window.OpenFile(app.PathOf("Components/Pages/Outlined.razor"));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Counted("string[]? apples", 4);
+        Counted("void Pick(", 0);
+        Ui.PlaceAfter(editor, "<h2>The tail");
+        window.KeyTextInput(" @apples");
+        Counted("string[]? apples", 5);
+        Ui.Run(window, EditorActions.Undo);
+        Counted("string[]? apples", 4);
+        window.OpenFile(app.PathOf("Components/Pages/Outlined.razor.cs"));
+        editor = window.EditorArea.CodeEditor;
+        Counted("int Picked(", 0);
+
+        void Counted(string declared, int usages)
+        {
+            string said = Passenger.Languages.CSharp.SignpostDeclarations.Usages(usages, 0, false).Shown;
+            Ui.WaitFor(() => Above(declared).Contains(said), () => $"{usages} usages over '{declared}', where the row over it says [{string.Join(", ", Above(declared))}]");
+        }
+
+        IEnumerable<string> Above(string declared)
+        {
+            TextSnapshot text = editor.Document.Snapshot;
+            int line = text.GetLineFromOffset(text.ToString().IndexOf(declared, StringComparison.Ordinal));
+            return editor.RowsAbove.Where(r => text.GetLineFromOffset(r.Offset) == line).SelectMany(static r => r.Words).Select(static w => w.Text);
+        }
     }
 
     private void A_page_lists_its_model_and_its_handlers(MainWindow window)

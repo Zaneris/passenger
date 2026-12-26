@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.LanguageServer;
@@ -25,20 +26,26 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         SourceText text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
         SemanticModel? model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
         SyntaxNode? root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        List<ISymbol?> symbols = [.. message.At.Select(at => model is null || root is null || at.Line >= text.Lines.Count ? null
+            : DeclaredAt(model, root, WrittenPlaces.Offset(text, at), cancellationToken))];
+        return await CountedAsync(solution, document.Project.Id, model?.Compilation, symbols, message, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The counts of symbols a project declares, in the order given, null where none is.</summary>
+    internal static async Task<SignpostsFound> CountedAsync(Solution solution, ProjectId project, Compilation? compilation, IReadOnlyList<ISymbol?> symbols, SignpostsAsked message, CancellationToken cancellationToken)
+    {
         Found kept = Kept.GetOrCreateValue(solution);
         List<SignpostCount> counts = [];
-        foreach (Place at in message.At)
+        foreach (ISymbol? symbol in symbols)
         {
             // Each count reads every project that may use the symbol: none is begun while a person's question is answered.
             await AskedFirst.AnsweredAsync(cancellationToken).ConfigureAwait(false);
-            ISymbol? symbol = model is null || root is null || at.Line >= text.Lines.Count ? null
-                : DeclaredAt(model, root, WrittenPlaces.Offset(text, at), cancellationToken);
             if (symbol is null)
             {
                 counts.Add(new SignpostCount(null, null));
                 continue;
             }
-            (ProjectId, string) key = (document.Project.Id, symbol.GetDocumentationCommentId() ?? symbol.ToDisplayString());
+            (ProjectId, string) key = (project, symbol.GetDocumentationCommentId() ?? symbol.ToDisplayString());
             IReadOnlyList<Use>? uses = null;
             if (message.Usages && !kept.Uses.TryGetValue(key, out uses))
             {
@@ -52,7 +59,7 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
             int? yours = uses?.Count(u => !u.Generated);
             counts.Add(new SignpostCount(yours, inheriting,
                 message.Places && uses is not null ? await PlacesAsync(uses, cancellationToken).ConfigureAwait(false) : null,
-                yours == 0 && OutsideCalls.Reach(symbol, model!.Compilation, cancellationToken), (uses?.Count - yours) ?? 0));
+                yours == 0 && OutsideCalls.Reach(symbol, compilation!, cancellationToken), (uses?.Count - yours) ?? 0));
         }
         return new SignpostsFound(counts);
     }
@@ -177,4 +184,58 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         { ContainingType.TypeKind: TypeKind.Interface } => await SymbolFinder.FindImplementationsAsync(symbol, solution, cancellationToken: cancel).ConfigureAwait(false),
         _ => await SymbolFinder.FindOverridesAsync(symbol, solution, cancellationToken: cancel).ConfigureAwait(false),
     };
+}
+
+/// <summary>The counts of the signposts above what a Razor file's <c>@code</c> declares (<see cref="Signposts"/>): each member found
+/// in the C# Razor's generator makes of the file, by the place its name is written at in the file itself. A member is one symbol
+/// however many documents the generator makes, and one with what the code-behind declares, so nothing counts twice.</summary>
+public sealed class RazorSignposts : IExtensionWorkspaceMessageHandler<RazorSignpostsAsked, SignpostsFound>
+{
+    public async Task<SignpostsFound> ExecuteAsync(RazorSignpostsAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        Solution solution = context.Solution;
+        if (SyntaxReads.MarkupAt(solution, message.Path) is not { } razor)
+        {
+            return new SignpostsFound([.. message.Of.At.Select(static _ => new SignpostCount(null, null))]);
+        }
+        SourceText text = await razor.GetTextAsync(cancellationToken).ConfigureAwait(false);
+        int[] asked = [.. message.Of.At.Select(at => at.Line >= text.Lines.Count ? -1 : Changes.OffsetIn(text, at))];
+        Dictionary<int, ISymbol> declared = [];
+        Compilation? compilation = null;
+        IReadOnlyDictionary<string, string> files = SymbolNames.RazorFilesOf(razor.Project);
+        foreach (SourceGeneratedDocument made in await razor.Project.GetSourceGeneratedDocumentsAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (SymbolNames.RazorFileOf(made, files) != razor.FilePath || await made.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not { } root
+                || await made.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model)
+            {
+                continue;
+            }
+            compilation = model.Compilation;
+            foreach ((SyntaxNode node, TextSpan name) in Names(root))
+            {
+                if (await MadeCode.SourceOfAsync(solution, made, name, cancellationToken).ConfigureAwait(false) is { } at && at.File.Id == razor.Id && asked.Contains(at.Span.Start)
+                    && model.GetDeclaredSymbol(node, cancellationToken) is { } symbol)
+                {
+                    declared.TryAdd(at.Span.Start, symbol);
+                }
+            }
+        }
+        return await Signposts.CountedAsync(solution, razor.Project.Id, compilation, [.. asked.Select(a => declared.GetValueOrDefault(a))], message.Of, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>What a file declares that a signpost may stand above, each with where its name is.</summary>
+    private static IEnumerable<(SyntaxNode Node, TextSpan Name)> Names(SyntaxNode root) => root.DescendantNodes(static n => n is not (BlockSyntax or ArrowExpressionClauseSyntax or EqualsValueClauseSyntax)).Select(static node => (node, (node switch
+    {
+        BaseTypeDeclarationSyntax type => type.Identifier,
+        DelegateDeclarationSyntax type => type.Identifier,
+        MethodDeclarationSyntax method => method.Identifier,
+        ConstructorDeclarationSyntax constructor => constructor.Identifier,
+        PropertyDeclarationSyntax property => property.Identifier,
+        IndexerDeclarationSyntax indexer => indexer.ThisKeyword,
+        EventDeclarationSyntax happening => happening.Identifier,
+        EnumMemberDeclarationSyntax member => member.Identifier,
+        OperatorDeclarationSyntax operation => operation.OperatorToken,
+        VariableDeclaratorSyntax { Parent.Parent: BaseFieldDeclarationSyntax } field => field.Identifier,
+        _ => default,
+    }).Span)).Where(static n => n.Item2.Length > 0);
 }

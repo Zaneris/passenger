@@ -34,7 +34,7 @@ internal sealed record ComponentWord(BlazorMode Mode);
 /// <summary>A complexity word: its function by name and which of the functions of that name it is, and its score.</summary>
 internal sealed record ComplexityWord(string Name, int Nth, int Score);
 
-/// <summary>Signposts: a row above each C# type and member of a file shown, saying how many places of the person's own code use it, what implements,
+/// <summary>Signposts: a row above each C# type and member of a file shown, a Razor file's <c>@code</c> too, saying how many places of the person's own code use it, what implements,
 /// overrides or derives from it, and who changed it most (its file's one blame, <see cref="VcsController.BlameOf"/>), a word
 /// pressed to see them; what a test runner calls (<see cref="Declared.ByRunner"/>) says nothing of having no usages. Once anything is known of a file, a row stands for every declaration its parse finds, so the code
 /// never moves again as counts come; those on screen are counted by the extension as typing, scrolling and folding pause,
@@ -136,8 +136,7 @@ internal sealed class Signposts
         }
     }
 
-    /// <summary>A XAML or Razor file open was typed in, whose bindings and markup are counted among the usages of the C# they
-    /// name: the counts on screen are asked again at the next pause, and those of a file not in sight as it is shown.</summary>
+    /// <summary>A XAML file open was typed in, whose bindings are counted among the usages of the C# they name: the counts on screen are asked again at the next pause, and those of a file not in sight as it is shown.</summary>
     private void OnMarkupChanged(object? sender, DocumentChangedEventArgs change)
     {
         generation++;
@@ -205,7 +204,9 @@ internal sealed class Signposts
             }
             else
             {
-                document.Decorations.SetRowsAbove([]);
+                RowAboveList rows = document.Decorations.RowsAbove;
+                int placedRows = PlacedRows(rows);
+                document.Decorations.SetRowsAbove(rows.Replaced(placedRows, rows.Count - placedRows, []));
             }
         }
         if (IsOn)
@@ -282,11 +283,15 @@ internal sealed class Signposts
     {
         IReadOnlyList<RowAbove> rows = settings.Signposts && mode is not null ? [new RowAbove(0, [new RowAboveWord(RunsWords(document, mode).Shown, new ComponentWord(mode))])] : [];
         RowAboveList standing = document.Decorations.RowsAbove;
-        if (rows.Count != standing.Count || rows is [var row] && !row.DrawnAlike(standing[0]))
+        int stood = PlacedRows(standing);
+        if (rows.Count != stood || rows is [var row] && !row.DrawnAlike(standing[0]))
         {
-            document.Decorations.SetRowsAbove(rows);
+            document.Decorations.SetRowsAbove(standing.Replaced(0, stood, rows));
         }
     }
+
+    /// <summary>How many of a file's rows, the first, say where its component runs: one or none, over those of what it declares.</summary>
+    private static int PlacedRows(RowAboveList rows) => rows.Count > 0 && rows[0].Words is not KeptRow && rows[0].Words is [{ Data: ComponentWord }, ..] ? 1 : 0;
 
     /// <summary>Where a component runs, and the file that sets it.</summary>
     private static Words RunsWords(OpenDocument document, BlazorMode mode)
@@ -396,13 +401,13 @@ internal sealed class Signposts
 
     private void Track(OpenDocument document)
     {
-        if (document.Language == Language.Xaml || document.Language == Language.Razor)
+        if (document.Language == Language.Xaml)
         {
             document.Text.Changed -= OnMarkupChanged;
             document.Text.Changed += OnMarkupChanged;
             return;
         }
-        if (document.Language != Language.CSharp || kept.ContainsKey(document))
+        if (document.Language != Language.CSharp && document.Language != Language.Razor || kept.ContainsKey(document))
         {
             return;
         }
@@ -451,13 +456,8 @@ internal sealed class Signposts
 
     private async Task ShowAsync(OpenDocument document, Kept known, CancellationToken cancel)
     {
-        if (document.Syntax is not { } syntax)
-        {
-            return;
-        }
         int version = document.Text.Version;
-        ParsedText parsed = await syntax.CurrentAsync();
-        if (cancel.IsCancellationRequested || version != document.Text.Version || !ReferenceEquals(parsed.Text, document.Text.Snapshot))
+        if (await ParsedAsync(document, known, cancel) is not { } parsed || cancel.IsCancellationRequested || version != document.Text.Version)
         {
             return;
         }
@@ -562,6 +562,41 @@ internal sealed class Signposts
                 return;
             }
             stale = 0;
+        }
+    }
+
+    /// <summary>A file's C# as its text stands: a C# file's parse, or that of a Razor file's <c>@code</c> where Razor's parser finds
+    /// it (<see cref="RazorCode"/>), its places the file's own; null where the text moved on or no server can say.</summary>
+    private async Task<ParsedText?> ParsedAsync(OpenDocument document, Kept known, CancellationToken cancel)
+    {
+        TextSnapshot text = document.Text.Snapshot;
+        if (document.Syntax is { } syntax)
+        {
+            ParsedText current = await syntax.CurrentAsync();
+            return ReferenceEquals(current.Text, document.Text.Snapshot) ? current : null;
+        }
+        if (known.Markup is { } read && read.Text == text)
+        {
+            return read.Code;
+        }
+        if (csharp() is not { IsReady: true } service)
+        {
+            return null;
+        }
+        try
+        {
+            Passenger.Roslyn.Extension.RazorPartsRead parts = await service.RazorPartsAsync(text, document.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase), cancel);
+            ParsedText code = await BackgroundWork.Run(() => SafeDeletion.Parse(RazorCode.In(text, parts.Code), CSharpParsing.Default), cancel);
+            known.Markup = (text, code);
+            return code;
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            return null;
         }
     }
 
@@ -704,6 +739,12 @@ internal sealed class Signposts
         int at = 0;
         using IEnumerator<RowAbove> stood = standing.GetEnumerator();
         bool standingRow = stood.MoveNext();
+        if (PlacedRows(standing) == 1)
+        {
+            // Where a component runs is said apart from what it declares.
+            at++;
+            standingRow = stood.MoveNext();
+        }
         bool wantedRow = NextWanted(known, ref wanted, blame, said, moved, stamp, out RowAbove row);
         while (standingRow || wantedRow)
         {
@@ -1062,7 +1103,7 @@ internal sealed class Signposts
         bool withComplexity, CancellationToken cancel)
     {
         IReadOnlySet<int> byRunner = Testing.TestsAtCaret.CalledByRunner(parsed, attributes);
-        Declared[] declarations = Numbered(SignpostDeclarations.Of(parsed), d => d.Name, (d, nth) => new Declared(d, nth, byRunner.Contains(d.NameOffset)));
+        Declared[] declarations = Numbered([.. SignpostDeclarations.Of(parsed).Where(static d => d.Name.Length > 0)], d => d.Name, (d, nth) => new Declared(d, nth, byRunner.Contains(d.NameOffset)));
         if (!withComplexity)
         {
             return (declarations, null, null);
@@ -1187,6 +1228,9 @@ internal sealed class Signposts
         public FileComplexity? Scored { get; set; }
         public (Anchor Place, string Name)? ExpandedComplexity { get; set; }
         public ParsedText? Parsed { get; set; }
+
+        /// <summary>A Razor file's text whose C# was last read, with it.</summary>
+        public (TextSnapshot Text, ParsedText Code)? Markup { get; set; }
 
         /// <summary>The test attributes of its project its declarations were read with.</summary>
         public IReadOnlySet<string>? TestAttributes { get; set; }

@@ -93,6 +93,7 @@ public static class Handlers
     public const string EditorConfigKeys = "Passenger.Roslyn.Extension.EditorConfigKeys";
     public const string EditorConfigValues = "Passenger.Roslyn.Extension.EditorConfigValues";
     public const string Signposts = "Passenger.Roslyn.Extension.Signposts";
+    public const string RazorSignposts = "Passenger.Roslyn.Extension.RazorSignposts";
     public const string CodeClones = "Passenger.Roslyn.Extension.CodeClones";
     public const string ExtractClones = "Passenger.Roslyn.Extension.ExtractClones";
     public const string Dependencies = "Passenger.Roslyn.Extension.Dependencies";
@@ -123,7 +124,7 @@ public static class Handlers
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, MadePlaces, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
         ComponentClass, ComponentsCode, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, BlazorComponent, ComponentTakes, ComponentsMoved, CodeToBehind, BehindToCode, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
-        RazorOutlines,
+        RazorOutlines, RazorSignposts,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
@@ -790,6 +791,9 @@ public sealed record ComponentCode(
 /// usages and what inherits from them are counted, and whether the places their usages count are given too.</summary>
 public sealed record SignpostsAsked([property: JsonPropertyName("at")] IReadOnlyList<Place> At, [property: JsonPropertyName("usages")] bool Usages,
     [property: JsonPropertyName("inheriting")] bool Inheriting, [property: JsonPropertyName("places")] bool Places = false);
+
+/// <summary>The declarations of a Razor file's <c>@code</c> whose signposts are asked for, their places the file's own.</summary>
+public sealed record RazorSignpostsAsked([property: JsonPropertyName("path")] string Path, [property: JsonPropertyName("of")] SignpostsAsked Of);
 
 /// <summary>Each declaration's counts, in the order asked.</summary>
 public sealed record SignpostsFound([property: JsonPropertyName("counts")] IReadOnlyList<SignpostCount> Counts);

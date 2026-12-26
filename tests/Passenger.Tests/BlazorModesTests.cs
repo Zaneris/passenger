@@ -177,7 +177,7 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
         {
             OpenDocument document = Open(window, file);
             Ui.WaitFor(() => window.CSharpService?.For(document)?.Diagnostics is not null && !document.IsChecking, () => $"{file} to be checked", TimeSpan.FromMinutes(1));
-            Assert.True(file != BlazorModesApp.Within || document.Decorations.RowsAbove.Count == 0, $"the row above {file} says where it runs, which the page around it has refused");
+            Assert.True(file != BlazorModesApp.Within || document.Decorations.RowsAbove.All(static r => r.Offset > 0), $"the row above {file} says where it runs, which the page around it has refused");
             Assert.True(Findings(window, document).Count == 0, $"{file} works as it is, and is told: {Told(window, document)}");
         }
     }
@@ -211,7 +211,7 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
     }
 
     private static void RowSays(OpenDocument document, Words said) =>
-        Ui.WaitFor(() => document.Decorations.RowsAbove is [{ Offset: 0, Words: [{ Text: var text }] }] && text == said.Shown,
+        Ui.WaitFor(() => document.Decorations.RowsAbove is [{ Offset: 0, Words: [{ Text: var text }] }, ..] && text == said.Shown,
             () => $"the row above {document.Name} to say '{said.Shown}', where it says {string.Join(", ", document.Decorations.RowsAbove.SelectMany(r => r.Words).Select(w => w.Text))}", TimeSpan.FromMinutes(1));
 }
 

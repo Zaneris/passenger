@@ -1417,9 +1417,13 @@ public sealed class LspDocument : IDisposable
     /// request (<see cref="Roslyn.Extension.SignpostsAsked"/>): each one's own usages and what inherits from it, as asked, with
     /// the places its usages count where <paramref name="places"/>.</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.SignpostCount>> SignpostsAsync(IReadOnlyList<int> names, bool usages, bool inheriting, bool places = false,
-        CancellationToken cancel = default) =>
-        (await ExtensionAsync<Roslyn.Extension.SignpostsFound>(Roslyn.Extension.Handlers.Signposts,
-            new Roslyn.Extension.SignpostsAsked([.. names.Select(PlaceOf)], usages, inheriting, places), cancel).ConfigureAwait(false)).Counts;
+        CancellationToken cancel = default)
+    {
+        Roslyn.Extension.SignpostsAsked asked = new([.. names.Select(PlaceOf)], usages, inheriting, places);
+        // A Razor file is no C# document of the server's: what its code declares is found by its path.
+        return (await (IsRazor ? RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.SignpostsFound>(Server, Roslyn.Extension.Handlers.RazorSignposts, new Roslyn.Extension.RazorSignpostsAsked(DocumentUris.ToPath(Uri), asked), cancel)
+            : ExtensionAsync<Roslyn.Extension.SignpostsFound>(Roslyn.Extension.Handlers.Signposts, asked, cancel)).ConfigureAwait(false)).Counts;
+    }
 
     /// <summary>The dependency map's ids from the project down of the symbol at an offset, else of the declaration around it,
     /// else of the document's first type (<see cref="Roslyn.Extension.DependencyPlace"/>); none in a document of no project's.</summary>
