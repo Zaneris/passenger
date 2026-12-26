@@ -58,6 +58,8 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
             }
             window.Close();
         }
+        Flow.Step("an app started with Run shows its tree once the window is opened, asked nothing before, and Debug starts it again from there",
+            An_app_started_with_run_shows_its_tree_once_the_window_is_opened_and_debug_starts_it_again_from_there);
         Flow.Step("an inspector socket past what a socket's address holds leaves the app running and the tree saying why",
             An_inspector_socket_past_what_a_sockets_address_holds_leaves_the_app_running_and_the_tree_saying_why);
         Flow.Step("below line breaks only an XML reader counts, the details name and go to each place at the editor's line",
@@ -304,6 +306,72 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
 
         static Element? Find(IEnumerable<Element> elements, string name) =>
             elements.Select(e => e.Name == name ? e : Find(e.Children, name)).FirstOrDefault(e => e is not null);
+    }
+
+    /// <summary>An app Run started: the window does not come by itself, and the app is asked nothing till the person opens it;
+    /// then it shows the app's controls and what they say, that Run started it, and Debug, Break When Value Changes greyed for
+    /// want of the debugger. Hidden, it asks no more. Debug there ends the run and debugs the app, its tree followed under the
+    /// debugger; a run of dotnet watch, whose app carries no inspector, is named in the tree's place, offered to Debug too.</summary>
+    private void An_app_started_with_run_shows_its_tree_once_the_window_is_opened_and_debug_starts_it_again_from_there()
+    {
+        string trace = Path.Combine(TestFolders.Create("run-trace-"), "trace.txt");
+        string? was = Environment.GetEnvironmentVariable(Wire.TraceVariable);
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
+        try
+        {
+            Environment.SetEnvironmentVariable(Wire.TraceVariable, trace);
+            Ui.Launched(window, window.RunAsync(), "the app to build and start", TimeSpan.FromMinutes(4));
+            Ui.WaitFor(() => window.Session.RunApp is { State: LiveAppState.Connected }, () => $"the app's inspector to say hello ({window.Status})", TimeSpan.FromMinutes(2));
+            Ui.Settle();
+            Assert.False(window.DockHost.IsShown(ToolWindowIds.LiveTree), "The Live Visual Tree opened by itself for an app started with Run");
+            Assert.Empty(Asked());
+
+            window.DockHost.Show(ToolWindowIds.LiveTree);
+            LiveTreeView tree = window.LiveTree;
+            Ui.WaitFor(() => tree.Rows.FirstOrDefault(r => r.Element.Name == "Delete")?.Says == "Delete", () => $"the app's tree once the window is opened ({window.LiveApp?.State} {window.LiveApp?.Problem})");
+            Assert.True(tree.BannerText == LiveTreeWords.StartedWithRun(window.LiveApp!.Name).Shown && tree.DebugLink is not null, $"Over the tree of an app started with Run it says {tree.BannerText}");
+            Assert.Equal(window.LiveApp.Name, tree.StatusLine.Split(' ')[0]);
+            Choose(window, "Save");
+            Assert.Equal(LiveTreeWords.BreakNeedsDebugger.English, window.LiveDetails.WhyNotBreak!()?.English);
+
+            window.DockHost.Hide(ToolWindowIds.LiveTree);
+            Ui.Settle();
+            int hidden = Asked().Length;
+            Ui.Hold(TimeSpan.FromSeconds(1), "the app a moment in which a hidden window might ask it something");
+            Assert.True(Asked().Length == hidden, $"The hidden window asked the app: {string.Join("; ", Asked()[hidden..])}");
+
+            window.DockHost.Show(ToolWindowIds.LiveTree);
+            LiveApp ran = window.Session.RunApp!;
+            Ui.Click(tree.DebugLink!);
+            Ui.WaitFor(() => window.Debugger.IsDebugging && window.LiveApp is { State: LiveAppState.Connected } debugged && debugged != ran && tree.Rows.Any(r => r.Element.Name == "Delete"),
+                () => $"the app debugged from the tree ({window.Status})", TimeSpan.FromMinutes(4));
+            Assert.True(ran.State == LiveAppState.Ended && !window.IsRunning, "The app Run started runs on beside the one debugged");
+            Assert.True(tree.BannerText is null && tree.DebugLink is null, $"Over the debugged app's tree it still says {tree.BannerText}");
+            Stop(window);
+
+            window.Session.InspectedRun(window.Session.RunPlan!, hotReload: true);
+            Ui.Settle();
+            Assert.Equal(LiveTreeWords.RunsUnderWatch(window.Session.RunPlan!.Name).Shown, tree.PlaceholderText);
+            window.Session.WatchedEnded();
+            Ui.Settle();
+            Assert.NotEqual(LiveTreeWords.RunsUnderWatch(window.Session.RunPlan.Name).Shown, tree.PlaceholderText);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Wire.TraceVariable, was);
+            window.Close();
+        }
+
+        // Read while the app writes on in it, which Windows lets only a reader sharing it do.
+        string Traced()
+        {
+            using StreamReader read = new(new FileStream(trace, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+            return read.ReadToEnd();
+        }
+
+        // What the inspector was asked of the tree, a line each.
+        string[] Asked() => !File.Exists(trace) ? [] : [.. Traced().Split('\n').Where(line => line.Contains($"] {Wire.Tree} ", StringComparison.Ordinal)
+            || line.Contains($"] {Wire.Says} ", StringComparison.Ordinal) || line.Contains($"] {Wire.Details} ", StringComparison.Ordinal) || line.Contains($"] {Wire.Values} ", StringComparison.Ordinal))];
     }
 
     /// <summary>An inspector's socket whose path is past what a Unix socket's address holds leaves the app running without

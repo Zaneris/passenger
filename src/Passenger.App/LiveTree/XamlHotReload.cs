@@ -67,6 +67,9 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
     /// <summary>The files that have.</summary>
     public IEnumerable<string> Files => edited.Keys;
 
+    /// <summary>Whether a text of a file is the one the app holds, so the places the app tells of the file are the text's.</summary>
+    public bool Holds(string path, string text) => held.TryGetValue(path, out string? holds) && holds == text;
+
     /// <summary>Whether this file has.</summary>
     public bool Has(string path) => edited.ContainsKey(path);
 

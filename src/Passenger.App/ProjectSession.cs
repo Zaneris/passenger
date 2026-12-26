@@ -1519,8 +1519,73 @@ public sealed class ProjectSession : IAsyncDisposable
     public LiveApp? LiveApp => Aspire.SelectedService is not null ? Aspire.SelectedInspection : Debug.Chosen?.App;
 
     /// <summary>What the Live Visual Tree shows: the inspected app (<see cref="LiveApp"/>), else the Godot game chosen
-    /// (<see cref="Game"/>), else the Play mode of the Unity Editor linked to the window (<see cref="UnityPlay"/>).</summary>
-    public ILiveTreeSource? LiveSource => (ILiveTreeSource?)LiveApp ?? (ILiveTreeSource?)Game ?? UnityPlay;
+    /// (<see cref="Game"/>), else the app Run runs (<see cref="RunShown"/>), else the Play mode of the Unity Editor linked to
+    /// the window (<see cref="UnityPlay"/>); one that has ended only while none of them runs, nor dotnet watch
+    /// (<see cref="Watched"/>).</summary>
+    public ILiveTreeSource? LiveSource
+    {
+        get
+        {
+            ILiveTreeSource?[] sources = [LiveApp, Game, RunShown is { } shown ? shown() : RunApp, UnityPlay];
+            return sources.FirstOrDefault(source => source is { State: not LiveAppState.Ended }) ?? (Watched is null ? sources.FirstOrDefault(source => source is not null) : null);
+        }
+    }
+
+    /// <summary>The app Run runs in the tab the Run window shows; null until a window says, which is <see cref="RunApp"/>.</summary>
+    public Func<LiveApp?>? RunShown { get; set; }
+
+    /// <summary>The Run window shows another tab, so what the Live Visual Tree shows may be another.</summary>
+    public void RunShownChanged()
+    {
+        UiThread.Check();
+        LiveAppChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The configuration whose run started an app Run runs, no debugger on it, which debugging it starts again; null
+    /// for an app of Debug's, a service's, or none.</summary>
+    public string? RunOf(ILiveTreeSource? source) => source is not LiveApp app || Debug.Apps.Any(a => a.App == app) ? null
+        : app == RunApp ? app.Name : partApps.Where(p => p.App == app).Select(p => p.Run).FirstOrDefault();
+
+    /// <summary>The apps Run runs in tabs of the Run window of their own (a run of several projects), each with its tab's name
+    /// and its run's configuration; an ended one until another starts.</summary>
+    private readonly List<(string Name, string Run, LiveApp App)> partApps = [];
+
+    /// <summary>A plan as Run launches it in a tab of its own (<paramref name="run"/>'s configuration started it): an app this
+    /// machine draws carries the inspector, as Run's one program does; null for any other.</summary>
+    public LiveApp? InspectedPart(LaunchPlan plan, string run)
+    {
+        UiThread.Check();
+        foreach ((_, _, LiveApp ended) in partApps.Where(p => p.Name == plan.Name || p.App.State == LiveAppState.Ended))
+        {
+            ended.Dispose();
+        }
+        partApps.RemoveAll(p => p.Name == plan.Name || p.App.State == LiveAppState.Ended);
+        LiveApp? app = plan.Device is null && plan.MacCatalyst is null ? Reloaded(LiveTree.LiveApp.For(plan, Overlays)) : null;
+        if (app is not null)
+        {
+            partApps.Add((plan.Name, run, app));
+            InspectedChanged?.Invoke(this, EventArgs.Empty);
+        }
+        return app;
+    }
+
+    /// <summary>The app dotnet watch runs for Run, which carries no inspector (a file-based program's, say), by its
+    /// configuration's name; null for none, a program that draws no windows of its own among them.</summary>
+    public string? Watched => watched is { } plan && LiveTree.LiveApp.Inspected(plan) is not null ? plan.Name : null;
+
+    /// <summary>What dotnet watch runs for Run, asked anew whether it is an app, as watch builds it first.</summary>
+    private LaunchPlan? watched;
+
+    /// <summary>dotnet watch ended.</summary>
+    public void WatchedEnded()
+    {
+        UiThread.Check();
+        if (watched is not null)
+        {
+            watched = null;
+            LiveAppChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>The Play mode of the Unity Editor linked to the window, from its start until another starts, saying it ended
     /// once it stops; null before the editor first plays.</summary>
@@ -1753,8 +1818,8 @@ public sealed class ProjectSession : IAsyncDisposable
         return Within(DeviceLaunches.EndLimit, Folder, [("the apps on devices", down)]);
     }
 
-    /// <summary>The Avalonia or WPF app Run started last, inspected for its failed bindings and agents' tools (the Live Visual
-    /// Tree follows the debugger's); null after any other program, or one Hot Reload runs. It ends with its run, and with the
+    /// <summary>The Avalonia or WPF app Run started last, inspected for its failed bindings, agents' tools and, where no
+    /// app is debugged, the Live Visual Tree; null after any other program, or one Hot Reload runs. It ends with its run, and with the
     /// folder.</summary>
     public LiveApp? RunApp { get; private set; }
 
@@ -1765,7 +1830,9 @@ public sealed class ProjectSession : IAsyncDisposable
         UiThread.Check();
         RunApp?.Dispose();
         RunApp = hotReload ? null : Reloaded(LiveTree.LiveApp.For(plan, Overlays));
+        watched = hotReload ? plan : null;
         InspectedChanged?.Invoke(this, EventArgs.Empty);
+        LiveAppChanged?.Invoke(this, EventArgs.Empty);
         return RunApp?.Plan ?? plan;
     }
 
@@ -1806,6 +1873,7 @@ public sealed class ProjectSession : IAsyncDisposable
             RunApp is { } run ? new InspectedApp(run, RunningKind.Run, "run") : null,
             ProfiledApp is { } profiled ? new InspectedApp(profiled, RunningKind.Profile, "profile") : null,
         }.OfType<InspectedApp>()
+        .Concat(partApps.Select(p => new InspectedApp(p.App, RunningKind.Run, p.Name)))
         .Concat(Debug.Apps.Select(a => new InspectedApp(a.App, RunningKind.Debug, a.Tab.Name) { Tab = a.Tab }))
         .Concat(Aspire.Apps.SelectMany(app => app.Services.Where(service => service.Inspection is not null)
             .Select(service => new InspectedApp(service.Inspection!, RunningKind.Service, app.NameOf(service)))))
@@ -3172,6 +3240,7 @@ public sealed class ProjectSession : IAsyncDisposable
             app.Dispose();
         }
         RunApp?.Dispose();
+        partApps.ForEach(p => p.App.Dispose());
         ProfiledApp?.Dispose();
         foreach (Godot.GodotGame running in games.ToList())
         {

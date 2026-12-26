@@ -42,6 +42,7 @@ public sealed class BindingValuesTests : IClassFixture<RestoredFolders>, IDispos
     public void A_debugged_apps_bindings_show_their_values_and_a_window_shown_is_collected_once_it_closes()
     {
         Flow.StepApart("a debugged app's view shows its bindings' values after them and on hover, paused and running, with a control chosen", () => new BindingValuesTests(folders), t => t.A_debugged_apps_view_shows_its_bindings_values_after_them_and_on_hover_paused_and_running_with_a_control_chosen());
+        Flow.StepApart("an app started with Run shows its values once a control is chosen in its tree, none after a file edited since", () => new BindingValuesTests(folders), t => t.An_app_started_with_run_shows_its_values_once_a_control_is_chosen_and_none_after_a_file_edited_since());
         Flow.StepApart("a window whose values were shown is collected once it closes as the app runs", () => new BindingValuesTests(folders), t => t.A_window_whose_values_were_shown_is_collected_once_it_closes_as_the_app_runs());
     }
 
@@ -120,6 +121,43 @@ public sealed class BindingValuesTests : IClassFixture<RestoredFolders>, IDispos
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debugging to end");
         Ui.WaitFor(() => editor.LineAnnotations.Count == 0, "the values to go with the app");
+        window.Close();
+    }
+
+    /// <summary>With no debugger the app says its values as under one: once a control is chosen in the Live Visual Tree, and none
+    /// after the window is hidden. No debugger carries its build's places through an edit, so a file edited since shows none
+    /// rather than another line's, and shows them again as the app holds it.</summary>
+    private void An_app_started_with_run_shows_its_values_once_a_control_is_chosen_and_none_after_a_file_edited_since()
+    {
+        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        Assert.Null(window.OpenFile(Xaml));
+        Ui.Settle();
+        Ui.Launched(window, window.RunAsync(), "the app to build and start", TimeSpan.FromMinutes(4));
+        window.DockHost.Show(ToolWindowIds.LiveTree);
+        LiveTreeView tree = window.LiveTree;
+        Ui.WaitFor(() => tree.Rows.Any(r => r.Element.Name == "Customer"), () => $"the Live Visual Tree to show the app's window ({window.LiveApp?.State} {window.LiveApp?.Problem})", TimeSpan.FromMinutes(2));
+        Assert.Null(window.OpenFile(Xaml));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        int title = Line(Xaml, "Title=");
+        const string Titled = "Title: \"Binding Values\"";
+        Assert.Null(Value(editor, title));
+        tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == "Customer");
+        Ui.WaitFor(() => Value(editor, title) == Titled, () => $"the window's title after its binding, not {Value(editor, title)} ({window.Status})", TimeSpan.FromMinutes(1));
+
+        window.DockHost.Hide(ToolWindowIds.LiveTree);
+        Ui.WaitFor(() => editor.LineAnnotations.Count == 0, "the values to go with the tree");
+        window.DockHost.Show(ToolWindowIds.LiveTree);
+        Ui.WaitFor(() => Value(editor, title) == Titled, "the values back with the tree", TimeSpan.FromMinutes(1));
+
+        editor.GoTo(new TextPosition(0, 0));
+        editor.Focus();
+        window.KeyTextInput(" ");
+        Ui.WaitFor(() => editor.LineAnnotations.Count == 0, () => $"no values in a file edited since its build, where it shows {string.Join(" | ", editor.LineAnnotations.Select(a => a.Text))}");
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => Value(editor, title) == Titled, "the values back once the file is as the app holds it", TimeSpan.FromMinutes(1));
+
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.IsRunning && editor.LineAnnotations.Count == 0, "the values to go with the app");
         window.Close();
     }
 

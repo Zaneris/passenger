@@ -89,6 +89,7 @@ public sealed class RunPane : DockPanel
         else
         {
             Follow();
+            PartShown?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -101,7 +102,11 @@ public sealed class RunPane : DockPanel
         }
         partTabs.Choice = part;
         Follow();
+        PartShown?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Another part's tab was shown, or the parts went.</summary>
+    public event EventHandler? PartShown;
 
     /// <summary>One of the window's actions a part's console asked for (its Rerun, its Stop), as the window's console asks
     /// for its own.</summary>

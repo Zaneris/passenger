@@ -108,7 +108,7 @@ public partial class MainWindow
         }
         caretMoved = Editors.CodeEditor;
         caretRested?.Restart();
-        if (LiveApp is { State: LiveAppState.Connected })
+        if (LiveApp is { State: LiveAppState.Connected } && !liveTree!.Undebugged)
         {
             Dock.Come(ToolWindowIds.LiveTree);
         }
@@ -139,7 +139,7 @@ public partial class MainWindow
         TextSnapshot text = document.Text.Snapshot;
         XmlTree tree = XmlTree.Parse(text.ToString());
         XmlElement? element = XamlFile.ObjectAt(tree, editor.Selections.Primary.Caret);
-        bool live = settings.XamlWorkspace && LiveApp is { State: LiveAppState.Connected };
+        bool live = settings.XamlWorkspace && LiveApp is { State: LiveAppState.Connected } && (!liveTree!.Undebugged || liveTree.IsShown);
         // The check's problems, where it has read the text as it stands: a value's attribute it cannot resolve says so.
         IReadOnlyList<XamlDiagnostic> found = session.Xaml.For(document) is { } xaml && xaml.DiagnosedVersion == document.Text.Version ? xaml.Diagnostics : [];
         if (PreviewPaneOf(document) is not null)

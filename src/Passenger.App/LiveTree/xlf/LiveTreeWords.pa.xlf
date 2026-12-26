@@ -372,9 +372,19 @@
         <target state="translated" state-qualifier="leveraged-mt">ਟ੍ਰੀ ਵਿੱਚ ਕੋਈ ਨੋਡ ਚੁਣੋ।</target>
         <note>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</note>
       </trans-unit>
+      <trans-unit id="StartedWithRun">
+        <source>{app} was started with Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} ਨੂੰ “ਚਲਾਓ” ਨਾਲ ਸ਼ੁਰੂ ਕੀਤਾ ਗਿਆ</target>
+        <note>The Live Visual Tree window: a line over the tree of an app no debugger is on, before a link that debugs it. {app} is its configuration's name; Run is the action.</note>
+      </trans-unit>
+      <trans-unit id="RunsUnderWatch">
+        <source>{app} runs under dotnet watch, so its windows and controls can't be shown here. Debug it to see them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} dotnet watch ਹੇਠ ਚੱਲ ਰਿਹਾ ਹੈ, ਇਸ ਲਈ ਇਸ ਦੀਆਂ ਵਿੰਡੋਆਂ ਅਤੇ ਕੰਟਰੋਲ ਇੱਥੇ ਨਹੀਂ ਵਿਖਾਏ ਜਾ ਸਕਦੇ। ਉਹਨਾਂ ਨੂੰ ਵੇਖਣ ਲਈ ਇਸ ਨੂੰ ਡੀਬੱਗ ਕਰੋ।</target>
+        <note>The Live Visual Tree window, in the tree's place, before a link that debugs it: {app} is the configuration's name. dotnet watch is a command.</note>
+      </trans-unit>
       <trans-unit id="NothingShown">
-        <source>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ Avalonia, WPF, WinUI, .NET MAUI ਜਾਂ Windows Forms ਐਪ ਦੀਆਂ ਵਿੰਡੋਆਂ ਅਤੇ ਕੰਟਰੋਲ ਇੱਥੇ ਵੇਖਣ ਲਈ ਉਸ ਨੂੰ ਡੀਬੱਗ ਕਰੋ, ਜਾਂ ਕਿਸੇ Godot ਗੇਮ ਦਾ ਸੀਨ ਵੇਖਣ ਲਈ ਉਸ ਨੂੰ ਚਲਾਓ ਜਾਂ ਇੱਥੇ ਜੁੜੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਪਲੇ ਕਰੋ।</target>
+        <source>Run or debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ Avalonia, WPF, WinUI, .NET MAUI ਜਾਂ Windows Forms ਐਪ ਦੀਆਂ ਵਿੰਡੋਆਂ ਅਤੇ ਕੰਟਰੋਲ ਇੱਥੇ ਵੇਖਣ ਲਈ ਉਸ ਨੂੰ ਚਲਾਓ ਜਾਂ ਡੀਬੱਗ ਕਰੋ, ਜਾਂ ਕਿਸੇ Godot ਗੇਮ ਦਾ ਸੀਨ ਵੇਖਣ ਲਈ ਉਸ ਨੂੰ ਚਲਾਓ ਜਾਂ ਇੱਥੇ ਜੁੜੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਪਲੇ ਕਰੋ।</target>
         <note>The Live Visual Tree window: what it says while it follows no app.</note>
       </trans-unit>
       <trans-unit id="WaitingForMonitors">

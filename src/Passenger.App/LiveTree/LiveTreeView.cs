@@ -56,6 +56,9 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
     private readonly TextBlock status;
     private readonly TextBlock monitors;
     private readonly Banner banner = Banner.Wrapping();
+
+    /// <summary>Debug, offered in the banner while the app shown was started with Run.</summary>
+    private readonly Button debugLink;
     private readonly Panel treePane;
 
     /// <summary>The bar's buttons and, after them, what is shown.</summary>
@@ -155,7 +158,10 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
             GoToRequested?.Invoke(this, source);
             return true;
         });
+        debugLink = banner.Link(ActionTitles.Debug, () => DebugRequested?.Invoke(this, EventArgs.Empty));
+        debugLink.IsVisible = false;
         placeholder = new EmptyState();
+        placeholder.ActionRequested += (_, _) => DebugRequested?.Invoke(this, EventArgs.Empty);
         treePane = new Panel { Children = { tree, placeholder } };
         rows.CollectionChanged += (_, _) =>
         {
@@ -510,9 +516,10 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
 
 
     /// <summary>What the window says while it has no tree (nothing debugged, the app not up, refused, ended), or atop the
-    /// tree (paused); and the status bar's line beside the buttons.</summary>
-    public void ShowStatus(Words? message, Words? line)
+    /// tree (paused); and the status bar's line beside the buttons. With <paramref name="debugs"/> Debug is offered under it.</summary>
+    public void ShowStatus(Words? message, Words? line, bool debugs = false)
     {
+        placeholder.Offer(debugs ? AppActions.Debug : null, ActionTitles.Debug);
         placeholder.Say(message ?? Words.Verbatim(string.Empty));
         placeholder.IsVisible = message is not null && rows.Count == 0 && aside is null;
         ShownWords.Set(status, TextBlock.TextProperty, line ?? Words.Verbatim(string.Empty));
@@ -592,10 +599,18 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
     public string? MonitorsLine => monitorsText?.Shown;
 
     /// <summary>A note over the tree that what it shows is not live (the app paused), or none.</summary>
-    public void ShowBanner(Words? text)
+    /// <param name="debugs">Whether Debug is offered beside it: the app was started with Run.</param>
+    public void ShowBanner(Words? text, bool debugs = false)
     {
+        debugLink.IsVisible = debugs;
         banner.Say(text);
     }
+
+    /// <summary>Debug was asked for the app started with Run, from the banner or the words in the tree's place.</summary>
+    public event EventHandler? DebugRequested;
+
+    /// <summary>The banner's Debug, while it is offered.</summary>
+    public Button? DebugLink => debugLink.IsVisible ? debugLink : null;
 
     /// <summary>The note over the tree, while it shows one.</summary>
     public string? BannerText => banner.Said;

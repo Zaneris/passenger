@@ -88,6 +88,9 @@ public sealed class PartRun : INamedRun, IDisposable
     /// <summary>What it has to show beside its console; null before its program starts, and for one with nothing.</summary>
     internal Telemetry.RunTelemetry? Telemetry { get; set; }
 
+    /// <summary>The app it runs with Passenger's inspector in it, as last started; null for any other program.</summary>
+    public LiveTree.LiveApp? App { get; set; }
+
     /// <summary>The agent whose call started it, by its connection; null for a person's run.</summary>
     public Mcp.AgentConnection? StartedBy { get; set; }
 

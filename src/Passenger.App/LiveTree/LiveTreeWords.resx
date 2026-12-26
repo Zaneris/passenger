@@ -308,8 +308,16 @@
     <value>Choose a node in the tree.</value>
     <comment>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</comment>
   </data>
+  <data name="StartedWithRun" xml:space="preserve">
+    <value>{app} was started with Run</value>
+    <comment>The Live Visual Tree window: a line over the tree of an app no debugger is on, before a link that debugs it. {app} is its configuration's name; Run is the action.</comment>
+  </data>
+  <data name="RunsUnderWatch" xml:space="preserve">
+    <value>{app} runs under dotnet watch, so its windows and controls can't be shown here. Debug it to see them.</value>
+    <comment>The Live Visual Tree window, in the tree's place, before a link that debugs it: {app} is the configuration's name. dotnet watch is a command.</comment>
+  </data>
   <data name="NothingShown" xml:space="preserve">
-    <value>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</value>
+    <value>Run or debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</value>
     <comment>The Live Visual Tree window: what it says while it follows no app.</comment>
   </data>
   <data name="WaitingForMonitors" xml:space="preserve">

@@ -38,6 +38,13 @@ public sealed class BindingValuesController
         this.tree = tree;
         soon = new Debounce(TimeSpan.FromMilliseconds(100), RefreshAsync, Hold);
         tree.ChosenChanged += (_, _) => Invalidate();
+        tree.ShownChanged += (_, _) =>
+        {
+            if (tree.Undebugged)
+            {
+                Invalidate();
+            }
+        };
         editors.ActiveChanged += (_, _) => ShownChanged();
         editors.Opened += (_, document) => Follow(document);
         editors.Closed += (_, document) => readings.Remove(document);
@@ -106,7 +113,7 @@ public sealed class BindingValuesController
         next.Debug.StateChanged += OnDebugStateChanged;
         next.Debug.SelectionChanged += OnSelectedAppChanged;
         next.LiveAppChanged += OnSelectedAppChanged;
-        FollowApp(next.LiveApp);
+        FollowApp(next.LiveSource as LiveApp);
         Invalidate();
     }
 
@@ -115,7 +122,7 @@ public sealed class BindingValuesController
     private void OnSelectedAppChanged(object? sender, EventArgs e)
     {
         UiThread.Check();
-        FollowApp(session?.LiveApp);
+        FollowApp(session?.LiveSource as LiveApp);
         Invalidate();
     }
 
@@ -176,7 +183,10 @@ public sealed class BindingValuesController
         }
     }
 
-    private Mode? ModeNow() => session?.Debug is { Session: { } debugged } debug && app is { State: LiveAppState.Connected or LiveAppState.Waiting } live
+    /// <summary>Whether the app is one Run runs, no debugger on it: read as it runs, only while the Live Visual Tree shows it.</summary>
+    private bool Undebugged => app is not null && app == tree.App && tree.Undebugged;
+
+    private Mode? ModeNow() => Undebugged ? tree is { IsShown: true, Chosen: not null } && app is { State: LiveAppState.Connected } ? Mode.Running : null : session?.Debug is { Session: { } debugged } debug && app is { State: LiveAppState.Connected or LiveAppState.Waiting } live
         ? debugged.State == DebugState.Paused && debug.Stop is not null ? Mode.Paused
             : debugged.State == DebugState.Running && tree.Chosen is not null && live.State == LiveAppState.Connected ? Mode.Running
             : null
@@ -238,6 +248,13 @@ public sealed class BindingValuesController
         }
         foreach ((OpenDocument document, (int first, int last)) in Shown())
         {
+            // With no debugger to carry a build's places through edits, only a file as the app holds it is read.
+            if (Undebugged && app?.Xaml?.Holds(document.Path, document.Text.Snapshot.ToString()) != true)
+            {
+                document.LiveValues = [];
+                readings.Remove(document);
+                continue;
+            }
             if (!readings.TryGetValue(document, out Reading? read) || read.Generation != now)
             {
                 readings[document] = read = new Reading(now);
@@ -298,12 +315,17 @@ public sealed class BindingValuesController
     /// lines); none for an element on a line written since.</summary>
     private (int Line, int Column)? Spot(OpenDocument document, XamlBinding binding)
     {
-        DebugController? debug = session?.Debug;
+        DebugController? debug = Undebugged ? null : session?.Debug;
         if (debug is not null && !debug.IsBuiltLine(document.Path, binding.Line))
         {
             return null;
         }
-        TextPosition built = debug?.BuiltPlace(document.Path, binding.Line, binding.Column) ?? new TextPosition(binding.Line, binding.Column);
+        if (debug is null)
+        {
+            Lsp.LspPosition at = CSharp.ServerPlaces.CompiledPositionOf(document.Path, document.Text.Snapshot, new TextPosition(binding.Line, binding.Column));
+            return (at.Line + 1, at.Character + 1);
+        }
+        TextPosition built = debug.BuiltPlace(document.Path, binding.Line, binding.Column);
         return (built.Line + 1, built.Column + 1);
     }
 

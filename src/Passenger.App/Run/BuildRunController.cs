@@ -192,6 +192,8 @@ public sealed partial class BuildRunController
         this.parts = parts;
         // A Debug tab that comes or goes brings its app's failed bindings to Problems, or takes them away.
         session.InspectedChanged += (_, _) => ShowBindings();
+        // The app of the tab the Run window shows; of a tab that runs none, the first of the run's others that does.
+        session.RunShown = () => ShownOwnPart()?.App ?? partRuns.Select(p => p.App).FirstOrDefault(app => app is { State: not LiveAppState.Ended }) ?? session.RunApp;
         session.GameStarted += (_, game) => FollowGame(game);
         session.Debug.ExceptionRead += (_, stopped) => HearThrown(stopped);
         session.Builder.Line += (_, line) =>
@@ -1551,7 +1553,7 @@ public sealed partial class BuildRunController
             // A game of GDScript alone takes its saved scripts over its own connection: no debugger holds its start for C#'s edits.
             bool heldStart = reloaded && !plan.ScriptsAlone && plan.Device is null && plan.MacCatalyst is null;
             work.Say(LaunchWords.Starting(chosen.Name));
-            ran = chosen.Name;
+            (ran, ranAs) = (chosen.Name, chosen);
             RunProject = Path.GetDirectoryName(plan.Project);
             // A Godot game's, with Passenger as its remote debugger.
             (plan, Godot.GodotGame? game) = session.Listened(plan);
@@ -1712,6 +1714,10 @@ public sealed partial class BuildRunController
                 parts.OpenBrowser(plan, session.Runner.Ended);
             }
             EndWith(inspected, notStarted is null ? session.Runner.Ended : Task.CompletedTask);
+            if (watched)
+            {
+                IdeErrors.Observe(EndWatchedAsync(plan, notStarted is null ? session.Runner.Ended : Task.CompletedTask));
+            }
             EndWith(game, notStarted is null ? session.Runner.Ended : Task.CompletedTask);
             if (notStarted is null)
             {
@@ -1860,11 +1866,16 @@ public sealed partial class BuildRunController
     /// which it takes. Null once it runs, else why not.</summary>
     private async Task<Words?> StartInTabAsync(PartRun tab, LaunchPlan plan, bool held, Working work, BuiltEdits? edits, Action started)
     {
-        if (await tab.StartAsync(StartOf(plan, held), null) is { } refused)
+        LiveApp? inspected = tab.App = session.InspectedPart(plan, tab.Run);
+        session.RunShownChanged();
+        Words? refused = await tab.StartAsync(StartOf(inspected?.Plan ?? plan, held), null);
+        EndWith(inspected, refused is null ? tab.Ended : Task.CompletedTask);
+        if (refused is not null)
         {
             edits?.Dispose();
             return refused;
         }
+        WatchBindings(inspected, tab.Console);
         tab.Telemetry = RunTelemetry.Started(plan, tab.ProcessId, tab.Ended, parts.Views.RunWindow.Follow);
         parts.Views.RunWindow.Follow();
         started();
@@ -3646,6 +3657,26 @@ public sealed partial class BuildRunController
             app.Dispose();
         }
     }
+
+    /// <summary>The app dotnet watch runs, which the Live Visual Tree names, named no longer once its run has ended.</summary>
+    private async Task EndWatchedAsync(LaunchPlan plan, Task ended)
+    {
+        await ended;
+        // Another start's is its own to let go of.
+        if (session.RunPlan == plan && !session.IsEnded)
+        {
+            session.WatchedEnded();
+        }
+    }
+
+    /// <summary>Debugs the app a run started, by its configuration's name, from the Live Visual Tree: the run is asked about and
+    /// ended first, as Debug does with any running (<see cref="EndRunningAsync"/>). Null once its session is open, else why not.</summary>
+    public Task<Words?> DebugRunAsync(string name) =>
+        (session.Configurations.All.FirstOrDefault(c => c.Name == name) ?? (ranAs?.Name == name ? ranAs : null)) is { } configuration
+            ? DebugAsync(configuration, null) : Task.FromResult<Words?>(LaunchWords.NothingToRestart);
+
+    /// <summary>The configuration Run ran last in its console or the terminal, one listed nowhere among them.</summary>
+    private RunConfiguration? ranAs;
 
     /// <summary>An app's failed bindings as they come: each a line of its console linked to its XAML (none for a program in
     /// the terminal, whose text is its own), and Problems' Bindings, with what the app could not tell. Those told at once
