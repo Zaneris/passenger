@@ -819,6 +819,10 @@
       "for": "IBus not asked about a letter a dead key or Compose made (ComposedKeys)"
     },
     {
+      "item": "AvaloniaUI/Avalonia#22863",
+      "for": "what Passenger and a Windows Forms app have Orca say, which ours announces on the bus (AccessibilityBus.Announce)"
+    },
+    {
       "item": "AvaloniaUI/Avalonia.Headless.Integrations#3",
       "for": "the repository's own tests held to xunit.v3 3.2"
     },

@@ -73,6 +73,11 @@ internal sealed class FacePeer : ControlAutomationPeer
         string before = announced.Words;
         announced = (words, isUrgent ? AutomationLiveSetting.Assertive : AutomationLiveSetting.Polite);
         RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, before, words);
+        if (OperatingSystem.IsLinux() && TopLevel.GetTopLevel(Owner) is { } window)
+        {
+            // Of the window, as the bridge knows nothing of what lies between it and the program's things.
+            AccessibilityBus.Announce(CreatePeerForElement(window), words, isUrgent);
+        }
     }
 
     /// <summary>The program said anew what is in the window: each thing there was takes what is said of it now, and tells what that changed.</summary>

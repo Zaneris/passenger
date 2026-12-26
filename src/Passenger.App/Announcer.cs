@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Passenger.App.AtSpi;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -44,7 +45,7 @@ public sealed class LiveText : TextBlock
 /// It takes Words, never a string, so words written in the code for a reader alone, which no window shows, fail the build.
 /// Each is heard through the window's one announcing region, a live region its words are put in, whose name change
 /// Avalonia's bridges turn into the system's own: UI Automation's LiveRegionChanged on Windows, AXLiveRegionChanged with an
-/// announcement on macOS; on Linux its AT-SPI bridge sends only the region's new name, as a property change. UI thread
+/// announcement on macOS; on Linux as the bus' announcement (<see cref="AccessibilityBus.Announce"/>). UI thread
 /// only.</summary>
 public sealed class Announcer
 {
@@ -277,6 +278,10 @@ public sealed class Announcer
             Live(region, urgency);
             region.Text = words;
             PeerChanges.Tell(peer, AutomationElementIdentifiers.NameProperty, before, words);
+            if (OperatingSystem.IsLinux())
+            {
+                AccessibilityBus.Announce(peer, words, urgency == Urgency.Assertive);
+            }
         }
     }
 }

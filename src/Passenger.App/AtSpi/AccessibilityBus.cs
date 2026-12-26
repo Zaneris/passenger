@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Automation;
@@ -207,6 +208,28 @@ public static class AccessibilityBus
     }
 
     private static void Met(AtSpiServer found) => server = found;
+
+    /// <summary>Whether the bridge says itself what a live region says anew, as Avalonia's next does (AvaloniaUI/Avalonia#22863): then it is told by that alone.</summary>
+    private static bool SaysAnnouncements { get; } = typeof(AtSpiEventObjectHandler).GetMethod("EmitAnnouncementSignal", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) is not null;
+
+    /// <summary>Has Orca say words a program tells, from the region they stand in, at once where they are urgent.</summary>
+    public static void Announce(AutomationPeer from, string words, bool isUrgent)
+    {
+        const int Polite = 1, Assertive = 2;
+        if (SaysAnnouncements || words.Length == 0 || server is not { HasEventListeners: true } bridge)
+        {
+            return;
+        }
+        for (AutomationPeer? at = from; at is not null; at = at.GetParent())
+        {
+            // The region itself may never have been met; its window has.
+            if (bridge.TryGetAttachedNode(at) is { EventObjectHandler: { } tells })
+            {
+                tells.EmitSignal("Announcement", string.Empty, isUrgent ? Assertive : Polite, 0, new DBusVariant(words), AtSpiEventObjectHandler.EmptyProperties());
+                return;
+            }
+        }
+    }
 
     /// <summary>Has a window's keys told wherever they go: the bridge tells of a thing only where a reader has met it, which for most of a window's is never, so the way down to
     /// it is made known first. Called before the window is shown, so that this hears of the keys before the bridge does.</summary>

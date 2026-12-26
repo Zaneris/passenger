@@ -1,7 +1,11 @@
+using System.Reflection;
+using System.Threading.Channels;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Passenger.App;
 using Passenger.App.AtSpi;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.Tests;
@@ -118,6 +122,32 @@ public sealed class AccessibilityBusTests
         Assert.DoesNotContain(marked, line => line.Contains('!', StringComparison.Ordinal));
     }
 
+    /// <summary>What leaves for the bus as Passenger tells a person something: Avalonia's bridge over a wire of the test's.</summary>
+    [AvaloniaFact]
+    public void Orca_is_told_once_and_how_soon_what_a_window_tells_a_person()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The accessibility bus is Linux's");
+        Small window = new() { Width = 400, Height = 300, Content = new DockPanel() };
+        window.Show();
+        using (BusWire wire = BusWire.Stand(window))
+        {
+            Words done = Words.Verbatim("3 files changed"), failed = Words.Verbatim("the build failed");
+            Announcer announcer = Announcer.Of(window) ?? throw new InvalidOperationException("the window tells nobody anything");
+            // Met as Orca meets it, so that a bridge which announces its changed words by itself is on the wire too: then all would be said twice, and ours has to go.
+            AccessibilityBus.MakeKnown(ControlAutomationPeer.CreatePeerForElement(window), ControlAutomationPeer.CreatePeerForElement(announcer.Region));
+            announcer.Tell(done, Urgency.Polite);
+            Ui.WaitFor(() => wire.Announced.Count > 0, "an announcement on the bus");
+            announcer.Tell(failed, Urgency.Assertive);
+            Ui.WaitFor(() => wire.Announced.Count > 1, "one that is urgent");
+            Ui.Settle();
+            Assert.Equal([(done.Shown, 1), (failed.Shown, 2)], wire.Announced);
+            Assert.Contains(wire.Members, member => member == "PropertyChange");
+        }
+        window.Close();
+    }
+
+    private sealed class Small : IdeWindow;
+
     /// <summary>A field's answers with what is told of it, as the bus' signals would carry it.</summary>
     private static (BusText Bus, List<string> Told) Heard(AutomationPeer peer)
     {
@@ -127,5 +157,87 @@ public sealed class AccessibilityBusTests
             Placed = (place, _) => place, InWindow = (at, _) => at,
         };
         return (bus, told);
+    }
+}
+
+/// <summary>The accessibility bus in the place of a real one: Avalonia's bridge with a window in it, and each message that leaves it. The bridge is internal to Avalonia, so it is put up by
+/// its members' names, and one that has them otherwise fails here.</summary>
+internal sealed class BusWire : IDisposable
+{
+    public const string Bridge = "Avalonia.FreeDesktop.AtSpi";
+
+    private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+    private static readonly FieldInfo Known = typeof(AccessibilityBus).GetField("server", Any)!;
+
+    private readonly Wire wire;
+
+    private BusWire(Wire wire) => this.wire = wire;
+
+    /// <summary>What was announced, and how soon it is to be said: 1 after what is being said, 2 at once.</summary>
+    public IReadOnlyList<(string Words, int How)> Announced => [.. wire.Kept().Where(message => (string?)Of(message, "Member") == "Announcement").Select(message => (IReadOnlyList<object>)Of(message, "Body")!)
+        .Select(body => ((string)Of(body[3], "Value")!, (int)body[1]))];
+
+    /// <summary>The name of each signal and call that left.</summary>
+    public IReadOnlyList<string?> Members => [.. wire.Kept().Select(message => (string?)Of(message, "Member"))];
+
+    public static BusWire Stand(Window window)
+    {
+        Assembly bridge = Assembly.Load(Bridge);
+        Type server = bridge.GetType(Bridge + ".AtSpiServer", throwOnError: true)!, connection = bridge.GetType("Avalonia.DBus.DBusConnection", throwOnError: true)!;
+        object wire = DispatchProxy.Create(bridge.GetType("Avalonia.DBus.IDBusWireConnection", throwOnError: true)!, typeof(Wire)), made = Activator.CreateInstance(server, nonPublic: true)!;
+        ((Wire)wire).Message = bridge.GetType("Avalonia.DBus.DBusMessage", throwOnError: true)!;
+        Set("_a11yConnection", connection.GetConstructors(Any)[0].Invoke([wire, null]));
+        Set("_appRoot", bridge.GetType(Bridge + ".ApplicationAtSpiNode", throwOnError: true)!.GetConstructors(Any)[0].Invoke([null]));
+        Set("_syncContext", SynchronizationContext.Current);
+        Set("_isEmbedded", true);
+        server.GetMethod("AddWindow", Any)!.Invoke(made, [ControlAutomationPeer.CreatePeerForElement(window)]);
+        Known.SetValue(null, made);
+        return new BusWire((Wire)wire);
+
+        void Set(string field, object? value) => (server.GetField(field, Any) ?? throw new MissingFieldException(server.Name, field)).SetValue(made, value);
+    }
+
+    public void Dispose() => Known.SetValue(null, null);
+
+    private static object? Of(object from, string property) => from.GetType().GetProperty(property, Any)!.GetValue(from);
+
+    /// <summary>The wire's far end, which nobody is at: what is sent is kept, and a question is never answered.</summary>
+    internal class Wire : DispatchProxy
+    {
+        private readonly List<object> sent = [];
+
+        public Type Message { get; set; } = typeof(object);
+
+        public object[] Kept()
+        {
+            lock (sent)
+            {
+                return [.. sent];
+            }
+        }
+
+        protected override object? Invoke(MethodInfo? asked, object?[]? with)
+        {
+            switch (asked!.Name)
+            {
+                case "SendAsync":
+                    lock (sent)
+                    {
+                        sent.Add(with![0]!);
+                    }
+                    return Task.CompletedTask;
+                case "SendWithReplyAsync":
+                    object never = Activator.CreateInstance(typeof(TaskCompletionSource<>).MakeGenericType(Message))!;
+                    return never.GetType().GetProperty("Task")!.GetValue(never);
+                case "GetUniqueNameAsync":
+                    return Task.FromResult<string?>(":1.1");
+                case "get_ReceivingReader":
+                    object nothing = typeof(Channel).GetMethod(nameof(Channel.CreateUnbounded), [])!.MakeGenericMethod(asked.ReturnType.GetGenericArguments()).Invoke(null, null)!;
+                    return nothing.GetType().GetProperty("Reader")!.GetValue(nothing);
+                default:
+                    return asked.ReturnType == typeof(ValueTask) ? default(ValueTask) : null;
+            }
+        }
     }
 }
