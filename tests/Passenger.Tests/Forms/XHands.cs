@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using SkiaSharp;
 
@@ -36,6 +37,9 @@ internal sealed unsafe partial class XHands(string display) : IHands
     [LibraryImport(X)] private static partial int XSelectInput(nint display, nint window, nint mask);
     [LibraryImport(X)] private static partial int XCheckTypedEvent(nint display, int type, nint* into);
     [LibraryImport(X)] private static partial int XMapWindow(nint display, nint window);
+    [LibraryImport(X)] private static partial int XMoveWindow(nint display, nint window, int x, int y);
+    [LibraryImport(X)] private static partial int XReparentWindow(nint display, nint window, nint into, int x, int y);
+    [LibraryImport(X)] private static partial nint XCreateSimpleWindow(nint display, nint within, int x, int y, uint width, uint height, uint border, nuint edge, nuint ground);
 
     private readonly nint server = Opened(display);
 
@@ -189,10 +193,96 @@ internal sealed unsafe partial class XHands(string display) : IHands
         XSync(server, 0);
     }
 
+    /// <summary>How high the title bar is that <see cref="Frames"/> puts over a window.</summary>
+    public const int TitleBar = 37;
+
+    /// <summary>The windows a frame was put round, each with it, and those that wait for one since a moment.</summary>
+    private readonly Dictionary<nint, nint> framed = [];
+    private readonly Dictionary<nint, long> waiting = [];
+
+    /// <summary>Does what is asked of a desktop that puts frames round windows (<see cref="Manage"/>), to be called again and again: places and sizes them, and frames and shows each that
+    /// comes once it has waited so long.</summary>
+    public void Frames(TimeSpan wait)
+    {
+        const int Asks = 23, Comes = 20, Longs = 24, Which = 5, AtX = 12, Values = 11, Moves = 3, Sizes = 12;
+        nint* told = stackalloc nint[Longs];
+        XSync(server, 0);
+        while (XCheckTypedEvent(server, Asks, told) != 0)
+        {
+            // Its place and size are whole numbers of half a word each, and which of them are meant comes last.
+            int* asked = (int*)told + AtX;
+            (nint window, nint meant) = (told[Which], told[Values]);
+            nint outer = framed.GetValueOrDefault(window, window);
+            if ((meant & Moves) != 0)
+            {
+                XMoveWindow(server, outer, asked[0], asked[1]);
+            }
+            if ((meant & Sizes) != 0)
+            {
+                XResizeWindow(server, window, (uint)asked[2], (uint)asked[3]);
+                if (outer != window)
+                {
+                    XResizeWindow(server, outer, (uint)asked[2], (uint)asked[3] + TitleBar);
+                }
+            }
+            TellPlace(window);
+        }
+        while (XCheckTypedEvent(server, Comes, told) != 0)
+        {
+            waiting.TryAdd(told[Which], Stopwatch.GetTimestamp());
+        }
+        foreach (nint window in waiting.Where(each => Stopwatch.GetElapsedTime(each.Value) >= wait).Select(each => each.Key).ToArray())
+        {
+            waiting.Remove(window);
+            nint root;
+            int x, y;
+            uint width, height, border, depth;
+            if (XGetGeometry(server, window, &root, &x, &y, &width, &height, &border, &depth) != 0)
+            {
+                framed[window] = XCreateSimpleWindow(server, XDefaultRootWindow(server), x, y, width, height + TitleBar, 0, 0, 0);
+                XSelectInput(server, framed[window], ToManager);
+                XReparentWindow(server, window, framed[window], 0, TitleBar);
+                XMapWindow(server, window);
+                XMapWindow(server, framed[window]);
+                TellPlace(window);
+            }
+        }
+        XSync(server, 0);
+    }
+
+    /// <summary>Tells a window where it stands on the screen, which it can't see from within a frame (ConfigureNotify, sent).</summary>
+    private void TellPlace(nint window)
+    {
+        const int Placed = 22, Longs = 24, OfStructure = 1 << 17;
+        if (InnerPlace(window) is not { } place)
+        {
+            return;
+        }
+        nint* told = stackalloc nint[Longs];
+        new Span<nint>(told, Longs).Clear();
+        (told[0], told[4], told[5]) = (Placed, window, window);
+        int* at = (int*)(told + 6);
+        (at[0], at[1], at[2], at[3]) = (place.Left, place.Top, place.Width, place.Height);
+        XSendEvent(server, window, 0, OfStructure, told);
+    }
+
+    private SKRectI? InnerPlace(nint window)
+    {
+        nint root, child;
+        int x, y;
+        uint width, height, border, depth;
+        return XGetGeometry(server, window, &root, &x, &y, &width, &height, &border, &depth) != 0 && XTranslateCoordinates(server, window, XDefaultRootWindow(server), 0, 0, &x, &y, &child) != 0
+            ? SKRectI.Create(x, y, (int)width, (int)height) : null;
+    }
+
+    /// <summary>Where on the screen the windows with a frame stand, their frames aside.</summary>
+    public IReadOnlyList<SKRectI> FramedAt() => [.. framed.Keys.Select(InnerPlace).OfType<SKRectI>()];
+
+    private const nint ToManager = 1 << 20;
+
     /// <summary>Stands in the place of a desktop's window manager from now on, or no longer: a window a program shows waits for it, as it comes.</summary>
     public void Manage(bool does)
     {
-        const nint ToManager = 1 << 20;
         XSelectInput(server, XDefaultRootWindow(server), does ? ToManager : 0);
         XSync(server, 0);
     }

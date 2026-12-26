@@ -206,6 +206,33 @@ public sealed class HotkeyTests
         Assert.Equal(isWayland ? 1 : 0, (await one.ErrorsAsync()).Count);
     }
 
+    /// <summary>A desktop puts its frame round a window in its own time. Here it takes half a second for the second one, once the first has shown how high a title bar is: that one
+    /// stands where the app put it all the same, and not lower by a title bar.</summary>
+    [Fact]
+    public async Task A_window_whose_frame_comes_late_stands_where_the_app_put_it()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "An X server's desktop is Linux's");
+        await using FormsAppRun? app = await FormsAppRun.StartAsync(seen: true);
+        Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
+        await app.SaysAsync("there");
+        await ShownAsync(app, First);
+        XHands hands = (XHands)app.Hands;
+        hands.Manage(true);
+        foreach ((string place, TimeSpan wait) in new[] { ("300 200", TimeSpan.Zero), ("500 320", TimeSpan.FromSeconds(0.5)) })
+        {
+            await app.AskAsync($"placed {place}");
+            SKRectI wanted = FormsAppRun.Place(await app.SaysAsync("placed at "));
+            long begun = System.Diagnostics.Stopwatch.GetTimestamp();
+            bool isThere = await Waiting.UntilAsync(() =>
+            {
+                hands.Frames(wait);
+                // For longer than a window may still be getting its frame, as one that stands right may yet be moved.
+                return System.Diagnostics.Stopwatch.GetElapsedTime(begun) > TimeSpan.FromSeconds(3) && hands.FramedAt().Contains(wanted);
+            }, TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+            Assert.True(isThere, $"The app has it at {wanted}, and it stands at {string.Join(" or ", hands.FramedAt())}");
+        }
+    }
+
     /// <summary>There the X server hears of a key in front of its own windows alone, and holds it all the same until it is let go of.</summary>
     [Fact]
     public async Task A_key_let_go_of_below_a_wayland_desktop_is_free_for_the_next()

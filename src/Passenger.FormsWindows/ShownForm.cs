@@ -272,6 +272,12 @@ internal sealed class WindowForm : ShownForm
         settling.Stop();
         shell.CanResize = now.State == ShownState.Maximized || IsSized;
         PixelVector frame = shell.PointToScreen(default) - asked;
+        if (!isThere && IsBeingFramed && frame == default && inFrame != default)
+        {
+            // This desktop has frames, and hasn't put this one round the window yet: placed by none, it would stand lower by a title bar once that comes.
+            Begin();
+            return;
+        }
         if (!isThere && IsBeingFramed && frame != inFrame)
         {
             (isFramed, inFrame) = (true, frame);

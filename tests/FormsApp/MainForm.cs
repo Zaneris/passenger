@@ -117,6 +117,12 @@ internal sealed class MainForm : Form
                 opens.Start();
                 Visible = asked[1] == "stays";
                 break;
+            case "placed":
+                // placed X Y: a form whose client area is said to stand where the app has it
+                Form placed = new() { Text = "Placed", StartPosition = FormStartPosition.Manual, Location = new Point(int.Parse(asked[1]), int.Parse(asked[2])), ClientSize = new Size(260, 140) };
+                placed.Shown += (_, _) => Program.Say($"placed at {Told(placed.RectangleToScreen(placed.ClientRectangle))}");
+                placed.Show();
+                break;
             case "large":
                 Large.Do(asked);
                 break;
