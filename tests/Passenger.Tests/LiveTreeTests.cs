@@ -40,6 +40,8 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
     [AvaloniaFact]
     public void A_debugged_avalonia_apps_live_tree_shows_its_controls_values_and_places_as_the_app_and_its_xaml_have_them()
     {
+        Flow.Step("a tree of thousands asks only for the words of the rows in sight, each cut in the window's width however deep",
+            A_tree_of_thousands_asks_only_for_the_words_of_the_rows_in_sight_each_cut_in_the_windows_width);
         MainWindow window = Debugged();
         try
         {
@@ -62,6 +64,53 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
             Below_line_breaks_only_an_xml_reader_counts_the_details_name_and_go_to_each_place_at_the_editors_line);
     }
 
+    /// <summary>A tree of 5,000 elements, some forty levels down, in a narrow window: the words asked for are those of the rows
+    /// in sight, once until the tree is read again; the tree scrolls sideways to none, and the deepest row's type has room.</summary>
+    private static void A_tree_of_thousands_asks_only_for_the_words_of_the_rows_in_sight_each_cut_in_the_windows_width()
+    {
+        long next = 0;
+        Element Made(string type, params Element[] held) => new(++next, type, null, [], false, true, true, held);
+        Element deep = Made("Deepest");
+        for (int level = 0; level < 40; level++)
+        {
+            deep = Made("Border", deep);
+        }
+        AppTree tree = new([Made("Window", [deep, .. Enumerable.Range(0, 5000).Select(_ => Made("TextBlock"))])]);
+        LiveTreeView view = new();
+        List<long> asked = [];
+        view.TextsWanted += (_, elements) =>
+        {
+            asked.AddRange(elements);
+            view.ShowTexts(elements, elements.ToDictionary(id => id, id => $"The words of {id}, which run on far past what so narrow a window has the room to show"));
+        };
+        Window window = new() { Width = 280, Height = 500, Content = view };
+        window.Show();
+        try
+        {
+            view.ShowTree(tree);
+            Ui.Settle();
+            Assert.True(asked.Count is > 0 and < 100 && asked.Distinct().Count() == asked.Count, $"{asked.Count} of the tree's 5,000 elements' words were asked for, {asked.Distinct().Count()} of them different");
+            Assert.All(view.Rows.Where(row => row.Says is not null), row => Assert.Contains(row.Element.Id, asked));
+            LiveTreeRow last = view.Rows.First(row => row.Element.Type == "Deepest");
+            view.Tree.ScrollIntoView(last);
+            Ui.Settle();
+            Assert.StartsWith($"The words of {last.Element.Id},", last.Says, StringComparison.Ordinal);
+            ScrollViewer scroller = view.Tree.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Assert.True(scroller.Extent.Width <= scroller.Viewport.Width + 0.5, $"The tree's rows run {scroller.Extent.Width:0} wide in {scroller.Viewport.Width:0}, so it scrolls sideways");
+            TextBlock type = view.Tree.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Deepest");
+            Assert.True(type.TranslatePoint(new Point(type.DesiredSize.Width, 0), view.Tree) is { } end && end.X < view.Tree.Bounds.Width,
+                $"The type of a row 41 levels deep ends past a window {view.Tree.Bounds.Width:0} wide");
+            int before = asked.Count;
+            view.ShowTree(tree);
+            Ui.Settle();
+            Assert.True(asked.Count > before && asked.Count - before < 100, $"The tree read again asked for {asked.Count - before} elements' words anew");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>The app's controls in the tree, the one chosen in the Properties window beside it (its button bringing it
     /// back, let go of as the app ends), where each value and style comes from (Fluent's theme by its selector, a style that
     /// does not apply and why, a local value and the setter it overrides, an application style's setter at its line); Go to
@@ -75,6 +124,10 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
         Assert.Contains(tree.Rows, r => r.Element is { Type: "StackPanel", Name: "Panel" });
         Assert.Contains(tree.Rows, r => r.Element is { Type: "TextBlock", Name: "Greeting" } && r.Element.Classes.Contains("title"));
         Assert.Contains(tree.Rows, r => r.Element is { Type: "Button", Name: "Save" });
+        Ui.WaitFor(() => Says("Greeting") == "Hello" && Says("Delete") == "Delete" && tree.Rows[0].Says == "Live Tree App",
+            () => $"the rows to say what their controls do, not {string.Join(", ", tree.Rows.Select(r => $"{r.Element.Type} {r.Says}"))}");
+        Assert.Null(Says("Panel"));
+        string? Says(string name) => tree.Rows.First(r => r.Element.Name == name).Says;
         TreeKeysCheck.Press(window, tree.Rows, tree.Rows.First(r => r.Element is { Type: "StackPanel", Name: "Panel" }), "the Live Visual Tree", enterOpens: false);
         Ui.Press(window, "Right");
 
@@ -222,6 +275,9 @@ public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
             return false;
         }, () => $"Pin's details to show the text typed into it, not {window.LiveDetails.Details?.Properties.SingleOrDefault(p => p.Name == "Text")?.Value}");
         ElementDetails box = window.LiveDetails.Details!;
+        Ui.Click(tree.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == AppActions.LiveTreeRefresh));
+        Ui.Settle();
+        Assert.True(tree.Rows.First(r => r.Element.Name == "Pin").Says is null, "The password box's row says something of what was typed into it");
         Assert.Equal(dots, box.Properties.Single(p => p.Name == "Text").Value);
         Assert.True(!box.Properties.Any(p => p.Value.Contains(Typed, StringComparison.Ordinal)),
             $"The password box's details show what was typed: {string.Join(", ", box.Properties.Where(p => p.Value.Contains(Typed, StringComparison.Ordinal)).Select(p => p.Name))}");

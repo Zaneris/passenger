@@ -35,6 +35,14 @@ public static class ListRow
     /// where a list's rows do (<see cref="TextStart"/>) with no inset of their own.</summary>
     public static Thickness Indent(int depth) => new(depth * Gaps.Indent, 0, 0, 0);
 
+    /// <summary>A row's indent in a tree that goes deeper than its room holds at the usual step (a running app's controls,
+    /// twenty levels and more): the step smaller for every row alike, so the deepest still has half the room for its words.</summary>
+    public static Thickness Indent(int depth, int deepest, double room) =>
+        new(depth * (deepest > 0 && room > 0 ? Math.Clamp(room / 2 / deepest, LeastStep, Gaps.Indent) : Gaps.Indent), 0, 0, 0);
+
+    /// <summary>The least a level steps in: still seen to be one.</summary>
+    private const double LeastStep = 2;
+
     /// <summary>A row's detail beside its name as every row shows it: muted at the caption's size, a normal step after the
     /// name (<see cref="Beside"/>), cut with an ellipsis where the row has no room for it (<see cref="CutOf"/>), or, a
     /// <paramref name="path"/> (a file's folder), to its last names (<see cref="PathTrimming"/>).</summary>

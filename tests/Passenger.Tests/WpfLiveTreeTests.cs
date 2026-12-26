@@ -96,6 +96,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
         Assert.Contains(tree.Rows, r => r.Element is { Type: "StackPanel", Name: "Panel" });
         Assert.Contains(tree.Rows, r => r.Element is { Type: "TextBlock", Name: "Greeting" });
         Assert.Contains(tree.Rows, r => r.Element is { Type: "Button", Name: "Delete" });
+        Ui.WaitFor(() => tree.Rows.First(r => r.Element.Name == "Delete").Says == "Delete", () => $"Delete's row to say its caption, not {tree.Rows.First(r => r.Element.Name == "Delete").Says}");
         Assert.True(window.LiveApp is { Kind: LiveAppKind.Wpf } && window.LiveApp.Framework.StartsWith("WPF ", StringComparison.Ordinal),
             $"The app was taken for {window.LiveApp?.Kind}, {window.LiveApp?.Framework}");
 
@@ -279,6 +280,7 @@ public sealed class WpfLiveTreeTests : IClassFixture<RestoredFolders>, IDisposab
             $"The app was taken for {window.LiveApp?.Kind}, {window.LiveApp?.Framework}");
         Assert.Equal("MainForm", tree.Rows[0].Element.Type);
         Assert.Contains(tree.Rows, r => r.Element is { Type: "ToolStripMenuItem", Name: "HelpItem" });
+        Ui.WaitFor(() => tree.Rows.First(r => r.Element.Name == "HelpItem").Says is { Length: > 0 }, "the menu item's row to say its caption");
 
         ElementDetails count = Choose(window, "Count");
         PropertyValue text = count.Properties.Single(p => p.Name == "Text");

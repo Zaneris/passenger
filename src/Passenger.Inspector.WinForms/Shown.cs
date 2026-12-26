@@ -126,7 +126,7 @@ internal static class Shown
 
     /// <summary>Whether a component is a password's box, whose text it shows as dots: a text box or masked text box with a
     /// password character of its own or the system's.</summary>
-    private static bool HidesText(Component component) => component switch
+    public static bool HidesText(Component component) => component switch
     {
         TextBox box => box.UseSystemPasswordChar || box.PasswordChar != '\0',
         MaskedTextBox box => box.UseSystemPasswordChar || box.PasswordChar != '\0',

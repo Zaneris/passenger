@@ -52,7 +52,7 @@ public enum LiveAppKind
 /// protocol for all: a startup hook and a socket of the launch's own; from before Main it tells of failed bindings, and once the UI is up says hello and answers on
 /// the UI thread (paused under the debugger, once it runs again). One launch's alone, never in the app as built. A UI-thread
 /// object: its events come on the UI thread.</summary>
-public sealed class LiveApp : ILiveTreeSource, IDisposable
+public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
 {
     /// <summary>The sockets this process has made, which number each one's name apart.</summary>
     private static int made;
@@ -572,6 +572,9 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
 
     /// <summary>The app's windows and their visual trees.</summary>
     public async Task<AppTree> TreeAsync() => (await AskAsync(new Request(0, Wire.Tree))).Tree ?? new AppTree([]);
+
+    public async Task<IReadOnlyDictionary<long, string>> TextsAsync(IReadOnlyList<long> elements) =>
+        (await AskAsync(new Request(0, Wire.Says) { Elements = elements })).Says ?? new Dictionary<long, string>();
 
     /// <summary>An element looked at closely: its properties and their sources, its layout, its styles; a Windows Forms one's
     /// with the file of the designer code that makes it, found under its project's folder.</summary>

@@ -81,6 +81,7 @@ public static class Wire
     public const string Made = "made";
     public const string Placed = "placed";
     public const string Theme = "theme";
+    public const string Says = "says";
     public const string Updates = "updates";
 
     /// <summary>Avalonia's renderer debug overlays, by the names of its RendererDebugOverlays flags, in its order.</summary>
@@ -121,7 +122,8 @@ public static class Wire
 /// the app (none to take the outline away), the windows alone, a picture of a window (or of the element's part of it),
 /// input to the app, a property breakpoint's watch on an element's property (On false to end it), a XAML file's text
 /// applied, the elements the app made at places of a XAML file (Made, with <see cref="Xaml"/>), or where it shows each element
-/// made from a XAML file (Placed), or the theme a previewer draws in (Theme: On for dark, false for light, none for the app's own).</summary>
+/// made from a XAML file (Placed), the theme a previewer draws in (Theme: On for dark, false for light, none for the app's own),
+/// or what some elements say (Says, with <see cref="Elements"/>).</summary>
 public sealed record Request(int Id, string Method, long? Element = null, bool? On = null)
 {
     /// <summary>With Watch: the property, by the name the element's details list it under (Owner.Name when attached).</summary>
@@ -158,6 +160,9 @@ public sealed record Request(int Id, string Method, long? Element = null, bool? 
 
     /// <summary>With Reload: the XAML file's text to apply to what the app made from it.</summary>
     public XamlChange? Change { get; init; }
+
+    /// <summary>With Says: the elements whose words to read, the rows a window has in sight.</summary>
+    public IReadOnlyList<long>? Elements { get; init; }
 
     /// <summary>With Theme: whether the system is dark, which an app that asks for no theme of its own follows.</summary>
     public bool? SystemDark { get; init; }
@@ -363,6 +368,9 @@ public sealed record Reply
     public InputDone? Done { get; init; }
 
     public XamlValues? Values { get; init; }
+
+    /// <summary>With Says: what each element asked of says, by its id; one that says nothing, or is gone, left out.</summary>
+    public IReadOnlyDictionary<long, string>? Says { get; init; }
 
     /// <summary>What a XAML file's text came to, with Reload.</summary>
     public XamlReloaded? Reloaded { get; init; }

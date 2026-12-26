@@ -242,6 +242,7 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
                 Wire.Values => new Reply { Id = request.Id, Values = ValuesOf(request) },
                 Wire.Made => new Reply { Id = request.Id, Values = MadeAt(request.Xaml ?? throw new Refusal("No XAML file was named")) },
                 Wire.Placed => new Reply { Id = request.Id, Placed = PlacedIn(request.Xaml?.File ?? throw new Refusal("No XAML file was named")) },
+                Wire.Says => new Reply { Id = request.Id, Says = Said(request.Elements ?? []) },
                 Wire.Theme => Done(request, () => Dress(request.On, request.SystemDark == true)),
                 Wire.Overlays => new Reply { Id = request.Id, Windows = SetOverlays(request) },
                 Wire.Reload => new Reply { Id = request.Id, Reloaded = Reload(request.Change ?? throw new Refusal("No XAML file was given")) },
@@ -274,6 +275,39 @@ internal abstract class Inspecting<T>(Connection connection) where T : class
     protected abstract List<AppWindow> Windows();
 
     protected abstract ElementDetails DetailsOf(T element);
+
+    /// <summary>The text an element shows, as an agent's tree carries it; null for none of its own.</summary>
+    protected abstract string? TextOf(T element);
+
+    /// <summary>Whether what an element's text says is a password's.</summary>
+    protected abstract bool HidesText(T element);
+
+    /// <summary>Whether an element is known by the words in it where it has none of its own: a button, a list's item, a tab.</summary>
+    protected abstract bool Captioned(T element);
+
+    /// <summary>What an element holds, as the tree lists it.</summary>
+    protected abstract IEnumerable<T> Held(T element);
+
+    private Dictionary<long, string> Said(IReadOnlyList<long> elements)
+    {
+        Dictionary<long, string> said = [];
+        foreach (long id in elements)
+        {
+            try
+            {
+                if (Find(id) is { } element && ElementTrees.Says(element, TextOf, HidesText, Captioned, Held) is { } says)
+                {
+                    said[id] = says;
+                }
+            }
+            catch (Exception error)
+            {
+                // The app's own code, a content's words among it: the other rows' stand.
+                InspectorTrace.Step($"the words of {id} could not be read: {error}");
+            }
+        }
+        return said;
+    }
 
     /// <summary>Select Element begun or ended.</summary>
     protected abstract void Pick(bool on);
@@ -694,6 +728,9 @@ internal static class Words
     /// <summary>The text an element shows as its line carries it.</summary>
     [return: NotNullIfNotNull(nameof(text))]
     public static string? Shows(string? text) => text is null ? null : Cut(text, LongestShown);
+
+    /// <summary>Text as one line of words, its breaks and runs of spaces a space each; null where it says nothing.</summary>
+    public static string? Line(string? text) => string.IsNullOrWhiteSpace(text) ? null : string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>A property as XAML and the window name it: its own name, one attached from another type its owner's first.</summary>
     public static string PropertyName(Type owner, string name, bool attached) => attached ? $"{TypeName(owner)}.{name}" : name;

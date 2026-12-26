@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Inspector;
@@ -15,9 +16,10 @@ using Passenger.App.ToolWindows;
 namespace Passenger.App.LiveTree;
 
 /// <summary>A row of the tree: an element at its depth, open or not.</summary>
-public sealed class LiveTreeRow(Element element, int depth, bool expanded) : Observable, ITreeRow
+public sealed class LiveTreeRow(Element element, int depth, bool expanded, string? says) : Observable, ITreeRow
 {
     private bool isExpanded = expanded;
+    private string? said = says;
 
     public Element Element { get; } = element;
 
@@ -30,10 +32,18 @@ public sealed class LiveTreeRow(Element element, int depth, bool expanded) : Obs
         get => isExpanded;
         internal set => Set(ref isExpanded, value);
     }
+
+    /// <summary>What it says, a line, as the app last told it; null for nothing, or before it has.</summary>
+    public string? Says
+    {
+        get => said;
+        internal set => Set(ref said, value);
+    }
 }
 
 /// <summary>The Live Visual Tree window: Select Element and Refresh atop the app's windows and their visual trees (a
-/// control's type, #name and .classes; a template's parts dimmed; at first open down to the app's own XAML); for a Godot
+/// control's type, #name, what it says and .classes; a template's parts dimmed; at first open down to the app's own XAML),
+/// each row cut in the window's width, never scrolled sideways; for a Godot
 /// game, what Select Element picks (2D or 3D) and Pause Game Loop and Next Frame beside them. The element chosen shows in
 /// the Properties window (<see cref="LiveDetailsView"/>), whose button the window offers; its place keeps its bars and a few
 /// rows of the tree in reach, and asks no more height than its rows and a game's charts need (<see cref="Docking.IWantsHeight"/>).
@@ -123,8 +133,7 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
             ItemsSource = rows,
         };
         ReusedRows.Use(tree, Row);
-        // An app's tree goes deeper than the window is wide (Passenger's own, twenty levels down to its status bar).
-        ScrollViewer.SetHorizontalScrollBarVisibility(tree, ScrollBarVisibility.Auto);
+        tree.SizeChanged += (_, _) => Indent();
         tree.SelectionChanged += (_, _) =>
         {
             if (!choosing && tree.SelectedItem is LiveTreeRow row)
@@ -145,6 +154,8 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
         treePane = new Panel { Children = { tree, placeholder } };
         rows.CollectionChanged += (_, _) =>
         {
+            deepest = rows.Count == 0 ? 0 : rows.Max(row => row.Depth);
+            Indent();
             InvalidateMeasure();
             FollowNeeds();
         };
@@ -153,6 +164,81 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
         chartsSplit.SetPresentation(stack: true, onlySecond: true);
         Children.Add(chartsSplit);
         ShowStatus(LiveTreeController.NothingShown, null);
+    }
+
+    /// <summary>How deep the deepest row shown sits, which every row's indent is fitted to.</summary>
+    private int deepest;
+
+    /// <summary>The rows in sight indented as the tree's depth and width now ask.</summary>
+    private void Indent()
+    {
+        foreach (Control row in tree.GetVisualDescendants().OfType<ShrinkingRow>())
+        {
+            if (row.DataContext is LiveTreeRow shown)
+            {
+                row.Margin = IndentOf(shown);
+            }
+        }
+    }
+
+    private Thickness IndentOf(LiveTreeRow row) => ListRow.Indent(row.Depth, deepest, tree.Bounds.Width);
+
+    /// <summary>What the elements were last told to say, by id, kept from one tree to the next until told again.</summary>
+    private readonly Dictionary<long, string> says = [];
+
+    /// <summary>The elements whose words were asked for since the tree was last read.</summary>
+    private readonly HashSet<long> asked = [];
+
+    /// <summary>The rows that came into sight with words to ask for, asked together.</summary>
+    private readonly List<long> wanted = [];
+
+    /// <summary>The words of rows come into sight are wanted: their elements, by id; answered by <see cref="ShowTexts"/>.</summary>
+    public event EventHandler<IReadOnlyList<long>>? TextsWanted;
+
+    /// <summary>What the elements asked for say, each row in sight saying it; null where they could not be read, asked for
+    /// again as they next come into sight.</summary>
+    public void ShowTexts(IReadOnlyList<long> elements, IReadOnlyDictionary<long, string>? texts)
+    {
+        if (texts is null)
+        {
+            asked.ExceptWith(elements);
+            return;
+        }
+        foreach (long id in elements)
+        {
+            if (texts.TryGetValue(id, out string? said))
+            {
+                says[id] = said;
+            }
+            else
+            {
+                says.Remove(id);
+            }
+        }
+        HashSet<long> told = [.. elements];
+        foreach (LiveTreeRow row in rows.Where(row => told.Contains(row.Element.Id)))
+        {
+            row.Says = says.GetValueOrDefault(row.Element.Id);
+        }
+    }
+
+    /// <summary>A row came into sight: its words asked for, with those of every other that came with it, unless they have been.</summary>
+    private void Want(long id)
+    {
+        if (TextsWanted is null || !asked.Add(id))
+        {
+            return;
+        }
+        wanted.Add(id);
+        if (wanted.Count == 1)
+        {
+            UiThread.Post(() =>
+            {
+                long[] together = [.. wanted];
+                wanted.Clear();
+                TextsWanted?.Invoke(this, together);
+            });
+        }
     }
 
     /// <summary>The room under a short tree's last row, for the list's edges and a sideways scrollbar.</summary>
@@ -480,12 +566,15 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
     {
         shown = tree;
         sourced = tree is not null && HoldsSourced(tree.Roots);
+        // Read anew, the elements may say something else by now.
+        asked.Clear();
         Rebuild((this.tree.SelectedItem as LiveTreeRow)?.Element.Id);
         placeholder.IsVisible = rows.Count == 0 && placeholder.Text is { Length: > 0 } && aside is null;
         if (tree is null)
         {
             opened.Clear();
             closed.Clear();
+            says.Clear();
         }
     }
 
@@ -529,7 +618,7 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
 
     /// <summary>The rows of a level's elements, at a depth, each followed by the rows under it while it is open.</summary>
     private IEnumerable<LiveTreeRow> RowsOf(IReadOnlyList<Element> level, int depth) =>
-        AppTree.Walk(level, depth, IsOpen).Select(walked => new LiveTreeRow(walked.Element, walked.Depth, walked.Open));
+        AppTree.Walk(level, depth, IsOpen).Select(walked => new LiveTreeRow(walked.Element, walked.Depth, walked.Open, says.GetValueOrDefault(walked.Element.Id)));
 
     /// <summary>Whether a row is open: as the person left it, else down to the app's own XAML (a template's parts closed),
     /// else, for an app built without source information, its first levels.</summary>
@@ -552,19 +641,20 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
         }
     }
 
-    /// <summary>A row for whichever element the list hands its container: its chevron, type, name and classes, faint where
+    /// <summary>A row for whichever element the list hands its container: its chevron, type, name, what it says and its classes, faint where
     /// the element is hidden, and where it holds more than the tree read, so.</summary>
     private Control Row()
     {
         RowExpander chevron = RowExpander.Of<LiveTreeRow>(Toggle);
         TextBlock type = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock name = Colored(new TextBlock { Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }, TokenKeys.Syntax_Field);
+        TextBlock said = ListRow.BesideText();
         TextBlock classes = ListRow.BesideText();
         TextBlock deeper = ListRow.BesideText();
         deeper[ShownWords.TextProperty] = LiveTreeWords.MoreInside;
         deeper[ShownWords.TipProperty] = LiveTreeWords.ReadLevelsDeep(Element.DeepestNesting);
         ShrinkingRow.SetKeepsWidth(deeper, true);
-        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, type, name, classes, deeper } };
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, type, name, said, classes, deeper } };
         return line.Showing<LiveTreeRow>(row =>
         {
             Element element = row.Element;
@@ -572,10 +662,13 @@ public sealed class LiveTreeView : DockPanel, Docking.IWantsHeight
             chevron.IsOpen = row.IsExpanded;
             type.Text = element.Type;
             type.Classes.Set(StyleClasses.Muted, element.FromTemplate);
-            line.Margin = ListRow.Indent(row.Depth);
+            line.Margin = IndentOf(row);
             ListRow.Dim(line, !element.Visible);
             name.IsVisible = element.Name is { Length: > 0 };
             name.Text = name.IsVisible ? $"#{element.Name}" : null;
+            said.IsVisible = row.Says is not null;
+            said.Text = row.Says is { } words ? $"\"{words}\"" : null;
+            Want(element.Id);
             classes.IsVisible = element.Classes.Count > 0;
             classes.Text = classes.IsVisible ? string.Join(" ", element.Classes.Select(c => "." + c)) : null;
             deeper.IsVisible = element.Deeper == true;

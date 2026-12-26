@@ -72,6 +72,17 @@ internal static class ElementTrees
         }
     }
 
+    /// <summary>The most elements looked through for the words in one.</summary>
+    private const int Searched = 200;
+
+    /// <summary>What an element says in its row of the tree, a line: its own text, else, where it is known by the words in it
+    /// (<paramref name="captioned"/>), the first of them; nothing of a password's, nor in one.</summary>
+    public static string? Says<T>(T element, Func<T, string?> textOf, Func<T, bool> hides, Func<T, bool> captioned, Func<T, IEnumerable<T>> held) =>
+        hides(element) ? null
+            : Words.Line(textOf(element)) ?? (captioned(element)
+                ? Below(element, e => hides(e) ? [] : held(e)).Take(Searched).Where(e => !hides(e)).Select(e => Words.Line(textOf(e))).FirstOrDefault(line => line is not null)
+                : null);
+
     /// <summary>An element being made: where it is, what it holds and how many of those are made, and whether it holds
     /// more than is walked.</summary>
     private sealed class Making<T, TPlace>(T element, TPlace place, IReadOnlyList<T> held, bool deeper)

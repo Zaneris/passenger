@@ -180,6 +180,7 @@ public sealed partial class LiveTreeController
     {
         LiveTreeView made = view = new LiveTreeView();
         made.ElementChosen += (_, id) => IdeErrors.Observe(ChooseAsync(id));
+        made.TextsWanted += (_, elements) => IdeErrors.Observe(TellTextsAsync(made, elements));
         made.PickRequested += (_, on) => IdeErrors.Observe(PickAsync(on));
         made.RefreshRequested += (_, _) =>
         {
@@ -1137,6 +1138,37 @@ public sealed partial class LiveTreeController
                 Choose(null);
                 ShowDetails(null, LiveTreeWords.ControlLeft);
             }
+        }
+    }
+
+    /// <summary>The words of rows come into sight asked of the app, while it runs and the window shows.</summary>
+    private async Task TellTextsAsync(LiveTreeView shown, IReadOnlyList<long> elements)
+    {
+        if (app is not ILiveTexts told)
+        {
+            // None to tell: a game's nodes say what they are by type and name alone.
+            return;
+        }
+        if (app is not { State: LiveAppState.Connected } live || Paused || !window.IsShown)
+        {
+            // Read with the tree, asked again once the app runs or the window shows.
+            stale |= app is { State: LiveAppState.Connected };
+            shown.ShowTexts(elements, null);
+            return;
+        }
+        using IDisposable held = BackgroundWork.Scope();
+        IReadOnlyDictionary<long, string>? texts = null;
+        try
+        {
+            texts = await told.TextsAsync(elements);
+        }
+        catch (LiveAppException)
+        {
+            // The words are a courtesy, as the outline is: the tree says what went wrong, if anything did.
+        }
+        if (app == live)
+        {
+            shown.ShowTexts(elements, texts);
         }
     }
 

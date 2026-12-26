@@ -128,6 +128,15 @@ internal sealed class Inspector : Inspecting<Component>
         [.. TopLevels().Select(top => new AppWindow(IdOf(top), Words.TypeName(top.GetType()), Shown.NameOf(top), top is Form ? Native.TitleOf(top.Handle) : null,
             top.ClientSize.Width, top.ClientSize.Height, 1, Form.ActiveForm == top, top.Visible, OwnerOf(top) is { } owner ? IdOf(owner) : null))];
 
+    protected override string? TextOf(Component element) => Shown.TextOf(element);
+
+    protected override bool HidesText(Component element) => Shown.HidesText(element);
+
+    /// <summary>None is: Windows Forms keeps every control's words as its own.</summary>
+    protected override bool Captioned(Component element) => false;
+
+    protected override IEnumerable<Component> Held(Component element) => Children(element);
+
     protected override ElementDetails DetailsOf(Component element) => Details.Of(this, element);
 
     protected override void Pick(bool on) => picker.Choose(on);

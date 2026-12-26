@@ -32,6 +32,14 @@ public interface ILiveTreeSource
     Task<ElementDetails> DetailsAsync(long element);
 }
 
+/// <summary>A source that tells what its elements say (a button's caption, a text), read for the elements asked alone, so a
+/// tree of thousands costs only the rows in sight.</summary>
+public interface ILiveTexts
+{
+    /// <summary>What each element says, a line; one that says nothing left out.</summary>
+    Task<IReadOnlyDictionary<long, string>> TextsAsync(IReadOnlyList<long> elements);
+}
+
 /// <summary>A source whose elements are a game engine's scene's nodes (a Godot game's, a Unity Editor's Play mode): each
 /// chosen in the tree alone, with its properties alone shown, never styles or layout.</summary>
 public interface ILiveScene : ILiveTreeSource;

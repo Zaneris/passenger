@@ -79,6 +79,14 @@ internal sealed class Inspector : Inspecting<Visual>
 
     protected override ElementDetails DetailsOf(Visual element) => new Details(this).Of(element);
 
+    protected override string? TextOf(Visual element) => Shown.TextOf(element);
+
+    protected override bool HidesText(Visual element) => element is TextBox { PasswordChar: not '\0' };
+
+    protected override bool Captioned(Visual element) => element is Button or SplitButton or ListBoxItem or TabItem or MenuItem or TreeViewItem or Label or ToolTip;
+
+    protected override IEnumerable<Visual> Held(Visual element) => element.GetVisualChildren().Where(child => !LeftOut(child));
+
     protected override void Pick(bool on) => picker.Choose(on);
 
     protected override void Outline(Visual? element) => picker.Outline(element);
@@ -238,7 +246,7 @@ internal sealed class Inspector : Inspecting<Visual>
     {
         Rect client = new(top.ClientSize);
         return ElementTrees.Made<Visual, Clipped>(top, new Clipped(client, null, client),
-            visual => [.. visual.GetVisualChildren().Where(child => !LeftOut(child))],
+            visual => [.. Held(visual)],
             (visual, holder) =>
             {
                 Rect? box = look is { Layout: true } ? Shown.RectIn(visual, top) : null;

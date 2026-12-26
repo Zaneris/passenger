@@ -62,6 +62,14 @@ internal sealed class Inspector : Inspecting<DependencyObject>
         }
     }
 
+    protected override string? TextOf(DependencyObject element) => Shown.TextOf(element);
+
+    protected override bool HidesText(DependencyObject element) => element is PasswordBox;
+
+    protected override bool Captioned(DependencyObject element) => element is ButtonBase or ListBoxItem or TabItem or MenuItem or TreeViewItem or Label or ToolTip;
+
+    protected override IEnumerable<DependencyObject> Held(DependencyObject element) => Children(element);
+
     protected override ElementDetails DetailsOf(DependencyObject element) => new Details(this).Of(element);
 
     protected override void Pick(bool on) => picker.Choose(on);
