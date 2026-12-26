@@ -139,7 +139,7 @@ public partial class MainWindow
         PublishDialog dialog = shown = new PublishDialog(model, open, session.Publishing.ProfileOf(model.Path),
             (profile, configuration, framework, runtime, cancel) =>
                 PublishProfiles.EvaluateAsync(open, model.Path, PublishProfiles.Globals(workspace, model, profile, configuration, framework, runtime), cancel),
-            choice => SaveProfileAsync(choice, shown!))
+            session.Packages, choice => SaveProfileAsync(choice, shown!))
         {
             Busy = () => IsBuilding ? LaunchWords.PublishOnceBuilt(Refusals.Building) : null,
         };

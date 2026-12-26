@@ -422,7 +422,7 @@ public sealed class ProblemsModel
     /// binding's are the nearest members of its source's type, when it has any.</summary>
     internal Words? WhyNotFix(Problem problem) =>
         problem.Path is null ? Refusals.ProblemNamesNoFile
-        : Shown == ProblemsTab.Toolset ? Refusals.ToolsetUnfixed
+        : Shown == ProblemsTab.Toolset && !problem.Fixable ? Refusals.ToolsetUnfixed
         : Shown == ProblemsTab.Upgrade ? Refusals.UpgradeUnfixed
         : Shown == ProblemsTab.Bindings && !bindings.Any(b => b.Problem == problem && b.Failure.Nearest.Count > 0) ? Refusals.BindingUnfixed
         : null;

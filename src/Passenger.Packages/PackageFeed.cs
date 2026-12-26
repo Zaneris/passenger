@@ -75,6 +75,10 @@ public interface IPackageFeed
     /// null when the feed has no such version, or cannot say.</summary>
     Task<PackageDetails?> DetailsAsync(string id, string version, CancellationToken cancel) => Task.FromResult<PackageDetails?>(null);
 
+    /// <summary>The paths of the files in a version's package, read without fetching the package; null where the feed says
+    /// nothing of them.</summary>
+    Task<IReadOnlyList<string>?> FilesAsync(string id, string version, CancellationToken cancel) => Task.FromResult<IReadOnlyList<string>?>(null);
+
     /// <summary>The versions among those asked that the feed says their owner deprecated, each keyed as asked; none where
     /// the feed cannot say.</summary>
     Task<IReadOnlyDictionary<string, Deprecation>> DeprecationsAsync(string id, IReadOnlyCollection<string> versions, CancellationToken cancel) =>
@@ -289,6 +293,10 @@ public sealed class FeedSet(string name, IReadOnlyList<IPackageFeed> feeds, Func
     /// <summary>A version's dependencies from the first feed the package source mapping allows that has it.</summary>
     public Task<PackageDependencies?> DependenciesAsync(string id, string version, CancellationToken cancel) =>
         FirstAsync(feeds.Where(f => allows(f.Name, id)), feed => feed.DependenciesAsync(id, version, cancel), cancel);
+
+    /// <summary>The files of a version's package from the first feed the package source mapping allows that says them.</summary>
+    public Task<IReadOnlyList<string>?> FilesAsync(string id, string version, CancellationToken cancel) =>
+        FirstAsync(feeds.Where(f => allows(f.Name, id)), feed => feed.FilesAsync(id, version, cancel), cancel);
 
     /// <summary>A version's icon from the first feed in <see cref="PackageSummary.Feeds"/> that has the file. No other feed is asked.
     /// A feed that did not name the package receives no request for it.</summary>
@@ -796,24 +804,31 @@ public sealed class V3Feed(FeedClient client) : IPackageFeed
         {
             return PackageDetails.FromNuspec(metadata);
         }
-        if (registrations is null || await client.GetJsonAsync<JsonDocument>(new Uri(registrations, $"{lower}/{at}.json"), Json, cancel) is not { } leaf)
+        return registrations is null ? null : await EntryAsync(registrations, lower, at, PackageDetails.FromCatalogEntry, cancel);
+    }
+
+    /// <summary>The files of a version's package, which nuget.org's catalog lists (<c>packageEntries</c>); null for a feed
+    /// whose catalog entry has no such list, or that has no registrations.</summary>
+    public async Task<IReadOnlyList<string>?> FilesAsync(string id, string version, CancellationToken cancel) =>
+        (await ServicesAsync(cancel)).Registrations is not { } registrations ? null
+            : await EntryAsync(registrations, Uri.EscapeDataString(id.ToLowerInvariant()), Uri.EscapeDataString(version.ToLowerInvariant()),
+                entry => (string[])[.. JsonMembers.Items(entry, "packageEntries").Select(file => JsonMembers.Text(file, "fullName")).OfType<string>()] is { Length: > 0 } files ? files : null, cancel);
+
+    /// <summary>What a version's catalog entry says, which its registration's leaf names by its URL or gives whole; null
+    /// where the feed has none. The id and version are escaped, as they stand in the address.</summary>
+    private async Task<T?> EntryAsync<T>(Uri registrations, string id, string version, Func<JsonElement, T?> read, CancellationToken cancel) where T : class
+    {
+        using JsonDocument? leaf = await client.GetJsonAsync<JsonDocument>(new Uri(registrations, $"{id}/{version}.json"), Json, cancel);
+        if (leaf is null || JsonMembers.Value(leaf.RootElement, "catalogEntry") is not { } entry)
         {
             return null;
         }
-        using (leaf)
+        if (entry.ValueKind == JsonValueKind.String)
         {
-            if (JsonMembers.Value(leaf.RootElement, "catalogEntry") is not { } entry)
-            {
-                return null;
-            }
-            // The leaf names its catalog entry by its URL; a feed may give it whole.
-            if (entry.ValueKind == JsonValueKind.String)
-            {
-                using JsonDocument? fetched = Uri.TryCreate(entry.GetString(), UriKind.Absolute, out Uri? listed) ? await client.GetJsonAsync<JsonDocument>(listed, Json, cancel) : null;
-                return fetched is null ? null : PackageDetails.FromCatalogEntry(fetched.RootElement);
-            }
-            return entry.ValueKind == JsonValueKind.Object ? PackageDetails.FromCatalogEntry(entry) : null;
+            using JsonDocument? fetched = Uri.TryCreate(entry.GetString(), UriKind.Absolute, out Uri? listed) ? await client.GetJsonAsync<JsonDocument>(listed, Json, cancel) : null;
+            return fetched is null ? null : read(fetched.RootElement);
         }
+        return entry.ValueKind == JsonValueKind.Object ? read(entry) : null;
     }
 
     /// <summary>The deprecated versions among those asked, from the package's registration: its index, and of the pages it
@@ -1042,6 +1057,23 @@ public sealed class FolderFeed(string folder, string? name = null) : IPackageFee
 
     public Task<PackageDetails?> DetailsAsync(string id, string version, CancellationToken cancel) =>
         BackgroundWork.Run(() => Found(id, version) is { } found ? PackageDetails.FromNuspec(found.Metadata) : null, cancel);
+
+    public Task<IReadOnlyList<string>?> FilesAsync(string id, string version, CancellationToken cancel) => BackgroundWork.Run(() =>
+    {
+        if (Found(id, version) is not { } found)
+        {
+            return null;
+        }
+        try
+        {
+            using ZipEntries zip = ZipEntries.Open(found.File);
+            return (IReadOnlyList<string>?)[.. zip.Entries.Select(e => e.Path)];
+        }
+        catch (Exception unread) when (unread is InvalidDataException or IOException)
+        {
+            return null;
+        }
+    }, cancel);
 
     /// <summary>A version's icon from its .nupkg. The file is the one the nuspec names in <see cref="PackageIconFiles.NamedBy"/>.</summary>
     public Task<byte[]?> IconAsync(string id, string version, CancellationToken cancel) => BackgroundWork.Run(() =>

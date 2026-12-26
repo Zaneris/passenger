@@ -143,6 +143,9 @@ public static partial class PublishProfiles
     public static IReadOnlyList<string> CommonRuntimes { get; } =
         [RuntimeInformation.RuntimeIdentifier, "win-x64", "win-arm64", "osx-arm64", "osx-x64", "linux-x64", "linux-arm64", "linux-musl-x64", "linux-musl-arm64"];
 
+    /// <summary>The runtime identifier of the image the SDK makes where a publish names none: Linux on this machine's processor.</summary>
+    public static string ImageRuntime { get; } = $"linux-{RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}";
+
     /// <summary>The name a new profile is offered: FolderProfile (ContainerProfile for an image), as the SDK's profiles are
     /// commonly named, with a number after it while one of that name is there.</summary>
     public static string NewName(IReadOnlyCollection<PublishProfileFile> existing, bool container = false)

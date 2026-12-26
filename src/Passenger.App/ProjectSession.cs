@@ -296,6 +296,7 @@ public sealed class ProjectSession : IAsyncDisposable
             History = () => LocalHistory,
             UnityProject = () => Workspace?.Unity,
         };
+        MissingNatives = new MissingNatives(() => Projects, Packages);
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
         MSBuild = new MSBuild.MSBuildService(() => Folder, () => Workspace)
@@ -307,6 +308,7 @@ public sealed class ProjectSession : IAsyncDisposable
             ReadDeprecations = Packages.DeprecationsReadAsync,
             Deprecated = Packages.DeprecationOf,
             Layers = () => Layers,
+            MissingNatives = project => MissingNatives.Of(project),
         };
         DesignTimeBuilds = new ProjectBuilds(LoadOrderAsync, () => Workspace, () => opensOn)
         {
@@ -1257,6 +1259,9 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The folder's own analyzer and generator projects built older than their sources, or not built.</summary>
     public StaleAnalyzers StaleAnalyzers { get; }
+
+    /// <summary>The packages of the folder's programs with no native library for the system they run on here.</summary>
+    public MissingNatives MissingNatives { get; }
 
     /// <summary>Done once the folder's single-file AppHosts have been read from its first walk.</summary>
     public Task AspireFilesRead => Folder is null ? Task.CompletedTask : AspireFiles.Read;
@@ -2553,6 +2558,7 @@ public sealed class ProjectSession : IAsyncDisposable
             && (p.First.Evaluated is { Complete: false } || !FrameworkPackages(p.First).SequenceEqual(FrameworkPackages(p.Second)) || MovedCentrally(p.First, p.Second)));
         ProjectsEvaluated?.Invoke(this, new EvaluatedProjects([.. landed.Select(p => p.Second)], tests, packages));
         StaleAnalyzers.LookAgain();
+        MissingNatives.LookAgain();
         if (Workspace.Solution is null)
         {
             // With no solution, what the folder builds as is what its projects declare.
@@ -2851,6 +2857,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 WorkspaceChanged?.Invoke(this, EventArgs.Empty);
             }
             StaleAnalyzers.LookAgain();
+            MissingNatives.LookAgain();
             WalkForProjects();
             Evaluate();
         }
@@ -2995,6 +3002,7 @@ public sealed class ProjectSession : IAsyncDisposable
         GodotFilesChanged();
         WorkspaceChanged?.Invoke(this, EventArgs.Empty);
         StaleAnalyzers.LookAgain();
+        MissingNatives.LookAgain();
         ReadBuildChoices();
         // Each project whose evaluation no longer stands (its file or an import changed) is evaluated again.
         Evaluate();

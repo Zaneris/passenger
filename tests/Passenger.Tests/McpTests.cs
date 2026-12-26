@@ -1863,6 +1863,7 @@ public sealed class McpPackagesTests : McpRig
             ("an agents install for one framework fixes the vulnerable version it gets through another package there alone", t => t.An_agents_install_for_one_framework_fixes_the_vulnerable_version_it_gets_through_another_package_there_alone()),
             ("an agents package install in a project restoring with a lock file names the lock file among the files it changed", t => t.An_agents_package_install_in_a_project_restoring_with_a_lock_file_names_the_lock_file_among_the_files_it_changed()),
             ("an agents install of a package a project is pinned to moves its central version alone with every lock file it reaches", t => t.An_agents_install_of_a_package_a_project_is_pinned_to_moves_its_central_version_alone()),
+            ("an agents diagnostics name a programs package with no native library for this system and the version that has one", t => t.An_agents_diagnostics_name_a_programs_package_with_no_native_library_here()),
             ("an agents package install under central versions kept where the build names and through a parent folder", t => t.An_agents_package_install_under_central_versions_both_spellings()));
     }
 
@@ -2075,6 +2076,31 @@ public sealed class McpPackagesTests : McpRig
             && text.Contains($"  <ItemGroup Condition=\"'$(TargetFramework)' == '{TestProjects.Framework}'\">\n    <PackageReference Include=\"Passenger.Sample\" Version=\"1.0.1\" />\n",
                 StringComparison.Ordinal),
             $"nuget_install for {TestProjects.Framework} answered {installed.GetRawText()}, leaving Lib.csproj as:\n{text}");
+    }
+
+
+    /// <summary>The Problems an agent reads name a program's package that has a native library for this system's other
+    /// processor alone, at its reference, before anything is run.</summary>
+    private async Task An_agents_diagnostics_name_a_programs_package_with_no_native_library_here()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-natives-"));
+        DeleteAtEnd(folder);
+        MissingNativesTests.WriteFeed(folder);
+        string app = Path.Combine(folder, "App.csproj");
+        File.WriteAllText(app, TestProjects.Console().With(MissingNativesTests.References(MissingNativesTests.Nest)));
+        await Restore.RunAsync(app);
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
+
+        string said = MissingNativesTests.Said(null).English;
+        JsonElement problems = default;
+        Assert.True(await Waiting.UntilAsync(async () =>
+        {
+            problems = await Call(client, McpTools.Diagnostics);
+            return problems.GetProperty("toolset").EnumerateArray().Any(f => f.GetProperty("message").GetString() == said);
+        }, TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken), $"diagnostics never say \"{said}\", so an agent does not hear it before the program stops: {problems.GetRawText()}");
+        JsonElement found = problems.GetProperty("toolset").EnumerateArray().Single(f => f.GetProperty("message").GetString() == said);
+        int line = File.ReadAllLines(app).ToList().FindIndex(l => l.Contains(MissingNativesTests.Nest, StringComparison.Ordinal)) + 1;
+        Assert.True(found.GetProperty("line").GetInt32() == line && found.GetProperty("severity").GetString() == "warning", $"The finding is not a warning at the reference on line {line}: {found.GetRawText()}");
     }
 
 

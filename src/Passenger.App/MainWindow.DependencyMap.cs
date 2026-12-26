@@ -211,7 +211,7 @@ public partial class MainWindow
         }
         of.Layers = rules;
         of.CSharp?.LayersChanged();
-        of.MSBuild.LayersChanged();
+        of.MSBuild.MarksChanged();
         dependencyMap?.RulesChanged();
     }
 

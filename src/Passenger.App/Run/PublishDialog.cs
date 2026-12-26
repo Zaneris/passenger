@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.App.Containers;
+using Passenger.App.Packages;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Host;
@@ -59,6 +60,7 @@ public sealed class PublishDialog : IdeWindow
     private readonly CheckBox trimBox = new() { [ShownWords.ContentProperty] = LaunchWords.TrimUnused };
     private readonly TextBlock command = FormRows.Note();
     private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
+    private readonly MissingNativesNote natives;
     private readonly Button publish = DialogFooter.Default(LaunchWords.PublishButton);
 
     /// <summary>Whether the profile it opened on is still read, which nothing in it may answer meanwhile.</summary>
@@ -81,14 +83,18 @@ public sealed class PublishDialog : IdeWindow
     private bool filling;
     private bool reading;
     private bool saving;
+
+    /// <summary>Whether a package is being moved to the version with the library it lacks, which the publish waits for.</summary>
+    private bool moving;
     private int generation;
     private CancellationTokenSource? reads;
 
     /// <param name="read">The project evaluated with a profile, configuration, framework and runtime as global properties.</param>
+    /// <param name="packages">The folder's packages, for those with no native library for the system chosen.</param>
     /// <param name="save">Writes a profile, asking first where it changes a file there: null once written (or nothing to write),
     /// else why not.</param>
     public PublishDialog(ProjectModel project, string open, string? chosen, Func<string?, string?, string?, string?, CancellationToken, Task<PublishProperties>> read,
-        Func<PublishChoice, Task<Words?>> save)
+        FolderPackages packages, Func<PublishChoice, Task<Words?>> save)
     {
         FormRows.Scope(this);
         this.project = project;
@@ -138,6 +144,16 @@ public sealed class PublishDialog : IdeWindow
         }
         fields.Children.Add(Row(LaunchWords.DeploymentLabel, deploymentBox));
         fields.Children.Add(Row(LaunchWords.TargetRuntimeLabel, runtimeBox));
+        natives = new MissingNativesNote(project, packages);
+        natives.Moving += (_, outcome) =>
+        {
+            moving = outcome is null;
+            Enable();
+            Say(outcome is null || outcome.Done ? null : outcome.Failure(PackagesWords.ChangeFailed(outcome.Name)) ?? PackagesWords.ChangeFailed(outcome.Name));
+        };
+        Grid nativesRow = FormRows.Of(null, natives);
+        nativesRow[!IsVisibleProperty] = natives[!IsVisibleProperty];
+        fields.Children.Add(nativesRow);
         fields.Children.Add(folderRows);
         fields.Children.Add(imageRows);
         fields.Children.Add(Row(LaunchWords.OptionsLabel, options, top: true));
@@ -269,6 +285,9 @@ public sealed class PublishDialog : IdeWindow
 
     /// <summary>What the dialog says under the registry of where the image goes.</summary>
     public string ImageSaid => imageSaid.Text ?? string.Empty;
+
+    /// <summary>What it says of packages with no native library for the systems chosen.</summary>
+    public MissingNativesNote Natives => natives;
 
     /// <summary>The runtime chosen, or null for a portable app.</summary>
     public string? Runtime
@@ -606,6 +625,7 @@ public sealed class PublishDialog : IdeWindow
         string repository = ImageName.Trim() is { Length: > 0 } named ? named : repositoryBox.PlaceholderText ?? string.Empty;
         string[] tags = Several(ImageTag) is { Length: > 0 } given ? given.Split(';') : ["latest"];
         string[] platforms = Several(Runtimes) is { Length: > 0 } runtimes ? runtimes.Split(';') : [];
+        natives.Follow(platforms.Length > 0 && Container ? platforms : Runtime is { } chosen ? [chosen] : Container ? [PublishProfiles.ImageRuntime] : [], Framework);
         Words images = Plural.Listed(Words.Names(tags.Select(tag => $"{repository}:{tag}")));
         Words made = platforms.Length > 0 ? BuildWords.ImagesFor(images, Plural.Listed(Words.Names(platforms))) : images;
         ShownWords.Set(imageSaid, TextBlock.TextProperty, Registry.Trim() is { Length: > 0 } registry
@@ -667,7 +687,7 @@ public sealed class PublishDialog : IdeWindow
     /// trimming for a self-contained app; the target for a new profile alone.</summary>
     private void Enable()
     {
-        bool idle = !reading && !saving && loaded is not null;
+        bool idle = !reading && !saving && !moving && loaded is not null;
         foreach (Control control in (Control[])[configurationBox, frameworkBox, deploymentBox, runtimeBox, folderBox, folderRow.Browse, nameBox, repositoryBox, tagBox, runtimesBox, registryBox])
         {
             control.IsEnabled = idle;

@@ -979,8 +979,9 @@ public sealed partial class BuildRunController
         }
         try
         {
-            return (await LaunchPlan.ResolveAsync(arguments is null ? chosen : chosen with { Arguments = arguments }, session.Projects, configured, parts.StateFolder(), stop,
-                parts.Settings().GodotExecutable, parts.Editors.Active?.FilePath, session.GodotEnvironment, parts.Unseen, session.Targets.InForce), null);
+            LaunchPlan plan = await LaunchPlan.ResolveAsync(arguments is null ? chosen : chosen with { Arguments = arguments }, session.Projects, configured, parts.StateFolder(), stop,
+                parts.Settings().GodotExecutable, parts.Editors.Active?.FilePath, session.GodotEnvironment, parts.Unseen, session.Targets.InForce);
+            return (await WithMissingNativesAsync(plan), null);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
@@ -991,6 +992,11 @@ public sealed partial class BuildRunController
             return (null, RefusedException.Of(error));
         }
     }
+
+    /// <summary>A plan whose start says the packages of its project's own program with no native library for this system.</summary>
+    private async Task<LaunchPlan> WithMissingNativesAsync(LaunchPlan plan) =>
+        plan is { Device: null, NamedProject: null, Project: { } started } && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, started)) is { } project
+            && await session.MissingNatives.NotesAsync(project, plan.RunsOn) is { Count: > 0 } missing ? plan with { Notes = [.. plan.Notes, .. missing] } : plan;
 
     /// <summary>Why Run Current Scene cannot run now: the file open is in no Godot project of the folder's.</summary>
     public Words? WhyNotRunScene() => parts.Editors.Active?.FilePath is { } path && session.RunProjects.Any(p => p.GodotFolder is { } folder && PathNames.IsUnder(path, folder))

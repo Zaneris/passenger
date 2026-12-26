@@ -350,6 +350,7 @@ public partial class MainWindow
         BindSoundCues(next);
         BindErrorFiles(next);
         BindStaleAnalyzers(next);
+        BindMissingNatives(next);
         BindSolutionSteps(next);
         next.WorkspaceChanged += (_, _) => WhileBound(next, () =>
         {

@@ -43,13 +43,17 @@ public sealed class MSBuildService(Func<string?> folder, Func<WorkspaceModel?> w
     /// <summary>The folder's layer rules as they stand, its session's, which a project's references to others are held to.</summary>
     public Func<Roslyn.Extension.LayerRules?>? Layers { get; set; }
 
-    /// <summary>The folder's layer rules changed: each open project file marks its references by them again.</summary>
-    public void LayersChanged()
+    /// <summary>What a project's packages have no native library for here, by its path; its session's.</summary>
+    public Func<string, IEnumerable<ShownMissingNative>>? MissingNatives { get; set; }
+
+    /// <summary>The folder's layer rules, or the packages with no native library, changed: each open project file marks its
+    /// references by them again.</summary>
+    public void MarksChanged()
     {
         UiThread.Check();
         foreach (MSBuildDocument document in documents.Values)
         {
-            document.LayersChanged();
+            document.MarksChanged();
         }
     }
 

@@ -20,6 +20,9 @@ public sealed partial record Problem(ProblemSeverity Severity, string Message, s
     /// its file): it is gone to at the file's start.</summary>
     public bool Unplaced { get; init; }
 
+    /// <summary>Whether Show Fixes at its place offers one, of a tab whose problems have none of their own.</summary>
+    public bool Fixable { get; init; }
+
     /// <summary>The page the message points to for more (a vulnerable package's advisory), which Problems links.</summary>
     public Uri? Link { get; init; }
 

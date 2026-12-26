@@ -127,6 +127,7 @@ public partial class MainWindow
     {
         session.Secrets.LookAgain();
         session.StaleAnalyzers.LookAgain();
+        session.MissingNatives.LookAgain();
         return Task.WhenAll(SeekFolderAsync(), session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
             session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask, conventions.LookAgainAsync());
     }

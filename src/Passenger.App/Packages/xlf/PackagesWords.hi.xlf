@@ -467,6 +467,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{packages} द्वारा लाए गए {versions} में एक ज्ञात भेद्यता है</target>
         <note>What a fix on a project file's mark of a vulnerable package says: the package's versions the project gets, and the packages that bring them in.</note>
       </trans-unit>
+      <trans-unit id="NoNativeLibrary">
+        <source>{package} {version} has no native library for {system}, so a program stops when it needs that library{known, select, has {; {newer} has one} newest {; the newest version is {newer}} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} में {system} के लिए कोई नेटिव लाइब्रेरी नहीं है, इसलिए उस लाइब्रेरी की ज़रूरत पड़ते ही प्रोग्राम रुक जाता है{known, select, has {; {newer} में वह है} newest {; सबसे नया संस्करण {newer} है} other {}}</target>
+        <note>A warning in Problems, on a project file's package, in Publish and at a program's start: {package} and {version} are the NuGet package's, {system} a system with its runtime identifier (macOS (osx-arm64)), {newer} the first version that has the library, or the newest version where it isn't known whether it has.</note>
+      </trans-unit>
+      <trans-unit id="NoNativeLibraryBroughtIn">
+        <source>{package} {version}, which {by} brings in, has no native library for {system}, so a program stops when it needs that library{known, select, has {; {newer} has one} newest {; the newest version is {newer}} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version}, जिसे {by} लाता है, में {system} के लिए कोई नेटिव लाइब्रेरी नहीं है, इसलिए उस लाइब्रेरी की ज़रूरत पड़ते ही प्रोग्राम रुक जाता है{known, select, has {; {newer} में वह है} newest {; सबसे नया संस्करण {newer} है} other {}}</target>
+        <note>As NoNativeLibrary, of a package the project gets only through others: {by} names the packages or projects that bring it in.</note>
+      </trans-unit>
+      <trans-unit id="MoveToNative">
+        <source>Move {package} to {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} को {version} पर ले जाएँ</target>
+        <note>A fix on a package that has no native library for a system, and Publish's button beside that warning: the version of the package to move the project to.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -130,6 +130,7 @@ public sealed partial class FolderPackages
         audit = null;
         deprecations = new(StringComparer.OrdinalIgnoreCase);
         details = new(StringComparer.OrdinalIgnoreCase);
+        nativeVersions = new();
         SourcesChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }

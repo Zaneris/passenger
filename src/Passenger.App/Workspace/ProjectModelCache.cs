@@ -27,7 +27,7 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned, ForgetWindowsTargeted, ForgetUnpinned];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned, ForgetWindowsTargeted, ForgetUnpinned, ForgetUnsystemed];
 
     /// <summary>The evaluations of projects under central package management, kept before they carried its versions and
     /// whether it pins what comes only through others, and again before each version said where it is written and whether the
@@ -93,6 +93,11 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
 
     /// <summary>Every evaluation, kept before they carried the Directory.Packages.props a package change writes.</summary>
     private static void ForgetUncentral(JsonObject document) => document.Remove("projects");
+
+    /// <summary>The evaluations kept before they carried the system and processor a project's program runs as here, by which
+    /// its packages with no native library for it are found.</summary>
+    private static void ForgetUnsystemed(JsonObject document) => Forget(document, kept =>
+        kept["properties"] is not JsonObject properties || !properties.ContainsKey(MSBuildNames.NETCoreSdkRuntimeIdentifier));
 
     /// <summary>Every evaluation, kept before they carried whether a web SDK builds the project, by which its wwwroot shows
     /// as its web root.</summary>

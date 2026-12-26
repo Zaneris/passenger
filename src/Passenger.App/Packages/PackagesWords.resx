@@ -384,4 +384,16 @@
     <value>{versions} brought in by {packages} has a known vulnerability</value>
     <comment>What a fix on a project file's mark of a vulnerable package says: the package's versions the project gets, and the packages that bring them in.</comment>
   </data>
+  <data name="NoNativeLibrary" xml:space="preserve">
+    <value>{package} {version} has no native library for {system}, so a program stops when it needs that library{known, select, has {; {newer} has one} newest {; the newest version is {newer}} other {}}</value>
+    <comment>A warning in Problems, on a project file's package, in Publish and at a program's start: {package} and {version} are the NuGet package's, {system} a system with its runtime identifier (macOS (osx-arm64)), {newer} the first version that has the library, or the newest version where it isn't known whether it has.</comment>
+  </data>
+  <data name="NoNativeLibraryBroughtIn" xml:space="preserve">
+    <value>{package} {version}, which {by} brings in, has no native library for {system}, so a program stops when it needs that library{known, select, has {; {newer} has one} newest {; the newest version is {newer}} other {}}</value>
+    <comment>As NoNativeLibrary, of a package the project gets only through others: {by} names the packages or projects that bring it in.</comment>
+  </data>
+  <data name="MoveToNative" xml:space="preserve">
+    <value>Move {package} to {version}</value>
+    <comment>A fix on a package that has no native library for a system, and Publish's button beside that warning: the version of the package to move the project to.</comment>
+  </data>
 </root>

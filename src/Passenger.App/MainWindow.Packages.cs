@@ -1,4 +1,5 @@
 using Passenger.App.Packages;
+using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Packages;
@@ -115,8 +116,9 @@ public partial class MainWindow
         ? PackagesWords.ReferenceFixedVersion(Words.Verbatim(package))
         : PackagesWords.ReferenceFixedVersionFor(Words.Verbatim(package), Words.Verbatim(string.Join(", ", frameworks)));
 
-    /// <summary>On a project file's mark of a vulnerable version it gets only through others, the fix Show Fixes and Refactorings and
-    /// an agent's code_actions find: a reference of the project's own at the least version that fixes it, in the frameworks
+    /// <summary>On a project file's mark of a package with no native library for this system, or of a vulnerable version it gets
+    /// only through others, the fix Show Fixes and Refactorings and an agent's code_actions find: the version that has the
+    /// library (<see cref="FolderPackages.MoveToNativeAsync"/>), or a reference of the project's own at the least version that fixes it, in the frameworks
     /// that get it (<see cref="FolderPackages.TransitiveFixAsync"/>), written as the NuGet window's Fix writes it.</summary>
     private IReadOnlyList<CSharp.EditorFix> PackageFixes(OpenDocument file, int offset)
     {
@@ -150,13 +152,34 @@ public partial class MainWindow
                 {
                     return CSharp.RefactorOutcome.Refused(PackagesWords.NoFixedVersion(Words.Verbatim(e.Id)));
                 }
-                PackageOutcome outcome = await at.Packages.InstallAsync(project, fix.Id, fix.Version, frameworks: fix.Frameworks);
-                return outcome.Done
-                    ? new CSharp.RefactorOutcome(outcome.Unrestored is { } unrestored ? Clauses.Then(PackagesWords.ChangeDone(outcome.Name), unrestored) : PackagesWords.ChangeDone(outcome.Name), null, [.. outcome.Changed.Select(f => new CSharp.RefactoredFile(f, CSharp.RefactoredChange.Changed, []))], [])
-                    : CSharp.RefactorOutcome.Refused(outcome.Failure(PackagesWords.ChangeFailed(outcome.Name)) ?? PackagesWords.ChangeFailed(outcome.Name));
+                return Fixed(await at.Packages.InstallAsync(project, fix.Id, fix.Version, frameworks: fix.Frameworks));
             },
-        })];
+        }), .. document.NativesMissing.Where(m => offset >= m.Mark.Range.Start && offset <= m.Mark.Range.End && m.Shown.Newer is not null)
+            .Select(m => new CSharp.EditorFix(PackagesWords.MoveToNative(Words.Verbatim(m.Shown.Missing.Id), Words.Verbatim(m.Shown.Newer!.Version)), m.Shown.Said, new Text.TextRange(offset, 0), string.Empty)
+            {
+                Elsewhere = async (_, _) => at != session ? CSharp.RefactorOutcome.Refused(Refusals.SolutionClosed) : Fixed(await at.Packages.MoveToNativeAsync(m.Shown.Missing, m.Shown.Newer!)),
+            })];
     }
+
+    /// <summary>What a fix that changed a project's packages came to.</summary>
+    private static CSharp.RefactorOutcome Fixed(PackageOutcome outcome) => outcome.Done
+        ? new CSharp.RefactorOutcome(outcome.Unrestored is { } unrestored ? Clauses.Then(PackagesWords.ChangeDone(outcome.Name), unrestored) : PackagesWords.ChangeDone(outcome.Name), null, [.. outcome.Changed.Select(f => new CSharp.RefactoredFile(f, CSharp.RefactoredChange.Changed, []))], [])
+        : CSharp.RefactorOutcome.Refused(outcome.Failure(PackagesWords.ChangeFailed(outcome.Name)) ?? PackagesWords.ChangeFailed(outcome.Name));
+
+    private void BindMissingNatives(ProjectSession next) => next.MissingNatives.Changed += (_, _) => WhileBound(next, () =>
+    {
+        ShowProjectProblems();
+        next.MSBuild.MarksChanged();
+    });
+
+    /// <summary>Problems' Toolset rows of the packages with no native library for this system, each where its project's file
+    /// names it or what brings it in, whose Show Fixes moves it to the version that has one.</summary>
+    private IEnumerable<Problem> MissingNativeProblems() => session.MissingNatives.Now.Select(shown => new Problem(ProblemSeverity.Warning, shown.Said.English, null,
+        shown.Missing.Project.Path, shown.At ?? new Text.TextPosition(0, 0), shown.Missing.Project.Name)
+    {
+        Worded = shown.Said, Unplaced = shown.At is null, Fixable = shown.At is not null && shown.Newer is not null,
+        Framework = shown.Missing.Frameworks is [{ } only] ? only : null,
+    });
 
     /// <summary>A project's restore read off the window's thread for the Explorer, whose packages then open to the packages
     /// each brings (<see cref="Explorer.ExplorerTree.ShowRestored"/>), never inside the load of the rows that asked for it;
@@ -179,11 +202,12 @@ public partial class MainWindow
     }
 
     /// <summary>A restore written, by whatever ran it, or changes lost: each restore the Explorer shows read again, which a
-    /// file not written since costs only a look at its time and length.</summary>
+    /// file not written since costs only a look at its time and length, and the packages with no native library here found anew.</summary>
     private void RestoresWritten(FolderChanges changes)
     {
         if (changes.Restored.Count > 0 || changes.Lost)
         {
+            session.MissingNatives.LookAgain();
             foreach (string project in Explorer.Tree.RestoresShown.ToList())
             {
                 IdeErrors.Observe(ShowRestoredAsync(project));

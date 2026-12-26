@@ -176,7 +176,7 @@ public partial class MainWindow
     /// <summary>Problems' Toolset, Environment: each project's load warnings and errors, under the project, the file its
     /// words name (else its project file) the place to go to and the advisory or page its message names the link; what a
     /// project's build lacks to reach its Godot folder, which nothing else says; and the analyzer projects built older than
-    /// their sources (<see cref="StaleAnalyzerProblems"/>).</summary>
+    /// their sources (<see cref="StaleAnalyzerProblems"/>); and the packages with no native library for this system.</summary>
     private void ShowProjectProblems()
     {
         ShowUncheckedProblems();
@@ -189,7 +189,7 @@ public partial class MainWindow
             }),
             .. Projects.Select(p => (p.Path, Message: p.GodotLayoutProblem)).Where(p => p.Message is not null)
                 .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)) { Unplaced = true }),
-            .. StaleAnalyzerProblems()]);
+            .. StaleAnalyzerProblems(), .. MissingNativeProblems()]);
     }
 
     /// <summary>Turns solution-wide analysis on or off, as the status bar's glyph's menu does, and keeps the choice.</summary>
