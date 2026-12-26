@@ -1,0 +1,54 @@
+says "Words" ended with 1 = said, 4 parts
+says "Words" ended with 1, 0 = "Message from webpage" 186x159 client 170x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+says "Words" ended with 1, 1 = Button 2 "OK" 80,88,155,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+says "Words" ended with 1, 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture amber
+says "Words" ended with 1, 3 = Static 65535 "Words" 62,33,142,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+says "One\nTwo & three" ended with 1 = said, 4 parts
+says "One\nTwo & three" ended with 1, 0 = "Message from webpage" 186x159 client 170x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+says "One\nTwo & three" ended with 1, 1 = Button 2 "OK" 80,88,155,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+says "One\nTwo & three" ended with 1, 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture amber
+says "One\nTwo & three" ended with 1, 3 = Static 65535 "One\nTwo & three" 62,26,142,54 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+asks "Sure?" ended with 1 = true, 5 parts
+asks "Sure?" ended with 1, 0 = "Message from webpage" 216x159 client 200x120 style 94C801C5 ex 10101 owner its default 1 focus 1
+asks "Sure?" ended with 1, 1 = Button 1 "OK" 27,88,102,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+asks "Sure?" ended with 1, 2 = Button 2 "Cancel" 110,88,185,111 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+asks "Sure?" ended with 1, 3 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture blue
+asks "Sure?" ended with 1, 4 = Static 65535 "Sure?" 62,33,172,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+asks "Sure?" ended with 2 = false, 5 parts
+asks "Sure?" ended with 2, 0 = "Message from webpage" 216x159 client 200x120 style 94C801C5 ex 10101 owner its default 1 focus 1
+asks "Sure?" ended with 2, 1 = Button 1 "OK" 27,88,102,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+asks "Sure?" ended with 2, 2 = Button 2 "Cancel" 110,88,185,111 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+asks "Sure?" ended with 2, 3 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture blue
+asks "Sure?" ended with 2, 4 = Static 65535 "Sure?" 62,33,172,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+says "" ended with 1 = said, 4 parts
+says "" ended with 1, 0 = "Message from webpage" 186x159 client 170x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+says "" ended with 1, 1 = Button 2 "OK" 80,88,155,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+says "" ended with 1, 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture amber
+says "" ended with 1, 3 = Static 65535 "" 62,37,142,40 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: says "Words" ended with 1 = said, 4 parts
+silent: says "Words" ended with 1, 0 = "Message from webpage" 186x159 client 170x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+silent: says "Words" ended with 1, 1 = Button 2 "OK" 80,88,155,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: says "Words" ended with 1, 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture amber
+silent: says "Words" ended with 1, 3 = Static 65535 "Words" 62,33,142,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: says "One\nTwo & three" ended with 1 = said, 4 parts
+silent: says "One\nTwo & three" ended with 1, 0 = "Message from webpage" 186x159 client 170x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+silent: says "One\nTwo & three" ended with 1, 1 = Button 2 "OK" 80,88,155,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: says "One\nTwo & three" ended with 1, 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture amber
+silent: says "One\nTwo & three" ended with 1, 3 = Static 65535 "One\nTwo & three" 62,26,142,54 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: asks "Sure?" ended with 1 = true, 5 parts
+silent: asks "Sure?" ended with 1, 0 = "Message from webpage" 216x159 client 200x120 style 94C801C5 ex 10101 owner its default 1 focus 1
+silent: asks "Sure?" ended with 1, 1 = Button 1 "OK" 27,88,102,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: asks "Sure?" ended with 1, 2 = Button 2 "Cancel" 110,88,185,111 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: asks "Sure?" ended with 1, 3 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture blue
+silent: asks "Sure?" ended with 1, 4 = Static 65535 "Sure?" 62,33,172,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: asks "Sure?" ended with 2 = false, 5 parts
+silent: asks "Sure?" ended with 2, 0 = "Message from webpage" 216x159 client 200x120 style 94C801C5 ex 10101 owner its default 1 focus 1
+silent: asks "Sure?" ended with 2, 1 = Button 1 "OK" 27,88,102,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: asks "Sure?" ended with 2, 2 = Button 2 "Cancel" 110,88,185,111 style 50010000 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: asks "Sure?" ended with 2, 3 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture blue
+silent: asks "Sure?" ended with 2, 4 = Static 65535 "Sure?" 62,33,172,48 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: says "" ended with 1 = said, 4 parts
+silent: says "" ended with 1, 0 = "Message from webpage" 186x159 client 170x120 style 94C801C5 ex 10101 owner its default 1 focus 2
+silent: says "" ended with 1, 1 = Button 2 "OK" 80,88,155,111 style 50030001 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]
+silent: says "" ended with 1, 2 = Static 20 "" 21,23,53,55 style 50020003 ex 4 font none picture amber
+silent: says "" ended with 1, 3 = Static 65535 "" 62,37,142,40 style 50022080 ex 4 font [Font: Name=Segoe UI, Size=11, Units=0, GdiCharSet=1, GdiVerticalFont=False]

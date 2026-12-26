@@ -46,6 +46,43 @@ internal static unsafe class Boxes
         return answer;
     }
 
+    /// <summary>What a box is that something else brings up, over a window of its own: told as those asked for here are, and then ended with an answer. Nothing where none comes.</summary>
+    public static List<string> Of(nint over, Action does, int answer)
+    {
+        const uint Often = 30;
+        List<string> told = [];
+        owner = over;
+        (looks, seen) = (box =>
+        {
+            told.Add(Whole(box));
+            Found.Clear();
+            EnumChildWindows(box, (nint)(delegate* unmanaged<nint, nint, int>)&Each, 0);
+            told.AddRange(Found.Select(part => $"{Part(box, part)}{Picture(part)}"));
+            EndDialog(box, answer);
+        }, 0);
+        nint timer = SetTimer(0, 0, Often, (nint)(delegate* unmanaged<nint, uint, nint, uint, void>)&Tick);
+        does();
+        KillTimer(0, timer);
+        looks = null;
+        return told;
+    }
+
+    /// <summary>Which of the system's own pictures a part shows, by the color most of it has: the disc of a question is blue, the triangle of a warning amber.</summary>
+    private static string Picture(nint part)
+    {
+        const uint GetIcon = 0x171;
+        const float ToRed = 20, ToAmber = 70, FromBlue = 180, ToBlue = 250;
+        nint shown = Windows.ClassOf(part) == "Static" ? SendMessageW(part, GetIcon, 0, 0) : 0;
+        if (shown == 0)
+        {
+            return string.Empty;
+        }
+        using Bitmap picture = Icon.FromHandle(shown).ToBitmap();
+        string most = Enumerable.Range(0, picture.Width * picture.Height).Select(at => picture.GetPixel(at % picture.Width, at / picture.Width)).Where(color => color is { A: > 200 } && color.GetSaturation() > 0.5f)
+            .GroupBy(color => color.GetHue() switch { < ToRed => "red", < ToAmber => "amber", > FromBlue and < ToBlue => "blue", _ => "another" }).MaxBy(each => each.Count())?.Key ?? "none";
+        return $" picture {most}";
+    }
+
     [UnmanagedCallersOnly]
     private static int Each(nint window, nint param)
     {

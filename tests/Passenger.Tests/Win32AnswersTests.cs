@@ -153,6 +153,7 @@ public sealed partial class Win32AnswersTests
         Assert.SkipWhen(display is null, "Xvfb is not installed, so no X server draws to memory here");
         await HoldAsync("elements", display);
         await HoldAsync("scripts", display);
+        await HoldAsync("says", display);
     }
 
     private static async Task HoldAsync(string area, string? display)

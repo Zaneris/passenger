@@ -127,6 +127,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Bu sistemde {name} bulunmadığı için bu sayfa burada gösterilemiyor.</target>
         <note>Said in the place of a web page a program shows, where the system has no web view. {name} is the package the system lacks, as WebKitGTK 4.1.</note>
       </trans-unit>
+      <trans-unit id="SaidByPage">
+        <source>Message from webpage</source>
+        <target state="translated" state-qualifier="leveraged-mt">Web sayfasından ileti</target>
+        <note>The title of a box by which a web page a program shows says something to the person, or asks them, in words of its own.</note>
+      </trans-unit>
       <trans-unit id="Color">
         <source>Color</source>
         <target state="translated" state-qualifier="leveraged-mt">Renk</target>

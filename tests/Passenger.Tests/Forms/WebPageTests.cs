@@ -260,4 +260,36 @@ public sealed class WebPageTests
             }
         }
     }
+
+    /// <summary>What a page says and asks by itself (alert, confirm) comes up in the app's own box over it, and the page has the answer: a Mac's web view shows nothing by itself.</summary>
+    [Fact]
+    public async Task What_a_page_says_and_asks_comes_up_in_the_apps_own_box()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Nothing presses a key on a runner Mac's own screen yet");
+        string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "says.html");
+        await File.WriteAllTextAsync(page, """
+            <title>says</title><script>
+            setTimeout(function () { alert('Words'); window.external.Back('agrees: ' + confirm('Sure?')); window.external.Back('agrees: ' + confirm('Sure?')); }, 0);
+            </script>
+            """, TestContext.Current.CancellationToken);
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync("web-do object");
+        await app.SaysAsync("did object");
+        int before = (await app.Hands.WindowsAsync()).Count;
+        await app.AskAsync($"web-do go {new Uri(page)}");
+        await AnswerAsync("Return");
+        await AnswerAsync("Return");
+        Assert.StartsWith($"came {"agrees: true".Length} ", await app.SaysAsync("came "), StringComparison.Ordinal);
+        await AnswerAsync("Escape");
+        Assert.StartsWith($"came {"agrees: false".Length} ", await app.SaysAsync("came "), StringComparison.Ordinal);
+
+        async Task AnswerAsync(string key)
+        {
+            Assert.True(await Waiting.UntilAsync(async () => (await app.Hands.WindowsAsync()).Count > before, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "no box came up for what the page says");
+            XHands hands = (XHands)app.Hands;
+            hands.Front((await app.Hands.WindowsAsync()).Select(each => each.Title).First(title => title is not ("Forms app" or "Tries")));
+            await app.Hands.KeyAsync(key, string.Empty);
+            Assert.True(await Waiting.UntilAsync(async () => (await app.Hands.WindowsAsync()).Count == before, TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "the box stays up once it is answered");
+        }
+    }
 }

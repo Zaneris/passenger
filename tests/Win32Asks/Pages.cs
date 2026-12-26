@@ -306,6 +306,36 @@ internal static class Pages
         Program.Tell(asked, string.Join("; ", Log));
     }
 
+    /// <summary>The boxes a page's own scripts bring up, and what each answer comes to in them.</summary>
+    public static void AskSays()
+    {
+        const int Ok = 1, Cancel = 2;
+        folder = Directory.CreateTempSubdirectory("says-").FullName;
+        string page = Written("page.html", "<html><head><title>Page</title></head><body><script>function asks(text) { return String(confirm(text)); } function says(text) { alert(text); return 'said'; }</script></body></html>");
+        foreach (bool isSilent in new[] { false, true })
+        {
+            using Form form = new() { Text = "Form", ClientSize = new Size(400, 300) };
+            browser = new WebBrowser { Dock = DockStyle.Fill, ScriptErrorsSuppressed = isSilent };
+            form.Controls.Add(browser);
+            form.Show();
+            Settle();
+            browser.Navigate(page);
+            Settle();
+            foreach ((string script, string text, int answer) in new[] { ("says", "Words", Ok), ("says", "One\nTwo & three", Ok), ("asks", "Sure?", Ok), ("asks", "Sure?", Cancel), ("says", string.Empty, Ok) })
+            {
+                object? gave = null;
+                List<string> told = Boxes.Of(form.Handle, () => gave = browser.Document!.InvokeScript(script, [text]), answer);
+                string name = $"{(isSilent ? "silent: " : string.Empty)}{script} \"{text.Replace("\n", "\\n", StringComparison.Ordinal)}\" ended with {answer}";
+                Program.Tell(name, $"{gave ?? "nothing"}, {told.Count} parts");
+                for (int i = 0; i < told.Count; i++)
+                {
+                    Program.Tell($"{name}, {i}", told[i]);
+                }
+            }
+        }
+        Directory.Delete(folder, recursive: true);
+    }
+
     private static void Asks(object? sender, WebBrowserDocumentCompletedEventArgs e) => browser.Navigate("javascript:named('told');void 0");
 
     private static string Shorter(string text) => text.Replace(folder.Replace('\\', '/'), "FOLDER", StringComparison.OrdinalIgnoreCase).Replace(folder, "FOLDER", StringComparison.OrdinalIgnoreCase);

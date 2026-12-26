@@ -44,6 +44,9 @@ internal interface IPageHeard
     /// <summary>What a page's dialog for a text (prompt) is answered with, where it is a call of the program and no dialog: the page waits for it. Null for a dialog.</summary>
     Task<string>? Asked(string text);
 
+    /// <summary>What a page has to say to the person (alert), or asks them (confirm): whether they agree, once they have answered. The page waits for it.</summary>
+    Task<bool> Says(string text, bool asks);
+
     /// <summary>A page is there, whole or as the system says it can't be reached.</summary>
     void Landed(PageLanded page);
 

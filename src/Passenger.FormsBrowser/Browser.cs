@@ -606,6 +606,16 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     Task<string>? IPageHeard.Asked(string text) => external.Asked(text);
 
+    Task<bool> IPageHeard.Says(string text, bool asks)
+    {
+        const int Agrees = 1;
+        const uint Warning = 0x30, Question = 0x20, OrCancel = 1;
+        TaskCompletionSource<bool> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Desk.Queue(thread).Tell(() => answer.TrySetResult(Desk.Of(window) is { Destroyed: false } shown
+            && Win32.MessageBox.Ask(shown.Top.Handle, text, BoxWords.Of(BoxWords.SaidByPage), asks ? Question | OrCancel : Warning) == Agrees));
+        return answer.Task;
+    }
+
     void IPageHeard.Landed(PageLanded landed) => Later(() => Landed(landed));
 
     /// <summary>Tells the program of a page that is there, each thing in Internet Explorer's order: a page of its own text is told of after the empty one it is shown on.</summary>

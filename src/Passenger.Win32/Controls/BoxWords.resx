@@ -112,6 +112,10 @@
     <value>This page can’t be shown here, as {name} is missing on this system.</value>
     <comment>Said in the place of a web page a program shows, where the system has no web view. {name} is the package the system lacks, as WebKitGTK 4.1.</comment>
   </data>
+  <data name="SaidByPage" xml:space="preserve">
+    <value>Message from webpage</value>
+    <comment>The title of a box by which a web page a program shows says something to the person, or asks them, in words of its own.</comment>
+  </data>
   <data name="Color" xml:space="preserve">
     <value>Color</value>
     <comment>A dialog's title, in which a person picks a color, and the word under the color picked.</comment>

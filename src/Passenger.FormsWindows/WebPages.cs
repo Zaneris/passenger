@@ -177,7 +177,7 @@ internal sealed class SystemPage : PageView
         }
         view.EnvironmentRequested += (_, asked) => Apart(asked);
         view.AdapterCreated += (_, _) => WebBridge.TakeOut(view.TryGetPlatformHandle());
-        view.AdapterCreated += (_, _) => letsGo = WebCalls.Hear(view.TryGetPlatformHandle(), heard.Asked);
+        view.AdapterCreated += (_, _) => letsGo = WebCalls.Hear(view.TryGetPlatformHandle(), heard);
         view.AdapterDestroyed += (_, _) => letsGo?.Invoke();
         view.AdapterCreated += (_, _) => Begin(begins);
         view.AdapterCreated += (_, _) => Cut();

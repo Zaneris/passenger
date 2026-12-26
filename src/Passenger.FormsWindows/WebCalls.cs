@@ -1,18 +1,19 @@
 using System.Runtime.InteropServices;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Passenger.Win32;
 
 namespace Passenger.FormsWindows;
 
-/// <summary>Hears what a page asks by its dialog for a text (prompt) before the web view shows one: a page waits for its answer, so it is how one calls the program. It goes
-/// from the web view to the program by the system's own way, over no network, and no rule a page has for what it may load concerns it.</summary>
+/// <summary>Hears a page's dialogs before the web view shows any. What it says to the person and asks them (alert, confirm) comes up in the program's own box, as on Windows; a Mac's
+/// web view shows none at all. By the one for a text (prompt), whose answer a page waits for, it calls the program: that goes the system's own way, over no network, and no rule a
+/// page has for what it may load concerns it.</summary>
 internal static unsafe partial class WebCalls
 {
     private const string Gtk = "libwebkit2gtk-4.1.so.0", Objects = "libgobject-2.0.so.0", Objc = "/usr/lib/libobjc.dylib";
 
-    /// <param name="heard">What to answer a text with, once it is there; null for a dialog of the page's own.</param>
     /// <returns>What is to be done as the view goes.</returns>
-    public static Action? Hear(IPlatformHandle? handle, Func<string, Task<string>?> heard)
+    public static Action? Hear(IPlatformHandle? handle, IPageHeard heard)
     {
         switch (handle)
         {
@@ -37,31 +38,52 @@ internal static unsafe partial class WebCalls
     [UnmanagedCallersOnly]
     private static int OnDialog(nint view, nint dialog, nint held)
     {
-        const int ForText = 2;
-        if (webkit_script_dialog_get_dialog_type(dialog) != ForText || Marshal.PtrToStringUTF8(webkit_script_dialog_get_message(dialog)) is not { } asked
-            || ((Func<string, Task<string>?>)GCHandle.FromIntPtr(held).Target!)(asked) is not { } answer)
+        const int Says = 0, Asks = 1, ForText = 2;
+        IPageHeard heard = (IPageHeard)GCHandle.FromIntPtr(held).Target!;
+        string text = Marshal.PtrToStringUTF8(webkit_script_dialog_get_message(dialog)) ?? string.Empty;
+        switch (webkit_script_dialog_get_dialog_type(dialog))
         {
-            return 0;
+            case var kind and (Says or Asks):
+                Task<bool> agrees = heard.Says(text, asks: kind == Asks);
+                Close(agrees, () =>
+                {
+                    if (kind == Asks)
+                    {
+                        webkit_script_dialog_confirm_set_confirmed(dialog, agrees.IsCompletedSuccessfully && agrees.Result ? 1 : 0);
+                    }
+                });
+                return 1;
+            case ForText when heard.Asked(text) is { } answer:
+                Close(answer, () => webkit_script_dialog_prompt_set_text(dialog, answer.IsCompletedSuccessfully ? answer.Result : string.Empty));
+                return 1;
+            default:
+                return 0;
         }
-        webkit_script_dialog_ref(dialog);
-        answer.GetAwaiter().OnCompleted(() => WebBridge.OnGtk(() =>
+
+        void Close(Task answered, Action gives)
         {
-            webkit_script_dialog_prompt_set_text(dialog, answer.IsCompletedSuccessfully ? answer.Result : string.Empty);
-            webkit_script_dialog_close(dialog);
-            webkit_script_dialog_unref(dialog);
-        }));
-        return 1;
+            webkit_script_dialog_ref(dialog);
+            answered.GetAwaiter().OnCompleted(() => WebBridge.OnGtk(() =>
+            {
+                gives();
+                webkit_script_dialog_close(dialog);
+                webkit_script_dialog_unref(dialog);
+            }));
+        }
     }
 
-    /// <summary>Who is told of a Mac's web view's texts, on the main thread alone.</summary>
-    private static readonly Dictionary<nint, Func<string, Task<string>?>> Heard = [];
+    /// <summary>Who is told of a Mac's web view's dialogs, on the main thread alone.</summary>
+    private static readonly Dictionary<nint, IPageHeard> Heard = [];
 
     /// <summary>The one object every web view asks, which a view itself doesn't keep.</summary>
     private static readonly Lazy<nint> Dialogs = new(() =>
     {
-        const string ForText = "webView:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:";
+        const string ForText = "webView:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:", Says = "webView:runJavaScriptAlertPanelWithMessage:initiatedByFrame:completionHandler:",
+            Asks = "webView:runJavaScriptConfirmPanelWithMessage:initiatedByFrame:completionHandler:", Types = "v@:@@@@?";
         nint made = objc_allocateClassPair(objc_getClass("NSObject"), "PassengerPageDialogs", 0);
         class_addMethod(made, sel_registerName(ForText), (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, nint, nint, void>)&OnText, "v@:@@@@@?");
+        class_addMethod(made, sel_registerName(Says), (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, nint, void>)&OnSays, Types);
+        class_addMethod(made, sel_registerName(Asks), (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, nint, void>)&OnAsks, Types);
         objc_registerClassPair(made);
         return objc_msgSend(objc_msgSend(made, sel_registerName("alloc")), sel_registerName("init"));
     });
@@ -70,16 +92,50 @@ internal static unsafe partial class WebCalls
     [UnmanagedCallersOnly]
     private static void OnText(nint self, nint what, nint view, nint text, nint given, nint frame, nint answers)
     {
-        if (Marshal.PtrToStringUTF8(objc_msgSend(text, sel_registerName("UTF8String"))) is not { } asked || !Heard.TryGetValue(view, out Func<string, Task<string>?>? heard) || heard(asked) is not { } answer)
+        if (!Heard.TryGetValue(view, out IPageHeard? heard) || heard.Asked(TextOf(text)) is not { } answer)
         {
             Give(answers, null);
             return;
         }
-        // A block lies on the stack of who gives it until it is copied.
-        nint kept = objc_msgSend(answers, sel_registerName("copy"));
-        answer.GetAwaiter().OnCompleted(() => Dispatcher.UIThread.Post(() =>
+        Later(answer, answers, block => Give(block, answer.IsCompletedSuccessfully ? answer.Result : string.Empty));
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnSays(nint self, nint what, nint view, nint text, nint frame, nint done)
+    {
+        if (!Heard.TryGetValue(view, out IPageHeard? heard))
         {
-            Give(kept, answer.IsCompletedSuccessfully ? answer.Result : string.Empty);
+            Done(done);
+            return;
+        }
+        Later(heard.Says(TextOf(text), asks: false), done, Done);
+
+        static void Done(nint block) => ((delegate* unmanaged<nint, void>)((nint*)block)[2])(block);
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnAsks(nint self, nint what, nint view, nint text, nint frame, nint done)
+    {
+        if (!Heard.TryGetValue(view, out IPageHeard? heard))
+        {
+            Agree(done, false);
+            return;
+        }
+        Task<bool> agrees = heard.Says(TextOf(text), asks: true);
+        Later(agrees, done, block => Agree(block, agrees.IsCompletedSuccessfully && agrees.Result));
+
+        static void Agree(nint block, bool does) => ((delegate* unmanaged<nint, byte, void>)((nint*)block)[2])(block, does ? (byte)1 : (byte)0);
+    }
+
+    private static string TextOf(nint text) => Marshal.PtrToStringUTF8(objc_msgSend(text, sel_registerName("UTF8String"))) ?? string.Empty;
+
+    /// <summary>Calls a block once something is answered, on the main thread. It lies on the stack of who gives it until it is copied.</summary>
+    private static void Later(Task answered, nint block, Action<nint> calls)
+    {
+        nint kept = objc_msgSend(block, sel_registerName("copy"));
+        answered.GetAwaiter().OnCompleted(() => Dispatcher.UIThread.Post(() =>
+        {
+            calls(kept);
             objc_msgSend(kept, sel_registerName("release"));
         }, DispatcherPriority.Send));
     }
@@ -106,6 +162,9 @@ internal static unsafe partial class WebCalls
 
     [LibraryImport(Gtk, StringMarshalling = StringMarshalling.Utf8)]
     private static partial void webkit_script_dialog_prompt_set_text(nint dialog, string text);
+
+    [LibraryImport(Gtk)]
+    private static partial void webkit_script_dialog_confirm_set_confirmed(nint dialog, int does);
 
     [LibraryImport(Gtk)]
     private static partial nint webkit_script_dialog_ref(nint dialog);
