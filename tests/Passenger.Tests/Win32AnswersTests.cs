@@ -130,6 +130,7 @@ public sealed partial class Win32AnswersTests
     [InlineData("buttons")]
     [InlineData("strips")]
     [InlineData(Menus)]
+    [InlineData("mirrored")]
     [InlineData(Boxes)]
     [InlineData(Dark)]
     [InlineData("controls")]

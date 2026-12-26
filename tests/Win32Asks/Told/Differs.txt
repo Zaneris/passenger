@@ -160,6 +160,18 @@ setups | a page past the last | an error is told before anything comes up, where
 setups | a margin "-5" | a margin that is no length is said to be none, where Windows takes it for no margin
 setups | a margin "abc" | a margin that is no length is said to be none, where Windows takes it for no margin
 strips | text: pressed, dragged to an item and let go | the mouse at rest is told of again to what a closed menu lay over, which the unseen system the test runs on doesn't
+mirrored | made, | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | moved, | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | wider, | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | narrower, | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | {X=0,Y=0} of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | {X=10,Y=20} of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | {X=419,Y=5} of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | {X=420,Y=5} of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | a rectangle of the form | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | its tabs from the left | nothing in a mirrored window is mirrored yet, neither its places nor its drawing (#3759)
+mirrored | the menu of a list | Windows Forms adds the menu's width for a mirrored window, whose places are not mirrored yet (#3759)
+mirrored | the menu of the form | Windows Forms adds the menu's width for a mirrored window, whose places are not mirrored yet (#3759)
 mdi | the frame in front again, told | a top window brought to the front is not told of its place, nothing of which changes
 mdi | the next while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's
 mdi | closed while large, told | one left while it was large is told of the place it has as it goes behind the others, where Windows tells the large one's

@@ -54,6 +54,7 @@ internal static class Program
         ["buttons"] = Buttons.Ask,
         ["strips"] = Strips.Ask,
         ["menus"] = MenusUnder.Ask,
+        ["mirrored"] = Mirrored.Ask,
         ["loads"] = Loads.Ask,
         ["loads-groups"] = Loads.AskGroups,
         ["colors"] = Choosers.AskColors,

@@ -32,6 +32,7 @@ internal static unsafe class WindowKeeper
             Parent = child ? holder : null, Owner = child ? 0 : holder?.Top.Handle ?? 0, Bounds = new Rect(asked.X, asked.Y, asked.X + asked.Width, asked.Y + asked.Height), Text = text,
         };
         Interlocked.Increment(ref made.Windows);
+        TellMirrored(asked.ExtendedStyle);
         window.Client = Frames.Inner(new Rect(0, 0, window.Bounds.Width, window.Bounds.Height), window.Style, window.ExtendedStyle);
         window.Handle = Handles.Add(window);
         Desk.Stand(window, child ? Place.Bottom : Place.Top);
@@ -316,6 +317,15 @@ internal static unsafe class WindowKeeper
         return !before;
     }
 
+    /// <summary>Neither places nor drawing are mirrored: one without the other would have a press land beside what is seen (#3759).</summary>
+    private static void TellMirrored(uint extended)
+    {
+        if ((extended & ExtendedStyle.RightToLeftLayout) != 0)
+        {
+            Failures.Tell("what is mirrored for a language read from the right (RightToLeftLayout) stands from left to right here, its text from the right still");
+        }
+    }
+
     /// <summary>Changes a window's style or its extended one, said to it before and after (WM_STYLECHANGING, WM_STYLECHANGED).</summary>
     public static uint Restyle(Window window, bool extended, uint style)
     {
@@ -326,6 +336,7 @@ internal static unsafe class WindowKeeper
         Desk.Send(window, Wm.StyleChanging, which, (nint)(&change));
         if (extended)
         {
+            TellMirrored(change.After);
             window.ExtendedStyle = Edged(window.Style, change.After);
         }
         else
