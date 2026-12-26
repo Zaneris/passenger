@@ -78,6 +78,8 @@
       <Part Include="@(SqlitePart)" To="tools/sqlite/%(SqlitePart.System)/native/" />
       <Part Include="../../nuget/Passenger.WindowsForms/README.md;$(NoticesFile)" To="" />
       <Part Include="../../site/apple-touch-icon.png" As="icon.png" To="" />
+      <!-- Russian and Ukrainian go out together. -->
+      <Part Remove="$(Finds)ru/*;$(Fixes)ru/*;$(Layer)ru/*;$(Server)ru/*" Condition="!Exists('$(Finds)uk')" />
       <!-- Windows builds nothing of the layer: a pack there is for the tests of what a build for Windows has of it, and check-forms-package.py refuses it. -->
       <Part Remove="@(Part)" Condition="$([MSBuild]::IsOSPlatform('Windows')) And !Exists('%(FullPath)')" />
       <TfmSpecificPackageFile Include="@(Part)" PackagePath="%(Part.To)%(Part.As)" />
