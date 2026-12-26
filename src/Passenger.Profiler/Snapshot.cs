@@ -303,7 +303,8 @@ public sealed class Snapshot
         Samples = samples;
         SampleMs = sampleMs;
         engineMain = whole is not null ? whole.engineMain : game is { Kind: FrameEngine.Unity } ? EngineMain() : null;
-        (All, HotSpots, IReadOnlyDictionary<int, CallNode> byId) = Build(counted);
+        (All, Methods, IReadOnlyDictionary<int, CallNode> byId) = Build(counted);
+        HotSpots = [.. Methods.Where(m => m.Self > 0)];
         Threads = engineMain is null ? All.Ordered : [.. All.Ordered.OrderByDescending(t => t.RunsMain)];
         Collections = [.. collections.Where(c => c.AtMs >= startMs && c.AtMs <= endMs)];
         UiFrames = whole is null ? uiFrames : [.. uiFrames.Where(f => f.StartMs >= startMs && f.StartMs <= endMs)];
@@ -387,6 +388,33 @@ public sealed class Snapshot
 
     private ProfiledBuild? builtAs;
 
+    /// <summary>Whether it is the program's whole run, from its start to its own end, no one stopping it; null for a snapshot
+    /// opened from its file, which does not say.</summary>
+    public bool? RanWhole
+    {
+        get => ReferenceEquals(Whole, this) ? ranWhole : Whole.RanWhole;
+        internal set => ranWhole = value;
+    }
+
+    private bool? ranWhole;
+
+    /// <summary>What is kept of it beside its trace, under a name the person gave it.</summary>
+    public SnapshotFacts Facts(string? name) => new()
+    {
+        Name = name,
+        LengthMs = Whole.Duration.TotalMilliseconds,
+        Configuration = BuiltAs?.Configuration,
+        Optimized = BuiltAs?.Optimized,
+        Whole = RanWhole,
+    };
+
+    /// <summary>Told what was kept of it as it was recorded, for one opened from its file.</summary>
+    public void Recall(SnapshotFacts kept)
+    {
+        BuiltAs ??= kept.Optimized is bool optimized ? new ProfiledBuild(kept.Configuration, optimized) : null;
+        RanWhole ??= kept.Whole;
+    }
+
     /// <summary>Whether the profiler was attached to the program as it ran, rather than having started it.</summary>
     public bool Attached
     {
@@ -417,6 +445,9 @@ public sealed class Snapshot
 
     /// <summary>The methods by their own samples, the heaviest first.</summary>
     public IReadOnlyList<HotSpot> HotSpots { get; }
+
+    /// <summary>Every method caught, those with no samples of their own after the <see cref="HotSpots"/>.</summary>
+    public IReadOnlyList<HotSpot> Methods { get; }
 
     /// <summary>Each thread's samples in time, the busiest thread first.</summary>
     public IReadOnlyList<ThreadLine> Timeline => timeline.Value;
@@ -564,17 +595,9 @@ public sealed class Snapshot
     /// first.</summary>
     public IReadOnlyList<OwnLine> LinesOf(IReadOnlyDictionary<MethodCode, MethodLines> own)
     {
-        Dictionary<int, int> counted = [];
-        foreach (SampleRun run in runs.SelectMany(t => t.Runs))
-        {
-            if (run.Within(StartMs, EndMs) is > 0 and int inside)
-            {
-                counted[run.Stack] = counted.GetValueOrDefault(run.Stack) + inside;
-            }
-        }
         Dictionary<(int Method, int Line), (int Self, int Total)> lines = [];
         HashSet<(int, int)> once = [];
-        foreach ((int stack, int count) in counted)
+        foreach ((int stack, int count) in Caught())
         {
             once.Clear();
             foreach (int caught in stacks[stack])
@@ -595,6 +618,42 @@ public sealed class Snapshot
         return [.. lines.Select(l => (Frame: frames[l.Key.Method], l.Key.Line, l.Value.Self, l.Value.Total))
             .Select(l => new OwnLine(new HotSpot(l.Frame.Method, l.Frame.Module, l.Self, l.Total) { Code = l.Frame.Code, Called = l.Frame.Called }, own[l.Frame.Code!.Value].File, l.Line) { Exact = own[l.Frame.Code!.Value].Exact })
             .OrderByDescending(l => l.Spot.Self).ThenByDescending(l => l.Spot.Total).ThenBy(l => l.File, StringComparer.Ordinal).ThenBy(l => l.Line)];
+    }
+
+    /// <summary>The methods of some modules the stretch caught, with their samples: in each and in what it called of none of
+    /// theirs (Self), and with it anywhere on the stack (Total); the modules by their files, in any letter case.</summary>
+    internal IReadOnlyList<HotSpot> MethodsOf(IReadOnlySet<string> modules)
+    {
+        Dictionary<int, (int Self, int Total)> spots = [];
+        HashSet<int> once = [];
+        foreach ((int stack, int count) in Caught())
+        {
+            once.Clear();
+            foreach (int caught in stacks[stack])
+            {
+                ProfiledFrame frame = frames[caught];
+                if (frame.Code is { } code && modules.Contains(code.ModuleFile) && once.Add(frame.Of))
+                {
+                    (int Self, int Total) so = spots.GetValueOrDefault(frame.Of);
+                    spots[frame.Of] = (so.Self + (once.Count == 1 ? count : 0), so.Total + count);
+                }
+            }
+        }
+        return [.. spots.Select(s => new HotSpot(frames[s.Key].Method, frames[s.Key].Module, s.Value.Self, s.Value.Total) { Code = frames[s.Key].Code, Called = frames[s.Key].Called })];
+    }
+
+    /// <summary>How many samples of the stretch caught each stack, whichever thread was at it.</summary>
+    private Dictionary<int, int> Caught()
+    {
+        Dictionary<int, int> counted = [];
+        foreach (SampleRun run in runs.SelectMany(t => t.Runs))
+        {
+            if (run.Within(StartMs, EndMs) is > 0 and int inside)
+            {
+                counted[run.Stack] = counted.GetValueOrDefault(run.Stack) + inside;
+            }
+        }
+        return counted;
     }
 
     /// <summary>The modules' methods the stretch's stacks hold that may be the person's own, none of the framework's.</summary>
@@ -629,7 +688,7 @@ public sealed class Snapshot
     }
 
     /// <summary>The call trees (a root per thread under one for all) and hot spots of each thread's samples at each stack.</summary>
-    private (CallNode All, IReadOnlyList<HotSpot> HotSpots, IReadOnlyDictionary<int, CallNode> Threads) Build(Dictionary<(int Thread, int Stack), int> counted)
+    private (CallNode All, IReadOnlyList<HotSpot> Methods, IReadOnlyDictionary<int, CallNode> Threads) Build(Dictionary<(int Thread, int Stack), int> counted)
     {
         CallNode all = new(ProfilerWords.AllThreads.English, string.Empty, null) { NameWords = ProfilerWords.AllThreads };
         Dictionary<int, CallNode> threads = [];
@@ -685,7 +744,7 @@ public sealed class Snapshot
                 thread.RunsMain = true;
             }
         }
-        IReadOnlyList<HotSpot> hot = [.. spots.Where(s => s.Value.Self > 0)
+        IReadOnlyList<HotSpot> methods = [.. spots
             .Select(s => new HotSpot(frames[s.Key].Method, frames[s.Key].Module, s.Value.Self, s.Value.Total)
             {
                 Code = frames[s.Key].Code,
@@ -694,7 +753,7 @@ public sealed class Snapshot
             })
             .OrderByDescending(s => s.Self)
             .ThenBy(s => s.Name, StringComparer.Ordinal)];
-        return (all, hot, threads);
+        return (all, methods, threads);
     }
 
     /// <summary>The thread the engine entered C# on the most, by its samples; null where it was caught on none.</summary>

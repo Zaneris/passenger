@@ -56,6 +56,9 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
                 () => A_profiled_program_needing_a_terminal_is_offered_one_and_Profile_in_the_Terminal_profiles_it_reading_the_key_typed_there(appsWindow));
             Flow.Step("go to Source opens each profiled method where its PDB says async nested generic and lambda alike",
                 () => Go_to_Source_opens_each_profiled_method_where_its_PDB_says_async_nested_generic_and_lambda_alike(appsWindow));
+            Flow.Step("two recordings chosen on the Snapshots page are compared the earlier first and one renamed keeps its name",
+                () => Two_recordings_chosen_are_compared_the_earlier_first_and_one_renamed_keeps_its_name(appsWindow));
+            Flow.Step("the names given to recordings are kept in the folder's state and outlast the rest past the most kept", Names_outlast_the_rest);
             Flow.Step("the Async page reads a slow request down its awaits to the slow call marks it on the timeline narrows with a drag and opens its code",
                 () => The_Async_page_reads_a_slow_request_down_its_awaits_to_the_slow_call_marks_it_on_the_timeline_narrows_with_a_drag_and_opens_its_code(appsWindow));
             appsWindow.ProfilerView.ShowPage(Passenger.App.Profiling.ProfilerPage.CallTree);
@@ -422,6 +425,77 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program),
             () => $"Enter on the call tree's {spin.Node.Name} to open Program.cs, where {window.EditorArea.Active?.Path} is open ({window.Status})");
         Assert.Equal(LineOf("sum += i % 11"), window.EditorArea.CodeEditor.CaretPosition.Line);
+    }
+
+    /// <summary>What is kept of recordings is in the folder's state as it is read again, and past the most kept those the
+    /// person named stay.</summary>
+    private void Names_outlast_the_rest()
+    {
+        Passenger.App.Profiling.SnapshotsState kept = new Passenger.App.Profiling.SnapshotsState
+        {
+            Runs = Enumerable.Range(0, Passenger.App.Profiling.SnapshotsState.Most + 5).ToDictionary(i => $"Shop-{i:D4}", i => new SnapshotFacts { LengthMs = i, Name = i == 0 ? " before the fix " : i == 1 ? " " : null }),
+        }.Clamped();
+        Assert.Equal(Passenger.App.Profiling.SnapshotsState.Most, kept.Runs.Count);
+        Assert.Equal("before the fix", kept.Runs["Shop-0000"].Name);
+        Assert.False(kept.Runs.ContainsKey("Shop-0001"), "A recording given blanks for a name outlasted newer ones");
+        Passenger.App.State.StateStore store = Passenger.App.State.StateStore.Open(Path.Combine(folder, "state"));
+        try
+        {
+            Passenger.App.State.StateDocument<Passenger.App.Profiling.SnapshotsState> snapshots = store.Hold(folder).Snapshots;
+            snapshots.Set(kept);
+            snapshots.Flush();
+            Assert.Equal(kept.Runs["Shop-0000"], snapshots.KeptNow()?.Runs["Shop-0000"]);
+            snapshots.Set(kept.With("Shop-0000", null));
+            snapshots.Flush();
+            Assert.False(snapshots.KeptNow()?.Runs.ContainsKey("Shop-0000"), "What was kept of a recording removed for good is still in the file");
+        }
+        finally
+        {
+            store.Release();
+        }
+    }
+
+    /// <summary>The Snapshots page says how long each recording ran and as what build; one is renamed by F2, and two chosen
+    /// by the keys are compared, the earlier before the later whichever was chosen first, by time where both programs ran to
+    /// their own end and by share where the person asks, the biggest change first.</summary>
+    private static void Two_recordings_chosen_are_compared_the_earlier_first_and_one_renamed_keeps_its_name(MainWindow window)
+    {
+        Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
+        view.MyCodeOnly = true;
+        view.ShowPage(Passenger.App.Profiling.ProfilerPage.Snapshots);
+        Ui.Settle();
+        SnapshotFile later = view.Kept[0];
+        SnapshotFile earlier = view.Kept[1];
+        Assert.Equal(["Debug", "Debug"], Enumerable.Range(0, 2).Select(row => view.KeptGrid.Table!.Cell(row, 3)));
+        view.KeptGrid.Choose((1, 0), (1, 0));
+        view.KeptGrid.Focus();
+        Ui.Press(window, "F2");
+        Passenger.App.Vcs.NamePopup popup = Assert.IsType<Passenger.App.Vcs.NamePopup>(window.Popup);
+        popup.Text = "before the fix";
+        Task named = popup.SubmitAsync();
+        Ui.Landed(() => named.IsCompleted, "the recording's new name");
+        Assert.Equal("before the fix", view.NameOf(earlier));
+
+        Assert.False(view.CompareButton.IsVisible, "One recording alone offers to be compared");
+        view.KeptGrid.Focus();
+        Ui.Press(window, "shift UP");
+        Assert.True(view.CompareButton.IsEffectivelyVisible, "Two recordings chosen by the keys do not offer to be compared");
+        Ui.Click(view.CompareButton);
+        Ui.WaitFor(() => view.Page == Passenger.App.Profiling.ProfilerPage.Comparison, () => $"the two recordings to be compared; the status bar says \"{window.Status}\"", TimeSpan.FromMinutes(1));
+        Passenger.App.Profiling.ComparisonView page = view.ComparisonPage;
+        Ui.Settle();
+        Assert.True(page.Grid.IsKeyboardFocusWithin, "The keys were in the page that went and are nowhere now");
+        RunComparison compared = page.Comparison!;
+        Assert.Equal((earlier.Path, later.Path), (compared.Before.TracePath, compared.After.TracePath));
+        Assert.True(compared.ByTime && !page.ByShare, "Two programs that ran to their own end are not compared by their times");
+        Assert.True(compared.HoldsOwn && page.OwnAlone, "The comparison does not open on the folder's own code");
+        Assert.NotEmpty(page.Rows);
+        Ui.Click(page.Measures[true]);
+        Assert.True(page.ByShare && page.Rows.SequenceEqual(compared.Changes(ownAlone: true, byShare: true)), "Share does not list the methods by the change of their shares");
+        view.MyCodeOnly = false;
+        Ui.Settle();
+        Assert.True(page.Rows.Count > compared.Changes(ownAlone: true, byShare: true).Count, "With My Code Only off the comparison lists no library's method");
+        view.MyCodeOnly = true;
     }
 
     /// <summary>Hot Spots opens on the lines of the folder's own code, a double click on one opening it, and its open file

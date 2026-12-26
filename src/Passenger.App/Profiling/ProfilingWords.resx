@@ -458,7 +458,7 @@
     <comment>The Profiler window's Snapshots tab with none kept.</comment>
   </data>
   <data name="SnapshotsKept" xml:space="preserve">
-    <value>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go.}}</value>
+    <value>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go, those you named last.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go, those you named last.}}</value>
     <comment>The Profiler window's Snapshots tab: how many are kept and where.</comment>
   </data>
   <data name="StartingUnder" xml:space="preserve">
@@ -496,6 +496,102 @@
   <data name="MyCodeOnlyTip" xml:space="preserve">
     <value>Lists the lines of your own code, a library's time counted to the line that called it</value>
     <comment>The tip of the check box My Code Only.</comment>
+  </data>
+  <data name="NameColumn" xml:space="preserve">
+    <value>Name</value>
+    <comment>The title of the Snapshots page's column of a recording's name: the person's own, else its program's.</comment>
+  </data>
+  <data name="LengthColumn" xml:space="preserve">
+    <value>Length</value>
+    <comment>The title of the Snapshots page's column of how long a recording ran.</comment>
+  </data>
+  <data name="BuildColumn" xml:space="preserve">
+    <value>Build</value>
+    <comment>The title of the Snapshots page's column of the build configuration a recording's program was built in (Debug).</comment>
+  </data>
+  <data name="NotOptimized" xml:space="preserve">
+    <value>Not optimized</value>
+    <comment>In the Snapshots page's Build column: a program built without the compiler's optimizations in a configuration not known by name.</comment>
+  </data>
+  <data name="Compare" xml:space="preserve">
+    <value>Compare</value>
+    <comment>The Snapshots page's button and menu item that compares the two recordings chosen.</comment>
+  </data>
+  <data name="CompareWithKept" xml:space="preserve">
+    <value>Compare With</value>
+    <comment>In a recording's menu on the Snapshots page, a submenu of the other recordings to compare it with.</comment>
+  </data>
+  <data name="OpenKept" xml:space="preserve">
+    <value>Open</value>
+    <comment>In a recording's menu on the Snapshots page: shows it.</comment>
+  </data>
+  <data name="RenameSnapshot" xml:space="preserve">
+    <value>Rename Snapshot</value>
+    <comment>The title of the box asking for a recording's new name.</comment>
+  </data>
+  <data name="PairChosen" xml:space="preserve">
+    <value>Before: {before}. After: {after}.</value>
+    <comment>The Snapshots page's line while two recordings are chosen to compare: the earlier and the later, each by its name and when it ran.</comment>
+  </data>
+  <data name="ComparisonTab" xml:space="preserve">
+    <value>Comparison</value>
+    <comment>The Profiler window's tab of two recordings compared.</comment>
+  </data>
+  <data name="BeforeColumn" xml:space="preserve">
+    <value>Before</value>
+    <comment>The title of a comparison's column of the earlier recording's own time or share of a method.</comment>
+  </data>
+  <data name="AfterColumn" xml:space="preserve">
+    <value>After</value>
+    <comment>The title of a comparison's column of the later recording's own time or share of a method.</comment>
+  </data>
+  <data name="ChangeColumn" xml:space="preserve">
+    <value>Change</value>
+    <comment>The title of a comparison's column of how much a method's time or share changed.</comment>
+  </data>
+  <data name="ChangePercentColumn" xml:space="preserve">
+    <value>Change %</value>
+    <comment>The title of a comparison's column of how much a method's time or share changed, in percent of what it was.</comment>
+  </data>
+  <data name="BeforeInAllColumn" xml:space="preserve">
+    <value>Before, all</value>
+    <comment>The title of a comparison's column of the earlier recording's time in a method with all it calls.</comment>
+  </data>
+  <data name="AfterInAllColumn" xml:space="preserve">
+    <value>After, all</value>
+    <comment>The title of a comparison's column of the later recording's time in a method with all it calls.</comment>
+  </data>
+  <data name="MethodNew" xml:space="preserve">
+    <value>new</value>
+    <comment>In a comparison's Change % column: the method was in the later recording alone.</comment>
+  </data>
+  <data name="MethodGone" xml:space="preserve">
+    <value>gone</value>
+    <comment>In a comparison's Change % column: the method was in the earlier recording alone.</comment>
+  </data>
+  <data name="SharePoints" xml:space="preserve">
+    <value>{points} pts</value>
+    <comment>In a comparison's narrow column: how much a method's share of its recording changed, in percentage points, abbreviated, as from 40% to 35% is 5 pts.</comment>
+  </data>
+  <data name="RestsOnFew" xml:space="preserve">
+    <value>fewer than {few, number} samples on one side, so its change may be chance</value>
+    <comment>Ends the tip of a comparison's row, after the method's name: why its percentage is grey.</comment>
+  </data>
+  <data name="RunsCompared" xml:space="preserve">
+    <value>Before: {before}, {beforeLength}. After: {after}, {afterLength}.{build, select, apart { They were built differently, which changes the times too.} other {}}{measure, select, part { Not both ran from start to end by themselves, so shares compare them better than times.} other {}}</value>
+    <comment>The line over two recordings compared: each by its name and build (Shop (Debug)) and how long it ran, which may end in an abbreviation's dot; {build} is apart where their builds differ, {measure} is part where either was stopped or attached to.</comment>
+  </data>
+  <data name="RunsComparedNamed" xml:space="preserve">
+    <value>Before: {before}. After: {after}</value>
+    <comment>What a screen reader calls the table of two recordings compared.</comment>
+  </data>
+  <data name="SnapshotsCompared" xml:space="preserve">
+    <value>Compared {before} with {after}</value>
+    <comment>The status once two recordings were compared.</comment>
+  </data>
+  <data name="NotCompared" xml:space="preserve">
+    <value>The snapshots could not be compared: {why}</value>
+    <comment>The status where a recording to compare could not be read.</comment>
   </data>
   <data name="RunBuiltAs" xml:space="preserve">
     <value>{program} ({configuration})</value>
@@ -760,10 +856,6 @@
   <data name="ReasonColumn" xml:space="preserve">
     <value>Reason</value>
     <comment>The Profiler's GC page: the column of why each garbage collection ran, in the runtime's own words.</comment>
-  </data>
-  <data name="ProgramColumn" xml:space="preserve">
-    <value>Program</value>
-    <comment>The Profiler's Snapshots page: the column naming the program each kept snapshot is of.</comment>
   </data>
   <data name="AsyncSummary" xml:space="preserve">
     <value>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</value>

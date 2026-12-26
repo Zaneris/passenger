@@ -560,8 +560,8 @@
         <note>The Profiler window's Snapshots tab with none kept.</note>
       </trans-unit>
       <trans-unit id="SnapshotsKept">
-        <source>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{count, number} 个快照，最新的在前，保存在 {folder} 中。超过 {kept, number} 个时，最旧的会被删除。}}</target>
+        <source>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go, those you named last.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go, those you named last.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{count, number} 个快照，最新的在前，保存在 {folder} 中。超过 {kept, number} 个时，最旧的会被删除，你命名过的最后删除。}}</target>
         <note>The Profiler window's Snapshots tab: how many are kept and where.</note>
       </trans-unit>
       <trans-unit id="StartingUnder">
@@ -608,6 +608,126 @@
         <source>Lists the lines of your own code, a library's time counted to the line that called it</source>
         <target state="translated" state-qualifier="leveraged-mt">列出你自己代码的行，库所用的时间计入调用它的那一行</target>
         <note>The tip of the check box My Code Only.</note>
+      </trans-unit>
+      <trans-unit id="NameColumn">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">名称</target>
+        <note>The title of the Snapshots page's column of a recording's name: the person's own, else its program's.</note>
+      </trans-unit>
+      <trans-unit id="LengthColumn">
+        <source>Length</source>
+        <target state="translated" state-qualifier="leveraged-mt">时长</target>
+        <note>The title of the Snapshots page's column of how long a recording ran.</note>
+      </trans-unit>
+      <trans-unit id="BuildColumn">
+        <source>Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成</target>
+        <note>The title of the Snapshots page's column of the build configuration a recording's program was built in (Debug).</note>
+      </trans-unit>
+      <trans-unit id="NotOptimized">
+        <source>Not optimized</source>
+        <target state="translated" state-qualifier="leveraged-mt">未优化</target>
+        <note>In the Snapshots page's Build column: a program built without the compiler's optimizations in a configuration not known by name.</note>
+      </trans-unit>
+      <trans-unit id="Compare">
+        <source>Compare</source>
+        <target state="translated" state-qualifier="leveraged-mt">比较</target>
+        <note>The Snapshots page's button and menu item that compares the two recordings chosen.</note>
+      </trans-unit>
+      <trans-unit id="CompareWithKept">
+        <source>Compare With</source>
+        <target state="translated" state-qualifier="leveraged-mt">比较对象</target>
+        <note>In a recording's menu on the Snapshots page, a submenu of the other recordings to compare it with.</note>
+      </trans-unit>
+      <trans-unit id="OpenKept">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开</target>
+        <note>In a recording's menu on the Snapshots page: shows it.</note>
+      </trans-unit>
+      <trans-unit id="RenameSnapshot">
+        <source>Rename Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">重命名快照</target>
+        <note>The title of the box asking for a recording's new name.</note>
+      </trans-unit>
+      <trans-unit id="PairChosen">
+        <source>Before: {before}. After: {after}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">之前：{before}。之后：{after}。</target>
+        <note>The Snapshots page's line while two recordings are chosen to compare: the earlier and the later, each by its name and when it ran.</note>
+      </trans-unit>
+      <trans-unit id="ComparisonTab">
+        <source>Comparison</source>
+        <target state="translated" state-qualifier="leveraged-mt">比较</target>
+        <note>The Profiler window's tab of two recordings compared.</note>
+      </trans-unit>
+      <trans-unit id="BeforeColumn">
+        <source>Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">之前</target>
+        <note>The title of a comparison's column of the earlier recording's own time or share of a method.</note>
+      </trans-unit>
+      <trans-unit id="AfterColumn">
+        <source>After</source>
+        <target state="translated" state-qualifier="leveraged-mt">之后</target>
+        <note>The title of a comparison's column of the later recording's own time or share of a method.</note>
+      </trans-unit>
+      <trans-unit id="ChangeColumn">
+        <source>Change</source>
+        <target state="translated" state-qualifier="leveraged-mt">变化</target>
+        <note>The title of a comparison's column of how much a method's time or share changed.</note>
+      </trans-unit>
+      <trans-unit id="ChangePercentColumn">
+        <source>Change %</source>
+        <target state="translated" state-qualifier="leveraged-mt">变化 %</target>
+        <note>The title of a comparison's column of how much a method's time or share changed, in percent of what it was.</note>
+      </trans-unit>
+      <trans-unit id="BeforeInAllColumn">
+        <source>Before, all</source>
+        <target state="translated" state-qualifier="leveraged-mt">之前（总计）</target>
+        <note>The title of a comparison's column of the earlier recording's time in a method with all it calls.</note>
+      </trans-unit>
+      <trans-unit id="AfterInAllColumn">
+        <source>After, all</source>
+        <target state="translated" state-qualifier="leveraged-mt">之后（总计）</target>
+        <note>The title of a comparison's column of the later recording's time in a method with all it calls.</note>
+      </trans-unit>
+      <trans-unit id="MethodNew">
+        <source>new</source>
+        <target state="translated" state-qualifier="leveraged-mt">新增</target>
+        <note>In a comparison's Change % column: the method was in the later recording alone.</note>
+      </trans-unit>
+      <trans-unit id="MethodGone">
+        <source>gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">消失</target>
+        <note>In a comparison's Change % column: the method was in the earlier recording alone.</note>
+      </trans-unit>
+      <trans-unit id="SharePoints">
+        <source>{points} pts</source>
+        <target state="translated" state-qualifier="leveraged-mt">{points} pp</target>
+        <note>In a comparison's narrow column: how much a method's share of its recording changed, in percentage points, abbreviated, as from 40% to 35% is 5 pts.</note>
+      </trans-unit>
+      <trans-unit id="RestsOnFew">
+        <source>fewer than {few, number} samples on one side, so its change may be chance</source>
+        <target state="translated" state-qualifier="leveraged-mt">其中一侧的样本少于 {few, number} 个，因此变化可能出于偶然</target>
+        <note>Ends the tip of a comparison's row, after the method's name: why its percentage is grey.</note>
+      </trans-unit>
+      <trans-unit id="RunsCompared">
+        <source>Before: {before}, {beforeLength}. After: {after}, {afterLength}.{build, select, apart { They were built differently, which changes the times too.} other {}}{measure, select, part { Not both ran from start to end by themselves, so shares compare them better than times.} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">之前：{before}，{beforeLength}。之后：{after}，{afterLength}。{build, select, apart { 它们的生成方式不同，这也会改变时间。} other {}}{measure, select, part { 两者并非都自行从头运行到尾，因此用占比比较优于用时间比较。} other {}}</target>
+        <note>The line over two recordings compared: each by its name and build (Shop (Debug)) and how long it ran, which may end in an abbreviation's dot; {build} is apart where their builds differ, {measure} is part where either was stopped or attached to.</note>
+      </trans-unit>
+      <trans-unit id="RunsComparedNamed">
+        <source>Before: {before}. After: {after}</source>
+        <target state="translated" state-qualifier="leveraged-mt">之前：{before}。之后：{after}</target>
+        <note>What a screen reader calls the table of two recordings compared.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsCompared">
+        <source>Compared {before} with {after}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已将 {before} 与 {after} 进行比较</target>
+        <note>The status once two recordings were compared.</note>
+      </trans-unit>
+      <trans-unit id="NotCompared">
+        <source>The snapshots could not be compared: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法比较快照：{why}</target>
+        <note>The status where a recording to compare could not be read.</note>
       </trans-unit>
       <trans-unit id="RunBuiltAs">
         <source>{program} ({configuration})</source>
@@ -938,11 +1058,6 @@
         <source>Reason</source>
         <target state="translated" state-qualifier="leveraged-mt">原因</target>
         <note>The Profiler's GC page: the column of why each garbage collection ran, in the runtime's own words.</note>
-      </trans-unit>
-      <trans-unit id="ProgramColumn">
-        <source>Program</source>
-        <target state="translated" state-qualifier="leveraged-mt">程序</target>
-        <note>The Profiler's Snapshots page: the column naming the program each kept snapshot is of.</note>
       </trans-unit>
       <trans-unit id="AsyncSummary">
         <source>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</source>

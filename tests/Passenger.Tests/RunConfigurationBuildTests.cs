@@ -21,7 +21,7 @@ namespace Passenger.Tests;
 public sealed class RunConfigurationBuildTests : IDisposable
 {
     /// <summary>The program: the folder it was built into, then a line of its own for Debug's build and another for every
-    /// other's.</summary>
+    /// other's, then a call its statement ends with, between two others, that takes most of its time.</summary>
     private const string Program = """
         System.Console.WriteLine($"built into {System.AppContext.BaseDirectory}");
         #if DEBUG
@@ -29,6 +29,21 @@ public sealed class RunConfigurationBuildTests : IDisposable
         #else
         System.Console.WriteLine("optimized");
         #endif
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        Work.Spin(600);
+        System.Console.WriteLine(started > 0);
+
+        static class Work
+        {
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+            public static void Spin(int ms)
+            {
+                System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+                while (clock.ElapsedMilliseconds < ms)
+                {
+                }
+            }
+        }
 
         """;
 
@@ -48,8 +63,9 @@ public sealed class RunConfigurationBuildTests : IDisposable
 
     private void A_configuration_set_to_release_profiles_the_release_build_while_run_stays_on_the_folders_debug_and_dotnet_watch_takes_its_platform()
     {
-        // x64 only puts the build in a folder of its own: the program still runs on any processor.
-        TestFolders.Write(folder, "Hello/Hello.csproj", TestProjects.Console("<Platforms>AnyCPU;x64</Platforms>", "<PlatformTarget>AnyCPU</PlatformTarget>"));
+        // x64 only puts the build in a folder of its own: the program still runs on any processor; a Release build is optimized from its first call.
+        TestFolders.Write(folder, "Hello/Hello.csproj", TestProjects.Console("<Platforms>AnyCPU;x64</Platforms>", "<PlatformTarget>AnyCPU</PlatformTarget>",
+            "<TieredCompilation>false</TieredCompilation>"));
         TestFolders.Write(folder, "Hello/Program.cs", Program);
         Restore.Run(Path.Combine(folder, "Hello", "Hello.csproj"));
         string bin = Path.Combine(folder, "Hello", "bin");
@@ -144,6 +160,11 @@ public sealed class RunConfigurationBuildTests : IDisposable
         Assert.Equal(new ProfiledBuild("Release", Optimized: true), profiler.Snapshot!.BuiltAs);
         Assert.StartsWith(ProfilingWords.RunBuiltAs("Hello", "Release").Shown, profiler.Status, StringComparison.Ordinal);
         Assert.False(profiler.ReleaseLink.IsVisible, "A Release build's recording offers to profile its Release build");
+        // Optimized, the call returns into the next statement's code: its time is its own line's all the same.
+        int calls = Array.FindIndex(Program.Split('\n'), line => line.Contains("Work.Spin(", StringComparison.Ordinal)) + 1;
+        string lines = string.Join(", ", profiler.OwnLines.Select(l => $"{l.Line}: {l.Spot.Total}"));
+        Assert.True(profiler.OwnLines.Where(l => l.Spot.NameSaid.StartsWith("Program", StringComparison.Ordinal)).MaxBy(l => l.Spot.Total)?.Line == calls,
+            $"The call at line {calls} does not hold the most of the program's time in its Release build, by lines [{lines}]");
         // For that run alone: neither the configuration nor the folder's choice moved.
         Assert.Equal(string.Empty, window.Configurations.Single(c => c.Name == "Hello").BuildConfiguration);
         Assert.Equal("Debug|AnyCPU", window.Session.BuildChoices.Chosen?.Key);

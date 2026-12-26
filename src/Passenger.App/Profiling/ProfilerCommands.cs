@@ -42,7 +42,8 @@ public sealed record ProfilerParts(
     Func<RunConfiguration, string?, Task<Words?>>? ProfileAspire = null,
     Func<string, System.Diagnostics.ProcessStartInfo, Task<TerminalRun>>? InTerminal = null,
     Func<bool>? RecordsAsync = null,
-    Action<bool>? RecordAsync = null);
+    Action<bool>? RecordAsync = null,
+    Action<Words, string, Func<string, Words?>>? AskName = null);
 
 /// <summary>The window's profiler: Profile builds and starts the chosen configuration under the sampling profiler (an
 /// Avalonia app with the inspector in it, which records its frames), or Attach Profiler profiles the program Run or Debug
@@ -184,6 +185,8 @@ public sealed class ProfilerCommands
         made.GamePage.MethodOpened += (_, method) => IdeErrors.Observe(OpenMethodAsync(new ProfiledMethod(method.Name, method.Code)));
         made.OpenSnapshotRequested += (_, _) => IdeErrors.Observe(PickSnapshotAsync());
         made.OpenKeptRequested += (_, path) => IdeErrors.Observe(OpenSnapshotAsync(path));
+        made.RenameRequested += (_, file) => Rename(file);
+        made.CompareRequested += (_, two) => IdeErrors.Observe(CompareAsync(two.Before, two.After));
         made.RevealSnapshotsRequested += (_, _) =>
         {
             Directory.CreateDirectory(SnapshotFolder);
@@ -192,7 +195,7 @@ public sealed class ProfilerCommands
         made.MemoryRequested += (_, _) => IdeErrors.Observe(MemorySnapshotAsync());
         if (listed is ({ } folder, { } files))
         {
-            made.ShowKept(folder, files);
+            made.ShowKept(folder, files, Facts.Runs);
         }
         return made;
     }
@@ -201,7 +204,103 @@ public sealed class ProfilerCommands
     private void ShowKept(string folder, IReadOnlyList<SnapshotFile> files)
     {
         listed = (folder, files);
-        view?.ShowKept(folder, files);
+        view?.ShowKept(folder, files, Facts.Runs);
+    }
+
+    /// <summary>What a window keeping no state holds of its recordings while it stands.</summary>
+    private SnapshotsState unkept = new();
+
+    /// <summary>What is kept of the open folder's recordings beside their traces.</summary>
+    private SnapshotsState Facts => Session.State?.Snapshots.Value ?? unkept;
+
+    private void Keep(SnapshotsState facts)
+    {
+        unkept = facts;
+        Session.State?.Snapshots.Set(facts);
+    }
+
+    /// <summary>The files of the recordings the person named, the last to go of those past the cap.</summary>
+    private HashSet<string> Named() => [.. Facts.Runs.Where(r => r.Value.Name is not null).Select(r => r.Key)];
+
+    /// <summary>What was kept of the recordings removed for good let go.</summary>
+    private void LetGo(IReadOnlyList<SnapshotFile> removed)
+    {
+        if (removed.Any(file => Facts.Runs.ContainsKey(file.Name)))
+        {
+            Keep(removed.Aggregate(Facts, (facts, file) => facts.With(file.Name, null)));
+        }
+    }
+
+    /// <summary>Rename on the Snapshots page: the name the person gives a recording, kept beside its trace.</summary>
+    private void Rename(SnapshotFile file) => parts.AskName?.Invoke(ProfilingWords.RenameSnapshot, View.NameOf(file), name =>
+    {
+        SnapshotFacts known = Facts.Runs.GetValueOrDefault(file.Name) ?? new SnapshotFacts();
+        Keep(Facts.With(file.Name, known with { Name = name }));
+        if (listed is ({ } folder, { } files))
+        {
+            ShowKept(folder, files);
+        }
+        return null;
+    });
+
+    /// <summary>Two kept recordings compared on the Comparison page, both read again from their traces, off the UI thread; a
+    /// reading one another asked for later overtook is dropped.</summary>
+    public async Task CompareAsync(SnapshotFile before, SnapshotFile after)
+    {
+        ProjectSession comparing = Session;
+        int asked = ++comparisons;
+        IReadOnlyList<string> folders = OwnFolders(comparing);
+        IReadOnlyDictionary<string, SnapshotFacts> known = Facts.Runs;
+        parts.Say(ProfilingWords.ComparingSnapshots);
+        try
+        {
+            RunComparison compared = await BackgroundWork.Run(() =>
+            {
+                Snapshot was = Read(before);
+                Snapshot now = Read(after);
+                return new RunComparison(was, now, MethodSources.OwnAmong(was.Candidates.Concat(now.Candidates).Select(c => c.ModuleFile), OwnIn(folders)));
+            });
+            if (asked != comparisons || comparing != Session || comparing.IsEnded)
+            {
+                return;
+            }
+            Remember(before, compared.Before);
+            Remember(after, compared.After);
+            parts.Dock.Show(ToolWindowIds.Profiler);
+            View.ShowComparison(compared, View.NameOf(before), View.NameOf(after));
+            parts.Say(ProfilingWords.SnapshotsCompared(View.NameOf(before), View.NameOf(after)));
+        }
+        catch (Exception error) when (error is InvalidOperationException || TraceFailures.Of(error))
+        {
+            parts.Refuse(ProfilingWords.NotCompared(RefusedException.Of(error)));
+        }
+
+        Snapshot Read(SnapshotFile file)
+        {
+            Snapshot read = Snapshot.Read(file.Path);
+            if (known.TryGetValue(file.Name, out SnapshotFacts? facts))
+            {
+                read.Recall(facts);
+            }
+            return read;
+        }
+    }
+
+    /// <summary>How many comparisons were asked for.</summary>
+    private int comparisons;
+
+    /// <summary>What a recording read again tells that was not kept of it, one of before anything was, kept from now on.</summary>
+    private void Remember(SnapshotFile file, Snapshot read)
+    {
+        SnapshotFacts? known = Facts.Runs.GetValueOrDefault(file.Name);
+        if (known?.LengthMs is null)
+        {
+            Keep(Facts.With(file.Name, read.Facts(known?.Name)));
+            if (listed is ({ } folder, { } files))
+            {
+                ShowKept(folder, files);
+            }
+        }
     }
 
     private ProjectSession Session => parts.Session();
@@ -230,15 +329,13 @@ public sealed class ProfilerCommands
         ProjectSession profiled = Session;
         CancellationToken closing = profiled.Aspire.ClosingToken;
         string kept = SnapshotFolder;
+        HashSet<string> named = Named();
         using IDisposable held = BackgroundWork.Scope();
         // Held by the scope, and back on no thread of the window's, which may be gone by then.
-        IReadOnlyList<SnapshotFile> files = await BackgroundWork.Unheld(() =>
+        (IReadOnlyList<SnapshotFile> files, IReadOnlyList<SnapshotFile> removed) = await BackgroundWork.Unheld(() =>
         {
-            if (trim)
-            {
-                Snapshots.Trim(kept);
-            }
-            return Snapshots.List(kept);
+            IReadOnlyList<SnapshotFile> trimmed = trim ? Snapshots.Trim(kept, named) : [];
+            return (Snapshots.List(kept), trimmed);
         }).ConfigureAwait(false);
         if (closing.IsCancellationRequested)
         {
@@ -250,6 +347,7 @@ public sealed class ProfilerCommands
             {
                 if (!closing.IsCancellationRequested && !profiled.IsEnded && profiled == Session && kept == SnapshotFolder)
                 {
+                    LetGo(removed);
                     ShowKept(kept, files);
                 }
                 return true;
@@ -1181,22 +1279,25 @@ public sealed class ProfilerCommands
         IReadOnlyDictionary<MethodCode, MethodLines> found = await MethodSources.LinesAsync(snapshot, snapshot.Candidates).ConfigureAwait(false);
         return await BackgroundWork.Unheld(() =>
         {
-            Dictionary<string, string?> files = new(StringComparer.Ordinal);
-            Dictionary<MethodCode, MethodLines> own = [];
-            foreach ((MethodCode code, MethodLines lines) in found)
+            Func<string, bool> written = OwnIn(folders);
+            return found.Where(f => written(f.Value.File)).ToDictionary(f => f.Key, f => f.Value with { File = PathNames.Canonical(f.Value.File) });
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>Whether a file a PDB names is written in some folders, not made there by a build, each file's place asked of
+    /// the disk once.</summary>
+    private static Func<string, bool> OwnIn(IReadOnlyList<string> folders)
+    {
+        Dictionary<string, bool> asked = new(StringComparer.Ordinal);
+        return file =>
+        {
+            if (!asked.TryGetValue(file, out bool own))
             {
-                if (!files.TryGetValue(lines.File, out string? file))
-                {
-                    string named = PathNames.Canonical(lines.File);
-                    files[lines.File] = file = folders.Any(folder => PathNames.IsUnder(named, folder)) && !named.Split('/', '\\').Contains("obj", StringComparer.OrdinalIgnoreCase) ? named : null;
-                }
-                if (file is not null)
-                {
-                    own[code] = lines with { File = file };
-                }
+                string named = PathNames.Canonical(file);
+                asked[file] = own = folders.Any(folder => PathNames.IsUnder(named, folder)) && !named.Split('/', '\\').Contains("obj", StringComparer.OrdinalIgnoreCase);
             }
             return own;
-        }).ConfigureAwait(false);
+        };
     }
 
     /// <summary>The open files' lines marked with their shares of the recording shown, none while the window is hidden.</summary>
@@ -1274,6 +1375,7 @@ public sealed class ProfilerCommands
         string name = profilingName;
         string kept = SnapshotFolder;
         IReadOnlyList<string> folders = OwnFolders(profiled);
+        HashSet<string> named = Named();
         parts.Say(ProfilingWords.ReadingSnapshot(name));
         using IDisposable held = BackgroundWork.Scope();
         try
@@ -1291,10 +1393,10 @@ public sealed class ProfilerCommands
                 // Its folder was left as it was read: it is that folder's to list when it opens again.
                 return new SnapshotRead(snapshot, read);
             }
-            IReadOnlyList<SnapshotFile> files = await BackgroundWork.Unheld(() =>
+            (IReadOnlyList<SnapshotFile> files, IReadOnlyList<SnapshotFile> removed) = await BackgroundWork.Unheld(() =>
             {
-                Snapshots.Trim(kept);
-                return Snapshots.List(kept);
+                IReadOnlyList<SnapshotFile> trimmed = Snapshots.Trim(kept, named);
+                return (Snapshots.List(kept), trimmed);
             }).ConfigureAwait(false);
             try
             {
@@ -1305,6 +1407,8 @@ public sealed class ProfilerCommands
                         shownProcess = run.Place is null ? run.ProcessId : null;
                         Show(snapshot, name, own, released: release is not null);
                         parts.Dock.Show(ToolWindowIds.Profiler);
+                        LetGo(removed);
+                        Keep(Facts.With(Path.GetFileNameWithoutExtension(snapshot.TracePath), snapshot.Facts(null)));
                         ShowKept(kept, files);
                         parts.Say(read);
                     }
@@ -1478,7 +1582,18 @@ public sealed class ProfilerCommands
                 return (read, await OwnCodeAsync(read, folders));
             });
             shownProcess = null;
-            Show(snapshot, Path.GetFileNameWithoutExtension(path), own);
+            string file = Path.GetFileNameWithoutExtension(path);
+            SnapshotFile? listing = listed is ({ } folder, { } files) && PathNames.Same(folder, Path.GetDirectoryName(path) ?? string.Empty) ? files.FirstOrDefault(f => f.Name == file) : null;
+            SnapshotFacts? known = listing is null ? null : Facts.Runs.GetValueOrDefault(file);
+            if (known is not null)
+            {
+                snapshot.Recall(known);
+            }
+            if (listing is not null)
+            {
+                Remember(listing, snapshot);
+            }
+            Show(snapshot, known?.Name ?? file, own);
             ShowKill();
             parts.Say(snapshot.CutShort is { } cut ? ProfilingWords.FileSamplesCutShort(Path.GetFileName(path), snapshot.Samples, cut.TrimEnd('.'))
                 : ProfilingWords.FileSamples(Path.GetFileName(path), snapshot.Samples));
@@ -1535,7 +1650,7 @@ public sealed class ProfilerCommands
     private async Task OpenMethodAsync(ProfiledMethod method)
     {
         using IDisposable held = BackgroundWork.Scope();
-        if (method.Code is { } code && View.Snapshot is { } snapshot)
+        if (method.Code is { } code && (method.In ?? View.Snapshot) is { } snapshot)
         {
             (string File, int Line)? place = method.At;
             if (place is null && (await MethodSources.LinesAsync(snapshot, [code])).TryGetValue(code, out MethodLines? lines))

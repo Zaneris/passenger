@@ -81,6 +81,36 @@ public sealed class MethodSources : IDisposable
         }
     }
 
+    /// <summary>The modules among some, by their files, whose PDBs name a file <paramref name="own"/> holds for the person's:
+    /// built here, whatever build of them a trace ran. Reads each module's PDB.</summary>
+    public static IReadOnlySet<string> OwnAmong(IEnumerable<string> modules, Func<string, bool> own)
+    {
+        HashSet<string> found = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string module in modules.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (Open(module) is not ({ } image, var pdb, _))
+            {
+                continue;
+            }
+            using (image)
+            using (pdb)
+            {
+                try
+                {
+                    if (pdb?.GetMetadataReader() is { } reader && reader.Documents.Any(d => own(reader.GetString(reader.GetDocument(d).Name))))
+                    {
+                        found.Add(module);
+                    }
+                }
+                catch (BadImageFormatException)
+                {
+                    // One that does not read names none of the person's.
+                }
+            }
+        }
+        return found;
+    }
+
     /// <summary>Whether a module is the framework's own, in the folder a .NET installation keeps its shared frameworks in.</summary>
     internal static bool OfFramework(string module) => module.Replace('\\', '/').Contains("/shared/Microsoft.", StringComparison.OrdinalIgnoreCase);
 

@@ -70,6 +70,12 @@ public sealed class ProfilingSession : IAsyncDisposable
     private readonly string? port;
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private int stopped;
+
+    /// <summary>Whether the program had ended as the run was stopped.</summary>
+    private bool endedItself;
+
+    /// <summary>Whether the run is recorded from the program's first instruction.</summary>
+    private readonly bool fromStart;
     private int letGo;
     private int disposed;
     private HeapHistory? heapHistory;
@@ -81,9 +87,10 @@ public sealed class ProfilingSession : IAsyncDisposable
 
     private ProfilingSession(Process process, DiagnosticsClientConnector? connector, EventPipeSession? session, Task copying, Task reading, string trace, string? port,
         int? processId = null, ProfilePlace? place = null, bool samples = true, bool? attached = null, bool tasks = false,
-        ((string Program, RuntimeConfig On)? Configured, ProfiledBuild? Build) own = default)
+        ((string Program, RuntimeConfig On)? Configured, ProfiledBuild? Build) own = default, bool fromStart = false)
     {
         this.own = own;
+        this.fromStart = fromStart;
         RecordsAsync = tasks && samples;
         Samples = samples;
         this.attached = attached;
@@ -234,7 +241,7 @@ public sealed class ProfilingSession : IAsyncDisposable
             session = await client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation);
             Task copying = Copy(session, trace);
             client.ResumeRuntime();
-            return new ProfilingSession(process, connector, session, copying, reading, trace, port, tasks: tasks, own: await OwnAsync(process.Id));
+            return new ProfilingSession(process, connector, session, copying, reading, trace, port, tasks: tasks, own: await OwnAsync(process.Id), fromStart: true);
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -366,7 +373,7 @@ public sealed class ProfilingSession : IAsyncDisposable
                 // Recorded either way: a runtime not held at its start may refuse what it never waits for, and runs.
                 _ = await HeldStart.LetGoAsync(processId);
             }
-            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null, tasks: tasks, own: await OwnAsync(processId));
+            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null, tasks: tasks, own: await OwnAsync(processId), fromStart: resume);
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -586,7 +593,8 @@ public sealed class ProfilingSession : IAsyncDisposable
     /// nothing of the profiler's left listening for it.</summary>
     public async Task<Snapshot> StopAsync()
     {
-        if (Interlocked.Exchange(ref stopped, 1) == 0 && DotnetProcesses.Runs(process) && Samples)
+        endedItself = !DotnetProcesses.Runs(process);
+        if (Interlocked.Exchange(ref stopped, 1) == 0 && !endedItself && Samples)
         {
             if (session is null)
             {
@@ -628,6 +636,7 @@ public sealed class ProfilingSession : IAsyncDisposable
         snapshot.Configured = Configured;
         snapshot.BuiltAs = own.Build;
         snapshot.Attached = Attached;
+        snapshot.RanWhole = fromStart && Place is null && endedItself && !Killed && snapshot.CutShort is null;
         return snapshot;
     }
 
@@ -635,6 +644,7 @@ public sealed class ProfilingSession : IAsyncDisposable
     public async Task<Snapshot> WaitForExitAsync(CancellationToken cancellation = default)
     {
         await process.WaitForExitAsync(cancellation);
+        endedItself = true;
         Interlocked.Exchange(ref stopped, 1);
         await copying.WaitAsync(TimeSpan.FromSeconds(30), cancellation);
         return await BackgroundWork.Run(Read, cancellation);

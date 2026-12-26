@@ -22,6 +22,9 @@ public readonly record struct ProfiledMethod(string Name, MethodCode? Code)
     /// <summary>Where in it the row's samples were (<see cref="HotSpot.Offsets"/>), the costliest line of which is opened.</summary>
     public IReadOnlyDictionary<int, int>? Offsets { get; init; }
 
+    /// <summary>The recording the row is of, where it is not the one shown (a comparison's).</summary>
+    public Snapshot? In { get; init; }
+
     /// <summary>The line opened, by its file and number (from one), for a row that stands for one; null for a method's.</summary>
     public (string File, int Line)? At { get; init; }
 }
@@ -38,6 +41,7 @@ public enum ProfilerPage
     Collections,
     Memory,
     Snapshots,
+    Comparison,
 }
 
 /// <summary>The profiler's tool window: while a run goes, its time and Get Snapshot (which ends the run and leaves the
@@ -102,6 +106,11 @@ public sealed class ProfilerView : DockPanel
     private readonly TextBlock keptSummary;
     private readonly DockPanel keptPage;
     private string? keptFolder;
+
+    /// <summary>What is kept of the snapshots listed, by their files' names.</summary>
+    private IReadOnlyDictionary<string, SnapshotFacts> facts = new Dictionary<string, SnapshotFacts>();
+    private readonly Button compare;
+    private readonly ComparisonView comparison = new();
     private readonly TextBlock status;
 
     /// <summary>The link beside a recording of a build not optimized, profiling its Release build instead.</summary>
@@ -189,9 +198,22 @@ public sealed class ProfilerView : DockPanel
         tasks.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         flame = new FlameGraph();
         flameScroll = new ScrollViewer { Content = flame, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        kept = TableOf(ProfilingWords.SnapshotsTab, ColumnTitles.Of($"*,0,{NumberColumn}", [ProfilingWords.ProgramColumn, ProfilingWords.WhenColumn,
-            ProfilingWords.SizeColumn], ColumnTitles.OverList, numbersAt: column => column == 2), out keptTable);
+        kept = TableOf(ProfilingWords.SnapshotsTab, ColumnTitles.Of($"*,0,{NumberColumn},{NumberColumn},{NumberColumn}", [ProfilingWords.NameColumn, ProfilingWords.WhenColumn,
+            ProfilingWords.LengthColumn, ProfilingWords.BuildColumn, ProfilingWords.SizeColumn], ColumnTitles.OverList, numbersAt: column => column is 2 or 4), out keptTable);
         kept.RowActed += (_, row) => OpenKept(row);
+        kept.CaretMoved += (_, _) => ShowPair();
+        kept.RowMenu = KeptMenu;
+        kept.KeyDown += (_, e) =>
+        {
+            if (e.Key == ListKeys.EditKey && e.KeyModifiers == KeyModifiers.None && ChosenKept is [{ } one])
+            {
+                RenameRequested?.Invoke(this, one);
+                e.Handled = true;
+            }
+        };
+        compare = new Button { Name = "ProfilerCompare", [ShownWords.ContentProperty] = ProfilingWords.Compare, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+        compare.Click += (_, _) => ComparePair();
+        comparison.MethodOpened += (_, method) => OpenRequested?.Invoke(this, OfComparison(method));
         keptSummary = new WrappingWords { Margin = new Thickness(Gaps.Wide, Gaps.Normal), VerticalAlignment = VerticalAlignment.Center };
         Button reveal = new()
         {
@@ -202,7 +224,9 @@ public sealed class ProfilerView : DockPanel
         reveal.Click += (_, _) => RevealSnapshotsRequested?.Invoke(this, EventArgs.Empty);
         DockPanel keptHead = new() { [DockProperty] = Dock.Top };
         DockPanel.SetDock(reveal, Dock.Right);
+        DockPanel.SetDock(compare, Dock.Right);
         keptHead.Children.Add(reveal);
+        keptHead.Children.Add(compare);
         keptHead.Children.Add(keptSummary);
         keptPage = new DockPanel();
         keptPage.Children.Add(keptHead);
@@ -218,12 +242,14 @@ public sealed class ProfilerView : DockPanel
         kill = new Button { [ShownWords.ContentProperty] = ProfilingWords.Kill, IsVisible = false };
         kill.Click += (_, _) => KillRequested?.Invoke(this, EventArgs.Empty);
         Words[] titles = [ProfilingWords.CallTreeTab, ProfilingWords.HotSpotsTab, ProfilingWords.FlameGraphTab, ProfilingWords.FramesTab, ProfilingWords.AsyncTab, ProfilingWords.AllocationsTab,
-            ProfilingWords.GcTab, ProfilingWords.MemoryTab, ProfilingWords.SnapshotsTab];
+            ProfilingWords.GcTab, ProfilingWords.MemoryTab, ProfilingWords.SnapshotsTab, ProfilingWords.ComparisonTab];
         foreach (ProfilerPage page in Enum.GetValues<ProfilerPage>())
         {
             // Named for a screenshot's --click-name: ProfilerHotSpots, ProfilerMemory and the rest.
             pages.Add(page, titles[(int)page], name: $"Profiler{page}");
         }
+        // There once two recordings were compared.
+        pages[ProfilerPage.Comparison].IsVisible = false;
         pages.Chosen += (_, page) => ShowPage(page);
         Button open = ToolButtons.Of(IconKeys.FolderOpen, ProfilingWords.OpenSnapshot, () => OpenSnapshotRequested?.Invoke(this, EventArgs.Empty));
         open.Name = "ProfilerOpenSnapshot";
@@ -258,7 +284,7 @@ public sealed class ProfilerView : DockPanel
         timelineBand = new Border { [DockProperty] = Dock.Top, BorderThickness = Hairlines.Below, Child = timeline, IsVisible = false, Padding = new Thickness(0, Gaps.Tight) };
         timelineBand.Bind(Border.BorderBrushProperty, timelineBand.GetResourceObservable(TokenKeys.Divider));
         Children.Add(timelineBand);
-        Children.Add(new Panel { Children = { calls.Table, spotsTable, mineTable, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage, placeholder } });
+        Children.Add(new Panel { Children = { calls.Table, spotsTable, mineTable, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage, comparison, placeholder } });
         ticking = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         ticking.Tick += (_, _) => ShownWords.Set(status, TextBlock.TextProperty, ProfilingWords.ProfilingFor(running, Durations.Words(elapsed?.Invoke() ?? TimeSpan.Zero)));
         ShowPage(ProfilerPage.CallTree);
@@ -343,14 +369,110 @@ public sealed class ProfilerView : DockPanel
 
     /// <summary>Lists the snapshots kept for the open folder on the Snapshots page; with nothing else to show, the window
     /// opens on them.</summary>
-    public void ShowKept(string folder, IReadOnlyList<SnapshotFile> files)
+    public void ShowKept(string folder, IReadOnlyList<SnapshotFile> files, IReadOnlyDictionary<string, SnapshotFacts> known)
     {
+        if (keptFolder != folder)
+        {
+            // Another folder's: what was compared of the last one's goes.
+            pages[ProfilerPage.Comparison].IsVisible = false;
+            pages.Choice = pages.Choice == ProfilerPage.Comparison ? ProfilerPage.Snapshots : pages.Choice;
+        }
         keptFolder = folder;
-        kept.Table = new ListedTable<SnapshotFile>(KeptColumns, files, key: file => file.Path);
+        facts = known;
+        kept.Table = new ListedTable<SnapshotFile>(KeptColumns(), files, key: file => file.Path);
         keptTable.IsVisible = files.Count > 0;
-        ShownWords.Set(keptSummary, TextBlock.TextProperty, files.Count == 0 ? ProfilingWords.NoSnapshotsKept(folder, Snapshots.Kept) : ProfilingWords.SnapshotsKept(files.Count, folder, Snapshots.Kept));
+        ShowPair();
         ToolButtons.Grey(pages[ProfilerPage.Snapshots], null);
         ShowPage(Snapshot is null && Memory is null && !ticking.IsEnabled && files.Count > 0 ? ProfilerPage.Snapshots : pages.Choice);
+    }
+
+    /// <summary>A snapshot's row asked for another name.</summary>
+    public event EventHandler<SnapshotFile>? RenameRequested;
+
+    /// <summary>Two snapshots asked to be compared, the earlier first.</summary>
+    public event EventHandler<(SnapshotFile Before, SnapshotFile After)>? CompareRequested;
+
+    /// <summary>The Snapshots page's table, for a person's keys and clicks.</summary>
+    public CellGrid KeptGrid => kept;
+
+    /// <summary>Compare, there while two snapshots are chosen.</summary>
+    public Button CompareButton => compare;
+
+    /// <summary>The Comparison page.</summary>
+    public ComparisonView ComparisonPage => comparison;
+
+    /// <summary>The snapshots chosen, the newest first as they are listed.</summary>
+    private IReadOnlyList<SnapshotFile> ChosenKept => [.. kept.ChosenRows.Where(row => row < Kept.Count).Select(row => Kept[row])];
+
+    /// <summary>A kept snapshot by the name the person gave it, else its program's.</summary>
+    public string NameOf(SnapshotFile file) => facts.GetValueOrDefault(file.Name)?.Name ?? ProgramOf(file);
+
+    /// <summary>The program a snapshot's file is named for, without when it ran.</summary>
+    private static string ProgramOf(SnapshotFile file) => System.Text.RegularExpressions.Regex.Replace(file.Name, @"-\d{8}-\d{6}(-\d+)?$", string.Empty);
+
+    /// <summary>A kept snapshot's name and when it ran, which tells it from another of its name.</summary>
+    private Words Told(SnapshotFile file) => ProfilingWords.SnapshotTakenAt(NameOf(file), WhenOf(file));
+
+    private static Words WhenOf(SnapshotFile file) => Moments.Words(new DateTimeOffset(file.Written), MomentParts.DayAndClockSeconds);
+
+    /// <summary>The page's line says which of two snapshots chosen is before and which after, heard too, with Compare beside
+    /// it; else where the snapshots are kept.</summary>
+    private void ShowPair()
+    {
+        Words? pair = ChosenKept is [{ } later, { } earlier] ? ProfilingWords.PairChosen(before: Told(earlier), after: Told(later)) : null;
+        compare.IsVisible = pair is not null;
+        ShownWords.Set(keptSummary, TextBlock.TextProperty, pair ?? (Kept.Count == 0 ? ProfilingWords.NoSnapshotsKept(keptFolder ?? string.Empty, Snapshots.Kept)
+            : ProfilingWords.SnapshotsKept(Kept.Count, keptFolder ?? string.Empty, Snapshots.Kept)));
+        if (pair is not null)
+        {
+            Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(pair, Urgency.Polite, kept);
+        }
+    }
+
+    private void ComparePair()
+    {
+        if (ChosenKept is [{ } later, { } earlier])
+        {
+            CompareRequested?.Invoke(this, (earlier, later));
+        }
+    }
+
+    /// <summary>The chosen snapshots' menu: one opened, renamed, or compared with another; two compared.</summary>
+    private IReadOnlyList<Control> KeptMenu() => ChosenKept switch
+    {
+        [{ } one] =>
+        [
+            ListMenus.Open(ProfilingWords.OpenKept, () => OpenKeptRequested?.Invoke(this, one.Path)),
+            ListMenus.Edit(ActionTitles.Rename, () => RenameRequested?.Invoke(this, one)),
+            .. Kept.Count > 1 ? (Control[])[ListMenus.Sub(ProfilingWords.CompareWithKept, Kept.Where(other => other.Path != one.Path).Select(other =>
+                ListMenus.Item(Told(other), () => CompareRequested?.Invoke(this, other.Written < one.Written ? (other, one) : (one, other)))))] : [],
+        ],
+        [_, _] => [ListMenus.Item(ProfilingWords.Compare, ComparePair)],
+        _ => [],
+    };
+
+    /// <summary>Shows two recordings compared on the Comparison page, each by its name, the keys going to its table where
+    /// they were in this window.</summary>
+    public void ShowComparison(RunComparison compared, string before, string after)
+    {
+        comparison.Show(compared, AsBuilt(before, compared.Before.BuiltAs), AsBuilt(after, compared.After.BuiltAs));
+        pages[ProfilerPage.Comparison].IsVisible = true;
+        ToolButtons.Grey(pages[ProfilerPage.Comparison], null);
+        bool heldKeys = IsKeyboardFocusWithin;
+        ShowPage(ProfilerPage.Comparison);
+        if (heldKeys)
+        {
+            comparison.Grid.Focus();
+        }
+        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(comparison.Said, Urgency.Polite, comparison);
+    }
+
+    /// <summary>A compared method to open: in the later recording that holds it, at the line most of its samples there were at.</summary>
+    private ProfiledMethod OfComparison(HotSpot method)
+    {
+        RunComparison compared = comparison.Comparison!;
+        Snapshot shown = compared.After.Methods.Any(m => m.Code == method.Code) ? compared.After : compared.Before;
+        return new ProfiledMethod(method.Name, method.Code) { In = shown, Offsets = shown.Methods.FirstOrDefault(m => m.Code == method.Code)?.Offsets };
     }
 
     /// <summary>A tool window's table of the page's rows (<see cref="CellGrid.Under"/>), named for a screen reader as its tab
@@ -393,12 +515,15 @@ public sealed class ProfilerView : DockPanel
         }
     }
 
-    /// <summary>A kept snapshot's cells: its program, strong, when it ran and its size.</summary>
-    private static readonly TableColumn<SnapshotFile>[] KeptColumns =
+    /// <summary>A kept snapshot's cells: its name, strong, when it ran, how long and as what build, a dash where that is not
+    /// known, and its file's size.</summary>
+    private TableColumn<SnapshotFile>[] KeptColumns() =>
     [
-        // Named for its program and when it ran, which its other cells say already.
-        new(ProfilingWords.ProgramColumn, file => System.Text.RegularExpressions.Regex.Replace(file.Name, @"-\d{8}-\d{6}(-\d+)?$", string.Empty), Strong: _ => true),
-        new(ProfilingWords.WhenColumn, file => Moments.Words(new DateTimeOffset(file.Written), MomentParts.DayAndClockSeconds).Shown, Muted: _ => true),
+        new(ProfilingWords.NameColumn, NameOf, Strong: _ => true),
+        new(ProfilingWords.WhenColumn, file => WhenOf(file).Shown, Muted: _ => true),
+        new(ProfilingWords.LengthColumn, file => facts.GetValueOrDefault(file.Name)?.LengthMs is double ms ? Durations.Words(TimeSpan.FromMilliseconds(ms)).Shown : ComparisonView.Absent, Number: true),
+        new(ProfilingWords.BuildColumn, file => facts.GetValueOrDefault(file.Name) is { Optimized: bool optimized } known
+            ? known.Configuration ?? (optimized ? ComparisonView.Absent : ProfilingWords.NotOptimized.Shown) : ComparisonView.Absent),
         new(ProfilingWords.SizeColumn, file => Sizes.Words(file.Bytes).Shown, Number: true),
     ];
 
@@ -870,7 +995,7 @@ public sealed class ProfilerView : DockPanel
     {
         Page = page;
         pages.Choice = page;
-        Control[] views = [calls.Table, spotsTable, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage];
+        Control[] views = [calls.Table, spotsTable, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage, comparison];
         bool shown = false;
         for (int i = 0; i < views.Length; i++)
         {
@@ -878,20 +1003,23 @@ public sealed class ProfilerView : DockPanel
             {
                 ProfilerPage.Memory => Memory is not null,
                 ProfilerPage.Snapshots => keptFolder is not null,
+                ProfilerPage.Comparison => comparison.Comparison is not null,
                 _ => Snapshot is not null,
             });
             views[i].IsVisible = showing;
             shown |= showing;
         }
         // The person's own lines in the place of every method, while asked for and there are any.
-        mineOnly.IsVisible = page == ProfilerPage.HotSpots && spotsTable.IsVisible && OwnLines.Count > 0;
-        mineTable.IsVisible = mineOnly.IsVisible && MyCodeOnly;
+        bool ownLines = page == ProfilerPage.HotSpots && spotsTable.IsVisible && OwnLines.Count > 0;
+        mineOnly.IsVisible = ownLines || (page == ProfilerPage.Comparison && comparison.Comparison is { HoldsOwn: true });
+        comparison.OwnAlone = MyCodeOnly;
+        mineTable.IsVisible = ownLines && MyCodeOnly;
         spotsTable.IsVisible = spotsTable.IsVisible && !mineTable.IsVisible;
         SayNothing(page == ProfilerPage.Memory);
         placeholder.IsVisible = !shown;
         TreeShownChanged?.Invoke(this, EventArgs.Empty);
         // The run's timeline goes with its views, not with the list of runs; the Frames page has its frames' own.
-        timelineBand.IsVisible = timeline.Snapshot is not null && page is not (ProfilerPage.Snapshots or ProfilerPage.Frames);
+        timelineBand.IsVisible = timeline.Snapshot is not null && page is not (ProfilerPage.Snapshots or ProfilerPage.Comparison or ProfilerPage.Frames);
         // The chosen operation's runs are marked while its page is shown.
         timeline.Marked = page == ProfilerPage.Async ? tasks.Chosen?.Stretches ?? [] : [];
     }
@@ -900,19 +1028,23 @@ public sealed class ProfilerView : DockPanel
     /// share of the run's samples, its own time and its time with what it calls.</summary>
     private static TableColumn<HotSpot>[] SpotColumns(Snapshot shot) =>
     [
-        new(ProfilingWords.MethodColumn, spot => NamedMethod.Of(spot.Name, spot.Called, false).Whole, Strong: spot => NamedMethod.Of(spot.Name, spot.Called, false).Strong,
-            MutedBefore: spot => NamedMethod.Of(spot.Name, spot.Called, false).Owner.Length),
+        MethodNamed<HotSpot>(spot => spot),
         new(ProfilingWords.ShareColumn, spot => shot.Samples > 0 ? Numbers.Percent(100.0 * spot.Self / shot.Samples, 1).Shown : string.Empty, Number: true),
         new(ProfilingWords.OwnTimeColumn, spot => ProfilingWords.Milliseconds(Numbers.Column(spot.Self * shot.SampleMs, 0)).Shown, Number: true),
         new(ProfilingWords.TimeInAllColumn, spot => ProfilingWords.Milliseconds(Numbers.Column(spot.Total * shot.SampleMs, 0)).Shown, Number: true),
     ];
 
+    /// <summary>The column naming a row's method, its type muted before its own name.</summary>
+    internal static TableColumn<T> MethodNamed<T>(Func<T, HotSpot> spot) =>
+        new(ProfilingWords.MethodColumn, row => NamedOf(spot(row)).Whole, Strong: row => NamedOf(spot(row)).Strong, MutedBefore: row => NamedOf(spot(row)).Owner.Length);
+
+    private static NamedMethod NamedOf(HotSpot spot) => NamedMethod.Of(spot.Name, spot.Called, false);
+
     /// <summary>A line's cells: its method, where it is, its share of the run's samples and its time with what it called of a
     /// library's, and with every call under it.</summary>
     private static TableColumn<OwnLine>[] LineColumns(Snapshot shot, IReadOnlyDictionary<string, string> apart) =>
     [
-        new(ProfilingWords.MethodColumn, line => NamedMethod.Of(line.Spot.Name, line.Spot.Called, false).Whole, Strong: _ => true,
-            MutedBefore: line => NamedMethod.Of(line.Spot.Name, line.Spot.Called, false).Owner.Length),
+        MethodNamed<OwnLine>(line => line.Spot),
         new(ProfilingWords.LineColumn, line => FilePlace.Of(line.File, line.Line - 1, apart).Shown),
         .. SpotColumns(shot)[1..].Select(column => new TableColumn<OwnLine>(column.Title, line => column.Text(line.Spot), Number: true)),
     ];

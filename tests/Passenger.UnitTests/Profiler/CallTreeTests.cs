@@ -101,6 +101,15 @@ public sealed class CallTreeTests
             Assert.Equal(second, declared.CallIn(caller, (first + 1, int.MaxValue), "Inlined"));
             Assert.Equal(0, declared.CallIn(caller, (0, int.MaxValue), null));
         }),
+        ("the calls of IL are read as far as it goes, a damaged module's switch or call leaving it ending the walk", () => Cases.Each<(string Holds, byte[] Il, int[] Calls)>(
+        [
+            ("a call after a switch of two", [0x45, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x28, 1, 0, 0, 6], [13]),
+            ("a switch of more than the IL holds", [0x28, 1, 0, 0, 6, 0x45, 0xFF, 0xFF, 0xFF, 0x7F, 0x28, 1, 0, 0, 6], [0]),
+            ("a switch whose count is negative as a number with a sign", [0x28, 1, 0, 0, 6, 0x45, 0xFE, 0xFF, 0xFF, 0xFF, 0x28, 1, 0, 0, 6], [0]),
+            ("a switch cut within its count", [0x28, 1, 0, 0, 6, 0x45, 1, 0], [0]),
+            ("a call cut within its token", [0x73, 1, 0, 0, 6, 0x6F, 1], [0]),
+            ("an instruction of two bytes cut after its first", [0x28, 1, 0, 0, 6, 0xFE], [0]),
+        ], row => Assert.Equal(row.Calls, IlCalls.In(row.Il).Select(call => call.Offset)), row => row.Holds)),
         ("a flame graph of a stack deeper than a stack holds counts its rows and lays out a bar for each", () =>
         {
             const int Deep = 100_000;

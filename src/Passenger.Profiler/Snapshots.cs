@@ -4,8 +4,8 @@ namespace Passenger.Profiler;
 public sealed record SnapshotFile(string Path, string Name, DateTime Written, long Bytes);
 
 /// <summary>A folder of snapshots: the newest first, and only the newest <see cref="Kept"/> runs, nor more than
-/// <see cref="KeptBytes"/> of them together, kept. Past either, the oldest go first; the newest stays whatever its
-/// size.</summary>
+/// <see cref="KeptBytes"/> of them together, kept. Past either, the oldest go first, those the person named after the rest;
+/// the newest stays whatever its size.</summary>
 public static class Snapshots
 {
     public const int Kept = 10;
@@ -31,13 +31,15 @@ public static class Snapshots
 
     /// <summary>Removes the oldest snapshots past the cap, and says which went. One another program holds open (a viewer's,
     /// on Windows) stays until the next time.</summary>
-    public static IReadOnlyList<SnapshotFile> Trim(string folder)
+    /// <param name="named">The names of the files the person gave a name of their own.</param>
+    public static IReadOnlyList<SnapshotFile> Trim(string folder, IReadOnlySet<string> named)
     {
         List<SnapshotFile> removed = [];
         int kept = 0;
         long bytes = 0;
         bool full = false;
-        foreach (SnapshotFile file in List(folder))
+        IReadOnlyList<SnapshotFile> listed = List(folder);
+        foreach (SnapshotFile file in listed.Take(1).Concat(listed.Skip(1).OrderByDescending(f => named.Contains(f.Name))))
         {
             full |= kept > 0 && (kept == Kept || bytes + file.Bytes > KeptBytes);
             if (!full)

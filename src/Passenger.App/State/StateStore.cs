@@ -354,7 +354,7 @@ public sealed class StateStore
 /// and run configurations, Find in Files' scope, the Unit Tests window's view, its repository's first-time answers, favourite
 /// branches, the Commit window's state, its games' muting, its endpoints' OpenAPI documents, publish profiles and DB Deck's
 /// connections and consoles. In the state folder always (<see cref="Folder"/>): what a program measured or made (projects as
-/// MSBuild last evaluated and built them, tests found, their results and the lines they run), the person's consent (what its
+/// MSBuild last evaluated and built them, tests found, their results and the lines they run, the profiler's recordings), the person's consent (what its
 /// .http requests may take, the tools its agents are always allowed, DB Deck's trusted host keys and sign-ins' servers), and
 /// what the person last looked for, what ran on its connections, the consoles last used and their parameters' values. No layout: every folder opens on the
 /// person's one (<see cref="StateStore.Layout"/>); the layout.json an earlier Passenger kept is passed over.</summary>
@@ -420,6 +420,7 @@ public sealed class ProjectState : IDisposable
         Publish = arranged.Of<Run.PublishState>(PublishFile);
         AgentTools = documents.Of<Mcp.AgentToolsAllowedState>("agentTools.json");
         ShareFiles = documents.Of<ShareFilesState>(ShareFilesFile);
+        Snapshots = documents.Of<Profiling.SnapshotsState>("snapshots.json");
     }
 
     /// <summary>The folder's place in the state folder, <c>workspaces/&lt;name&gt;-&lt;hash&gt;</c>.</summary>
@@ -542,6 +543,9 @@ public sealed class ProjectState : IDisposable
     /// <summary>The first-time questions answered for the repository whose top this folder is, kept here for every folder
     /// opened inside it (<see cref="Settings.FirstTimeQuestions"/>).</summary>
     public StateDocument<Settings.FirstTimeAnswersState> FirstTimeAnswers { get; }
+
+    /// <summary>What is kept of the profiler's recordings beside their traces, their names among it.</summary>
+    public StateDocument<Profiling.SnapshotsState> Snapshots { get; }
 
     /// <summary>The branches marked and unmarked as favourites in the Git log.</summary>
     public StateDocument<ToolWindows.GitBranchesState> GitBranches { get; }

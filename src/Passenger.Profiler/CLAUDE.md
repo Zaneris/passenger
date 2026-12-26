@@ -14,6 +14,9 @@
   returns to, in optimized code the next statement's, and a map is its code's by the method's id and its version (each
   tier has its own; at a recording's end it comes before its code). A method's lines are read only from the build the
   trace ran (`MethodCode.Build`), the person's own code told by its files (`MethodSources.LinesAsync`).
+- What is kept of a recording beside its trace is `SnapshotFacts`, in the App's `SnapshotsState`; two are compared only
+  by `RunComparison`, by times only where both programs ran to their own end, the person's own code told by its modules
+  (`MethodSources.OwnAmong`), as an earlier build's lines are gone.
 - **EventPipe.** A session enabling a managed EventSource as a program before .NET 11 RC starts hangs it
   (dotnet/runtime#119014), and .NET 11 answers a session's start before it turns it on: every live session starts
   through `SessionStarts`. .NET 10's LoggingEventSource takes no `:Level` (`LiveRequests.LogsSpec`);

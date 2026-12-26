@@ -11,7 +11,8 @@ internal static class IlCalls
     private static readonly Dictionary<short, OperandType> Operands = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Select(field => field.GetValue(null)).OfType<OpCode>().ToDictionary(code => code.Value, code => code.OperandType);
 
-    /// <summary>The calls and object creations of some IL, in its order; those before an instruction that is none of IL's.</summary>
+    /// <summary>The calls and object creations of some IL, in its order; those before an instruction that is none of IL's, or
+    /// that the IL ends within, as a damaged module's may.</summary>
     public static IReadOnlyList<(int Offset, int Token)> In(ReadOnlySpan<byte> il)
     {
         List<(int, int)> calls = [];
@@ -27,20 +28,24 @@ internal static class IlCalls
             {
                 break;
             }
-            int size = operand switch
+            long size = operand switch
             {
                 OperandType.InlineNone => 0,
                 OperandType.ShortInlineI or OperandType.ShortInlineVar or OperandType.ShortInlineBrTarget => 1,
                 OperandType.InlineVar => 2,
                 OperandType.InlineI8 or OperandType.InlineR => 8,
-                OperandType.InlineSwitch when at + 4 <= il.Length => 4 + (4 * Math.Max(0, BinaryPrimitives.ReadInt32LittleEndian(il[at..]))),
+                OperandType.InlineSwitch when at + 4 <= il.Length => 4 + (4L * BinaryPrimitives.ReadUInt32LittleEndian(il[at..])),
                 _ => 4,
             };
-            if ((code == OpCodes.Call.Value || code == OpCodes.Callvirt.Value || code == OpCodes.Newobj.Value) && at + 4 <= il.Length)
+            if (size > il.Length - at)
+            {
+                break;
+            }
+            if (code == OpCodes.Call.Value || code == OpCodes.Callvirt.Value || code == OpCodes.Newobj.Value)
             {
                 calls.Add((offset, BinaryPrimitives.ReadInt32LittleEndian(il[at..])));
             }
-            at += size;
+            at += (int)size;
         }
         return calls;
     }
