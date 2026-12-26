@@ -1940,7 +1940,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             OpenDocument script = await DocumentAsync(path, cancel);
             Outline<Navigation.SymbolRow> members = await new Godot.GDScriptOutline(script.Text).ReadAsync(script.Path, null, cancel);
-            return members.Rows.Count == 0 ? "Nothing is declared in this file" : SymbolLines(members);
+            return members.Rows.Count == 0 ? "Nothing is declared in this file" : SymbolLines(members, script.Path);
         }
         // A generator's code copied has no server document: its own syntax says what it declares.
         if (GeneratedCode.IsCopy(Resolve(path)) && (await DocumentAsync(path, cancel)).Syntax?.Current is { } parsed)
@@ -1964,7 +1964,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                     ? string.Join('\n', declared.Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Written} ({d.Kind}, line {d.Line})"))) : "Nothing is declared in this file";
             case ShaderLabServed shader:
                 Outline<Navigation.SymbolRow> blocks = await BackgroundWork.Run(() => Unity.ShaderLabOutline.Of(shader.Document.Text.Snapshot, shader.Document.Path), cancel);
-                return blocks.Rows.Count == 0 ? "The file has no Shader block" : SymbolLines(blocks);
+                return blocks.Rows.Count == 0 ? "The file has no Shader block" : SymbolLines(blocks, shader.Document.Path);
             case FeatureServed feature:
                 Outline<Navigation.SymbolRow> parts = await new Editors.FeatureOutline(feature.Document, Session.Features)
                     .ReadAsync(feature.Document.Path, null, cancel);
@@ -1972,16 +1972,16 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                     : string.Join('\n', parts.Rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{new string(' ', row.Depth * 2)}{row.Detail?.English ?? row.Name}: {row.Name} (line {row.Position.Line + 1})")));
         }
         ServerServed server = (ServerServed)served;
-        Outline<Navigation.SymbolRow> symbols = await Navigation.FileOutline.Served(server.Lsp).ReadAsync(server.Document.Path, null, cancel);
+        Outline<Navigation.SymbolRow> symbols = await (Session.OutlineOf(server.Document) ?? Navigation.FileOutline.Served(server.Lsp)).ReadAsync(server.Document.Path, null, cancel);
         return symbols.Rows.Count == 0 ? "Nothing is declared in this file"
-            : SymbolLines(symbols, metrics ? await MeasuredAsync(server.Document, cancel) : null);
+            : SymbolLines(symbols, server.Document.Path, metrics ? await MeasuredAsync(server.Document, cancel) : null);
     }
 
     /// <summary>An outline's rows as an agent reads them: each indented by its depth, its type after its name, with its kind
-    /// and line, and where <paramref name="measured"/> has the row's declaration (by its line from zero), its code metrics.</summary>
-    private static string SymbolLines(Outline<Navigation.SymbolRow> outline, ILookup<int, Roslyn.Extension.CodeMetricsNode>? measured = null) =>
+    /// and line, its file where that is another (a Razor file's code-behind), and where <paramref name="measured"/> has the row's declaration (by its line from zero), its code metrics.</summary>
+    private static string SymbolLines(Outline<Navigation.SymbolRow> outline, string path, ILookup<int, Roslyn.Extension.CodeMetricsNode>? measured = null) =>
         string.Join('\n', outline.Rows.Select(row => $"{new string(' ', row.Depth * 2)}{row.Name}{(row.Detail is { } detail ? " " + detail.English : string.Empty)} " +
-            string.Create(CultureInfo.InvariantCulture, $"({SymbolKinds.Name(row.Kind)}, line {row.Position.Line + 1}{(measured is null ? string.Empty : MetricsOf(measured[row.Position.Line], row.Name))})")));
+            string.Create(CultureInfo.InvariantCulture, $"({Navigation.SymbolRow.KindWords(row.Kind)[0]}, line {row.Position.Line + 1}{(PathNames.Same(row.Path, path) ? string.Empty : $" of {Path.GetFileName(row.Path)}")}{(measured is null ? string.Empty : MetricsOf(measured[row.Position.Line], row.Name))})")));
 
     /// <summary>The code metrics of the types and members a C# file declares, as Calculate Code Metrics measures its project,
     /// by the editor's line (from zero) each declares its name on.</summary>

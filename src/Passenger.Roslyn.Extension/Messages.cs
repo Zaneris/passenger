@@ -63,6 +63,7 @@ public static class Handlers
     public const string JsInteropCalls = "Passenger.Roslyn.Extension.JsInteropCalls";
     public const string BlazorComponent = "Passenger.Roslyn.Extension.BlazorComponent";
     public const string ComponentTakes = "Passenger.Roslyn.Extension.ComponentTakes";
+    public const string RazorOutlines = "Passenger.Roslyn.Extension.RazorOutlines";
     public const string ComponentsMoved = "Passenger.Roslyn.Extension.ComponentsMoved";
     public const string CodeToBehind = "Passenger.Roslyn.Extension.CodeToBehind";
     public const string BehindToCode = "Passenger.Roslyn.Extension.BehindToCode";
@@ -122,6 +123,7 @@ public static class Handlers
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, MadePlaces, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
         ComponentClass, ComponentsCode, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, BlazorComponent, ComponentTakes, ComponentsMoved, CodeToBehind, BehindToCode, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
+        RazorOutlines,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,

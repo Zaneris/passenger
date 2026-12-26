@@ -51,5 +51,7 @@ Roslyn's server itself is src/Passenger.Lsp.
   `ComponentsFollowAsync`, in its command, a copy's too, what its old folder's _Imports.razor gave it with it, or a
   page's _ViewImports.cshtml, tag helpers too (`ComponentMoves.CarriedAsync`, `HelpersAsync`), and its
   protection lost or gained warned of (`MainWindow.WarnOfMoved`);
+  a Razor file's outline is `RazorOutline`, its markup read by Razor's own parser through the extension
+  (`CSharpService.RazorPartsAsync`), never by a reader of Passenger's, and the C# of its `@code`, for signposts too, `RazorCode`;
   a Razor tag's place in its file is `RazorTags`', used only where the file's tags and those of the C# made of it match
   one for one.

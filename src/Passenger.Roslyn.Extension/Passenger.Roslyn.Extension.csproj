@@ -83,6 +83,8 @@
     <!-- Edit and Continue (HotReload.cs): the server's own EnC service, kept internal, made public to compile against below. -->
     <RoslynServerAssembly Include="Microsoft.CodeAnalysis.Features" />
     <RoslynServerAssembly Include="Humanizer" />
+    <!-- Razor's own parser (RazorOutlines.cs), which the server carries for its Razor. -->
+    <RoslynServerAssembly Include="Microsoft.CodeAnalysis.Razor.Compiler;Microsoft.AspNetCore.Razor.Utilities.Shared" />
     <!-- The project system the loader joins: the server's own, kept internal, made public to compile against below. -->
     <RoslynServerAssembly Include="Microsoft.CodeAnalysis.LanguageServer;Microsoft.CodeAnalysis.LanguageServer.Protocol;Microsoft.CodeAnalysis.Workspaces.MSBuild;Microsoft.CodeAnalysis.Workspaces.MSBuild.Contracts;Microsoft.Extensions.Logging.Abstractions;System.Composition.AttributedModel" />
   </ItemGroup>
@@ -99,6 +101,8 @@
          compiler's other internals share names with the server's. -->
     <Publicize Include="Microsoft.CodeAnalysis" IncludeCompilerGeneratedMembers="false"
                MemberPattern="^Microsoft\.CodeAnalysis\.(Diagnostics\.(SeverityFilter|AnalyzerDriver|AnalyzerDriver\+CompilationData|AnalyzerManager|AnalysisScope|AsyncQueue`1|CompilationEvent|CachingSemanticModelProvider|Telemetry\.AnalyzerActionCounts)(\..*)?|SemanticModelProvider|Compilation\.(CreateAnalyzerDriver|WithEventQueue|WithSemanticModelProvider))$" />
+    <!-- The nodes of Razor's syntax tree, and nothing else of its compiler's, whose own copies of .NET's types would stand beside .NET's. -->
+    <Publicize Include="Microsoft.CodeAnalysis.Razor.Compiler" IncludeCompilerGeneratedMembers="false" MemberPattern="^Microsoft\.AspNetCore\.(Razor\.Language|Mvc\.Razor\.Extensions)\." />
   </ItemGroup>
 
   <Import Project="../Publicize.targets" />

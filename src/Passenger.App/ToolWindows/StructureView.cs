@@ -204,9 +204,13 @@ public sealed class StructureView : DockPanel
         {
             // Asked again since, or hidden.
         }
-        catch (LanguageServerFailed)
+        catch (LanguageServerFailed failed)
         {
             // The outline shown stands; the next change, or a server started again, asks afresh.
+            if (asking == mine && outlined != now.Path)
+            {
+                Show(Outline<SymbolRow>.Empty, null, failed.Why);
+            }
         }
         finally
         {

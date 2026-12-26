@@ -2249,12 +2249,13 @@ public sealed class ProjectSession : IAsyncDisposable
     public Web.WebLanguages? Web { get; private set; }
 
     /// <summary>Where an open file's outline comes from, which File Structure, the Structure window and an agent's outline
-    /// read: a Markdown file's headings, a XAML file's elements, a GDScript's members and a Unity shader's blocks as Passenger reads them, else the C#
+    /// read: a Markdown file's headings, a XAML file's elements, a Razor file's markup and code, a GDScript's members and a Unity shader's blocks as Passenger reads them, else the C#
     /// server's document, else its web language's, else a Godot project's scene or a Unity project's asset as Passenger reads
     /// it; null while none has it.</summary>
     public Passenger.App.Navigation.FileOutline? OutlineOf(OpenDocument document) =>
         document.Language == Languages.Language.Markdown ? new Editors.MarkdownOutline(document.Text)
         : document.Language == Languages.Language.Xaml ? new Xaml.XamlOutline(document.Text)
+        : document.Language == Languages.Language.Razor ? new CSharp.RazorOutline(document, this, path => setup.Editors.Find(path)?.Text.Snapshot)
         : document.Language == Languages.Language.Gherkin ? new Editors.FeatureOutline(document, Features)
         : Godot.GodotScriptTypes.IsScript(document.Path) ? new Godot.GDScriptOutline(document.Text)
         : document.Language == Languages.Language.ShaderLab ? new Unity.ShaderLabOutline(document.Text)

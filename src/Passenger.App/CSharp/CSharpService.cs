@@ -3349,6 +3349,24 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>What the parts of a Razor text are, read by Razor's own parser in the server; asked once for a text, however many
+    /// show its outline.</summary>
+    internal Task<Roslyn.Extension.RazorPartsRead> RazorPartsAsync(TextSnapshot text, bool component, CancellationToken cancel)
+    {
+        if (session is not { } roslyn)
+        {
+            throw new LanguageServerFailed(State);
+        }
+        if (razorRead is not { } last || last.Text != text || last.Read.IsFaulted || last.Read.IsCanceled)
+        {
+            razorRead = last = (text, roslyn.ExtensionAsync<Roslyn.Extension.RazorPartsRead>(Roslyn.Extension.Handlers.RazorOutlines, new Roslyn.Extension.RazorPartsAsked(text.ToString(), component)));
+        }
+        return last.Read.WaitAsync(cancel);
+    }
+
+    /// <summary>The Razor text whose parts were last asked for, with them.</summary>
+    private (TextSnapshot Text, Task<Roslyn.Extension.RazorPartsRead> Read)? razorRead;
+
     /// <summary>What follows Razor components about to move, asked of Passenger's extension while the server holds them where
     /// they are.</summary>
     internal async Task<Roslyn.Extension.ComponentsFollow> ComponentsMovingAsync(IReadOnlyList<Roslyn.Extension.FileMoving> moves, bool copies) => session is { } roslyn

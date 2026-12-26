@@ -60,6 +60,11 @@ public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolK
     /// <summary>An object element of a XAML file, a kind of Passenger's own as <see cref="NodeKind"/> is.</summary>
     public const SymbolKind ElementKind = (SymbolKind)104;
 
+    /// <summary>A statement of C# around a Razor file's markup (<c>if (…)</c>, <c>foreach (…)</c>), and a directive that says what
+    /// the file is (<c>@page</c>), kinds of Passenger's own as <see cref="NodeKind"/> is.</summary>
+    public const SymbolKind StatementKind = (SymbolKind)108;
+    public const SymbolKind DirectiveKind = (SymbolKind)109;
+
     /// <summary>A line of text a search matched (<see cref="Matched"/>), a kind of Passenger's own as <see cref="NodeKind"/> is.</summary>
     public const SymbolKind TextKind = (SymbolKind)105;
 
@@ -79,6 +84,8 @@ public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolK
         HeadingKind => ["heading"],
         ComponentKind => ["component"],
         ElementKind => ["element"],
+        StatementKind => ["statement"],
+        DirectiveKind => ["directive"],
         SymbolKind.Constructor => ["constructor", "ctor"],
         SymbolKind.Property => ["property", "prop"],
         SymbolKind.Constant => ["constant", "const"],
@@ -351,6 +358,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         SymbolRow.NodeKind or SymbolRow.ElementKind => BadgeKind.Node,
         SymbolRow.ComponentKind => BadgeKind.Component,
         SymbolRow.HeadingKind => BadgeKind.Heading,
+        SymbolRow.StatementKind or SymbolRow.DirectiveKind => BadgeKind.Keyword,
         _ => KindBadges.Of(kind),
     });
 }

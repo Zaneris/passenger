@@ -34,10 +34,10 @@ public enum BadgeKind
     Keyword,
     Template,
 
-    /// <summary>A node of a Godot scene, a Unity scene's GameObject, an element of a XAML file.</summary>
+    /// <summary>A node of a Godot scene, a Unity scene's GameObject, an element of a XAML or a Razor file.</summary>
     Node,
 
-    /// <summary>A component: one a Unity GameObject holds, or one of a Windows Forms form's design.</summary>
+    /// <summary>A component: one a Unity GameObject holds, one of a Windows Forms form's design, or a Razor component's tag.</summary>
     Component,
 
     /// <summary>A heading of a Markdown file.</summary>
