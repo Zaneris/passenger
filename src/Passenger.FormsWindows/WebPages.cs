@@ -40,6 +40,8 @@ internal abstract class PageView
 
     public abstract void Show(string html);
 
+    public abstract void Begin(string? script);
+
     public abstract void Again();
 
     public abstract void Stop();
@@ -112,6 +114,8 @@ internal sealed class WebPage : ShownPage
 
     public override void Show(string html) => With(there => there.Show(html));
 
+    public override void Begin(string? script) => With(there => there.Begin(script));
+
     public override void Again() => With(there => there.Again());
 
     public override void Stop() => With(there => there.Stop());
@@ -158,6 +162,7 @@ internal sealed class SystemPage : PageView
         }
         view.EnvironmentRequested += (_, asked) => Apart(asked);
         view.AdapterCreated += (_, _) => WebBridge.TakeOut(view.TryGetPlatformHandle());
+        view.AdapterCreated += (_, _) => Begin(begins);
         view.NavigationStarted += (_, starting) => starting.Cancel = starting.Request is { } to && !IsOwn(to) && !heard.MayGo(to, isNew: false);
         view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed));
         view.NewWindowRequested += (_, asked) =>
@@ -229,6 +234,18 @@ internal sealed class SystemPage : PageView
     {
         shows = true;
         view.NavigateToString(html, new Uri("about:blank"));
+    }
+
+    private string? begins;
+
+    /// <summary>Handed to WebKit itself, as Avalonia has no way to; the web view is the system's only once it is on screen, so it is handed over then.</summary>
+    public override void Begin(string? script)
+    {
+        begins = script;
+        if (view.TryGetPlatformHandle() is { } handle)
+        {
+            WebBridge.Begin(handle, script);
+        }
     }
 
     public override void Again() => view.Refresh();

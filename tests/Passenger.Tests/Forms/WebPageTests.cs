@@ -68,6 +68,40 @@ public sealed class WebPageTests
         await app.SaysAsync("text of True");
     }
 
+    /// <summary>A page waits for what it calls. A method that looks into that same page before it returns is answered too, by a page that waits for it.</summary>
+    [Fact]
+    public async Task A_page_calls_the_apps_object_which_may_look_into_the_page_meanwhile_and_no_other_may()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows it by Internet Explorer's own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, "pages", "called"))!;
+        await app.SaysAsync("there ");
+        foreach ((string asked, string told) in new[]
+        {
+            ("{\"call\":\"greet\",\"with\":[\"Ada\",2]}", "{\"value\":\"Hello Ada Hello Ada\"}"),
+            ("{\"call\":\"title\"}", "{\"value\":\"Words\"}"),
+            ("{\"get\":\"till\"}", "{\"value\":3}"),
+            ("{\"set\":\"Till\",\"with\":[4]}", "{\"value\":null}"),
+            ("{\"get\":\"till\"}", "{\"value\":4}"),
+            ("{\"call\":\"fails\"}", "{\"failed\":\"no till is open\"}"),
+        })
+        {
+            Assert.Equal(told, await Hands(app).OfDeskAsync($"page calls {asked}"));
+        }
+        foreach (string none in new[] { "secret", "gettype" })
+        {
+            Assert.StartsWith("{\"failed\"", await Hands(app).OfDeskAsync($"page calls {{\"call\":\"{none}\"}}"), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task A_page_of_an_app_that_gives_it_no_object_calls_nothing()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows shows it by Internet Explorer's own");
+        await using FormsAppRun app = (await FormsAppRun.StartAsync(seen: false, "pages", "stays"))!;
+        await app.SaysAsync("there ");
+        Assert.Equal("nothing", await Hands(app).OfDeskAsync("page calls {\"call\":\"greet\"}"));
+    }
+
     [Fact]
     public async Task An_app_goes_on_where_the_system_has_nothing_to_show_a_page_with_and_what_is_missing_is_named()
     {

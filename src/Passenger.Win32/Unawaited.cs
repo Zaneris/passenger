@@ -1,6 +1,4 @@
-using Passenger.Win32;
-
-namespace Passenger.FormsWindows;
+namespace Passenger.Win32;
 
 /// <summary>Work begun that nobody waits for: what it fails with is in the log, where it would else be told to no one.</summary>
 internal static class Unawaited

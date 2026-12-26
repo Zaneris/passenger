@@ -15,6 +15,9 @@ internal abstract class ShownPage
     /// <summary>Shows a text of the program's own as a page of no address (about:blank).</summary>
     public abstract void Show(string html);
 
+    /// <summary>Gives every page that comes a script to begin with, before any of its own; null for none.</summary>
+    public abstract void Begin(string? script);
+
     public abstract void Again();
 
     public abstract void Stop();

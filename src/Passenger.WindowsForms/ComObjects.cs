@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace Passenger.WindowsForms;
@@ -16,6 +17,54 @@ public static class ComObjects
 
     [InsteadOf(typeof(Marshal), "FinalReleaseComObject")]
     public static int FinalReleaseComObject(object o) => OperatingSystem.IsWindows() ? Marshal.FinalReleaseComObject(o) : 0;
+
+    /// <summary>Whether a class is one COM may have, which .NET says of none off Windows: every public one is, but where it or its assembly says otherwise.</summary>
+    [InsteadOf(typeof(Marshal), "IsTypeVisibleFromCom")]
+    public static bool IsTypeVisibleFromCom(Type t) => OperatingSystem.IsWindows() ? Marshal.IsTypeVisibleFromCom(t)
+        : t.IsVisible && (Said(t) ?? Said(t.Assembly) ?? true);
+
+    private static bool? Said(ICustomAttributeProvider by) => by.GetCustomAttributes(typeof(ComVisibleAttribute), inherit: false) is [ComVisibleAttribute told, ..] ? told.Value : null;
+
+    /// <summary>A value as COM hands it on (a VARIANT), which a page's script is given its arguments as: of the kinds .NET makes on Windows, any other an object of COM's.</summary>
+    [InsteadOf(typeof(Marshal), "GetNativeVariantForObject")]
+    public static unsafe void GetNativeVariantForObject(object? obj, IntPtr pDstNativeVariant)
+    {
+        const int Size = 24, At = 8;
+        if (OperatingSystem.IsWindows())
+        {
+            Marshal.GetNativeVariantForObject(obj, pDstNativeVariant);
+            return;
+        }
+        byte* into = (byte*)pDstNativeVariant, value = into + At;
+        new Span<byte>(into, Size).Clear();
+        *(ushort*)into = (ushort)(obj switch
+        {
+            null => VarEnum.VT_EMPTY,
+            DBNull => VarEnum.VT_NULL,
+            string text => Put(VarEnum.VT_BSTR, Marshal.StringToBSTR(text)),
+            bool yes => Put(VarEnum.VT_BOOL, (short)(yes ? -1 : 0)),
+            char letter => Put(VarEnum.VT_UI2, letter),
+            sbyte whole => Put(VarEnum.VT_I1, whole),
+            byte whole => Put(VarEnum.VT_UI1, whole),
+            short whole => Put(VarEnum.VT_I2, whole),
+            ushort whole => Put(VarEnum.VT_UI2, whole),
+            int whole => Put(VarEnum.VT_I4, whole),
+            uint whole => Put(VarEnum.VT_UI4, whole),
+            long whole => Put(VarEnum.VT_I8, whole),
+            ulong whole => Put(VarEnum.VT_UI8, whole),
+            float number => Put(VarEnum.VT_R4, number),
+            double number => Put(VarEnum.VT_R8, number),
+            decimal number => Put(VarEnum.VT_R8, (double)number),
+            DateTime time => Put(VarEnum.VT_DATE, time.ToOADate()),
+            _ => Put(VarEnum.VT_UNKNOWN, GetIUnknownForObject(obj)),
+        });
+
+        VarEnum Put<T>(VarEnum kind, T held) where T : unmanaged
+        {
+            *(T*)value = held;
+            return kind;
+        }
+    }
 
     /// <summary>COM's own part of an object, and the one face a control in a window is asked for by whom it holds: nobody calls it, as it is taken back out.</summary>
     private sealed unsafe class Wrapping : ComWrappers

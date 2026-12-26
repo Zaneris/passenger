@@ -116,6 +116,39 @@ internal sealed partial class UnseenPage : PageView
 
     public override void Show(string html) => Land(new Uri("about:blank"), html);
 
+    /// <summary>What the pages begin with, which the pipe calls the program by as a page's script would.</summary>
+    private string? begins;
+
+    public override void Begin(string? script) => begins = script;
+
+    /// <summary>Calls the program as window.external does, by what the script the pages begin with knows: what is asked, and each script the program runs meanwhile is
+    /// answered with the page's title, or yes where it asks for none. What came of it at last; "nothing" where no page may call.</summary>
+    public static string Call(string asked)
+    {
+        if (Last is not { begins: { } begins } shown)
+        {
+            return "nothing";
+        }
+        using HttpClient page = new();
+        Uri at = new(Called().Match(begins).Value);
+        for (string body = asked; ;)
+        {
+            using HttpRequestMessage request = new(HttpMethod.Post, at) { Content = new StringContent(body) };
+            using HttpResponseMessage response = page.Send(request);
+            using StreamReader reads = new(response.Content.ReadAsStream());
+            string told = reads.ReadToEnd();
+            using JsonDocument read = JsonDocument.Parse(told);
+            if (!read.RootElement.TryGetProperty("run", out JsonElement script))
+            {
+                return told;
+            }
+            body = JsonSerializer.Serialize(new { gave = script.GetString()!.Contains("document.title", StringComparison.Ordinal) ? (object)shown.Title() : true });
+        }
+    }
+
+    [GeneratedRegex(@"http://127\.0\.0\.1:\d+/[0-9A-F]+", RegexOptions.CultureInvariant)]
+    private static partial Regex Called();
+
     public override void Again() => Tell();
 
     public override void Stop()

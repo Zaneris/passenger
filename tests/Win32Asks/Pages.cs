@@ -20,14 +20,17 @@ internal static class Pages
 
     private static string Stands() => $"{Of(browser.Url)} {browser.ReadyState} {(browser.IsBusy ? "busy" : "idle")} back {browser.CanGoBack} forward {browser.CanGoForward}";
 
-    private static void Settle(int most = 4000)
+    /// <summary>Whether a page has been gone to that isn't there yet: Windows Forms says the browser is idle until the first one is, however long a web view takes to start.</summary>
+    private static bool isOnTheWay;
+
+    private static void Settle(int most = 30000)
     {
         for (long until = Environment.TickCount64 + most, quiet = Environment.TickCount64 + 500; Environment.TickCount64 < until && Environment.TickCount64 < quiet;)
         {
             int before = Log.Count;
             Application.DoEvents();
             Thread.Sleep(10);
-            quiet = Log.Count != before || browser.IsBusy ? Environment.TickCount64 + 500 : quiet;
+            quiet = Log.Count != before || browser.IsBusy || isOnTheWay ? Environment.TickCount64 + 500 : quiet;
         }
     }
 
@@ -85,10 +88,12 @@ internal static class Pages
         {
             Log.Add($"navigating {Of(e.Url)} frame '{e.TargetFrameName}' {browser.ReadyState}");
             e.Cancel = cancels;
+            isOnTheWay = !cancels;
         };
         browser.Navigated += (_, e) => Log.Add($"navigated {Of(e.Url)} {Of(browser.Url)} {browser.ReadyState}");
         browser.DocumentCompleted += (_, e) =>
         {
+            isOnTheWay = false;
             Log.Add($"completed {Of(e.Url)} {browser.ReadyState} '{browser.DocumentTitle}' text {browser.DocumentText.Length > 0}");
             if (closes)
             {

@@ -224,6 +224,9 @@ internal sealed class MainForm : Form
             case "web-tries":
                 WebShown.Tries().Show();
                 break;
+            case "web-heard":
+                WebShown.Heard().Show();
+                break;
             case "web-do":
                 WebShown.Does(asked[1..]);
                 break;

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 using Passenger.Win32;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -28,6 +29,10 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     private readonly int thread = Environment.CurrentManagedThreadId;
     private readonly Queue<Action> told = [];
     private readonly Document document;
+    private readonly PageScripts scripts;
+    private readonly PageEvents heard;
+    private readonly External external;
+    private Mshtml.IDocHostUIHandler? site;
     private nint window;
     private ShownPage? page;
     private SHDocVw.DWebBrowserEvents2? events;
@@ -40,7 +45,13 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     /// <summary>A page the program was asked about already, by where it goes: the web view asks of each once more as it starts.</summary>
     private Uri? allowed;
 
-    public Browser() => document = new Document(this);
+    public Browser()
+    {
+        scripts = new PageScripts(this);
+        scripts.Heard = heard = new PageEvents(this, scripts);
+        external = new External(thread, OfProgram);
+        document = new Document(this, scripts, heard);
+    }
 
     /// <summary>Where the page is; null before there was any.</summary>
     public Uri? Address => address;
@@ -50,15 +61,62 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     public string Title { get; private set; } = string.Empty;
 
+    /// <summary>Whether the program changed the page since it is there, so what it was given as is no longer what it is.</summary>
+    public bool IsChanged { get; private set; }
+
+    public void Changed() => (Given, IsChanged) = (null, true);
+
     // The control's part: a window of its own, and where it stands.
 
+    /// <summary>Says that it wants its site first, as Internet Explorer does: the control gives it to no other.</summary>
     public override HRESULT GetMiscStatus(DVASPECT aspect, OLEMISC* status)
     {
-        *status = default;
+        *status = OLEMISC.OLEMISC_SETCLIENTSITEFIRST;
         return HRESULT.S_OK;
     }
 
-    public override HRESULT SetClientSite(IOleClientSite* site) => HRESULT.S_OK;
+    public override HRESULT SetClientSite(IOleClientSite* site)
+    {
+        this.site = site == null ? null : ComHelpers.GetObjectForIUnknown((IUnknown*)site) as Mshtml.IDocHostUIHandler;
+        return HRESULT.S_OK;
+    }
+
+    /// <summary>What each page begins with: the program's object, and what the control was told of scroll bars and of the menu a right press brings.</summary>
+    private string? Beginning()
+    {
+        WebBrowser? control = (site as WebBrowserSiteBase)?.Host as WebBrowser;
+        HasOwnMenu = control is { IsWebBrowserContextMenuEnabled: false };
+        List<string> all = [];
+        hasObject = false;
+        if (external.Script() is { } calls)
+        {
+            hasObject = true;
+            all.Add(calls);
+        }
+        if (control is { ScrollBarsEnabled: false })
+        {
+            all.Add("(function(){function hide(){var e=document.documentElement;if(e)e.style.setProperty('overflow','hidden','important');}hide();document.addEventListener('DOMContentLoaded',hide);})();");
+        }
+        if (HasOwnMenu)
+        {
+            all.Add(heard.MenuScript);
+        }
+        return all.Count == 0 ? null : string.Join('\n', all);
+    }
+
+    /// <summary>Whether a right press brings the program's menu, or none, in place of the page's.</summary>
+    public bool HasOwnMenu { get; private set; }
+
+    /// <summary>Shows the program's menu where the page was pressed.</summary>
+    public void ShowMenu(int x, int y)
+    {
+        System.Drawing.Point at = new(x, y);
+        Passenger.Win32.WindowCalls.ClientToScreen(window, (Win32.Point*)&at);
+        site?.ShowContextMenu(0, &at, null!, null!);
+    }
+
+    /// <summary>What the program gave a page's scripts to call it by; null for nothing.</summary>
+    private object? OfProgram() => site is { } asked && asked.GetExternal(out object? given).Succeeded ? given : null;
 
     public override HRESULT SetHostNames(PCWSTR program, PCWSTR document) => HRESULT.S_OK;
 
@@ -110,6 +168,11 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
                 browser.Tell();
                 return 0;
             }
+            if (message == Wm.Timer)
+            {
+                browser.Look();
+                return 0;
+            }
             if (message == Wm.Paint)
             {
                 browser.Paint();
@@ -126,6 +189,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
 
     private void End()
     {
+        external.Dispose();
         window = 0;
         if (page is { } shown)
         {
@@ -186,14 +250,8 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     public override HRESULT EnableModeless(BOOL enable) => HRESULT.S_OK;
 
     /// <summary>Who hears of the browser's events; what it says of the control's own properties nobody needs.</summary>
-    public override HRESULT FindConnectionPoint(Guid* which, IConnectionPoint** point)
-    {
-        const int NoConnection = unchecked((int)0x80040200);
-        *point = *which == typeof(SHDocVw.DWebBrowserEvents2).GUID ? ComHelpers.GetComPointer<IConnectionPoint>(new Listening(this)) : null;
-        return *point == null ? (HRESULT)NoConnection : HRESULT.S_OK;
-    }
-
-    public void ListenedToBy(SHDocVw.DWebBrowserEvents2? sink) => events = sink;
+    public override HRESULT FindConnectionPoint(Guid* which, IConnectionPoint** point) => Listening.Give(*which != typeof(SHDocVw.DWebBrowserEvents2).GUID ? null
+        : new Listening(*which, sink => (events = sink as SHDocVw.DWebBrowserEvents2) is null ? 0 : 1, _ => events = null), point);
 
     // The browser's part: where it goes, and what it is at.
 
@@ -250,6 +308,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         Given = null;
         isBusy = true;
         allowed = to;
+        page?.Begin(Beginning());
         if (page is null)
         {
             // Nobody shows it: it is there at once, with nothing in it.
@@ -269,6 +328,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     public void Load(string text)
     {
         (Given, isGiven, isBusy, allowed) = (text, true, true, BlankPage);
+        page?.Begin(Beginning());
         if (page is null)
         {
             // Not before the control is done with the page it gives the text to.
@@ -280,15 +340,70 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         }
     }
 
+    /// <summary>Whether the page that is there has the program's object, or began when there was none.</summary>
+    private bool hasObject;
+
+    /// <summary>Puts the program's object in the page that is there, where the program gave it only since: Internet Explorer asks for it at each call.</summary>
+    private void GiveLate()
+    {
+        if (!hasObject && page is { } there && external.Script() is { } script)
+        {
+            hasObject = true;
+            Desk.Mine.WaitFor(there.AskAsync($"(function(){{{script}}})()"));
+        }
+    }
+
     /// <summary>What a script of ours gives, as JSON; the program's thread waits for it.</summary>
     public string? Ask(string script)
     {
+        if (external.IsCalled)
+        {
+            // The page waits for the program itself: it runs this and waits on.
+            return external.Ask(script);
+        }
+        GiveLate();
         if (page?.AskAsync(script) is not { } answer)
         {
             return null;
         }
         Desk.Mine.WaitFor(answer);
         return answer.IsCompletedSuccessfully ? answer.Result : null;
+    }
+
+    private const int Looks = 1;
+    private bool isLooking;
+
+    /// <summary>Whether anybody listens to the page: then it is asked every so often what happened.</summary>
+    public void Listens(bool does)
+    {
+        const uint Every = 50;
+        if (does)
+        {
+            MessageCalls.SetTimer(window, Looks, Every, 0);
+        }
+        else if (window != 0)
+        {
+            MessageCalls.KillTimer(window, Looks);
+        }
+    }
+
+    /// <summary>Asks the page what happened, and goes on: the answer comes as a message.</summary>
+    private void Look()
+    {
+        if (isLooking || page is not { } shown)
+        {
+            return;
+        }
+        isLooking = true;
+        Task<string?> asked = shown.AskAsync(heard.Asked);
+        asked.GetAwaiter().OnCompleted(() => Later(() =>
+        {
+            isLooking = false;
+            if (asked.IsCompletedSuccessfully && asked.Result is { } told)
+            {
+                heard.Tell(told);
+            }
+        }));
     }
 
     private bool Asks(Uri to)
@@ -337,6 +452,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         }
         // Not asked about, as it goes nowhere.
         (isAgain, allowed) = (page is not null, address);
+        page?.Begin(Beginning());
         page?.Again();
         return HRESULT.S_OK;
     }
@@ -451,6 +567,8 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         Given = isGiven || isAgain ? Given : null;
         isGiven = false;
         bool isText = Given is not null;
+        scripts.Landed();
+        heard.Landed();
         events?.DownloadBegin();
         if (isAgain)
         {
@@ -471,7 +589,7 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
             hasForward = landed.HasForward;
             events?.CommandStateChange(CommandStateChangeConstants.CSC_NAVIGATEFORWARD, hasForward);
         }
-        Title = landed.Title;
+        (Title, IsChanged) = (landed.Title, false);
         if (!isText)
         {
             events?.DownloadBegin();
@@ -551,33 +669,40 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
     }
 }
 
-/// <summary>Where a listener of the browser's events is taken: the control's own, an object of .NET's again once taken out of what COM holds it in.</summary>
-internal sealed unsafe class Listening(Browser browser) : Refusing, IConnectionPoint.Interface, IManagedWrapper<IConnectionPoint>
+/// <summary>Where a listener is joined to what it hears of: an object of .NET's again once taken out of what COM holds it in.</summary>
+/// <param name="joins">Takes the listener; the number it is let go of by, 0 for one that isn't taken.</param>
+internal sealed unsafe class Listening(Guid kind, Func<object, int> joins, Action<int> leaves) : Refusing, IConnectionPoint.Interface, IManagedWrapper<IConnectionPoint>
 {
-    private const uint Only = 1;
+    /// <summary>The point as COM has it; null for none, which the caller is told of.</summary>
+    public static HRESULT Give(Listening? point, IConnectionPoint** into)
+    {
+        const int NoConnection = unchecked((int)0x80040200);
+        *into = point is null ? null : ComHelpers.GetComPointer<IConnectionPoint>(point);
+        return point is null ? (HRESULT)NoConnection : HRESULT.S_OK;
+    }
 
     public HRESULT GetConnectionInterface(Guid* which)
     {
-        *which = typeof(SHDocVw.DWebBrowserEvents2).GUID;
+        *which = kind;
         return HRESULT.S_OK;
     }
 
     public HRESULT GetConnectionPointContainer(IConnectionPointContainer** container)
     {
-        *container = ComHelpers.GetComPointer<IConnectionPointContainer>(browser);
-        return HRESULT.S_OK;
+        *container = null;
+        return Refused("IConnectionPoint.GetConnectionPointContainer");
     }
 
     public HRESULT Advise(IUnknown* sink, uint* cookie)
     {
-        browser.ListenedToBy(ComHelpers.GetObjectForIUnknown(sink) as SHDocVw.DWebBrowserEvents2);
-        *cookie = Only;
-        return HRESULT.S_OK;
+        int number = joins(ComHelpers.GetObjectForIUnknown(sink));
+        *cookie = (uint)number;
+        return number == 0 ? HRESULT.E_NOINTERFACE : HRESULT.S_OK;
     }
 
     public HRESULT Unadvise(uint cookie)
     {
-        browser.ListenedToBy(null);
+        leaves((int)cookie);
         return HRESULT.S_OK;
     }
 

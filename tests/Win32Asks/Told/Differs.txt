@@ -45,6 +45,16 @@ hooks | a thread there isn't | the system's number of a thread, which .NET's old
 hooks | a message box | its button has the keys once the box is at the front, where Windows gives them before and tells the box of them after
 byhand | which Windows | the VM's is a preview, and the answers are like the one people have
 byhand | a hole in what is drawn on | Windows counts what GDI+ hands over as cut already
+elements | a link pressed by the app | the page gone to is told as one the program goes to itself is
+elements | a class | class is an attribute as any other, which Internet Explorer has as className alone
+elements | a choice | a choice's value is told, where Internet Explorer has none to tell by that name
+elements | inner html | elements are written as today's browsers do, their names in small letters and each one ended
+elements | outer html | the same
+elements | one made and put in | the same
+elements | a style | a style is written as today's browsers do
+elements | gives several | a list a script gives isn't handed over, which is told
+elements | gives a thing | the same of an object
+elements | written anew | a page written anew keeps the address of the one before and is complete at once, where Internet Explorer has it without one and unfinished until it is closed
 pages | a second file | a page gone from is gone back to, which Internet Explorer in a program does only after a page's own places
 pages | back | the same
 pages | forward | the same

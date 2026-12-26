@@ -32,6 +32,42 @@ internal static unsafe partial class WebBridge
         }
     }
 
+    /// <summary>Gives every page from the next on a script that runs before any of its own, in the page itself and none of its frames; none takes back the one before. It is
+    /// the only one a view has.</summary>
+    public static void Begin(IPlatformHandle? handle, string? script)
+    {
+        switch (handle)
+        {
+            case IGtkWebViewPlatformHandle gtk:
+                nint view = gtk.WebKitWebView;
+                OnGtk(() =>
+                {
+                    const int PageAlone = 1, AtStart = 0;
+                    nint scripts = webkit_web_view_get_user_content_manager(view);
+                    webkit_user_content_manager_remove_all_scripts(scripts);
+                    if (script is not null)
+                    {
+                        nint given = webkit_user_script_new(script, PageAlone, AtStart, 0, 0);
+                        webkit_user_content_manager_add_script(scripts, given);
+                        webkit_user_script_unref(given);
+                    }
+                });
+                break;
+            case IAppleWKWebViewPlatformHandle apple:
+                nint controller = Send(Send(apple.WKWebView, "configuration"), "userContentController");
+                Send(controller, "removeAllUserScripts");
+                if (script is not null)
+                {
+                    nint text = objc_msgSend(Send(objc_getClass("NSString"), "alloc"), sel_registerName("initWithUTF8String:"), script);
+                    nint given = objc_msgSend(Send(objc_getClass("WKUserScript"), "alloc"), sel_registerName("initWithSource:injectionTime:forMainFrameOnly:"), text, 0, 1);
+                    objc_msgSend(controller, sel_registerName("addUserScript:"), given);
+                    Send(given, "release");
+                    Send(text, "release");
+                }
+                break;
+        }
+    }
+
     /// <summary>Runs something on GTK's own thread, which alone may ask anything of a web view, in turn with what Avalonia asks there.</summary>
     internal static void OnGtk(Action does) => _ = g_timeout_add(0, (nint)(delegate* unmanaged<nint, int>)&Does, GCHandle.ToIntPtr(GCHandle.Alloc(does)));
 
@@ -62,6 +98,15 @@ internal static unsafe partial class WebBridge
     [LibraryImport(Gtk, StringMarshalling = StringMarshalling.Utf8)]
     private static partial void webkit_user_content_manager_unregister_script_message_handler(nint scripts, string name);
 
+    [LibraryImport(Gtk, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint webkit_user_script_new(string source, int frames, int when, nint allowed, nint blocked);
+
+    [LibraryImport(Gtk)]
+    private static partial void webkit_user_content_manager_add_script(nint scripts, nint script);
+
+    [LibraryImport(Gtk)]
+    private static partial void webkit_user_script_unref(nint script);
+
     [LibraryImport(Glib)]
     private static partial uint g_timeout_add(uint after, nint does, nint held);
 
@@ -79,4 +124,7 @@ internal static unsafe partial class WebBridge
 
     [LibraryImport(Objc, StringMarshalling = StringMarshalling.Utf8)]
     private static partial nint objc_msgSend(nint to, nint what, string with);
+
+    [LibraryImport(Objc)]
+    private static partial nint objc_msgSend(nint to, nint what, nint source, nint when, byte mainAlone);
 }

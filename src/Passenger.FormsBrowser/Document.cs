@@ -3,14 +3,133 @@ using Passenger.Win32;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.System.Com;
+using Windows.Win32.System.Variant;
 using Windows.Win32.Web.MsHtml;
 
 namespace Passenger.FormsBrowser;
 
 /// <summary>The page a browser shows, as Windows Forms' HtmlDocument holds it: where it is, its title, and its text as a stream.</summary>
-internal sealed unsafe class Document(Browser browser) : DocumentFaces
+internal sealed unsafe class Document(Browser browser, PageScripts asks, PageEvents events) : DocumentFaces, IConnectionPointContainer.Interface
 {
+    public HRESULT EnumConnectionPoints(IEnumConnectionPoints** points)
+    {
+        *points = null;
+        return Refused("IConnectionPointContainer.EnumConnectionPoints");
+    }
+
+    public HRESULT FindConnectionPoint(Guid* which, IConnectionPoint** point) => Listening.Give(events.Point(*which, "document"), point);
+
     private string letters = "utf-8";
+
+    private HRESULT Listed(IHTMLElementCollection** into, string expression)
+    {
+        *into = Element.Given<IHTMLElementCollection>(new ElementList(asks, expression));
+        return HRESULT.S_OK;
+    }
+
+    private HRESULT Found(IHTMLElement** into, string expression)
+    {
+        *into = Element.Given<IHTMLElement>(asks.ElementOf(expression));
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT get_body(IHTMLElement** into) => Found(into, "document.body");
+
+    public override HRESULT get_activeElement(IHTMLElement** into) => Found(into, "document.activeElement");
+
+    public override HRESULT getElementById(BSTR id, IHTMLElement** into) => Found(into, $"document.getElementById({PageScripts.Written(id.ToString())})");
+
+    public override HRESULT elementFromPoint(int x, int y, IHTMLElement** into) => Found(into, $"document.elementFromPoint({PageScripts.Written(x)},{PageScripts.Written(y)})");
+
+    public override HRESULT createElement(BSTR tag, IHTMLElement** into) => Found(into, $"document.createElement({PageScripts.Written(tag.ToString())})");
+
+    public override HRESULT getElementsByTagName(BSTR tag, IHTMLElementCollection** into) => Listed(into, $"document.getElementsByTagName({PageScripts.Written(tag.ToString())})");
+
+    public override HRESULT get_all(IHTMLElementCollection** into) => Listed(into, "document.querySelectorAll('*')");
+
+    public override HRESULT get_forms(IHTMLElementCollection** into) => Listed(into, "document.forms");
+
+    public override HRESULT get_links(IHTMLElementCollection** into) => Listed(into, "document.links");
+
+    public override HRESULT get_images(IHTMLElementCollection** into) => Listed(into, "document.images");
+
+    public override HRESULT get_Script(IDispatch** into)
+    {
+        *into = Element.Given<IDispatch>(new Scripts(browser, asks));
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT get_parentWindow(IHTMLWindow2** into)
+    {
+        *into = Element.Given<IHTMLWindow2>(new PageWindow(browser, asks, events));
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT get_cookie(BSTR* into)
+    {
+        *into = new BSTR(asks.TextOf("document.cookie"));
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT put_cookie(BSTR value)
+    {
+        asks.Do($"document.cookie={PageScripts.Written(value.ToString())}");
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT get_domain(BSTR* into)
+    {
+        *into = new BSTR(asks.TextOf("document.domain"));
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT put_title(BSTR value)
+    {
+        asks.Do($"document.title={PageScripts.Written(value.ToString())}");
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT focus()
+    {
+        asks.Do("window.focus()");
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT hasFocus(VARIANT_BOOL* into)
+    {
+        *into = asks.Is("document.hasFocus()");
+        return HRESULT.S_OK;
+    }
+
+    /// <summary>Writes at the page's end, or a page anew once it was opened for that.</summary>
+    public override HRESULT write(SAFEARRAY* given)
+    {
+        VARIANT* all = (VARIANT*)given->pvData;
+        for (int i = 0; i < given->rgsabound[0].cElements; i++)
+        {
+            asks.Do($"document.write({PageScripts.Written(all[i].ToObject())})");
+        }
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT open(BSTR kind, VARIANT name, VARIANT how, VARIANT replaces, IDispatch** into)
+    {
+        asks.Do("document.open()");
+        *into = Element.Given<IDispatch>(this);
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT close()
+    {
+        asks.Do("document.close()");
+        return HRESULT.S_OK;
+    }
+
+    public override HRESULT execCommand(BSTR command, VARIANT_BOOL shows, VARIANT value, VARIANT_BOOL* into)
+    {
+        *into = asks.Is($"document.execCommand({PageScripts.Written(command.ToString())},false,{PageScripts.Written(value.ToObject())})");
+        return HRESULT.S_OK;
+    }
 
     public override HRESULT get_location(IHTMLLocation** into)
     {
@@ -20,7 +139,7 @@ internal sealed unsafe class Document(Browser browser) : DocumentFaces
 
     public override HRESULT get_title(BSTR* into)
     {
-        *into = new BSTR(browser.Title);
+        *into = new BSTR(browser.IsChanged ? asks.TextOf("document.title") : browser.Title);
         return HRESULT.S_OK;
     }
 

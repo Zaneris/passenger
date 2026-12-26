@@ -1,5 +1,20 @@
 namespace FormsApp;
 
+/// <summary>What a page's scripts may call, one of which looks into the page that waits for it.</summary>
+[System.Runtime.InteropServices.ComVisible(true)]
+public sealed class ForPages(WebBrowser browser)
+{
+    public int Till { get; set; } = 3;
+
+    public string Greet(string name, int times) => string.Join(' ', Enumerable.Repeat($"Hello {name}", times));
+
+    public string Title() => $"{browser.Document!.InvokeScript("eval", ["document.title"])}";
+
+    public void Fails() => throw new InvalidOperationException("no till is open");
+
+    internal string Secret() => "not a page's";
+}
+
 /// <summary>A form with a web page in it, saying each event of the page's as it comes.</summary>
 internal static class WebShown
 {
@@ -43,6 +58,10 @@ internal static class WebShown
         ComboBox choices = new() { Location = new Point(120, 4), DropDownStyle = ComboBoxStyle.DropDownList };
         choices.Items.AddRange(["one", "two", "three"]);
         form.Controls.AddRange([choices, browser, text]);
+        if (what == "called")
+        {
+            browser.ObjectForScripting = new ForPages(browser);
+        }
         browser.DocumentText = page;
         return form;
 
@@ -113,6 +132,36 @@ internal static class WebShown
             Program.Say($"did {string.Join(' ', asked)}: page {browser.Width}x{browser.Height} {(form.IsDisposed ? "gone" : browser.Visible ? "shown" : "hidden")}");
         };
         browser.DocumentText = "<title>Tried</title><body style='margin:0;background:linear-gradient(#fc8,#8cf)'><h1>Under it all</h1></body>";
+        return form;
+    }
+
+    /// <summary>The form to be tried with a page of parts, which the app hears of and whose own menu it has in the place of the browser's.</summary>
+    public static Form Heard()
+    {
+        Form form = Tries();
+        WebBrowser browser = Last!;
+        ContextMenuStrip own = new();
+        own.Items.Add("Of the app");
+        own.Opened += (_, _) => Program.Say($"own menu at {own.Left},{own.Top}");
+        (browser.IsWebBrowserContextMenuEnabled, browser.ContextMenuStrip, browser.ScrollBarsEnabled) = (false, own, false);
+        browser.DocumentCompleted += (_, _) =>
+        {
+            HtmlDocument page = browser.Document!;
+            page.Click += (_, e) => Program.Say($"page click {e.MouseButtonsPressed} at {e.ClientMousePosition.X},{e.ClientMousePosition.Y} on {page.GetElementFromPoint(e.ClientMousePosition)?.Id}");
+            if (page.GetElementById("go") is not { } go || page.GetElementById("name") is not { } name)
+            {
+                return;
+            }
+            go.Click += (_, e) => Program.Say($"go click {e.EventType} name '{name.GetAttribute("value")}'");
+            name.KeyDown += (_, e) => Program.Say($"name key {e.KeyPressedCode} shift {e.ShiftKeyPressed}");
+            name.AttachEventHandler("onchange", (_, _) => Program.Say($"name changed to '{name.GetAttribute("value")}'"));
+            go.MouseEnter += (_, _) => Program.Say("go entered");
+            Program.Say("heard");
+        };
+        browser.DocumentText = """
+            <title>Heard</title><body style="margin:0;height:2000px"><div style="height:40px"></div><input id="name" value="old" style="position:absolute;left:20px;top:20px;width:160px;height:24px">
+            <button id="go" style="position:absolute;left:20px;top:80px;width:160px;height:40px">Go</button></body>
+            """;
         return form;
     }
 

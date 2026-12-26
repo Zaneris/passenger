@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using Passenger.App.Godot;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
 using SkiaSharp;
@@ -42,7 +44,10 @@ public sealed partial class Win32AnswersTests
     }
 
     /// <summary>Asks the questions over the answers, as the designer runs; what the program said.</summary>
-    private static async Task AskAsync(params string[] arguments)
+    private static Task AskAsync(params string[] arguments) => AskOnAsync(display: null, arguments);
+
+    /// <summary>The same, in the windows of an X server where one is named: what its web view and GTK say of the machine there is no fault of the program's.</summary>
+    private static async Task AskOnAsync(string? display, params string[] arguments)
     {
         const string PipeVariable = "PASSENGER_UNSEEN_PIPE", Nobody = "unseen-nobody";
         string program = arguments[0] == Managed ? Built("FormsApp") : Asks;
@@ -56,9 +61,16 @@ public sealed partial class Win32AnswersTests
             start.ArgumentList.Insert(at, "--windows");
             start.Environment[PipeVariable] = Nobody;
         }
+        if (display is not null)
+        {
+            int at = start.ArgumentList.IndexOf(program);
+            start.ArgumentList.Insert(at, Built("Passenger.FormsWindows"));
+            start.ArgumentList.Insert(at, "--windows");
+            start.Environment["DISPLAY"] = display;
+        }
         ChildResult result = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
         // It asks for what there are limits to as well, each of which is told as to any program.
-        string[] errors = [.. result.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(line => !line.StartsWith("passenger-forms: ", StringComparison.Ordinal))];
+        string[] errors = display is not null ? [] : [.. result.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(line => !line.StartsWith("passenger-forms: ", StringComparison.Ordinal))];
         Assert.True(result.ExitCode == 0 && errors.Length == 0, $"Win32Asks {string.Join(' ', arguments)} ended with {result.ExitCode}: {result.Error}{result.Output}");
     }
 
@@ -124,8 +136,23 @@ public sealed partial class Win32AnswersTests
     public async Task The_answers_windows_forms_runs_on_are_windows_own(string area)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), OnlyElsewhere);
+        await HoldAsync(area, display: null);
+    }
+
+    /// <summary>A page's elements, its scripts and what is written into it, in a real web view: only one that runs scripts has any to tell of.</summary>
+    [Fact]
+    public async Task What_a_pages_elements_and_scripts_give_a_program_is_windows_own()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libwebkit2gtk-4.1.so.0", out _), "Needs WebKitGTK, which alone shows a page in the windows of an X server of the test's");
+        string? display = await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken);
+        Assert.SkipWhen(display is null, "Xvfb is not installed, so no X server draws to memory here");
+        await HoldAsync("elements", display);
+    }
+
+    private static async Task HoldAsync(string area, string? display)
+    {
         string told = Path.Combine(TestFolders.Create("win32-asks-"), area + ".txt");
-        await AskAsync(area, told);
+        await AskOnAsync(display, area, told);
         Dictionary<string, string> here = Read(told);
         HoldToList(area, [.. Read(Told(area + ".txt")).Where(asked => !here.TryGetValue(asked.Key, out string? answer) || !Same(asked.Value, answer))
             .Select(asked => (asked.Key, $"  Windows: {asked.Value}\n  here:    {here.GetValueOrDefault(asked.Key, "(not answered)")}"))]);
