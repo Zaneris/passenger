@@ -25,7 +25,7 @@ internal sealed partial class Binder(Session session)
         {
             text.Append(part.ScriptTokenStream[i].TokenType == TSqlTokenType.WhiteSpace ? " " : part.ScriptTokenStream[i].Text);
         }
-        return Refusals.Unanswered(text.Length > Most ? $"{text.ToString(0, Most)}…" : text.ToString());
+        return Refusals.Unanswered(text.Length > Most ? $"{text.ToString(0, Most)}…" : text.ToString(), part.StartLine);
     }
 
     /// <summary>Whether values stand in the text itself, as in a rule a table keeps.</summary>

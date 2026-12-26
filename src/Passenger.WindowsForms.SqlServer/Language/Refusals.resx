@@ -17,8 +17,8 @@
     <comment>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. {what} is the part of the app's SQL statement that isn't supported, such as "MERGE products USING orders…".</comment>
   </data>
   <data name="NotMade" xml:space="preserve">
-    <value>There is no database {name} on this computer yet: nothing has made it. A .sql script that makes it on Windows isn't run here by itself.</value>
-    <comment>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string.</comment>
+    <value>There is no database {name} on this computer yet: nothing has made it, and none of the app's .sql scripts says CREATE DATABASE for it.</value>
+    <comment>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string. CREATE DATABASE is a word of SQL and stays as it is.</comment>
   </data>
   <data name="NoFile" xml:space="preserve">
     <value>The app's database file {file} is neither where the app looks for it nor beside the app.</value>
@@ -31,5 +31,13 @@
   <data name="Undone" xml:space="preserve">
     <value>All that this transaction had changed is undone, and nothing of it is saved.</value>
     <comment>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. Follows a message of what went wrong, such as a full disk. A transaction is a group of changes that are saved together or not at all.</comment>
+  </data>
+  <data name="ScriptRefused" xml:space="preserve">
+    <value>The app's script {file} makes it, but stopped at line {line}, and nothing of it is kept. {why}</value>
+    <comment>Follows SQL Server's own English message that the database can't be opened. {file} is a .sql file's name, {line} a line's number in it, and {why} a sentence of its own that says what isn't supported there.</comment>
+  </data>
+  <data name="SeveralScripts" xml:space="preserve">
+    <value>More than one of the app's scripts makes it, so none was run: {files}</value>
+    <comment>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</comment>
   </data>
 </root>

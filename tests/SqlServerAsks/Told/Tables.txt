@@ -276,3 +276,34 @@ CREATE TABLE BadKind (a nothing)
   error 2715, 16: Column, parameter, or variable #1: Cannot find data type nothing.
 CREATE TABLE TwoOfAName (a int, A int)
   error 2705, 16: Column names in each table must be unique. Column name 'A' in table 'TwoOfAName' is specified more than once.
+CREATE TABLE empties (id int, a date, b datetime, c datetime2, d time, e ntext, f text, g image, h uniqueidentifier, i varbinary(5), j bit, k money, l decimal(5,2), m float, n nvarchar(5), o char(2), p smalldatetime)
+INSERT INTO empties VALUES (1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)
+  count 1
+INSERT INTO empties(id, a, e, h) VALUES (2, NULL, NULL, NULL), (3, NULL, NULL, NULL); INSERT INTO empties(id, a, e, h) VALUES (4, NULL, N'x', NULL), (5, '2024-05-06', NULL, NULL); INSERT INTO empties(id, a, h) SELECT 6, NULL, NULL
+  count 2
+  count 2
+  count 1
+UPDATE empties SET a = NULL, h = NULL, g = NULL WHERE id = 5; SELECT * FROM empties ORDER BY id
+  count 1
+  id int, a date, b datetime, c datetime2(7), d time(7), e ntext, f text, g image, h uniqueidentifier, i varbinary(5), j bit, k money, l decimal(5,2), m float, n nvarchar(5), o char(2), p smalldatetime
+  | 1 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 2 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 3 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 4 | NULL | NULL | NULL | NULL | 'x' | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 5 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  | 6 | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL
+  count 6
+INSERT INTO empties(id, a) VALUES (7, 1)
+  error 206, 16: Operand type clash: int is incompatible with date
+INSERT INTO empties(id, a) VALUES (8, NULL), (9, 1)
+  error 206, 16: Operand type clash: int is incompatible with date
+SELECT x, y FROM (VALUES (NULL, 1), (NULL, 2)) v(x, y)
+  x int, y int not null
+  | NULL | 1
+  | NULL | 2
+  count 2
+SELECT COALESCE(x, 'none') FROM (VALUES (NULL), (NULL)) v(x)
+  ? varchar(4) not null
+  | 'none'
+  | 'none'
+  count 2

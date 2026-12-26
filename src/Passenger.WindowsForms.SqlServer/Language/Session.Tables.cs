@@ -111,6 +111,11 @@ internal sealed partial class Session
             throw Binder.No(each);
         }
         SqlType type = Binder.TypeOf(each.DataType, SqlType.Of, bare: 1);
+        if (!isPadded && type.Kind is SqlKind.VarChar or SqlKind.Char or SqlKind.VarBinary or SqlKind.Binary)
+        {
+            // Made after SET ANSI_PADDING OFF it would lose the spaces at the end of what it is given, for good.
+            throw Binder.No(each);
+        }
         DefaultConstraintDefinition? preset = each.DefaultConstraint ?? each.Constraints.OfType<DefaultConstraintDefinition>().FirstOrDefault();
         bool isIdentity = each.IdentityOptions is not null;
         if (isIdentity && !type.IsWhole && type is not { Kind: SqlKind.Decimal, Scale: 0 })

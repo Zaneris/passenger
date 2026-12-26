@@ -102,6 +102,9 @@ internal sealed partial class Binder
                 return Value(session.ScopeIdentity, SqlType.Identity);
             case "IDENT_CURRENT" when given is [StringLiteral table]:
                 return Value(session.Catalog.LastNumber(table.Value) is { } last ? Numbers.Decimal(last, SqlType.Identity) : null, SqlType.Identity);
+            case "FULLTEXTSERVICEPROPERTY":
+                Takes(1);
+                return Value(0L, SqlType.Int);
             case "DB_NAME" when given.Count == 0:
                 return Value(session.Database, Name);
             case "NEWID":

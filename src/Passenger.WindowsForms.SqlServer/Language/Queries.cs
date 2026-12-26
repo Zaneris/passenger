@@ -274,7 +274,7 @@ internal sealed partial class Binder
     }
 
     private static List<Field> Renamed(IReadOnlyList<Field> fields, IList<Identifier> names, string of) =>
-        [.. fields.Select((each, i) => new Field(i < names.Count ? names[i].Value : each.Name, new Bound($"{Catalog.Quoted(of)}.{Numbered(i)}", each.Type, each.From.IsNull)))];
+        [.. fields.Select((each, i) => new Field(i < names.Count ? names[i].Value : each.Name, new Bound($"{Catalog.Quoted(of)}.{Numbered(i)}", each.Type, each.From.IsNull) { IsNothing = each.From.IsNothing }))];
 
     /// <summary>Rows written out, each column in the type its values meet in.</summary>
     public static (string Sql, List<Bound> Columns) Rows(IReadOnlyList<IReadOnlyList<Bound>> rows)
@@ -286,6 +286,6 @@ internal sealed partial class Binder
         List<SqlType> types = [.. rows[0].Select((_, i) => rows.Count == 1 && !rows[0][i].IsNothing ? rows[0][i].Type : Meeting([.. rows.Select(row => row[i])]))];
         // Queries put together may be 500 to SQLite, rows of one list as many as SQL Server takes.
         string sql = $"SELECT {string.Join(',', types.Select((_, i) => $"column{(i + 1).ToString(CultureInfo.InvariantCulture)} AS {Numbered(i)}"))} FROM (VALUES {string.Join(',', rows.Select(row => $"({string.Join(',', row.Select((each, i) => Cast(each, types[i]).Sql))})"))})";
-        return (sql, [.. types.Select((type, i) => new Bound(Numbered(i), type, rows.Any(row => row[i].IsNull)))]);
+        return (sql, [.. types.Select((type, i) => new Bound(Numbered(i), type, rows.Any(row => row[i].IsNull)) { IsNothing = rows.All(row => row[i].IsNothing) })]);
     }
 }

@@ -31,9 +31,12 @@ internal static class ConnectionText
         // Where the app itself lies: run by a host of Passenger's, .NET's base directory is that one's.
         string beside = Assembly.GetEntryAssembly()?.Location is { Length: > 0 } app ? Path.GetDirectoryName(app)! : AppContext.BaseDirectory;
         Instance made = new(File.Exists(Path.Combine(beside, BuiltMark)) ? beside : Path.Combine(Here.Places.Drives, "Databases"), beside, Here.At);
-        Console.Error.WriteLine($"Passenger.WindowsForms: this app's SQL Server databases are kept in SQLite files, in {made.Folder} where it names no place for one");
+        Tell($"this app's SQL Server databases are kept in SQLite files, in {made.Folder} where it names no place for one");
         return made;
     }
+
+    /// <summary>Says something of its databases where the app tells what its author is to know.</summary>
+    public static void Tell(string said) => Console.Error.WriteLine($"Passenger.WindowsForms: {said}");
 
     /// <summary>The string to open by in place of an app's own; the same where it isn't for this server.</summary>
     public static string Turned(string? text) => Turned(text, Own);

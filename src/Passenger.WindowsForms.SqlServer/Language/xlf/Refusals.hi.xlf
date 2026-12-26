@@ -8,9 +8,9 @@
         <note>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. {what} is the part of the app's SQL statement that isn't supported, such as "MERGE products USING orders…".</note>
       </trans-unit>
       <trans-unit id="NotMade">
-        <source>There is no database {name} on this computer yet: nothing has made it. A .sql script that makes it on Windows isn't run here by itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">इस कंप्यूटर पर अभी कोई डेटाबेस {name} नहीं है: उसे किसी ने नहीं बनाया है। Windows पर उसे बनाने वाली .sql स्क्रिप्ट यहाँ अपने आप नहीं चलती।</target>
-        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string.</note>
+        <source>There is no database {name} on this computer yet: nothing has made it, and none of the app's .sql scripts says CREATE DATABASE for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस कंप्यूटर पर अभी {name} नाम का कोई डेटाबेस नहीं है: इसे किसी ने नहीं बनाया है, और ऐप की किसी भी .sql स्क्रिप्ट में इसके लिए CREATE DATABASE नहीं है।</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string. CREATE DATABASE is a word of SQL and stays as it is.</note>
       </trans-unit>
       <trans-unit id="NoFile">
         <source>The app's database file {file} is neither where the app looks for it nor beside the app.</source>
@@ -26,6 +26,16 @@
         <source>All that this transaction had changed is undone, and nothing of it is saved.</source>
         <target state="translated" state-qualifier="leveraged-mt">इस ट्रांज़ैक्शन के सभी बदलाव वापस ले लिए गए हैं, और उनमें से कुछ भी सहेजा नहीं गया है।</target>
         <note>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. Follows a message of what went wrong, such as a full disk. A transaction is a group of changes that are saved together or not at all.</note>
+      </trans-unit>
+      <trans-unit id="ScriptRefused">
+        <source>The app's script {file} makes it, but stopped at line {line}, and nothing of it is kept. {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐप की स्क्रिप्ट {file} इसे बनाती है, लेकिन पंक्ति {line} पर रुक गई, और उसका कुछ भी नहीं रखा गया है। {why}</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {file} is a .sql file's name, {line} a line's number in it, and {why} a sentence of its own that says what isn't supported there.</note>
+      </trans-unit>
+      <trans-unit id="SeveralScripts">
+        <source>More than one of the app's scripts makes it, so none was run: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐप की एक से ज़्यादा स्क्रिप्ट इसे बनाती हैं, इसलिए कोई भी नहीं चलाई गई: {files}</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</note>
       </trans-unit>
     </body>
   </file>

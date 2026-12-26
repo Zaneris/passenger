@@ -14,6 +14,7 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
         : this(other.Number, other.Message, other.Grade)
     {
         Then = other.Then;
+        Line = other.Line;
     }
 
     /// <summary>Whether a statement failed as it ran, and wasn't refused before.</summary>
@@ -24,6 +25,9 @@ internal sealed class SqlFault(int number, string message, byte grade = SqlFault
 
     /// <summary>Whether it ended a statement that makes or changes a table: all but three undo the open transaction (Changes.sql).</summary>
     public bool IsOfTable { get; set; }
+
+    /// <summary>The line of the batch it is about, from 1; 0 where that isn't known.</summary>
+    public int Line { get; set; }
 
     /// <summary>What is said after it.</summary>
     public IReadOnlyList<SqlFault> Then { get; init; } = [];

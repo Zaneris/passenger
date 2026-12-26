@@ -85,3 +85,12 @@ DROP TABLE Teams
 CREATE TABLE Numbered (n int IDENTITY(10,5), x int); INSERT INTO Numbered VALUES (1),(2),(3); SELECT * FROM Numbered; TRUNCATE TABLE Numbered; INSERT INTO Numbered VALUES (4); SELECT * FROM Numbered
 CREATE TABLE BadKind (a nothing)
 CREATE TABLE TwoOfAName (a int, A int)
+-- NULL written out, into a column of every kind.
+CREATE TABLE empties (id int, a date, b datetime, c datetime2, d time, e ntext, f text, g image, h uniqueidentifier, i varbinary(5), j bit, k money, l decimal(5,2), m float, n nvarchar(5), o char(2), p smalldatetime)
+INSERT INTO empties VALUES (1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)
+INSERT INTO empties(id, a, e, h) VALUES (2, NULL, NULL, NULL), (3, NULL, NULL, NULL); INSERT INTO empties(id, a, e, h) VALUES (4, NULL, N'x', NULL), (5, '2024-05-06', NULL, NULL); INSERT INTO empties(id, a, h) SELECT 6, NULL, NULL
+UPDATE empties SET a = NULL, h = NULL, g = NULL WHERE id = 5; SELECT * FROM empties ORDER BY id
+INSERT INTO empties(id, a) VALUES (7, 1)
+INSERT INTO empties(id, a) VALUES (8, NULL), (9, 1)
+SELECT x, y FROM (VALUES (NULL, 1), (NULL, 2)) v(x, y)
+SELECT COALESCE(x, 'none') FROM (VALUES (NULL), (NULL)) v(x)

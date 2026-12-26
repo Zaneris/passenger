@@ -21,6 +21,11 @@ internal sealed class Instance(string folder, string beside, Func<string, string
 
     public string Folder => folder;
 
+    public string Beside => beside;
+
+    /// <summary>For the databases a script makes: the file it names for each. They lie in the folder until the script has ended.</summary>
+    private readonly Dictionary<string, string>? wanted;
+
     /// <summary>What is done to each connection's store as it opens: a test's way to a disk that is full, or to one that ends a transaction.</summary>
     internal Action<Sqlite>? Opening { get; set; }
 
@@ -59,7 +64,7 @@ internal sealed class Instance(string folder, string beside, Func<string, string
     {
         if (string.IsNullOrEmpty(file))
         {
-            return Find(string.IsNullOrEmpty(name) ? First : name) ?? throw Refusals.NotMade(name!);
+            return Find(string.IsNullOrEmpty(name) ? First : name) ?? Scripts.Make(this, name!) ?? throw Refusals.NotMade(name!);
         }
         string there = Placed(file);
         string bare = file[(file.LastIndexOfAny(['\\', '/']) + 1)..];
@@ -107,7 +112,11 @@ internal sealed class Instance(string folder, string beside, Func<string, string
             throw new SqlFault(1801, $"Database '{name}' already exists. Choose a different database name.") { IsRunning = true };
         }
         string? named = (create.FileGroups.FirstOrDefault()?.FileDeclarations.FirstOrDefault()?.Options.OfType<FileNameFileDeclarationOption>().FirstOrDefault()?.OSFileName as StringLiteral)?.Value;
-        string file = named is null ? Path.Combine(folder, name + Extension) : Placed(named);
+        string file = named is null || wanted is not null ? Path.Combine(folder, name + Extension) : Placed(named);
+        if (wanted is not null && named is not null)
+        {
+            wanted[name] = Placed(named);
+        }
         if (File.Exists(file))
         {
             throw new SqlFault(5170, $"Cannot create file '{named ?? file}' because it already exists. Change the file path or the file name, and retry the operation.") { IsRunning = true };
@@ -121,7 +130,32 @@ internal sealed class Instance(string folder, string beside, Func<string, string
             made.Run("PRAGMA journal_mode=WAL");
             _ = new Catalog(made);
         }
-        _ = Known(master => master.Run("INSERT INTO \"~databases\" VALUES (?1,?2) ON CONFLICT(name) DO UPDATE SET file=excluded.file", name, file));
+        Note(name, file);
+    }
+
+    private void Note(string name, string file) => _ = Known(master => master.Run("INSERT INTO \"~databases\" VALUES (?1,?2) ON CONFLICT(name) DO UPDATE SET file=excluded.file", name, file));
+
+    /// <summary>An instance beside this one with no databases yet, for a script to run in.</summary>
+    public Instance Apart()
+    {
+        Directory.CreateDirectory(folder);
+        return new Instance(Directory.CreateDirectory(Path.Combine(folder, $"script-{Guid.NewGuid():N}")).FullName, beside, at, isOfScript: true);
+    }
+
+    private Instance(string folder, string beside, Func<string, string> at, bool isOfScript)
+        : this(folder, beside, at) => wanted = isOfScript ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) : null;
+
+    /// <summary>Takes in the databases a script has made in an instance of its own, but for those that are here by now: each to the file the
+    /// script names, where there is a folder for it, as its author's own seldom is.</summary>
+    public void Adopt(Instance apart)
+    {
+        foreach (string name in apart.Names.Where(each => apart.Find(each) is not null && !each.Equals(First, StringComparison.OrdinalIgnoreCase) && Find(each) is null))
+        {
+            string file = apart.wanted!.TryGetValue(name, out string? named) && Directory.Exists(Path.GetDirectoryName(named)) && !File.Exists(named) ? named : Path.Combine(folder, name + Extension);
+            // As its last connection was let go of, all of it went into the one file.
+            File.Move(apart.Find(name)!.File, file, overwrite: false);
+            Note(name, file);
+        }
     }
 
     /// <summary>Whether another connection, of whichever process, has a database open, a pooled one too: SQLite changes how a file is written

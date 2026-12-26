@@ -8,9 +8,9 @@
         <note>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. {what} is the part of the app's SQL statement that isn't supported, such as "MERGE products USING orders…".</note>
       </trans-unit>
       <trans-unit id="NotMade">
-        <source>There is no database {name} on this computer yet: nothing has made it. A .sql script that makes it on Windows isn't run here by itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">此计算机上还没有数据库 {name}：尚未有任何程序创建它。在 Windows 上创建它的 .sql 脚本不会在此处自动运行。</target>
-        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string.</note>
+        <source>There is no database {name} on this computer yet: nothing has made it, and none of the app's .sql scripts says CREATE DATABASE for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此计算机上还没有数据库 {name}：没有任何内容创建过它，应用的 .sql 脚本中也没有针对它的 CREATE DATABASE。</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {name} is the database's name from the app's connection string. CREATE DATABASE is a word of SQL and stays as it is.</note>
       </trans-unit>
       <trans-unit id="NoFile">
         <source>The app's database file {file} is neither where the app looks for it nor beside the app.</source>
@@ -26,6 +26,16 @@
         <source>All that this transaction had changed is undone, and nothing of it is saved.</source>
         <target state="translated" state-qualifier="leveraged-mt">此事务所做的全部更改均已撤销，没有保存任何内容。</target>
         <note>An app's error message, on macOS and Linux, where an SQLite file stands for its SQL Server database. Follows a message of what went wrong, such as a full disk. A transaction is a group of changes that are saved together or not at all.</note>
+      </trans-unit>
+      <trans-unit id="ScriptRefused">
+        <source>The app's script {file} makes it, but stopped at line {line}, and nothing of it is kept. {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用的脚本 {file} 会创建它，但在第 {line} 行停止，其内容均未保留。{why}</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {file} is a .sql file's name, {line} a line's number in it, and {why} a sentence of its own that says what isn't supported there.</note>
+      </trans-unit>
+      <trans-unit id="SeveralScripts">
+        <source>More than one of the app's scripts makes it, so none was run: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用有多个脚本会创建它，因此没有运行任何一个：{files}</target>
+        <note>Follows SQL Server's own English message that the database can't be opened. {files} are the names of .sql files, separated by commas.</note>
       </trans-unit>
     </body>
   </file>

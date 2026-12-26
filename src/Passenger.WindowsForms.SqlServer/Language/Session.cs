@@ -66,7 +66,7 @@ internal sealed partial class Session : IDisposable
     /// <summary>Whether what is read must stay as it is until the transaction ends, so another's writes wait from its start.</summary>
     public bool HoldsReads { get; set; }
 
-    private bool isCounted = true, isShapeOnly, hasWritten;
+    private bool isCounted = true, isPadded = true, isShapeOnly, hasWritten;
     private string? insertsNumbers;
     private readonly HashSet<string> averages = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (SqlType Type, object? Value)> variables = new(StringComparer.OrdinalIgnoreCase);
@@ -157,7 +157,7 @@ internal sealed partial class Session : IDisposable
         TSqlScript script = (TSqlScript)parser.Parse(tokens, out errors);
         if (errors.Count > 0)
         {
-            Fail(new SqlFault(102, Named(errors[0], script), 15), hears);
+            Fail(new SqlFault(102, Named(errors[0], script), 15) { Line = errors[0].Line }, hears);
             return;
         }
         List<TSqlStatement> statements = [.. script.Batches.SelectMany(each => each.Statements)];
@@ -324,10 +324,23 @@ internal sealed partial class Session : IDisposable
                 return true;
             case SetIdentityInsertStatement or CreateDatabaseStatement or DropDatabaseStatement or UseStatement or IfStatement or BeginEndBlockStatement:
                 return false;
+            case var _ when IsForNothing(statement):
+                return true;
             default:
                 return Planned(statement) is null ? throw Refused(statement) : false;
         }
     }
+
+    /// <summary>Whether a statement is of what a server keeps its files by or plans its work by, or a note for a person's tools: SQL Server's own
+    /// scripts are full of them, and nothing an app is answered depends on one.</summary>
+    private static bool IsForNothing(TSqlStatement statement) => statement switch
+    {
+        AlterDatabaseSetStatement set => !set.Options.Any(each => each.OptionKind is DatabaseOptionKind.ReadOnly or DatabaseOptionKind.Offline or DatabaseOptionKind.Emergency or DatabaseOptionKind.Encryption or DatabaseOptionKind.Containment),
+        AlterDatabaseScopedConfigurationStatement => true,
+        ExecuteStatement { ExecuteSpecification: { ExecuteContext: null, LinkedServer: null, Variable: null, ExecutableEntity: ExecutableProcedureReference { ProcedureReference.ProcedureReference.Name.BaseIdentifier.Value: { } name } } } =>
+            name.ToUpperInvariant() is "SP_ADDEXTENDEDPROPERTY" or "SP_UPDATEEXTENDEDPROPERTY" or "SP_DROPEXTENDEDPROPERTY" or "SP_DB_VARDECIMAL_STORAGE_FORMAT",
+        _ => false,
+    };
 
     private static SqlFault Refused(TSqlStatement statement) => statement is ExecuteStatement { ExecuteSpecification.ExecutableEntity: ExecutableProcedureReference { ProcedureReference.ProcedureReference.Name: { } name } } && !name.BaseIdentifier.Value.StartsWith("sp_", StringComparison.OrdinalIgnoreCase)
         ? new SqlFault(2812, $"Could not find stored procedure '{string.Join('.', name.Identifiers.Select(each => each.Value))}'.") : Binder.No(statement);
@@ -352,12 +365,19 @@ internal sealed partial class Session : IDisposable
                 }
                 LastError = 0;
             }
-            catch (SqlFault fault) when (fault.IsRunning && !fault.EndsBatch && !IsLost)
+            catch (SqlFault fault) when (Placed(fault, statement).IsRunning && !fault.EndsBatch && !IsLost)
             {
                 fault.IsTerminated = statement is InsertStatement or UpdateStatement or DeleteStatement;
                 Fail(fault, hears);
             }
         }
+    }
+
+    /// <summary>An error with the line of its statement, where it tells none of its own.</summary>
+    private static SqlFault Placed(SqlFault fault, TSqlStatement statement)
+    {
+        fault.Line = fault.Line == 0 ? statement.StartLine : fault.Line;
+        return fault;
     }
 
     private bool IsRun(TSqlStatement statement, IHears hears)
@@ -443,6 +463,10 @@ internal sealed partial class Session : IDisposable
             case UseStatement use:
                 Move(use.DatabaseName.Value);
                 return;
+            case AlterDatabaseStatement when Depth > 0:
+                throw new SqlFault(226, "ALTER DATABASE statement not allowed within multi-statement transaction.") { IsRunning = true };
+            case AlterDatabaseSetStatement set when !set.UseCurrent && instance.Find(set.DatabaseName.Value) is null:
+                throw new SqlFault(5011, $"User does not have permission to alter database '{set.DatabaseName.Value}', the database does not exist, or the database is not in a state that allows access checks.", 14) { IsRunning = true, Then = [new(5069, "ALTER DATABASE statement failed.")] };
             case CreateDatabaseStatement when Depth > 0:
                 throw new SqlFault(226, "CREATE DATABASE statement not allowed within multi-statement transaction.") { IsRunning = true };
             case DropDatabaseStatement when Depth > 0:
@@ -452,6 +476,8 @@ internal sealed partial class Session : IDisposable
                 return;
             case DropDatabaseStatement drop:
                 instance.Drop(drop, Database);
+                return;
+            case var _ when IsForNothing(statement):
                 return;
             default:
                 try
@@ -540,10 +566,11 @@ internal sealed partial class Session : IDisposable
             | SetOptions.NumericRoundAbort | SetOptions.AnsiDefaults | SetOptions.AnsiNullDfltOn | SetOptions.CursorCloseOnCommit | SetOptions.ImplicitTransactions;
         const SetOptions AsIs = SetOptions.AnsiNulls | SetOptions.AnsiPadding | SetOptions.AnsiWarnings | SetOptions.ConcatNullYieldsNull | SetOptions.QuotedIdentifier | SetOptions.ArithAbort | SetOptions.AnsiDefaults | SetOptions.AnsiNullDfltOn;
         // Only what a client sets by itself is taken as said: any other way of these would change answers.
-        if ((set.Options & ~Taken) != 0 || !set.IsOn && (set.Options & AsIs & ~SetOptions.ArithAbort & ~SetOptions.AnsiDefaults) != 0 || set.IsOn && (set.Options & (SetOptions.ImplicitTransactions | SetOptions.NumericRoundAbort | SetOptions.XactAbort)) != 0)
+        if ((set.Options & ~Taken) != 0 || !set.IsOn && (set.Options & AsIs & ~SetOptions.ArithAbort & ~SetOptions.AnsiDefaults & ~SetOptions.AnsiPadding) != 0 || set.IsOn && (set.Options & (SetOptions.ImplicitTransactions | SetOptions.NumericRoundAbort | SetOptions.XactAbort)) != 0)
         {
             throw Binder.No(set);
         }
+        isPadded = set.Options.HasFlag(SetOptions.AnsiPadding) ? set.IsOn : isPadded;
         isCounted = set.Options.HasFlag(SetOptions.NoCount) ? !set.IsOn : isCounted;
         isShapeOnly = set.Options.HasFlag(SetOptions.FmtOnly) ? set.IsOn : isShapeOnly;
         AsksKeys = set.Options.HasFlag(SetOptions.NoBrowsetable) ? set.IsOn : AsksKeys;
@@ -651,7 +678,7 @@ internal sealed partial class Session : IDisposable
         {
             Undo();
         }
-        (isCounted, isShapeOnly, AsksKeys, HoldsReads, insertsNumbers, LastIdentity, ScopeIdentity, LastError) = (true, false, false, false, null, null, null, 0);
+        (isCounted, isPadded, isShapeOnly, AsksKeys, HoldsReads, insertsNumbers, LastIdentity, ScopeIdentity, LastError) = (true, true, false, false, false, null, null, null, 0);
         if (!first.Name.Equals(Database, StringComparison.OrdinalIgnoreCase))
         {
             Enter(first);

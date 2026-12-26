@@ -25,7 +25,7 @@ internal sealed class SqlServerRig
     {
         Folder = TestFolders.Create("sql-");
         Door = new Door("/tmp");
-        Instance = new Instance(Path.Combine(Folder, "data"), Path.Combine(Folder, "app"), path => path);
+        Instance = new Instance(Path.Combine(Folder, "data"), Path.Combine(Folder, "app"), path => path is [_, ':', ..] ? Path.Combine([Folder, "drives", .. path[3..].Split('\\')]) : path);
         own = new((Door, Instance));
         Directory.CreateDirectory(Path.Combine(Folder, "app"));
     }

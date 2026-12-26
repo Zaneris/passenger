@@ -338,10 +338,10 @@ internal sealed class Talk(Door door, Socket client) : IHears
         // One that stopped as its client asked is answered with that alone.
         if (fault.Number != SqlFault.Stopped)
         {
-            answer!.Told(fault.Number, fault.Grade, fault.Message);
+            answer!.Told(fault.Number, fault.Grade, fault.Message, fault.Line);
             foreach (SqlFault then in fault.Then)
             {
-                answer.Told(then.Number, then.Grade, then.Message);
+                answer.Told(then.Number, then.Grade, then.Message, fault.Line);
             }
             if (fault.IsTerminated)
             {
