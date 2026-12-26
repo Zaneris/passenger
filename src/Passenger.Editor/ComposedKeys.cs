@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Avalonia;
 
 namespace Passenger.Editor;
 
@@ -14,21 +13,9 @@ public static class ComposedKeys
     /// <summary>Stands before the input method Avalonia found as its platform started, if it found one; why it can't, else null.</summary>
     public static string? Keep() => OperatingSystem.IsLinux() ? Stand() : null;
 
-    internal static string? Stand()
-    {
-        Type kept = typeof(AvaloniaLocator);
-        if (Type.GetType(Factories) is not { } factories || kept.GetProperty("CurrentMutable")?.GetValue(null) is not { } services
-            || kept.GetMethod("GetService", [typeof(Type)]) is not { } gives || kept.GetMethod("Bind")?.MakeGenericMethod(factories) is not { } binds)
-        {
-            return "Letters made by dead keys may be lost where IBus runs: Avalonia keeps its input methods another way now";
-        }
-        if (gives.Invoke(services, [factories]) is { } found and not Before)
-        {
-            object binding = binds.Invoke(services, null)!;
-            binding.GetType().GetMethod("ToConstant")!.MakeGenericMethod(factories).Invoke(binding, [Over(factories, found)]);
-        }
-        return null;
-    }
+    internal static string? Stand() =>
+        Type.GetType(Factories) is { } factories && PlatformServices.Stand(factories, found => found is Before ? null : Over(factories, found)) ? null
+            : "Letters made by dead keys may be lost where IBus runs: Avalonia keeps its input methods another way now";
 
     /// <summary>One of Avalonia's own interfaces, answered as the object behind it does but for a key of no code.</summary>
     public static object Over(Type answers, object found)

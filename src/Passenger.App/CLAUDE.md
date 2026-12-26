@@ -104,7 +104,7 @@ What the window, its actions, its state and its words keep to.
   `TreeKeys.Attach`; a row that matters stays in sight as its view shrinks by `HeldInSight` (a list's by
   `ChosenInSight`), and a tree on the rows it shows as others come or go above (`TreeList`); what says a theme's
   default follows `Themes.FollowDefaults`; motion, contrast and screen readers are read only through `SystemMotion`,
-  `SystemContrast` and `ScreenReaders`; the person is called only through `MainWindow.CallPerson`; a question
+  `SystemContrast` and `ScreenReaders`, the system's dark or light stood in for by `SystemTheme` alone; the person is called only through `MainWindow.CallPerson`; a question
   Passenger asks of its own accord goes only through `UnpromptedQuestion`, one at a time, in a `QuestionPlace` over
   what it is about. A recent one's menu is `RecentMenu.Of`, a filter's opened rows `FilterOpenings`, a menu row of a
   name and a muted detail `MenuChoice.Detailed`.

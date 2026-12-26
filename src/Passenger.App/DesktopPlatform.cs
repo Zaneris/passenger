@@ -27,7 +27,7 @@ public static class DesktopPlatform
             {
                 IdeErrors.Write(why);
             }
-        });
+        }).WithSystemTheme();
     }
 
     /// <summary>X11's options: a window extended into its frame, for the merged title bar (TitleBars), and on the software

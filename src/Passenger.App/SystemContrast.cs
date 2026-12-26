@@ -184,9 +184,4 @@ public static partial class SystemContrast
             return ContrastAsked.None;
         }
     }
-
-    private sealed class Ending(Action end) : IDisposable
-    {
-        public void Dispose() => end();
-    }
 }

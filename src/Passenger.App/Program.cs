@@ -107,6 +107,7 @@ internal static class Program
             _ = SystemMotion.Named;
             _ = SystemLanguages.Named;
             _ = SystemContrast.Named;
+            _ = SystemTheme.NamedDark;
             _ = Debugging.BrowserRun.Proxy;
             Mcp.McpProxy.CheckVariable();
             _ = Mcp.McpHost.StartsLanguageServer;

@@ -316,6 +316,8 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.Core.SystemLanguages.Variable, "en-US");
         // Nor the person's high contrast: a window shows the theme its test chooses but where a test stands in.
         Environment.SetEnvironmentVariable(Passenger.App.SystemContrast.Variable, "none");
+        // Nor the person's dark or light: a window that follows the system is light but where a test stands in.
+        Environment.SetEnvironmentVariable(Passenger.App.SystemTheme.Variable, "light");
         // Nor the person's own Windows Path: a program a test's PATH lacks stays missing but where a test stands in.
         Environment.SetEnvironmentVariable(UserEnvironment.PathNowVariable, ";");
         // Nor the person's user secrets: a container run mounts a project's from the run's own folder, which a test writes.

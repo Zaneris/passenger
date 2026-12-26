@@ -11,5 +11,5 @@ namespace Passenger.App;
 public static class HeadlessPlatform
 {
     public static AppBuilder UseHeadlessPlatform(this AppBuilder builder) =>
-        builder.UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithSystemHotkeys();
+        builder.UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithSystemHotkeys().WithSystemTheme();
 }
