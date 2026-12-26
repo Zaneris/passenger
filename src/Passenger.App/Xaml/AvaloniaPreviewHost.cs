@@ -206,7 +206,8 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
             }
             catch (LiveTree.LiveAppException error)
             {
-                log.Heard(error.Message);
+                // Passenger's own words, never the previewer's last ones, which say why it ended.
+                IdeErrors.Write($"Preview of {Path.GetFileName(preview.Document.Document.Path)}: its theme was not set: {error.Message}");
             }
         }
         Update();
