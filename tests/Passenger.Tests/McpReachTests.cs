@@ -275,9 +275,9 @@ public sealed class McpReachTests : McpRig
             $"A file outside the folder was opened: {workspace}");
 
         // A breakpoint in a file outside, there or not, is set as named: nothing says the file is there or how long it is.
-        string missing = Path.Combine(elsewhere, "missing.cs");
+        string there = TestFolders.Write(elsewhere, "there.cs", "internal class There;\n"), missing = Path.Combine(elsewhere, "missing.cs");
         List<JsonElement> placed = [];
-        foreach (string file in new[] { secret, missing })
+        foreach (string file in new[] { there, missing })
         {
             placed.Add(await Call(client, McpTools.BreakpointSet, new() { ["path"] = file, ["line"] = 99 }));
         }
@@ -285,7 +285,7 @@ public sealed class McpReachTests : McpRig
             $"breakpoint_set told a file outside the folder from one not there: {placed[0]} and {placed[1]}");
         // Each breakpoint as answered, its path aside.
         static string Unplaced(JsonElement breakpoints) => string.Join(", ", breakpoints.EnumerateArray().SelectMany(b => b.EnumerateObject().Where(p => p.Name != "path")).Select(p => p.ToString()));
-        await Call(client, McpTools.BreakpointSet, new() { ["path"] = secret, ["line"] = 99, ["remove"] = true });
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = there, ["line"] = 99, ["remove"] = true });
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = missing, ["line"] = 99, ["remove"] = true });
 
         Assert.Equal(elsewhere, (await Call(client, McpTools.Open, new() { ["path"] = elsewhere })).GetProperty("folder").GetString());
