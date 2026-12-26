@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Statement" xml:space="preserve">
+    <value>Run this on Windows only</value>
+    <comment>A change offered for a line of a program's code: the line is put into a check of which system the program runs on.</comment>
+  </data>
+  <data name="Value" xml:space="preserve">
+    <value>Take the default value on macOS and Linux</value>
+    <comment>A change offered for a value in a program's code, which only Windows can give: elsewhere the program goes on with nothing, zero or false in its place.</comment>
+  </data>
+  <data name="Method" xml:space="preserve">
+    <value>Mark the method as one for Windows only</value>
+    <comment>A change offered for a method of a program's code: an attribute is added to it, by which whoever calls the method is told.</comment>
+  </data>
+  <data name="Otherwise" xml:space="preserve">
+    <value>Run this on Windows only, and another way elsewhere</value>
+    <comment>A change offered for a line of a program's code: the line is put into a check of which system the program runs on, with an else for the programmer to fill in for macOS and Linux.</comment>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>Return at once on macOS and Linux</value>
+    <comment>A change offered for a method of a program's code, all of which works on Windows alone: elsewhere the method returns before it does anything.</comment>
+  </data>
+</root>
