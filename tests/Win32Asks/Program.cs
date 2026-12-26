@@ -48,6 +48,7 @@ internal static class Program
         ["grids"] = Grids.Ask,
         ["emoji"] = Emoji.Ask,
         ["headings"] = Headings.Ask,
+        ["sent"] = Sent.Ask,
         ["loads"] = Loads.Ask,
         ["loads-groups"] = Loads.AskGroups,
         ["colors"] = Choosers.AskColors,

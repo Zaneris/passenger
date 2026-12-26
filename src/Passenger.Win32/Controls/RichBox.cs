@@ -207,6 +207,9 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
         return new Piece(text, [(text.Length, own)], [(text.Length, new Stance())]);
     }
 
+    /// <summary>Its words as those of any window, each line ended as in a text box.</summary>
+    private string Worded => Text.Replace("\n", "\r\n", StringComparison.Ordinal);
+
     protected override nint? Answer(uint message, nint w, nint l)
     {
         switch (message)
@@ -244,8 +247,26 @@ internal sealed unsafe partial class RichBox(Window window) : EditBox(window)
                 Put(l == 0 ? string.Empty : new string((char*)l), Unknown);
                 (isSilent, goesOn) = (false, false);
                 return 0;
-            case Wm.GetTextLength or Em.GetTextLengthEx:
+            case Em.GetTextLengthEx:
                 return Text.Length;
+            case Wm.VerticalScroll:
+                _ = base.Answer(message, w, l);
+                return 0;
+            case Em.GetScrollPos:
+                *(Point*)l = new Point(across, Origin.Y - TopOf(0));
+                return 1;
+            case Em.SetScrollPos:
+                int shown = 0;
+                for (int down = ((Point*)l)->Y; shown < Lines.Count - 1 && down >= HeightOf(shown); shown++)
+                {
+                    down -= HeightOf(shown);
+                }
+                ScrollTo(shown);
+                return 1;
+            case Wm.GetTextLength:
+                return Worded.Length;
+            case Wm.GetText:
+                return Strings.Put(Worded, (char*)l, (int)w);
             case Em.GetTextEx:
                 const int WithLineFeeds = 1, OfChoice = 2;
                 (int room, int which) = (((int*)w)[0] / sizeof(char), ((int*)w)[1]);

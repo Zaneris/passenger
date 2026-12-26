@@ -179,16 +179,26 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
 
     private string Shown => password == 0 ? Text : new string(password, Text.Length);
 
-    /// <summary>How far into a line so many of its characters reach, tabs at every eighth column of the face's middle width.</summary>
+    /// <summary>The tab stops it was given, in quarters of the face's middle width; none for its own.</summary>
+    private int[] stops = [];
+
+    /// <summary>The next tab stop past a place in a line: every eighth column, every so many where it was given one, or the next of several.</summary>
+    private int StopAfter(int at)
+    {
+        const int Quarters = 4, Own = 32;
+        int[] places = [.. stops.Select(stop => stop * Face.MiddleWidth / Quarters)];
+        int every = Math.Max(1, places.Length == 1 ? places[0] : Own * Face.MiddleWidth / Quarters);
+        return places.Length > 1 && places.FirstOrDefault(place => place > at) is > 0 and int next ? next : ((at / every) + 1) * every;
+    }
+
+    /// <summary>How far into a line so many of its characters reach, tabs at their stops.</summary>
     protected virtual int Along((int Start, int Length) line, int count)
     {
-        const int Columns = 8;
         ReadOnlySpan<char> text = Shown.AsSpan(line.Start, Math.Clamp(count, 0, line.Length));
         int at = 0;
         while (text.IndexOf('\t') is >= 0 and int tab)
         {
-            int stop = Columns * Face.MiddleWidth;
-            at = (((at + Face.Width(text[..tab], kerned: true)) / stop) + 1) * stop;
+            at = StopAfter(at + Face.Width(text[..tab], kerned: true));
             text = text[(tab + 1)..];
         }
         // A character before one it is drawn closer to ends as much earlier.
@@ -315,6 +325,19 @@ internal unsafe partial class EditBox(Window window) : SystemControl(window)
             case Em.LineScroll:
                 ScrollTo(first + (int)l);
                 return IsMultiline ? 1 : 0;
+            case Em.GetLine:
+                if ((int)w >= (IsMultiline ? Lines.Count : 1))
+                {
+                    return 0;
+                }
+                // The room there is stands in the first of it, and nothing ends what is put there.
+                ReadOnlySpan<char> words = Text.AsSpan(Lines[(int)w].Start, Lines[(int)w].Length);
+                words = words[..Math.Min(words.Length, *(ushort*)l)];
+                words.CopyTo(new Span<char>((void*)l, words.Length));
+                return words.Length;
+            case Em.SetTabStops:
+                stops = w == 0 || l == 0 ? [] : new ReadOnlySpan<int>((void*)l, (int)w).ToArray();
+                return 1;
             case Em.PosFromChar:
                 return PlaceOf((int)w) is { } place ? WindowKeeper.Pair(place.X, place.Y) : -1;
             case Em.CharFromPos:

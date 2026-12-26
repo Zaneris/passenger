@@ -110,8 +110,9 @@ internal unsafe partial class EditBox
                 return Turn((short)(w >> 16)) ? 0 : null;
             case Wm.VerticalScroll:
                 // The bar's own place is whole, where the message has 16 bits of it.
-                Scroll((int)w & 0xFFFF, Window.Bars[1].Dragged ?? ((int)(w >> 16) & 0xFFFF));
-                return 0;
+                return Scrolled(() => Scroll((int)w & 0xFFFF, Window.Bars[1].Dragged ?? ((int)(w >> 16) & 0xFFFF)));
+            case Em.Scroll when IsMultiline:
+                return Scrolled(() => Scroll((int)w & 0xFFFF, first));
             case Wm.HorizontalScroll:
                 ScrollAcross((int)w & 0xFFFF, Window.Bars[0].Dragged ?? ((int)(w >> 16) & 0xFFFF));
                 return 0;
@@ -562,7 +563,15 @@ internal unsafe partial class EditBox
         0 => first - 1, 1 => first + 1, 2 => first - Math.Max(1, Rows - 1), 3 => first + Math.Max(1, Rows - 1), 4 or 5 => where, 6 => 0, 7 => LastFirst, _ => first,
     });
 
-    private void ScrollTo(int line)
+    /// <summary>By how many lines it was scrolled, with a mark that it was; nothing where it stayed.</summary>
+    private nint Scrolled(Action scroll)
+    {
+        int before = first;
+        scroll();
+        return first == before ? 0 : (nint)(uint)((ushort)(first - before) | (1 << 16));
+    }
+
+    protected void ScrollTo(int line)
     {
         int to = Math.Clamp(line, 0, LastFirst);
         if (to != first)

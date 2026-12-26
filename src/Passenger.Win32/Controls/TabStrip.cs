@@ -37,6 +37,11 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
     private readonly List<Tab> tabs = [];
     private int current = -1;
     private Size padding = new(6, 3);
+
+    private int OwnLeast => (LeastCharacters * Face.AverageWidth) + (2 * padding.Width);
+
+    /// <summary>The least width a program gives its tabs; none for that of six letters.</summary>
+    private int? leastWidth;
     private Size fixedSize;
     private nint pictures;
     private int rows = 1;
@@ -67,7 +72,7 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
             return fixedSize.Width;
         }
         int picture = Pictures is { } held && held.Holds(tab.Picture) ? held.Width + PictureGap : 0;
-        int least = (LeastCharacters * Face.AverageWidth) + (2 * padding.Width);
+        int least = leastWidth ?? OwnLeast;
         return Math.Max(least, Face.Width(tab.Text, kerned: !IsUpright) + (2 * padding.Width) + picture);
     }
 
@@ -203,6 +208,10 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
                 padding = new Size((short)l, (short)(l >> 16));
                 LayOut();
                 return 0;
+            case Tcm.SetLeastWidth:
+                (int leastBefore, leastWidth) = (leastWidth ?? OwnLeast, (int)l < 0 ? null : (int)l);
+                LayOut();
+                return leastBefore;
             case Tcm.SetImageList:
                 nint listBefore = pictures;
                 pictures = l;

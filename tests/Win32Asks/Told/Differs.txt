@@ -52,7 +52,6 @@ pages | forward where there is no more | the same
 pages | again | the same
 pages | a place in it | the place is found, where Internet Explorer says it can't reach a file's
 pages | a file there isn't | the system's web view says so in the page and its title in its own words
-pictures | progress-marquee | Windows' bar is caught as it moves
 pictures | progress | Windows' bar is caught as it fills
 pictures | status | Windows' bar is caught as it fills
 pictures | date-short | Windows' check box is caught with the mouse over it

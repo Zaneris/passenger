@@ -37,7 +37,7 @@ internal sealed class ListViewLayout
         int narrow = picture.Width == 0 ? Pitch : (Letters * list.Shown.AverageWidth) + picture.Width;
         Cell = list.Kind switch
         {
-            ListViewStyle.LargeIcons => new Size(picture.Width + IconRoom, picture.Height + IconRoom),
+            ListViewStyle.LargeIcons => list.IconCell ?? OwnIconCell,
             ListViewStyle.SmallIcons => new Size(list.HasColumnsMeasure ? list.Columns[^1].Width : narrow, Math.Max(line + RowEdges, picture.Height + 1)),
             ListViewStyle.List => new Size(list.HasColumnsMeasure ? list.Columns[0].Width : WidestLabel(narrow), Math.Max(line + 1, picture.Height + 1)),
             ListViewStyle.Tiles => new Size(picture.Width + TileEdge + TileWords(line) + TileBeside, Math.Max((2 * line) + LabelEdges, picture.Height + LabelEdges) + TileGap),
@@ -54,6 +54,9 @@ internal sealed class ListViewLayout
             _ => (list.Count > 0 && Cell.Width > Room.Width ? Cell.Width : 0, Room.Width),
         };
     }
+
+    /// <summary>The cell of an icon where the program gave none.</summary>
+    public Size OwnIconCell => new(picture.Width + IconRoom, picture.Height + IconRoom);
 
     /// <summary>The room it was made for; for another one another is made.</summary>
     public Rect Room { get; }

@@ -6,7 +6,7 @@ namespace Passenger.Win32;
 internal static class Em
 {
     public const uint GetSel = 0xB0, SetSel = 0xB1, GetRect = 0xB2, SetRect = 0xB3, LineScroll = 0xB6, ScrollCaret = 0xB7, GetModify = 0xB8, SetModify = 0xB9, GetLineCount = 0xBA, LineIndex = 0xBB, LineLength = 0xC1,
-        ReplaceSel = 0xC2, LimitText = 0xC5, CanUndo = 0xC6, Undo = 0xC7, LineFromChar = 0xC9, SetPasswordChar = 0xCC, EmptyUndoBuffer = 0xCD, GetFirstVisibleLine = 0xCE, SetReadOnly = 0xCF, GetPasswordChar = 0xD2,
+        ReplaceSel = 0xC2, LimitText = 0xC5, CanUndo = 0xC6, Undo = 0xC7, LineFromChar = 0xC9, SetPasswordChar = 0xCC, EmptyUndoBuffer = 0xCD, Scroll = 0xB5, GetLine = 0xC4, SetTabStops = 0xCB, GetScrollPos = 0x4DD, SetScrollPos = 0x4DE, GetFirstVisibleLine = 0xCE, SetReadOnly = 0xCF, GetPasswordChar = 0xD2,
         SetMargins = 0xD3, GetMargins = 0xD4, GetLimitText = 0xD5, PosFromChar = 0xD6, CharFromPos = 0xD7, SetCueBanner = 0x1501;
 
     public const uint CanPaste = 0x432, ExGetSel = 0x434, ExLimitText = 0x435, ExLineFromChar = 0x436, ExSetSel = 0x437, GetCharFormat = 0x43A, GetOleInterface = 0x43C, GetParaFormat = 0x43D, HideSelection = 0x43F,
@@ -72,7 +72,7 @@ internal static class ButtonStyle
 internal static class Tcm
 {
     public const uint SetImageList = 0x1303, GetItemCount = 0x1304, DeleteItem = 0x1308, DeleteAllItems = 0x1309, GetItemRect = 0x130A, GetCurSel = 0x130B, SetCurSel = 0x130C, HitTest = 0x130D, AdjustRect = 0x1328,
-        SetItemSize = 0x1329, SetPadding = 0x132B, GetRowCount = 0x132C, GetTooltips = 0x132D, SetTooltips = 0x132E, GetItem = 0x133C, SetItem = 0x133D, InsertItem = 0x133E;
+        SetItemSize = 0x1329, SetPadding = 0x132B, SetLeastWidth = 0x1331, GetRowCount = 0x132C, GetTooltips = 0x132D, SetTooltips = 0x132E, GetItem = 0x133C, SetItem = 0x133D, InsertItem = 0x133E;
 }
 
 /// <summary>A tab control's styles (TCS_).</summary>
@@ -86,7 +86,7 @@ internal static class Lvm
 {
     public const uint SetBackColor = 0x1001, SetImageList = 0x1003, GetItemCount = 0x1004, DeleteItem = 0x1008, DeleteAllItems = 0x1009, GetCallbackMask = 0x100A, SetCallbackMask = 0x100B, GetNextItem = 0x100C, GetItemRect = 0x100E,
         GetItemPosition = 0x1010, HitTest = 0x1012, EnsureVisible = 0x1013, Scroll = 0x1014, RedrawItems = 0x1015, Arrange = 0x1016, GetEditControl = 0x1018, DeleteColumn = 0x101C, GetColumnWidth = 0x101D,
-        SetColumnWidth = 0x101E, GetHeader = 0x101F, SetTextColor = 0x1024, SetTextBackColor = 0x1026, GetTopIndex = 0x1027, Update = 0x102A, SetItemState = 0x102B, GetItemState = 0x102C, SetItemCount = 0x102F,
+        SetColumnWidth = 0x101E, GetHeader = 0x101F, SetIconSpacing = 0x1035, SetTextColor = 0x1024, SetTextBackColor = 0x1026, GetTopIndex = 0x1027, Update = 0x102A, SetItemState = 0x102B, GetItemState = 0x102C, SetItemCount = 0x102F,
         SortItems = 0x1030, FindItem = 0x1053, GetTileViewInfo = 0x10A3, SetItemPosition = 0x1031, GetSelectedCount = 0x1032, SetExtendedStyle = 0x1036, GetExtendedStyle = 0x1037, GetSubItemRect = 0x1038, SubItemHitTest = 0x1039, SetColumnOrder = 0x103A,
         SetSelectionMark = 0x1043, GetItem = 0x104B, SetItem = 0x104C, InsertItem = 0x104D, GetTooltips = 0x104E, SetColumn = 0x1060, InsertColumn = 0x1061, SetTooltips = 0x104A, SetItemText = 0x1074,
         SetBackImage = 0x108A, SetView = 0x108E, GetView = 0x108F, InsertGroup = 0x1091, SetGroupInfo = 0x1093, RemoveGroup = 0x1096, EnableGroupView = 0x109D, RemoveAllGroups = 0x10A0, HasGroup = 0x10A1,
@@ -133,7 +133,13 @@ internal static class TreeStyle
 /// <summary>The messages of a progress bar (PBM_), a track bar (TBM_), a month (MCM_), a date (DTM_) and every common control (CCM_).</summary>
 internal static class Common
 {
-    public const uint ProgressSetPos = 0x402, ProgressSetStep = 0x404, ProgressSetRange = 0x406, ProgressSetBarColor = 0x409, ProgressSetMarquee = 0x40A, ProgressSetBackColor = 0x2001;
+    public const uint ProgressSetRangeInOne = 0x401, ProgressSetPos = 0x402, ProgressMove = 0x403, ProgressSetStep = 0x404, ProgressStep = 0x405, ProgressSetRange = 0x406, ProgressGetRange = 0x407, ProgressGetPos = 0x408,
+        ProgressSetBarColor = 0x409, ProgressSetMarquee = 0x40A, ProgressGetStep = 0x40D, ProgressSetState = 0x410, ProgressGetState = 0x411, ProgressSetBackColor = 0x2001;
+
+    public const uint TrackGetLeast = 0x401, TrackGetMost = 0x402, TrackGetTick = 0x403, TrackSetRange = 0x406, TrackGetPage = 0x416, TrackGetLine = 0x418;
+
+    /// <summary>A scroll bar's (SBM_).</summary>
+    public const uint BarSetPos = 0xE0, BarGetPos = 0xE1, BarSetRange = 0xE2, BarGetRange = 0xE3, BarSetRangeDrawn = 0xE6, BarSetInfo = 0xE9, BarGetInfo = 0xEA;
 
     public const uint TrackGetPos = 0x400, TrackGetTickAt = 0x40F, TrackSetTick = 0x404, TrackSetPos = 0x405, TrackSetLeast = 0x407, TrackSetMost = 0x408, TrackClearTicks = 0x409, TrackGetTicks = 0x410, TrackSetTickEvery = 0x414,
         TrackSetPage = 0x415, TrackSetLine = 0x417, TrackGetThumb = 0x419, TrackGetChannel = 0x41A, TrackSetBuddy = 0x420;

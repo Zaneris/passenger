@@ -1,7 +1,7 @@
 namespace Passenger.Win32;
 
 /// <summary>A scroll bar that is a window of its own.</summary>
-internal sealed class ScrollBarControl(Window window) : SystemControl(window)
+internal sealed unsafe class ScrollBarControl(Window window) : SystemControl(window)
 {
     /// <summary>One that goes down (SBS_VERT).</summary>
     private const uint Upright = 1;
@@ -14,13 +14,32 @@ internal sealed class ScrollBarControl(Window window) : SystemControl(window)
 
     protected override nint? Answer(uint message, nint w, nint l)
     {
-        if (message is not (Wm.LeftButtonDown or Wm.LeftButtonDoubleClick))
+        const int Control = 2;
+        const uint AsksPosition = 4;
+        switch (message)
         {
-            return null;
+            case Wm.LeftButtonDown or Wm.LeftButtonDoubleClick:
+                Point corner = Window.ClientCorner;
+                BarPress.Take(Window, Bar, Window.Has(Upright), () => Client.Offset(Window.ClientCorner.X, Window.ClientCorner.Y), Window.Parent ?? Window, Window.Handle, new Point(corner.X + (short)l, corner.Y + (short)(l >> 16)));
+                return 0;
+            case Common.BarGetPos:
+                return Bar.Position;
+            case Common.BarSetPos:
+                Scrolling place = new() { Asked = AsksPosition, Position = (int)w };
+                return SystemCalls.SetScrollInfo(Window.Handle, Control, &place, (int)l);
+            case Common.BarGetRange:
+                (*(int*)w, *(int*)l) = (Bar.Least, Bar.Most);
+                return WindowKeeper.Pair(Bar.Least, Bar.Most);
+            case Common.BarSetRange or Common.BarSetRangeDrawn:
+                _ = SystemCalls.SetScrollRange(Window.Handle, Control, (int)w, (int)l, message == Common.BarSetRangeDrawn ? 1 : 0);
+                return Bar.Position;
+            case Common.BarSetInfo:
+                return SystemCalls.SetScrollInfo(Window.Handle, Control, (Scrolling*)l, (int)w);
+            case Common.BarGetInfo:
+                return SystemCalls.GetScrollInfo(Window.Handle, Control, (Scrolling*)l);
+            default:
+                return null;
         }
-        Point corner = Window.ClientCorner;
-        BarPress.Take(Window, Bar, Window.Has(Upright), () => Client.Offset(Window.ClientCorner.X, Window.ClientCorner.Y), Window.Parent ?? Window, Window.Handle, new Point(corner.X + (short)l, corner.Y + (short)(l >> 16)));
-        return 0;
     }
 
     protected override void Draw(DeviceContext context)

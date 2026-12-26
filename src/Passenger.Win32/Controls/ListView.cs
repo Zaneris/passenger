@@ -127,6 +127,18 @@ internal sealed unsafe partial class ListView : SystemControl
 
     protected override ControlEdge? Edge => Window.HasExtended(ExtendedStyle.ClientEdge) ? new ControlEdge(Line, Window.HasDarkTheme ? (uint)Contexts.ColorOf(back) : White, Line) : null;
 
+    /// <summary>The cell a program gives each large icon; none for its picture's own.</summary>
+    public Size? IconCell { get; private set; }
+
+    private nint Space(nint given)
+    {
+        const nint Own = -1;
+        Size before = IconCell ?? Layout.OwnIconCell;
+        IconCell = (int)given == Own ? null : new Size((ushort)given, (ushort)(given >> 16));
+        Changed();
+        return WindowKeeper.Pair(before.Width, before.Height);
+    }
+
     private ListViewLayout Layout => layout is { } held && (held.Room.Width, held.Room.Height) == (Client.Width, Client.Height) ? held : layout = new ListViewLayout(this);
 
     /// <summary>How many items were looked at to stand them all and to find some among them, which a test holds to what was asked of it.</summary>
@@ -315,6 +327,7 @@ internal sealed unsafe partial class ListView : SystemControl
         Lvm.HitTest or Lvm.SubItemHitTest => Under((int*)l, cells: message == Lvm.SubItemHitTest),
         Lvm.EnsureVisible => Showed((int)w),
         Lvm.Scroll => Scrolled((int)w, (int)l),
+        Lvm.SetIconSpacing => Space(l),
         Lvm.SortItems => Sort(w, l),
         Lvm.EditLabel => Write((int)w),
         Lvm.CancelEditLabel => Unwrite(),

@@ -77,6 +77,22 @@ internal sealed unsafe partial class TrackBar(Window window) : SystemControl(win
                 at = Math.Clamp((int)l, least, Math.Max(least, most));
                 Repaint();
                 return 0;
+            case Common.TrackGetLeast:
+                return least;
+            case Common.TrackGetMost:
+                return most;
+            case Common.TrackGetPage:
+                return Page;
+            case Common.TrackGetLine:
+                return line;
+            case Common.TrackGetTick:
+                // One that ticks every so many has all of them as its ticks, those between not shown.
+                return (Window.Has(AutoTicks) ? Between() : Ticks).Skip((int)w).Select(tick => (int?)tick).FirstOrDefault() ?? -1;
+            case Common.TrackSetRange:
+                (least, most) = ((short)l, (short)(l >> 16));
+                at = Math.Clamp(at, least, Math.Max(least, most));
+                Repaint();
+                return 0;
             case Common.TrackSetLeast or Common.TrackSetMost:
                 (least, most) = message == Common.TrackSetLeast ? ((int)l, most) : (least, (int)l);
                 at = Math.Clamp(at, least, Math.Max(least, most));

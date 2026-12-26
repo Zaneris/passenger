@@ -374,8 +374,8 @@ internal static unsafe class Controls
             {
                 control.Focus();
             }
-            // A calendar goes over to another view in its time.
-            for (int i = 0; i < (name.StartsWith("month-", StringComparison.Ordinal) ? 60 : 6); i++) { Application.DoEvents(); Thread.Sleep(15); }
+            // A calendar goes over to another view, and a bar fills, in its time.
+            for (int i = 0; i < (name.StartsWith("month-", StringComparison.Ordinal) || name.StartsWith("progress", StringComparison.Ordinal) ? 60 : 6); i++) { Application.DoEvents(); Thread.Sleep(15); }
             nint taken = name.StartsWith("combo-open", StringComparison.Ordinal) ? Dropped((ComboBox)control) : name == "date-open" ? Opened(control) : control.Handle;
             RECT place;
             GetWindowRect(taken, &place);
@@ -432,6 +432,15 @@ internal static class Shown
     });
 
     private static TabControl Tabbed(TabAlignment side, TabAppearance look = TabAppearance.Normal) => Filled(new TabControl { Size = new Size(220, 110), Alignment = side, Appearance = look }, tabs => tabs.TabPages.AddRange([new TabPage("First"), new TabPage("Second"), new TabPage("Third")]));
+
+    /// <summary>A progress bar in an error (2) or paused (3), as an app tells it by a message.</summary>
+    private static ProgressBar InState(int state)
+    {
+        const uint SetState = 0x410;
+        ProgressBar made = new() { Value = 40, Size = new Size(160, 23) };
+        made.HandleCreated += (_, _) => made.BeginInvoke(() => Native.SendMessageW(made.Handle, SetState, state, 0));
+        return made;
+    }
 
     /// <summary>A grid with buttons in its cells: as they are, in a color of the app's own and flat, the first with the keys.</summary>
     private static DataGridView Buttoned()
@@ -556,6 +565,8 @@ internal static class Shown
         ("tree-colored", () => Filled(new TreeView { Size = new Size(160, 80), BackColor = Color.AliceBlue, LineColor = Color.Red, FullRowSelect = true }, tree => { tree.Nodes.Add(new TreeNode("Root", [new TreeNode("Child") { ForeColor = Color.Blue }]) { BackColor = Color.Yellow }); tree.Nodes[0].Expand(); })),
         ("tree-off", () => Filled(new TreeView { Size = new Size(160, 80), Enabled = false }, tree => tree.Nodes.Add("Root"))),
         ("month-two", () => new MonthCalendar { CalendarDimensions = new Size(2, 2), SelectionStart = new DateTime(2024, 2, 14), SelectionEnd = new DateTime(2024, 2, 14), TodayDate = new DateTime(2024, 3, 10) }),
+        ("progress-error", () => InState(2)),
+        ("progress-paused", () => InState(3)),
         ("month-year", () => Viewed(1)),
         ("month-years", () => Viewed(2)),
         ("month-decades", () => Viewed(3)),
