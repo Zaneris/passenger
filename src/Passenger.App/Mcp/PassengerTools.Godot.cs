@@ -339,16 +339,10 @@ public sealed partial class PassengerTools
         (List<AppNode> nodes, AppNode? element, AppNode target) = await GameTarget(game, control, window, needsPoint: true, x, y);
         bool picking = ((ILiveGame)game).Picking;
         int picks = game.Picks;
-        List<object?> said = await game.AskAsync("click", element?.Element.Id ?? 0L, target.Element.Id, x is not null && y is not null, x ?? 0, y ?? 0, pressed, (long)Math.Max(1, count),
+        List<object?> said = await game.AskAsync("click", element?.Element.Id ?? 0L, target.Element.Id, x is not null && y is not null, x ?? 0, y ?? 0, pressed, (long)Math.Max(0, count),
             GameModifiers(modifiers));
         InputDone done = GameDone(nodes, target, said);
-        string clicked = count switch
-        {
-            2 => "Double-clicked",
-            >= 3 => "Triple-clicked",
-            _ => button == "left" ? "Clicked" : $"{char.ToUpperInvariant(button[0])}{button[1..]}-clicked",
-        };
-        return $"{clicked} {Aimed(element, done)}{Took(element, done, "click")}{Said(done)}{await PickedAsync(game, picking, picks, nodes)}";
+        return $"{Clicked(button, count)} {Aimed(element, done)}{Took(element, done, "click")}{Said(done)}{await PickedAsync(game, picking, picks, nodes)}";
     }
 
     /// <summary>What a click given while Select Element picks in a game came to: the element it picked, which the Live Visual

@@ -76,6 +76,14 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
         return Done(top, at, Took(element, hit), Shown.TextOf(element ?? hit ?? top));
     }
 
+    protected override InputDone Rest(TopLevel top, Visual? element, InputAction action)
+    {
+        Point at = Aim(top, element, action, "pointer", disabled: true);
+        Visual? hit = Hit(top, at.X, at.Y);
+        Send(top, new RawPointerEventArgs(mouse, Now, Root(top), RawPointerEventType.Move, at, Held(action.Modifiers)));
+        return Done(top, at, Took(element, hit), Shown.TextOf(element ?? hit ?? top));
+    }
+
     protected override InputDone Scroll(TopLevel top, Visual? element, InputAction action)
     {
         Point at = Aim(top, element, action, "scroll");
@@ -207,9 +215,9 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, TopLevel>
     }
 
     /// <summary>Where the pointer acts (<see cref="Driving{T, TTop}.At"/>), as Avalonia's point.</summary>
-    private Point Aim(TopLevel top, Visual? element, InputAction action, string doing)
+    private Point Aim(TopLevel top, Visual? element, InputAction action, string doing, bool disabled = false)
     {
-        (double x, double y) = At(top, element, action, doing);
+        (double x, double y) = At(top, element, action, doing, disabled);
         return new Point(x, y);
     }
 

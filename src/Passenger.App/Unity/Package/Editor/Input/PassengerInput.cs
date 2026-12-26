@@ -176,7 +176,7 @@ namespace Passenger.Unity
             };
             Keyboard holding = Hold(asked);
             Change(mouse, new MouseState { position = point });
-            for (int click = 1; click <= Math.Max(1, asked["count"]?.GetValue<int>() ?? 1); click++)
+            for (int click = 1; click <= Math.Max(0, asked["count"]?.GetValue<int>() ?? 1); click++)
             {
                 Change(mouse, new MouseState { position = point, clickCount = (ushort)click }.WithButton(button));
                 Change(mouse, new MouseState { position = point });

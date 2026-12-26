@@ -39,11 +39,11 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
     }
 
     /// <summary>The flags that may be given more than once: each is one more file or one more step.</summary>
-    private static readonly HashSet<string> Repeatable = ["--file", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--wait-for", "--open", "--agent",
+    private static readonly HashSet<string> Repeatable = ["--file", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--scroll", "--wait", "--wait-for", "--open", "--agent",
         "--set-language", "--set-theme", "--set-look", "--set-scheme", "--picture"];
 
     /// <summary>What only a screenshot takes: its window, its picture and the steps before it.</summary>
-    private static readonly HashSet<string> ScreenshotOnly = ["--size", "--scale", "--crop", "--window-buttons", "--untrusted", "--first-start", "--offer-agents", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--wait-for", "--open", "--agent",
+    private static readonly HashSet<string> ScreenshotOnly = ["--size", "--scale", "--crop", "--window-buttons", "--untrusted", "--first-start", "--offer-agents", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--scroll", "--wait", "--wait-for", "--open", "--agent",
         "--set-language", "--set-theme", "--set-look", "--set-scheme", "--picture"];
 
     /// <summary>A screenshot's longest side in pixels: a frame 16384 pixels square is already a gigabyte, and the headless
@@ -313,6 +313,19 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                     double[] at = Numbers(flag, held[^1], ',', 2, "[KEYS+]X,Y");
                     points.Add((flag, hoverText, new Point(at[0], at[1])));
                     steps.Add(new ScriptStep.Hover(new Point(at[0], at[1])) { Held = holding });
+                    break;
+                case "--scroll":
+                    string scrollText = Value(args, ref i, flag);
+                    // The notches alone may be fewer than none, which turn it up.
+                    int last = scrollText.LastIndexOf(',');
+                    double notches = 0;
+                    if (scrollText.AsSpan().Count(',') != 2 || !double.TryParse(scrollText.AsSpan(last + 1), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out notches) || !double.IsFinite(notches))
+                    {
+                        throw new MalformedException(CommandLineWords.NumbersShape(Words.Verbatim(flag), Words.Verbatim("X,Y,NOTCHES"), Words.Verbatim(scrollText)));
+                    }
+                    double[] over = Numbers(flag, scrollText[..last], ',', 2, "X,Y,NOTCHES");
+                    points.Add((flag, scrollText, new Point(over[0], over[1])));
+                    steps.Add(new ScriptStep.Scroll(new Point(over[0], over[1]), notches));
                     break;
                 case "--click" or "--double-click" or "--right-click" or "--middle-click":
                     string clickText = Value(args, ref i, flag);
@@ -690,6 +703,9 @@ public abstract record ScriptStep
     {
         public KeyModifiers Held { get; init; }
     }
+
+    /// <summary>The wheel turned over a point, so many notches down, or up for fewer than none, the pointer resting there.</summary>
+    public sealed record Scroll(Point At, double Notches) : ScriptStep;
 
     /// <summary>Time for what the screenshot does not wait on by itself: a program running.</summary>
     public sealed record Wait(TimeSpan For) : ScriptStep;

@@ -86,7 +86,7 @@ public sealed partial class PassengerTools
             _ => throw new ArgumentException($"No button '{button}': there are left, right and middle"),
         };
         JsonObject asked = await PointedAsync(play, control, x, y, window);
-        if (play.Picking)
+        if (play.Picking && count > 0)
         {
             // Select Element takes the click, as it takes a person's in the Game view: the game reads none of it.
             int picks = play.Picks;
@@ -94,14 +94,9 @@ public sealed partial class PassengerTools
             return $"Clicked {play.Name}'s Game view{await PickedAsync(play, picking: true, picks, AppQuery.Flatten(await play.TreeAsync()))}";
         }
         asked["button"] = pressed;
-        asked["count"] = Math.Max(1, count);
+        asked["count"] = Math.Max(0, count);
         asked["modifiers"] = UnityModifiers(modifiers);
-        string clicked = count switch
-        {
-            2 => "Double-clicked",
-            >= 3 => "Triple-clicked",
-            _ => button == "left" ? "Clicked" : $"{char.ToUpperInvariant(button[0])}{button[1..]}-clicked",
-        };
+        string clicked = Clicked(button, count);
         (JsonElement? done, string? paused) = await SceneInputAsync(play, "click", asked, cancel);
         return done is { } at ? $"{clicked} {PointSaid(play, at)}, through the Input System's mouse" : $"{clicked} in {play.Name}'s game, and {paused}";
     }

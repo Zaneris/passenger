@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Input;
 using ModelContextProtocol.Protocol;
@@ -207,8 +208,8 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.AppClick, Title = "Click in the app", Destructive = true), Description(
-        "Clicks as a mouse would (button left, right or middle; count 2 a double click), through the window's own input, " +
-        "handlers, commands and focus all running: at control's centre (or x,y from its top left), or x,y in the window, " +
+        "Clicks as a mouse would (button left, right or middle; count 2 a double click, 0 only rests the pointer, saying " +
+        "the tip or card that opens): at control's centre (or x,y from its top left), or x,y in the window, " +
         "neither bringing it forward nor moving the real pointer, holding modifiers. One hidden, disabled, " +
         "out of view or covered is refused, saying which. Says what took the click, what it shows now and what has the focus.")]
     public Task<string> AppClick(
@@ -224,13 +225,50 @@ public sealed partial class PassengerTools
     {
         return await GameAnswerAsync(app, game => GameClickAsync(game, control, x, y, window, button, count, modifiers),
                 play => SceneClickAsync(play, control, x, y, window, button, count, modifiers, cancel), cancel)
+            ?? (count <= 0 ? await RestAsync(app, control, window, (x, y), modifiers, cancel) : null)
             ?? await SentAsync(app, control, window, new InputAction(InputKinds.Click) { Button = button, Count = count }, Clicked(button, count),
                 (element, done) => $"{Clicked(button, count)} {Aimed(element, done)}{Took(element, done, "click")}{Said(done)}", cancel, (x, y), modifiers);
     });
 
-    /// <summary>What a click of an app's control did, in words: "Clicked", "Double-clicked", "Right-clicked".</summary>
+    /// <summary>How long the pointer rests before an answer says nothing opened: past a tip's delay, an editor's hover card's
+    /// and what a language server takes to fill one.</summary>
+    private static readonly TimeSpan RestLimit = TimeSpan.FromSeconds(3);
+
+    /// <summary>The most of what opened under the pointer an answer says.</summary>
+    private const int MostOpened = 1500;
+
+    /// <summary>The pointer left to rest in an app: where, and the words of what opened there, a tip, a card or a menu, by the
+    /// elements the app has made since; else that nothing did.</summary>
+    private async Task<string> RestAsync(string? app, string? control, string? window, (double? X, double? Y) at, IReadOnlyList<string>? modifiers, CancellationToken cancel)
+    {
+        LiveApp live = await InspectedAsync(app, cancel);
+        HashSet<long> before = [.. AppQuery.Flatten(await live.AgentTreeAsync([])).Select(node => node.Element.Id)];
+        (AppNode? element, InputDone? sent, string? paused) = await SendToAsync(app, control, window, new InputAction(InputKinds.Click) { Count = 0 }, cancel, at, modifiers);
+        if (sent is not { } done)
+        {
+            return $"Rested the pointer on {Named(element)}, and {paused}";
+        }
+        string opened = string.Empty;
+        long began = Stopwatch.GetTimestamp();
+        while (opened.Length == 0 && Stopwatch.GetElapsedTime(began) < RestLimit)
+        {
+            await Task.Delay(100, cancel);
+            opened = Opened(AppQuery.Flatten(await live.AgentTreeAsync([])), before);
+        }
+        return $"The pointer rests on {Aimed(element, done)}{Took(element, done, "pointer")}"
+            + (opened.Length > 0 ? $"; what opened says \"{opened}\"" : string.Create(CultureInfo.InvariantCulture, $"; nothing opened within {RestLimit.TotalSeconds:0} s"));
+    }
+
+    /// <summary>The words shown by elements an app made since it had those of <paramref name="before"/>, each once.</summary>
+    private static string Opened(IEnumerable<AppNode> nodes, HashSet<long> before) =>
+        TextCuts.To(string.Join('\n', nodes.Where(node => node.Element is { Visible: true, Text.Length: > 0 } made && !before.Contains(made.Id))
+            .Select(node => node.Element.Text!.Trim()).Where(text => text.Length > 0).Distinct()), MostOpened);
+
+    /// <summary>What a click of an app's control did, in words: "Clicked", "Double-clicked", "Right-clicked"; none, the
+    /// pointer's rest.</summary>
     private static string Clicked(string button, int count) => count switch
     {
+        <= 0 => "Rested the pointer on",
         2 => "Double-clicked",
         >= 3 => "Triple-clicked",
         _ => button == "left" ? "Clicked" : $"{char.ToUpperInvariant(button[0])}{button[1..]}-clicked",

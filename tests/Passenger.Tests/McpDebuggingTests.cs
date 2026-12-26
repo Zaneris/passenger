@@ -132,6 +132,11 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         string output = (await Call(client, McpTools.Output, new() { ["of"] = "debug" })).GetString()!;
         Assert.True(output.Contains("total 14", StringComparison.Ordinal), $"The edit made while paused did not run once the program went on:\n{output}");
 
+        // The pointer rested rather than pressed, a tip's words come in the answer, and nothing is clicked (#3582).
+        string rested = Text(await Call(client, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "#SearchButton", ["count"] = 0 }));
+        Assert.True(rested.Contains(ActionTitles.GoToEverything.English, StringComparison.Ordinal), $"The pointer rested on the magnifier, whose tip names Go to Everything, answered: {rested}");
+        Assert.StartsWith("Nothing in", Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = nameof(Passenger.App.Navigation.SymbolPopup) })), StringComparison.Ordinal);
+
         CallToolResult picture = await Result(client, McpTools.AppScreenshot, new() { ["app"] = "ide" });
         ImageContentBlock image = Assert.IsType<ImageContentBlock>(picture.Content[0]);
         Assert.Equal("image/png", image.MimeType);

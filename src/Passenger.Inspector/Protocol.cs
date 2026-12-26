@@ -257,7 +257,7 @@ public sealed record InputAction(string Kind)
     /// <summary>left, right or middle.</summary>
     public string? Button { get; init; }
 
-    /// <summary>Clicks in a row: two is a double click.</summary>
+    /// <summary>Clicks in a row: two is a double click, none the pointer moved there and left to rest.</summary>
     public int? Count { get; init; }
 
     /// <summary>Held through a click or a scroll.</summary>

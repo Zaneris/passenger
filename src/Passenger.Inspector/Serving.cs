@@ -386,6 +386,7 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
         T? target = element == top && action.X is not null ? null : element;
         return action.Kind switch
         {
+            InputKinds.Click when action.Count == 0 => Rest(top, target, action),
             InputKinds.Click => ChosenWithoutAim(top, target, action) ?? Click(top, target, action),
             InputKinds.Scroll => Scroll(top, target, action),
             InputKinds.Type => Type(top, element, action),
@@ -416,6 +417,11 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
     }
 
     protected abstract InputDone Click(TTop top, T? element, InputAction action);
+
+    /// <summary>The pointer moved to a place and left there, as a person rests it for a tip, on a disabled control too, whose
+    /// tip says why it is; refused by a framework that reads the real pointer, which stays the person's.</summary>
+    protected virtual InputDone Rest(TTop top, T? element, InputAction action) =>
+        throw new Refusal("The pointer rests for an agent in an Avalonia app or a game alone: this app's framework reads the real one, which stays the person's");
 
     protected abstract InputDone Scroll(TTop top, T? element, InputAction action);
 
@@ -458,8 +464,9 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
 
     /// <summary>Where the pointer acts: the point asked for in the window, or an element's centre (of the part of it its
     /// window and clipping ancestors show), or a point in the element from its top left. An element hidden, disabled, out
-    /// of view or covered by another is refused, saying which, rather than acting on whatever is there.</summary>
-    protected (double X, double Y) At(TTop top, T? element, InputAction action, string doing)
+    /// of view or covered by another is refused, saying which, rather than acting on whatever is there; one disabled is not
+    /// where <paramref name="disabled"/> lets it be.</summary>
+    protected (double X, double Y) At(TTop top, T? element, InputAction action, string doing, bool disabled = false)
     {
         Box window = Client(top);
         if (element is null)
@@ -475,7 +482,7 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
         {
             throw new Refusal($"{name} is not shown ({Hidden})");
         }
-        if (!IsEnabled(element))
+        if (!disabled && !IsEnabled(element))
         {
             throw new Refusal($"{name} is disabled: a {doing} would not reach it");
         }

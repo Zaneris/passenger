@@ -155,7 +155,7 @@ artifacts/bin/Passenger.App/debug/Passenger . --file src/Passenger.App/App.axaml
 ```
 
 Steps: `--key` (as a US keyboard types it: `shift+4` is `$`), `--type` (one input, so completion opens only on a trigger
-typed alone), `--click`, `--right-click`, `--middle-click`, `--hover X,Y` (logical units), `--click-name NAME` (a
+typed alone), `--click`, `--right-click`, `--middle-click`, `--hover X,Y` (logical units), `--scroll X,Y,NOTCHES` (down, or up below 0), `--click-name NAME` (a
 control's name, else an action's id run as Find Action runs it; exit 2 if neither, naming the nearest ids), `--drag[-hold]`, `--wait MS`,
 `--wait-for still|paused|ELEMENT` (what a step brings, `no ELEMENT`, `ELEMENT{Property>=N}`), `--picture PATH` (a picture partway),
 `--set-language TAG`, `--set-theme T`, `--set-look`, `--set-scheme`, `--window-buttons`, `--untrusted`,
