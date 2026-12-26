@@ -117,7 +117,8 @@ What the window, its actions, its state and its words keep to.
   to their host, by URL, never name (`FeedCredentialHosts`), the Windows account only through
   `FeedClient.SignInAsync`, sign-ins and refusals through `FeedSignIns`; a nuget.config read only past
   `NuGetSettings.RefuseTooDeep`; what a package brings in vulnerable `BroughtVulnerabilities` (`TransitiveFix.Of`,
-  `NuGetView.WithBrought`); a package with no native library for a system only through `RestoredVersions.WithoutNative`, silent wherever it isn't
+  `NuGetView.WithBrought`); a central version goes only where `PackageNamings` finds nothing below that
+  names it, solution or not (`FolderPackages.UnreferencedAsync`, #3769); a package with no native library for a system only through `RestoredVersions.WithoutNative`, silent wherever it isn't
   sure (`NativeLibraries`, `MissingNatives`; measured over every restore here, #3757), as a false warning costs more
   than a missed one; its own icon only through `PackageIcons` (its file from the cache or the feed that listed
   it, never the nuspec's `iconUrl`); a press in a package window leaves the keys on its list by `PackageKeys`, and a

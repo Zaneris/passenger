@@ -232,7 +232,10 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         // Inside the search, so the bar's parts keep their room at the window's least width.
         filters.Inside(search);
         // The link stays beside the words it is of as the bar wraps.
-        ShrinkingRow says = new() { Children = { status, logShows } };
+        removeUnreferenced = new Button { [ShownWords.ContentProperty] = ActionTitles.NuGetRemoveUnreferenced, Focusable = false, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
+        removeUnreferenced.Click += (_, _) => ActionRequested?.Invoke(this, AppActions.NuGetRemoveUnreferenced);
+        ShrinkingRow says = new() { Children = { status, removeUnreferenced, logShows } };
+        ShrinkingRow.SetKeepsWidth(removeUnreferenced, true);
         ShrinkingRow.SetKeepsWidth(logShows, true);
         Border top = ToolBars.Top(ToolBars.Flow(search, chooser, prerelease, refresh, updateAll, updateSelected, says));
 
@@ -396,7 +399,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             Hold(why);
             return;
         }
-        Hold(ended.Done ? ended.Unrestored ?? ToolWindowWords.PackageDone : ended.Left is { } left ? ToolWindowWords.PackageChangeFailedLeft(left) : ToolWindowWords.PackageChangeFailed);
+        Hold(ended.Done ? ended.Unrestored ?? ended.Along ?? ToolWindowWords.PackageDone : ended.Left is { } left ? ToolWindowWords.PackageChangeFailedLeft(left) : ToolWindowWords.PackageChangeFailed);
         IdeErrors.Observe(RefreshAsync());
     }
 
@@ -420,6 +423,8 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     {
         Words? words = listed.Said is { } said && NarrowedWords() is { } narrowed ? Clauses.Then(said, narrowed) : listed.Said ?? NarrowedWords();
         ShownWords.Set(status, TextBlock.TextProperty, outcome ?? words);
+        removeUnreferenced.IsVisible = !showsUpdates && UnreferencedIn.Count > 0;
+        ToolButtons.Grey(removeUnreferenced, RemoveUnreferencedWhyNot);
         ShownWords.Set(status, ToolTip.TipProperty, outcome is null ? listed.Tip : words is null ? outcome : Clauses.Below(outcome, words));
     }
 
@@ -430,6 +435,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         ShowUpdateButtons();
         ToolButtons.Grey(updateAll, UpdateAllWhyNot, ToolWindowWords.UpdateAllTip(ToUpdate.Count));
         ToolButtons.Grey(updateSelected, UpdateSelectedWhyNot, SelectedTip());
+        ToolButtons.Grey(removeUnreferenced, RemoveUnreferencedWhyNot);
         foreach ((Button button, bool putsIn, Words? tip, Words? never) in lineActions)
         {
             ToolButtons.Grey(button, never ?? WhyNot(putsIn), tip);

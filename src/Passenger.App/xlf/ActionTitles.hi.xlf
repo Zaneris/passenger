@@ -2742,6 +2742,11 @@
         <target state="translated" state-qualifier="leveraged-mt">सभी प्रोजेक्ट में NuGet पैकेज अपडेट करें</target>
         <note>The title of the action app.nuget.updateEverywhere, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="NuGetRemoveUnreferenced">
+        <source>Remove Unreferenced…</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिना संदर्भ वाले निकालें…</target>
+        <note>The title of the action app.nuget.removeUnreferenced, as Find Action and the NuGet window's button show it: takes the versions of packages no project references out of Directory.Packages.props, once asked.</note>
+      </trans-unit>
       <trans-unit id="NuGetUpdateSelected">
         <source>Update Selected NuGet Packages</source>
         <target state="translated" state-qualifier="leveraged-mt">चुने गए NuGet पैकेज अपडेट करें</target>

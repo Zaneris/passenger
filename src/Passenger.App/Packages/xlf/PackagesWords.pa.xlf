@@ -235,7 +235,7 @@
       <trans-unit id="Remove">
         <source>Remove {id} from {project}</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} ਤੋਂ {id} ਹਟਾਓ</target>
-        <note>A package change as Undo names it: a package taken out of a project.</note>
+        <note>A package change as Undo names it: a package taken out of a project, or packages nothing references out of Directory.Packages.props ({project} is then that file).</note>
       </trans-unit>
       <trans-unit id="AlreadyUnderWay">
         <source>Already under way: {change}</source>
@@ -481,6 +481,51 @@
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">{package} ਨੂੰ {version} 'ਤੇ ਲੈ ਜਾਓ</target>
         <note>A fix on a package that has no native library for a system, and Publish's button beside that warning: the version of the package to move the project to.</note>
+      </trans-unit>
+      <trans-unit id="VersionWent">
+        <source>its version was removed from {file} too, as nothing else references it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ ਵਰਜ਼ਨ {file} ਵਿੱਚੋਂ ਵੀ ਹਟਾ ਦਿੱਤਾ ਗਿਆ, ਕਿਉਂਕਿ ਹੋਰ ਕੋਈ ਇਸ ਦਾ ਸੰਦਰਭ ਨਹੀਂ ਦਿੰਦਾ</target>
+        <note>After a package was removed from the last project referencing it: {file} is Directory.Packages.props.</note>
+      </trans-unit>
+      <trans-unit id="VersionStays">
+        <source>{package} stays in {file}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {file} ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ: {why}</target>
+        <note>Why a package's version was not taken out of Directory.Packages.props ({file}): {why} is a clause, as "Tools/Tools.csproj names it" or "Directory.Packages.props is read-only".</note>
+      </trans-unit>
+      <trans-unit id="NamesPackage">
+        <source>{file} names it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਇਸ ਦਾ ਨਾਂ ਹੈ</target>
+        <note>Why a package's version stays in Directory.Packages.props, as a clause: a file below, of a project the solution may leave out, references the package.</note>
+      </trans-unit>
+      <trans-unit id="CannotTell">
+        <source>{file} can't be read, so it may use it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕਦੀ, ਇਸ ਲਈ ਹੋ ਸਕਦਾ ਹੈ ਕਿ ਉਹ ਇਸ ਨੂੰ ਵਰਤਦੀ ਹੋਵੇ</target>
+        <note>Why a package's version stays in Directory.Packages.props, as a clause: a project file below can't be read, or imports what can't be found, so whether it references the package isn't known.</note>
+      </trans-unit>
+      <trans-unit id="RemoveUnreferencedAsked">
+        <source>{count, plural, one {Remove # package that nothing references from {file}?} other {Remove # packages that nothing references from {file}?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{file} ਵਿੱਚੋਂ # ਪੈਕੇਜ ਹਟਾਉਣਾ ਹੈ, ਜਿਸ ਦਾ ਕੋਈ ਸੰਦਰਭ ਨਹੀਂ ਦਿੰਦਾ?} other {{file} ਵਿੱਚੋਂ # ਪੈਕੇਜ ਹਟਾਉਣੇ ਹਨ, ਜਿਨ੍ਹਾਂ ਦਾ ਕੋਈ ਸੰਦਰਭ ਨਹੀਂ ਦਿੰਦਾ?}}</target>
+        <note>A question over a list of the packages, each with its version: {file} is Directory.Packages.props, or several such files.</note>
+      </trans-unit>
+      <trans-unit id="UnreferencedStay">
+        <source>{count, plural, one {# more stays, as a file names it:} other {# more stay, as a file names each:}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ਹੋਰ ਰਹਿੰਦਾ ਹੈ, ਕਿਉਂਕਿ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਇਸ ਦਾ ਨਾਂ ਹੈ:} other {# ਹੋਰ ਰਹਿੰਦੇ ਹਨ, ਕਿਉਂਕਿ ਹਰੇਕ ਦਾ ਨਾਂ ਕਿਸੇ ਫ਼ਾਈਲ ਵਿੱਚ ਹੈ:}}</target>
+        <note>In the question that removes the packages nothing references, over the list of those that stay, each with the file that names it.</note>
+      </trans-unit>
+      <trans-unit id="NotRestored">
+        <source>{project} isn't restored, so what it gets through other packages isn't known</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਰੀਸਟੋਰ ਨਹੀਂ ਹੋਇਆ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਉਸ ਨੂੰ ਹੋਰ ਪੈਕੇਜਾਂ ਰਾਹੀਂ ਕੀ ਮਿਲਦਾ ਹੈ</target>
+        <note>Why packages nothing seems to reference are not taken out of Directory.Packages.props: a project that pins what its packages bring in to the versions there has no restore to say what that is.</note>
+      </trans-unit>
+      <trans-unit id="LookingForUses">
+        <source>Looking for what still uses the packages…</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਦੇਖਿਆ ਜਾ ਰਿਹਾ ਹੈ ਕਿ ਪੈਕੇਜ ਹੁਣ ਵੀ ਕਿੱਥੇ ਵਰਤੇ ਜਾਂਦੇ ਹਨ…</target>
+        <note>The status bar as the folder's project files are read, before the packages nothing references are removed from Directory.Packages.props.</note>
+      </trans-unit>
+      <trans-unit id="RemoveUnreferencedTitle">
+        <source>Remove Unreferenced Packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਿਨਾਂ ਸੰਦਰਭ ਵਾਲੇ ਪੈਕੇਜ ਹਟਾਓ</target>
+        <note>The title of the question that removes the packages nothing references from Directory.Packages.props.</note>
       </trans-unit>
     </body>
   </file>

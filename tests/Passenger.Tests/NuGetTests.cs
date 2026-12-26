@@ -1211,7 +1211,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
     }
 
     /// <summary>A package of the list chosen as a person clicks its row, its versions and projects shown.</summary>
-    private static void ChoosePackage(NuGetView nuget, PackageRow row)
+    internal static void ChoosePackage(NuGetView nuget, PackageRow row)
     {
         Ui.Click(Ui.Row(nuget.PackageList, row));
         Ui.Settle();

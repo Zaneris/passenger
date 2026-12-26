@@ -198,7 +198,7 @@
   </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove {id} from {project}</value>
-    <comment>A package change as Undo names it: a package taken out of a project.</comment>
+    <comment>A package change as Undo names it: a package taken out of a project, or packages nothing references out of Directory.Packages.props ({project} is then that file).</comment>
   </data>
   <data name="AlreadyUnderWay" xml:space="preserve">
     <value>Already under way: {change}</value>
@@ -395,5 +395,41 @@
   <data name="MoveToNative" xml:space="preserve">
     <value>Move {package} to {version}</value>
     <comment>A fix on a package that has no native library for a system, and Publish's button beside that warning: the version of the package to move the project to.</comment>
+  </data>
+  <data name="VersionWent" xml:space="preserve">
+    <value>its version was removed from {file} too, as nothing else references it</value>
+    <comment>After a package was removed from the last project referencing it: {file} is Directory.Packages.props.</comment>
+  </data>
+  <data name="VersionStays" xml:space="preserve">
+    <value>{package} stays in {file}: {why}</value>
+    <comment>Why a package's version was not taken out of Directory.Packages.props ({file}): {why} is a clause, as "Tools/Tools.csproj names it" or "Directory.Packages.props is read-only".</comment>
+  </data>
+  <data name="NamesPackage" xml:space="preserve">
+    <value>{file} names it</value>
+    <comment>Why a package's version stays in Directory.Packages.props, as a clause: a file below, of a project the solution may leave out, references the package.</comment>
+  </data>
+  <data name="CannotTell" xml:space="preserve">
+    <value>{file} can't be read, so it may use it</value>
+    <comment>Why a package's version stays in Directory.Packages.props, as a clause: a project file below can't be read, or imports what can't be found, so whether it references the package isn't known.</comment>
+  </data>
+  <data name="RemoveUnreferencedAsked" xml:space="preserve">
+    <value>{count, plural, one {Remove # package that nothing references from {file}?} other {Remove # packages that nothing references from {file}?}}</value>
+    <comment>A question over a list of the packages, each with its version: {file} is Directory.Packages.props, or several such files.</comment>
+  </data>
+  <data name="UnreferencedStay" xml:space="preserve">
+    <value>{count, plural, one {# more stays, as a file names it:} other {# more stay, as a file names each:}}</value>
+    <comment>In the question that removes the packages nothing references, over the list of those that stay, each with the file that names it.</comment>
+  </data>
+  <data name="NotRestored" xml:space="preserve">
+    <value>{project} isn't restored, so what it gets through other packages isn't known</value>
+    <comment>Why packages nothing seems to reference are not taken out of Directory.Packages.props: a project that pins what its packages bring in to the versions there has no restore to say what that is.</comment>
+  </data>
+  <data name="LookingForUses" xml:space="preserve">
+    <value>Looking for what still uses the packages…</value>
+    <comment>The status bar as the folder's project files are read, before the packages nothing references are removed from Directory.Packages.props.</comment>
+  </data>
+  <data name="RemoveUnreferencedTitle" xml:space="preserve">
+    <value>Remove Unreferenced Packages</value>
+    <comment>The title of the question that removes the packages nothing references from Directory.Packages.props.</comment>
   </data>
 </root>

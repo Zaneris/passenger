@@ -2204,6 +2204,10 @@
     <value>Update NuGet Package in All Projects</value>
     <comment>The title of the action app.nuget.updateEverywhere, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="NuGetRemoveUnreferenced" xml:space="preserve">
+    <value>Remove Unreferenced…</value>
+    <comment>The title of the action app.nuget.removeUnreferenced, as Find Action and the NuGet window's button show it: takes the versions of packages no project references out of Directory.Packages.props, once asked.</comment>
+  </data>
   <data name="NuGetUpdateSelected" xml:space="preserve">
     <value>Update Selected NuGet Packages</value>
     <comment>The title of the action app.nuget.updateSelected, as the menus, Find Action and its tips show it.</comment>

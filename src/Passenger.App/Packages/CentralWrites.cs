@@ -28,6 +28,9 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
     /// <summary>The packages left to dotnet add package: references whose versions are written as versions.</summary>
     public IReadOnlyList<(string Id, string Version)> Left { get; init; } = [];
 
+    /// <summary>What becomes of the central version of a package whose last reference the change takes out; null for any other.</summary>
+    public Words? Along { get; init; }
+
     public static CentralWrites Refusing(Words why) => None with { Refused = why };
 
     /// <summary>The packages moved in a project under central package management as its evaluation (<paramref name="insight"/>)
@@ -198,6 +201,37 @@ internal sealed record CentralWrites(IReadOnlyDictionary<string, (FileText Had, 
         {
             return Refusing(RefusedException.Of(error));
         }
+    }
+
+    /// <summary>Packages' central versions taken out of the files that give them, every element of each or none
+    /// (<see cref="ProjectEdits.WithoutPackageVersions"/>), read off the window's thread.</summary>
+    public static CentralWrites Without(IEnumerable<(string Id, IReadOnlyList<string> Files)> versions)
+    {
+        Writer writer = new(null);
+        try
+        {
+            foreach ((string id, IReadOnlyList<string> files) in versions)
+            {
+                foreach (string file in files)
+                {
+                    if (Refusals.ReadOnlyProject(file) is { } readOnly)
+                    {
+                        return Refusing(readOnly);
+                    }
+                    if (ProjectEdits.WithoutPackageVersions(writer.Text(file), id) is not { } text)
+                    {
+                        return Refusing(PackagesWords.VersionUnread(Words.Verbatim(id), Words.Verbatim(Path.GetFileName(file))));
+                    }
+                    writer.Set(file, text);
+                }
+                writer.Moved.Add(id);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return Refusing(RefusedException.Of(error));
+        }
+        return writer.Written() with { Moved = writer.Moved };
     }
 
     /// <summary>Whether a framework's version among these is written as a property, so where that is set matters.</summary>

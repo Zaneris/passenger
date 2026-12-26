@@ -1992,6 +1992,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Les flux n’ont pas encore indiqué quelles versions ont des vulnérabilités connues</target>
         <note>A NuGet package's Install, Update or Downgrade while the audit's feeds are still asked which versions have known vulnerabilities, so the version put in might be one they name.</note>
       </trans-unit>
+      <trans-unit id="NoUnreferencedPackages">
+        <source>The NuGet window lists no package that nothing references</source>
+        <target state="translated" state-qualifier="leveraged-mt">La fenêtre NuGet ne liste aucun package que rien ne référence</target>
+        <note>Why Remove Unreferenced is greyed: every package with a version in Directory.Packages.props is referenced, or the window's Packages tab hasn't listed them.</note>
+      </trans-unit>
       <trans-unit id="NoPackageChosen">
         <source>No package is chosen in the NuGet window</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucun package n’est choisi dans la fenêtre NuGet</target>

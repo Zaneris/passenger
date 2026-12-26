@@ -54,6 +54,14 @@ public sealed class RestoredVersions
     /// <summary>Whether any framework's restore resolved a package, however the project came by it.</summary>
     public bool Holds(string id) => byFramework.Values.Any(f => f.Packages.ContainsKey(id));
 
+    /// <summary>Whether it is a restore's word, not none for a project not restored or a file that does not read.</summary>
+    public bool IsRead => byFramework.Count > 0;
+
+    /// <summary>Whether another package, or a project referenced, brings a package in, in any framework's restore, whether the
+    /// project names it too or not.</summary>
+    public bool BroughtIn(string id) => byFramework.Values.Any(f => f.Dependencies.Concat(f.Projects)
+        .Any(by => !by.Key.Equals(id, StringComparison.OrdinalIgnoreCase) && by.Value.Contains(id, StringComparer.OrdinalIgnoreCase)));
+
     /// <summary>The package a restore gives an assembly of the name to compile against (a compile asset's file named so),
     /// whichever framework's; null where none does.</summary>
     public string? PackageCompiling(string assembly) =>

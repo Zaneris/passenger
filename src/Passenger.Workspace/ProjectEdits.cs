@@ -193,6 +193,36 @@ public static class ProjectEdits
         return xml.Text;
     }
 
+    /// <summary>A file's text without a package's central versions: every PackageVersion that names it, by Include or by Update
+    /// and under any condition, taken out with its line, one that names several packages losing that name alone, every other
+    /// character as it was; null where the file names it in none, or does not read as XML.</summary>
+    public static string? WithoutPackageVersions(string text, string id)
+    {
+        string left = text;
+        while (Read(left) is { } xml)
+        {
+            if (xml.Root.Descendants().Where(e => e.Name.LocalName == MSBuildNames.PackageVersion)
+                .SelectMany(e => ((string[])["Include", "Update"]).Select(name => (Element: e, Name: name, Ids: ((string?)e.Attribute(name))?.Split(';') ?? [])))
+                .FirstOrDefault(e => e.Ids.Any(Is)) is not { Element: { } element } held)
+            {
+                return left == text ? null : left;
+            }
+            string[] others = [.. held.Ids.Where(other => !Is(other))];
+            if (others.All(string.IsNullOrWhiteSpace))
+            {
+                xml.Remove(element);
+            }
+            else
+            {
+                xml.SetAttribute(element, held.Name, string.Join(';', others));
+            }
+            left = xml.Text;
+        }
+        return null;
+
+        bool Is(string name) => name.Trim().Equals(id, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static XElement? CentralAt(XmlText xml, string id, int line) => xml.Root.Descendants().FirstOrDefault(e => e.Name.LocalName == MSBuildNames.PackageVersion
         && ((IXmlLineInfo)e).LineNumber == line && (Names(e, id) || string.Equals(((string?)e.Attribute("Update"))?.Trim(), id, StringComparison.OrdinalIgnoreCase)));
 

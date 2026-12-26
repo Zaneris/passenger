@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Passenger.App.Packages;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
@@ -48,6 +49,41 @@ public partial class MainWindow
         {
             WhyNot = c => NeedsFolder(c) ?? (nuget is { } shown ? shown.UpdateSelectedWhyNot : Refusals.UpdatesNotShown),
         });
+        actions.Add(new IdeAction(AppActions.NuGetRemoveUnreferenced, ActionTitles.NuGetRemoveUnreferenced, ActionGroups.NuGet, _ => IdeErrors.Observe(RemoveUnreferencedAsync()))
+        {
+            WhyNot = c => NeedsFolder(c) ?? (nuget is { } shown ? shown.RemoveUnreferencedWhyNot : Refusals.NoUnreferencedPackages),
+            Words = ["Clean Up Packages", "Remove Unused Packages", "Directory.Packages.props"],
+        });
+    }
+
+    /// <summary>Remove Unreferenced…, its work held from the look through the folder's files to what it came to.</summary>
+    private async Task RemoveUnreferencedAsync()
+    {
+        if (BeginWork(AppActions.NuGetRemoveUnreferenced, PackagesWords.LookingForUses) is not { } working)
+        {
+            return;
+        }
+        using (working)
+        {
+            if (await NuGet.RemoveUnreferencedAsync(AgreesToRemoveAsync) is (bool done, { } said))
+            {
+                working.Tell(done, said);
+            }
+        }
+    }
+
+    /// <summary>Asks over the packages whose central versions go, each with its version, and those that stay, each with what
+    /// names it.</summary>
+    private Task<bool> AgreesToRemoveAsync(UnreferencedVersions found)
+    {
+        StackPanel lists = new() { Spacing = FormRows.Between, Children = { FormRows.Asked(found.Goes.Select(g => new AskedRow(Words.Verbatim(g.Id), Words.Verbatim(g.At.At.Shown ?? string.Empty)))) } };
+        if (found.Stays.Count > 0)
+        {
+            lists.Children.Add(DialogFooter.Paragraph(PackagesWords.UnreferencedStay(found.Stays.Count)));
+            lists.Children.Add(FormRows.Asked(found.Stays.Select(s => new AskedRow(Words.Verbatim(s.Id), Words.Verbatim(PathNames.Shown(s.By.File, session.Packages.Root)), StyleClasses.Muted))));
+        }
+        return ConfirmAsync(PackagesWords.RemoveUnreferencedTitle, PackagesWords.RemoveUnreferencedAsked(found.Goes.Count, PackageOutcome.Named(found.From)),
+            ToolWindows.ToolWindowWords.RemovePackage, new ScrollViewer { MaxHeight = 320, Content = lists }, lasting: false);
     }
 
     /// <summary>Manage NuGet Packages for Solution: the NuGet window shown (behind, for an agent) on its Packages tab over

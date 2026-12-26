@@ -1597,6 +1597,10 @@ The databases its files name</value>
     <value>The feeds have not yet said which versions have known vulnerabilities</value>
     <comment>A NuGet package's Install, Update or Downgrade while the audit's feeds are still asked which versions have known vulnerabilities, so the version put in might be one they name.</comment>
   </data>
+  <data name="NoUnreferencedPackages" xml:space="preserve">
+    <value>The NuGet window lists no package that nothing references</value>
+    <comment>Why Remove Unreferenced is greyed: every package with a version in Directory.Packages.props is referenced, or the window's Packages tab hasn't listed them.</comment>
+  </data>
   <data name="NoPackageChosen" xml:space="preserve">
     <value>No package is chosen in the NuGet window</value>
     <comment>An action on the NuGet window's chosen package with none chosen.</comment>

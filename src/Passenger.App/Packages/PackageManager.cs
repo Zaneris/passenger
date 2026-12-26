@@ -25,6 +25,7 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
     public Words Ending => this switch
     {
         { Done: true, Unrestored: { } unrestored } => Clauses.Then(PackagesWords.ChangeDone(Name), unrestored),
+        { Done: true, Along: { } along } => Clauses.Then(PackagesWords.ChangeDone(Name), along),
         { Done: true, Kept: { } kept } => Clauses.Then(PackagesWords.ChangeDone(Name), kept),
         { Done: true } => PackagesWords.ChangeDone(Name),
         { Refused: { } why } => PackagesWords.ChangeRefused(Name, why),
@@ -43,6 +44,10 @@ public sealed record PackageOutcome(bool Done, IReadOnlyList<string> Changed, IR
     /// <summary>For a package referenced where its central versions are the frameworks' own, that each stays at the one it is
     /// given there, not the one asked for; null for any other change.</summary>
     public Words? Kept { get; init; }
+
+    /// <summary>For a package's last reference taken out under central package management, what became of its central version:
+    /// taken out with it, or left, and why; null for any other change.</summary>
+    public Words? Along { get; init; }
 
     /// <summary>The file whose central version alone the change moved, writing no reference; null for any other change.</summary>
     public Words? Central { get; init; }

@@ -542,12 +542,6 @@ public sealed partial class FolderPackages
             : null;
     }
 
-    /// <summary>Takes a package out of a project; dotnet remove package restores nothing, so where the project has a lock file
-    /// it is restored with those the change reaches.</summary>
-    public Task<PackageOutcome> RemoveAsync(ProjectModel project, string id, CommandHistory.Recording? within = null) =>
-        ChangeAsync(PackagesWords.Removing(Words.Verbatim(id), Words.Verbatim(project.Name)), PackagesWords.Remove(Words.Verbatim(id), Words.Verbatim(project.Name)), project, within,
-            _ => manager.RemoveAsync(project.Path, id), reached: writes => ReachedAsync(project, writes, itself: true));
-
     /// <summary>Packages moved together, each with the version it moves to.</summary>
     private static Words Moves(IReadOnlyList<(string Id, string Version)> packages) =>
         packages.Select(p => PackagesWords.MoveTo(Words.Verbatim(p.Id), Words.Verbatim(p.Version))).Aggregate(Clauses.Beside);
@@ -689,7 +683,7 @@ public sealed partial class FolderPackages
                     {
                         Line?.Invoke(this, PackagesWords.SavedMeanwhile(PackageOutcome.Named(meanwhile)));
                     }
-                    outcome = new(done, done ? written : [.. Unlike(files, before).Select(i => files[i])], said) { Name = name, Written = written, Meanwhile = meanwhile, Unrestored = unrestored };
+                    outcome = new(done, done ? written : [.. Unlike(files, before).Select(i => files[i])], said) { Name = name, Written = written, Meanwhile = meanwhile, Unrestored = unrestored, Along = done ? writes.Along : null };
                     if (bulkRecording is not null && done && project is not null)
                     {
                         bulkStale.Remove(project.Path);

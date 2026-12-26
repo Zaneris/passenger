@@ -827,12 +827,12 @@ public sealed partial class PassengerTools
             ?? throw new ArgumentException($"{id} {own.At.Shown} is the newest of the line {own.Named} keeps to: name a version to take another");
 
     /// <summary>What a package change says beyond its files, after <paramref name="said"/>: that it moved the package by its
-    /// central version alone, and the projects it reached that do not restore with it; null for nothing.</summary>
+    /// central version alone, what became of the central version of one removed, and the projects it reached that do not restore with it; null for nothing.</summary>
     private static string? SaidOf(PackageOutcome outcome, ProjectModel project, string id, string? said = null)
     {
         string? central = outcome is { Done: true, Central: { } file }
             ? $"{project.Name} gets {id} only through others, pinned to its version in {file.English}: that version moved, for every project that gets it, and no reference was added" : null;
-        return string.Join("; ", ((string?[])[said, central, outcome.Kept?.English, outcome.Unrestored?.English]).OfType<string>()) is { Length: > 0 } beside ? beside : null;
+        return string.Join("; ", ((string?[])[said, central, outcome.Along?.English, outcome.Kept?.English, outcome.Unrestored?.English]).OfType<string>()) is { Length: > 0 } beside ? beside : null;
     }
 
     /// <summary>A package put in, with what nuget_search says of its version: its gravest known advisory and the least
