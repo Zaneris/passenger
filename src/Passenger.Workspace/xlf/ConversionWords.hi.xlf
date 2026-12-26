@@ -322,6 +322,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} इसी फ़ोल्डर में है, और .NET SDK के दो प्रोजेक्ट एक फ़ोल्डर साझा नहीं कर सकते</target>
         <note>Why a project isn't converted.</note>
       </trans-unit>
+      <trans-unit id="LeftGone">
+        <source>The solution names this project, and there is no file at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">सॉल्यूशन में इस प्रोजेक्ट का नाम है, लेकिन {path} पर कोई फ़ाइल नहीं है</target>
+        <note>Why a project isn't converted; {path} is where the solution says it is.</note>
+      </trans-unit>
       <trans-unit id="LeftReferences">
         <source>It references {project}, which stays as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">यह {project} का संदर्भ लेता है, जो जैसा है वैसा रहता है</target>

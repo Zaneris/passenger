@@ -322,6 +322,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} liegt im selben Ordner, und zwei Projekte des .NET SDK können sich keinen teilen</target>
         <note>Why a project isn't converted.</note>
       </trans-unit>
+      <trans-unit id="LeftGone">
+        <source>The solution names this project, and there is no file at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe nennt dieses Projekt, aber unter {path} gibt es keine Datei</target>
+        <note>Why a project isn't converted; {path} is where the solution says it is.</note>
+      </trans-unit>
       <trans-unit id="LeftReferences">
         <source>It references {project}, which stays as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">Es verweist auf {project}, das bleibt, wie es ist</target>

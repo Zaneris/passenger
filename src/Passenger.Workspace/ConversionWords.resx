@@ -268,6 +268,10 @@
     <value>{project} is in the same folder, and two projects of the .NET SDK can''t share one</value>
     <comment>Why a project isn't converted.</comment>
   </data>
+  <data name="LeftGone" xml:space="preserve">
+    <value>The solution names this project, and there is no file at {path}</value>
+    <comment>Why a project isn't converted; {path} is where the solution says it is.</comment>
+  </data>
   <data name="LeftReferences" xml:space="preserve">
     <value>It references {project}, which stays as it is</value>
     <comment>Why a project isn't converted: one it uses isn't either.</comment>

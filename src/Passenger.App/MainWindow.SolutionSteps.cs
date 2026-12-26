@@ -84,10 +84,20 @@ public partial class MainWindow
     /// <summary>The solution's projects of the classic format, but Unity's, which Unity writes.</summary>
     private IEnumerable<ProjectModel> Classic => session.Projects.Where(p => p.IsClassic && session.Workspace?.IsUnitys(p) != true);
 
-    /// <summary>Whether a project is on .NET Framework, or, for none, whether the solution holds one that is.</summary>
-    private bool FrameworkIn(string? project) => session.Projects.Any(p => (project is null || PathNames.Same(p.Path, project)) && OnFramework(p));
+    /// <summary>Whether the solution holds a project on .NET Framework, or may: one MSBuild hasn't evaluated yet, as right after opening, is asked of its file by the look
+    /// itself, off the window's thread.</summary>
+    private bool MayHoldFramework => session.Projects.Any(p => p.IsEvaluated ? OnFramework(p) : p.Exists && WorkspaceModel.IsCSharpProject(p.Path) && session.Workspace?.IsUnitys(p) != true);
 
-    private string? UpgradedFrom(ActionContext context) => RowOf(context) is { Kind: NodeKind.Project, Path: { } project } ? project : null;
+    /// <summary>Whether a project is on .NET Framework as its own file says, which stands whether or not the solution holds it and MSBuild has evaluated it.</summary>
+    private bool FrameworkOf(string project) => session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { IsEvaluated: true } evaluated ? OnFramework(evaluated)
+        : session.Workspace?.IsUnitys(ProjectModel.Unevaluated(project)) != true && TextNow(project) is { } text && FrameworkUpgrade.Takes(project, text);
+
+    private string? UpgradedFrom(ActionContext context) =>
+        RowOf(context) is { Path: { } project } row && (row.Kind == NodeKind.Project || (row.Kind == NodeKind.File && WorkspaceModel.IsCSharpProject(project))) ? project : null;
+
+    /// <summary>What is wrong with the solution where it names a project that isn't there: the one asked for, or any.</summary>
+    private Words? Gone(string? project) =>
+        session.Projects.FirstOrDefault(p => !p.Exists && (project is null || PathNames.Same(p.Path, project))) is { } gone ? ConversionWords.LeftGone(PathNames.Shown(gone.Path, null)) : null;
 
     private string ClassicKey() => HiddenBanner.Key(HiddenBanner.Classic, Solution?.Path ?? Folder ?? string.Empty);
 
@@ -99,7 +109,8 @@ public partial class MainWindow
 
     internal Words? WhyNotUpgrade(string? project) =>
         Folder is null ? Refusals.NoFolder
-        : Untrusted() ?? (FrameworkIn(project) ? project is null ? null : Refusals.ReadOnlyProject(project) : project is null ? StepWords.NoClassic : StepWords.SdkAlready(Path.GetFileNameWithoutExtension(project)));
+        : Untrusted() ?? (project is null ? MayHoldFramework ? null : Gone(null) ?? StepWords.NoClassic
+            : FrameworkOf(project) ? Refusals.ReadOnlyProject(project) : Gone(project) ?? StepWords.SdkAlready(Path.GetFileNameWithoutExtension(project)));
 
     /// <summary>Upgrade .NET Framework Projects on a project and those it references, or on every one of the solution's: the look,
     /// then what is agreed to. Null, saying why, where there is nothing to upgrade.</summary>
@@ -117,7 +128,7 @@ public partial class MainWindow
 
     /// <summary>The projects an upgrade takes: a project's with those it references, or all the solution's.</summary>
     internal IReadOnlyList<ProjectModel> UpgradeScope(string? project) =>
-        project is not null && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { } one ? ClassicProjects.With(one, session.Projects) : session.Projects;
+        project is null ? session.Projects : ClassicProjects.With(session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) ?? ProjectModel.Unevaluated(project), session.Projects);
 
     private SolutionStepDialog ShowStep(ISolutionStep step, IReadOnlyList<ProjectModel> projects, StepWording wording, Words command)
     {

@@ -21,8 +21,15 @@ public sealed class FrameworkUpgrade : ISolutionStep
     /// <summary>What was found of each project, by its text and the .NET it would move to, as the person's choices change neither.</summary>
     private readonly ConcurrentDictionary<(string Project, string Text, int Major), Task<Found>> found = new();
 
+    /// <summary>What MSBuild made of the projects it hadn't evaluated for the solution, one beside it that it doesn't hold among them, as the person's choices don't change it.</summary>
+    private readonly ConcurrentDictionary<string, Task<ProjectModel>> read = new(PathNames.Comparer);
+
+    /// <summary>Whether a project is one to upgrade, as its own file says, whatever a solution knows of it.</summary>
+    public static bool Takes(string project, string text) => WorkspaceModel.IsCSharpProject(project) && (ClassicProject.Read(text) is not null || ModernProject.Read(text) is not null);
+
     public async Task<SolutionPlan> LookAsync(SolutionLook look, PlanChoices choices, CancellationToken cancel = default)
     {
+        look = look with { Projects = await ReachedAsync(look, cancel).ConfigureAwait(false) };
         Dictionary<string, ProjectPlan> plans = (await classic.LookAsync(look, choices, cancel).ConfigureAwait(false)).Projects.ToDictionary(p => p.Project, PathNames.Comparer);
         // One that stays only for want of a later .NET Framework, which its move to modern .NET makes no question of.
         Dictionary<string, (ProjectPlan Stays, ProjectPlan Raised)> staying = new(PathNames.Comparer);
@@ -41,6 +48,11 @@ public sealed class FrameworkUpgrade : ISolutionStep
         foreach (ProjectModel project in ordered)
         {
             ProjectPlan? plan = plans.GetValueOrDefault(project.Path);
+            if (plan is null && !project.Exists && look.Read(project.Path) is null)
+            {
+                plans[project.Path] = ProjectPlan.LeftWhole(project.Path, ConversionWords.LeftGone(PathNames.Shown(project.Path, null)));
+                continue;
+            }
             string? text = plan?.Writes.FirstOrDefault(w => PathNames.Same(w.Path, project.Path))?.After ?? (plan is null ? look.Read(project.Path) : null);
             if (text is not null && !choices.LeftOut.Contains(project.Path) && ModernProject.Read(text) is not null)
             {
@@ -115,6 +127,43 @@ public sealed class FrameworkUpgrade : ISolutionStep
             return ValueTask.CompletedTask;
         }).ConfigureAwait(false);
         return CodeContext.Of(declared);
+    }
+
+    /// <summary>The projects looked at, each as MSBuild has it: one it hasn't evaluated for the solution is evaluated now, by its own file, and what that references with it.</summary>
+    private async Task<IReadOnlyList<ProjectModel>> ReachedAsync(SolutionLook look, CancellationToken cancel)
+    {
+        List<ProjectModel> reached = [];
+        HashSet<string> seen = new(PathNames.Comparer);
+        Queue<(ProjectModel Project, bool IsAsked)> left = new(look.Projects.Select(p => (p, true)));
+        while (left.TryDequeue(out (ProjectModel Project, bool IsAsked) next))
+        {
+            if (!seen.Add(next.Project.Path))
+            {
+                continue;
+            }
+            ProjectModel project = next.Project;
+            if (project.Evaluated is null && project.Exists && look.Read(project.Path) is { } text && Takes(project.Path, text))
+            {
+                project = await read.GetOrAdd(project.Path, _ => EvaluatedAsync(look, project, cancel)).ConfigureAwait(false);
+                foreach (string referenced in project.ProjectReferences)
+                {
+                    left.Enqueue((look.All.FirstOrDefault(p => PathNames.Same(p.Path, referenced)) ?? ProjectModel.Unevaluated(referenced), false));
+                }
+            }
+            if (next.IsAsked || (look.Read(project.Path) is { } own && Takes(project.Path, own)))
+            {
+                reached.Add(project);
+            }
+        }
+        return reached;
+    }
+
+    private static async Task<ProjectModel> EvaluatedAsync(SolutionLook look, ProjectModel project, CancellationToken cancel)
+    {
+        ProjectHost host = await look.HostOf(project.Folder, cancel).ConfigureAwait(false);
+        EvaluatedProject? evaluated = null;
+        await host.EvaluateAsync([project.Path], look.PropertiesOf(project.Path), one => evaluated = one, cancel).ConfigureAwait(false);
+        return evaluated is null ? project : ProjectModel.From(project.Path, evaluated);
     }
 
     /// <summary>The projects that move together or not at all: those that use each other, a program on .NET Framework running no

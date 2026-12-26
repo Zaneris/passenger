@@ -15,7 +15,7 @@ public sealed partial class PassengerTools
     /// call go on, that written as one command of Undo and built.</summary>
     private async Task<RefactorAnswer> UpgradeFrameworkAsync(string? path, JsonElement? options, bool describe, CancellationToken cancel)
     {
-        string? project = path is null ? null : NamedProject(path);
+        string? project = path is null ? null : await UpgradedAsync(path, cancel);
         if (window.WhyNotUpgrade(project) is { } refused)
         {
             throw new InvalidOperationException(refused.English);
@@ -42,6 +42,28 @@ public sealed partial class PassengerTools
 
         static string Said(PlannedChange change) => change.What.English + (change.Why is { } why ? $" ({why.English})" : string.Empty)
             + (change.Optional ? $" [{change.Id}{(change.Chosen ? string.Empty : ", left out")}]" : string.Empty);
+    }
+
+    /// <summary>The project an agent wants upgraded: by its file's path or by its name, one that is there before one the solution only names, held by the solution
+    /// or beside it.</summary>
+    private async Task<string> UpgradedAsync(string asked, CancellationToken cancel)
+    {
+        if (WorkspaceModel.IsCSharpProject(asked) && Resolve(asked) is var file && File.Exists(file))
+        {
+            return PathNames.Canonical(file);
+        }
+        if (NamedProjects.Of([.. Session.Projects.Where(p => p.Exists).Select(p => (p.Path, p.Name))], asked).Count == 0 && Session.Workspace is { Folder: { } folder })
+        {
+            IReadOnlyList<string> beside = await BackgroundWork.Run(() => WorkspaceModel.ProjectsUnder(folder)).WaitAsync(cancel);
+            switch (NamedProjects.Of([.. beside.Select(p => (p, Path.GetFileNameWithoutExtension(p)))], asked))
+            {
+                case [string only]:
+                    return only;
+                case { Count: > 1 } several:
+                    throw new ArgumentException($"{asked} names several projects, {string.Join(", ", several.Select(Relative))}: name one by its path");
+            }
+        }
+        return NamedProject(asked);
     }
 
     /// <summary>What an agent leaves out: projects by name, and a project's change by its id ("Shop:clickonce").</summary>

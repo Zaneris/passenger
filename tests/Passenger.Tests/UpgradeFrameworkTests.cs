@@ -170,6 +170,56 @@ public sealed class UpgradeFrameworkTests
         }
     }
 
+    /// <summary>A folder renamed leaves the solution naming a path where nothing is: the project is upgraded all the same, by its name or its path, what the solution holds
+    /// that is there as well, and what isn't there is said with its path.</summary>
+    [AvaloniaFact]
+    public void A_project_is_judged_by_its_own_file_whatever_the_solution_beside_it_knows_of_it()
+    {
+        string folder = Solution(), core = Path.Combine(folder, "Core", "Core.csproj"), gone = Path.Combine(folder, "Before", "Core.csproj");
+        File.WriteAllText(Path.Combine(folder, "Shop.sln"), SolutionFile("Core", "Kiosk").Replace(@"Core\Core.csproj", @"Before\Core.csproj", StringComparison.Ordinal));
+        TaskCompletionSource evaluated = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
+        window.Show();
+        window.OpenFolder(folder);
+        Task held = window.Session.Models.HoldEvaluation(Path.Combine(folder, "Kiosk", "Kiosk.csproj"), evaluated.Task);
+        try
+        {
+            // Right after opening MSBuild hasn't said a word of any project: their files are asked.
+            Ui.PumpUntil(() => held.IsCompleted, "the first round to hold Kiosk's evaluation", TimeSpan.FromMinutes(1));
+            Assert.DoesNotContain(window.Session.Projects, p => p.IsEvaluated);
+            SolutionStepDialog early = window.ShowUpgrade(null) ?? throw new InvalidOperationException($"it didn't open: {window.Status}");
+            Ui.PumpUntil(() => early.Plans.Count > 0, "the look at projects not evaluated yet", TimeSpan.FromMinutes(3));
+            Assert.Contains(early.Plans, p => p.Name == "Kiosk" && p.Left == ConversionWords.LeftWpf);
+            early.Close();
+            evaluated.SetResult();
+            Ui.WaitFor(() => window.Session.Projects.Any(p => p.IsClassic), "the project the solution holds to be evaluated");
+            Assert.DoesNotContain(window.Session.Projects, p => PathNames.Same(p.Path, core));
+            SolutionStepDialog dialog = Opened(window, core);
+            Assert.Equal(core, Assert.Single(dialog.Plans).Project);
+            dialog.Close();
+
+            PassengerTools tools = new(window);
+            Exception refused = Assert.ThrowsAny<Exception>(() => Ui.Await(tools.Refactor("upgrade_net_framework", describe: true, path: "Before/Core.csproj"), "a project that isn't there to be refused"));
+            Assert.Contains(ConversionWords.LeftGone(PathNames.Shown(gone, null)).English, refused.ToString(), StringComparison.Ordinal);
+            RefactorAnswer all = Ui.Await(tools.Refactor("upgrade_net_framework", describe: true), "the look at all the solution holds", TimeSpan.FromMinutes(3));
+            Assert.Contains(all.NotApplied, n => n.Contains(ConversionWords.LeftGone(PathNames.Shown(gone, null)).English, StringComparison.Ordinal));
+            Assert.Contains(all.NotApplied, n => n.Contains("Kiosk.csproj", StringComparison.Ordinal) && n.Contains(ConversionWords.LeftWpf.English, StringComparison.Ordinal));
+            // Named as the solution names it, and by its path with what it references, of which the solution knows nothing either.
+            foreach ((string asked, string[] files) in new[] { ("Core", (string[])["Core/Core.csproj", "Core/packages.config"]), ("Shop/Shop.csproj", ["Core/Core.csproj", "Core/packages.config", "Shop/Shop.csproj"]) })
+            {
+                RefactorAnswer looked = Ui.Await(tools.Refactor("upgrade_net_framework", describe: true, path: asked), $"the look at {asked}", TimeSpan.FromMinutes(3));
+                Assert.Empty(files.Except(looked.Files.Select(f => f.Path.Replace('\\', '/'))));
+            }
+            RefactorAnswer made = Ui.Await(tools.Refactor("upgrade_net_framework", path: "Core", options: Options("Core:modern")), "the conversion of a project the solution doesn't hold", TimeSpan.FromMinutes(6));
+            Assert.Equal(StepWords.ConvertedBuilt(1).English, made.Said);
+        }
+        finally
+        {
+            evaluated.TrySetResult();
+            window.Close();
+        }
+    }
+
     /// <summary>What an agent leaves out, one project of several that move together naming the choice of them all.</summary>
     private static System.Text.Json.JsonElement Options(params string[] leaveOut) => System.Text.Json.JsonSerializer.SerializeToElement(new { leaveOut });
 

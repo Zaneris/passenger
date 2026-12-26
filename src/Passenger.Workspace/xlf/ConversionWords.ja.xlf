@@ -322,6 +322,11 @@
         <target state="translated" state-qualifier="leveraged-mt">同じフォルダーに {project} があり、.NET SDK の 2 つのプロジェクトは 1 つのフォルダーを共有できません</target>
         <note>Why a project isn't converted.</note>
       </trans-unit>
+      <trans-unit id="LeftGone">
+        <source>The solution names this project, and there is no file at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ソリューションにはこのプロジェクトがありますが、{path} にファイルがありません</target>
+        <note>Why a project isn't converted; {path} is where the solution says it is.</note>
+      </trans-unit>
       <trans-unit id="LeftReferences">
         <source>It references {project}, which stays as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">そのまま残る {project} を参照しています</target>

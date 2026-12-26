@@ -397,6 +397,10 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         return kept && added.Count > 0 ? added : null;
     }
 
+    /// <summary>Every project file under a folder by its canonical path, whether or not a solution there holds it, those nearer the top first; a walk of the folder, so
+    /// off the window's thread.</summary>
+    public static IReadOnlyList<string> ProjectsUnder(string folder) => [.. Walk(folder, null, []).Where(IsProject).Select(PathNames.Canonical)];
+
     /// <summary>The project files and programs under a folder, those nearer the top first, as a walk for what projects build
     /// finds them (<see cref="FolderWalk"/>): hidden folders are version control's, IDEs' and tools' own (a worktree's copy
     /// of them). A program is looked for only outside every project's folder. Given the folders of a solution's or project's

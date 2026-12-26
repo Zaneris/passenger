@@ -322,6 +322,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} ਇਸੇ ਫੋਲਡਰ ਵਿੱਚ ਹੈ, ਅਤੇ .NET SDK ਦੇ ਦੋ ਪ੍ਰੋਜੈਕਟ ਇੱਕ ਫੋਲਡਰ ਸਾਂਝਾ ਨਹੀਂ ਕਰ ਸਕਦੇ</target>
         <note>Why a project isn't converted.</note>
       </trans-unit>
+      <trans-unit id="LeftGone">
+        <source>The solution names this project, and there is no file at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਇਸ ਪ੍ਰੋਜੈਕਟ ਦਾ ਨਾਮ ਹੈ, ਪਰ {path} 'ਤੇ ਕੋਈ ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ</target>
+        <note>Why a project isn't converted; {path} is where the solution says it is.</note>
+      </trans-unit>
       <trans-unit id="LeftReferences">
         <source>It references {project}, which stays as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ {project} ਦਾ ਸੰਦਰਭ ਲੈਂਦਾ ਹੈ, ਜੋ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਰਹਿੰਦਾ ਹੈ</target>

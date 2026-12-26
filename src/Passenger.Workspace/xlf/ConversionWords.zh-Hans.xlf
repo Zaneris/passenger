@@ -322,6 +322,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} 在同一文件夹中，而两个 .NET SDK 项目不能共用一个文件夹</target>
         <note>Why a project isn't converted.</note>
       </trans-unit>
+      <trans-unit id="LeftGone">
+        <source>The solution names this project, and there is no file at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">解决方案包含此项目，但 {path} 处没有文件</target>
+        <note>Why a project isn't converted; {path} is where the solution says it is.</note>
+      </trans-unit>
       <trans-unit id="LeftReferences">
         <source>It references {project}, which stays as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">它引用了保持原样的 {project}</target>
