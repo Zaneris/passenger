@@ -21,7 +21,14 @@ public static class Layer
     public static void Start()
     {
         string own = Path.GetDirectoryName(typeof(Layer).Assembly.Location)!;
-        Start(own, AppContext.GetData(WindowsForms.App.WindowsData) as string ?? Path.Combine(own, "Passenger.FormsWindows.dll"));
+        string? shown = AppContext.GetData(WindowsForms.App.WindowsData) as string;
+        if (shown is null && OperatingSystem.IsLinux() && Lacking() is { } lacking)
+        {
+            // It is the system's to have, and whoever starts the app is told so, and not where in the code that was found.
+            Telling.Say($"passenger-forms: this app can't show its windows: {lacking}");
+            Environment.Exit(1);
+        }
+        Start(own, shown ?? Path.Combine(own, "Passenger.FormsWindows.dll"));
         AssemblyLoadContext.Default.ResolvingUnmanagedDll += (_, library) => Answered(library);
     }
 
@@ -36,6 +43,15 @@ public static class Layer
         {
             answers.LoadFromAssemblyPath(windows).GetType($"{Path.GetFileNameWithoutExtension(windows)}.{WindowsType}", throwOnError: true)!.GetMethod("Start", [])!.CreateDelegate<Action>()();
         }
+    }
+
+    /// <summary>What a Linux system lacks to show windows; null where it has all of it. Its libraries are loaded for the windows in any case.</summary>
+    private static string? Lacking()
+    {
+        const string Display = "DISPLAY";
+        string[] missing = [.. new[] { "libfontconfig.so.1", "libX11.so.6", "libICE.so.6", "libSM.so.6" }.Where(library => !NativeLibrary.TryLoad(library, out _))];
+        return missing.Length > 0 ? $"this system has no {string.Join(", ", missing)}, which its package manager has"
+            : string.IsNullOrEmpty(Environment.GetEnvironmentVariable(Display)) ? $"there is no display here ({Display} names none)" : null;
     }
 
     /// <summary>The library that answers for one of Windows'; zero for any other.</summary>

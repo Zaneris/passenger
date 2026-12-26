@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Xml.Linq;
+using Passenger.App.Godot;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -40,7 +41,7 @@ public sealed class FormsPackageTests
         // Here, after a build for Windows in the same folder, and again with nothing changed.
         Assert.Contains("warning PWF1001", await DotnetAsync("App", "build", "-p:RunAnalyzers=true"), StringComparison.Ordinal);
         string built = Path.Combine(folder, "App", "bin", "Debug", FormsPackage.Framework);
-        Assert.Equal(["made before Main", "1 of the database", "of the library: True", "arguments one,two", "ended"], await RunAsync(Path.Combine(built, "App"), "one", "two"));
+        Assert.Equal(["made before Main", "1 of the database", "of the library: True", "arguments one,two", "its own file: True", "ended"], await RunAsync(Path.Combine(built, "App"), "one", "two"));
         Assert.All(Directory.EnumerateFiles(built, "Passenger.*.resources.dll", SearchOption.AllDirectories), each => Assert.StartsWith(Ours, PathNames.Relative(each, built), StringComparison.Ordinal));
         await DotnetAsync("App", "build", "-r", "win-x64");
         await DotnetAsync("App", "build");
@@ -55,6 +56,32 @@ public sealed class FormsPackageTests
         Assert.False(Directory.Exists(Path.Combine(one, Ours, "runtimes")), "A publish for one system carries the others' libraries");
         Assert.True(File.Exists(Path.Combine(one, Ours, "THIRD-PARTY-NOTICES.txt")), "Whoever is given the app isn't given the licences of what it carries");
         Assert.True(File.Exists(Path.Combine(one, Ours, "ja", "Passenger.Win32.resources.dll")), "The words of what an app runs over are not in its languages");
+
+        // In windows of its own, of an X server that draws to memory: by what the package brings to show them, no test's.
+        if (OperatingSystem.IsLinux() && await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken) is { } display)
+        {
+            Assert.Equal("5 of the database", (await RunAsync(Path.Combine(one, "App"), display, []))[1]);
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            // Where nobody can see it, that is said in a line, and no code of anybody's is named.
+            ProcessStartInfo blind = ChildProcesses.Command(Path.Combine(one, "App"), []);
+            FormsAppRun.AtHome(blind, Path.Combine(folder, "home"));
+            blind.Environment.Remove("DISPLAY");
+            ChildResult told = await ChildProcesses.RunAsync(blind, cancel: TestContext.Current.CancellationToken);
+            Assert.Equal(1, told.ExitCode);
+            Assert.Contains("DISPLAY", told.Error, StringComparison.Ordinal);
+            Assert.DoesNotContain("   at ", told.Error, StringComparison.Ordinal);
+        }
+
+        // As one file, with what the app itself keeps beside it where it looks for that on Windows.
+        string alone = Path.Combine(folder, "alone");
+        await DotnetAsync("App", "publish", "-o", alone, "-r", FormsPackage.Machine, "--no-self-contained", "-p:PublishSingleFile=true");
+        Assert.Equal(["App", "App.pdb", "Library.pdb", "note.txt"], Directory.EnumerateFileSystemEntries(alone).Select(each => Path.GetFileName(each)).Order(StringComparer.Ordinal));
+        string[] said = await RunAsync(Path.Combine(alone, "App"));
+        Assert.EndsWith("of the database", said[1], StringComparison.Ordinal);
+        Assert.Contains("its own file: True", said);
 
         // Visual Basic's own start, as its template writes it, which asks for the Windows account.
         MakeVisualBasicApp(version);
@@ -92,7 +119,7 @@ public sealed class FormsPackageTests
         using StreamReader notices = new((package.GetEntry("THIRD-PARTY-NOTICES.txt") ?? throw new InvalidOperationException("the package has no notices")).Open());
         string said = await notices.ReadToEndAsync(TestContext.Current.CancellationToken);
         Assert.All(["Avalonia", "SkiaSharp", "HarfBuzzSharp", "Microsoft.WindowsDesktop.App.Runtime.win-arm64", "Microsoft.SqlServer.TransactSql.ScriptDom", "SQLite", "Selawik"], each => Assert.Contains(each, said, StringComparison.Ordinal));
-        Assert.All([$"tools/net{Environment.Version.Major}.0/winforms/System.Windows.Forms.dll", "tools/layer/Passenger.FormsLayer.dll", "tools/sql/Passenger.WindowsForms.SqlServer.dll", "README.md", "analyzers/dotnet/Passenger.WindowsForms.Analyzers.dll", "analyzers/dotnet/ja/Passenger.WindowsForms.Analyzers.resources.dll", "build/Passenger.WindowsForms.globalconfig"], each => Assert.Contains(each, names));
+        Assert.All([$"tools/net{Environment.Version.Major}.0/winforms/System.Windows.Forms.dll", "tools/layer/Passenger.FormsLayer.dll", "tools/sql/Passenger.WindowsForms.SqlServer.dll", "README.md", "analyzers/dotnet/Passenger.WindowsForms.Analyzers.dll", "analyzers/dotnet/ja/Passenger.WindowsForms.Analyzers.resources.dll", "analyzers/dotnet/Passenger.WindowsForms.Fixes.dll", "analyzers/dotnet/ja/Passenger.WindowsForms.Fixes.resources.dll", "build/Passenger.WindowsForms.globalconfig"], each => Assert.Contains(each, names));
         // What nobody is to read in it: tools/check-forms-package.py looks into the package a release makes too.
         if (Programs.OnPath("python3") is not null)
         {
@@ -106,6 +133,8 @@ public sealed class FormsPackageTests
                 Assert.False((await LookedIntoAsync(planted)).Succeeded, $"A package that holds \"{text}\" is let through");
             }
         }
+        // An editor has a compiler of its own, and the command line has none of an editor's library.
+        Assert.DoesNotContain(names, each => each.Contains("Microsoft.CodeAnalysis", StringComparison.Ordinal));
         // What is Windows' alone, or nobody's off it.
         Assert.DoesNotContain(names, each => each.Contains("Avalonia.Win32", StringComparison.Ordinal) || each.Contains("av_libglesv2", StringComparison.Ordinal) || each.EndsWith("winforms/System.Management.dll", StringComparison.Ordinal));
     }
@@ -136,7 +165,8 @@ public sealed class FormsPackageTests
         // The client's version is the repository's, whose restore has it already.
         XDocument central = XDocument.Load(Path.Combine(Debuggees.Root, "Directory.Packages.props"));
         string Of(string package) => $"<PackageReference Include=\"{package}\" Version=\"{central.Descendants("PackageVersion").Single(each => each.Attribute("Include")?.Value == package).Attribute("Version")!.Value}\" />";
-        File.WriteAllText(Path.Combine(app, "App.csproj"), FormsPackage.Project(version, FormsPackage.Framework, string.Empty, Of("Microsoft.Data.SqlClient") + Of("Microsoft.Bcl.Cryptography") + "<ProjectReference Include=\"../Library/Library.csproj\" />"));
+        File.WriteAllText(Path.Combine(app, "App.csproj"), FormsPackage.Project(version, FormsPackage.Framework, string.Empty, Of("Microsoft.Data.SqlClient") + Of("Microsoft.Bcl.Cryptography") + "<Content Include=\"note.txt\" CopyToOutputDirectory=\"PreserveNewest\" /><ProjectReference Include=\"../Library/Library.csproj\" />"));
+        File.WriteAllText(Path.Combine(app, "note.txt"), "a note");
         File.WriteAllText(Path.Combine(library, "Library.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
@@ -154,11 +184,11 @@ public sealed class FormsPackageTests
 
             internal static class Program
             {
-                [DllImport("user32.dll")]
-                private static extern bool BlockInput(bool on);
+                [DllImport("kernel32.dll")]
+                private static extern nint CreateRemoteThread(nint program);
 
-                // Nobody answers this one off Windows, which the build says.
-                public static void Never() => BlockInput(true);
+                // A thread in another program: nobody answers this one off Windows, nor will, and the build says so.
+                public static void Never() => CreateRemoteThread(0);
 
                 private const string Server = @"Data Source=(LocalDB)\MSSQLLocalDB;Integrated Security=True;";
 
@@ -179,6 +209,7 @@ public sealed class FormsPackageTests
                     };
                     Application.Run(First);
                     Console.WriteLine($"arguments {string.Join(',', arguments)}");
+                    Console.WriteLine($"its own file: {File.Exists(Path.Combine(AppContext.BaseDirectory, "note.txt"))}");
                     Console.WriteLine("ended");
                 }
 
@@ -255,13 +286,23 @@ public sealed class FormsPackageTests
     }
 
     /// <summary>The app started as a person starts it, by its own file, its windows shown to nobody by .NET's hook for what runs before a program; what it says.</summary>
-    private async Task<string[]> RunAsync(string program, params string[] arguments)
+    private Task<string[]> RunAsync(string program, params string[] arguments) => RunAsync(program, display: null, arguments);
+
+    /// <summary>What an app says until it ends by itself: seen by nobody, or on an X server's display.</summary>
+    private async Task<string[]> RunAsync(string program, string? display, string[] arguments)
     {
         ProcessStartInfo start = ChildProcesses.Command(program, arguments);
         FormsAppRun.AtHome(start, Path.Combine(folder, "home"));
         Directory.CreateDirectory(Path.Combine(folder, "home"));
-        start.Environment[RuntimeVariables.StartupHooks] = FormsAppRun.Built("FormsUnseen");
-        start.Environment["PASSENGER_UNSEEN_PIPE"] = $"nobody-{Guid.NewGuid():N}"[..20];
+        if (display is null)
+        {
+            start.Environment[RuntimeVariables.StartupHooks] = FormsAppRun.Built("FormsUnseen");
+            start.Environment["PASSENGER_UNSEEN_PIPE"] = $"nobody-{Guid.NewGuid():N}"[..20];
+        }
+        else
+        {
+            start.Environment["DISPLAY"] = display;
+        }
         ChildResult ended = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
         Assert.True(ended.ExitCode == 0, $"the app ended with {ended.ExitCode}: {ended.Output}{ended.Error}");
         return ended.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

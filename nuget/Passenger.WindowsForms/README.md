@@ -15,6 +15,7 @@ Add both to the app's own project, not only to a library it references. Then, on
 
 - `dotnet run` starts the app.
 - `dotnet publish -r osx-arm64` (`osx-x64`, `linux-x64`, `linux-arm64`) makes it for another system, with `--self-contained` for one without .NET.
+- `-p:PublishSingleFile=true` makes one file of it. .NET lays out what is in it in a folder of the person's at the first start; the app's own files stay beside it, as on Windows.
 - `dotnet publish -r win-x64` makes the Windows app it always was: this package adds nothing to it.
 
 An app that uses WPF beside Windows Forms is for Windows alone, and its build says so.

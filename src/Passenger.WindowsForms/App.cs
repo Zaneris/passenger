@@ -32,6 +32,9 @@ public static class App
     /// the one it carries: a startup hook of a test's.</summary>
     public const string WindowsData = "Passenger.Forms.Windows";
 
+    /// <summary>AppContext's name for whether the build put the app in one file by the package's own way (a switch, in the app's runtimeconfig.json).</summary>
+    public const string OneFileData = "Passenger.Forms.OneFile";
+
     /// <summary>The main thread's room for its calls, which the thread the app's Main runs on in its place has too.</summary>
     private const int MainStack = 8 * 1024 * 1024;
 
@@ -55,6 +58,7 @@ public static class App
         MakeFolders();
         StartLayer();
         Watch();
+        StandByTheFile();
         if (AppContext.GetData(ServesData) is not Action<Thread> serves)
         {
             Threads.Main = Thread.CurrentThread;
@@ -116,6 +120,19 @@ public static class App
         catch (Exception e) when (e is IOException or BadImageFormatException or TypeLoadException or TargetInvocationException)
         {
             Tell($"connections to SQL Server that a library opens go where they say: {(e.InnerException ?? e).Message}");
+        }
+    }
+
+    /// <summary>Has the app of a single file look for its own files beside that, as on Windows, and not where .NET has laid out what is in it.</summary>
+    [DebuggerNonUserCode]
+    private static void StandByTheFile()
+    {
+        // .NET's own name for what it keeps a program's folder under. The file is told by the app's assembly not lying beside the program that runs.
+        const string Base = "APP_CONTEXT_BASE_DIRECTORY", Host = "dotnet";
+        if (!OperatingSystem.IsWindows() && AppContext.TryGetSwitch(OneFileData, out bool isOurs) && isOurs && Environment.ProcessPath is { } program && Path.GetFileName(program) != Host
+            && Path.GetDirectoryName(program) is { } beside && !File.Exists(Path.Combine(beside, Assembly.GetEntryAssembly()?.GetName().Name + ".dll")))
+        {
+            AppContext.SetData(Base, Path.EndsInDirectorySeparator(beside) ? beside : beside + Path.DirectorySeparatorChar);
         }
     }
 

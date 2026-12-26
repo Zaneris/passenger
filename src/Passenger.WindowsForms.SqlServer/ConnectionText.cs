@@ -27,9 +27,7 @@ internal static class ConnectionText
 
     private static Instance Made()
     {
-        // Where the app itself lies: run by a host of Passenger's, .NET's base directory is that one's.
-        string beside = Assembly.GetEntryAssembly()?.Location is { Length: > 0 } app ? Path.GetDirectoryName(app)! : AppContext.BaseDirectory;
-        Instance made = new(Folder(Environment.GetEnvironmentVariable(FolderVariable)), beside, Here.At);
+        Instance made = new(Folder(Environment.GetEnvironmentVariable(FolderVariable)), AppContext.BaseDirectory, Here.At);
         Tell($"SQL Server databases that name no file of their own are kept in {made.Folder}, for all of a person's apps, as LocalDB keeps them ({FolderVariable} names another folder)");
         return made;
     }

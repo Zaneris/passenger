@@ -193,6 +193,30 @@
     <PassengerFormsMachine Condition="'$(PassengerFormsMachine)' == ''">linux-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</PassengerFormsMachine>
   </PropertyGroup>
 
+  <!-- PublishSingleFile: .NET lays out what the file holds in a folder of the person's at the first start (DOTNET_BUNDLE_EXTRACT_BASE_DIR), as Windows Forms and what it runs
+       over are read from files. That is the SDK's IncludeAllContentForSelfExtract, which it warns of; an app that names it itself has it as the SDK does it. -->
+  <PropertyGroup Condition="'$(PassengerFormsOwnProgram)' == 'true' And '$(PublishSingleFile)' == 'true' And '$(IncludeAllContentForSelfExtract)' == ''">
+    <PassengerFormsOneFile>true</PassengerFormsOneFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);NETSDK1244</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PassengerFormsOneFile)' == 'true'">
+    <RuntimeHostConfigurationOption Include="Passenger.Forms.OneFile" Value="true" />
+  </ItemGroup>
+
+  <!-- The app's own files that are neither code nor a library stay beside the one file, as the SDK leaves them for Windows; ours all go into it, but for the symbols. -->
+  <Target Name="OneFileOffWindows" BeforeTargets="_ComputeFilesToBundle" Condition="'$(PassengerFormsOneFile)' == 'true'">
+    <ItemGroup>
+      <PassengerFormsInFile Include="@(ResolvedFileToPublish)" Condition="$([MSBuild]::ValueOrDefault('%(ResolvedFileToPublish.RelativePath)', '').StartsWith('Passenger.WindowsForms'))" />
+      <PassengerFormsSymbols Include="@(PassengerFormsInFile)" Condition="'%(PassengerFormsInFile.Extension)' == '.pdb'" />
+      <PassengerFormsAppOwn Include="@(ResolvedFileToPublish)" Exclude="@(PassengerFormsInFile)" />
+      <PassengerFormsBeside Include="@(PassengerFormsAppOwn)" Condition="'%(PassengerFormsAppOwn.Extension)' != '.dll' And '%(PassengerFormsAppOwn.Extension)' != '.exe' And '%(PassengerFormsAppOwn.Extension)' != '.pdb' And '%(PassengerFormsAppOwn.AssetType)' != 'native' And '%(PassengerFormsAppOwn.AssetType)' != 'runtime' And '%(PassengerFormsAppOwn.IsKeyOutput)' != 'true' And !$([MSBuild]::ValueOrDefault('%(PassengerFormsAppOwn.RelativePath)', '').EndsWith('.deps.json')) And !$([MSBuild]::ValueOrDefault('%(PassengerFormsAppOwn.RelativePath)', '').EndsWith('.runtimeconfig.json'))" />
+      <ResolvedFileToPublish Remove="@(PassengerFormsSymbols);@(PassengerFormsBeside)" />
+      <ResolvedFileToPublish Include="@(PassengerFormsBeside)" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="HoldToServedOffWindows" BeforeTargets="ProcessFrameworkReferences;PrepareForBuild" Condition="'$(PassengerFormsOwnProgram)' == 'true'">
     <ItemGroup>
       <PassengerFormsServed Include="$(PassengerFormsReleases)net*/forms.txt" />
