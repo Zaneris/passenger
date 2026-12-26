@@ -16,20 +16,20 @@ namespace FormsApp;
 /// only where what it gave is what was put in or is there to be seen.</summary>
 internal static class Areas
 {
-    private const string Own = @"Software\FormsAppAreas", Word = "kept";
+    private const string OwnKey = @"Software\FormsAppAreas", Word = "kept";
 
     private static readonly Dictionary<string, Func<bool>> Tries = new()
     {
         ["Microsoft.Win32.Registry"] = () =>
         {
-            Registry.CurrentUser.CreateSubKey(Own).SetValue("word", Word);
-            return (string?)Registry.GetValue($@"HKEY_CURRENT_USER\{Own}", "word", null) == Word;
+            Registry.CurrentUser.CreateSubKey(OwnKey).SetValue("word", Word);
+            return (string?)Registry.GetValue($@"HKEY_CURRENT_USER\{OwnKey}", "word", null) == Word;
         },
-        ["Microsoft.Win32.RegistryKey.GetAccessControl"] = () => Registry.CurrentUser.CreateSubKey(Own).GetAccessControl() is not null,
+        ["Microsoft.Win32.RegistryKey.GetAccessControl"] = () => Registry.CurrentUser.CreateSubKey(OwnKey).GetAccessControl() is not null,
         ["Microsoft.Win32.Registry.AccessControl"] = () => RegistryAclExtensions.GetAccessControl(Registry.CurrentUser) is not null,
         ["Microsoft.Win32.RegistryKey.SetAccessControl"] = () =>
         {
-            Registry.CurrentUser.CreateSubKey(Own).SetAccessControl(new RegistrySecurity());
+            Registry.CurrentUser.CreateSubKey(OwnKey).SetAccessControl(new RegistrySecurity());
             return true;
         },
         ["Microsoft.Win32.SafeHandles"] = () => new Microsoft.Win32.SafeHandles.SafeNCryptProviderHandle() is not null,
@@ -39,6 +39,84 @@ internal static class Areas
             return true;
         },
         ["System.Diagnostics.Process"] = () => Process.Start("nothing", "nobody", new System.Security.SecureString(), "nowhere") is not null,
+        ["System.Diagnostics.EventLog"] = () => new EventLog("Application", ".", "FormsAppAreas") { Log = "Application" }.Source == "FormsAppAreas",
+        ["System.Diagnostics.EventLog.WriteEntry"] = () =>
+        {
+            Own().WriteEntry(Word);
+            return true;
+        },
+        ["System.Diagnostics.EventLog.WriteEvent"] = () =>
+        {
+            Own().WriteEvent(new EventInstance(1, 1), Word);
+            return true;
+        },
+        ["System.Diagnostics.EventLog.Entries"] = () => Own().Entries.Count >= 0,
+        ["System.Diagnostics.EventLog.Clear"] = () =>
+        {
+            Own().Clear();
+            return true;
+        },
+        ["System.Diagnostics.EventLog.CreateEventSource"] = () =>
+        {
+            EventLog.CreateEventSource("FormsAppAreas", "FormsAppAreas");
+            return true;
+        },
+        ["System.Diagnostics.EventLog.Delete"] = () =>
+        {
+            EventLog.Delete("FormsAppAreas");
+            return true;
+        },
+        ["System.Diagnostics.EventLog.DeleteEventSource"] = () =>
+        {
+            EventLog.DeleteEventSource("FormsAppAreas");
+            return true;
+        },
+        ["System.Diagnostics.EventLog.SourceExists"] = () => !EventLog.SourceExists("FormsAppAreas"),
+        ["System.Diagnostics.EventLog.Exists"] = () => EventLog.Exists("Application"),
+        ["System.Diagnostics.EventLog.GetEventLogs"] = () => EventLog.GetEventLogs().Length > 0,
+        ["System.Diagnostics.EventLog.LogDisplayName"] = () => Own().LogDisplayName is { Length: > 0 },
+        ["System.Diagnostics.EventLog.MaximumKilobytes"] = () => Own().MaximumKilobytes > 0,
+        ["System.Diagnostics.EventLog.MinimumRetentionDays"] = () => Own().MinimumRetentionDays >= 0,
+        ["System.Diagnostics.EventLog.OverflowAction"] = () => Enum.IsDefined(Own().OverflowAction),
+        ["System.Diagnostics.EventLog.EnableRaisingEvents"] = () =>
+        {
+            Own().EnableRaisingEvents = true;
+            return true;
+        },
+        ["System.Diagnostics.EventLog.ModifyOverflowPolicy"] = () =>
+        {
+            Own().ModifyOverflowPolicy(OverflowAction.DoNotOverwrite, 1);
+            return true;
+        },
+        ["System.Diagnostics.EventLog.RegisterDisplayName"] = () =>
+        {
+            Own().RegisterDisplayName("nothing", 1);
+            return true;
+        },
+        ["System.Diagnostics.EventLogTraceListener"] = () => new EventLogTraceListener("FormsAppAreas").EventLog?.Source == "FormsAppAreas",
+        ["System.Diagnostics.EventLogTraceListener.Write"] = () =>
+        {
+            new EventLogTraceListener("FormsAppAreas").Write(Word);
+            return true;
+        },
+        ["System.Diagnostics.EventLogTraceListener.WriteLine"] = () =>
+        {
+            new EventLogTraceListener("FormsAppAreas").WriteLine(Word);
+            return true;
+        },
+        ["System.Diagnostics.EventLogTraceListener.TraceEvent"] = () =>
+        {
+            new EventLogTraceListener("FormsAppAreas").TraceEvent(null, "one", TraceEventType.Error, 1, Word);
+            return true;
+        },
+        ["System.Diagnostics.EventLogTraceListener.TraceData"] = () =>
+        {
+            new EventLogTraceListener("FormsAppAreas").TraceData(null, "one", TraceEventType.Error, 1, Word);
+            return true;
+        },
+        ["System.Media.SoundPlayer"] = () => new System.Media.SoundPlayer(new MemoryStream([1, 2])) { SoundLocation = "one.wav" }.SoundLocation == "one.wav",
+        ["System.Security.Cryptography.CspParameters"] = () => new CspParameters(1) { KeyContainerName = Word }.KeyContainerName == Word,
+        ["System.Security.Cryptography.RSACryptoServiceProvider"] = () => new RSACryptoServiceProvider(new CspParameters(1)).KeySize > 0,
         ["System.Management"] = () => new System.Management.ManagementObjectSearcher("SELECT * FROM Win32_OperatingSystem").Get().Count == 1,
         ["System.Threading.ThreadPool"] = () => ThreadPool.BindHandle(new Microsoft.Win32.SafeHandles.SafeFileHandle(0, ownsHandle: false)),
         ["System.Threading.EventWaitHandle.TryOpenExisting"] = () => EventWaitHandle.TryOpenExisting("FormsAppAreas", out _) || true,
@@ -214,6 +292,8 @@ internal static class Areas
         does(own);
         return true;
     }
+
+    private static EventLog Own() => new("Application", ".", "FormsAppAreas");
 
     private static void Nothing(object sender, UserPreferenceChangedEventArgs e)
     {

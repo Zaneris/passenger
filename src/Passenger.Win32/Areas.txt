@@ -12,7 +12,29 @@ Microsoft.Win32.SystemEvents | works |
 System.Diagnostics.PerformanceCounter | works | what is measured of the processors, the memory, the disks, the network and the program
 System.Diagnostics.PerformanceCounterCategory.Create | no | a program's own counters
 System.Diagnostics.PerformanceCounterCategory.Delete | no | a program's own counters
-System.Diagnostics.EventLog | no | Windows' event log: OpenEventLogW RegisterEventSourceW
+System.Diagnostics.EventLog | works | making one and naming its log and its source; no source is there
+System.Diagnostics.EventLog.SourceExists | works | none does
+System.Diagnostics.EventLog.WriteEntry | no | writing to Windows' event log
+System.Diagnostics.EventLog.WriteEvent | no | writing to Windows' event log
+System.Diagnostics.EventLog.Entries | no | reading Windows' event log
+System.Diagnostics.EventLog.EnableRaisingEvents | no | reading Windows' event log
+System.Diagnostics.EventLog.Exists | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.GetEventLogs | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.LogDisplayName | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.MaximumKilobytes | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.MinimumRetentionDays | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.OverflowAction | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.ModifyOverflowPolicy | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.RegisterDisplayName | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.Clear | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.CreateEventSource | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.Delete | no | Windows' event log, which isn't here
+System.Diagnostics.EventLog.DeleteEventSource | no | Windows' event log, which isn't here
+System.Diagnostics.EventLogTraceListener | works | making one
+System.Diagnostics.EventLogTraceListener.Write | no | writing to Windows' event log
+System.Diagnostics.EventLogTraceListener.WriteLine | no | writing to Windows' event log
+System.Diagnostics.EventLogTraceListener.TraceEvent | no | writing to Windows' event log
+System.Diagnostics.EventLogTraceListener.TraceData | no | writing to Windows' event log
 System.Diagnostics.Eventing.Reader | no | Windows' event log: EvtQuery
 System.Diagnostics.Process | no | starting a program as another person
 System.Diagnostics.ProcessStartInfo | no | starting a program as another person
@@ -23,6 +45,8 @@ System.DirectoryServices | no | a directory of a Windows network
 System.Security.Cryptography.ProtectedData | no | secrets kept by Windows for a person: CryptProtectData
 System.Configuration.DpapiProtectedConfigurationProvider | no | secrets kept by Windows for a person: CryptProtectData
 System.Security.Cryptography | no | keys kept by Windows (CNG and its older providers)
+System.Security.Cryptography.CspParameters | works | saying which key; none is kept by that
+System.Security.Cryptography.RSACryptoServiceProvider | no | a key kept by Windows; one made without CspParameters works
 System.Security.Cryptography.X509Certificates.X509Certificate2UI | no | Windows' dialogs for certificates: CertOpenStore
 System.Security.Principal.Windows | works | who is signed in and in which groups; becoming somebody else is refused
 System.Security.AccessControl | no | Windows' permissions
@@ -56,7 +80,10 @@ System.Windows.Forms.Design | works |
 System.Windows.Forms.Design.Editors | works |
 System.Windows.Forms.Primitives | works |
 System.Windows.Extensions | works |
-System.Media.SoundPlayer | no | playing a sound: PlaySoundW
+System.Media.SoundPlayer | works | making one and loading its sound
+System.Media.SoundPlayer.Play | no | playing a sound: PlaySoundW
+System.Media.SoundPlayer.PlaySync | no | playing a sound: PlaySoundW
+System.Media.SoundPlayer.PlayLooping | no | playing a sound: PlaySoundW
 System.Xaml.Permissions | no | WPF
 Microsoft.VisualBasic | works |
 Microsoft.VisualBasic.Forms | works |
