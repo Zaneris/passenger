@@ -122,6 +122,9 @@ internal static class WebShown
                 case ["size", { } wide, { } high]:
                     form.ClientSize = new Size(int.Parse(wide), int.Parse(high));
                     break;
+                case ["object"]:
+                    browser.ObjectForScripting = new ForPages(browser);
+                    break;
                 case ["go", { } where]:
                     browser.Navigate(where);
                     break;

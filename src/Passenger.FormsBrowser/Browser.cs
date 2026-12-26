@@ -604,6 +604,8 @@ internal sealed unsafe class Browser : BrowserFaces, IPageHeard
         return done.Wait(most) || Interlocked.CompareExchange(ref stands, Late, Asked) != Asked ? may : false;
     }
 
+    Task<string>? IPageHeard.Asked(string text) => external.Asked(text);
+
     void IPageHeard.Landed(PageLanded landed) => Later(() => Landed(landed));
 
     /// <summary>Tells the program of a page that is there, each thing in Internet Explorer's order: a page of its own text is told of after the empty one it is shown on.</summary>

@@ -63,7 +63,7 @@ internal static class Hands
                     "clip" => await ClipAsync(null),
                     "clip-put" => await ClipAsync(string.Join(' ', words[1..])),
                     "drag" => await DragAsync(words),
-                    "page" when words is [_, "calls", ..] => UnseenPage.Call(string.Join(' ', words[2..])),
+                    "page" when words is [_, "calls", ..] => await UnseenPage.CallAsync(string.Join(' ', words[2..])),
                     "page" => await Dispatcher.UIThread.InvokeAsync(() => UnseenPage.Do(words[1..])),
                     "icon-rows" => await Icons.Held.RowsAsync(),
                     "icon-choose" => await Icons.Held.ChooseAsync(string.Join(' ', words[1..])),

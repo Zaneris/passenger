@@ -133,8 +133,6 @@ public sealed class WebPageTests
     public async Task A_page_sees_nothing_of_ours_nor_of_what_shows_it()
     {
         const string Nothing = "none, undefined, undefined";
-        bool isMac = OperatingSystem.IsMacOS() && TestRun.OnRunner;
-        Assert.SkipUnless(isMac || (OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libwebkit2gtk-4.1.so.0", out _)), "Needs a web view of the system's, on a runner's screen or an X server of the test's");
         string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "looks.html");
         await File.WriteAllTextAsync(page, """
             <title>-</title><body><script>(function(){
@@ -143,12 +141,38 @@ public sealed class WebPageTests
             document.title = [more.join(' ') || 'none', typeof window.invokeCSharpAction, typeof (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.postAvWebViewMessage || undefined)].join(', ');
             })();</script></body>
             """, TestContext.Current.CancellationToken);
-        await using FormsAppRun? app = isMac ? await FormsAppRun.OnScreenAsync() : await FormsAppRun.StartAsync(seen: true);
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync($"web-do go {new Uri(page)}");
+        Assert.Contains($"'{Nothing}'", await app.SaysAsync("there file:"), StringComparison.Ordinal);
+    }
+
+    /// <summary>An app with a page in a web view of the system's, WebKitGTK's on an X server or a runner Mac's.</summary>
+    private static async Task<FormsAppRun> InAViewAsync()
+    {
+        bool isMac = OperatingSystem.IsMacOS() && TestRun.OnRunner;
+        Assert.SkipUnless(isMac || (OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libwebkit2gtk-4.1.so.0", out _)), "Needs a web view of the system's, on a runner's screen or an X server of the test's");
+        FormsAppRun? app = isMac ? await FormsAppRun.OnScreenAsync() : await FormsAppRun.StartAsync(seen: true);
         Assert.SkipWhen(app is null, "Xvfb is not installed, so no X server draws to memory here");
         await app.SaysAsync("there");
         await app.AskAsync("web-tries");
         await app.SaysAsync("there about:blank");
+        return app;
+    }
+
+    /// <summary>A site's own pages say what they may load and from where, and one that may ask nothing of anybody still has the object its app gives it.</summary>
+    [Fact]
+    public async Task A_page_that_may_ask_nothing_of_anybody_calls_the_app()
+    {
+        string page = Path.Combine(PathNames.Canonical(TestFolders.Create("forms-web-")), "strict.html");
+        await File.WriteAllTextAsync(page, """
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'"><title>asks</title><script>
+            var seen = window.external.Title(); document.title = [window.external.Greet('Ada', 2), seen, window.external.Till].join('|');
+            </script>
+            """, TestContext.Current.CancellationToken);
+        await using FormsAppRun app = await InAViewAsync();
+        await app.AskAsync("web-do object");
+        await app.SaysAsync("did object");
         await app.AskAsync($"web-do go {new Uri(page)}");
-        Assert.Contains($"'{Nothing}'", await app.SaysAsync("there file:"), StringComparison.Ordinal);
+        Assert.Contains("'Hello Ada Hello Ada|asks|3'", await app.SaysAsync("there file:"), StringComparison.Ordinal);
     }
 }

@@ -40,6 +40,9 @@ internal interface IPageHeard
     /// <param name="isNew">Whether a window of its own is asked for.</param>
     bool MayGo(Uri address, bool isNew);
 
+    /// <summary>What a page's dialog for a text (prompt) is answered with, where it is a call of the program and no dialog: the page waits for it. Null for a dialog.</summary>
+    Task<string>? Asked(string text);
+
     /// <summary>A page is there, whole or as the system says it can't be reached.</summary>
     void Landed(PageLanded page);
 

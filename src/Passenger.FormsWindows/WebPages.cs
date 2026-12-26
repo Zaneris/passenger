@@ -152,6 +152,8 @@ internal sealed class SystemPage : PageView
     private readonly IPageHeard heard;
     private readonly NativeWebView view = new() { Background = Brushes.White };
 
+    private Action? letsGo;
+
     public SystemPage(IPageHeard heard)
     {
         this.heard = heard;
@@ -162,6 +164,8 @@ internal sealed class SystemPage : PageView
         }
         view.EnvironmentRequested += (_, asked) => Apart(asked);
         view.AdapterCreated += (_, _) => WebBridge.TakeOut(view.TryGetPlatformHandle());
+        view.AdapterCreated += (_, _) => letsGo = WebCalls.Hear(view.TryGetPlatformHandle(), heard.Asked);
+        view.AdapterDestroyed += (_, _) => letsGo?.Invoke();
         view.AdapterCreated += (_, _) => Begin(begins);
         view.NavigationStarted += (_, starting) => starting.Cancel = starting.Request is { } to && !IsOwn(to) && !heard.MayGo(to, isNew: false);
         view.NavigationCompleted += (_, completed) => Unawaited.Observe(CompletedAsync(completed));

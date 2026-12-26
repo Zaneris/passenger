@@ -1,17 +1,16 @@
 using System.Globalization;
-using System.Net;
-using System.Net.Sockets;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Passenger.Win32;
 
 namespace Passenger.FormsBrowser;
 
 /// <summary>What a page calls the program by: window.external, the object the program gave as ObjectForScripting, and nothing where it gave none. A page waits for what it
-/// calls, so it asks by a request that holds its scripts, of this machine alone and by a word nobody can guess. A script the program runs in the page meanwhile is the
-/// request's answer: the page runs it and asks again with what it gave, so neither waits for the other.</summary>
+/// calls, so it asks by the one thing that holds its scripts and that no rule of a page's forbids, the dialog for a text (prompt), which is never shown: it begins with a
+/// word nobody can guess. A script the program runs in the page meanwhile is the answer: the page runs it and asks again with what it gave, so neither waits for the
+/// other.</summary>
 /// <param name="thread">The program's thread, which the object is called on.</param>
 /// <param name="given">The program's object as it is now; null for none.</param>
 internal sealed class External(int thread, Func<object?> given) : IDisposable
@@ -21,7 +20,6 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
     /// <summary>The calls under way, the innermost on top: a script run in the page within one may call anew.</summary>
     private readonly Stack<Call> calls = [];
     private readonly CancellationTokenSource gone = new();
-    private TcpListener? listener;
 
     /// <summary>A call of the page's: the request that waits now, and who waits for a script it was given.</summary>
     private sealed class Call(Request now)
@@ -53,21 +51,15 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
         {
             return null;
         }
-        if (listener is null)
-        {
-            listener = new TcpListener(IPAddress.Loopback, 0);
-            listener.Start();
-            Unawaited.Observe(Task.Run(ListenAsync));
-        }
         MemberInfo[] members = Members(held);
         string methods = Names(members.OfType<MethodInfo>()), values = Names(members.Where(each => each is PropertyInfo or FieldInfo));
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         return $$$"""
-            (function(at,methods,values){
-            var X=XMLHttpRequest,open=X.prototype.open,send=X.prototype.send,run=window.eval,write=JSON.stringify,read=JSON.parse;
-            function ask(what){for(;;){var x=new X();open.call(x,'POST',at,false);send.call(x,write(what));var told=read(x.responseText);
+            (function(word,methods,values){
+            var prompt=window.prompt.bind(window),run=window.eval,write=JSON.stringify,read=JSON.parse,Refused=EvalError;
+            function ask(what){for(;;){var told=read(prompt(word+write(what)))||{};
             if(!told.run){if(told.failed)throw new Error(told.failed);return told.value===null?undefined:told.value;}
-            var gave=null;try{gave=run(told.run);}catch(e){}what={gave:gave===undefined?null:gave};}}
+            what={gave:null};try{var gave=run(told.run);what.gave=gave===undefined?null:gave;}catch(e){if(e instanceof Refused)what.refused=true;}
+            }}
             function plain(a){return Array.prototype.map.call(a,function(v){return v===undefined||typeof v==='function'||(typeof v==='object'&&v!==null)?null:v;});}
             var it={};
             methods.forEach(function(n){it[n]=function(){return ask({call:n,with:plain(arguments)});};});
@@ -76,7 +68,7 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
             set:function(t,n,v){n=String(n).toLowerCase();if(values.indexOf(n)>=0)ask({set:n,with:plain([v])});return true;},
             has:function(t,n){n=String(n).toLowerCase();return n in it||values.indexOf(n)>=0;}});
             Object.defineProperty(window,'external',{value:object,configurable:true});
-            })('http://127.0.0.1:{{{port.ToString(CultureInfo.InvariantCulture)}}}/{{{word}}}',{{{methods}}},{{{values}}});
+            })('{{{word}}}',{{{methods}}},{{{values}}});
             """;
     }
 
@@ -86,79 +78,26 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
     private static MemberInfo[] Members(object held) =>
         [.. held.GetType().GetMembers(BindingFlags.Public | BindingFlags.Instance).Where(each => each.DeclaringType != typeof(object) && each is MethodInfo { IsSpecialName: false, IsGenericMethod: false } or PropertyInfo or FieldInfo)];
 
-    private async Task ListenAsync()
+    /// <summary>What a page asked by its dialog for a text, if it is a call of the program: the answer once there is one, and none that waits for ever. Null for a dialog of the
+    /// page's own, which doesn't know the word.</summary>
+    public Task<string>? Asked(string text)
     {
-        while (!gone.IsCancellationRequested)
-        {
-            try
-            {
-                TcpClient client = await listener!.AcceptTcpClientAsync(gone.Token).ConfigureAwait(false);
-                Unawaited.Observe(Task.Run(() => AnswerAsync(client)));
-            }
-            catch (Exception ended) when (ended is OperationCanceledException or SocketException or ObjectDisposedException)
-            {
-                return;
-            }
-        }
-    }
-
-    /// <summary>Hears one request and answers it once the program did.</summary>
-    private async Task AnswerAsync(TcpClient client)
-    {
-        using (client)
-        {
-            try
-            {
-                NetworkStream stream = client.GetStream();
-                if (await HeardAsync(stream).ConfigureAwait(false) is not { } body)
-                {
-                    return;
-                }
-                Request request = new(body);
-                Desk.Queue(thread).Tell(() => Take(request));
-                byte[] answer = Encoding.UTF8.GetBytes(await request.Answer.WaitAsync(gone.Token).ConfigureAwait(false));
-                string head = $"HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {answer.Length.ToString(CultureInfo.InvariantCulture)}\r\n"
-                    + "Access-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
-                await stream.WriteAsync((byte[])[.. Encoding.ASCII.GetBytes(head), .. answer], gone.Token).ConfigureAwait(false);
-            }
-            catch (Exception ended) when (ended is OperationCanceledException or IOException or SocketException or ObjectDisposedException)
-            {
-                // The page or the browser went meanwhile: nobody waits for it.
-            }
-        }
-    }
-
-    /// <summary>A request's body; null for one that doesn't know the word, or is no request.</summary>
-    private async Task<string?> HeardAsync(NetworkStream stream)
-    {
-        const int MostHead = 16 * 1024, MostBody = 64 * 1024 * 1024;
-        const string Length = "Content-Length:";
-        List<byte> head = [];
-        byte[] one = new byte[1];
-        while (head.Count < 4 || !(head[^4] == '\r' && head[^3] == '\n' && head[^2] == '\r' && head[^1] == '\n'))
-        {
-            if (head.Count >= MostHead || await stream.ReadAsync(one, gone.Token).ConfigureAwait(false) == 0)
-            {
-                return null;
-            }
-            head.Add(one[0]);
-        }
-        string[] lines = Encoding.ASCII.GetString([.. head]).Split("\r\n");
-        bool knows = CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(lines[0]), Encoding.ASCII.GetBytes($"POST /{word} HTTP/1.1"));
-        string? length = lines.FirstOrDefault(each => each.StartsWith(Length, StringComparison.OrdinalIgnoreCase));
-        if (!knows || length is null || !int.TryParse(length.AsSpan(Length.Length).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int bytes) || bytes > MostBody)
+        if (text.Length < word.Length || !CryptographicOperations.FixedTimeEquals(MemoryMarshal.AsBytes(text.AsSpan(0, word.Length)), MemoryMarshal.AsBytes(word.AsSpan())))
         {
             return null;
         }
-        byte[] body = new byte[bytes];
-        await stream.ReadExactlyAsync(body, gone.Token).ConfigureAwait(false);
-        return Encoding.UTF8.GetString(body);
+        Request request = new(text[word.Length..]);
+        // The page or the browser may go meanwhile, and a system's dialog has to be answered all the same.
+        CancellationTokenRegistration ends = gone.Token.Register(() => request.Is(new { value = (object?)null }));
+        request.Answer.GetAwaiter().OnCompleted(() => ends.Dispose());
+        Desk.Queue(thread).Tell(() => Take(request));
+        return request.Answer;
     }
 
     /// <summary>On the program's thread: a call of the page's, or what a script it was answered with gave.</summary>
     private void Take(Request request)
     {
-        const string Gave = "gave";
+        const string Gave = "gave", Refused = "refused";
         JsonDocument read;
         try
         {
@@ -182,6 +121,10 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
                 if (calls.TryPeek(out Call? waits) && waits.Script is { } script)
                 {
                     (waits.Now, waits.Script) = (request, null);
+                    if (asked.TryGetProperty(Refused, out _))
+                    {
+                        Failures.Tell("a web page that forbids scripts made of texts (Content-Security-Policy) gives the program nothing while it waits for it");
+                    }
                     script.SetResult(value.GetRawText());
                 }
                 else
@@ -301,9 +244,5 @@ internal sealed class External(int thread, Func<object?> given) : IDisposable
         }
     }
 
-    public void Dispose()
-    {
-        gone.Cancel();
-        listener?.Dispose();
-    }
+    public void Dispose() => gone.Cancel();
 }

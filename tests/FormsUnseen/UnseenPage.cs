@@ -123,20 +123,20 @@ internal sealed partial class UnseenPage : PageView
 
     /// <summary>Calls the program as window.external does, by what the script the pages begin with knows: what is asked, and each script the program runs meanwhile is
     /// answered with the page's title, or yes where it asks for none. What came of it at last; "nothing" where no page may call.</summary>
-    public static string Call(string asked)
+    public static async Task<string> CallAsync(string asked)
     {
         if (Last is not { begins: { } begins } shown)
         {
             return "nothing";
         }
-        using HttpClient page = new();
-        Uri at = new(Called().Match(begins).Value);
+        string word = Called().Match(begins).Groups[1].Value;
         for (string body = asked; ;)
         {
-            using HttpRequestMessage request = new(HttpMethod.Post, at) { Content = new StringContent(body) };
-            using HttpResponseMessage response = page.Send(request);
-            using StreamReader reads = new(response.Content.ReadAsStream());
-            string told = reads.ReadToEnd();
+            if (shown.heard.Asked(word + body) is not { } answer)
+            {
+                return "a dialog";
+            }
+            string told = await answer;
             using JsonDocument read = JsonDocument.Parse(told);
             if (!read.RootElement.TryGetProperty("run", out JsonElement script))
             {
@@ -146,7 +146,7 @@ internal sealed partial class UnseenPage : PageView
         }
     }
 
-    [GeneratedRegex(@"http://127\.0\.0\.1:\d+/[0-9A-F]+", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("\\('([0-9A-F]{32})'", RegexOptions.CultureInvariant)]
     private static partial Regex Called();
 
     public override void Again() => Tell();
