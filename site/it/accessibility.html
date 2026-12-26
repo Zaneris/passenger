@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger con un’utilità per la lettura dello schermo: l’accessibilità in un IDE C# gratuito</title>
-    <meta name="description" content="Cosa offre Passenger, un IDE gratuito per C# e .NET, con VoiceOver, Assistente vocale, NVDA, JAWS o Orca, da tastiera e con un contrasto leggibile: sistema per sistema."/>
+    <meta name="description" content="Cosa offre Passenger, un IDE gratuito per C# e .NET, con VoiceOver, Assistente vocale, NVDA o JAWS, da tastiera e con un contrasto leggibile: sistema per sistema."/>
     <link rel="canonical" href="https://passenger-ide.net/it/accessibility"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
@@ -36,7 +36,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/it/accessibility"/>
     <meta property="og:title" content="Passenger con un’utilità per la lettura dello schermo: l’accessibilità in un IDE C# gratuito"/>
-    <meta property="og:description" content="Cosa offre Passenger, un IDE gratuito per C# e .NET, con VoiceOver, Assistente vocale, NVDA, JAWS o Orca, da tastiera e con un contrasto leggibile: sistema per sistema."/>
+    <meta property="og:description" content="Cosa offre Passenger, un IDE gratuito per C# e .NET, con VoiceOver, Assistente vocale, NVDA o JAWS, da tastiera e con un contrasto leggibile: sistema per sistema."/>
     <meta property="og:image" content="https://passenger-ide.net/images/it/social-1c5fca85.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -46,7 +46,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger con un’utilità per la lettura dello schermo: l’accessibilità in un IDE C# gratuito"/>
-    <meta name="twitter:description" content="Cosa offre Passenger, un IDE gratuito per C# e .NET, con VoiceOver, Assistente vocale, NVDA, JAWS o Orca, da tastiera e con un contrasto leggibile: sistema per sistema."/>
+    <meta name="twitter:description" content="Cosa offre Passenger, un IDE gratuito per C# e .NET, con VoiceOver, Assistente vocale, NVDA o JAWS, da tastiera e con un contrasto leggibile: sistema per sistema."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/it/social-1c5fca85.png"/>
     <meta name="twitter:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Debug a passi indietro. L’IDE gratuito per C# e .NET.»"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -122,7 +122,7 @@
         <div class="wrap">
             <p class="kicker">Accessibilità</p>
             <h1>Un IDE C# che il tuo lettore di schermo sa leggere</h1>
-            <p class="lede">Dalla 0.4.0, un’utilità per la lettura dello schermo legge l’editor di codice e il terminale di Passenger come legge un campo di testo, annuncia ciò che Passenger ti comunica e si orienta nella finestra da tastiera. Questa pagina dice cosa riceve oggi ogni sistema, e cosa manca ancora.</p>
+            <p class="lede">Su Windows e macOS, un’utilità per la lettura dello schermo legge l’editor di codice e il terminale di Passenger come legge un campo di testo, annuncia ciò che Passenger ti comunica e si orienta nella finestra da tastiera. Questa pagina dice cosa riceve oggi ogni sistema, e cosa manca ancora.</p>
             <div class="actions">
                 <a class="button primary" href="/it/#download">Scarica Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/issues">Dicci cosa ti ostacola</a>
@@ -133,7 +133,7 @@
     <div class="wrap page-body">
         <section id="systems">
             <h2>Il tuo lettore di schermo, sistema per sistema</h2>
-            <p class="intro">Passenger disegna da sé il proprio editor e il proprio terminale, e quindi passa da sé il loro testo al lettore di schermo di ogni sistema, tramite le interfacce di accessibilità del sistema stesso.</p>
+            <p class="intro">Passenger disegna da sé il proprio editor e il proprio terminale, e quindi su Windows e macOS passa da sé il loro testo al lettore di schermo, tramite le interfacce di accessibilità del sistema stesso.</p>
             <div class="grid">
                 <div class="card">
     <h3>Windows: Assistente vocale, NVDA e JAWS</h3>
@@ -150,9 +150,9 @@
 </div>
 
                 <div class="card">
-    <h3>Linux: Orca, in parte</h3>
-                    <p>Orca legge la riga in cui si trova il cursore nell’editor di codice e nel terminale, di nuovo quando il cursore passa a un’altra riga o la riga cambia, e ogni albero con il livello e la posizione di ogni riga.</p>
-                    <p>La lettura per carattere e per parola e il seguire la selezione su Linux non ci sono ancora, e ciò che Passenger ti comunica raggiunge Orca solo come testo cambiato, che potrebbe non leggere ad alta voce.</p>
+    <h3>Linux: Orca, per ora molto poco</h3>
+                    <p>Provato con Orca 50.2 su Ubuntu 26.04, Orca legge l’albero di Esplora file, ogni riga con il suo livello e se è aperta, e nell’editor di codice la riga in cui si trova il cursore quando ci arrivi e mentre scrivi.</p>
+                    <p>Spostando il cursore non si sente nulla, e nemmeno i menu, l’elenco di completamento, i controlli di una finestra di dialogo e ciò che stampa il terminale. Con un lettore di schermo su Linux, Passenger non si può ancora usare davvero. <a href="https://github.com/Zaneris/passenger/issues/3764">Ci stiamo lavorando</a>.</p>
                 
 </div>
 
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>Annunciato mentre lavori</h2>
-            <p class="intro">Ciò che cambia sullo schermo mentre lavori viene comunicato al tuo lettore di schermo, nella lingua in cui leggi Passenger, mentre i tasti restano dove sei.</p>
+            <p class="intro">Su Windows e macOS, ciò che cambia sullo schermo mentre lavori viene comunicato al tuo lettore di schermo, nella lingua in cui leggi Passenger, mentre i tasti restano dove sei.</p>
             <dl class="facts">
                 <div>
                     <dt>Ciò che Passenger ti comunica</dt>
@@ -208,7 +208,7 @@
             <dl class="facts">
                 <div>
                     <dt>Aree</dt>
-                    <dd>Area successiva (Ctrl+Alt+` su Windows e Linux, Ctrl+Cmd+` sul Mac) e Area precedente, lo stesso con Maiusc, girano tra barra degli strumenti, finestre degli strumenti, editor e barra di stato nell’ordine in cui si trovano, ciascuna nominata all’ingresso: «Esplora file, finestra degli strumenti», «Notes.txt, editor».</dd>
+                    <dd>Area successiva (Ctrl+Alt+` su Windows e Linux, Ctrl+Cmd+` sul Mac) e Area precedente, lo stesso con Maiusc, girano tra barra degli strumenti, finestre degli strumenti, editor e barra di stato nell’ordine in cui si trovano, ciascuna nominata all’ingresso su Windows e macOS: «Esplora file, finestra degli strumenti», «Notes.txt, editor».</dd>
                 </div>
                 <div>
                     <dt>Ogni azione per nome</dt>
@@ -264,7 +264,7 @@
             <h2>Non ancora</h2>
             <p class="intro">Cosa trova ancora nella 0.5.10 chi usa un lettore di schermo. Se c’è altro che ti ostacola, <a href="https://github.com/Zaneris/passenger/issues">apri una issue</a> indicando il sistema e il lettore di schermo.</p>
             <ul class="limits">
-                <li><strong>Su Linux</strong>, la lettura per carattere e per parola, il seguire la selezione e il sentire con certezza ciò che Passenger ti comunica.</li>
+                <li><strong>Su Linux</strong>, quasi tutto ciò che si sente su Windows e macOS: il cursore che si sposta, i menu, il completamento, le finestre di dialogo e il terminale restano muti.</li>
             </ul>
         </section>
     </div>

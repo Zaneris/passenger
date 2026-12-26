@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Ekran okuyucuyla Passenger: ücretsiz bir C# IDE’sinde erişilebilirlik</title>
-    <meta name="description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA, JAWS veya Orca ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
+    <meta name="description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA veya JAWS ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
     <link rel="canonical" href="https://passenger-ide.net/tr/accessibility"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
@@ -36,7 +36,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/tr/accessibility"/>
     <meta property="og:title" content="Ekran okuyucuyla Passenger: ücretsiz bir C# IDE’sinde erişilebilirlik"/>
-    <meta property="og:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA, JAWS veya Orca ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
+    <meta property="og:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA veya JAWS ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
     <meta property="og:image" content="https://passenger-ide.net/images/tr/social-11ef8f4c.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -46,7 +46,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Ekran okuyucuyla Passenger: ücretsiz bir C# IDE’sinde erişilebilirlik"/>
-    <meta name="twitter:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA, JAWS veya Orca ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
+    <meta name="twitter:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA veya JAWS ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-11ef8f4c.png"/>
     <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -122,7 +122,7 @@
         <div class="wrap">
             <p class="kicker">Erişilebilirlik</p>
             <h1>Ekran okuyucunuzun okuyabileceği bir C# IDE’si</h1>
-            <p class="lede">0.4.0’dan itibaren bir ekran okuyucu, Passenger’ın kod düzenleyicisini ve terminalini bir metin alanını okuduğu gibi okur, Passenger’ın size söylediklerini duyar ve klavyeden pencerede yolunu bulur. Bu sayfa her sistemin bugün neler aldığını ve henüz neyin olmadığını söyler.</p>
+            <p class="lede">Windows ve macOS’ta bir ekran okuyucu, Passenger’ın kod düzenleyicisini ve terminalini bir metin alanını okuduğu gibi okur, Passenger’ın size söylediklerini duyar ve klavyeden pencerede yolunu bulur. Bu sayfa her sistemin bugün neler aldığını ve henüz neyin olmadığını söyler.</p>
             <div class="actions">
                 <a class="button primary" href="/tr/#download">Passenger’ı İndir</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/issues">Önünüze neyin çıktığını bize söyleyin</a>
@@ -133,7 +133,7 @@
     <div class="wrap page-body">
         <section id="systems">
             <h2>Ekran okuyucunuz, sistem sistem</h2>
-            <p class="intro">Passenger kendi düzenleyicisini ve terminalini çizer, bu nedenle her sistemin ekran okuyucusuna metinlerini kendisi, sistemin kendi erişilebilirlik arabirimleri üzerinden verir.</p>
+            <p class="intro">Passenger kendi düzenleyicisini ve terminalini çizer, bu nedenle Windows ve macOS’ta ekran okuyucuya metinlerini kendisi, sistemin kendi erişilebilirlik arabirimleri üzerinden verir.</p>
             <div class="grid">
                 <div class="card">
     <h3>Windows: Narrator, NVDA ve JAWS</h3>
@@ -150,9 +150,9 @@
 </div>
 
                 <div class="card">
-    <h3>Linux: Orca, kısmen</h3>
-                    <p>Orca, kod düzenleyicisinde ve terminalde imlecin bulunduğu satırı okur; imleç başka bir satıra geçtiğinde veya satır değiştiğinde yeniden; ve her ağacı her satırın düzeyi ve yeriyle.</p>
-                    <p>Karakter ve sözcük olarak okuma ve seçimi izleme Linux’ta henüz yok; Passenger’ın size söyledikleri Orca’ya yalnızca değişen metin olarak ulaşır ve Orca onu okumayabilir.</p>
+    <h3>Linux: Orca, şimdilik çok az</h3>
+                    <p>Ubuntu 26.04’te Orca 50.2 ile denendi: Orca, Gezgin’in ağacını, her satırı düzeyiyle ve açık olup olmadığıyla okur; kod düzenleyicisinde ise imlecin bulunduğu satırı, o satıra geldiğinizde ve yazarken okur.</p>
+                    <p>İmleci hareket ettirmek sessizdir; menüler, tamamlama listesi, bir iletişim kutusunun denetimleri ve terminalin yazdıkları da öyle. Linux’ta bir ekran okuyucuyla Passenger henüz gerçekten kullanılamıyor. <a href="https://github.com/Zaneris/passenger/issues/3764">Üzerinde çalışıyoruz</a>.</p>
                 
 </div>
 
@@ -161,7 +161,7 @@
 
         <section id="heard">
             <h2>Siz çalışırken duyulur</h2>
-            <p class="intro">Siz çalışırken ekranda değişenler ekran okuyucunuza Passenger’ı okuduğunuz dilde söylenir, tuşlar ise sizin olduğunuz yerde kalır.</p>
+            <p class="intro">Windows ve macOS’ta, siz çalışırken ekranda değişenler ekran okuyucunuza Passenger’ı okuduğunuz dilde söylenir, tuşlar ise sizin olduğunuz yerde kalır.</p>
             <dl class="facts">
                 <div>
                     <dt>Passenger’ın size söyledikleri</dt>
@@ -208,7 +208,7 @@
             <dl class="facts">
                 <div>
                     <dt>Bölgeler</dt>
-                    <dd>Sonraki Bölge (Windows ve Linux’ta Ctrl+Alt+`, Mac’te Ctrl+Cmd+`) ve Shift ile aynısı olan Önceki Bölge; araç çubuğunu, araç pencerelerini, düzenleyicileri ve durum çubuğunu durdukları sırayla dolaşır, her biri girdiğinizde adlandırılır: “Gezgin, araç penceresi”, “Notes.txt, düzenleyici”.</dd>
+                    <dd>Sonraki Bölge (Windows ve Linux’ta Ctrl+Alt+`, Mac’te Ctrl+Cmd+`) ve Shift ile aynısı olan Önceki Bölge; araç çubuğunu, araç pencerelerini, düzenleyicileri ve durum çubuğunu durdukları sırayla dolaşır, Windows ve macOS’ta her biri girdiğinizde adlandırılır: “Gezgin, araç penceresi”, “Notes.txt, düzenleyici”.</dd>
                 </div>
                 <div>
                     <dt>Adıyla her eylem</dt>
@@ -264,7 +264,7 @@
             <h2>Henüz yok</h2>
             <p class="intro">Bir ekran okuyucu kullanıcısının 0.5.10’da hâlâ karşılaştıkları. Önünüze başka bir şey çıkarsa lütfen sisteminizi ve ekran okuyucunuzu adlandıran <a href="https://github.com/Zaneris/passenger/issues">bir sorun açın</a>.</p>
             <ul class="limits">
-                <li><strong>Linux’ta</strong> karakter ve sözcük olarak okuma, seçimi izleme ve Passenger’ın size söylediklerini kesin olarak duyma.</li>
+                <li><strong>Linux’ta</strong> Windows ve macOS’ta duyulanların neredeyse tamamı: hareket eden imleç, menüler, kod tamamlama, iletişim kutuları ve terminal sessizdir.</li>
             </ul>
         </section>
     </div>

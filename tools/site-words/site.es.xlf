@@ -1642,9 +1642,9 @@
         <target state="translated" state-qualifier="leveraged-mt">¿Puedo usarlo con un lector de pantalla?</target>
         <note>index: summary 7</note>
       </trans-unit>
-      <trans-unit id="bef7fa38648e">
-        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the line the caret is on. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sí, en Windows y macOS: Narrador, NVDA, JAWS y VoiceOver leen el editor de código y el terminal por carácter, palabra y línea, y anuncian el autocompletado, los mensajes de estado y los árboles. En Linux, Orca lee la línea donde está el cursor. &lt;a href="/accessibility"&gt;Lo que recibe cada sistema&lt;/a&gt;, y lo que aún falta.</target>
+      <trans-unit id="e22431bbcd6a">
+        <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads little of Passenger so far. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sí, en Windows y macOS: Narrador, NVDA, JAWS y VoiceOver leen el editor de código y el terminal por carácter, palabra y línea, y anuncian el autocompletado, los mensajes de estado y los árboles. En Linux, Orca lee poco de Passenger por ahora. &lt;a href="/accessibility"&gt;Lo que recibe cada sistema&lt;/a&gt;, y lo que aún falta.</target>
         <note>index: p 126</note>
       </trans-unit>
       <trans-unit id="fbd45fb333a7">
@@ -1812,9 +1812,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger con un lector de pantalla: accesibilidad en un IDE de C# gratuito</target>
         <note>accessibility: title 1</note>
       </trans-unit>
-      <trans-unit id="61e35245e1b6">
-        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA, JAWS u Orca, desde el teclado y con un contraste legible: sistema por sistema.</target>
+      <trans-unit id="b766ec5147fe">
+        <source>What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA or JAWS, from the keyboard, and at readable contrast: system by system.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que Passenger, un IDE de C# y .NET gratuito, le ofrece con VoiceOver, Narrador, NVDA o JAWS, desde el teclado y con un contraste legible: sistema por sistema.</target>
         <note>accessibility: meta description 1</note>
       </trans-unit>
       <trans-unit id="9046da16aea9">
@@ -1847,9 +1847,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un IDE de C# que su lector de pantalla puede leer</target>
         <note>accessibility: h1 1</note>
       </trans-unit>
-      <trans-unit id="9cd3cd8cf5b9">
-        <source>From 0.4.0, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Desde la 0.4.0, un lector de pantalla lee el editor de código y el terminal de Passenger como lee un campo de texto, anuncia lo que Passenger le dice y recorre la ventana desde el teclado. Esta página indica lo que recibe cada sistema hoy, y lo que aún falta.</target>
+      <trans-unit id="44cb40a0a414">
+        <source>On Windows and macOS, a screen reader reads Passenger's code editor and terminal as it reads a text field, hears what Passenger tells you, and finds its way round the window from the keyboard. This page says what each system gets today, and what isn't there yet.</source>
+        <target state="translated" state-qualifier="leveraged-mt">En Windows y macOS, un lector de pantalla lee el editor de código y el terminal de Passenger como lee un campo de texto, anuncia lo que Passenger le dice y recorre la ventana desde el teclado. Esta página indica lo que recibe cada sistema hoy, y lo que aún falta.</target>
         <note>accessibility: p 2</note>
       </trans-unit>
       <trans-unit id="6a4b5ee11d67">
@@ -1867,9 +1867,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Su lector de pantalla, sistema por sistema</target>
         <note>accessibility: h2 1</note>
       </trans-unit>
-      <trans-unit id="c3d5d39f5214">
-        <source>Passenger draws its own editor and terminal, so it gives each system's screen reader their text itself, through the system's own accessibility interfaces.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger dibuja su propio editor y su propio terminal, así que entrega él mismo su texto al lector de pantalla de cada sistema, mediante las interfaces de accesibilidad del propio sistema.</target>
+      <trans-unit id="ac1b0078f754">
+        <source>Passenger draws its own editor and terminal, so on Windows and macOS it gives the screen reader their text itself, through the system's own accessibility interfaces.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger dibuja su propio editor y su propio terminal, así que en Windows y macOS entrega él mismo su texto al lector de pantalla, mediante las interfaces de accesibilidad del propio sistema.</target>
         <note>accessibility: p 3</note>
       </trans-unit>
       <trans-unit id="ef1c2e430e26">
@@ -1897,19 +1897,19 @@
         <target state="translated" state-qualifier="leveraged-mt">El editor de código y el terminal se leen como un área de texto del sistema: por carácter, palabra y línea, siguiendo y anunciando la selección, revisando cualquier línea, y oyendo lo que escribió o borró cada tecla y adónde fue el cursor.</target>
         <note>accessibility: p 6</note>
       </trans-unit>
-      <trans-unit id="d9d468d109e4">
-        <source>Linux: Orca, in part</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca, en parte</target>
+      <trans-unit id="4ce6e420c624">
+        <source>Linux: Orca, very little so far</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux: Orca, muy poco por ahora</target>
         <note>accessibility: h3 3</note>
       </trans-unit>
-      <trans-unit id="7e3115378efa">
-        <source>Orca reads the line the caret is on in the code editor and the terminal, again as the caret moves to another line or the line changes, and every tree with each row's level and place.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Orca lee la línea donde está el cursor en el editor de código y el terminal, de nuevo cuando el cursor pasa a otra línea o la línea cambia, y cada árbol con el nivel y la posición de cada fila.</target>
+      <trans-unit id="03d4a0b7780e">
+        <source>Tried with Orca 50.2 on Ubuntu 26.04, Orca reads the Explorer's tree, each row with its level and whether it is open, and in the code editor the line the caret is on as you come to it and as you type.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Probado con Orca 50.2 en Ubuntu 26.04, Orca lee el árbol del Explorador, cada fila con su nivel y si está abierta, y en el editor de código la línea donde está el cursor cuando llega a ella y cuando escribe.</target>
         <note>accessibility: p 8</note>
       </trans-unit>
-      <trans-unit id="084501910718">
-        <source>Reading by character and word and following the selection aren't there yet on Linux, and what Passenger tells you reaches Orca only as changed text, which it may not read out.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La lectura por carácter y palabra y el seguimiento de la selección aún no están en Linux, y lo que Passenger le dice solo llega a Orca como texto cambiado, que puede no leer en voz alta.</target>
+      <trans-unit id="8861027e27bd">
+        <source>Moving the caret is silent, and so are menus, the completion list, the controls of a dialog and what the terminal prints. With a screen reader on Linux, Passenger can't really be used yet. We are &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;working on it&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Al mover el cursor no se oye nada, y tampoco se oyen los menús, la lista de autocompletado, los controles de un cuadro de diálogo ni lo que muestra el terminal. Con un lector de pantalla en Linux, Passenger aún no se puede usar de verdad. &lt;a href="https://github.com/Zaneris/passenger/issues/3764"&gt;Estamos trabajando en ello&lt;/a&gt;.</target>
         <note>accessibility: p 9</note>
       </trans-unit>
       <trans-unit id="d66999e5d92b">
@@ -1917,9 +1917,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Anunciado mientras trabaja</target>
         <note>accessibility: h2 2</note>
       </trans-unit>
-      <trans-unit id="026e793f75aa">
-        <source>What changes on the screen as you work is told to your screen reader, in the language you read Passenger in, while the keys stay where you are.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lo que cambia en la pantalla mientras trabaja se comunica a su lector de pantalla, en el idioma en que lee Passenger, mientras las teclas se quedan donde está usted.</target>
+      <trans-unit id="b4beb487c5c4">
+        <source>On Windows and macOS, what changes on the screen as you work is told to your screen reader, in the language you read Passenger in, while the keys stay where you are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">En Windows y macOS, lo que cambia en la pantalla mientras trabaja se comunica a su lector de pantalla, en el idioma en que lee Passenger, mientras las teclas se quedan donde está usted.</target>
         <note>accessibility: p 10</note>
       </trans-unit>
       <trans-unit id="62677c857a6c">
@@ -2027,9 +2027,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Áreas</target>
         <note>accessibility: dt 10</note>
       </trans-unit>
-      <trans-unit id="b33440cfd3a0">
-        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Siguiente área (Ctrl+Alt+` en Windows y Linux, Ctrl+Cmd+` en el Mac) y Área anterior, lo mismo con Mayús, recorren la barra de herramientas, las ventanas de herramientas, los editores y la barra de estado en el orden en que están, cada uno nombrado al entrar: «Explorador, ventana de herramientas», «Notes.txt, editor».</target>
+      <trans-unit id="11e2b1813216">
+        <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named on Windows and macOS as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Siguiente área (Ctrl+Alt+` en Windows y Linux, Ctrl+Cmd+` en el Mac) y Área anterior, lo mismo con Mayús, recorren la barra de herramientas, las ventanas de herramientas, los editores y la barra de estado en el orden en que están, cada uno nombrado al entrar en Windows y macOS: «Explorador, ventana de herramientas», «Notes.txt, editor».</target>
         <note>accessibility: dd 10</note>
       </trans-unit>
       <trans-unit id="253603ecc18f">
@@ -2152,9 +2152,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Lo que un usuario de lector de pantalla aún encuentra en la 0.5.10. Si algo más se le interpone, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;abra una incidencia&lt;/a&gt; indicando su sistema y su lector de pantalla.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
-      <trans-unit id="89ef1e8ad1a8">
-        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, reading by character and word, following the selection, and hearing what Passenger tells you for certain.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;En Linux&lt;/strong&gt;, la lectura por carácter y palabra, el seguimiento de la selección y oír con certeza lo que Passenger le dice.</target>
+      <trans-unit id="2ab6db00b57e">
+        <source>&lt;strong&gt;On Linux&lt;/strong&gt;, nearly all of what is heard on Windows and macOS: the moving caret, menus, completion, dialogs and the terminal are silent.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;En Linux&lt;/strong&gt;, casi todo lo que se oye en Windows y macOS: el movimiento del cursor, los menús, el autocompletado, los cuadros de diálogo y el terminal no se oyen.</target>
         <note>accessibility: li 1</note>
       </trans-unit>
       <trans-unit id="03966e94f03d">
@@ -4342,9 +4342,9 @@
         <target state="translated" state-qualifier="leveraged-mt">La barra de herramientas es la barra de título de la ventana, como en Windows y macOS, con los botones de la ventana a la derecha. Para tener en su lugar la barra de título de su gestor de ventanas, desactive Configuración | Apariencia | Diseño | Combinar el menú principal con el título de la ventana. Con WSL y con gestores de ventanas en mosaico, se queda la del gestor de ventanas.</target>
         <note>linux: p 8</note>
       </trans-unit>
-      <trans-unit id="4f06b7f601f3">
-        <source>With Orca, Passenger reads the line the caret is on in the code editor and the terminal; &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Con Orca, Passenger lee la línea donde está el cursor en el editor de código y el terminal; &lt;a href="/accessibility"&gt;Accesibilidad&lt;/a&gt; dice lo que recibe el lector de pantalla de cada sistema.</target>
+      <trans-unit id="66120aa7f3c8">
+        <source>With a screen reader, Passenger can't really be used on Linux yet: Orca reads little of it so far. &lt;a href="/accessibility"&gt;Accessibility&lt;/a&gt; says what each system's screen reader gets.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Con un lector de pantalla, Passenger aún no se puede usar de verdad en Linux: por ahora Orca lee poco de él. &lt;a href="/accessibility"&gt;Accesibilidad&lt;/a&gt; dice lo que recibe el lector de pantalla de cada sistema.</target>
         <note>linux: p 9</note>
       </trans-unit>
       <trans-unit id="0b5260e1b405">

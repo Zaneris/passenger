@@ -156,7 +156,7 @@ tar -xzf Passenger-linux-$arch.tar.gz</pre>
 
     <p>A barra de ferramentas é a barra de título da janela, como no Windows e no macOS, com os botões da janela à direita. Para ter a barra de título do seu gerenciador de janelas no lugar, desative Configurações | Aparência | Layout | Mesclar o menu principal com o título da janela. No WSL e em gerenciadores de janelas lado a lado, fica a do gerenciador de janelas.</p>
 
-    <p>Com o Orca, o Passenger lê a linha em que o cursor está no editor de código e no terminal; <a href="/pt/accessibility">Acessibilidade</a> diz o que o leitor de tela de cada sistema recebe.</p>
+    <p>Com um leitor de tela, ainda não dá para usar o Passenger de verdade no Linux: por enquanto o Orca lê pouco dele. <a href="/pt/accessibility">Acessibilidade</a> diz o que o leitor de tela de cada sistema recebe.</p>
 
     <h2>Atualizar</h2>
     <p>Instalado com <code>install.sh</code>, o Passenger se atualiza sozinho. Ele baixa uma versão mais nova em segundo plano (Ajuda | Verificar Atualizações pergunta na hora), verifica em relação às somas SHA-256 da versão e a coloca no lugar ao fechar, ou na hora com Reiniciar para Atualizar, mantendo suas configurações. Instalado para todos, ele não precisa de senha onde o <code>sudo</code> não pede nenhuma, como em uma distrobox, pede a senha de um administrador onde o seu desktop consegue pedir, ou dá o comando para você executar. A versão substituída é guardada até a nova iniciar.</p>
