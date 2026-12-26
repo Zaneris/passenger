@@ -242,13 +242,24 @@ public sealed class TerminalTests
                 Ui.WaitFor(Looked, () => $"this machine's folders to be looked in again once {program} is back in front of ssh, nothing drawn or pointed at since:"
                     + $" a relative path stays no link until a key is pressed. The terminal shows:\n{Screen(shell)}");
                 Ui.WaitFor(Linked, $"the path to be a link again once {program} is back in front");
-                Run(window, OperatingSystem.IsWindows() ? "sort" : "cat");
+                // Windows' own by its path: Git's, first on the PATH under its bash, ends its input by Ctrl+D and takes no Ctrl+Z.
+                Run(window, OperatingSystem.IsWindows() ? Path.Combine(Environment.SystemDirectory, "sort.exe") : "cat");
                 Assert.True(Looked(), $"A program of this machine run in {program} after ssh was taken for ssh still in front, so the paths it prints are no links");
                 Ui.WaitFor(() => window.TerminalPanel.Programs.Count == 1, () => $"this machine's program to run in {program}, where the terminal's programs are [{string.Join(", ", window.TerminalPanel.Programs)}]. The terminal shows:\n{Screen(shell)}");
-                shell.Write(end);
+                if (OperatingSystem.IsWindows())
+                {
+                    // As a person ends it, by the keys the terminal sends on.
+                    Ui.Press(window, "control Z");
+                    Ui.Press(window, "ENTER");
+                }
+                else
+                {
+                    shell.Write(end);
+                }
                 Ui.WaitFor(() => shell.Screen.CursorColumn > 0 && DotnetProcesses.ShellInFront(shell.ProcessId!.Value) == true, () => $"{program} back in front of this machine's program,"
                     + $" once its input ended; the terminal's programs are [{string.Join(", ", window.TerminalPanel.Programs)}], and the system says the shell has the terminal:"
-                    + $" {DotnetProcesses.ShellInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"}. The terminal shows:\n{Screen(shell)}");
+                    + $" {DotnetProcesses.ShellInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"}. It was sent {(OperatingSystem.IsWindows() ? "Ctrl+Z and Enter" : "Ctrl+D")}, and the PATH's own sort is"
+                    + $" {Programs.OnPath("sort") ?? "none"}. The terminal shows:\n{string.Join('\n', Screen(shell).Split('\n').Where(l => l.Length > 0))}");
 
                 // A container tool's exec is told by its arguments, read from the system on each.
                 Print();
