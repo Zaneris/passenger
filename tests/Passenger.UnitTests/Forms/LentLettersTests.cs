@@ -46,6 +46,69 @@ public sealed class LentLettersTests
         }
     }
 
+    /// <summary>A sign Windows draws as one takes one room, however many characters it is written with and whether a font of this machine joins them or none has any.</summary>
+    [Theory]
+    [InlineData("👍🏽", 1)]
+    [InlineData("👨‍👩‍👧", 1)]
+    [InlineData("👨🏽‍💻", 1)]
+    [InlineData("❤️‍🔥", 1)]
+    [InlineData("🏴\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F", 1)]
+    [InlineData("⚙️", 1)]
+    [InlineData("🏽", 1)]
+    [InlineData("💾🏽", 2)]
+    [InlineData("👍🏽🏽", 2)]
+    [InlineData("💾‍🔍", 2)]
+    [InlineData("👨‍🔍", 2)]
+    [InlineData("👍👍", 2)]
+    public void A_sign_of_several_characters_takes_one_room(string sign, int rooms)
+    {
+        const string Nowhere = "x-nowhere";
+        Face face = Face.Of("Segoe UI", -16, 400, italic: false);
+        foreach (int point in sign.EnumerateRunes().Select(rune => rune.Value))
+        {
+            Shaped.Lent[(point, false, Nowhere)] = null;
+        }
+        int wide = rooms * Pictures.WidthAt(face.Pixels, isBold: false);
+        Assert.Equal(wide, Shaped.Of(sign, face).Width);
+        Assert.Equal(wide, Shaped.Of(sign, face, hinted: true, Nowhere).Width);
+        Assert.Equal(Shaped.Of("a", face).Width + wide + Shaped.Of("b", face).Width, Shaped.Of($"a{sign}b", face, hinted: true, Nowhere).Width, 1.0f);
+    }
+
+    /// <summary>Signs between words read from the right are read from the right too, each in a room of its own, where the first had no glyph and the last had all: by this
+    /// machine's fonts and by none. Asked of places, as a font of colored pictures alone has no outline to draw.</summary>
+    [Theory]
+    [InlineData("😀😀", 2)]
+    [InlineData("👍🏽💾", 2)]
+    [InlineData("💾👍🏽😀", 3)]
+    public void Each_sign_among_right_to_left_words_stands_in_its_room(string signs, int count)
+    {
+        const string Word = "\u05D0", Nowhere = "x-nowhere";
+        Face face = Face.Of("Segoe UI", -16, 400, italic: false);
+        foreach (int point in signs.EnumerateRunes().Select(rune => rune.Value))
+        {
+            Shaped.Lent[(point, false, Nowhere)] = null;
+        }
+        int room = Pictures.WidthAt(face.Pixels, isBold: false);
+        foreach (string? language in new[] { null, Nowhere })
+        {
+            Shaped shaped = Shaped.Of(Word + signs + Word, face, hinted: true, language);
+            float word = Shaped.Of(Word, face, hinted: true, language).Width;
+            Assert.Equal((2 * word) + (count * room), shaped.Width, 1.0f);
+            int[] each = [.. Enumerable.Range(0, count).Select(i => shaped.Places.Count(at => at >= word + (i * room) - 1 && at < word + ((i + 1) * room) - 1))];
+            Assert.True(each.All(glyphs => language is null ? glyphs > 0 : glyphs == 1), $"with {language ?? "this machine's fonts"} the rooms have {string.Join(", ", each)} glyphs");
+        }
+    }
+
+    /// <summary>A digit in its key is one sign too, narrower than a picture, and a digit with none after it stays a letter of its text.</summary>
+    [Fact]
+    public void A_digit_in_its_key_takes_the_room_of_the_key()
+    {
+        Face face = Face.Of("Segoe UI", -16, 400, italic: false);
+        Assert.Equal(Pictures.KeyWidthAt(face.Pixels, isBold: false), Shaped.Of("1\uFE0F\u20E3", face).Width);
+        Assert.Equal(Pictures.KeyWidthAt(face.Pixels, isBold: false), Shaped.Of("#\u20E3", face).Width);
+        Assert.Equal(0, Pictures.LengthAt("12", 0));
+    }
+
     /// <summary>A narrow space is as wide as Windows has it in each face, whatever the fonts of this machine have for it.</summary>
     [Theory]
     [InlineData("Microsoft Sans Serif", 11, '\u200A', 1)]

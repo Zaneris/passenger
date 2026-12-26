@@ -200,6 +200,9 @@ mdi-stands | TileHorizontal with | the measuring machine's scale, not a rule of 
 mdi-stands | TileHorizontal after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
 mdi-stands | TileVertical with | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
 mdi-stands | TileVertical after | the measuring machine's scale, not a rule of Windows': its screen is at 200 %, and Windows makes small windows by the screen's, 314 by 50, in a program that knows of no scale; at 100 % they are 160 by 31, as here
+emoji | emoji 1F468+200D+1F469+200D+1F467 | a family takes a picture's whole room, where Windows' own, put together of its people, is a little narrower
+emoji | emoji joined 1F468+200D+1F466 | the same of two of a family
+emoji | emoji 1F1E9 | a flag is as wide as this machine's font has it, where Windows draws the two letters of its land
 readers | ok | what a press on one of the system's own does is told in words of Windows' own, which it has in its person's language: none are made up here
 readers | named | the same
 readers | list/ | the same of a row
