@@ -30,6 +30,16 @@ public sealed class LentLettersTests
         }
     }
 
+    /// <summary>A narrow space is as wide as Windows has it in each face, whatever the fonts of this machine have for it.</summary>
+    [Theory]
+    [InlineData("Microsoft Sans Serif", 11, '\u200A', 1)]
+    [InlineData("Microsoft Sans Serif", 11, '\u202F', 1)]
+    [InlineData("Tahoma", 100, '\u200A', 8)]
+    [InlineData("Segoe UI", 100, '\u200A', 13)]
+    [InlineData("Arial", 100, '\u202F', 20)]
+    public void A_space_takes_the_room_windows_gives_it_in_a_face(string family, int pixels, char space, int width) =>
+        Assert.Equal(width, Face.Of(family, -pixels, 400, italic: false).Advance(space));
+
     /// <summary>Many letters have a form in each of these languages, and a person's own is what the person's system asks for.</summary>
     [Theory]
     [InlineData("語", "en-US,zh-Hant-TW,ja", "zh-Hant-TW")]

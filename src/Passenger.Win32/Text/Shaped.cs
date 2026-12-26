@@ -182,7 +182,7 @@ internal sealed class Shaped
             places[i] = new SKPoint(x + (positions[i].XOffset / (float)Units), -positions[i].YOffset / (float)Units);
             x += positions[i].XAdvance / (float)Units;
         }
-        runs.Add(new Run(Face.FontOf(stretch.Typeface, face.Pixels, face.IsBold, face.IsItalic, hinted), glyphs, places, x));
+        runs.Add(new Run(Face.FontOf(stretch.Typeface, face.Pixels, face.IsBold || face.Font.Embolden, face.IsItalic, hinted), glyphs, places, x));
         Width += x;
     }
 

@@ -20,7 +20,6 @@ drawing | string's ranges | a range measures as wide as its text with its spaces
 drawing | image Format32bpp | a half seen pixel keeps its color to within one, and a pixel of no alpha reads as solid
 drawing | encoders | TIFF is neither read nor written, nor EMF and WMF drawn
 drawing | space 3000 | a Chinese letter's space is as wide as Segoe UI has it, whatever face lends it
-drawing | space 202F of Tahoma 100 | the narrow space is the stand-in's own there, wider by four hundredths of an em
 drawing | decoders | TIFF is neither read nor written, nor EMF and WMF drawn
 counters | Memory: Pages/sec | this system counts no pages for a program to read
 counters | Memory: Page Faults/sec | the same
@@ -69,6 +68,8 @@ pictures | box-ok | the same buttons
 pictures | box-stop | the same buttons and icons
 pictures | box-question | the same buttons
 pictures | box-warning | the same buttons
+pictures | sans-serif | Windows fits these letters to whole pixels by the face's own instructions; here their edges are softer, at the same places
+pictures | weight-semibold | Segoe UI's letters are of another drawing than the face that stands in for it, which shows at this size
 dark | the ground of a box's text there | Windows leaves its box white over an app that is dark by its own word; here it is dark as the app is, which we chose
 dark | the ground of its buttons there | the same
 dates | ends out: Right in the year | Windows tells also of the ten years' last day, which can't be chosen

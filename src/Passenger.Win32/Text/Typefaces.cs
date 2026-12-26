@@ -8,7 +8,7 @@ namespace Passenger.Win32;
 /// Windows', Selawik (Segoe UI's widths in an open face) or a face of the machine's as wide in every letter.</summary>
 internal static class Typefaces
 {
-    private const string SegoeUi = "Segoe UI";
+    private const string SegoeUi = "Segoe UI", Semibold = "Segoe UI Semibold";
 
     private static readonly ConcurrentDictionary<(string Name, int Weight, bool Italic), SKTypeface> Found = new();
     private static readonly ConcurrentDictionary<string, List<SKTypeface>> Added = new(StringComparer.OrdinalIgnoreCase);
@@ -28,6 +28,9 @@ internal static class Typefaces
         "Webdings", "Wingdings", "Yu Gothic", "Yu Gothic Light", "Yu Gothic Medium", "Yu Gothic UI",
     };
 
+    /// <summary>The families whose letters are Arial's but for a hair: what stands in for that draws them where a machine hasn't got them.</summary>
+    private static readonly HashSet<string> LikeArial = new(StringComparer.OrdinalIgnoreCase) { "Microsoft Sans Serif", "MS Sans Serif" };
+
     private static readonly HashSet<string> EvenlySpaced = new(StringComparer.OrdinalIgnoreCase) { "Consolas", "Courier New", "Lucida Console" };
 
     /// <summary>Faces a program gives of its own (a file, a resource), found by their family's name before any other.</summary>
@@ -46,6 +49,9 @@ internal static class Typefaces
 
     /// <summary>Whether a font may be made of a family: one of the program's, the machine's or Windows' own.</summary>
     public static bool IsKnown(string family) => Added.ContainsKey(family) || Installed.Value.Contains(family) || Windows.Contains(family);
+
+    /// <summary>Whether a family's one face is between the regular and the bold carried here, and so is drawn as the regular made heavier, asked for in bold or not.</summary>
+    public static bool IsHeavy(string family) => family.Equals(Semibold, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The families a program is told are installed.</summary>
     public static string[] Families => [.. Installed.Value.Where(name => !name.StartsWith('.')).Union(Windows, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
@@ -70,6 +76,15 @@ internal static class Typefaces
         {
             string[] even = OperatingSystem.IsMacOS() ? ["Menlo"] : ["Liberation Mono", "DejaVu Sans Mono", "Noto Sans Mono", "monospace"];
             return even.Select(name => SKFontManager.Default.MatchFamily(name, style)).FirstOrDefault(face => face is not null) ?? Selawik(weight);
+        }
+        // Windows has one face of them, and makes the bold and the slanted from that.
+        if (LikeArial.Contains(family) && SKFontManager.Default.MatchFamily("Arial", SKFontStyle.Normal) is { } arial)
+        {
+            return arial;
+        }
+        if (IsHeavy(family))
+        {
+            return Selawik((int)SKFontStyleWeight.Normal);
         }
         // Where a Linux system names a face of the same widths for another maker's (Arial's, Times New Roman's), its choice stands.
         bool segoe = family.StartsWith(SegoeUi, StringComparison.OrdinalIgnoreCase);

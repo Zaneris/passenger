@@ -3,18 +3,22 @@ using System.Globalization;
 namespace Passenger.Win32;
 
 /// <summary>What Windows measures of one of its faces in a style: its design's sizes, its heights at each size in pixels, its
-/// characters' widths in its design's units, and in whole pixels at the sizes forms are written in.</summary>
+/// characters' widths in its design's units, and in whole pixels at the sizes forms are written in, and those of the spaces no letters' face has.</summary>
 internal sealed class Metrics
 {
     private const int Least = 8;
 
     private const char First = ' ';
 
+    /// <summary>The spaces measured beside the characters, in the order they are told.</summary>
+    private const string Spaces = "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000";
+
     private static readonly Lazy<Dictionary<string, Lazy<Metrics>>> Told = new(Read);
 
     private readonly int[][] heights;
     private readonly int[] widths;
     private readonly int[][] advances;
+    private readonly int[] spaces;
 
     private Metrics(string line)
     {
@@ -24,6 +28,7 @@ internal sealed class Metrics
         heights = [.. told[1].Split(' ').Select(Numbers)];
         widths = Numbers(told[2]);
         advances = [.. told[3].Split(' ').Select(Numbers)];
+        spaces = told.Length > 4 ? Numbers(told[4]) : [];
 
         static int[] Numbers(string words) => [.. words.Split(',').Select(word => int.Parse(word, CultureInfo.InvariantCulture))];
     }
@@ -54,7 +59,8 @@ internal sealed class Metrics
     public int[]? At(int pixels) => pixels >= Least && pixels - Least < heights.Length ? heights[pixels - Least] : null;
 
     /// <summary>A character's width in its design's units; null for one not measured.</summary>
-    public int? WidthOf(char character) => character >= First && character - First < widths.Length ? widths[character - First] : null;
+    public int? WidthOf(char character) => character >= First && character - First < widths.Length ? widths[character - First]
+        : Spaces.IndexOf(character, StringComparison.Ordinal) is >= 0 and int at && at < spaces.Length ? spaces[at] : null;
 
     /// <summary>A character's advance in whole pixels; its design's width scaled where the size was not measured.</summary>
     public int? Advance(char character, int pixels)
@@ -63,6 +69,6 @@ internal sealed class Metrics
         {
             return advances[pixels - Least][character - First];
         }
-        return WidthOf(character) is int width ? (int)MathF.Round(width * pixels / (float)Design.Em) : null;
+        return WidthOf(character) is int width ? (int)MathF.Round(width * pixels / (float)Design.Em, MidpointRounding.AwayFromZero) : null;
     }
 }

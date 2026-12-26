@@ -32,7 +32,7 @@ internal sealed class Face
         Pixels = pixels;
         IsBold = weight >= Bold;
         IsItalic = italic;
-        Font = FontOf(Typefaces.Of(name, weight, italic), pixels, IsBold, italic, hinted: true);
+        Font = FontOf(Typefaces.Of(name, weight, italic), pixels, IsBold || Typefaces.IsHeavy(name), italic, hinted: true);
         string style = IsBold && italic ? "Bold, Italic" : IsBold ? "Bold" : italic ? "Italic" : "Regular";
         measured = MeasuredText.Carried.Faces.FirstOrDefault(face => face.Face.Equals(name, StringComparison.OrdinalIgnoreCase) && face.Pixels == pixels && face.Style == style);
         foreach (int[] pair in measured?.Kerning ?? [])

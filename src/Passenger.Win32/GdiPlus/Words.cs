@@ -36,7 +36,7 @@ internal sealed class Words
         this.area = area;
         style = given.Style;
         float em = given.Pixels(dpi);
-        font = Face.FontOf(Typefaces.Of(given.Family.Name, given.IsBold ? 700 : 400, given.IsItalic), em, given.IsBold, given.IsItalic);
+        font = Face.FontOf(Typefaces.Of(given.Family.Name, given.IsBold ? 700 : 400, given.IsItalic), em, given.IsBold || Typefaces.IsHeavy(given.Family.Name), given.IsItalic);
         metrics = Metrics.Of(given.Family.Name, given.IsBold, given.IsItalic);
         shaped = Face.Of(given.Family.Name, -Math.Max(1, (int)MathF.Round(em)), given.IsBold ? 700 : 400, given.IsItalic);
         DesignMetrics design = given.Family.Metrics(given.Style);

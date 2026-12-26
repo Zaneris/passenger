@@ -5,7 +5,8 @@ namespace Win32Asks;
 
 /// <summary>What Windows measures of its own faces, which the layer carries where a system has none of them
 /// (src/Passenger.Win32/Text/Metrics.txt.gz): a line for each face and style, its design's sizes, its heights at each size in
-/// pixels, its characters' widths in its design's units, and those in whole pixels at the sizes forms are written in.</summary>
+/// pixels, its characters' widths in its design's units, those in whole pixels at the sizes forms are written in, and the widths in its design's units of
+/// the spaces beyond those, whichever face Windows takes them from.</summary>
 internal static unsafe class Metrics
 {
     private const int Least = 8, Most = 72, MostMeasured = 24;
@@ -16,8 +17,11 @@ internal static unsafe class Metrics
     [
         "Segoe UI", "Segoe UI Light", "Segoe UI Semilight", "Segoe UI Semibold", "Segoe UI Black", "Microsoft Sans Serif", "Tahoma", "Arial", "Arial Black", "Arial Narrow", "Bahnschrift", "Calibri", "Calibri Light", "Cambria",
         "Candara", "Century Gothic", "Comic Sans MS", "Consolas", "Constantia", "Corbel", "Courier New", "Franklin Gothic Medium", "Gadugi", "Georgia", "Impact", "Lucida Console", "Lucida Sans Unicode", "MS Gothic", "Palatino Linotype",
-        "Sylfaen", "Symbol", "Times New Roman", "Trebuchet MS", "Verdana", "Cascadia Code", "Cascadia Mono",
+        "Sylfaen", "Symbol", "Times New Roman", "Trebuchet MS", "Verdana", "Cascadia Code", "Cascadia Mono", "Webdings", "Wingdings", "Wingdings 2", "Wingdings 3", "Marlett",
     ];
+
+    /// <summary>The spaces a language writes in its numbers and times or an app between its words, past those measured with the letters.</summary>
+    private const string Spaces = "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000";
 
     public static void Ask()
     {
@@ -43,12 +47,26 @@ internal static unsafe class Metrics
                 told.AppendJoin(',', At(hdc, name, style, em, () => Widths(hdc, Last))).Append('|');
                 for (int pixels = Least; pixels <= MostMeasured; pixels++)
                 {
-                    told.AppendJoin(',', At(hdc, name, style, pixels, () => Widths(hdc, LastPlain))).Append(pixels == MostMeasured ? "" : " ");
+                    told.AppendJoin(',', At(hdc, name, style, pixels, () => Widths(hdc, LastPlain))).Append(pixels == MostMeasured ? "|" : " ");
                 }
+                told.AppendJoin(',', Spaces.Select(space => SpaceOf(space, name, style, em)));
                 Program.Tell($"{name}|{(int)style}", told);
             }
         }
         DeleteDC(hdc);
+    }
+
+    /// <summary>A space's width as GDI+ draws it, by many of them between two letters.</summary>
+    private static int SpaceOf(char space, string name, FontStyle style, int em)
+    {
+        const int Many = 10, Pixels = 1000;
+        using Bitmap picture = new(1, 1);
+        using Graphics graphics = Graphics.FromImage(picture);
+        using Font font = new(name, Pixels, style, GraphicsUnit.Pixel);
+        using StringFormat format = new(StringFormat.GenericTypographic) { FormatFlags = StringFormatFlags.NoWrap };
+        return (int)Math.Round((Width($"n{new string(space, Many)}n") - Width("nn")) / Many * em / Pixels);
+
+        double Width(string text) => graphics.MeasureString(text, font, PointF.Empty, format).Width;
     }
 
     public static T At<T>(nint hdc, string name, FontStyle style, int pixels, Func<T> ask)
