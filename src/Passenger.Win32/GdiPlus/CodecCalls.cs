@@ -112,7 +112,7 @@ internal static unsafe class CodecCalls
 
     public static int GdipSaveImageToFile(nint image, char* file, Guid* encoder, nint parameters)
     {
-        using FileStream into = File.Create(Answers.PathAt(new string(file)));
+        using FileStream into = File.Create(Answers.PathInto(new string(file)));
         into.Write(Encoded(image, *encoder));
         return Ok;
     }

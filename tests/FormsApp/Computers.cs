@@ -66,6 +66,21 @@ internal static class Computers
         Numbered.FileOpen(number, @"C:\shop\OLDEST\log.TXT", OpenMode.Input);
         Same("by a number", Numbered.LineInput(number), "log", "log");
         Numbered.FileClose(number);
+
+        // What Windows Forms writes itself goes in a person's own folders as well, in a home that hasn't them yet.
+        string picture = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "dot.png"), note = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "note.txt");
+        using (Bitmap dot = new(2, 2))
+        {
+            dot.Save(picture);
+        }
+        using (RichTextBox box = new() { Text = "one\ntwo" })
+        {
+            // One without its window saves nothing, on Windows too.
+            _ = box.Handle;
+            box.SaveFile(note, RichTextBoxStreamType.PlainText);
+        }
+        Same("a picture saved", File.Exists(picture), File.Exists(picture), true);
+        Same("a text saved", File.ReadAllText(note), File.ReadAllText(note), "one\r\ntwo");
         Program.Say("computer end");
     }
 

@@ -39,7 +39,7 @@ internal static unsafe class PrintCalls
             return LastError.Is(WrongHandle) - 1;
         }
         string title = asked->Name == null ? string.Empty : new string(asked->Name), output = asked->Output == null ? string.Empty : new string(asked->Output);
-        string? file = output.Length == 0 || output.Equals(AsksForFile, StringComparison.OrdinalIgnoreCase) || output.Equals(SpoolCalls.Port, StringComparison.OrdinalIgnoreCase) ? null : Answers.PathAt(output);
+        string? file = output.Length == 0 || output.Equals(AsksForFile, StringComparison.OrdinalIgnoreCase) || output.Equals(SpoolCalls.Port, StringComparison.OrdinalIgnoreCase) ? null : Answers.PathInto(output);
         if (file is null && (job.Printer.WritesFile || output.Equals(AsksForFile, StringComparison.OrdinalIgnoreCase)) && (file = AskedFor(title)) is null)
         {
             return LastError.Is(Cancelled) - 1;

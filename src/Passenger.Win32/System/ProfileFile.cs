@@ -15,8 +15,8 @@ internal sealed class ProfileFile
     private readonly List<string> lines = [];
 
     /// <summary>Where the path a program gives leads; one with no folder is in Windows' own, as its functions have it.</summary>
-    private static string At(string path) =>
-        Answers.PathAt(path.Contains('\\', StringComparison.Ordinal) || path.Contains('/', StringComparison.Ordinal) ? path : @"C:\Windows\" + path);
+    private static string At(string path, bool isWritten = false) =>
+        (isWritten ? Answers.PathInto : Answers.PathAt)(path.Contains('\\', StringComparison.Ordinal) || path.Contains('/', StringComparison.Ordinal) ? path : @"C:\Windows\" + path);
 
     /// <summary>A file to be asked: one that isn't there, or can't be read, has nothing in it.</summary>
     public static ProfileFile Of(string path)
@@ -116,7 +116,7 @@ internal sealed class ProfileFile
         try
         {
             using FileStream alone = SharedFiles.Hold(held ?? SharedFiles.Folder);
-            ProfileFile file = Whole(At(path));
+            ProfileFile file = Whole(At(path, isWritten: true));
             change(file);
             file.Write();
             return true;

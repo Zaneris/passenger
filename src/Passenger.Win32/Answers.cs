@@ -51,6 +51,9 @@ public static unsafe class Answers
     /// program reads Windows' paths (Passenger.WindowsForms' Here).</summary>
     public static Func<string, string> PathAt { get; set; } = path => path;
 
+    /// <summary><see cref="PathAt"/> for a file that is to be written, whose folder may have to be made first.</summary>
+    public static Func<string, string> PathInto { get; set; } = path => path;
+
     public static Func<string, string> PathShown { get; set; } = path => path;
 
     /// <summary>Where the system's panel for files opens, given the folder the program asks for, if any; and a folder the person chose
