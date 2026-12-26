@@ -23,6 +23,8 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
     private const string Yard = "Orchard/Pages/Yard";
     private const string RotaTop = "@page\n@model RotaModel\n";
     private const string RotaRest = "\n<stamp></stamp>\n<ink-blot></ink-blot>\n<p>@Clock.Now @Model.Week @CultureInfo.InvariantCulture.Name</p>\n";
+    private const string StatementTop = "@model Bill\n";
+    private const string StatementRest = "\n<stamp></stamp>\n<p>@Model.Total.ToString(CultureInfo.InvariantCulture)</p>\n";
     private const string Blot = "@addTagHelper Orchard.InkBlot*, Orchard\n";
     private const string Guarded = "@attribute [Authorize(Roles = \"Keeper\")]";
 
@@ -55,12 +57,22 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         [Staff + "/Tally.cshtml"] = "@page\n" + Blot + "\n<stamp></stamp>\n<ink-blot></ink-blot>\n",
         [Yard + "/_ViewImports.cshtml"] = "@using Microsoft.AspNetCore.Authorization\n@attribute [AllowAnonymous]\n@tagHelperPrefix th:\n",
         [Yard + "/_ViewStart.cshtml"] = "@{ Layout = null; }\n",
+        ["Orchard/Pages/Guild/RotaModel.cs"] = "namespace Orchard.Pages.Guild;\n\npublic sealed class RotaModel;\n",
+        [Staff + "/Night/Shift.cshtml"] = "@page\n\n<p>shift</p>\n",
+        ["Orchard/Bill.cs"] = "namespace Orchard.Billing;\n\npublic sealed class Bill\n{\n    public decimal Total => 4;\n}\n",
+        ["Orchard/Views/Bills/_ViewImports.cshtml"] = "@using Orchard.Billing\n@using System.Globalization\n@attribute [Microsoft.AspNetCore.Authorization.Authorize]\n@addTagHelper *, Orchard\n",
+        ["Orchard/Views/Bills/Statement.cshtml"] = StatementTop + StatementRest,
+        ["Orchard/Views/Bills/_Seal.cshtml"] = "<stamp></stamp>\n",
+        ["Orchard/Views/Stock/_ViewImports.cshtml"] = "@using System.Globalization\n@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]\n",
         ["Orchard/Doors.cs"] = "using Microsoft.AspNetCore.Mvc.ApplicationModels;\n\nnamespace Orchard;\n\npublic static class Doors\n{\n    private const string Cellars = \"/Cellars\";\n\n"
             + "    public static void Shut(PageConventionCollection pages)\n    {\n        pages.AuthorizeFolder(\"/Vaults\").AuthorizeFolder(Cellars).AllowAnonymousToFolder(\"/Vaults/Porch/\");\n"
             + "        pages.AuthorizePage(\"/Vaults/Till\", \"Keepers\").AuthorizeAreaFolder(\"Books\", \"/Entries\");\n    }\n}\n",
         ["Orchard/Pages/Vaults/Till.cshtml"] = "@page\n\n<p>till</p>\n",
         ["Orchard/Pages/Vaults/Porch/Bell.cshtml"] = "@page\n\n<p>bell</p>\n",
         ["Orchard/Pages/Cellars/Rack.cshtml"] = "@page\n\n<p>rack</p>\n",
+        ["Orchard/Pages/Cellars/Bin.cshtml"] = "@page\n\n<p>bin</p>\n",
+        ["Orchard/Pages/Cellars/Cask.cshtml"] = "@page\n\n<p>cask</p>\n",
+        ["Orchard/Pages/Cellars/Flagon.cshtml"] = "@page\n\n<p>flagon</p>\n",
         ["Orchard/Areas/Books/Pages/Entries/Entry.cshtml"] = "@page\n\n<p>entry</p>\n",
         ["Orchard/Components/Pages/Pantry.razor"] = "@page \"/pantry\"\n@using Orchard.Components.Shelf\n\n<Jar Size=\"3\" />\n<Lid />\n",
         ["Orchard/Components/Pages/Cellar.razor"] = "@page \"/cellar\"\n\n<Orchard.Components.Shelf.Jar Size=\"1\"></Orchard.Components.Shelf.Jar>\n",
@@ -83,6 +95,9 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
             Flow.Step(nameof(A_page_keeps_what_its_folder_gave_it_its_protection_first), () => A_page_keeps_what_its_folder_gave_it_its_protection_first(window));
             Flow.Step(nameof(A_page_open_or_shut_by_its_new_folder_is_warned_of), () => A_page_open_or_shut_by_its_new_folder_is_warned_of(window));
             Flow.Step(nameof(A_page_of_Razor_Pages_keeps_what_its_ViewImports_gave_it), () => A_page_of_Razor_Pages_keeps_what_its_ViewImports_gave_it(window));
+            Flow.Step(nameof(A_page_names_its_own_model_where_another_of_its_name_stands), () => A_page_names_its_own_model_where_another_of_its_name_stands(window));
+            Flow.Step(nameof(A_view_and_a_partial_view_keep_what_they_use), () => A_view_and_a_partial_view_keep_what_they_use(window));
+            Flow.Step(nameof(A_page_copied_is_given_its_lines_and_the_old_one_stays), () => A_page_copied_is_given_its_lines_and_the_old_one_stays(window));
             Flow.Step(nameof(A_call_that_protects_pages_follows_what_it_names_and_a_page_that_leaves_it_is_warned_of), () => A_call_that_protects_pages_follows_what_it_names_and_a_page_that_leaves_it_is_warned_of(window));
             Flow.Step(nameof(A_component_moved_to_a_project_that_lacks_what_it_names_says_so), () => A_component_moved_to_a_project_that_lacks_what_it_names_says_so(window));
         }
@@ -90,6 +105,7 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         {
             window.Close();
         }
+        Flow.Step(nameof(What_a_page_may_have_lost_is_warned_of_where_CSharp_cannot_be_read), What_a_page_may_have_lost_is_warned_of_where_CSharp_cannot_be_read);
     }
 
     private void A_component_dragged_to_a_folder_keeps_every_file_compiling(MainWindow window)
@@ -221,6 +237,63 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
         Undone(window);
     }
 
+    private void A_page_names_its_own_model_where_another_of_its_name_stands(MainWindow window)
+    {
+        // There a bare RotaModel is that folder's own, whatever the page's usings.
+        Put(window, Staff + "/Rota.cshtml", "Orchard/Pages/Guild", copy: false);
+        string page = Read(window, "Orchard/Pages/Guild/Rota.cshtml");
+        Assert.StartsWith("@page\n@model Orchard.Pages.Staff.RotaModel\n", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("@using Orchard.Pages.Staff", page, StringComparison.Ordinal);
+        Assert.EndsWith(RotaRest, page, StringComparison.Ordinal);
+        Compiles(window, "after the page came beside another class of its model's name");
+        Undone(window);
+    }
+
+    private void A_view_and_a_partial_view_keep_what_they_use(MainWindow window)
+    {
+        // Who may open a view its controller says, so of [Authorize] and [AllowAnonymous] it is given nothing and warned of nothing.
+        Assert.Equal(2, Ui.Await(window.PutAsync([app.PathOf("Orchard/Views/Bills/Statement.cshtml"), app.PathOf("Orchard/Views/Bills/_Seal.cshtml")], app.PathOf("Orchard/Views/Stock"), copy: false), "the views' move").Count);
+        Ui.Settle();
+        Assert.Equal(StatementTop + "@using Orchard.Billing\n@addTagHelper *, Orchard\n" + StatementRest, Read(window, "Orchard/Views/Stock/Statement.cshtml"));
+        Assert.Equal("@addTagHelper *, Orchard\n<stamp></stamp>\n", Read(window, "Orchard/Views/Stock/_Seal.cshtml"));
+        Assert.True(window.MovedPagesSaid is null, $"A view is warned of as a page is: {window.MovedPagesSaid}");
+        Compiles(window, "after the views moved");
+        Undone(window);
+    }
+
+    private void A_page_copied_is_given_its_lines_and_the_old_one_stays(MainWindow window)
+    {
+        Put(window, Staff + "/Night/Shift.cshtml", "Orchard/Pages", copy: true);
+        Assert.Equal("@page\n@using Microsoft.AspNetCore.Authorization\n" + Guarded + "\n\n<p>shift</p>\n", Read(window, "Orchard/Pages/Shift.cshtml"));
+        Assert.Equal(Files[Staff + "/Night/Shift.cshtml"], Read(window, Staff + "/Night/Shift.cshtml"));
+        Undone(window);
+        Ui.WaitFor(() => !File.Exists(app.PathOf("Orchard/Pages/Shift.cshtml")), () => $"Undo to take the copy away ({window.Status})");
+    }
+
+    private void What_a_page_may_have_lost_is_warned_of_where_CSharp_cannot_be_read()
+    {
+        MainWindow window = Ui.OpenFolder(app.Folder, languageServer: false);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Warned("Rota.cshtml", Staff + "/Rota.cshtml", "Orchard/Pages");
+            Warned("Night", Staff + "/Night", "Orchard/Pages");
+            // What gave the pages their lines goes with them.
+            Warned(null, Staff, Yard);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Warned(string? named, string what, string into)
+        {
+            Put(window, what, into, copy: false);
+            Assert.True(named is null ? window.MovedPagesSaid is null : window.MovedPagesSaid?.Contains(named, StringComparison.Ordinal) == true, $"With {what} moved into {into} unread, the warning reads: {window.MovedPagesSaid}");
+            Undone(window);
+        }
+    }
+
     /// <summary>Asked of a running app, ASP.NET Core starts and serves with a call that names a folder or page not there, and logs
     /// nothing of it: a folder renamed would leave its pages open to anybody unseen.</summary>
     private void A_call_that_protects_pages_follows_what_it_names_and_a_page_that_leaves_it_is_warned_of(MainWindow window)
@@ -248,6 +321,7 @@ public sealed class ComponentMovesTests(BlazorModesApp app) : IClassFixture<Blaz
             string doors = calls.Aggregate(Files["Orchard/Doors.cs"], static (text, c) => text.Replace(c.Was, c.Now, StringComparison.Ordinal));
             Assert.True(doors == Read(window, "Orchard/Doors.cs"), $"With {what} moved, what protects the pages reads:\n{Read(window, "Orchard/Doors.cs")}");
             Assert.True(warned is null ? window.MovedPagesSaid is null : window.MovedPagesSaid?.Contains(warned, StringComparison.Ordinal) == true, $"With {what} moved, the warning reads: {window.MovedPagesSaid}");
+            Assert.True(window.MovedPagesSaid?.Contains('\n') != true, $"With {what} moved, one reason is said a line for each page: {window.MovedPagesSaid}");
             Undone(window);
         }
     }

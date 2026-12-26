@@ -61,6 +61,11 @@ internal sealed partial class ComponentMoves
             bool lacks = given.Kind is Attribute or Implements or Inject
                 ? !after.Concat(own).Any(d => d.Written == given.Written)
                 : !own.Any(d => d.Kind == given.Kind) && before.Last(d => d.Kind == given.Kind).Written == given.Written && after.LastOrDefault(d => d.Kind == given.Kind)?.Written != given.Written;
+            // Who may open a view its controller says: such a line in one says nothing.
+            if (!guarded && given.Kind == Attribute && (gives[given].Opens || gives[given].Guards))
+            {
+                continue;
+            }
             if (!lacks || given.Kind == Inject && !await UsesAsync(file, given.Given.Split(' ')[^1]).ConfigureAwait(false))
             {
                 continue;

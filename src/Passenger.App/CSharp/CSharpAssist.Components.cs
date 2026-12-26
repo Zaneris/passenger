@@ -12,7 +12,11 @@ internal sealed record ComponentsPlan(IReadOnlyList<(string From, string To)> Mo
 
 /// <summary>What following components came to: the files changed, what the status bar says of it, and what a person is warned of,
 /// each by its file.</summary>
-internal sealed record ComponentsFollowed(IReadOnlyList<string> Changed, IReadOnlyList<Words> Said, IReadOnlyList<(string Path, Words Why)> Warned);
+internal sealed record ComponentsFollowed(IReadOnlyList<string> Changed, IReadOnlyList<Words> Said, IReadOnlyList<MovedWarning> Warned);
+
+/// <summary>What a person is warned of a file or folder moved: its line, and the reason alone, which others moved with it may
+/// share.</summary>
+internal sealed record MovedWarning(string Path, string Reason, Words Line);
 
 /// <summary>The files that use a Razor component following it to another folder, whose namespace its class takes: a using of
 /// it where each lacks one, the component's code-behind and its own usings, within the command that moves it.</summary>
@@ -95,7 +99,7 @@ internal sealed partial class CSharpAssist
             string[] named = [.. plan.Components.Where(static c => !RazorFiles.Is(c))];
             return new ComponentsFollowed([], named.Length == 0 ? [] : [AssistWords.ComponentUsesUnfollowed(FewNames.Of(named), why)],
                 [.. moved.Where(m => Directory.Exists(m.To) ? plan.Components.Select(static c => RazorFiles.Is(c) ? c : c + RazorFiles.Component).Any(c => LostImports(Path.Combine(m.From, c), Path.Combine(m.To, c)))
-                    : RazorFiles.Is(m.From) && LostImports(m.From, m.To)).Select(m => (m.To, AssistWords.ImportsUnfollowed(file: Words.Verbatim(Path.GetFileName(m.To)), why: why)))]);
+                    : RazorFiles.Is(m.From) && LostImports(m.From, m.To)).Select(m => new MovedWarning(m.To, why.English, AssistWords.ImportsUnfollowed(file: Words.Verbatim(Path.GetFileName(m.To)), why: why)))]);
         }
         Dictionary<string, string?> texts = plan.Follow.Texts.ToDictionary(t => t.Path, t => t.Hash, StringComparer.Ordinal);
         List<FileChange> changes = [];
@@ -136,6 +140,6 @@ internal sealed partial class CSharpAssist
         said.AddRange(plan.Follow.Left.Take(3).Select(use => AssistWords.UseLeftAt(Words.Verbatim(Path.GetFileName(use.Path)), use.Why.Said)));
         said.AddRange(plan.Follow.Lacks.Select(lack => AssistWords.ComponentLacks(component: Words.Code(lack.Component), names: FewNames.Of(lack.Names), project: Words.Verbatim(lack.Project))));
         return new ComponentsFollowed([.. changes.Select(c => c.Path)], said,
-            [.. plan.Follow.Warned.Select(w => (PathNames.AfterMoves(PathNames.Canonical(w.Path), moved), AssistWords.UseLeftAt(Words.Verbatim(Path.GetFileName(w.Path)), w.Why.Said)))]);
+            [.. plan.Follow.Warned.Select(w => new MovedWarning(PathNames.AfterMoves(PathNames.Canonical(w.Path), moved), w.Why.Said.English, AssistWords.UseLeftAt(Words.Verbatim(Path.GetFileName(w.Path)), w.Why.Said)))]);
     }
 }

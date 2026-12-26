@@ -6,7 +6,7 @@ namespace Passenger.App;
 /// was not, or no longer builds, over the editors until the person hides it or the page has left that folder.</summary>
 public partial class MainWindow
 {
-    private readonly List<(string Path, Words Why)> movedWarnings = [];
+    private readonly List<CSharp.MovedWarning> movedWarnings = [];
 
     /// <summary>What the banner warns of the pages moved, null while it says nothing.</summary>
     public string? MovedPagesSaid => MovedBanner.Said;
@@ -22,7 +22,7 @@ public partial class MainWindow
         Editors.Commands.Ended += (_, _) => ShowMovedPages();
     }
 
-    private void WarnOfMoved(IReadOnlyList<(string Path, Words Why)> warned)
+    private void WarnOfMoved(IReadOnlyList<CSharp.MovedWarning> warned)
     {
         movedWarnings.RemoveAll(w => warned.Any(n => PathNames.Same(n.Path, w.Path)));
         movedWarnings.AddRange(warned);
@@ -30,7 +30,7 @@ public partial class MainWindow
         if (warned.Count > 0 && Mcp.AgentCall.Current is { } call)
         {
             // An agent moves files without looking at the window, so its answer carries the warning.
-            string told = warned.Select(w => w.Why).Aggregate(Clauses.Below).English;
+            string told = MovedSaid(warned).English;
             call.ToldToo = call.ToldToo is { } before ? $"{before}\n{told}" : told;
         }
     }
@@ -41,7 +41,11 @@ public partial class MainWindow
         {
             return;
         }
-        movedWarnings.RemoveAll(w => !File.Exists(w.Path));
-        MovedBanner.Say(movedWarnings.Count == 0 ? null : movedWarnings.Select(w => w.Why).Aggregate(Clauses.Below));
+        movedWarnings.RemoveAll(w => !Path.Exists(w.Path));
+        MovedBanner.Say(movedWarnings.Count == 0 ? null : MovedSaid(movedWarnings));
     }
+
+    /// <summary>The warnings a line each, but one line for a reason more than three share, as a folder of pages does.</summary>
+    private static Words MovedSaid(IEnumerable<CSharp.MovedWarning> warnings) =>
+        warnings.GroupBy(static w => w.Reason, StringComparer.Ordinal).SelectMany(static g => g.Count() > 3 ? [WindowWords.MovedAlike(warning: g.First().Line, count: g.Count() - 1)] : g.Select(static w => w.Line)).Aggregate(Clauses.Below);
 }

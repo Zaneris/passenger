@@ -2871,6 +2871,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{count, number}+</target>
         <note>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</note>
       </trans-unit>
+      <trans-unit id="MovedAlike">
+        <source>{warning}, and so for {count, plural, one {# more page} other {# more pages}} moved with it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{warning}，与其一起移动的另外 {count, plural, other {# 个页面}}也是如此</target>
+        <note>A warning over the editors after a folder of web pages was moved: {warning} what is said of the first page, a file's name and a clause, such as "Index.cshtml, AuthorizeFolder("/Admin") in Program.cs protected it where it was and no longer does"; {count} how many other pages the same holds for.</note>
+      </trans-unit>
       <trans-unit id="HideBanner">
         <source>Hide</source>
         <target state="translated" state-qualifier="leveraged-mt">隐藏</target>

@@ -392,12 +392,14 @@ internal sealed partial class ComponentMoves
                 }
                 else if (was is not null && named.Payload is { } payload && was.Has(payload) && (!written && !IsPage(file.Path) || Bare(name)))
                 {
-                    if (source is { } own && await IsHiddenAsync(file, named.Type, model.GetSymbolInfo(name, cancel).Symbol).ConfigureAwait(false))
+                    if (!await IsHiddenAsync(file, named.Type, model.GetSymbolInfo(name, cancel).Symbol).ConfigureAwait(false))
+                    {
+                        needed.Add(payload);
+                    }
+                    else if (source is { } own)
                     {
                         EditsOf(file).Replace(new TextSpan(own.Span.Start, 0), Interfaces.Namespace(named.Type) + ".");
-                        continue;
                     }
-                    needed.Add(payload);
                 }
             }
         }

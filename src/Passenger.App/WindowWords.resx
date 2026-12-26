@@ -2297,6 +2297,10 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>{count, number}+</value>
     <comment>The status bar's count of the errors the window lists, more having come than the list holds; {count} how many it lists.</comment>
   </data>
+  <data name="MovedAlike" xml:space="preserve">
+    <value>{warning}, and so for {count, plural, one {# more page} other {# more pages}} moved with it</value>
+    <comment>A warning over the editors after a folder of web pages was moved: {warning} what is said of the first page, a file's name and a clause, such as "Index.cshtml, AuthorizeFolder("/Admin") in Program.cs protected it where it was and no longer does"; {count} how many other pages the same holds for.</comment>
+  </data>
   <data name="HideBanner" xml:space="preserve">
     <value>Hide</value>
     <comment>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</comment>
