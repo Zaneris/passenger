@@ -106,7 +106,13 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         Assert.True(ran.GetProperty("status").GetString()!.Contains("its UI up", StringComparison.Ordinal), $"run came back from an app that never ends saying: {ran}");
 
         // The app's windows are app_tree's at depth 0, each saying what it is as one.
-        string windows = Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }));
+        string windows = string.Empty;
+        // Its UI is up a moment before its window is the active one.
+        await Until(async () =>
+        {
+            windows = Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }));
+            return AppTreeWindows.Of(windows).Any(window => window.Active);
+        }, "app_tree at depth 0 to say the app's window is active");
         AppTreeWindows.Window main = Assert.Single(AppTreeWindows.Of(windows));
         Assert.True((main.Title, main.Width, main.Height, main.Active) == ("Agent App", 480d, 360d, true), $"app_tree at depth 0 lists the app's window as {main}: {windows}");
         Assert.StartsWith("Avalonia ", AppTreeWindows.App(windows).Framework, StringComparison.Ordinal);
