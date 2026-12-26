@@ -136,6 +136,8 @@ public sealed class NewSolutionTests : IDisposable
 
             Flow.StepApart<NewSolutionTests>("New Project where packages are managed centrally puts its versions in Directory Packages props so it restores and builds",
                 t => t.New_Project_where_packages_are_managed_centrally_puts_its_versions_in_Directory_Packages_props_so_it_restores_and_builds());
+            Flow.StepApart<NewSolutionTests>("a Blazor Web App of two projects comes in one solution, a solution file of somebody else's beside it kept",
+                t => t.A_Blazor_Web_App_of_two_projects_comes_in_one_solution_and_a_solution_file_of_somebody_elses_is_kept());
             Flow.StepApart<NewSolutionTests>("a Unity project with no Unity editor says the version it needs and makes nothing", t => t.A_Unity_project_with_no_Unity_editor_says_the_version_it_needs_and_makes_nothing());
             Flow.StepApart<NewSolutionTests>("New Solution lists a template dotnet new refuses here greyed saying why offers one lacking its workload as before and lists none made only on another system",
                 t => t.New_Solution_lists_a_template_dotnet_new_refuses_here_greyed_saying_why_offers_one_lacking_its_workload_as_before_and_lists_none_made_only_on_another_system());
@@ -486,6 +488,47 @@ public sealed class NewSolutionTests : IDisposable
         Assert.False(dialog.IsVisible, "Cancel left the dialog open");
         Assert.Equal(["notes.txt"], Directory.EnumerateFileSystemEntries(shop).Select(Path.GetFileName));
         Assert.Equal("another program's\n", File.ReadAllText(Path.Combine(shop, "notes.txt")));
+    }
+
+    /// <summary>New Solution of a Blazor Web App on Auto, which dotnet new gives a solution of its own beside its two projects: that
+    /// one goes, both projects are in the one New Solution made, and a solution file another program put in the folder
+    /// meanwhile, where Create takes none that holds anything, stays to the byte.</summary>
+    private void A_Blazor_Web_App_of_two_projects_comes_in_one_solution_and_a_solution_file_of_somebody_elses_is_kept()
+    {
+        using IDisposable theme = TestsTheme();
+        MainWindow window = Started();
+        try
+        {
+            Ui.Click(window.Welcome.NewSolutionButton);
+            NewProjectDialog dialog = Templates(window);
+            dialog.Folder = place;
+            Type(dialog, "Orchard");
+            dialog.Query = "blazor";
+            Ui.Settle();
+            TemplateOption mode = dialog.Chosen!.Variant("C#", null).Options.Single(o => o.Name == "InteractivityPlatform");
+            ((ComboBox)dialog.Options.Editor(mode.Label)!).SelectedIndex = mode.Choices.ToList().FindIndex(c => c.Value == "Auto");
+            Ui.Settle();
+            TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task held = dialog.HoldNextMade(release.Task);
+            Ui.Click(dialog.CreateButton, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted || dialog.Problem is not null, "dotnet new to make Orchard", TimeSpan.FromMinutes(5));
+            Assert.True(dialog.Problem is null, $"Orchard was not made: {dialog.Problem}");
+            string projects = Path.Combine(PathNames.Canonical(place), "Orchard", "Orchard");
+            Assert.True(File.Exists(Path.Combine(projects, "Orchard.sln")), "dotnet new brings no solution of its own any more, so nothing is left for New Solution to take away");
+            byte[] theirs = Encoding.UTF8.GetBytes("<Solution>\r\n  <!-- somebody's -->\r\n</Solution>");
+            File.WriteAllBytes(Path.Combine(projects, "Theirs.slnx"), theirs);
+
+            release.SetResult();
+            Ui.WaitFor(() => !dialog.IsVisible || dialog.Problem is not null, "the solution to be made", TimeSpan.FromMinutes(5));
+            Assert.True(dialog.Problem is null, $"The solution was not made: {dialog.Problem}");
+            Assert.Equal(["Theirs.slnx"], Directory.EnumerateFiles(projects).Select(Path.GetFileName));
+            Assert.Equal(theirs, File.ReadAllBytes(Path.Combine(projects, "Theirs.slnx")));
+            Assert.Equal(["Orchard", "Orchard.Client"], window.WorkspaceModel!.Projects.Select(p => p.Name).Order(StringComparer.Ordinal));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>New Solution from a window with a solution open builds the new solution in the window it opens in, once its

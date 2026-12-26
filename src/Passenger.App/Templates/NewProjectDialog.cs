@@ -743,6 +743,7 @@ public sealed class NewProjectDialog : IdeWindow
                 }
                 return;
             }
+            IReadOnlyList<string> there = SolutionsIn(plan.ProjectFolder);
             if (template.OwnProject)
             {
                 Stage(TemplateWords.WritingOwn(NameGiven, template.Shown));
@@ -755,20 +756,11 @@ public sealed class NewProjectDialog : IdeWindow
             else
             {
                 Stage(TemplateWords.CreatingFrom(NameGiven, template.Shown, template.ShortName));
-                IReadOnlyList<string> there = SolutionsIn(plan.ProjectFolder);
                 ChildResult made = await writes.During(() => RunAsync(Arguments(plan.ProjectFolder), plan.Root, cancel.Token));
                 if (!made.Succeeded)
                 {
                     await FailedAsync(TemplateWords.NotCreated(NameGiven, made.Worded), writes);
                     return;
-                }
-                if (!template.IsSolution && (target is not null || plan.Solution is not null))
-                {
-                    // A template of two projects brings the command line a solution of its own, a second beside the one they go in.
-                    foreach (string second in SolutionsIn(plan.ProjectFolder).Except(there, PathNames.Comparer).Where(s => plan.Solution is null || !PathNames.Same(s, plan.Solution)))
-                    {
-                        await FileText.WhileHeldAsync(() => File.Delete(second));
-                    }
                 }
             }
             if (madeHold is { } hold)
@@ -776,6 +768,12 @@ public sealed class NewProjectDialog : IdeWindow
                 madeHold = null;
                 hold.Reached.TrySetResult();
                 await hold.Release.WaitAsync(cancel.Token);
+            }
+            if (!template.IsSolution && !template.OwnProject && (target is not null || plan.Solution is not null) && !there.Contains(OwnSolution(plan), PathNames.Comparer)
+                && File.Exists(OwnSolution(plan)) && (plan.Solution is null || !PathNames.Same(OwnSolution(plan), plan.Solution)))
+            {
+                // A template of two projects brings the command line a solution of its own, a second beside the one they go in.
+                await FileText.WhileHeldAsync(() => File.Delete(OwnSolution(plan)));
             }
             List<string> projects = ProjectsIn(plan.ProjectFolder);
             if (projects.Count == 0)
@@ -1308,6 +1306,10 @@ public sealed class NewProjectDialog : IdeWindow
             : FolderAlone ? new Plan(root, null, root)
             : new Plan(root, solution, SameDirectory ? root : Path.Combine(root, ProjectName));
     }
+
+    /// <summary>The solution a template of several projects writes for the command line, by the name it gives it: the project's, in
+    /// its folder. No other file of a solution's is taken for it, which another program may have put there.</summary>
+    private string OwnSolution(Plan plan) => Path.Combine(plan.ProjectFolder, $"{ProjectName}.sln");
 
     /// <summary>The solution files at a folder's top; none in one not there yet.</summary>
     private static IReadOnlyList<string> SolutionsIn(string folder) =>
