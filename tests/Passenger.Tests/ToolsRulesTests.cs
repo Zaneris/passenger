@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -10,7 +11,7 @@ namespace Passenger.Tests;
 /// tools/release-common.sh, and there too a command an outside signing service answers, tried again while it fails it,
 /// in outside_service; the .NET every workflow installs in .github/actions/dotnet; each Python script writes its
 /// standard output and error as UTF-8 by the same two lines, and puts a module it loads from its file in sys.modules
-/// first, read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds
+/// first, read from the scripts as written, comments passed over. No package is named under a condition. The tools follow no symbolic link: the repository holds
 /// none, as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs
 /// it. Every pin is one just versions reads, each supported program's version is written in tools/supported-versions.json
 /// alone, and the release's own file is read as tools/release-file.py writes it. Git and the tools run here, so the class runs
@@ -50,6 +51,23 @@ public sealed partial class ToolsRulesTests
         }
         Assert.True(found.Count == 0, "A release script says a failure, finds the checkout or publishes by its own words, so it fails unlike the rest, "
             + $"or its publish restores unlocked and leaves MSBuild's nodes running: take fail, checkout_root and publish_project from release-common.sh:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>No project names a package under a condition: a lock file holds one list of them, so one named on some systems alone has a
+    /// restore by it refused on the others (NU1004), as CI and a release restore. What Directory.Build.props gives src alone goes by the
+    /// project's place, the same on each.</summary>
+    [Fact]
+    public void No_package_is_named_under_a_condition_as_a_lock_file_holds_the_same_on_every_system()
+    {
+        string props = Path.Combine(Debuggees.Root, "Directory.Build.props");
+        List<string> found = [];
+        foreach (string file in ((string[])["src", "tests", "tools"]).SelectMany(folder => Directory.EnumerateFiles(Path.Combine(Debuggees.Root, folder), "*.*proj", SearchOption.AllDirectories)).Append(props))
+        {
+            found.AddRange(XDocument.Load(file).Descendants("PackageReference").Where(package => package.AncestorsAndSelf().Any(held => held.Attribute("Condition") is { } condition
+                && !(file == props && condition.Value.Contains("$(MSBuildProjectDirectory", StringComparison.Ordinal)))).Select(package => $"{PathNames.Relative(file, Debuggees.Root)}: {package.Attribute("Include")?.Value}"));
+        }
+        Assert.True(found.Count == 0, "A package is named under a condition, so a clean machine of another system can't restore the solution by its lock files: name it on every system, "
+            + $"and put the condition on what uses it:\n{string.Join('\n', found)}");
     }
 
     /// <summary>Every command an outside signing service answers in the tools and workflows (codesign with --timestamp,

@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../Passenger.Win32/Passenger.Win32.csproj" Private="false" />
+    <!-- On Windows too, with nothing to make public there: a lock file holds the same packages on every system, or a restore by it is refused. -->
+    <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(FormsHere)' == 'true'">
@@ -21,7 +23,6 @@
     <FormsUsed Include="System.Private.Windows.Core;System.Windows.Forms;System.Windows.Forms.Primitives" />
     <Reference Include="@(FormsUsed)" HintPath="$(FormsFolder)%(Identity).dll" Private="false" />
     <Publicize Include="@(FormsUsed)" IncludeCompilerGeneratedMembers="false" />
-    <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
   </ItemGroup>
 
   <Import Project="../Publicize.targets" />
