@@ -80,8 +80,10 @@ public sealed class ProfilingSession : IAsyncDisposable
     private readonly bool? attached;
 
     private ProfilingSession(Process process, DiagnosticsClientConnector? connector, EventPipeSession? session, Task copying, Task reading, string trace, string? port,
-        int? processId = null, ProfilePlace? place = null, bool samples = true, bool? attached = null, bool tasks = false)
+        int? processId = null, ProfilePlace? place = null, bool samples = true, bool? attached = null, bool tasks = false,
+        ((string Program, RuntimeConfig On)? Configured, ProfiledBuild? Build) own = default)
     {
+        this.own = own;
         RecordsAsync = tasks && samples;
         Samples = samples;
         this.attached = attached;
@@ -131,11 +133,16 @@ public sealed class ProfilingSession : IAsyncDisposable
 
     /// <summary>The program and the runtime configuration it was started on (<see cref="Snapshot.Configured"/>); null for a
     /// program elsewhere, or one of no .NET code.</summary>
-    private (string Program, RuntimeConfig On)? Configured { get; init; }
+    private (string Program, RuntimeConfig On)? Configured => own.Configured;
 
-    /// <summary><see cref="Configured"/> of a process of this machine, read while it runs.</summary>
-    private static Task<(string Program, RuntimeConfig On)?> ConfiguredAsync(int processId) => BackgroundWork.Run<(string, RuntimeConfig)?>(() =>
-        DotnetProcesses.Describe(processId) is { Assembly: { } own } described && described.Configured() is { } on ? (Path.GetFileNameWithoutExtension(own), on) : null);
+    /// <summary>What is known of the program by its own files: <see cref="Configured"/>, and what it was built as
+    /// (<see cref="Snapshot.BuiltAs"/>).</summary>
+    private readonly ((string Program, RuntimeConfig On)? Configured, ProfiledBuild? Build) own;
+
+    /// <summary><see cref="own"/> of a process of this machine, read while it runs and before a build writes over its files.</summary>
+    private static Task<((string, RuntimeConfig)? Configured, ProfiledBuild? Build)> OwnAsync(int processId) => BackgroundWork.Run<((string, RuntimeConfig)?, ProfiledBuild?)>(() =>
+        DotnetProcesses.Describe(processId) is { Assembly: { } own } described
+            ? (described.Configured() is { } on ? (Path.GetFileNameWithoutExtension(own), on) : null, ProfiledBuild.Of(own)) : (null, null));
 
     /// <summary>What a run asks EventPipe for, here and in a container alike (<see cref="InContainer.TraceAsync"/>): the
     /// sampler, the runtime's events (verbose for the GC's allocation ticks, a type and a stack every 100 KB or so
@@ -227,7 +234,7 @@ public sealed class ProfilingSession : IAsyncDisposable
             session = await client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation);
             Task copying = Copy(session, trace);
             client.ResumeRuntime();
-            return new ProfilingSession(process, connector, session, copying, reading, trace, port, tasks: tasks) { Configured = await ConfiguredAsync(process.Id) };
+            return new ProfilingSession(process, connector, session, copying, reading, trace, port, tasks: tasks, own: await OwnAsync(process.Id));
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -359,7 +366,7 @@ public sealed class ProfilingSession : IAsyncDisposable
                 // Recorded either way: a runtime not held at its start may refuse what it never waits for, and runs.
                 _ = await HeldStart.LetGoAsync(processId);
             }
-            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null, tasks: tasks) { Configured = await ConfiguredAsync(processId) };
+            return new ProfilingSession(process, null, session, Copy(session, trace), Task.CompletedTask, trace, null, tasks: tasks, own: await OwnAsync(processId));
         }
         catch (Exception error) when (DiagnosticsFailures.Of(error))
         {
@@ -619,6 +626,7 @@ public sealed class ProfilingSession : IAsyncDisposable
         // A run of no .NET code (a game of GDScript alone) records no task events whatever Settings says.
         snapshot.AsyncRecorded = Samples ? RecordsAsync : null;
         snapshot.Configured = Configured;
+        snapshot.BuiltAs = own.Build;
         snapshot.Attached = Attached;
         return snapshot;
     }

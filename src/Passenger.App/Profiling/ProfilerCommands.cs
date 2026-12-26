@@ -76,6 +76,10 @@ public sealed class ProfilerCommands
     private (string Folder, IReadOnlyList<SnapshotFile> Files)? listed;
     private string profilingName = string.Empty;
 
+    /// <summary>What the link beside the run's snapshot profiles: its configuration building Release, with the arguments it
+    /// was given; null where the run is of no program Profile built, or none is offered.</summary>
+    private (RunConfiguration Configuration, string? Arguments)? release;
+
     /// <summary>The run whose memory snapshots the person let the runtime write into its program's output.</summary>
     private ProfilingSession? intoOutputAgreed;
 
@@ -158,6 +162,13 @@ public sealed class ProfilerCommands
             else
             {
                 Session.Profiled?.Kill();
+            }
+        };
+        made.ReleaseRequested += (_, _) =>
+        {
+            if (release is { } optimized)
+            {
+                IdeErrors.Observe(ProfileReportingAsync(optimized.Arguments, optimized.Configuration));
             }
         };
         made.OpenRequested += (_, method) => IdeErrors.Observe(OpenMethodAsync(method));
@@ -465,6 +476,7 @@ public sealed class ProfilerCommands
                 return Refusals.SolutionClosed;
             }
             profilingName = chosen.Name;
+            release = profiled.Workspace is { } workspace && chosen.AsRelease(workspace, profiled.BuildChoices) is { } optimized ? (optimized, arguments) : null;
             if (!inTerminal)
             {
                 run.Input = input;
@@ -646,6 +658,7 @@ public sealed class ProfilerCommands
     {
         profiled.Profiling = running;
         profilingName = name;
+        release = null;
         View.Running(name, () => running.Elapsed, killable);
         parts.Dock.Show(ToolWindowIds.Profiler);
         parts.Say(running.Samples ? ProfilingWords.ProfilingFromNow(name) : FramesAloneSaid(name));
@@ -1140,11 +1153,11 @@ public sealed class ProfilerCommands
 
     /// <summary>Shows a snapshot in the profiler window, its controls' rows naming their elements' lines in the editor's
     /// count, each file read once for it.</summary>
-    private void Show(Snapshot snapshot, string name)
+    private void Show(Snapshot snapshot, string name, bool released = false)
     {
         Func<string, TextSnapshot?> texts = CSharp.ServerPlaces.Texts(parts.Editors);
         View.FramesPage.LineOf = control => AppPlaces.LineOf(control, texts);
-        View.Show(snapshot, name);
+        View.Show(snapshot, name, released);
     }
 
     /// <summary>Ends the run (Get Snapshot) and shows what it found: the last run's snapshot, or why it has none. Asked
@@ -1221,7 +1234,7 @@ public sealed class ProfilerCommands
                     if (!closing.IsCancellationRequested && profiled == Session && !profiled.IsEnded)
                     {
                         shownProcess = run.Place is null ? run.ProcessId : null;
-                        Show(snapshot, name);
+                        Show(snapshot, name, released: release is not null);
                         parts.Dock.Show(ToolWindowIds.Profiler);
                         ShowKept(kept, files);
                         parts.Say(read);
@@ -1412,9 +1425,9 @@ public sealed class ProfilerCommands
         }
     }
 
-    private async Task ProfileReportingAsync()
+    private async Task ProfileReportingAsync(string? arguments = null, RunConfiguration? configuration = null)
     {
-        if (await ProfileAsync() is { } problem)
+        if (await ProfileAsync(arguments, configuration) is { } problem)
         {
             parts.Refuse(problem);
         }

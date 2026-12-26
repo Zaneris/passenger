@@ -30,9 +30,15 @@ public partial class MainWindow
     /// <summary>The session's choice and offer shown in the widget as they change.</summary>
     private void BindBuildConfigurations(ProjectSession next)
     {
-        next.BuildChoices.Listed += (_, _) => WhileBound(next, () => ShowBuildConfiguration());
-        next.BuildChosen += (_, _) => WhileBound(next, () => ShowBuildConfiguration());
+        next.BuildChoices.Listed += (_, _) => WhileBound(next, Follow);
+        next.BuildChosen += (_, _) => WhileBound(next, Follow);
         ShowBuildConfiguration();
+
+        void Follow()
+        {
+            ShowBuildConfiguration();
+            ShowChosenConfiguration(next.Configurations);
+        }
     }
 
     /// <summary>The widget naming the configuration chosen, shown once the folder offers any.</summary>

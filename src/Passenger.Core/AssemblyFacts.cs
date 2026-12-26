@@ -6,9 +6,9 @@ using System.Reflection.PortableExecutable;
 namespace Passenger.Core;
 
 /// <summary>What a built assembly's metadata says of it, read from its file without loading it, so no process holds a
-/// build's output: its <c>AssemblyMetadata</c> pairs, its informational version, whether its <c>Debuggable</c> leaves the
-/// JIT's optimizations on (none does), the assemblies it references and whether it has an entry point. An attribute is
-/// known by its type's full name, whichever assembly declares it.</summary>
+/// build's output: its <c>AssemblyMetadata</c> pairs, its informational version, the configuration it was built in,
+/// whether its <c>Debuggable</c> leaves the JIT's optimizations on (none does), the assemblies it references and whether it
+/// has an entry point. An attribute is known by its type's full name, whichever assembly declares it.</summary>
 public sealed record AssemblyFacts(
     IReadOnlyList<(string Key, string? Value)> Metadata,
     string? InformationalVersion,
@@ -16,6 +16,9 @@ public sealed record AssemblyFacts(
     IReadOnlyList<(string Name, Version Version)> References,
     bool HasEntryPoint)
 {
+    /// <summary>The build configuration its build wrote into it (Debug); null for one whose build wrote none.</summary>
+    public string? Configuration { get; init; }
+
     /// <summary>An assembly's facts; null for a file that is not there, holds no .NET metadata or does not read.</summary>
     public static AssemblyFacts? Read(string path)
     {
@@ -30,6 +33,7 @@ public sealed record AssemblyFacts(
             MetadataReader metadata = image.GetMetadataReader();
             List<(string, string?)> pairs = [];
             string? informational = null;
+            string? configuration = null;
             bool optimized = true;
             foreach (CustomAttributeHandle handle in metadata.GetAssemblyDefinition().GetCustomAttributes())
             {
@@ -48,6 +52,9 @@ public sealed record AssemblyFacts(
                     case "System.Reflection.AssemblyInformationalVersionAttribute":
                         informational = value.ReadSerializedString();
                         break;
+                    case "System.Reflection.AssemblyConfigurationAttribute":
+                        configuration = value.ReadSerializedString();
+                        break;
                     case "System.Diagnostics.DebuggableAttribute":
                         optimized = (Modes(ref value) & DebuggableAttribute.DebuggingModes.DisableOptimizations) == 0;
                         break;
@@ -55,7 +62,10 @@ public sealed record AssemblyFacts(
             }
             List<(string, Version)> references = [.. metadata.AssemblyReferences.Select(r => metadata.GetAssemblyReference(r))
                 .Select(r => (metadata.GetString(r.Name), r.Version))];
-            return new AssemblyFacts(pairs, informational, optimized, references, image.PEHeaders.CorHeader is { EntryPointTokenOrRelativeVirtualAddress: not 0 });
+            return new AssemblyFacts(pairs, informational, optimized, references, image.PEHeaders.CorHeader is { EntryPointTokenOrRelativeVirtualAddress: not 0 })
+            {
+                Configuration = configuration is { Length: > 0 } ? configuration : null,
+            };
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
         {

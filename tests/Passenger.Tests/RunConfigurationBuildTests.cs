@@ -1,10 +1,13 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Debugging;
+using Passenger.App.Profiling;
 using Passenger.App.Workspace;
 using Passenger.App.Run;
 using Passenger.Core;
+using Passenger.Profiler;
 
 namespace Passenger.Tests;
 
@@ -102,6 +105,8 @@ public sealed class RunConfigurationBuildTests : IDisposable
             Assert.True(Output(window).Contains($"built into {debug}", StringComparison.Ordinal) && Output(window).Split('\n').Any(line => line.Trim() == "debug"),
                 $"Run of the configuration naming none did not run the folder's Debug build, in {debug}:\n{Output(window)}");
 
+            ProfilesItsReleaseBuildFromTheRecordingOfItsDebugBuild(window, debug, release);
+
             Assert.True(window.SelectConfiguration("Hello x64"));
             window.ApplySettings(window.Settings with { HotReload = true });
             Assert.True(window.Perform(AppActions.RunProgram), $"Run with Hot Reload did not start: {window.Status}");
@@ -116,6 +121,32 @@ public sealed class RunConfigurationBuildTests : IDisposable
         {
             window.Close();
         }
+    }
+
+    /// <summary>Profile of a Debug build is said to measure one before the press and beside its recording, whose link profiles
+    /// the Release build for that run alone.</summary>
+    private static void ProfilesItsReleaseBuildFromTheRecordingOfItsDebugBuild(MainWindow window, string debug, string release)
+    {
+        ProfilerView profiler = window.ProfilerView;
+        Assert.Contains(ProfilingWords.MeasuresBuild("Hello", "Debug").Shown, ActionTips.Of(window.GetVisualDescendants().OfType<Button>().First(b => b.Name == "ProfileButton")) ?? string.Empty, StringComparison.Ordinal);
+        Snapshot? before = profiler.Snapshot;
+        Ui.Launched(window, window.ProfileAsync(), "the profiled start of the Debug build", TimeSpan.FromMinutes(2));
+        Ui.WaitFor(() => profiler.Snapshot != before, () => $"the Debug build's snapshot; the Run window shows:\n{Output(window)}", TimeSpan.FromMinutes(2));
+        Snapshot unoptimized = profiler.Snapshot!;
+        Assert.Contains($"built into {debug}", Output(window), StringComparison.Ordinal);
+        Assert.Equal(new ProfiledBuild("Debug", Optimized: false), unoptimized.BuiltAs);
+        Assert.StartsWith(ProfilingWords.RunBuiltAs("Hello", "Debug").Shown, profiler.Status, StringComparison.Ordinal);
+        Assert.True(profiler.ReleaseLink.IsEffectivelyVisible, "Nothing beside a Debug build's recording offers to profile its Release build");
+
+        Ui.Click(profiler.ReleaseLink);
+        Ui.WaitFor(() => profiler.Snapshot != unoptimized, () => $"the Release build's snapshot; the status bar says \"{window.Status}\" and the Run window:\n{Output(window)}", TimeSpan.FromMinutes(3));
+        Assert.Contains($"built into {release}", Output(window), StringComparison.Ordinal);
+        Assert.Equal(new ProfiledBuild("Release", Optimized: true), profiler.Snapshot!.BuiltAs);
+        Assert.StartsWith(ProfilingWords.RunBuiltAs("Hello", "Release").Shown, profiler.Status, StringComparison.Ordinal);
+        Assert.False(profiler.ReleaseLink.IsVisible, "A Release build's recording offers to profile its Release build");
+        // For that run alone: neither the configuration nor the folder's choice moved.
+        Assert.Equal(string.Empty, window.Configurations.Single(c => c.Name == "Hello").BuildConfiguration);
+        Assert.Equal("Debug|AnyCPU", window.Session.BuildChoices.Chosen?.Key);
     }
 
     /// <summary>Greets once every 100 ms, numbered, with a line of its own where built as Debug; an x64 build is told by a

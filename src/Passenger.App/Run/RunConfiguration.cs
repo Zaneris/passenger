@@ -340,6 +340,26 @@ public sealed record RunConfiguration
         OwnProgramOf(projects) is { TargetFrameworks.Count: > 1 } project && Devices.DeviceTargets.PlatformsOf(project.TargetFrameworks).Count == 0
             ? Framework.Length > 0 ? Framework : project.RunFramework : null;
 
+    /// <summary>The build configuration (Debug) a start of it builds its project's own program as in a workspace: the one it
+    /// names, else the folder's, as its solution maps the project; null where it builds no program of its project's.</summary>
+    public string? BuildsAs(WorkspaceModel workspace) => !BuildBeforeLaunch || OwnProgramOf(workspace.Projects) is not { } project ? null
+        : Passenger.Workspace.BuildConfiguration.Of(BuildConfiguration)?.Configuration
+            ?? workspace.BuildPropertiesOf(project.Path).GetValueOrDefault(MSBuildNames.Configuration, BuildConfigurations.GivenNone.Configuration);
+
+    /// <summary>It building its project's own program as Release where it builds it as another and Release is offered for the
+    /// same platform, for a Profile of the optimized build; null where there is none to build, a Godot game's among them,
+    /// which Godot runs as Debug alone.</summary>
+    public RunConfiguration? AsRelease(WorkspaceModel workspace, Workspace.BuildConfigurationChoices choices)
+    {
+        if (Aspire || OwnProgramOf(workspace.Projects) is not { GodotFolder: null } || BuildsAs(workspace) is null)
+        {
+            return null;
+        }
+        Passenger.Workspace.BuildConfiguration? now = Passenger.Workspace.BuildConfiguration.Of(BuildConfiguration) ?? choices.Chosen;
+        return now is not null && choices.Offered.FirstOrDefault(o => o.Is(now with { Configuration = BuildConfigurations.Release })) is { } release && !release.Is(now)
+            ? this with { BuildConfiguration = release.Key } : null;
+    }
+
     /// <summary>The project among these whose own program it runs; null for what runs none.</summary>
     private ProjectModel? OwnProgramOf(IEnumerable<ProjectModel> projects) => Kind == RunKind.Project && !IsMultiple && !IsScript && !IsContainer && Program.Length == 0
         ? projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, Project)) : null;

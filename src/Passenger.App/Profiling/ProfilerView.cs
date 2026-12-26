@@ -84,6 +84,9 @@ public sealed class ProfilerView : DockPanel
     private readonly DockPanel keptPage;
     private string? keptFolder;
     private readonly TextBlock status;
+
+    /// <summary>The link beside a recording of a build not optimized, profiling its Release build instead.</summary>
+    private readonly Button release;
     private readonly EmptyState placeholder;
 
     /// <summary>What the window's middle says of a page with nothing to show, the run as it stands.</summary>
@@ -202,7 +205,18 @@ public sealed class ProfilerView : DockPanel
         DockPanel bar = new();
         DockPanel.SetDock(right, Dock.Right);
         bar.Children.Add(right);
-        bar.Children.Add(status);
+        release = new Button
+        {
+            Name = "ProfilerProfileRelease",
+            [ShownWords.ContentProperty] = ProfilingWords.ProfileRelease,
+            [ShownWords.TipProperty] = ProfilingWords.ProfileReleaseTip,
+            Classes = { StyleClasses.Link },
+            VerticalAlignment = VerticalAlignment.Center,
+            [ShrinkingRow.KeepsWidthProperty] = true,
+            IsVisible = false,
+        };
+        release.Click += (_, _) => ReleaseRequested?.Invoke(this, EventArgs.Empty);
+        bar.Children.Add(new ShrinkingRow { Children = { status, release } });
         Border top = ToolBars.Top(bar);
         Children.Add(top);
         offerLink = offer.Link(null, () => offering?.TakeOffer());
@@ -245,6 +259,12 @@ public sealed class ProfilerView : DockPanel
     public event EventHandler? StopRequested;
 
     public event EventHandler? KillRequested;
+
+    /// <summary>The link beside a recording of a Debug build pressed: its Release build to profile.</summary>
+    public event EventHandler? ReleaseRequested;
+
+    /// <summary>The link that profiles the Release build instead, shown beside a recording of one not optimized.</summary>
+    public Button ReleaseLink => release;
 
     /// <summary>Get Memory Snapshot pressed: the running program's heap to read.</summary>
     public event EventHandler? MemoryRequested;
@@ -395,6 +415,7 @@ public sealed class ProfilerView : DockPanel
         stop.IsVisible = false;
         heap.IsVisible = false;
         kill.IsVisible = true;
+        release.IsVisible = false;
         ShownWords.Set(status, TextBlock.TextProperty, ProfilingWords.StartingUnder(name));
     }
 
@@ -406,6 +427,7 @@ public sealed class ProfilerView : DockPanel
         stop.IsVisible = true;
         kill.IsVisible = killable;
         heap.IsVisible = true;
+        release.IsVisible = false;
         nothing = ProfilingWords.ProfilingUntilSnapshot(name);
         ticking.Start();
         ShowPage(Snapshot is null ? ProfilerPage.CallTree : Page);
@@ -443,9 +465,12 @@ public sealed class ProfilerView : DockPanel
     /// <summary>What the window's middle says while it has nothing on the page shown.</summary>
     public string Placeholder => placeholder.IsVisible ? placeholder.Text ?? string.Empty : string.Empty;
 
-    public void Show(Snapshot snapshot, string name)
+    /// <summary>Shows a snapshot of the run named; <paramref name="released"/> where its Release build may be profiled in
+    /// its place, offered beside one not optimized.</summary>
+    public void Show(Snapshot snapshot, string name, bool released = false)
     {
         Stopped();
+        release.IsVisible = released && snapshot.BuiltAs is { Optimized: false };
         snapshotName = name;
         choosing++;
         timeline.Snapshot = snapshot;
@@ -487,18 +512,27 @@ public sealed class ProfilerView : DockPanel
         }
     }
 
+    /// <summary>A run's name with what its program was built as after it: Shop (Debug).</summary>
+    public static Words AsBuilt(string name, ProfiledBuild? build) => build switch
+    {
+        { Configuration: { } configuration } => ProfilingWords.RunBuiltAs(name, configuration),
+        { Optimized: false } => ProfilingWords.RunNotOptimized(name),
+        _ => Words.Verbatim(name),
+    };
+
     /// <summary>Shows a snapshot, the whole run's or a stretch of it, in every view but the timeline.</summary>
     private void Fill(Snapshot snapshot)
     {
         ProfilerPage current = pages.Choice;
         Snapshot = snapshot;
         Snapshot whole = snapshot.Whole;
+        Words named = AsBuilt(snapshotName, whole.BuiltAs);
         ShownWords.Set(status, TextBlock.TextProperty, snapshot.FramesAlone
-            ? ProfilingWords.FramesAloneSummary(snapshotName, Durations.Words(snapshot.Duration), snapshot.GameFrames.Count)
+            ? ProfilingWords.FramesAloneSummary(named, Durations.Words(snapshot.Duration), snapshot.GameFrames.Count)
             : ReferenceEquals(whole, snapshot)
-            ? ProfilingWords.SnapshotRunSummary(snapshotName, Durations.Words(snapshot.Duration), snapshot.Threads.Count, Numbers.Words(snapshot.Samples),
+            ? ProfilingWords.SnapshotRunSummary(named, Durations.Words(snapshot.Duration), snapshot.Threads.Count, Numbers.Words(snapshot.Samples),
                 snapshot.CutShort is null ? "whole" : "cut")
-            : ProfilingWords.StretchSummary(snapshotName, Numbers.Column(snapshot.StartMs - whole.StartMs, 0), Numbers.Column(snapshot.EndMs - whole.StartMs, 0),
+            : ProfilingWords.StretchSummary(named, Numbers.Column(snapshot.StartMs - whole.StartMs, 0), Numbers.Column(snapshot.EndMs - whole.StartMs, 0),
                 Numbers.Column(whole.Duration.TotalMilliseconds, 0), Numbers.Words(snapshot.Samples)));
         foreach (ToggleButton page in pages.Toggles)
         {

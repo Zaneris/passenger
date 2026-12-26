@@ -481,6 +481,26 @@
     <value>{snapshot}: {duration}, {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}, {samples} samples{cut, select, cut {, its trace cut short} other {}}</value>
     <comment>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</comment>
   </data>
+  <data name="RunBuiltAs" xml:space="preserve">
+    <value>{program} ({configuration})</value>
+    <comment>A profiled run in the Profiler window's status: the program, then the build configuration it was built in (Shop (Debug)).</comment>
+  </data>
+  <data name="RunNotOptimized" xml:space="preserve">
+    <value>{program} (not optimized)</value>
+    <comment>A profiled run in the Profiler window's status, its program built without the compiler's optimizations in a configuration not known by name.</comment>
+  </data>
+  <data name="ProfileRelease" xml:space="preserve">
+    <value>Profile the Release build</value>
+    <comment>The link beside a recording of a program built as Debug: profiles its Release build instead. Release is the build configuration's name.</comment>
+  </data>
+  <data name="ProfileReleaseTip" xml:space="preserve">
+    <value>Builds this configuration as Release for this one run, whose times are those the program takes once released</value>
+    <comment>The tip of the link Profile the Release build.</comment>
+  </data>
+  <data name="MeasuresBuild" xml:space="preserve">
+    <value>Measures {configuration}'s {build} build, which runs slower than Release</value>
+    <comment>A second line of the tip of the toolbar's Profile: the run configuration it profiles, and the build configuration that is built as (Debug), not optimized.</comment>
+  </data>
   <data name="StretchSummary" xml:space="preserve">
     <value>{snapshot}: {from} to {to} ms of {whole}, {samples} samples</value>
     <comment>The Profiler window's status over a stretch of a run's snapshot.</comment>

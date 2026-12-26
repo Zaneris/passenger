@@ -702,10 +702,13 @@ public partial class MainWindow
             : standing.English != named.English ? standing : LaunchWords.RunConfigurationTip);
         // Of a project's several frameworks, which one a press starts.
         Words? starts = chosen?.StartsOn(session.Projects) is { } framework ? LaunchWords.StartsFramework(chosen.Name, framework) : null;
-        foreach (Button start in (Button[])[RunButton, DebugButton, ProfileButton])
-        {
-            ActionTips.About(start, starts);
-        }
+        ActionTips.About(RunButton, starts);
+        ActionTips.About(DebugButton, starts);
+        // Before the press: what Profile measures of a Debug build is not what the program takes once released.
+        Words? measures = chosen is { GodotEditor: false } && session.Workspace is { } workspace && chosen.AsRelease(workspace, session.BuildChoices) is not null
+            && chosen.BuildsAs(workspace) is { } built && built.Equals(BuildConfigurations.GivenNone.Configuration, StringComparison.OrdinalIgnoreCase)
+            ? Passenger.App.Profiling.ProfilingWords.MeasuresBuild(chosen.Name, built) : null;
+        ActionTips.About(ProfileButton, starts is not null && measures is not null ? Clauses.Then(starts, measures) : measures ?? starts);
     }
 
 

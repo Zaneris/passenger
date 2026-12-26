@@ -329,6 +329,16 @@ public sealed class Snapshot
 
     private (string Program, RuntimeConfig On)? configured;
 
+    /// <summary>What the program's own assembly was built as; null where it is not known: a snapshot opened from its file, a
+    /// program in a container.</summary>
+    public ProfiledBuild? BuiltAs
+    {
+        get => ReferenceEquals(Whole, this) ? builtAs : Whole.BuiltAs;
+        internal set => builtAs = value;
+    }
+
+    private ProfiledBuild? builtAs;
+
     /// <summary>Whether the profiler was attached to the program as it ran, rather than having started it.</summary>
     public bool Attached
     {

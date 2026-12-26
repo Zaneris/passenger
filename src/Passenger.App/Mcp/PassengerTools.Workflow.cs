@@ -1028,6 +1028,8 @@ public sealed partial class PassengerTools
             heap)
         {
             HeapNote = heapNote,
+            Build = snapshot.BuiltAs?.Configuration,
+            Optimized = snapshot.BuiltAs?.Optimized,
             CutShort = snapshot.CutShort is null ? null : read.Message.English,
             Frames = snapshot.UiFrames.Count == 0 && Passenger.Profiler.UiFrames.RanAvalonia(snapshot.HotSpots) && Profiling.FramesView.WhyNone(snapshot) is { } unrecorded
                 ? new UiFramesInfo(0, 0, 0, 0, 0, []) { Why = unrecorded.English }
@@ -1480,6 +1482,12 @@ public sealed record ProfileInfo(double DurationMs, int Samples, int Threads, IR
     /// <summary>Why there is no heap when a memory snapshot was asked for, what taking it put into the program's output, or
     /// what a snapshot read from the runtime's own heap dump lacks.</summary>
     public string? HeapNote { get; init; }
+
+    /// <summary>The configuration the program was built in (Debug); null where it is not known.</summary>
+    public string? Build { get; init; }
+
+    /// <summary>Whether the compiler optimized it: its times are no Release build's where it did not.</summary>
+    public bool? Optimized { get; init; }
 
     /// <summary>That the program's trace stops short of the run's end (its program ended before its session did: crashed or
     /// killed), what it holds coming before; null for a whole trace.</summary>

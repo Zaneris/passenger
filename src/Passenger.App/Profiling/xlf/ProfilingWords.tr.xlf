@@ -589,6 +589,31 @@
         <target state="translated" state-qualifier="leveraged-mt">{snapshot}: {duration}, {threads, plural, one {{threads, number} iş parçacığı} other {{threads, number} iş parçacığı}}, {samples} örnek{cut, select, cut {, izlemesi yarıda kesildi} other {}}</target>
         <note>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</note>
       </trans-unit>
+      <trans-unit id="RunBuiltAs">
+        <source>{program} ({configuration})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} ({configuration})</target>
+        <note>A profiled run in the Profiler window's status: the program, then the build configuration it was built in (Shop (Debug)).</note>
+      </trans-unit>
+      <trans-unit id="RunNotOptimized">
+        <source>{program} (not optimized)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} (iyileştirilmemiş)</target>
+        <note>A profiled run in the Profiler window's status, its program built without the compiler's optimizations in a configuration not known by name.</note>
+      </trans-unit>
+      <trans-unit id="ProfileRelease">
+        <source>Profile the Release build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Release derlemesinin profilini oluştur</target>
+        <note>The link beside a recording of a program built as Debug: profiles its Release build instead. Release is the build configuration's name.</note>
+      </trans-unit>
+      <trans-unit id="ProfileReleaseTip">
+        <source>Builds this configuration as Release for this one run, whose times are those the program takes once released</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu yapılandırmayı yalnızca bu çalıştırma için Release olarak derler; süreleri, programın yayımlandıktan sonraki süreleridir</target>
+        <note>The tip of the link Profile the Release build.</note>
+      </trans-unit>
+      <trans-unit id="MeasuresBuild">
+        <source>Measures {configuration}'s {build} build, which runs slower than Release</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} için Release’ten yavaş çalışan {build} derlemesini ölçer</target>
+        <note>A second line of the tip of the toolbar's Profile: the run configuration it profiles, and the build configuration that is built as (Debug), not optimized.</note>
+      </trans-unit>
       <trans-unit id="StretchSummary">
         <source>{snapshot}: {from} to {to} ms of {whole}, {samples} samples</source>
         <target state="translated" state-qualifier="leveraged-mt">{snapshot}: {whole} içinden {from} – {to} ms, {samples} örnek</target>
