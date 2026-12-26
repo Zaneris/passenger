@@ -1,0 +1,8 @@
+@page
+@addTagHelper *, MinimalApiApp
+@* Its class holds what Razor runs its tag helper with, beside the page's own. *@
+@functions {
+    private readonly int __copies = 2;
+}
+<stamp kind="plain"></stamp>
+<p>@__copies labels</p>

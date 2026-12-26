@@ -44,6 +44,13 @@ public class VariablesCasesTests(ITestOutputHelper testOutputHelper)
             List<DapVariable> locals = await host.LocalsAsync(stop);
             Assert.True(listed.ToHashSet().SetEquals(locals.Select(v => v.Name)), $"At {code} the variables are {string.Join(", ", locals.Select(v => $"{v.Name} ({v.Type})"))}");
         }
+
+        // A page's class holds what its tag helpers run with, which its own field beside it is told from.
+        string page = Path.Combine("Pages", "Label.cshtml");
+        await host.BreakpointsAsync([Debuggees.Line(App, page, "labels</p>")], Debuggees.Source(App, "Pages", "Label.cshtml"));
+        DapVariable self = Assert.Single(await host.LocalsAsync(await host.ContinueAsync().WaitForStoppedEvent()), v => v.Name == "this");
+        string[] held = [.. (await host.VariablesAsync(self.VariablesReference)).Select(v => v.Name)];
+        Assert.True(held.Contains("__copies") && held.Contains("Html") && held.All(n => n == "__copies" || !n.StartsWith("__", StringComparison.Ordinal)), $"The page's own members are {string.Join(", ", held)}");
     }
 
     private async Task A_variable_a_lambda_captures_is_listed_once_with_its_live_value_one_an_async_methods_block_captures_too()

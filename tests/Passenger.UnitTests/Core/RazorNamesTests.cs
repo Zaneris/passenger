@@ -23,4 +23,15 @@ public sealed class RazorNamesTests
     [InlineData("apple", "string", "BuildRenderTree", Page, false)]
     public void Razors_variables_are_told_from_a_persons_own(string name, string? type, string method, string file, bool made) =>
         Assert.Equal(made, RazorNames.IsMade(name, type, method, file));
+
+    [Theory]
+    [InlineData("__tagHelperExecutionContext", "Microsoft.AspNetCore.Razor.Runtime.TagHelpers.TagHelperExecutionContext", true)]
+    [InlineData("__tagHelperAttribute_0", "Microsoft.AspNetCore.Razor.TagHelpers.TagHelperAttribute", true)]
+    [InlineData("__tagHelperStringValueBuffer", "System.String", true)]
+    [InlineData("__Shop_Tags_StampTagHelper", "Shop.Tags.StampTagHelper", true)]
+    [InlineData("__stamp", "Shop.Tags.StampTagHelper", false)]
+    [InlineData("__copies", "System.Int32", false)]
+    [InlineData("__attribute", "Microsoft.AspNetCore.Razor.TagHelpers.TagHelperAttribute", false)]
+    [InlineData("Html", "Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper", false)]
+    public void A_pages_members_that_run_its_tag_helpers_are_told_from_its_own(string name, string? type, bool made) => Assert.Equal(made, RazorNames.IsMadeMember(name, type));
 }

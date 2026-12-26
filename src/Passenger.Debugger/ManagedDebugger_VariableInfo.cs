@@ -723,7 +723,7 @@ public partial class ManagedDebugger
         {
             (string szField, mdTypeDef pClass, CorFieldAttr pdwAttr, nint ppvSigBlob, int pcbSigBlob, CorElementType pdwCPlusTypeFlag, nint ppValue, int pcchValue) fieldProps = metadataImport.GetFieldProps(mdFieldDef);
             string? fieldName = fieldProps.szField;
-            if (fieldName is null)
+            if (fieldName is null || fieldName.StartsWith("__", StringComparison.Ordinal) && RazorNames.IsMadeMember(fieldName, DeclaredField(corDebugClass, mdFieldDef)?.Name))
             {
                 continue;
             }
@@ -857,7 +857,8 @@ public partial class ManagedDebugger
         {
             (string szProperty, mdTypeDef pClass, CorPropertyAttr pdwPropFlags, nint ppvSig, int pbSig, CorElementType pdwCPlusTypeFlag, nint ppDefaultValue, int pcchDefaultValue, mdMethodDef pmdSetter, mdMethodDef pmdGetter, mdMethodDef rmdOtherMethod, int pcOtherMethod) propertyProps = metadataImport.GetPropertyProps(mdProperty);
             string? propertyName = propertyProps.szProperty;
-            if (propertyName is null || TakesParameters(propertyProps.ppvSig, propertyProps.pbSig) || IsEqualityContract(metadataImport, propertyName, propertyProps.pmdGetter))
+            if (propertyName is null || TakesParameters(propertyProps.ppvSig, propertyProps.pbSig) || IsEqualityContract(metadataImport, propertyName, propertyProps.pmdGetter)
+                || propertyName.StartsWith("__", StringComparison.Ordinal) && RazorNames.IsMadeMember(propertyName, DeclaredProperty(corDebugClass, mdProperty)?.Name))
             {
                 continue;
             }
