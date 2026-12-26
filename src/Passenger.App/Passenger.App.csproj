@@ -59,6 +59,7 @@
 
   <!-- What the app carries is held to folders a Mac app's code may have. -->
   <Import Project="../CarriedFolders.targets" />
+  <Import Project="../Publicize.targets" />
 
   <!-- Precompiled (ReadyToRun) in a publish but for these, which only a feature a person turns to loads and no start does:
        DB Deck's drivers and clouds, the profiler's readers, VSTest's client, Aspire's gRPC, Gherkin, the sounds' decoders and
@@ -111,6 +112,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Avalonia's bridge to Linux's accessibility bus keeps to itself what of it is mended (AtSpi/AccessibilityBus.cs, which looks at it as
+         Passenger starts); the Avalonia this is built on is the one carried. -->
+    <Publicize Include="Avalonia.FreeDesktop.AtSpi" />
+    <PackageReference Include="Krafs.Publicizer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Npgsql" />

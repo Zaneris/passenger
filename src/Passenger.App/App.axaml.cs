@@ -10,6 +10,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Passenger.App.AtSpi;
 using Passenger.Core;
 
 namespace Passenger.App;
@@ -91,6 +92,10 @@ public partial class App : Application
         if (MacTextElements.Install() is { } unread)
         {
             IdeErrors.Write($"VoiceOver reads the editor and the terminal by their caret's line alone: {unread}");
+        }
+        if (OperatingSystem.IsLinux() && AccessibilityBus.Install() is { } theirs)
+        {
+            IdeErrors.Write($"Orca is told nothing of the caret in the editor, the terminal and text fields: {theirs}");
         }
         // The screenshot mode has no lifetime and makes its own window.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime refused && Program.Refused(Program.Options))
