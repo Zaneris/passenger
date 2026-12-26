@@ -27,16 +27,22 @@ public static class ComClasses
     public static Type? OfMarshal(Guid clsid) => OperatingSystem.IsWindows() ? Marshal.GetTypeFromCLSID(clsid) : new Unregistered(clsid);
 
     [InsteadOf(typeof(Activator), nameof(Activator.CreateInstance))]
-    public static object? CreateInstance(Type type) => type is Unregistered missing ? throw missing.Fails() : Activator.CreateInstance(type);
+    public static object? CreateInstance(Type type) => Missing(type) is { } missing ? throw missing.Fails() : Activator.CreateInstance(type);
 
     [InsteadOf(typeof(Activator), nameof(Activator.CreateInstance))]
-    public static object? CreateInstance(Type type, bool nonPublic) => type is Unregistered missing ? throw missing.Fails() : Activator.CreateInstance(type, nonPublic);
+    public static object? CreateInstance(Type type, bool nonPublic) => Missing(type) is { } missing ? throw missing.Fails() : Activator.CreateInstance(type, nonPublic);
 
     [InsteadOf(typeof(Activator), nameof(Activator.CreateInstance))]
-    public static object? CreateInstance(Type type, params object?[]? args) => type is Unregistered missing ? throw missing.Fails() : Activator.CreateInstance(type, args);
+    public static object? CreateInstance(Type type, params object?[]? args) => Missing(type) is { } missing ? throw missing.Fails() : Activator.CreateInstance(type, args);
+
+    /// <summary>"new" of a class the app declares as one of COM's ([ComImport]), which its build has call this: .NET would say here that COM isn't supported, and not of what.</summary>
+    public static T New<T>() where T : class => Missing(typeof(T)) is { } missing ? throw missing.Fails() : Activator.CreateInstance<T>();
+
+    private static Unregistered? Missing(Type type) => type as Unregistered ?? (type.IsImport && !OperatingSystem.IsWindows() ? new Unregistered(type.GUID, type.FullName) : null);
 
     /// <summary>The type of a class nobody has registered, as Windows' .NET has it: an object of COM's with the number asked for.</summary>
-    private sealed class Unregistered(Guid number) : TypeDelegator(typeof(object))
+    /// <param name="declared">What the app calls it, where it does.</param>
+    private sealed class Unregistered(Guid number, string? declared = null) : TypeDelegator(typeof(object))
     {
         private const string Kind = "__ComObject";
 
@@ -53,7 +59,7 @@ public static class ComClasses
         {
             const int NotRegistered = unchecked((int)0x80040154);
             string asked = number.ToString("B", CultureInfo.InvariantCulture).ToUpperInvariant();
-            App.Tell($"the class {asked} of COM's isn't here, as no program's is: making one fails, as on a Windows without the program it is of");
+            App.Tell($"the class {(declared is null ? asked : $"{declared} {asked}")} of COM's isn't here, as no program's is: making one fails, as on a Windows without the program it is of");
             return new COMException($"Retrieving the COM class factory for component with CLSID {asked} failed due to the following error: 80040154 Class not registered (0x80040154 (REGDB_E_CLASSNOTREG)).", NotRegistered);
         }
     }

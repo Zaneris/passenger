@@ -1191,7 +1191,7 @@ public sealed class FormsWindowsTests
         FormsAppRun.AtHome(app, PathNames.Canonical(TestFolders.Create("forms-com-")));
         ChildResult ended = await ChildProcesses.RunAsync(app, cancel: TestContext.Current.CancellationToken);
         string[] told = [.. ended.Output.Split('\n').Select(line => line.Trim()).Where(line => line.StartsWith("com ", StringComparison.Ordinal))];
-        Assert.Equal(Enumerable.Repeat("com System.__ComObject True True COMException 80040154", 3), told);
+        Assert.Equal([.. Enumerable.Repeat("com System.__ComObject True True COMException 80040154", 3), "com declared COMException 80040154"], told);
     }
 
     /// <summary>One made large has all of its screen, the desktop's bars too, and is where it was once it is itself again.</summary>

@@ -112,6 +112,11 @@ internal static class Program
         Say("Main ends");
     }
 
+    [System.Runtime.InteropServices.ComImport, System.Runtime.InteropServices.Guid("12345678-0000-0000-C000-000000000046")]
+    private class Declared
+    {
+    }
+
     /// <summary>Asks for a class of COM's nobody has, each way a program does, and says what making one ends in.</summary>
     private static void Com()
     {
@@ -127,6 +132,14 @@ internal static class Program
             {
                 Say($"com {type?.FullName} {type?.GUID == number} {type?.IsCOMObject} {e.GetType().Name} {e.HResult:X8}");
             }
+        }
+        try
+        {
+            Say($"com made {new Declared()}");
+        }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or PlatformNotSupportedException)
+        {
+            Say($"com declared {e.GetType().Name} {e.HResult:X8}");
         }
     }
 

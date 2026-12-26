@@ -52,6 +52,11 @@ public sealed class AppEdit
         if (file.HasMetadata)
         {
             Each(file, file.GetMetadataReader(), known, (_, _, _, member, _) => found[Shown(member)] = found.GetValueOrDefault(Shown(member)) + 1);
+            foreach ((_, _, TypeDefinitionHandle type) in MadeOfCom(file, file.GetMetadataReader()))
+            {
+                string shown = Shown(file.GetMetadataReader(), type);
+                found[shown] = found.GetValueOrDefault(shown) + 1;
+            }
         }
         return found;
     }
@@ -97,6 +102,7 @@ public sealed class AppEdit
         using Helpers known = Helpers.Of(helpers);
         AppEdit edit = new(bytes, file, known);
         edit.SwapCalls();
+        edit.SwapNews();
         IReadOnlyList<Imports.Import> imports = ImportsOf(path, answers);
         edit.NameWhole(imports);
         int? entry = starts ? edit.AddStart() : null;
@@ -153,6 +159,51 @@ public sealed class AppEdit
             {
                 found(method.RelativeVirtualAddress, at, does, wanted[token].Member, helper);
             }
+        }
+    }
+
+    /// <summary>Where an assembly's own code makes an object of a class it declares as one of COM's ([ComImport]): the method, where in that, and the class.</summary>
+    private static IEnumerable<(int Body, int At, TypeDefinitionHandle Class)> MadeOfCom(PEReader file, MetadataReader metadata)
+    {
+        Dictionary<int, TypeDefinitionHandle> makers = metadata.TypeDefinitions.Where(each => (metadata.GetTypeDefinition(each).Attributes & (TypeAttributes.Import | TypeAttributes.Interface)) == TypeAttributes.Import)
+            .SelectMany(each => metadata.GetTypeDefinition(each).GetMethods().Where(method => metadata.StringComparer.Equals(metadata.GetMethodDefinition(method).Name, ConstructorInfo.ConstructorName)).Select(method => (Token: MetadataTokens.GetToken(method), Class: each)))
+            .ToDictionary(each => each.Token, each => each.Class);
+        foreach (int body in makers.Count == 0 ? [] : metadata.MethodDefinitions.Select(metadata.GetMethodDefinition).Where(method => method.RelativeVirtualAddress != 0 && (method.ImplAttributes & MethodImplAttributes.CodeTypeMask) == MethodImplAttributes.IL).Select(method => method.RelativeVirtualAddress))
+        {
+            byte[] code = file.GetMethodBody(body).GetILBytes()!;
+            foreach ((int at, OpCode does) in Instructions.Of(code))
+            {
+                if (does == OpCodes.Newobj && makers.TryGetValue(BinaryPrimitives.ReadInt32LittleEndian(code.AsSpan(at + does.Size)), out TypeDefinitionHandle made))
+                {
+                    yield return (body, at, made);
+                }
+            }
+        }
+    }
+
+    private static string Shown(MetadataReader metadata, TypeDefinitionHandle type) => $"new {metadata.GetString(metadata.GetTypeDefinition(type).Name)}";
+
+    /// <summary>Has each such object asked of Passenger.WindowsForms' ComClasses.New, a method of any type, which is given the class for its type.</summary>
+    private void SwapNews()
+    {
+        const byte OfAnyType = 0x10, ItsType = 0x1E, OneOf = 0x0A, Class = 0x12;
+        int? maker = null;
+        Dictionary<TypeDefinitionHandle, int> each = [];
+        foreach ((int body, int at, TypeDefinitionHandle type) in MadeOfCom(file, metadata))
+        {
+            maker ??= Member(helpers.First, Helpers.Assembly + ".ComClasses", "New", [OfAnyType, 1, 0, ItsType, 0]);
+            if (!each.TryGetValue(type, out int number))
+            {
+                int row = grown.Add(TableIndex.MethodSpec, row => row.To(Tables.MethodDefOrRef, TableIndex.MemberRef, MetadataTokens.GetRowNumber(MetadataTokens.MemberReferenceHandle(maker.Value & 0xFFFFFF)))
+                    .Blob(grown.Blob([OneOf, 1, Class, .. SignatureCopy.Compressed(CodedIndex.TypeDefOrRef(type))])));
+                each[type] = number = MetadataTokens.GetToken(MetadataTokens.MethodSpecificationHandle(row));
+            }
+            int start = image.At(body);
+            start += (image.Bytes[start] & 3) == 2 ? TinyHeader : FatHeader;
+            Swaps.Swap(image.Bytes.AsSpan(start), at, OpCodes.Newobj, number);
+            through.Add(helpers.First.Name);
+            string shown = Shown(metadata, type);
+            made[shown] = made.GetValueOrDefault(shown) + 1;
         }
     }
 

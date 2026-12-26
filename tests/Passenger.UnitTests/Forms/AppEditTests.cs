@@ -51,6 +51,11 @@ public sealed class AppEditTests : IDisposable
                 public static string Folder(System.Environment.SpecialFolder folder) { Asked.Add("folder " + folder); return "there"; }
             }
 
+            public static class ComClasses
+            {
+                public static T New<T>() where T : class { Stands.Asked.Add($"com {typeof(T).Name} {typeof(T).GUID}"); return null; }
+            }
+
             public static class App
             {
                 public static int Run(System.RuntimeMethodHandle main, string[] arguments)
@@ -159,6 +164,7 @@ public sealed class AppEditTests : IDisposable
         ("an import of Windows' names the function that is answered, with the letters that takes", Imports_name_the_functions_answered),
         ("a structure another library reads too stays as written, with the import that hands it over", A_structure_another_library_reads_stays),
         ("a second assembly of helpers has the calls it stands in for, and an app without its library names nothing of it", Two_assemblies_of_helpers_have_their_own_calls),
+        ("an object of a class declared as one of COM's is asked for by that class", A_class_of_com_is_made_by_its_name),
         ("one signed with a strong name is left, and says why", One_signed_is_left),
         ("one whose names all but fill what they are numbered by is changed whole or not at all", One_nearly_full_is_whole));
 
@@ -303,6 +309,29 @@ public sealed class AppEditTests : IDisposable
             using PEReader file = new(File.OpenRead(path));
             return [.. global::Passenger.WindowsForms.Build.Helpers.In(file.GetMetadataReader()).Order(StringComparer.Ordinal)];
         }
+    }
+
+    /// <summary>.NET says of any of them that COM isn't supported and not of which, so each is handed over with its class, one inside another type and one made twice too.</summary>
+    private void A_class_of_com_is_made_by_its_name()
+    {
+        const string One = "00024500-0000-0000-c000-000000000046", Two = "000209ff-0000-0000-c000-000000000046";
+        string path = Compiled("Coms", $$"""
+            using System.Runtime.InteropServices;
+            [ComImport, Guid("{{One}}")] public class Sheets { }
+            public static class Program
+            {
+                [ComImport, Guid("{{Two}}")] public class Words { }
+                public class Plain { }
+                public static int Main(string[] arguments) => new Sheets() is null && new Words() is null && new Sheets() is null && new Plain() is not null ? 6 : -1;
+            }
+            """);
+        string helpers = HelpersBuilt();
+        Assert.Equal(["new Sheets 2", "new Words 1"], AppEdit.CallsOf(path, helpers).Select(each => $"{each.Key} {each.Value}"));
+        Assert.NotNull(AppEdit.Make(path, path, helpers, starts: true));
+        (int code, string[] asked) = Run(path);
+        Assert.Equal(6, code);
+        Assert.Equal(["run", $"com Sheets {One}", $"com Words {Two}", $"com Sheets {One}"], asked);
+        Assert.Empty(AppEdit.CallsOf(path, helpers));
     }
 
     private void Everything_else_stays()
