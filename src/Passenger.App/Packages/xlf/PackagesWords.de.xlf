@@ -107,6 +107,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Die Version von {id} in {file} konnte nicht gelesen werden</target>
         <note>Why Passenger did not move a package's central version: the file's text does not say it.</note>
       </trans-unit>
+      <trans-unit id="NamesFrameworks">
+        <source>{id} has a version of its own for each framework in {file} ({versions}): name the framework to move</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} hat in {file} für jedes Framework eine eigene Version ({versions}): Nennen Sie das Framework, das geändert werden soll</target>
+        <note>Why a package change is refused: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</note>
+      </trans-unit>
+      <trans-unit id="PropertyOfOthers">
+        <source>{id}'s version is $({property}), which other frameworks take too</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Version von {id} ist $({property}), die auch andere Frameworks verwenden</target>
+        <note>Why one target framework's version was not moved alone: it is written as an MSBuild property the others share.</note>
+      </trans-unit>
+      <trans-unit id="FileFor">
+        <source>{file} for {frameworks}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} für {frameworks}</target>
+        <note>Where a package's version moves: Directory.Packages.props for net10.0.</note>
+      </trans-unit>
+      <trans-unit id="FrameworksKeep">
+        <source>{id} is at the version {file} gives each framework ({versions})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} hat die Version, die {file} jedem Framework gibt ({versions})</target>
+        <note>Said after a package was added to a project whose central versions differ by framework: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</note>
+      </trans-unit>
       <trans-unit id="VersionWrittenAs">
         <source>{id}'s version in {file} is written as {written}, which Passenger moves only where it is a version or one property alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Die Version von {id} in {file} ist als {written} geschrieben, und Passenger verschiebt sie nur, wo sie eine Version oder eine einzelne Eigenschaft ist</target>

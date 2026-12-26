@@ -2258,6 +2258,26 @@ Hold {key} to select multiple filters</value>
     <value>{version} is outside {ranges}</value>
     <comment>Why a package's newest version is held back: the ranges projects give that keep it out.</comment>
   </data>
+  <data name="LeftAsConditioned" xml:space="preserve">
+    <value>{file} gives it another version under a condition that isn't the framework's, so it is left as it is</value>
+    <comment>Why the Updates tab moves a package's central version nowhere: file is Directory.Packages.props, and the condition a configuration's or another property's.</comment>
+  </data>
+  <data name="UpdatedByFramework" xml:space="preserve">
+    <value>{id} has a version of its own for each framework: update it on the framework's line</value>
+    <comment>Why Update in All Projects can't run on a package whose central version differs by target framework (net10.0, net11.0).</comment>
+  </data>
+  <data name="MovesFramework" xml:space="preserve">
+    <value>Moves {id} to {version} for {frameworks} alone, in {file}</value>
+    <comment>A tip of the Update button on a target framework's line: frameworks is net10.0, or several apart by commas.</comment>
+  </data>
+  <data name="LatestForEach" xml:space="preserve">
+    <value>Latest for each framework</value>
+    <comment>The first choice of a package's version box in the NuGet window, where its versions differ by target framework: until one version is picked, each framework's line updates to its own latest.</comment>
+  </data>
+  <data name="VersionNotFor" xml:space="preserve">
+    <value>{id} {version} is for {supported}, not {framework}</value>
+    <comment>Why a target framework's line has its Update greyed once a version is picked: supported lists the frameworks that version is made for, net11.0.</comment>
+  </data>
   <data name="GivenIn" xml:space="preserve">
     <value>{range} in {project}</value>
     <comment>A range a project gives a package, named in why its newest version is held back.</comment>

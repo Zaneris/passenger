@@ -334,10 +334,12 @@ public sealed partial class FolderPackages
 
     /// <summary>Adds a package to a project at a version, or moves it to that version, a pin kept a pin: the one way a
     /// package goes in (<see cref="ChangeAsync"/>). One the project is pinned to moves by its central version alone, no
-    /// reference made (<see cref="MoveCentralAsync"/>); any other goes in as a reference (<see cref="ReferenceAsync"/>).</summary>
+    /// reference made (<see cref="MoveCentralAsync"/>), one with a version of its own in the <paramref name="frameworks"/> named
+    /// in those (<see cref="MoveInFrameworksAsync"/>); any other goes in as a reference (<see cref="ReferenceAsync"/>).</summary>
     public Task<PackageOutcome> InstallAsync(ProjectModel project, string id, string version, CommandHistory.Recording? within = null,
         IReadOnlyList<string>? frameworks = null) =>
-        MayPin(project, id) ? PinnedOrReferencedAsync(project, id, version, within, frameworks) : ReferenceAsync(project, id, version, within, frameworks);
+        frameworks is { Count: > 0 } && OwnIn(project, id, frameworks) is not null ? MoveInFrameworksAsync(project, [(id, version, frameworks)], within)
+        : MayPin(project, id) ? PinnedOrReferencedAsync(project, id, version, within, frameworks) : ReferenceAsync(project, id, version, within, frameworks);
 
     private async Task<PackageOutcome> PinnedOrReferencedAsync(ProjectModel project, string id, string version, CommandHistory.Recording? within, IReadOnlyList<string>? frameworks) =>
         await IsPinnedAsync(project, id) ? await MoveCentralAsync(project, [(id, version)], within) : await ReferenceAsync(project, id, version, within, frameworks);
@@ -411,7 +413,11 @@ public sealed partial class FolderPackages
         CentralWrites writes = CentralWrites.None;
         PackageOutcome outcome = await ChangeAsync(stage, name, project, within, dotnet, () => manager.RestoreAsync(project.Path),
             async () => writes = await WritesAsync(project, packages(), centrally, kept, alongside), reached);
-        return kept.Length > 0 ? outcome with { Moved = writes.Moved } : outcome;
+        (string Id, string? Given)[] added = kept.Length == 0 ? [] : [.. packages().Where(p => !References(project).Any(r => r.Id.Equals(p.Id, StringComparison.OrdinalIgnoreCase)))
+            .Select(p => (p.Id, FrameworkVersions.Given(project, p.Id)))];
+        Words? stays = added.FirstOrDefault(p => p.Given is not null) is not { Given: { } given } own ? null
+            : PackagesWords.FrameworksKeep(Words.Verbatim(own.Id), Words.Verbatim(Path.GetFileName(kept)), Words.Verbatim(given));
+        return kept.Length > 0 ? outcome with { Moved = writes.Moved, Kept = stays } : outcome;
     }
 
     /// <summary>Where a project's evaluation keeps each version a change moves, read once the open files are saved, and the
@@ -420,6 +426,10 @@ public sealed partial class FolderPackages
     private async Task<CentralWrites> WritesAsync(ProjectModel project, IReadOnlyList<(string Id, string Version)> packages,
         IReadOnlyList<(string Id, string Version)> centrally, string kept, IReadOnlyList<(string Id, string Version)> alongside)
     {
+        if (kept.Length > 0 && AsksFramework(project, packages.Concat(centrally).Select(p => p.Id)) is { } asks)
+        {
+            return CentralWrites.Refusing(asks);
+        }
         (MSBuildInsight? insight, Words? unread) = await InsightAsync(project);
         if (unread is not null || insight is null)
         {
@@ -434,14 +444,20 @@ public sealed partial class FolderPackages
             HashSet<string> pinned = new(centrally.Select(c => c.Id).Concat(packages.Select(p => p.Id).Where(id => MayPin(project, id) && RestoredSince(project).Holds(id))),
                 StringComparer.OrdinalIgnoreCase);
             return CentralWrites.Of(insight, project.Path, kept, [.. packages.Where(p => !pinned.Contains(p.Id))],
-                [.. centrally.Concat(packages.Where(p => pinned.Contains(p.Id))).DistinctBy(c => c.Id, StringComparer.OrdinalIgnoreCase)], alongside);
+                [.. centrally.Concat(packages.Where(p => pinned.Contains(p.Id))).DistinctBy(c => c.Id, StringComparer.OrdinalIgnoreCase)],
+                [.. alongside.Where(p => FrameworkVersions.Given(project, p.Id) is null)], [.. packages.Select(p => p.Id).Where(id => FrameworkVersions.Given(project, id) is not null)]);
         });
     }
 
-    /// <summary>A project's evaluation as the session evaluates it, read once the open files are saved, or why it could not be.</summary>
-    private async Task<(MSBuildInsight? Insight, Words? Unread)> InsightAsync(ProjectModel project)
+    /// <summary>A project's evaluation as the session evaluates it, for one framework where given, read once the open files are
+    /// saved, or why it could not be.</summary>
+    private async Task<(MSBuildInsight? Insight, Words? Unread)> InsightAsync(ProjectModel project, string? framework = null)
     {
         IReadOnlyDictionary<string, string> properties = EvaluationProperties?.Invoke(project) ?? ProjectModels.Properties(null, project);
+        if (framework is not null)
+        {
+            properties = new Dictionary<string, string>(properties, StringComparer.OrdinalIgnoreCase) { [MSBuildNames.TargetFramework] = framework };
+        }
         try
         {
             ProjectHost host = await ProjectHosts.ForAsync(project.Folder, CancellationToken.None);
@@ -480,7 +496,7 @@ public sealed partial class FolderPackages
             {
                 (MSBuildInsight? insight, Words? unread) = props is null ? (null, null) : await InsightAsync(project);
                 return writes = unread is not null ? CentralWrites.Refusing(unread)
-                    : await BackgroundWork.Run(() => CentralWrites.InFrameworks(insight, project.Path, props, id, version, frameworks));
+                    : await BackgroundWork.Run(() => CentralWrites.InFrameworks(insight, project.Path, props, id, version, frameworks, FrameworkVersions.OldestIn(project, id, frameworks)));
             });
         return props is not null ? outcome with { Moved = writes.Moved } : outcome;
     }

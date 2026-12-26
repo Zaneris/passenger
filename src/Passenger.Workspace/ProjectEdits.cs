@@ -173,15 +173,43 @@ public static class ProjectEdits
         {
             return null;
         }
-        if (held.Attribute("Version") is null && held.Elements().FirstOrDefault(e => e.Name.LocalName == "Version" && !e.HasElements) is { } element)
+        SetVersion(xml, held, version);
+        return xml.Text;
+    }
+
+    /// <summary>A central version as the one element at a line writes it (MSBuild's line, from 1), that names the package alone,
+    /// by Include or by Update; null where none is there.</summary>
+    public static string? CentralVersionAt(string text, string id, int line) => Read(text) is { } xml && CentralAt(xml, id, line) is { } held ? VersionOf(held) : null;
+
+    /// <summary>A file's text with the central version of the element <see cref="CentralVersionAt"/> reads set to another, no
+    /// other element of the package touched; null where none is there.</summary>
+    public static string? WithCentralVersionAt(string text, string id, int line, string version)
+    {
+        if (Read(text) is not { } xml || CentralAt(xml, id, line) is not { } held)
+        {
+            return null;
+        }
+        SetVersion(xml, held, version);
+        return xml.Text;
+    }
+
+    private static XElement? CentralAt(XmlText xml, string id, int line) => xml.Root.Descendants().FirstOrDefault(e => e.Name.LocalName == MSBuildNames.PackageVersion
+        && ((IXmlLineInfo)e).LineNumber == line && (Names(e, id) || string.Equals(((string?)e.Attribute("Update"))?.Trim(), id, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>An item's version, its Version attribute, else element.</summary>
+    private static string? VersionOf(XElement item) =>
+        (string?)item.Attribute("Version") ?? item.Elements().FirstOrDefault(e => e.Name.LocalName == "Version" && !e.HasElements)?.Value;
+
+    private static void SetVersion(XmlText xml, XElement item, string version)
+    {
+        if (item.Attribute("Version") is null && item.Elements().FirstOrDefault(e => e.Name.LocalName == "Version" && !e.HasElements) is { } element)
         {
             xml.Replace(element, $"<Version>{XmlEntities.Encode(version)}</Version>");
         }
         else
         {
-            xml.SetAttribute(held, "Version", version);
+            xml.SetAttribute(item, "Version", version);
         }
-        return xml.Text;
     }
 
     /// <summary>A package's version as a file's item of it writes it, XML's entities read: a PackageVersion's in a
@@ -194,7 +222,7 @@ public static class ProjectEdits
         {
             return null;
         }
-        return (string?)held.Attribute("Version") ?? held.Elements().FirstOrDefault(e => e.Name.LocalName == "Version" && !e.HasElements)?.Value;
+        return VersionOf(held);
     }
 
     /// <summary>The property a version written as one names alone ("$(Linq2DbVersion)", spaces aside); else null.</summary>
@@ -204,8 +232,9 @@ public static class ProjectEdits
 
     /// <summary>A file's text with a property's value set where its element at <paramref name="line"/> (MSBuild's, from 1)
     /// sets it, every other character as it was; else why not: no element there sets it, it is set under a condition, or
-    /// its value is written as more than a value (another property, an item, a function).</summary>
-    public static (string? Text, Words? Why) WithPropertyAt(string text, string name, int line, string value)
+    /// its value is written as more than a value (another property, an item, a function). A condition is no reason where the
+    /// caller knows what decides it (<paramref name="conditioned"/>).</summary>
+    public static (string? Text, Words? Why) WithPropertyAt(string text, string name, int line, string value, bool conditioned = false)
     {
         if (Read(text) is not { } xml)
         {
@@ -216,7 +245,7 @@ public static class ProjectEdits
         {
             return (null, ProjectWords.NoGroupSetsAt(line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
-        if (ProjectItems.Conditioned(set) || ProjectItems.Conditioned(group) || group.Parent != xml.Root)
+        if (!conditioned && (ProjectItems.Conditioned(set) || ProjectItems.Conditioned(group)) || group.Parent != xml.Root)
         {
             return (null, ProjectWords.SetUnderCondition);
         }

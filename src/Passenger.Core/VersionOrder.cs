@@ -21,6 +21,11 @@ public sealed class VersionOrder : IComparer<string>
     /// and 0.4.0).</summary>
     public static bool SameMinor(string x, string y) => Parse(x).Numbers is var a && Parse(y).Numbers is var b && a[0] == b[0] && a[1] == b[1];
 
+    /// <summary>Whether a version is in the line another is kept to: its major version's, or its minor's where one of those
+    /// <paramref name="beside"/> it is kept to another minor of the same major (5.1.x beside 5.3.x).</summary>
+    public static bool InLine(string version, string held, IEnumerable<string> beside) => Major(version) == Major(held)
+        && (SameMinor(version, held) || beside.All(other => Major(other) != Major(held) || SameMinor(other, held)));
+
     /// <summary>The folder of these whose name is the newest version (<see cref="NewestFirst"/>); null for none.</summary>
     public static string? Newest(IEnumerable<string> folders) => NewestFirst(folders).FirstOrDefault();
 

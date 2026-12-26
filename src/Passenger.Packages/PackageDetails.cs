@@ -124,6 +124,11 @@ public static class DependencyGroups
         return [.. dependencies.Groups.Where(used.Contains)];
     }
 
+    /// <summary>Whether a package's dependencies are given for a framework, by NuGet's own rule of the nearest group: a package
+    /// that gives none, or gives them for any framework, is for every one.</summary>
+    public static bool Takes(PackageDependencies dependencies, string framework) => dependencies.Groups.Count == 0
+        || NuGetFramework.Parse(framework) is not { IsUnsupported: false } wanted || NuGetFrameworkUtility.GetNearest(dependencies.Groups, wanted, FrameworkOf) is not null;
+
     /// <summary>A group's framework as a project names it (net8.0, netstandard2.0, net462); null for the group of no
     /// framework, which any takes.</summary>
     public static string? ShortName(DependencyGroup group)

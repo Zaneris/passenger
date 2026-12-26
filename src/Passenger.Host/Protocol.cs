@@ -396,8 +396,28 @@ public sealed record FrameworkSymbols(string Framework, IReadOnlyList<string> Sy
 public sealed record PackageDependency(string Name, string? Version, bool Implicit);
 
 /// <summary>A central version (a PackageVersion item): the package, its version as given, and the file that gives it, null
-/// for the project's Directory.Packages.props (<see cref="CarriedProperties.DirectoryPackagesPropsPath"/>).</summary>
-public sealed record CentralVersion(string Name, string Version, string? File = null);
+/// for the project's Directory.Packages.props (<see cref="CarriedProperties.DirectoryPackagesPropsPath"/>), at the line of
+/// the element that gives the version, from 1.</summary>
+public sealed record CentralVersion(string Name, string Version, string? File = null, int Line = 0)
+{
+    /// <summary>What decides that it is this one and no other.</summary>
+    public CentralScope Scope { get; init; }
+}
+
+/// <summary>What decides which of a package's central versions is in force, as evaluations of the project tell: never read
+/// out of a condition's text.</summary>
+public enum CentralScope
+{
+    /// <summary>Nothing: it is the only one its file gives.</summary>
+    Every,
+
+    /// <summary>The framework: it stands otherwise, or not at all, for another framework of the project or for none.</summary>
+    Framework,
+
+    /// <summary>Something else (a configuration, a property of the person's): its file gives another that is in force for no
+    /// framework of the project.</summary>
+    Apart,
+}
 
 /// <summary>A file of the project: its item type, full path, its Link (where it shows when it lives elsewhere), the file
 /// it depends on, relative to its own folder, as MSBuild's DependentUpon is, the shared project's items file

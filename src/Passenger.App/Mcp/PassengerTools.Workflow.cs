@@ -714,8 +714,8 @@ public sealed partial class PassengerTools
         "it out. Answers the version installed, the files it changed (each packages.lock.json and Directory.Packages.props among them), " +
         "and as nuget_search says them whether that version is vulnerable, with the version that fixes it, or deprecated. " +
         "Moving one of EF Core's packages moves the project's others with it (with); another maker's provider it leaves behind " +
-        "stays as it is, said with the version that fits. With framework, a reference in that framework alone, as fixes a " +
-        "vulnerable version it gets through other packages; the others' references stay. In a Unity project, the " +
+        "stays as it is, said with the version that fits. With framework, its own central version, else a reference there alone, as fixes a " +
+        "vulnerable version it gets through other packages; the others stay. In a Unity project, the " +
         "package's line of Packages/manifest.json (a version, file: path or Git address), which Unity resolves; project is ignored.")]
     public Task<PackageChange> NuGetInstall(string project, string id, string? version = null, bool remove = false,
         [Description("A framework the project builds for, or several separated by ;")] string? framework = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -739,7 +739,7 @@ public sealed partial class PassengerTools
         AgentCall.Say($"Finding {id} on the folder's feeds");
         IPackageFeed feeds = await Session.Packages.FeedAsync(null);
         FeedVersions? found = version is not null ? null : (await feeds.VersionsEachAsync(id, prerelease: true, cancel)).Answered();
-        string at = version ?? Newest(id, found!, await Session.Packages.HadAsync(chosen, id), feeds.Name);
+        string at = version ?? (FolderPackages.OwnIn(chosen, id, frameworks) is { } own ? NewestOf(id, found!, own) : Newest(id, found!, await Session.Packages.HadAsync(chosen, id), feeds.Name));
         AgentCall.Say(null);
         AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);
         if (frameworks.Length > 0)
@@ -749,6 +749,11 @@ public sealed partial class PassengerTools
         }
         EfUpdate weighed = await window.Migrations.UpdateAsync(chosen, id, at, null, cancel);
         PackageOutcome? put = weighed.AsAsked ? await Session.Packages.InstallAsync(chosen, id, at) : null;
+        if (put is { Kept: not null })
+        {
+            // Each framework keeps its own version, so none is the one put in.
+            return new PackageChange(id, null, chosen.Name, Changed(put)) { Said = SaidOf(put, chosen, id, weighed.Said?.English) };
+        }
         PackageChange done = put is not null
             ? new PackageChange(id, at, chosen.Name, Changed(put)) { Said = SaidOf(put, chosen, id, weighed.Said?.English) }
             : weighed.Outcome is { } made ? new PackageChange(id, at, chosen.Name, Changed(made)) { With = weighed.With.Count > 0 ? weighed.With : null, Said = weighed.Said?.English }
@@ -814,13 +819,20 @@ public sealed partial class PassengerTools
             : $"{feed} has no package {id}");
     }
 
+    /// <summary>The newest version offered in the line the frameworks asked for are kept to (<see cref="FrameworkVersions"/>),
+    /// as the NuGet window's Update moves them; refused where they have it.</summary>
+    private string NewestOf(string id, FeedVersions found, FrameworkVersion own) =>
+        FrameworkVersions.Moving(FrameworkVersions.Of(Session.Packages.Projects, id), found.Offered(prereleases: false))
+            .FirstOrDefault(v => v.Line == own.Line && PathNames.Same(v.File, own.File))?.MovesTo
+            ?? throw new ArgumentException($"{id} {own.At.Shown} is the newest of the line {own.Named} keeps to: name a version to take another");
+
     /// <summary>What a package change says beyond its files, after <paramref name="said"/>: that it moved the package by its
     /// central version alone, and the projects it reached that do not restore with it; null for nothing.</summary>
     private static string? SaidOf(PackageOutcome outcome, ProjectModel project, string id, string? said = null)
     {
         string? central = outcome is { Done: true, Central: { } file }
             ? $"{project.Name} gets {id} only through others, pinned to its version in {file.English}: that version moved, for every project that gets it, and no reference was added" : null;
-        return string.Join("; ", ((string?[])[said, central, outcome.Unrestored?.English]).OfType<string>()) is { Length: > 0 } beside ? beside : null;
+        return string.Join("; ", ((string?[])[said, central, outcome.Kept?.English, outcome.Unrestored?.English]).OfType<string>()) is { Length: > 0 } beside ? beside : null;
     }
 
     /// <summary>A package put in, with what nuget_search says of its version: its gravest known advisory and the least

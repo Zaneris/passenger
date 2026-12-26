@@ -1,6 +1,8 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Passenger.App.Packages;
 using Passenger.Core;
+using Passenger.Host;
 using Passenger.Packages;
 
 namespace Passenger.App.ToolWindows;
@@ -50,6 +52,8 @@ public sealed partial class NuGetView
         picked = null;
         // Several updates are chosen together here alone, to install as one.
         list.SelectionMode = SelectionMode.Multiple;
+        // Every row made: a panel making those in sight alone guesses at rows of several heights, and left the first above its top.
+        list.ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel());
         Show(packages);
         Hold(null);
         IdeErrors.Observe(RefreshAsync());
@@ -66,9 +70,9 @@ public sealed partial class NuGetView
     }
 
     /// <summary>Whether updates take more than one press of the chosen package's own buttons: several packages, or one whose
-    /// fixes go into several projects or beside its moves.</summary>
+    /// fixes go into several projects or beside its moves, or whose frameworks each move by themselves.</summary>
     private static bool PastDetails(IReadOnlyList<PackageRow> updates) =>
-        updates.Count > 1 || (updates is [{ Fixes.Count: > 0 } one] && one.Fixes.Count + one.Moves.Count > 1);
+        updates.Count > 1 || (updates is [{ } one] && (one.Fixes.Count > 0 || one.Own.Count > 0) && one.Fixes.Count + one.Moves.Count + one.Own.Count(v => v.MovesTo is not null) > 1);
 
     /// <summary>Update in All Projects as it stands for the chosen package: there where it moves more than one project's line,
     /// as one line's own Update is that line's.</summary>
@@ -133,13 +137,21 @@ public sealed partial class NuGetView
                     {
                         failed.Add(ToolWindowWords.NoVersionsFrom(Words.Verbatim(id), Words.Verbatim(feed.Name)));
                     }
+                    IReadOnlyList<FrameworkVersion> own = FrameworkVersions.Moving(FrameworkVersions.Of(folder.Projects, id), answer.Offered(Previews));
+                    at = own.Count > 0 ? FrameworkVersions.Rest(at, own) : at;
                     Dictionary<string, string> moves = Moves(answer.Offered(Previews), at);
                     Words? held = Held(answer, at, path => Alone(id, central).FirstOrDefault(p => PathNames.Same(p.Project, path)) is { } place ? Path.GetFileName(place.File) : NameOf(path));
-                    return (moves.Count > 0 || held is not null
+                    if (own.FirstOrDefault(v => v.Scope == CentralScope.Apart) is { } apart)
+                    {
+                        Words left = ToolWindowWords.LeftAsConditioned(Words.Verbatim(Path.GetFileName(apart.File)));
+                        held = held is null ? left : Clauses.Then(held, left);
+                    }
+                    return (moves.Count > 0 || held is not null || own.Any(v => v.MovesTo is not null)
                         ? UpdateRow(id, installed.GetValueOrDefault(id) ?? [], [.. at.Values.SelectMany(v => v)]) with
                         {
-                            UpdateVersion = moves.Values.Max(VersionOrder.Instance),
+                            UpdateVersion = moves.Values.Concat(own.Select(v => v.MovesTo).OfType<string>()).Max(VersionOrder.Instance),
                             Moves = moves,
+                            Own = own,
                             HeldBack = held,
                         }
                         : (PackageRow?)null, failed);
@@ -341,6 +353,8 @@ public sealed partial class NuGetView
     private PackageUpdate[] Targets(IReadOnlyList<PackageRow> rows) =>
         [.. rows.SelectMany(r => Once(r, r.Moves.Keys.Where(UpdatesIn)).GroupBy(path => r.Moves[path], StringComparer.OrdinalIgnoreCase)
                 .Select(g => new PackageUpdate(r.Id, g.Key, [.. g]))),
+            .. rows.SelectMany(r => r.Own.Where(v => v.MovesTo is not null).Select(v => (Version: v, At: v.Uses.FirstOrDefault(u => UpdatesIn(u.Project))))
+                .Where(v => v.At.Project is not null).Select(v => new PackageUpdate(r.Id, v.Version.MovesTo!, [v.At.Project]) { Within = v.Version.Frameworks })),
             .. rows.SelectMany(r => r.Fixes.Where(f => UpdatesIn(f.Key)).Select(f => new PackageUpdate(r.Id, f.Value.Version, [f.Key]) { Frameworks = f.Value.Frameworks }))];
 
     /// <summary>Why the chosen package can't be moved to the chosen version in every project referencing an older one
@@ -350,6 +364,7 @@ public sealed partial class NuGetView
         : Selected is not { } row ? Refusals.NoPackageChosen
         : !row.IsInstalled && row.Pinned.Count == 0 ? Refusals.ReferencedByNoProject(row.Id)
         : ChosenVersion is not { Length: > 0 } version ? Refusals.NoVersionChosen(row.Id)
+        : row.Own.Count > 0 && FrameworkVersions.Rest(row.Installed, row.Own).Count == 0 ? ToolWindowWords.UpdatedByFramework(Words.Verbatim(row.Id))
         : Behind(row, version).Count == 0 ? KeptStable(row, version) ?? Refusals.UpdatedEverywhere(row.Id, version)
         : model.IsAuditing ? Refusals.VulnerabilitiesUnread
         : null;
@@ -377,7 +392,7 @@ public sealed partial class NuGetView
 
     /// <summary>The projects whose versions of a package a move raises, in their order.</summary>
     private static IReadOnlyList<string> Raised(PackageRow row, Func<IReadOnlyList<InstalledVersion>, PackageMove> move) =>
-        [.. row.Installed.Select(p => (p.Key, At: p.Value)).Concat(row.Pinned.Select(p => (p.Key, At: (IReadOnlyList<InstalledVersion>)[p.Value.At])))
+        [.. (row.Own.Count > 0 ? FrameworkVersions.Rest(row.Installed, row.Own) : row.Installed).Select(p => (p.Key, At: p.Value)).Concat(row.Pinned.Select(p => (p.Key, At: (IReadOnlyList<InstalledVersion>)[p.Value.At])))
             .Where(p => move(p.At) is PackageMove.Update or PackageMove.UpdateAndDowngrade).Select(p => p.Key)
             .Order(PathNames.Comparer)];
 

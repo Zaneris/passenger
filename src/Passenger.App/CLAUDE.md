@@ -109,7 +109,8 @@ What the window, its actions, its state and its words keep to.
   what it is about. A recent one's menu is `RecentMenu.Of`, a filter's opened rows `FilterOpenings`, a menu row of a
   name and a muted detail `MenuChoice.Detailed`.
 - **The rest.** `Packages` is every package change's one path, one command of Undo and one Local History set over its
-  own files (`LocalHistory.Over`, never `During`); `CentralWrites` under central package management, never dotnet add
+  own files (`LocalHistory.Over`, never `During`); a version that is a framework's own `FrameworkVersions`, never a
+  condition read as text; `CentralWrites` under central package management, never dotnet add
   package; the versions a project is offered `OfferedVersions`, never a prerelease flag of one's own; a package a
   project is pinned to moves by its central version alone (`FolderPackages.MoveCentralAsync`); the projects a change
   reaches (`ReachedAsync`) are restored together, locked mode off for that restore alone (`LockUse`); credentials only

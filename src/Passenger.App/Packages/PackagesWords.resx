@@ -96,6 +96,22 @@
     <value>{id}'s version in {file} could not be read</value>
     <comment>Why Passenger did not move a package's central version: the file's text does not say it.</comment>
   </data>
+  <data name="NamesFrameworks" xml:space="preserve">
+    <value>{id} has a version of its own for each framework in {file} ({versions}): name the framework to move</value>
+    <comment>Why a package change is refused: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</comment>
+  </data>
+  <data name="PropertyOfOthers" xml:space="preserve">
+    <value>{id}'s version is $({property}), which other frameworks take too</value>
+    <comment>Why one target framework's version was not moved alone: it is written as an MSBuild property the others share.</comment>
+  </data>
+  <data name="FileFor" xml:space="preserve">
+    <value>{file} for {frameworks}</value>
+    <comment>Where a package's version moves: Directory.Packages.props for net10.0.</comment>
+  </data>
+  <data name="FrameworksKeep" xml:space="preserve">
+    <value>{id} is at the version {file} gives each framework ({versions})</value>
+    <comment>Said after a package was added to a project whose central versions differ by framework: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</comment>
+  </data>
   <data name="VersionWrittenAs" xml:space="preserve">
     <value>{id}'s version in {file} is written as {written}, which Passenger moves only where it is a version or one property alone</value>
     <comment>Why Passenger did not move a package's central version: it is written as more than a version or one property.</comment>

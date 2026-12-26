@@ -44,8 +44,8 @@ public sealed partial class NuGetView
     private PackageRow? projectsOf;
 
     /// <summary>The buttons on the chosen package's lines, each with whether it puts the chosen version in (Install, Update,
-    /// Downgrade) and its tip while it can act.</summary>
-    private readonly List<(Button Button, bool PutsIn, Words? Tip)> lineActions = [];
+    /// Downgrade), its tip while it can act, and why it can't at all.</summary>
+    private readonly List<(Button Button, bool PutsIn, Words? Tip, Words? Never)> lineActions = [];
 
     /// <summary>The projects pane's Sort and Filter button and its menu.</summary>
     public FilterMenu ProjectFilters => projectFilters;

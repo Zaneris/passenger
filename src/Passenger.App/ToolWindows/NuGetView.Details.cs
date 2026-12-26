@@ -40,6 +40,12 @@ public sealed partial class NuGetView
             return;
         }
         ShowDependencies(found.Dependencies, requires);
+        if (row.Own.Count > 0)
+        {
+            // Which frameworks the version is made for greys what one of them could not restore.
+            supports = (row.Id, chosen, found.Dependencies);
+            ShowProjects(row);
+        }
         (string Id, string Version)[] lowest = [.. found.Dependencies.Groups.SelectMany(g => g.Packages)
             .Select(p => (p.Id, Version: Lowest(p.Range))).Where(p => p.Version is not null).Select(p => (p.Id, p.Version!)).Distinct()];
         if (lowest.Length == 0)
@@ -63,6 +69,15 @@ public sealed partial class NuGetView
             ShowDependencies(found.Dependencies, requires);
         }
     }
+
+    /// <summary>The frameworks a version of a package is made for, by its dependency groups, once its details are read.</summary>
+    private (string Id, string Version, PackageDependencies Dependencies)? supports;
+
+    /// <summary>Why a version of a package can't be a framework's, as its details say; null where it can, or they are not read.</summary>
+    private Words? WhyNotFor(PackageRow row, string version, IEnumerable<string> frameworks) => supports is { } read && read.Id == row.Id && read.Version == version
+        && frameworks.FirstOrDefault(f => !DependencyGroups.Takes(read.Dependencies, f)) is { } refused
+            ? ToolWindowWords.VersionNotFor(id: Words.Verbatim(row.Id), version: Words.Verbatim(version), framework: Words.Verbatim(refused),
+                supported: Words.Verbatim(string.Join(", ", read.Dependencies.Groups.Select(DependencyGroups.ShortName).OfType<string>()))) : null;
 
     /// <summary>The license, project page and release notes the version states, or that it states none, or why they
     /// could not be read.</summary>

@@ -57,6 +57,9 @@ public class PackageDetailsTests
             Assert.Equal(["net8.0"], DependencyGroups.UsedBy(groups, ["net10.0", "net9.0"]).Select(DependencyGroups.ShortName));
             Assert.Equal(["net8.0", "netstandard2.0", "net462"], DependencyGroups.UsedBy(groups, ["net8.0", "netstandard2.1", "net48"]).Select(DependencyGroups.ShortName));
             Assert.Empty(DependencyGroups.UsedBy(groups, ["netstandard1.6"]));
+            Assert.True(DependencyGroups.Takes(groups, "net10.0") && DependencyGroups.Takes(new PackageDependencies([]), "net10.0") && DependencyGroups.Takes(new PackageDependencies([new(null, [])]), "net10.0"));
+            Assert.False(DependencyGroups.Takes(groups, "netstandard1.6"));
+            Assert.False(DependencyGroups.Takes(new PackageDependencies([new("net11.0", [])]), "net10.0"));
             Assert.Single(DependencyGroups.UsedBy(new PackageDependencies([new(null, [])]), ["net10.0"]));
         }),
         ("a dependency's range is said in words", () => Cases.Each(

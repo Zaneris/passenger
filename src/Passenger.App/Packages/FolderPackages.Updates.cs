@@ -15,6 +15,10 @@ public sealed record PackageUpdate(string Id, string Version, IReadOnlyList<stri
 {
     /// <summary>The frameworks a fix references the package in (none for the project's whole); null for an update.</summary>
     public IReadOnlyList<string>? Frameworks { get; init; }
+
+    /// <summary>The frameworks whose own central version it moves, the others' left as they are (<see cref="FrameworkVersions"/>);
+    /// null for one version that is every framework's.</summary>
+    public IReadOnlyList<string>? Within { get; init; }
 }
 
 /// <summary>A run of package updates as it is named: one command of Undo and one Local History set by <see cref="Name"/>,
@@ -113,7 +117,7 @@ public sealed partial class FolderPackages
                     project = await FreshAsync(project, stopping.Token);
                     List<(string Id, string Version)> targets = [];
                     HashSet<string> centrally = new(StringComparer.OrdinalIgnoreCase);
-                    foreach (PackageUpdate target in asked.Where(a => a.Frameworks is null))
+                    foreach (PackageUpdate target in asked.Where(a => a.Frameworks is null && a.Within is null))
                     {
                         InstalledVersion[] at = await StandingAsync(project, target.Id, centrally);
                         if (at.Length == 0 || at.Any(v => v.Version is null) || InstalledVersion.Lowered(target.Version, at).Count > 0)
@@ -184,6 +188,18 @@ public sealed partial class FolderPackages
                         }
                         updated += eligible.Count;
                         remaining -= eligible.Count;
+                    }
+                    if (asked.Where(a => a.Within is not null).ToArray() is { Length: > 0 } own)
+                    {
+                        project = await FreshAsync(project, stopping.Token);
+                        PackageOutcome? outcome = await UpdateInFrameworksAsync(project, own, recording, moved => updated += moved, skipped);
+                        written.AddRange(outcome?.Written ?? []);
+                        if (outcome is { Done: false })
+                        {
+                            failure = stopping.IsCancellationRequested ? PackagesWords.StoppedIn(named) : PackagesWords.InProject(named, outcome.Failure(PackagesWords.UpdateFailed)!);
+                            break;
+                        }
+                        remaining -= own.Length;
                     }
                     foreach (PackageUpdate fix in asked.Where(a => a.Frameworks is not null))
                     {

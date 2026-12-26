@@ -245,8 +245,11 @@ public sealed class PackagesTests : IDisposable
         Assert.Single(window.Projects).Packages.Where(p => p.Name == "Passenger.Sample").Select(p => p.Version).FirstOrDefault();
 
     /// <summary>A package with nothing in it but its manifest and an empty lib folder, so any framework takes it.</summary>
-    private void Package(string id, string version)
+    private void Package(string id, string version) => Package(feed, id, version);
+
+    internal static void Package(string feed, string id, string version, string? framework = null)
     {
+        string dependencies = framework is null ? string.Empty : $"<dependencies><group targetFramework=\"{framework}\" /></dependencies>";
         using ZipArchive zip = ZipFile.Open(Path.Combine(feed, $"{id}.{version}.nupkg"), ZipArchiveMode.Create);
         using (StreamWriter spec = new(zip.CreateEntry($"{id}.nuspec").Open()))
         {
@@ -258,11 +261,12 @@ public sealed class PackagesTests : IDisposable
                     <version>{version}</version>
                     <authors>Passenger Tests</authors>
                     <description>A package for the tests.</description>
+                    {dependencies}
                   </metadata>
                 </package>
                 """);
         }
-        zip.CreateEntry("lib/netstandard2.0/_._");
+        zip.CreateEntry($"lib/{framework ?? "netstandard2.0"}/_._");
     }
 
     /// <summary>A feed slow to say a package's versions: every question is held until released, then answered however

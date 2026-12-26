@@ -79,6 +79,10 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     /// one of them.</summary>
     public IReadOnlyDictionary<string, string> Moves { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>The versions of it that are a framework's own, where its file gives it more than one: each stands on a line of
+    /// its own under it, and moves by itself.</summary>
+    public IReadOnlyList<FrameworkVersion> Own { get; init; } = [];
+
     /// <summary>Why the Updates tab offers a newer version to none of the projects: one published too recently for the
     /// feeds' minimum publish age, or one their ranges or floating versions keep out; null where nothing is held back.</summary>
     public Words? HeldBack { get; init; }
@@ -426,9 +430,9 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         ShowUpdateButtons();
         ToolButtons.Grey(updateAll, UpdateAllWhyNot, ToolWindowWords.UpdateAllTip(ToUpdate.Count));
         ToolButtons.Grey(updateSelected, UpdateSelectedWhyNot, SelectedTip());
-        foreach ((Button button, bool putsIn, Words? tip) in lineActions)
+        foreach ((Button button, bool putsIn, Words? tip, Words? never) in lineActions)
         {
-            ToolButtons.Grey(button, WhyNot(putsIn), tip);
+            ToolButtons.Grey(button, never ?? WhyNot(putsIn), tip);
         }
         if (everywhere is { } moves && Selected is { } row)
         {
@@ -540,6 +544,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             picked = null;
         }
         showsUpdates = false;
+        list.ClearValue(ItemsControl.ItemsPanelProperty);
         ShowUpdateButtons();
         list.SelectionMode = SelectionMode.Single;
         Show(packages);
@@ -555,6 +560,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     public void ShowSources()
     {
         showsUpdates = false;
+        list.ClearValue(ItemsControl.ItemsPanelProperty);
         asking?.Cancel();
         ShowUpdateButtons();
         list.SelectionMode = SelectionMode.Single;
@@ -621,7 +627,8 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             bool unanswered = false;
             if (Query.Trim().Length == 0)
             {
-                IEnumerable<PackageRow> referenced = installed.Select(p => UpdateRow(p.Key, p.Value, [.. Movable(p.Key, p.Value, central).Values.SelectMany(v => v)]));
+                IEnumerable<PackageRow> referenced = installed.Select(p => UpdateRow(p.Key, p.Value, [.. Movable(p.Key, p.Value, central).Values.SelectMany(v => v)])
+                    with { Own = FrameworkVersions.Of(model.Projects, p.Key) });
                 // A package some project references is listed as referenced, however the others get it.
                 IEnumerable<PackageRow> brought = kinds == PackageKinds.Referenced ? []
                     : transitive.Where(p => !installed.ContainsKey(p.Key) && !central.Pinned.ContainsKey(p.Key) && !central.Unreferenced.ContainsKey(p.Key))
@@ -637,7 +644,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
                     : new FeedSearch(await feed.SearchAsync(Query.Trim(), Previews, cancel.Token), [], 0);
                 found = [.. answer.Packages.Select(h => Standing(Brought(new PackageRow(h.Id, h.Version, h.Description, h.Authors, h.Downloads,
                     installed.TryGetValue(h.Id, out Dictionary<string, IReadOnlyList<InstalledVersion>>? have) ? have : new Dictionary<string, IReadOnlyList<InstalledVersion>>())
-                { Feeds = h.Feeds, HeldBack = h.HeldBack }, transitive), central))];
+                { Feeds = h.Feeds, HeldBack = h.HeldBack, Own = FrameworkVersions.Of(model.Projects, h.Id) }, transitive), central))];
                 unanswered = answer.Packages.Count == 0 && answer.Failed.Count > 0 && (feed is not FeedSet asked || answer.Failed.Count >= asked.Feeds.Count);
                 Tell(Said(answer, feed), answer.Failed.Count > 0 ? answer.Failed.Select(f => ToolWindowWords.FeedProblem(Words.Verbatim(f.Feed), f.Problem)).Aggregate(Clauses.Below) : null);
             }
@@ -1028,6 +1035,14 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         string? fix = vulnerable is null ? null : known.FixedVersion(row.Id, vulnerable, offered);
         ChosenVersion = PickedOf(row) ?? row.UpdateVersion ?? fix ?? Taken(row, offered) ?? offered.For([.. row.Had]).FirstOrDefault() ?? row.Known.FirstOrDefault();
         ComboBox picker = new ToolDropDown { Name = "Versions", ItemsSource = versions, SelectedItem = ChosenVersion, VerticalAlignment = VerticalAlignment.Center };
+        // No one version stands for frameworks that each move to their own: until one is picked, the box says so.
+        string? unpicked = ChosenVersion;
+        if (row.Own.Count > 0)
+        {
+            ComboBoxItem each = new() { [ShownWords.ContentProperty] = ToolWindowWords.LatestForEach };
+            picker.ItemsSource = (object[])[each, .. versions];
+            picker.SelectedItem = PickedOf(row) ?? (object)each;
+        }
         picker[ShownWords.NameProperty] = ToolWindowWords.VersionOf(Words.Verbatim(row.Id));
         StackPanel vulnerabilities = new() { Spacing = Gaps.Normal };
         StackPanel deprecated = new() { Spacing = Gaps.Normal };
@@ -1035,8 +1050,8 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         StackPanel requires = new() { Name = "Dependencies", Spacing = Gaps.Normal, Margin = new Thickness(0, Gaps.Normal, 0, 0), IsVisible = false };
         picker.SelectionChanged += (_, _) =>
         {
-            ChosenVersion = picker.SelectedItem as string;
-            picked = ChosenVersion is { } version ? (row.Id, version) : null;
+            picked = picker.SelectedItem is string version ? (row.Id, version) : null;
+            ChosenVersion = picked?.Version ?? (row.Own.Count > 0 ? unpicked : null);
             ShowVulnerable(row, vulnerabilities);
             ShowDeprecated(row, deprecated);
             ShowProjects(row);
@@ -1383,10 +1398,12 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         {
             bool has = at.Count > 0;
             CentralPlace? pinned = row.Pinned.GetValueOrDefault(project.Path);
-            IReadOnlyList<InstalledVersion> moved = pinned is null ? at : [pinned.At];
+            FrameworkVersion[] own = [.. row.Own.Where(v => v.Uses.Any(u => PathNames.Same(u.Project, project.Path)))];
+            IReadOnlyList<InstalledVersion> moved = pinned is not null ? [pinned.At]
+                : own.Length == 0 ? at : FrameworkVersions.Rest(new Dictionary<string, IReadOnlyList<InstalledVersion>> { [project.Path] = at }, own).GetValueOrDefault(project.Path) ?? [];
             InstalledVersion? vulnerable = at.FirstOrDefault(v => v.Version is { } known && Known.Of(row.Id, known).Count > 0);
             TransitiveUse? broughtVulnerable = brought.FirstOrDefault(b => Known.Of(row.Id, b.Version).Count > 0);
-            (Words Shown, Words? Told) said = pinned is null ? LineVersions(at, brought) : PinnedVersion(pinned, brought);
+            (Words Shown, Words? Told) said = pinned is not null ? PinnedVersion(pinned, brought) : own.Length > 0 && moved.Count + brought.Count == 0 ? (Words.Verbatim(string.Empty), null) : LineVersions(own.Length > 0 ? moved : at, brought);
             // The Updates tab moves what is there: a project getting the package through others has its Fix alone.
             bool installs = !has && pinned is null && !showsUpdates;
             Words? told = installs && brought.Count > 0 && ChosenVersion is { } putIn
@@ -1475,7 +1492,14 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
                 ShownWords.Set(tag, ToolTip.TipProperty, DeprecationTip(deprecated.Version, deprecated.Said));
                 tags.Add(tag);
             }
+            if (row.Own.Count > 0 && moving is not null && moved is [{ } from])
+            {
+                // Beside lines that each say what they move to, this one does too, as the box may name no version.
+                ShownWords.Set(version, TextBlock.TextProperty, Moving(from, ChosenVersion));
+                version.MaxWidth = VersionsLeast;
+            }
             lines.Add(new ProjectLine(name, version, mark, fixSlot, moving, removing, tags));
+            lines.AddRange(own.Select(v => FrameworkLine(project, row, v)));
         }
         // The mark and each kind of button in a column of its own (Slot), one no line has taking no room, the tags after them.
         bool marks = lines.Any(l => l.Mark.Children.Count > 0);
@@ -1579,17 +1603,18 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     }
 
     /// <summary>A project's button, greyed while it can't act (<see cref="WhyNot"/>): <paramref name="putsIn"/> where it
-    /// puts the chosen version in, with <paramref name="tip"/> on hover while it can act.</summary>
-    private Button Action(Words label, bool putsIn, Func<Task<bool>> run, Words? tip = null)
+    /// puts the chosen version in, with <paramref name="tip"/> on hover while it can act; <paramref name="never"/> says why it
+    /// can't at all.</summary>
+    private Button Action(Words label, bool putsIn, Func<Task<bool>> run, Words? tip = null, Words? never = null)
     {
         Button button = new() { [ShownWords.ContentProperty] = label };
-        ToolButtons.Grey(button, WhyNot(putsIn), tip);
+        ToolButtons.Grey(button, never ?? WhyNot(putsIn), tip);
         button.Click += (_, _) =>
         {
             keys.Pressed();
             IdeErrors.Observe(run());
         };
-        lineActions.Add((button, putsIn, tip));
+        lineActions.Add((button, putsIn, tip, never));
         return button;
     }
 
@@ -1597,11 +1622,11 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     /// one it moves to.</summary>
     private const double VersionsLeast = 150;
 
-    /// <summary>A package's row: its icon, its id (strong where a project references it), its version muted, and a tag for
-    /// each thing to know of it, why on hover: brought in only through others, given a central version alone, deprecated, held
-    /// back by a range, a vulnerable version fixed. Its description or what brings it in on hover, and a warning of the
-    /// vulnerable versions there are. In a narrow list the id is cut, its version and marks whole after it, but several
-    /// versions are cut first, down to <see cref="VersionsLeast"/>.</summary>
+    /// <summary>A package's row: its icon, its id (strong where a project references it), its version muted, a tag for each
+    /// thing to know of it, why on hover, and a warning of the vulnerable versions there are; its description or what brings it
+    /// in on hover. In a narrow list the id is cut, its version and marks whole after it, but several versions are cut first,
+    /// down to <see cref="VersionsLeast"/>. In Updates each framework with a version of its own has a line under it
+    /// (<see cref="ShowFrameworks"/>).</summary>
     private Control Row()
     {
         TextBlock version = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
@@ -1623,18 +1648,20 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         Border fix = Tagged(ToolWindowWords.VulnerabilityFixTag);
         RowIcon warning = Warning(null);
         warning.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        StackPanel frameworks = new();
         ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, id, version, transitive, unused, deprecated, held, fix, warning } };
         ShrinkingRow.SetLeast(version, VersionsLeast);
         foreach (Control kept in (Control[])[transitive, unused, deprecated, held, fix])
         {
             ShrinkingRow.SetKeepsWidth(kept, true);
         }
-        return line.Showing<PackageRow>(row =>
+        return new StackPanel { Children = { line, frameworks } }.Showing<PackageRow>(row =>
         {
+            ShowFrameworks(frameworks, showsUpdates ? row.Own : []);
             icon.Picture = icons.Of(row);
             id.Text = row.Id;
             id.Classes.Set(StyleClasses.Strong, row.IsInstalled);
-            ShownWords.Set(version, TextBlock.TextProperty, row.MovesTo is { } latest ? ToolWindowWords.VersionMovesTo(row.VersionsSaid, Words.Verbatim(latest)) : row.VersionsSaid);
+            ShownWords.Set(version, TextBlock.TextProperty, row.Version.Length > 0 && row.MovesTo is { } latest ? ToolWindowWords.VersionMovesTo(row.VersionsSaid, Words.Verbatim(latest)) : row.VersionsSaid);
             version.TextTrimming = ListRow.CutOf(inMiddle: row.MovesTo is not null);
             ShrinkingRow.SetKeepsWidth(version, !row.SaysSeveral);
             transitive.IsVisible = row.IsTransitive;

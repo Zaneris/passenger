@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.Build.Construction;
 using Microsoft.Build.Definition;
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Evaluation.Context;
@@ -67,7 +68,10 @@ internal static class Evaluation
             IReadOnlyList<string> inner = FrameworksOf(outer);
             string single = UsesSdk(outer) ? outer.GetPropertyValue(MSBuildNames.TargetFramework) : NoSdkFramework(outer) ?? string.Empty;
             IReadOnlyList<string> frameworks = inner.Count > 0 ? inner : single.Length > 0 ? [single] : [];
-            return (Read(path, [outer], frameworks, [null], file, folders, above) with { Complete = inner.Count == 0 }, frameworks);
+            EvaluatedProject read = Read(path, [outer], frameworks, [null], file, folders, above) with { Complete = inner.Count == 0 };
+            // A project of one framework names it itself, so what its versions are without it is asked, where one may turn on it.
+            return (read.Complete && single.Length > 0 && read.Dependencies.Any(d => d.Central.Any(c => c.Scope == CentralScope.Apart))
+                ? Scoped(read, WithoutFramework(path, collection, context, properties)) : read, frameworks);
         }
         catch (Exception error) when (error is InvalidProjectFileException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -93,7 +97,7 @@ internal static class Evaluation
                 loaded.Add(Load(outer.Path, collection, context, properties, framework));
             }
             EvaluatedProject inner = Read(outer.Path, loaded, frameworks, [.. frameworks], outer.Inputs[0], [], outer.Inputs);
-            return inner with
+            return Scoped(inner, outer.Dependencies.SelectMany(d => d.Central)) with
             {
                 Inputs = [.. outer.Inputs.Concat(inner.Inputs).DistinctBy(s => s.Path, PathNames.Comparer)],
                 Folders = [.. outer.Folders.Concat(inner.Folders).DistinctBy(s => s.Path, PathNames.Comparer)],
@@ -108,6 +112,46 @@ internal static class Evaluation
             foreach (Project project in loaded)
             {
                 collection.UnloadProject(project);
+            }
+        }
+    }
+
+    /// <summary>A project's central versions with those the framework decides told from the rest: one that is not the same
+    /// <paramref name="without"/> a framework, or in every framework the project builds for.</summary>
+    private static EvaluatedProject Scoped(EvaluatedProject project, IEnumerable<CentralVersion> without)
+    {
+        HashSet<CentralVersion> whole = [.. without.Select(Bare)];
+        foreach (FrameworkDependencies each in project.Dependencies)
+        {
+            whole.IntersectWith(each.Central.Select(Bare));
+        }
+        return project with
+        {
+            Dependencies = [.. project.Dependencies.Select(d => d.Central.Count == 0 ? d
+                : d with { Central = [.. d.Central.Select(c => whole.Contains(Bare(c)) ? c : c with { Scope = CentralScope.Framework })] })],
+        };
+
+        static CentralVersion Bare(CentralVersion version) => version with { Scope = default };
+    }
+
+    /// <summary>A project's central versions as they are with no framework set; none where it does not evaluate so.</summary>
+    private static IReadOnlyList<CentralVersion> WithoutFramework(string path, ProjectCollection collection, EvaluationContext context, IReadOnlyDictionary<string, string> properties)
+    {
+        Project? bare = null;
+        try
+        {
+            bare = Load(path, collection, context, properties, string.Empty);
+            return Dependencies(bare, null, OutsideRoots(bare)).Central;
+        }
+        catch (Exception error) when (error is InvalidProjectFileException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            return [];
+        }
+        finally
+        {
+            if (bare is not null)
+            {
+                collection.UnloadProject(bare);
             }
         }
     }
@@ -206,7 +250,7 @@ internal static class Evaluation
     /// <summary>Whether a project's file names an SDK (its Project's Sdk, an Sdk element or an Import of one), whose targets
     /// read TargetFramework and TargetFrameworks; a project of none builds for its TargetFrameworkVersion alone.</summary>
     internal static bool UsesSdk(Project project) =>
-        project.Xml.Sdk.Length > 0 || project.Xml.Children.OfType<Microsoft.Build.Construction.ProjectSdkElement>().Any() || project.Xml.Imports.Any(i => i.Sdk.Length > 0);
+        project.Xml.Sdk.Length > 0 || project.Xml.Children.OfType<ProjectSdkElement>().Any() || project.Xml.Imports.Any(i => i.Sdk.Length > 0);
 
     /// <summary>The one framework a project of no SDK builds for (<see cref="FrameworkNames.OfNoSdk"/>).</summary>
     private static string? NoSdkFramework(Project project) => FrameworkNames.OfNoSdk(project.GetPropertyValue(MSBuildNames.TargetFrameworkIdentifier),
@@ -259,12 +303,22 @@ internal static class Evaluation
         if (project.GetPropertyValue(CarriedProperties.ManagePackageVersionsCentrally).Equals("true", StringComparison.OrdinalIgnoreCase))
         {
             string props = project.GetPropertyValue(CarriedProperties.DirectoryPackagesPropsPath);
+            Dictionary<ProjectRootElement, Dictionary<string, int>> written = [];
             foreach (ProjectItem version in project.GetItems(MSBuildNames.PackageVersion))
             {
                 string given = central[version.EvaluatedInclude] = version.GetMetadataValue(MSBuildNames.Version);
-                if (version.Xml?.ContainingProject?.FullPath is { Length: > 0 } file && !excluded.Any(root => PathNames.IsUnder(file, root)))
+                // The element that gives the version, which may be an Update of another's.
+                ProjectItemElement? by = version.GetMetadata(MSBuildNames.Version)?.Xml?.Parent as ProjectItemElement ?? version.Xml;
+                if (by?.ContainingProject is { FullPath: { Length: > 0 } file } root && !excluded.Any(outside => PathNames.IsUnder(file, outside)))
                 {
-                    own[version.EvaluatedInclude] = new CentralVersion(version.EvaluatedInclude, given, PathNames.Same(file, props) ? null : file);
+                    if (!written.TryGetValue(root, out Dictionary<string, int>? times))
+                    {
+                        written[root] = times = TimesWritten(root);
+                    }
+                    own[version.EvaluatedInclude] = new CentralVersion(version.EvaluatedInclude, given, PathNames.Same(file, props) ? null : file, by.Location.Line)
+                    {
+                        Scope = times.GetValueOrDefault(version.EvaluatedInclude) > 1 ? CentralScope.Apart : CentralScope.Every,
+                    };
                 }
                 else
                 {
@@ -299,6 +353,20 @@ internal static class Evaluation
             NetFrameworkDesktop = project.GetPropertyValue(MSBuildNames.TargetFrameworkIdentifier) != FrameworkNames.NetFramework ? []
                 : [.. project.GetItems(MSBuildNames.Reference).Select(r => AssemblyOf(project, r).Name).Select(FrameworkNames.DesktopOf).OfType<string>().Distinct()],
         };
+    }
+
+    /// <summary>How many elements of a file give each package a central version, whatever their conditions say.</summary>
+    private static Dictionary<string, int> TimesWritten(ProjectRootElement file)
+    {
+        Dictionary<string, int> times = new(StringComparer.OrdinalIgnoreCase);
+        foreach (ProjectItemElement element in file.AllChildren.OfType<ProjectItemElement>().Where(e => e.ItemType.Equals(MSBuildNames.PackageVersion, StringComparison.OrdinalIgnoreCase)))
+        {
+            foreach (string name in $"{element.Include};{element.Update}".Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                times[name] = times.GetValueOrDefault(name) + 1;
+            }
+        }
+        return times;
     }
 
     /// <summary>The assembly a Reference names: by the file its HintPath names, else by its own path where it names a file

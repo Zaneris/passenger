@@ -107,6 +107,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ {id} ਦਾ ਵਰਜ਼ਨ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ</target>
         <note>Why Passenger did not move a package's central version: the file's text does not say it.</note>
       </trans-unit>
+      <trans-unit id="NamesFrameworks">
+        <source>{id} has a version of its own for each framework in {file} ({versions}): name the framework to move</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ {id} ਦਾ ਹਰ ਫਰੇਮਵਰਕ ਲਈ ਆਪਣਾ ਸੰਸਕਰਣ ਹੈ ({versions}): ਬਦਲੇ ਜਾਣ ਵਾਲੇ ਫਰੇਮਵਰਕ ਦਾ ਨਾਂ ਦਿਓ</target>
+        <note>Why a package change is refused: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</note>
+      </trans-unit>
+      <trans-unit id="PropertyOfOthers">
+        <source>{id}'s version is $({property}), which other frameworks take too</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} ਦਾ ਸੰਸਕਰਣ $({property}) ਹੈ, ਜਿਸਨੂੰ ਹੋਰ ਫਰੇਮਵਰਕ ਵੀ ਲੈਂਦੇ ਹਨ</target>
+        <note>Why one target framework's version was not moved alone: it is written as an MSBuild property the others share.</note>
+      </trans-unit>
+      <trans-unit id="FileFor">
+        <source>{file} for {frameworks}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{frameworks} ਲਈ {file}</target>
+        <note>Where a package's version moves: Directory.Packages.props for net10.0.</note>
+      </trans-unit>
+      <trans-unit id="FrameworksKeep">
+        <source>{id} is at the version {file} gives each framework ({versions})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} ਉਸ ਸੰਸਕਰਣ ਉੱਤੇ ਹੈ ਜੋ {file} ਹਰ ਫਰੇਮਵਰਕ ਨੂੰ ਦਿੰਦੀ ਹੈ ({versions})</target>
+        <note>Said after a package was added to a project whose central versions differ by framework: versions lists each framework with its version, net10.0 10.0.4, net11.0 11.0.0.</note>
+      </trans-unit>
       <trans-unit id="VersionWrittenAs">
         <source>{id}'s version in {file} is written as {written}, which Passenger moves only where it is a version or one property alone</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ {id} ਦਾ ਵਰਜ਼ਨ {written} ਵਜੋਂ ਲਿਖਿਆ ਹੈ, ਜਿਸ ਨੂੰ Passenger ਤਦ ਹੀ ਬਦਲਦਾ ਹੈ ਜਦ ਉਹ ਕੋਈ ਵਰਜ਼ਨ ਜਾਂ ਇਕੱਲੀ ਇੱਕ ਪ੍ਰਾਪਰਟੀ ਹੋਵੇ</target>

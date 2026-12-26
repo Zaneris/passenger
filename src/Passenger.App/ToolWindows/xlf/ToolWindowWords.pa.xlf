@@ -2814,6 +2814,31 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">{version} {ranges} ਤੋਂ ਬਾਹਰ ਹੈ</target>
         <note>Why a package's newest version is held back: the ranges projects give that keep it out.</note>
       </trans-unit>
+      <trans-unit id="LeftAsConditioned">
+        <source>{file} gives it another version under a condition that isn't the framework's, so it is left as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਇਸਨੂੰ ਅਜਿਹੀ ਸ਼ਰਤ ਹੇਠ ਦੂਜਾ ਸੰਸਕਰਣ ਦਿੰਦੀ ਹੈ ਜੋ ਫਰੇਮਵਰਕ ਦੀ ਨਹੀਂ, ਇਸ ਲਈ ਇਸਨੂੰ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਹੀ ਛੱਡਿਆ ਗਿਆ ਹੈ</target>
+        <note>Why the Updates tab moves a package's central version nowhere: file is Directory.Packages.props, and the condition a configuration's or another property's.</note>
+      </trans-unit>
+      <trans-unit id="UpdatedByFramework">
+        <source>{id} has a version of its own for each framework: update it on the framework's line</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} ਦਾ ਹਰ ਫਰੇਮਵਰਕ ਲਈ ਆਪਣਾ ਸੰਸਕਰਣ ਹੈ: ਇਸਨੂੰ ਫਰੇਮਵਰਕ ਦੀ ਲਾਈਨ ਉੱਤੇ ਅੱਪਡੇਟ ਕਰੋ</target>
+        <note>Why Update in All Projects can't run on a package whose central version differs by target framework (net10.0, net11.0).</note>
+      </trans-unit>
+      <trans-unit id="MovesFramework">
+        <source>Moves {id} to {version} for {frameworks} alone, in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ {id} ਨੂੰ ਸਿਰਫ਼ {frameworks} ਲਈ {version} ਉੱਤੇ ਲੈ ਜਾਂਦਾ ਹੈ</target>
+        <note>A tip of the Update button on a target framework's line: frameworks is net10.0, or several apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="LatestForEach">
+        <source>Latest for each framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਫਰੇਮਵਰਕ ਲਈ ਨਵੀਨਤਮ</target>
+        <note>The first choice of a package's version box in the NuGet window, where its versions differ by target framework: until one version is picked, each framework's line updates to its own latest.</note>
+      </trans-unit>
+      <trans-unit id="VersionNotFor">
+        <source>{id} {version} is for {supported}, not {framework}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{id} {version} {supported} ਲਈ ਹੈ, {framework} ਲਈ ਨਹੀਂ</target>
+        <note>Why a target framework's line has its Update greyed once a version is picked: supported lists the frameworks that version is made for, net11.0.</note>
+      </trans-unit>
       <trans-unit id="GivenIn">
         <source>{range} in {project}</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} ਵਿੱਚ {range}</target>

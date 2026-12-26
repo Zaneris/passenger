@@ -27,10 +27,11 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned, ForgetWindowsTargeted];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned, ForgetWindowsTargeted, ForgetUnpinned];
 
     /// <summary>The evaluations of projects under central package management, kept before they carried its versions and
-    /// whether it pins what comes only through others, by which the NuGet window moves a central version.</summary>
+    /// whether it pins what comes only through others, and again before each version said where it is written and whether the
+    /// framework decides it, by which the NuGet window moves one.</summary>
     private static void ForgetUnpinned(JsonObject document) => Forget(document, kept =>
         kept["properties"] is JsonObject properties && properties.ContainsKey(CarriedProperties.ManagePackageVersionsCentrally));
 
