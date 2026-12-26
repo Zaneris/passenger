@@ -83,8 +83,8 @@ internal sealed class Talk(Door door, Socket client) : IHears
         switch (kind)
         {
             case Token.PreLogin:
-                // This version, and no encryption: what is said here never leaves the process.
-                answer!.Bytes(0, 0, 11, 0, 6, 1, 0, 17, 0, 1, 0xFF, 16, 0, 0x03, 0xE8, 0, 0, 2);
+                // This version, no encryption, as what is said here never leaves the process, and one answer at a time: a client takes silence on that for a yes.
+                answer!.Bytes(0, 0, 16, 0, 6, 1, 0, 22, 0, 1, 4, 0, 23, 0, 1, 0xFF, 16, 0, 0x03, 0xE8, 0, 0, 2, 0);
                 return true;
             case Token.Login:
                 return LoggedIn(body);

@@ -6,8 +6,8 @@ using Passenger.WindowsForms.SqlServer.Wire;
 
 namespace Passenger.WindowsForms.SqlServer;
 
-/// <summary>A connection string that leads to LocalDB, or attaches a database's file, made one that leads to this process's own server. Any
-/// other is left as it is: an app's real server is reached by its client as ever.</summary>
+/// <summary>A connection string that leads to LocalDB, attaches a database's file, or names a server on this machine where there is none, made
+/// one that leads to this process's own server. Any other is left as it is: an app's real server is reached by its client as ever.</summary>
 [DebuggerNonUserCode]
 internal static class ConnectionText
 {
@@ -46,7 +46,8 @@ internal static class ConnectionText
         }
         string? One(params string[] names) => names.Select(name => given.TryGetValue(name, out object? value) ? value.ToString()?.Trim() : null).FirstOrDefault(each => !string.IsNullOrEmpty(each));
         string? server = One("data source", "server", "address", "addr", "network address"), file = One("attachdbfilename", "extended properties", "initial file name");
-        if (file is null && server?.StartsWith(LocalServer, StringComparison.OrdinalIgnoreCase) != true)
+        if (file is null && server?.StartsWith(LocalServer, StringComparison.OrdinalIgnoreCase) != true
+            && !(server is not null && IsWindowsSignIn() && ThisMachine.Port(server) is { } port && !ThisMachine.Answers(port)))
         {
             return text;
         }
@@ -62,6 +63,9 @@ internal static class ConnectionText
         given["Encrypt"] = "False";
         given["ConnectRetryCount"] = "0";
         return given.ConnectionString;
+
+        // A name and a password are for a server that knows them, wherever it is.
+        bool IsWindowsSignIn() => One("integrated security", "trusted_connection")?.ToUpperInvariant() is "TRUE" or "YES" or "SSPI" && One("user id", "uid", "user", "password", "pwd", "authentication") is null;
     }
 
     /// <summary>The string's parts; null where it has none that can be read, which its client says better.</summary>

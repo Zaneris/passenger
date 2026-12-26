@@ -1,6 +1,8 @@
 using System.Data;
 using System.Data.Common;
 using System.Diagnostics;
+using System.Globalization;
+using System.Net;
 using System.Net.Sockets;
 using Passenger.Core;
 using Passenger.WindowsForms.SqlServer;
@@ -108,9 +110,42 @@ public sealed class SqlServerAppsTests
         Assert.Equal(8192, new FileInfo(theirs).Length);
     }
 
+    /// <summary>What an app has for a server on its author's own Windows machine, at a port where nothing is, or where something listens.</summary>
+    [Theory]
+    [InlineData("Server=localhost,{port};Database=Shop;Trusted_Connection=True")]
+    [InlineData(@"Data Source=.\SQLEXPRESS,{port};Initial Catalog=Shop;Integrated Security=SSPI;MultipleActiveResultSets=True")]
+    [InlineData("Address=tcp:(local), {port};Database=Shop;Integrated Security=yes")]
+    [InlineData("Server=127.0.0.1,{port};Database=Shop;Integrated Security=true;Encrypt=False")]
+    [InlineData("Server={machine},{port};Database=Shop;Integrated Security=true")]
+    public void A_server_on_this_machine_is_stood_for_only_where_none_answers(string text)
+    {
+        SqlServerRig rig = Rig();
+        using DbConnection made = rig.Made(SqlServerRig.Newer, "Shop");
+        SqlServerRig.Do(made, "CREATE TABLE log (id int); INSERT INTO log VALUES (7)");
+        using TcpListener taken = new(IPAddress.Loopback, 0), free = new(IPAddress.Loopback, 0);
+        taken.Start();
+        free.Start();
+        (string there, string none) = (At(taken), At(free));
+        free.Stop();
+        Assert.Same(there, rig.Turned(there));
+        foreach (DbProviderFactory client in (DbProviderFactory[])[SqlServerRig.Newer, SqlServerRig.Older])
+        {
+            using DbConnection connection = rig.Open(client, none);
+            Assert.Equal(7, SqlServerRig.Ask(connection, "SELECT id FROM log"));
+            Assert.Equal(4060, SqlServerRig.Refused(() => rig.Open(client, none.Replace("Shop", "Nowhere", StringComparison.Ordinal))));
+        }
+        // One with a sign-in of its own is for a server that knows it.
+        string named = $"{none.Split(';')[0]};Database=Shop;User ID=sa;Password=word";
+        Assert.Same(named, rig.Turned(named));
+
+        string At(TcpListener listener) => text.Replace("{port}", ((IPEndPoint)listener.LocalEndpoint).Port.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal).Replace("{machine}", Environment.MachineName, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("Data Source=shop.example.org;Initial Catalog=Shop;User ID=me;Password=word")]
-    [InlineData(@"Server=.\SQLEXPRESS;Database=Shop;Trusted_Connection=True")]
+    [InlineData("Server=shop;Database=Shop;Trusted_Connection=True")]
+    [InlineData(@"Server=.\SQLEXPRESS;Database=Shop;User ID=sa;Password=word")]
+    [InlineData(@"Server=np:\\.\pipe\sql\query;Database=Shop;Integrated Security=True")]
     [InlineData("not a connection string")]
     [InlineData("")]
     public void A_server_of_the_apps_own_is_left_to_its_client(string text) => Assert.Same(text, ConnectionText.Turned(text, new(() => throw new InvalidOperationException("The server was started for a string that isn't its"))));
@@ -254,6 +289,26 @@ public sealed class SqlServerAppsTests
         }
         using DbConnection next = rig.Open(Client(client), $"{SqlServerRig.LocalServer}Initial Catalog=Shop");
         Assert.Equal((0, 1), ((int)SqlServerRig.Ask(next, "SELECT @@TRANCOUNT")!, (int)SqlServerRig.Ask(next, "SELECT COUNT(*) FROM log")!));
+    }
+
+    /// <summary>MultipleActiveResultSets, which Entity Framework's strings have: taken, though one reader is open at a time here.</summary>
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public void A_string_that_asks_for_several_readers_at_once_connects(string client)
+    {
+        SqlServerRig rig = Rig();
+        rig.Made(Client(client), "Shop").Dispose();
+        using DbConnection connection = rig.Again(Client(client), "Shop", "MultipleActiveResultSets=True");
+        SqlServerRig.Do(connection, "CREATE TABLE log (id int)");
+        using DbTransaction transaction = connection.BeginTransaction();
+        using (DbCommand insert = SqlServerRig.Command(connection, "INSERT INTO log VALUES (1); INSERT INTO log VALUES (2); SELECT id FROM log ORDER BY id"))
+        {
+            insert.Transaction = transaction;
+            using DbDataReader reader = insert.ExecuteReader();
+            Assert.True(reader.Read() && reader.GetInt32(0) == 1 && reader.Read() && !reader.Read(), "The rows of an answer are not all there");
+        }
+        transaction.Commit();
+        Assert.Equal(2, SqlServerRig.Ask(connection, "SELECT COUNT(*) FROM log"));
     }
 
     [Fact]
