@@ -100,6 +100,15 @@ internal static class Program
                 Application.SetColorMode(only == "choosers" ? SystemColorMode.Classic : SystemColorMode.Dark);
                 Choosers.Pictures(args[1], dark: only == "dark-choosers");
             }
+            if (only is "lists" or "dark-lists")
+            {
+                Application.SetColorMode(only == "lists" ? SystemColorMode.Classic : SystemColorMode.Dark);
+                Common.Lists(args[1], dark: only == "dark-lists");
+            }
+            if (only is "turned" or "mirrored")
+            {
+                Common.Turned(args[1], mirrored: only == "mirrored");
+            }
             if (only is "" or "look")
             {
                 Look.Picture(args[1]);

@@ -52,7 +52,8 @@ internal static unsafe class DrawingCalls
             // A thin line takes its last pixel too.
             paint.StrokeCap = SKStrokeCap.Square;
         }
-        if (with.Alignment == GpPen.Inset && closed)
+        // One no wider than a pixel lies on the edge even so, smooth, as Windows has it.
+        if (with.Alignment == GpPen.Inset && closed && !(graphics.IsSmooth && with.Width * scale <= 1))
         {
             // Twice as wide and cut to what it goes round, its inner half is left.
             paint.StrokeWidth *= 2;

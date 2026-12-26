@@ -30,6 +30,10 @@ internal sealed unsafe partial class ListView
         {
             DrawHeading(context, heading, place);
         }
+        if (Window.HasDarkTheme && Kind == ListViewStyle.Details)
+        {
+            context.Draw(canvas => DrawColumnEnds(canvas, at.Header, Client.Height, DarkParts.ColumnEnd, DarkParts.BesideColumn));
+        }
         (int from, int to) = at.Between(at.Header, Client.Height);
         for (int place = from; place < to; place++)
         {
@@ -46,6 +50,35 @@ internal sealed unsafe partial class ListView
             DrawGrid(context, at);
         }
         context.Restore(saved);
+    }
+
+    /// <summary>The lines a dark list shows where each of its columns ends.</summary>
+    private void DrawColumnEnds(SKCanvas canvas, int top, int bottom, uint end, uint beside)
+    {
+        foreach (int column in Shows)
+        {
+            int x = LeftOf(column) + Columns[column].Width;
+            Shapes.Box(canvas, new SKRect(x - 2, top, x - 1, bottom), end);
+            Shapes.Box(canvas, new SKRect(x - 1, top, x, bottom), beside);
+        }
+    }
+
+    /// <summary>One chosen in a dark list: a box with an edge, round its column, its whole row, or all of it as an icon; its words keep their ink.</summary>
+    private void DrawChosen(DeviceContext context, int index, bool hasKeys)
+    {
+        (Rect whole, _, Rect label) = Layout.Of(index);
+        bool isWhole = (extended & ListViewStyle.FullRow) != 0;
+        int right = Columns.Count > 0 ? LeftOf(0) + Columns[0].Width - 2 : label.Right;
+        Rect box = Kind switch { ListViewStyle.Details when !isWhole => label with { Right = right }, _ => whole };
+        (uint ground, uint edge) = DarkParts.Chosen(inTree: false, hasKeys);
+        context.Draw(canvas =>
+        {
+            Shapes.Box(canvas, box, ground, edge);
+            if (Kind == ListViewStyle.Details && isWhole)
+            {
+                DrawColumnEnds(canvas, box.Top + 1, box.Bottom - 1, DarkParts.ColumnInChosen, 0);
+            }
+        });
     }
 
     private void DrawGrid(DeviceContext context, ListViewLayout at) => context.Draw(canvas =>
@@ -68,25 +101,31 @@ internal sealed unsafe partial class ListView
     {
         const int Left = 12, Beside = 4;
         Rect words = new(Left, at.Top, at.Right, at.Bottom - 2);
-        Write(context, heading, words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis, GroupColor);
+        (SKColor ink, uint line) = Window.HasDarkTheme ? (new SKColor(DarkParts.GroupInk), DarkParts.GroupLine) : (GroupColor, 0xFFB2C1E0);
+        Write(context, heading, words, TextFormat.SingleLine | TextFormat.VerticalCenter | TextFormat.NoPrefix | TextFormat.EndEllipsis, ink);
         int x = Left + Face.Width(heading, kerned: true) + Beside;
-        context.Draw(canvas => Shapes.Box(canvas, new SKRect(x, at.Top + (words.Height / 2), at.Right - Left, at.Top + (words.Height / 2) + 1), 0xFFB2C1E0));
+        context.Draw(canvas => Shapes.Box(canvas, new SKRect(x, at.Top + (words.Height / 2), at.Right - Left, at.Top + (words.Height / 2) + 1), line));
     }
 
     /// <summary>Draws an item as its holder has its colors and font, or not where its holder drew it.</summary>
     private void DrawItem(DeviceContext context, int index, bool tells)
     {
         Item item = At(index);
-        bool hasKeys = Desk.Focus == Window.Handle || writing is not null, isChosen = IsChosen(index), chosen = isChosen && hasKeys;
-        uint state = (chosen ? CustomDrawing.Selected : 0) | (Window.IsEnabled ? 0 : CustomDrawing.Disabled);
+        bool hasKeys = Desk.Focus == Window.Handle || writing is not null, isChosen = IsChosen(index), dark = Window.HasDarkTheme, chosen = isChosen && hasKeys && !dark;
+        uint state = (isChosen && hasKeys ? CustomDrawing.Selected : 0) | (Window.IsEnabled ? 0 : CustomDrawing.Disabled);
         int saved = context.Save();
         // One chosen while the keys are elsewhere has a grey ground, where the list keeps it shown, whatever color the program gives the item.
-        SKColor? lit = chosen ? SystemColors.Of(SystemColor.Highlight) : isChosen && Window.Has(ListViewStyle.KeepsChosen) ? SystemColors.Of(SystemColor.ButtonFace) : null;
+        SKColor? lit = chosen ? SystemColors.Of(SystemColor.Highlight) : isChosen && !dark && Window.Has(ListViewStyle.KeepsChosen) ? SystemColors.Of(SystemColor.ButtonFace) : null;
         CustomDrawing told = new() { Context = context.Handle, Area = Layout.Of(index).Whole, Spec = index, State = state, Data = item.Data, Color = ink, Back = back };
         nint asked = tells ? CustomDrawing.Tell(Window, ref told, CustomDrawing.Item | CustomDrawing.Before) : 0;
         if ((asked & CustomDrawing.Skips) == 0)
         {
             (Rect _, Rect icon, Rect label) = Layout.Of(index);
+            bool shines = dark && isChosen && (hasKeys || Window.Has(ListViewStyle.KeepsChosen));
+            if (shines)
+            {
+                DrawChosen(context, index, hasKeys);
+            }
             if (Kind == ListViewStyle.Details)
             {
                 DrawCells(context, index, told, (asked & CustomDrawing.TellsItems) != 0, chosen, lit);
@@ -96,7 +135,7 @@ internal sealed unsafe partial class ListView
                 DrawLabel(context, index, label, told, chosen, lit);
             }
             DrawIcon(context, item, icon, label);
-            if (index == focused && Desk.Focus == Window.Handle)
+            if (index == focused && Desk.Focus == Window.Handle && !shines)
             {
                 Rect at = Kind == ListViewStyle.Details && (extended & ListViewStyle.FullRow) != 0 ? Layout.Of(index).Whole with { Left = label.Left } : label;
                 context.Draw(canvas => Shapes.Dotted(canvas, at));

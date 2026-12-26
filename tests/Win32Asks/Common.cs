@@ -7,8 +7,70 @@ internal static class Common
     /// <summary>The form's client area as its window draws it, in a folder.</summary>
     public static void Picture(string into, bool dark)
     {
-        const int Settled = 1500, Step = 50;
         using Form form = Made();
+        Picture(form, Path.Combine(into, dark ? "dark-common.png" : "common.png"));
+    }
+
+    /// <summary>The same form read from right to left, its controls where they were or mirrored with it.</summary>
+    public static void Turned(string into, bool mirrored)
+    {
+        using Form form = Made();
+        (form.RightToLeft, form.RightToLeftLayout) = (RightToLeft.Yes, mirrored);
+        Picture(form, Path.Combine(into, mirrored ? "mirrored.png" : "turned.png"));
+    }
+
+    /// <summary>A tree, lists and a grid, each with what is chosen in it, while the keys are elsewhere and as they are in each.</summary>
+    public static void Lists(string into, bool dark)
+    {
+        using Form form = new() { Text = "Lists", StartPosition = FormStartPosition.Manual, Location = new Point(40, 40), ClientSize = new Size(700, 460), AutoScaleMode = AutoScaleMode.None };
+        TreeView tree = new() { HideSelection = false, Bounds = new Rectangle(10, 10, 200, 210) };
+        TreeNode opened = tree.Nodes.Add("Opened");
+        opened.Nodes.AddRange([new TreeNode("Chosen"), new TreeNode("Another"), new TreeNode("Closed", [new TreeNode("Inside")])]);
+        opened.Expand();
+        tree.SelectedNode = opened.Nodes[0];
+        ListView grouped = Filled(View.Details, new Rectangle(220, 10, 230, 210)), whole = Filled(View.Details, new Rectangle(460, 10, 230, 210)), icons = Filled(View.LargeIcon, new Rectangle(10, 230, 200, 100));
+        grouped.Groups.AddRange([new ListViewGroup("First"), new ListViewGroup("Second")]);
+        for (int i = 0; i < grouped.Items.Count; i++)
+        {
+            grouped.Items[i].Group = grouped.Groups[i % 2];
+        }
+        whole.FullRowSelect = true;
+        DataGridView grid = new() { Bounds = new Rectangle(220, 230, 470, 210), AllowUserToAddRows = false };
+        grid.Columns.Add("Name", "Name");
+        grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Sold", Width = 60 });
+        grid.Columns.Add(new DataGridViewButtonColumn { HeaderText = "More", Width = 70 });
+        DataGridViewComboBoxColumn kinds = new() { HeaderText = "Kind", Width = 90 };
+        kinds.Items.AddRange("Fresh", "Dried");
+        grid.Columns.Add(kinds);
+        for (int i = 0; i < 5; i++)
+        {
+            grid.Rows.Add($"Row {i + 1}", i % 2 == 0, "Open", i % 2 == 0 ? "Fresh" : "Dried");
+        }
+        Button keys = new() { Text = "Keys", Bounds = new Rectangle(10, 340, 90, 25), TabIndex = 0 };
+        form.Controls.AddRange([keys, tree, grouped, whole, icons, grid]);
+        foreach ((string name, Control held) in new (string, Control)[] { ("", keys), ("-tree", tree), ("-grouped", grouped), ("-whole", whole), ("-icons", icons) })
+        {
+            held.Focus();
+            Picture(form, Path.Combine(into, $"{(dark ? "dark-" : "")}lists{name}.png"));
+        }
+    }
+
+    private static ListView Filled(View view, Rectangle at)
+    {
+        ListView list = new() { View = view, HideSelection = false, Bounds = at };
+        list.Columns.Add("Name", 110);
+        list.Columns.Add("Size", 70, HorizontalAlignment.Right);
+        for (int i = 0; i < 5; i++)
+        {
+            list.Items.Add(new ListViewItem([$"Item {i + 1}", $"{i * 10}"]));
+        }
+        list.Items[2].Selected = true;
+        return list;
+    }
+
+    private static void Picture(Form form, string into)
+    {
+        const int Settled = 1500, Step = 50;
         form.Show();
         form.Activate();
         for (int waited = 0; waited < (OperatingSystem.IsWindows() ? Settled : Step); waited += Step)
@@ -17,7 +79,7 @@ internal static class Common
             Thread.Sleep(Step);
         }
         using Bitmap inside = Boxes.Inside(form.Handle);
-        inside.Save(Path.Combine(into, dark ? "dark-common.png" : "common.png"));
+        inside.Save(into);
     }
 
     private static Form Made()

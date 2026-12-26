@@ -129,6 +129,8 @@ public sealed partial class Win32AnswersTests
     [GeneratedRegex(@"-?\d+(\.\d+)?", RegexOptions.CultureInvariant)]
     private static partial Regex Number();
 
+    private const string Lists = "lists", DarkLists = "dark-lists", Turned = "turned";
+
     /// <summary>The system's controls and GDI+'s shapes look as they do on Windows 11: no more of a picture's pixels than its letters'
     /// edges are lighter or darker by a quarter, and an area of one color, which may say that a thing is chosen or greyed, is of that color.</summary>
     [Fact]
@@ -139,7 +141,7 @@ public sealed partial class Win32AnswersTests
         string folder = TestFolders.Create("win32-pictures-");
         await AskAsync("pictures", folder);
         // An app is dark from its start on, so each of these is one of its own.
-        foreach (string only in new[] { Boxes, Common, DarkCommon, "dark-theme" })
+        foreach (string only in new[] { Boxes, Common, DarkCommon, "dark-theme", Lists, DarkLists, Turned })
         {
             await AskAsync("pictures", folder, only);
         }
@@ -155,6 +157,10 @@ public sealed partial class Win32AnswersTests
             else if (OtherGround(told, Path.Combine(folder, name + ".png")) is { } ground)
             {
                 differing.Add((name, $"  {ground}"));
+            }
+            else if (Unread(told, Path.Combine(folder, name + ".png")) is { } words)
+            {
+                differing.Add((name, $"  {words}"));
             }
         }
         HoldToList("pictures", differing);
@@ -173,6 +179,62 @@ public sealed partial class Win32AnswersTests
         return windows.Pixels.Zip(here.Pixels).Count(pair => Math.Abs(Light(pair.First) - Light(pair.Second)) > Quarter) / (double)windows.Pixels.Length;
 
         static int Light(SKColor color) => ((color.Red * 299) + (color.Green * 587) + (color.Blue * 114)) / 1000;
+    }
+
+    /// <summary>The first place where what stands out from its ground on Windows by 4.5 to 1 at least, as words that can be read do, stands out here by less, and by less
+    /// than half as much: white words on white are few enough pixels to pass as the edges of letters.</summary>
+    private static string? Unread(string told, string drawn)
+    {
+        const int Across = 24, Down = 12, Near = 2;
+        const double Read = 4.5, Part = 0.5;
+        using SKBitmap windows = SKBitmap.Decode(told);
+        using SKBitmap here = SKBitmap.Decode(drawn);
+        for (int y = 0; y + Down <= windows.Height; y += Down)
+        {
+            for (int x = 0; x + Across <= windows.Width; x += Across)
+            {
+                SKRectI at = SKRectI.Create(x, y, Across, Down);
+                if (StandsOut(windows, at) is >= Read and double theirs && StandsOut(here, SKRectI.Inflate(at, Near, Near)) is < Read and double ours && ours < theirs * Part)
+                {
+                    return $"at {x},{y} what stands out by {theirs:0.0} to 1 on Windows does by {ours:0.0} here";
+                }
+            }
+        }
+        return null;
+    }
+
+    /// <summary>How far a part of a picture stands out from its most common color, as WCAG reckons contrast: by as much as a few of its pixels do, more than one letter's
+    /// edge that falls into it.</summary>
+    private static double StandsOut(SKBitmap picture, SKRectI at)
+    {
+        const int Few = 6;
+        at.Intersect(new SKRectI(0, 0, picture.Width, picture.Height));
+        Dictionary<SKColor, int> colors = [];
+        for (int y = at.Top; y < at.Bottom; y++)
+        {
+            for (int x = at.Left; x < at.Right; x++)
+            {
+                SKColor color = picture.GetPixel(x, y);
+                colors[color] = colors.GetValueOrDefault(color) + 1;
+            }
+        }
+        double ground = Light(colors.MaxBy(each => each.Value).Key);
+        int left = Few;
+        foreach ((double contrast, int count) in colors.Select(each => (Contrast(Light(each.Key), ground), each.Value)).OrderByDescending(each => each.Item1))
+        {
+            left -= count;
+            if (left <= 0)
+            {
+                return contrast;
+            }
+        }
+        return 1;
+
+        static double Contrast(double one, double other) => (Math.Max(one, other) + 0.05) / (Math.Min(one, other) + 0.05);
+
+        static double Light(SKColor color) => (0.2126 * Part(color.Red)) + (0.7152 * Part(color.Green)) + (0.0722 * Part(color.Blue));
+
+        static double Part(byte of) => of / 255.0 is var share && share <= 0.03928 ? share / 12.92 : Math.Pow((share + 0.055) / 1.055, 2.4);
     }
 
     /// <summary>The first color that fills an area of Windows' picture and is another here, for more than a fifth of what it fills: light grey for white

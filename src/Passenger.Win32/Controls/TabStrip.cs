@@ -331,7 +331,7 @@ internal sealed unsafe partial class TabStrip(Window window) : SystemControl(win
 
     private void DrawLabel(DeviceContext context, Tab tab, Rect at, bool chosen)
     {
-        SKColor ink = Window.HasDarkTheme ? new SKColor(Window.IsEnabled ? DarkParts.Ink : DarkParts.OffInk) : SystemColors.Of(Window.IsEnabled ? SystemColor.ButtonText : SystemColor.GrayText);
+        SKColor ink = Window.HasDarkTheme ? new SKColor(Window.IsEnabled ? DarkParts.Ink : DarkParts.OffInk) : SystemColors.Of(SystemColor.ButtonText);
         ImageList? held = Pictures is { } list && list.Holds(tab.Picture) ? list : null;
         int width = Face.Width(tab.Text, kerned: true) + (held is null ? 0 : held.Width + PictureGap);
         (int length, int depth) = IsUpright ? (at.Height, at.Width) : (at.Width, at.Height);

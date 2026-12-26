@@ -582,7 +582,14 @@ internal sealed unsafe partial class TreeView(Window window) : SystemControl(win
 
     private void DrawWords(DeviceContext context, Node node, Rect at, SKColor? ground, SKColor color)
     {
-        if (ground is { } shown)
+        const int Beside = 2;
+        bool hasKeys = Desk.Focus == Window.Handle || writing is not null;
+        if (Window.HasDarkTheme && Window.IsEnabled && node.Handle == chosen && (hasKeys || Window.Has(TreeStyle.KeepsChosen)))
+        {
+            (uint fill, uint edge) = DarkParts.Chosen(inTree: true, hasKeys);
+            context.Draw(canvas => Shapes.Box(canvas, new SKRect(at.Left - Beside, at.Top, at.Right + Beside, at.Bottom), fill, edge));
+        }
+        else if (ground is { } shown)
         {
             context.Fill(at, shown);
         }
