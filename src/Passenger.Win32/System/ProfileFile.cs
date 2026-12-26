@@ -124,7 +124,7 @@ internal sealed class ProfileFile
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {
             LastError.Is(NumberOf(failed));
-            Failures.Once($"a file of settings couldn't be changed and is as it was: {failed.Message}");
+            Failures.Tell($"a file of settings couldn't be changed and is as it was: {failed.Message}");
             return false;
         }
     }

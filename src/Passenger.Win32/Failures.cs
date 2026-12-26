@@ -29,6 +29,16 @@ internal static class Failures
     /// <summary>A message one of the system's own window classes is sent and does not know, answered 0.</summary>
     public static void Unknown(string windowClass, uint message) => Once($"{windowClass} does not know message 0x{message:X}");
 
+    /// <summary>A limit the program's author should know of, as an app shows or hears less by it than on Windows: told as a function nobody answers is, once, and in the log.</summary>
+    public static void Tell(string limit)
+    {
+        if (Told.TryAdd(limit, true))
+        {
+            Answers.Said?.Invoke(limit);
+            Log?.Invoke(limit);
+        }
+    }
+
     /// <summary>Something asked of a function that it does not do.</summary>
     public static void Once(string told)
     {

@@ -167,7 +167,7 @@ internal static unsafe class MenuCalls
         }
         if (Desk.Tops.Any(top => top.OwnMenu == menu))
         {
-            Failures.Once("what the program adds to a window's own menu is kept but never shown: that menu is the system's here");
+            Failures.Tell("what the program adds to a window's own menu is kept but never shown: that menu is the system's here");
         }
         SystemMenu.Item made = new(how & ~SystemMenu.ByPlace, id, (how & (Drawn | SystemMenu.Line)) != 0 || text == null ? string.Empty : new string(text));
         made.How |= (how & SystemMenu.Line) != 0 ? SystemMenu.Gray | SystemMenu.Off : 0;

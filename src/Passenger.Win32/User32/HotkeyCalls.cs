@@ -52,7 +52,7 @@ internal static class HotkeyCalls
             }
             if (taken == KeyTaken.InFront && WindowSystem.It is not null)
             {
-                Failures.Once("a key the program asked for wherever the person is comes to it only while one of its windows is in front: this desktop gives no program more");
+                Failures.Tell("a key the program asked for wherever the person is comes to it only while one of its windows is in front: this desktop gives no program more");
             }
             InForce.Add(new Hotkey(number, window, id, Desk.Of(window)?.Thread ?? Environment.CurrentManagedThreadId, with, (int)key));
             return 1;

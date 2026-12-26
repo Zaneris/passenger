@@ -195,7 +195,7 @@ internal static unsafe class ClipboardCalls
     /// <summary>A window told of each change (WM_CLIPBOARDUPDATE): of the program's own, as no system tells a program of others'.</summary>
     public static int AddClipboardFormatListener(nint window)
     {
-        Failures.Once("a window that listens to the clipboard hears of what the program itself puts there, and not of what other programs do");
+        Failures.Tell("a window that listens to the clipboard hears of what the program itself puts there, and not of what other programs do");
         lock (Gate)
         {
             if (Desk.Of(window) is null || Listeners.Contains(window))

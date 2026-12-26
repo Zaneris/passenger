@@ -115,7 +115,7 @@ internal static unsafe class ByHandWindowCalls
     /// <summary>A window told as devices come and go: the system tells a program none of that here.</summary>
     public static nint RegisterDeviceNotificationW(nint window, void* what, uint how)
     {
-        Failures.Once("a window that asks to hear of devices as they come and go hears of none");
+        Failures.Tell("a window that asks to hear of devices as they come and go hears of none");
         return Handles.Add(new DevicesHeard());
     }
 

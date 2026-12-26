@@ -34,7 +34,7 @@ internal static unsafe partial class Attention
         }
     }
 
-    private static void Said() => Failures.Once("a window that asks for the person's eye (FlashWindow) isn't marked: nothing on this desktop does so");
+    private static void Said() => Failures.Tell("a window that asks for the person's eye (FlashWindow) isn't marked: nothing on this desktop does so");
 
     private static void OnMac(bool does)
     {

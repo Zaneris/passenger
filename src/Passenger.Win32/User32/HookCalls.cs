@@ -40,7 +40,7 @@ internal static unsafe class HookCalls
         }
         if (isOfAll)
         {
-            Failures.Once("a hook on every program's keys or mouse hears of them while one of the program's own windows has them: no system here gives a program more unasked");
+            Failures.Tell("a hook on every program's keys or mouse hears of them while one of the program's own windows has them: no system here gives a program more unasked");
         }
         else if (kind is not (OfKeys or OfTaken or OfSent or OfWindows or OfMouse or OfAnswered))
         {
