@@ -524,6 +524,14 @@ public sealed record NamedSymbol(
     /// <c>[ObservableProperty]</c> field's, a <c>[RelayCommand]</c> method's command); null otherwise.</summary>
     [JsonPropertyName("madeOf")]
     public NamedSymbol? MadeOf { get; init; }
+
+    /// <summary>The type whose name a constructor or a finalizer is declared and called by; null for any other symbol.</summary>
+    [JsonPropertyName("typeNamed")]
+    public NamedSymbol? TypeNamed { get; init; }
+
+    /// <summary>The symbol a rename begun at this one's name renames: a constructor's or a finalizer's type, else itself.</summary>
+    [JsonIgnore]
+    public NamedSymbol Renamed => TypeNamed ?? this;
 }
 
 /// <summary>Declarations whose symbols' containers are asked for, each by its name's span as the server names it (a

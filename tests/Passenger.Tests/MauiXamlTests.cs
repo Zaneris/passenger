@@ -143,6 +143,11 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
                 Renaming_a_view_models_property_from_its_csharp_renames_the_expressions_reading_it(window);
                 RewriteInWindow(window, ("ViewModels/MainViewModel.cs", Gallery.MainViewModel), ("PeoplePage.xaml", Gallery.People));
             });
+            Flow.Step("a type renamed from its constructor, or from a C# expression making one, renames the page naming it", () =>
+            {
+                A_type_renamed_from_its_constructor_or_an_expression_making_one_renames_the_page_naming_it(window);
+                RewriteInWindow(window, ("ViewModels/MainViewModel.cs", Gallery.MainViewModel), ("PeoplePage.xaml", Gallery.People));
+            });
             Flow.Step("Find Usages and Rename from a C# extension property's declaration reach the Label setting it", () =>
             {
                 Find_usages_and_rename_from_a_csharp_extension_propertys_declaration_reach_the_label_setting_it(window);
@@ -974,6 +979,27 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         string page = app.PathOf("PeoplePage.xaml");
         Ui.WaitFor(() => File.ReadAllText(page).Contains("Title=\"{vm:Helper.Shout(Welcome)}\"", StringComparison.Ordinal),
             () => $"the expression reading Greeting renamed with it: {File.ReadAllText(page)}");
+    }
+
+    /// <summary>Rename at a constructor's name renames its type (#3750), a data template's x:DataType and an expression making
+    /// one with it; and Rename in that expression renames the type from there.</summary>
+    private void A_type_renamed_from_its_constructor_or_an_expression_making_one_renames_the_page_naming_it(MainWindow window)
+    {
+        string people = Gallery.People.Replace("Title=\"{Binding Greeting}\"", "Title=\"{new vm:Person().Name}\"", StringComparison.Ordinal);
+        RewriteInWindow(window, ("ViewModels/MainViewModel.cs", Gallery.MainViewModel.Replace("public class Person\n{\n", "public class Person\n{\n    public Person()\n    {\n    }\n\n", StringComparison.Ordinal)),
+            ("PeoplePage.xaml", people));
+        string page = app.PathOf("PeoplePage.xaml");
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        Ui.Settle();
+        RenameInCode(window, "public Per", "Human");
+        Ui.WaitFor(() => File.ReadAllText(page) == people.Replace("vm:Person", "vm:Human", StringComparison.Ordinal),
+            () => $"the page naming Person to follow its rename from its constructor ({window.Status}): {File.ReadAllText(page)}");
+
+        window.OpenFile(page);
+        Ui.Settle();
+        RenameInCode(window, "{new vm:Hum", "Being");
+        Ui.WaitFor(() => window.EditorArea.Active!.Text.Snapshot.ToString() == people.Replace("vm:Person", "vm:Being", StringComparison.Ordinal),
+            () => $"the type renamed from the expression making one ({window.Status}): {window.EditorArea.Active!.Text.Snapshot}");
     }
 
     /// <summary>A C# extension property's uses in XAML are its declaration's (#2941): Find Usages from where its class

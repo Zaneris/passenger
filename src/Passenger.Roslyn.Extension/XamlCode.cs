@@ -57,13 +57,15 @@ public sealed class XamlCodeSymbol : IExtensionWorkspaceMessageHandler<XamlCodeA
             return new SymbolsFound([], 0);
         }
         SyntaxTree tree = (await made.Document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false))!;
-        NamedSymbol named = SymbolNames.Named(made.Document.Project.Solution, symbol);
-        // Declared in the x:Code itself: at its place in the XAML.
-        if (symbol.Locations.FirstOrDefault(l => l.SourceTree == tree) is { } declared && made.WrittenAt(declared.SourceSpan.Start) is int written)
+        return new SymbolsFound([Placed(symbol) with { TypeNamed = SymbolNames.TypeNamed(symbol) is { } type ? Placed(type) : null }], 0);
+
+        // One declared in the x:Code itself is at its place in the XAML.
+        NamedSymbol Placed(ISymbol placed)
         {
-            named = named with { Path = message.Path, At = SyntaxReads.PlaceOf(SourceText.From(message.Text).Lines.GetLinePosition(written)), Generated = null };
+            NamedSymbol named = SymbolNames.Named(made.Document.Project.Solution, placed);
+            return placed.Locations.FirstOrDefault(l => l.SourceTree == tree) is { } declared && made.WrittenAt(declared.SourceSpan.Start) is int written
+                ? named with { Path = message.Path, At = SyntaxReads.PlaceOf(SourceText.From(message.Text).Lines.GetLinePosition(written)), Generated = null } : named;
         }
-        return new SymbolsFound([named], 0);
     }
 }
 
@@ -154,7 +156,7 @@ public sealed class XamlCodeRename : IExtensionWorkspaceMessageHandler<XamlCodeR
             return new XamlCodeRenamed([], []);
         }
         Solution before = made.Document.Project.Solution;
-        Solution after = await Renamer.RenameSymbolAsync(before, symbol, new SymbolRenameOptions(), message.Name, cancellationToken).ConfigureAwait(false);
+        Solution after = await Renamer.RenameSymbolAsync(before, SymbolNames.TypeNamed(symbol) ?? symbol, new SymbolRenameOptions(), message.Name, cancellationToken).ConfigureAwait(false);
         List<XamlCodeEdit> written = [];
         foreach (TextChange change in await after.GetDocument(made.Document.Id)!.GetTextChangesAsync(made.Document, cancellationToken).ConfigureAwait(false))
         {

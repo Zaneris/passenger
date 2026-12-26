@@ -839,13 +839,13 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// <paramref name="name"/> (<see cref="XamlService.RenamesAsync"/>, its read said through <paramref name="patience"/>), a
     /// MAUI page's C# expressions reading it among them (<see cref="XamlService.ExpressionUsesAsync"/>), each open file's in
     /// its text as the rename's request found it (<paramref name="asked"/>), by path; or why the rename cannot follow its
-    /// uses. None for a symbol XAML never names, a constructor, or with no XAML Passenger reads.</summary>
+    /// uses. None for a symbol XAML never names, or with no XAML Passenger reads.</summary>
     internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, Words? Problem)> CodeRenameAsync(Roslyn.Extension.NamedSymbol? named,
         string name, Asked asked, Patience? patience = null)
     {
         // Only what the folder's code declares is renamed: a library's symbol is the library's.
         if (named is not { Path: not null } || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp
-            || UsedAs(named, csharp) is not ({ IsConstructor: false } symbol, { Count: > 0 } projects, { } id))
+            || UsedAs(named, csharp) is not ({ } symbol, { Count: > 0 } projects, { } id))
         {
             return ([], null);
         }

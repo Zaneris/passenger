@@ -215,8 +215,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's rename of a method, then of its type, that a MAUI page's C# expression names through a XAML
-    /// prefix renames the expression with them, as their C# uses, so the page still names what it calls; and a rename from
-    /// the expression renames the method as from its declaration.</summary>
+    /// prefix renames the expression with them, as their C# uses, so the page still names what it calls; a rename from the
+    /// expression renames the method as from its declaration, and one from the type's constructor the type.</summary>
     internal async Task Renaming_a_method_and_its_type_a_maui_expression_names_renames_the_expression_with_them(string folder, string page)
     {
         await using McpClient client = await Start(["--mcp", folder]);
@@ -237,6 +237,12 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         string again = File.ReadAllText(Path.Combine(folder, "MainPage.xaml"));
         Assert.True(again == page.Replace("{local:Helper.Shout(", "{local:Speaker.Cheer(", StringComparison.Ordinal),
             $"renaming Yell to Cheer from the expression left it naming Yell, or changed more: {again}");
+
+        // A constructor's name is its type's.
+        await Call(client, McpTools.Rename, new() { ["path"] = "Speaker.cs", ["line"] = 7, ["column"] = 14, ["newName"] = "Crier" });
+        string cried = File.ReadAllText(Path.Combine(folder, "MainPage.xaml"));
+        Assert.True(cried == page.Replace("{local:Helper.Shout(", "{local:Crier.Cheer(", StringComparison.Ordinal),
+            $"renaming Speaker to Crier from its constructor left the expression naming Speaker, or changed more: {cried}");
     }
 
     /// <summary>An agent's first question of a MAUI page's C# expression reading an attached property from a named element
@@ -449,7 +455,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Adds Helper.cs and updates MainPage.xaml in an existing MAUI page folder to call Helper.Shout.</summary>
     internal static string AddHelperToMauiPage(string folder)
     {
-        TestFolders.Write(folder, "Helper.cs", "namespace MauiApp1;\n\npublic static class Helper\n{\n    public static string Shout(string text) => text.ToUpperInvariant();\n}\n");
+        TestFolders.Write(folder, "Helper.cs", "namespace MauiApp1;\n\npublic static class Helper\n{\n    public static string Shout(string text) => text.ToUpperInvariant();\n\n    static Helper() { }\n}\n");
         string page = File.ReadAllText(Path.Combine(folder, "MainPage.xaml"))
             .Replace("<ContentPage x:Class=\"MauiApp1.MainPage\">", "<ContentPage x:Class=\"MauiApp1.MainPage\" xmlns:local=\"clr-namespace:MauiApp1\">", StringComparison.Ordinal)
             .Replace("Text=\"Hello, World!\"", "Text=\"{local:Helper.Shout('hello')}\"", StringComparison.Ordinal);

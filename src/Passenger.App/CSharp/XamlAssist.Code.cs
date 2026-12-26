@@ -152,7 +152,7 @@ internal sealed partial class XamlAssist : IServedSignatures
     /// Null at any other place.</summary>
     internal async Task<(string Name, SourcePlace? Declared)?> CodeRenamedAsync(XamlDocument xaml, int offset)
     {
-        if (await CodeSymbolAsync(xaml, offset) is not ({ } file, _, { Path: { } path, At: { } at } symbol))
+        if (await CodeSymbolAsync(xaml, offset) is not ({ } file, _, { Renamed: { Path: { } path, At: { } at } symbol }))
         {
             return null;
         }

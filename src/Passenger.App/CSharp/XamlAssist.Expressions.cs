@@ -171,8 +171,9 @@ internal sealed partial class XamlAssist
         {
             return (symbol.Name, null);
         }
-        return (symbol.MadeOf ?? symbol) is { Path: { } path, At: { } at } && IsFolderCode(path)
-            ? (symbol.Name, new SourcePlace(PathNames.Canonical(path), at.Line, at.Character)) : null;
+        Roslyn.Extension.NamedSymbol renamed = symbol.Renamed;
+        return (renamed.MadeOf ?? renamed) is { Path: { } path, At: { } at } && IsFolderCode(path)
+            ? (renamed.Name, new SourcePlace(PathNames.Canonical(path), at.Line, at.Character)) : null;
     }
 
     /// <summary>What Find Usages finds from a place in an expression: the name of the symbol it names and where the folder's

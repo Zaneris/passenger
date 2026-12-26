@@ -115,6 +115,7 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
         Flow.StepApart("a rename whose use stands past where a view was read is refused and renames nothing", () => new XamlRenameTests(shop), t => t.A_rename_whose_use_stands_past_where_a_view_was_read_is_refused_and_renames_nothing());
         Flow.StepApart("renaming an ObservableProperty field renames its property's uses and change method, and a binding to its property renames the field", () => new XamlRenameTests(shop), t => t.Renaming_an_ObservableProperty_field_renames_its_propertys_uses_and_change_method_and_a_binding_to_its_property_renames_the_field());
         Flow.StepApart("renaming a RelayCommand method renames its command's and cancel command's uses, and a binding to the cancel command renames the method", () => new XamlRenameTests(shop), t => t.Renaming_a_RelayCommand_method_renames_its_command_and_cancel_commands_uses_and_a_binding_to_the_cancel_command_renames_the_method());
+        Flow.StepApart("a type renamed from its constructor, its finalizer, a place making one or its record's parameters renames the XAML naming it", () => new XamlRenameTests(shop), t => t.A_type_renamed_from_its_constructor_its_finalizer_a_place_making_one_or_its_records_parameters_renames_the_xaml_naming_it());
     }
 
     /// <summary>Rename on a binding's property in a view hands over to C#'s: the view model's property, its use in another C#
@@ -233,6 +234,106 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
         Assert.Contains("{Binding ReloadCancelCommand}", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
         window.Close();
     }
+
+    /// <summary>Rename at a constructor's name, a finalizer's or a type's where one is made renames the type (#3750), as at
+    /// its declaration, one with no constructor written or a record's own among them: the view making and naming it
+    /// follows, one Undo putting both back.</summary>
+    private void A_type_renamed_from_its_constructor_its_finalizer_a_place_making_one_or_its_records_parameters_renames_the_xaml_naming_it()
+    {
+        shop.Write([("ViewModels/People.cs", People), ("Views/PeopleCard.axaml", PeopleCard), ("Views/PeopleCard.axaml.cs", PeopleCardCode)]);
+        string view = shop.PathOf("Views/PeopleCard.axaml");
+        MainWindow window = shop.Open(shop.PathOf("ViewModels/People.cs"));
+        OpenDocument code = window.EditorArea.Active!;
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+
+        XamlTests.RenameInCode(window, "public Per", "Human");
+        Assert.True(File.ReadAllText(view) == PeopleCard.Replace("vm:Person", "vm:Human", StringComparison.Ordinal),
+            $"the view making a Person kept its old name once renamed from its constructor ({window.Status}):\n{File.ReadAllText(view)}");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(view) == PeopleCard && code.Text.Snapshot.ToString() == People,
+            () => $"one Undo to put the constructor's rename back in both files ({window.Status}):\n{File.ReadAllText(view)}\n{code.Text.Snapshot}");
+
+        (string At, string Old, string Name)[] renames =
+        [
+            ("static Per", "Person", "Being"), ("~Bei", "Being", "Folk"), ("=> new Fol", "Folk", "Soul"), ("=> new Pe", "Pet", "Animal"), ("=> new Bad", "Badge", "Label"),
+        ];
+        string written = PeopleCard;
+        foreach ((string at, string old, string name) in renames)
+        {
+            XamlTests.RenameInCode(window, at, name);
+            written = written.Replace($"vm:{old}", $"vm:{name}", StringComparison.Ordinal);
+            Assert.True(File.ReadAllText(view) == written, $"the view naming {old} did not follow its rename to {name} begun at \"{at}\" ({window.Status}):\n{File.ReadAllText(view)}");
+        }
+        window.Close();
+    }
+
+    private const string People = """
+        namespace Shop.ViewModels;
+
+        public class Person
+        {
+            static Person()
+            {
+            }
+
+            public Person()
+            {
+            }
+
+            ~Person()
+            {
+            }
+
+            public int Age { get; set; }
+
+            public static object Made() => new Person();
+        }
+
+        public class Pet
+        {
+            public static object Made() => new Pet();
+        }
+
+        public record Badge(string Text)
+        {
+            public static object Made() => new Badge("one");
+        }
+
+        """;
+
+    private const string PeopleCard = """
+        <UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:vm="using:Shop.ViewModels"
+                     x:Class="Shop.Views.PeopleCard"
+                     x:DataType="vm:Badge">
+            <StackPanel>
+                <ContentControl Tag="{x:Type vm:Person}">
+                    <vm:Person Age="1" />
+                </ContentControl>
+                <ContentControl>
+                    <vm:Pet />
+                </ContentControl>
+            </StackPanel>
+        </UserControl>
+
+        """;
+
+    private const string PeopleCardCode = """
+        using Avalonia.Controls;
+
+        namespace Shop.Views;
+
+        public partial class PeopleCard : UserControl
+        {
+            public PeopleCard()
+            {
+                InitializeComponent();
+            }
+        }
+
+        """;
 
     private const string Loader = """
         using System.Threading;
