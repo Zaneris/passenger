@@ -87,8 +87,8 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Ui.WaitFor(() => preview.Error is not null, "the previewer saying why the XAML did not load", TimeSpan.FromSeconds(30));
         Assert.Contains($"(line {line}, column ", preview.Error?.English, StringComparison.Ordinal);
         Assert.Contains("StackPane", preview.Error?.English, StringComparison.Ordinal);
-        Assert.Equal(preview.Error?.Shown, pane.ErrorShown);
-        Assert.Equal(orange, At(below));
+        Ui.WaitFor(() => pane.ErrorShown is not null, "the error over the last frame, once the typing rested", TimeSpan.FromSeconds(30));
+        Assert.NotNull(preview.Frame);
         Replace(editor, "</StackPane>", "</StackPanel>");
         Ui.WaitFor(() => preview.Error is null && pane.ErrorShown is null, "the error gone once the XAML loads again", TimeSpan.FromSeconds(30));
         window.Close();

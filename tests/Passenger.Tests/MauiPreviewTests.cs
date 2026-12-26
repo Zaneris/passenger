@@ -74,7 +74,7 @@ public sealed class MauiPreviewTests
         int line = editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("Txt=", StringComparison.Ordinal)) + 1;
         Assert.Contains("Cannot assign property \"Txt\"", preview.Error?.English, StringComparison.Ordinal);
         Assert.Contains($"(line {line}, column ", preview.Error?.English, StringComparison.Ordinal);
-        Assert.True(preview.Frame is not null && pane.ErrorShown == preview.Error?.Shown, "The error is not shown over the last frame");
+        Ui.WaitFor(() => pane.ErrorShown is not null && preview.Frame is not null, "the error over the last frame, once the typing rested", Drawing);
         Replace(editor, "Txt=\"Click me\"", "Text=\"Click me\"");
         Ui.WaitFor(() => preview.Error is null && preview.Status.English == "Live", () => $"the error gone once the page loads again ({preview.Status} {preview.Error})", Drawing);
         Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");

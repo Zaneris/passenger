@@ -6,11 +6,12 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 
 namespace Passenger.App.Xaml;
 
-/// <summary>The design view beside a XAML file: a header naming it and what it is doing, the previewer's error over the
-/// last frame when the XAML did not load, and the frame at its own size on the editor's background. One larger than the
+/// <summary>The design view beside a XAML file: a header naming it and what it is doing, and the frame at its own size on the
+/// editor's background, the last one faded where the XAML does not load, why laid over its foot once the typing rests. One larger than the
 /// pane is drawn smaller by the previewer itself, never shrunk as a picture, so its text stays as sharp as the IDE's own at
 /// any scale; the frame lands pixel for pixel on the screen. Where the previewer says which element is where, a click on the frame chooses
 /// the element under it and the element at the editor's caret is outlined.</summary>
@@ -19,6 +20,19 @@ public sealed class XamlPreviewPane : DockPanel
     private readonly XamlPreview preview;
     private readonly DesignHeader header;
     private readonly Banner errorBar = Banner.Wrapping(error: true);
+
+    /// <summary>The place the error speaks of, by its file and line.</summary>
+    private readonly Button errorPlace;
+
+    /// <summary>Says why the XAML does not load once the typing has rested and the completion list has closed
+    /// (<see cref="ShowFault"/>): till then the picture stands as it did, so it keeps still as a word is typed.</summary>
+    private readonly Debounce faultLater;
+
+    /// <summary>The fault said over the frame; null while none is.</summary>
+    private PreviewFault? faultShown;
+
+    /// <summary>How strongly the last good frame stands while the XAML as it is does not load.</summary>
+    private const double Faded = 0.8;
     private readonly Banner noticeBar = Banner.Wrapping();
     private readonly Image image;
     private readonly Canvas marks;
@@ -95,7 +109,20 @@ public sealed class XamlPreviewPane : DockPanel
         edge = new DesignEdge(scaled);
         waiting = new ToolWindows.EmptyState { MaxWidth = 320, HorizontalAlignment = HorizontalAlignment.Center };
         waiting.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
-        view = new Panel { ClipToBounds = true, Children = { edge, waiting } };
+        errorBar.VerticalAlignment = VerticalAlignment.Bottom;
+        errorPlace = errorBar.Link(null, () =>
+        {
+            if (faultAt is { } at)
+            {
+                PlaceChosen?.Invoke(this, at);
+            }
+        });
+        faultLater = new Debounce(Editors.TypingPauses.PreviewFault, () =>
+        {
+            ShowFault();
+            return Task.CompletedTask;
+        });
+        view = new Panel { ClipToBounds = true, Children = { edge, waiting, errorBar } };
         view.SizeChanged += (_, _) => Fit();
         redraw = new Debounce(TimeSpan.FromMilliseconds(150), () =>
         {
@@ -105,7 +132,6 @@ public sealed class XamlPreviewPane : DockPanel
         Children.Add(header.Bar);
         Children.Add(looks);
         Children.Add(noticeBar);
-        Children.Add(errorBar);
         Children.Add(view);
         this.Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Editor_Background));
         preview.Changed += (_, _) => Show();
@@ -127,12 +153,16 @@ public sealed class XamlPreviewPane : DockPanel
                 preview.Scaling = windowScale * fit;
                 shownOn.ScalingChanged += Rescaled;
             }
+            preview.Document.Document.Decorations.Changed += Marked;
+            Typed();
         };
         DetachedFromVisualTree += (_, _) =>
         {
             shownOn?.ScalingChanged -= Rescaled;
             shownOn = null;
+            preview.Document.Document.Decorations.Changed -= Marked;
             redraw.Stop();
+            faultLater.Stop();
         };
         Show();
     }
@@ -146,6 +176,12 @@ public sealed class XamlPreviewPane : DockPanel
 
     /// <summary>An element of the file was clicked in the frame; raised on the UI thread.</summary>
     public event EventHandler<PreviewElement>? ElementChosen;
+
+    /// <summary>The place the error speaks of was clicked: where it is in the file's text; raised on the UI thread.</summary>
+    public event EventHandler<int>? PlaceChosen;
+
+    /// <summary>Whether the completion list is open over the file's editor, as a word half typed; given by the window.</summary>
+    public Func<bool> Completing { get; init; } = () => false;
 
     /// <summary>The frame shown.</summary>
     public Image Frame => image;
@@ -191,8 +227,69 @@ public sealed class XamlPreviewPane : DockPanel
     /// <summary>What is said over the frame of the framework it is drawn for; null while it is the one chosen.</summary>
     public string? NoticeShown => noticeBar.Said;
 
-    /// <summary>The error shown over the frame; null while there is none.</summary>
+    /// <summary>The error shown over the frame's foot; null while there is none.</summary>
     public string? ErrorShown => errorBar.Said;
+
+    /// <summary>The link to the place the error speaks of, shown with it where it names one.</summary>
+    public Button ErrorPlace => errorPlace;
+
+    /// <summary>Where in the file's text the error shown is.</summary>
+    private int? faultAt;
+
+    /// <summary>The file was typed in, or its completion list closed: what does not load yet is said once that rests.</summary>
+    public void Typed()
+    {
+        if (preview.Fault is not null && !ReferenceEquals(preview.Fault, faultShown))
+        {
+            faultLater.Restart();
+        }
+    }
+
+    /// <summary>The code's marks came after what the preview says of the same fault: said in their words then.</summary>
+    private void Marked(object? sender, DecorationKind kind)
+    {
+        if (kind == DecorationKind.Markers && faultShown is not null && ReferenceEquals(faultShown, preview.Fault))
+        {
+            ShowFault();
+        }
+    }
+
+    /// <summary>Says why the XAML does not load, over the last frame faded: in the words the code's own mark on that line says
+    /// it, where it has one, else the previewer's, its place a link. One waiting for the completion list is said as that
+    /// closes (<see cref="Typed"/>); none, the frame stands as it is.</summary>
+    private void ShowFault()
+    {
+        PreviewFault? fault = preview.Fault;
+        if (fault is not null && Completing())
+        {
+            return;
+        }
+        faultShown = fault;
+        edge.Opacity = fault is null ? 1 : Faded;
+        header.Say(fault is null ? preview.Status : null, drawn: preview.Frame is not null);
+        if (fault is null)
+        {
+            errorBar.Say(null);
+            return;
+        }
+        Workspace.OpenDocument file = preview.Document.Document;
+        TextSnapshot text = file.Text.Snapshot;
+        Words said = fault.Message;
+        faultAt = fault.At is { } sent ? Math.Min(sent, text.Length) : null;
+        if (faultAt is { } at)
+        {
+            int line = text.GetLineFromOffset(at);
+            Marker[] marks = [.. file.Markers.Where(m => m.Kind == MarkerKind.Error && text.GetLineFromOffset(Math.Min(m.Range.Start, text.Length)) == line)
+                .OrderBy(m => Math.Abs(m.Range.Start - at))];
+            if (marks is [{ } mark, ..])
+            {
+                (said, faultAt) = (mark.Told, mark.Range.Start);
+            }
+        }
+        ShownWords.Set(errorPlace, ContentControl.ContentProperty, faultAt is { } place ? Words.Verbatim(LinePlaces.WithLine(file.Name, text, place)) : null);
+        errorPlace.IsVisible = faultAt is not null;
+        errorBar.Say(said);
+    }
 
     /// <summary>Outlines an element's box in the frame, or none.</summary>
     public void ShowOutline(PreviewElement? element)
@@ -294,7 +391,15 @@ public sealed class XamlPreviewPane : DockPanel
 
     private void Show()
     {
-        header.Say(preview.Status, drawn: preview.Frame is not null);
+        if (preview.Fault is null)
+        {
+            faultLater.Stop();
+            ShowFault();
+        }
+        else
+        {
+            Typed();
+        }
         sizes.IsVisible = preview.TakesSizes;
         ShowLook();
         image.Source = preview.Frame;
@@ -307,7 +412,6 @@ public sealed class XamlPreviewPane : DockPanel
         waiting.Offer(preview.Offers, preview.Offers is { } offered ? titleOf(offered) : null);
         waiting.IsVisible = preview.Frame is null;
         noticeBar.Say(preview.Notice);
-        errorBar.Say(preview.Error);
         if (preview.Frame is null)
         {
             outline.IsVisible = false;

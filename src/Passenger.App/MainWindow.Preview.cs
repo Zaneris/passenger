@@ -66,6 +66,16 @@ public partial class MainWindow
         };
     }
 
+    /// <summary>The completion list closed: what a preview's text does not load for, held back while a word was half typed, is
+    /// said once that rests.</summary>
+    private void PreviewsTyped()
+    {
+        foreach (ShownPreview kept in previews.Values)
+        {
+            kept.Pane.Typed();
+        }
+    }
+
     /// <summary>The previews follow a session's XAML from now: the last session's end with it, and its own are made as its
     /// files are read, and again from each build it finishes.</summary>
     private void BindPreviews(ProjectSession next)
@@ -151,9 +161,10 @@ public partial class MainWindow
             return kept.Pane;
         }
         XamlPreview preview = new(document) { ProgramsRunning = ProgramsRunning, Look = mauiLook };
-        XamlPreviewPane pane = new(preview, action => actions![action]!.Title);
+        XamlPreviewPane pane = new(preview, action => actions![action]!.Title) { Completing = () => assist.IsCompletionOpen && Editors.Active == shown };
         pane.LookChosen += (_, look) => mauiLook = look;
         pane.ElementChosen += (_, element) => ChooseInEditor(pane, element);
+        pane.PlaceChosen += (_, at) => GoInEditor(pane, at);
         pane.ActionRequested += (_, action) => Request(action);
         preview.Changed += (_, _) => OutlineAtCaret(pane, preview);
         Debounce typing = new(PreviewSettle, () =>
@@ -161,7 +172,11 @@ public partial class MainWindow
             preview.Update();
             return Task.CompletedTask;
         });
-        EventHandler<DocumentChangedEventArgs> changed = (_, _) => typing.Restart();
+        EventHandler<DocumentChangedEventArgs> changed = (_, _) =>
+        {
+            typing.Restart();
+            pane.Typed();
+        };
         shown.Text.Changed += changed;
         previews[shown] = new(preview, pane, typing, changed);
         IdeErrors.Observe(preview.StartAsync());
@@ -196,6 +211,18 @@ public partial class MainWindow
         }
         group.Editor.Selections = SelectionSet.Single(new Selection(element.Tag.End, element.Tag.Start));
         // The preview alone keeps the keys: the editor behind it takes the caret, which the Properties window follows.
+        group.FocusShown();
+    }
+
+    /// <summary>The place a preview's error speaks of clicked: the caret goes there in the editor beside it.</summary>
+    private void GoInEditor(XamlPreviewPane pane, int at)
+    {
+        if (Editors.Groups.FirstOrDefault(g => g.Side == pane) is not { } group)
+        {
+            return;
+        }
+        TextSnapshot text = group.Editor.Document.Snapshot;
+        group.Editor.GoTo(text.GetPosition(Math.Min(at, text.Length)));
         group.FocusShown();
     }
 

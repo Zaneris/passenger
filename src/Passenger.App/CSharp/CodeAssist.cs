@@ -461,6 +461,13 @@ public sealed class CodeAssist
 
     public bool IsCompletionOpen => completion.IsOpen;
 
+    /// <summary>The completion list closed, however it closed.</summary>
+    public event EventHandler? CompletionClosed
+    {
+        add => completion.Closed += value;
+        remove => completion.Closed -= value;
+    }
+
     /// <summary>Whether a Tab is held for the completion list on its way.</summary>
     public bool HoldsTab => completion.HoldsTab;
 

@@ -275,19 +275,19 @@ internal abstract class ChildPreviewHost : IPreviewHost
                 Preview.FrameSize = new Size(frame.PixelSize.Width / answer.Scale, frame.PixelSize.Height / answer.Scale);
                 // Boxes placed on a text since typed over would land on the wrong elements: the next frame brings them.
                 Preview.Elements = sent == Preview.Document.Document.Text.Snapshot ? elements : [];
-                Preview.Error = null;
+                Preview.Loaded();
                 Preview.Status = answer.Notes is { Count: > 0 } notes
                     ? XamlWords.LiveNoted(notes.Select(n => XamlPreview.Where(Words.Verbatim(n.Message), sent ?? Preview.Document.Document.Text.Snapshot, n.Line, null)).Aggregate(Clauses.Then))
                     : XamlWords.Live;
                 break;
             case PreviewKinds.Error:
-                Preview.Error = XamlPreview.Where(Words.Verbatim(answer.Message ?? string.Empty), sent ?? Preview.Document.Document.Text.Snapshot, answer.Line, answer.Column);
+                Preview.Fail(Words.Verbatim(answer.Message ?? string.Empty), sent ?? Preview.Document.Document.Text.Snapshot, answer.Line, answer.Column);
                 Preview.Status = XamlWords.NotLoaded;
                 break;
             default:
                 Preview.Frame = null;
                 Preview.Elements = [];
-                Preview.Error = null;
+                Preview.Loaded();
                 Preview.Status = answer.Message is { } said ? Words.Verbatim(said) : XamlWords.NothingToDraw;
                 break;
         }

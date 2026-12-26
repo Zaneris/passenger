@@ -297,6 +297,7 @@ public partial class MainWindow : IdeWindow
             Projects = () => session.Workspace?.Projects ?? [],
         };
         assist.Navigate += (_, target) => NavigateTo(target.Path, target.Position);
+        assist.CompletionClosed += (_, _) => PreviewsTyped();
         assist.Message += (_, message) => status.Text = message;
         assist.Browse += (_, page) => Browse(page);
         assist.FollowLink += (_, target) => OpenLink((ToolWindows.LinkTarget)target);

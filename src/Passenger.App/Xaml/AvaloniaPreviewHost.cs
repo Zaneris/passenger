@@ -245,7 +245,14 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
                 break;
             case UpdateXamlResultMessage result:
                 TextSnapshot answered = unanswered.TryDequeue(out TextSnapshot? sent) ? sent : preview.Document.Document.Text.Snapshot;
-                preview.Error = result.Error is { Length: > 0 } ? Describe(result, answered) : null;
+                if (result.Error is { Length: > 0 })
+                {
+                    Fail(result, answered);
+                }
+                else
+                {
+                    preview.Loaded();
+                }
                 if (preview.Error is not null)
                 {
                     preview.Let();
@@ -349,16 +356,20 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         preview.FrameSize = new Size(frame.Width * 96 / frame.DpiX, frame.Height * 96 / frame.DpiY);
     }
 
-    /// <summary>What the host said of a XAML it could not load, with the line it names in the text it was sent, as the editor
-    /// counts that text's lines (<see cref="XamlPreview.Where"/>), in place of the compiler's its message repeats.</summary>
-    private static Words Describe(UpdateXamlResultMessage result, TextSnapshot sent)
+    /// <summary>What the host said of a XAML it could not load, at the line it names in the text it was sent, as the editor
+    /// counts that text's lines (<see cref="XamlPreview.Where"/>), in place of the compiler's its message repeats. The pane
+    /// names no exception that says only that the XAML is wrong.</summary>
+    private void Fail(UpdateXamlResultMessage result, TextSnapshot sent)
     {
-        if (result.Exception is { } details)
+        if (result.Exception is not { } details)
         {
-            string message = details.LineNumber is null ? details.Message : BuildOutput.Unplaced(details.Message);
-            return XamlPreview.Where(Words.Verbatim($"{details.ExceptionType}: {message}"), sent, details.LineNumber, details.LinePosition);
+            preview.Fail(Words.Verbatim(ChildResult.FirstLineOf(result.Error)), sent, null, null);
+            return;
         }
-        return Words.Verbatim(ChildResult.FirstLineOf(result.Error));
+        Words message = Words.Verbatim(details.LineNumber is null ? details.Message : BuildOutput.Unplaced(details.Message));
+        Words named = Words.Verbatim($"{details.ExceptionType}: {message.English}");
+        bool ofXaml = details.ExceptionType is { } type && (type.StartsWith("Xaml", StringComparison.Ordinal) || type.StartsWith("Xml", StringComparison.Ordinal));
+        preview.Fail(named, sent, details.LineNumber, details.LinePosition, ofXaml ? message : null);
     }
 
     /// <summary>Has <paramref name="ended"/> run once on the window's thread after a previewer's process ends, an end

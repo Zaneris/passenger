@@ -71,6 +71,9 @@ public static class TypingPauses
     /// <summary>Before a Markdown, HTML or SVG preview takes the text again.</summary>
     public static TimeSpan Previews => Of(TimeSpan.FromMilliseconds(300));
 
+    /// <summary>Before a XAML preview says why the text does not load: long enough that a word being typed passes unsaid.</summary>
+    public static TimeSpan PreviewFault => Of(TimeSpan.FromMilliseconds(1000));
+
     /// <summary>Before a name or a revision typed in a Git dialog (New Tag's) is looked up in the repository.</summary>
     public static TimeSpan GitNames => Of(TimeSpan.FromMilliseconds(250));
 

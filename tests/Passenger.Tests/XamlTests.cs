@@ -2716,14 +2716,40 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.KeyTextInput(" Background=\"#E2A33F\"");
         Ui.WaitFor(() => Below() == orange, "the preview drawing the panel's new background once typing paused", TimeSpan.FromSeconds(30));
 
+        // A word half typed: the picture keeps still and nothing is said while its completion list is open, then why is said over its foot.
+        Passenger.App.Xaml.XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+        Point? stood = frame.TranslatePoint(default, window);
+        Ui.PlaceAfter(editor, "<StackPanel");
+        editor.Focus();
+        window.KeyTextInput(" ");
+        foreach (char typed in "Orient")
+        {
+            window.KeyTextInput(typed.ToString());
+        }
+        Ui.WaitFor(() => window.Assist.IsCompletionOpen && preview.Error is not null, () => $"the list open over the half typed name, which does not load ({preview.Status})", TimeSpan.FromSeconds(30));
+        Ui.Settle();
+        Assert.True(pane.ErrorShown is null && frame.TranslatePoint(default, window) == stood && Below() == orange, $"As a word was typed the preview moved, faded or said '{pane.ErrorShown}'");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => pane.ErrorShown is not null, "the preview saying why the XAML does not load once the list closed", TimeSpan.FromSeconds(30));
+        Assert.True(frame.TranslatePoint(default, window) == stood && Below() != orange && pane.HeaderSaid is null, $"Saying why moved the picture, left it unfaded or was said in the header too: '{pane.HeaderSaid}'");
+        int half = editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret);
+        Assert.True(document.Markers.Any(m => m.Told.Shown == pane.ErrorShown && editor.Document.Snapshot.GetLineFromOffset(m.Range.Start) == half),
+            $"The preview says '{pane.ErrorShown}' where the code's mark on the line says {string.Join("; ", document.Markers.Select(m => m.Told.Shown))}");
+        editor.GoTo(new TextPosition(0, 0));
+        Ui.Click(pane.ErrorPlace);
+        Assert.Equal(half, editor.CaretPosition.Line);
+        Replace(editor, " Orient", string.Empty);
+        Ui.WaitFor(() => pane.ErrorShown is null && Below() == orange, "the picture as it was once the word is gone", TimeSpan.FromSeconds(30));
+
         // The host reads the lone '\r' in the window's tag as a line's end, which the editor reads inside the line.
         Replace(editor, "d:DesignWidth=\"800\" d:DesignHeight", "d:DesignWidth=\"800\"\r d:DesignHeight");
+        Ui.WaitFor(() => preview.Error is null && preview.Frame is not null, "the window drawn again", TimeSpan.FromSeconds(30));
         Replace(editor, "</StackPanel>", "</StackPane>");
         Ui.WaitFor(() => preview.Error is not null, "the previewer saying why the XAML did not load", TimeSpan.FromSeconds(30));
         Assert.Equal(13, editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("</StackPane>", StringComparison.Ordinal)));
         Assert.Contains("(line 14, column ", preview.Error?.English, StringComparison.Ordinal);
         Assert.DoesNotContain("15", preview.Error?.English, StringComparison.Ordinal);
-        Assert.Equal(orange, Below());
+        Assert.NotNull(preview.Frame);
         Replace(editor, "</StackPane>", "</StackPanel>");
         Ui.WaitFor(() => preview.Error is null, "the error gone once the XAML loads again", TimeSpan.FromSeconds(30));
 

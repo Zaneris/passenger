@@ -74,7 +74,21 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     public Words? Notice { get; private set; }
 
     /// <summary>What the previewer said of the XAML it could not load, with its line; null when the last load went well.</summary>
-    public Words? Error { get; internal set; }
+    public Words? Error { get; private set; }
+
+    /// <summary>That error as the pane says it: without its place, which is given apart; null when the last load went well.</summary>
+    internal PreviewFault? Fault { get; private set; }
+
+    /// <summary>The XAML sent did not load: what the previewer said of it, at the line and column it names in
+    /// <paramref name="sent"/>, from one (<see cref="Where"/>), <paramref name="shown"/> in the pane where it says it otherwise.</summary>
+    internal void Fail(Words message, TextSnapshot sent, int? line, int? column, Words? shown = null)
+    {
+        Error = Where(message, sent, line, column);
+        Fault = new PreviewFault(shown ?? message, OffsetOf(sent, line, column));
+    }
+
+    /// <summary>The XAML sent loaded, or there is none to load.</summary>
+    internal void Loaded() => (Error, Fault) = (null, null);
 
     /// <summary>The file's elements the frame draws, parents before children, each with its XAML (carried through what was
     /// typed since) and its box in the frame; empty when the previewer gives none or the text drawn is gone.</summary>
@@ -568,14 +582,18 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     /// line, so below one theirs run ahead of the editor's (<see cref="Lsp.ServerLines.OfXml"/>).</summary>
     internal static Words Where(Words message, TextSnapshot sent, int? line, int? column)
     {
-        if (line is not int reported || reported < 1)
+        if (OffsetOf(sent, line, column) is not { } offset)
         {
             return message;
         }
-        TextPosition at = sent.GetPosition(Lsp.ServerLines.OfXml(sent).OffsetOf(reported - 1, Math.Max(0, (column ?? 1) - 1)));
+        TextPosition at = sent.GetPosition(offset);
         Words shownLine = Words.Verbatim((at.Line + 1).ToString(CultureInfo.InvariantCulture));
         return column is null ? XamlWords.AtLine(message, shownLine) : XamlWords.AtLineColumn(message, shownLine, Words.Verbatim((at.Column + 1).ToString(CultureInfo.InvariantCulture)));
     }
+
+    /// <summary>Where in the text sent the line and column a previewer names are; null where it names none.</summary>
+    private static int? OffsetOf(TextSnapshot sent, int? line, int? column) =>
+        line is int reported && reported >= 1 ? Lsp.ServerLines.OfXml(sent).OffsetOf(reported - 1, Math.Max(0, (column ?? 1) - 1)) : null;
 
     private void Stop()
     {
@@ -686,6 +704,10 @@ internal sealed record PreviewedBuild(string Assembly, DateTime Written, bool Co
         }
     }
 }
+
+/// <summary>What a previewer said of the XAML it could not load, and where in the text it was sent; no place where it named
+/// none.</summary>
+internal sealed record PreviewFault(Words Message, int? At);
 
 /// <summary>An element of the file as the frame draws it: its start tag and its whole markup in the file's text, and its
 /// box in the frame, in the frame's units.</summary>
