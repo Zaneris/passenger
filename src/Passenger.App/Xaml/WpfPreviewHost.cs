@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Passenger.App.Run;
 using Passenger.Core;
+using Passenger.Languages.CSharp;
 using Passenger.Text;
 using Passenger.WpfPreview;
 using Passenger.Xaml;
@@ -78,6 +79,8 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
         (bool? dark, bool systemDark) = (Preview.Dark, Preview.SystemDark);
         XamlProject project = Builder.Current;
         PreviewPlace? asked = Asked;
+        XamlFileSummary? page = project.Files.GetValueOrDefault(path);
+        Dictionary<string, TextSnapshot> open = Preview.Document.Service.OpenTexts();
         (IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) = Preview.AskedParts(text);
         return application => JsonSerializer.Serialize(new WpfPreviewRequest
         {
@@ -92,7 +95,13 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             Asked = asked,
             Choices = choices.Count > 0 ? choices : null,
             Pressed = pressed,
+            ApplicationTheme = Theme(project.Application, ofApplication: true),
+            PageTheme = Theme(page, ofApplication: false),
         }, PeerJson.Options);
+
+        CodeTheme? Theme(XamlFileSummary? of, bool ofApplication) => of?.Class is { } name
+            && ThemesSet.In(project.Types.PlacesOf(name).Select(p => p.Path).Append(of.Path + ".cs").Distinct(PathNames.Comparer).Select(file => TextOf(open, file)).OfType<string>(),
+                name[(name.LastIndexOf('.') + 1)..], ofApplication) is { } set ? new CodeTheme(set.Mode, set.AfterXaml) : null;
     }
 
     /// <summary>WPF's themes are an app's own to ask for: offered once the previewer said of a frame whether this one's can be

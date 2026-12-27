@@ -192,25 +192,6 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
     /// <summary>Whether the file's preview draws another of the project's files from its text, so an edit there draws it again.</summary>
     public override bool Includes(string path) => Volatile.Read(ref included).Any(i => PathNames.Same(i, path));
 
-    /// <summary>A view's text as its editor holds it, else as the disk does; null where it can't be read. Read off the
-    /// window's thread.</summary>
-    private static string? TextOf(Dictionary<string, TextSnapshot> open, string path)
-    {
-        if (open.FirstOrDefault(o => PathNames.Same(o.Key, path)).Value is { } held)
-        {
-            return held.ToString();
-        }
-        try
-        {
-            return File.ReadAllText(path);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // A view gone or held as the page is sent is drawn as last built.
-            return null;
-        }
-    }
-
     /// <summary>The C# extension properties a file sets that the previewer sets itself (<see cref="MauiPreviewText.ExtensionsSet"/>),
     /// those of a value written plainly: each at its element's place, as an XML reader counts the text and the previewer's
     /// boxes are placed by (<see cref="XamlPreview.Placed"/>), its class assembly-qualified, as reflection finds it.</summary>

@@ -407,6 +407,7 @@
     <AdditionalFiles Include="../../src/Passenger.Languages/CSharp/SafeDeletion.resx" WordsNamespace="Passenger.Languages.CSharp" />
     <EmbeddedResource Include="../../src/Passenger.Languages/CSharp/SafeDeletion.resx" LogicalName="Passenger.Languages.CSharp.SafeDeletion.resources" WordsNamespace="Passenger.Languages.CSharp" />
     <Compile Include="../../src/Passenger.Languages/CSharp/RunningLines.cs" Link="Languages/RunningLines.cs" />
+    <Compile Include="../../src/Passenger.Languages/CSharp/ThemesSet.cs" Link="Languages/ThemesSet.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/MethodBounds.cs" Link="Languages/MethodBounds.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/SelectionRanges.cs" Link="Languages/SelectionRanges.cs" />
     <Compile Include="../../src/Passenger.Languages/CSharp/SurroundScopes.cs" Link="Languages/SurroundScopes.cs" />

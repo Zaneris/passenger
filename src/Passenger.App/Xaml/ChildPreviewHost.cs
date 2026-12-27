@@ -274,6 +274,24 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// line it returns is written off it, given App.xaml's path and text where the project has one.</summary>
     protected abstract Func<(string Path, string Xaml)?, string> Request(int sequence, TextSnapshot text);
 
+    /// <summary>Another file's text as its editor holds it, else as the disk does; null where it can't be read, gone or held as the
+    /// page is sent. Read off the window's thread.</summary>
+    protected static string? TextOf(Dictionary<string, TextSnapshot> open, string path)
+    {
+        if (open.FirstOrDefault(o => PathNames.Same(o.Key, path)).Value is { } held)
+        {
+            return held.ToString();
+        }
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>An answer read off the UI thread, its frame decoded and its boxes placed on the XAML it answers before it is
     /// shown.</summary>
     private void Read(PreviewReply answer)

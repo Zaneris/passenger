@@ -55,6 +55,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Flow.StepApart("a window previews its controls in design mode, its chrome kept, and the app's run shows them running", () => new WpfPreviewTests(app), t => t.A_window_previews_its_controls_in_design_mode_its_window_chrome_kept_and_the_app_run_shows_them_running());
         Flow.StepApart("a preview shows the tab pressed or holding the caret, and keeps it as the page is edited", () => new WpfPreviewTests(app), t => t.A_preview_shows_the_tab_pressed_or_holding_the_caret_and_keeps_it_as_the_page_is_edited());
         Flow.StepApart("a page is drawn in the ThemeMode its app or window asks for, light or dark as chosen, and in one look where neither asks", () => new WpfPreviewTests(app), t => t.A_page_is_drawn_in_the_theme_mode_its_app_or_window_asks_for_light_or_dark_as_chosen_and_in_one_look_where_neither_asks());
+        Flow.StepApart("a page is drawn in the ThemeMode its app's or its window's code sets, none of it run", () => new WpfPreviewTests(app), t => t.A_page_is_drawn_in_the_theme_mode_its_apps_or_its_windows_code_sets_none_of_it_run());
         Flow.StepApart("a control writing to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () => new WpfPreviewTests(app), t => t.A_control_writing_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
     }
 
@@ -355,12 +356,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         XamlPreview preview = Previewed(window, document);
         Assert.Null(preview.Error);
         XamlPreviewPane pane = window.PreviewPaneOf(document)!;
-        void Drawn(XamlPreview shown, XamlPreviewPane on, bool dark, string why)
-        {
-            bool Ground(Func<Rect, Point> at) => on.Frame.TranslatePoint(at(new Rect(shown.FrameSize)), window) is { } inside && Ui.Pixel(window, inside).G < 100 == dark;
-            Ui.WaitFor(() => shown.Error is null && Ground(frame => new Point(frame.Center.X, frame.Bottom - 12)) && Ground(frame => new Point(frame.Center.X, 6)),
-                () => $"the page {(dark ? "dark" : "light")}, its title bar too, {why} ({shown.Status} {shown.Error})", TimeSpan.FromMinutes(1));
-        }
+        void Drawn(XamlPreview shown, XamlPreviewPane on, bool dark, string why) => DrawnIn(window, shown, on, dark, why);
         Drawn(preview, pane, dark: true, "as its app asks for");
         Assert.True(pane.ThemeChooser is { IsVisible: true, IsEnabled: true, SelectedIndex: 0 }, "The preview of an app that asks for a theme offers none, or doesn't start in the app's own");
         window.ShowToolWindow(ToolWindowIds.Properties);
@@ -412,6 +408,75 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Greyed(otherPane, XamlWords.ThemeUnasked);
         Drawn(other, otherPane, dark: false, "in its one look, whatever was chosen");
         window.Close();
+    }
+
+    /// <summary>What an app's code and its window's say of the theme beside their XAML (#3761), read at each drawing: what is set
+    /// once the XAML was read wins over it, what the constructor set before doesn't, and one that may be several is the app's to
+    /// choose, in the system's theme at first.</summary>
+    private void A_page_is_drawn_in_the_theme_mode_its_apps_or_its_windows_code_sets_none_of_it_run()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string plain = File.ReadAllText(app.PathOf("App.xaml"));
+        app.Write("App.xaml.cs", AppCode("protected override void OnStartup(StartupEventArgs e) => Current.ThemeMode = ThemeMode.Dark;"));
+        app.Write("MainWindow.xaml.cs", ModesCodeBehind);
+        MainWindow window = app.Open(app.Write("MainWindow.xaml", Themed));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        XamlPreview preview = Previewed(window, document);
+        Assert.Null(preview.Error);
+        XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+        string said = "Orders";
+        void Again(string file, string text)
+        {
+            File.WriteAllText(app.PathOf(file), text);
+            Replace(editor, $"Text=\"{said}\"", $"Text=\"{said}.\"");
+            said += ".";
+        }
+        void Offered(bool dark, string why)
+        {
+            DrawnIn(window, preview, pane, dark, why);
+            Ui.WaitFor(() => pane.ThemeChooser is { IsVisible: true, IsEnabled: true }, () => $"the theme to choose, {why} ({ToolButtons.WhyGreyed(pane.ThemeChooser)?.English})");
+        }
+        Offered(dark: true, "as the app's code sets it");
+
+        Again("App.xaml", plain.Replace("<Application ", "<Application ThemeMode=\"Light\" ", StringComparison.Ordinal));
+        Offered(dark: true, "as the app's code sets it once App.xaml was read");
+        Again("App.xaml.cs", AppCode("public App() => ThemeMode = ThemeMode.Dark;"));
+        Offered(dark: false, "as App.xaml asks for after its constructor");
+
+        File.WriteAllText(app.PathOf("App.xaml"), plain);
+        Again("App.xaml.cs", AppCode("public static void Choose(bool dark) => Current.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;"));
+        Offered(dark: Themes.SystemDark == true, "as the system is, for an app whose code may set either");
+        pane.ThemeChooser.SelectedIndex = 2;
+        Offered(dark: true, "as chosen");
+        pane.ThemeChooser.SelectedIndex = 1;
+        Offered(dark: false, "as chosen");
+
+        Again("MainWindow.xaml.cs", ModesCodeBehind.Replace("InitializeComponent();", "InitializeComponent();\n        ThemeMode = ThemeMode.Dark;", StringComparison.Ordinal));
+        DrawnIn(window, preview, pane, dark: true, "as the window's code sets it, over the one chosen");
+        Greyed(pane, XamlWords.ThemeOfPage);
+        window.Close();
+    }
+
+    /// <summary>App.xaml.cs with a member of its own.</summary>
+    private static string AppCode(string member) => $$"""
+        #pragma warning disable WPF0001
+        using System.Windows;
+
+        namespace Gallery;
+
+        public partial class App : Application
+        {
+            {{member}}
+        }
+
+        """;
+
+    private static void DrawnIn(MainWindow window, XamlPreview shown, XamlPreviewPane on, bool dark, string why)
+    {
+        bool Ground(Func<Rect, Point> at) => on.Frame.TranslatePoint(at(new Rect(shown.FrameSize)), window) is { } inside && Ui.Pixel(window, inside).G < 100 == dark;
+        Ui.WaitFor(() => shown.Error is null && Ground(frame => new Point(frame.Center.X, frame.Bottom - 12)) && Ground(frame => new Point(frame.Center.X, 6)),
+            () => $"the page {(dark ? "dark" : "light")}, its title bar too, {why} ({shown.Status} {shown.Error})", TimeSpan.FromMinutes(1));
     }
 
     private static void Greyed(XamlPreviewPane pane, Words why)
