@@ -335,7 +335,7 @@ public sealed partial class BuildRunController
             return false;
         }
         parts.Views.Run.Clear();
-        ShowInRun();
+        ShowInRun(name);
         parts.Views.Run.Say(said);
         editorConsole = name;
         return true;
@@ -1235,13 +1235,13 @@ public sealed partial class BuildRunController
         }
     }
 
-    /// <summary>The Run window's own console comes back for a start, what the last had to show beside it, and a dashboard it
-    /// kept, gone.</summary>
-    public void ShowInRun()
+    /// <summary>The Run window's own console comes back for a start of a configuration, the tabs of its steps beside it, what the
+    /// last had to show beside it, and a dashboard it kept, gone.</summary>
+    public void ShowInRun(string configuration)
     {
         // The console comes back in place of a run of several parts' tabs, those of parts still running kept for Stop.
         EndPartRuns(ended: true);
-        parts.Views.RunWindow.ShowParts(starting?.Tabs ?? []);
+        parts.Views.RunWindow.ShowParts(StartingOf(configuration)?.Tabs ?? []);
         if (parts.Views.RunWindow.Dashboard is { Kept: true } kept)
         {
             kept.Dispose();
@@ -1508,7 +1508,7 @@ public sealed partial class BuildRunController
             }
             parts.Views.Run.Clear();
             editorConsole = string.Empty;
-            ShowInRun();
+            ShowInRun(chosen.Name);
             UnfollowWatched();
             // dotnet watch builds the project itself, and runs it again after an edit it cannot apply.
             bool functions = chosen.RunsFunctions(session.Projects);

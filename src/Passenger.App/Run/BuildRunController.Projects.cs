@@ -214,7 +214,7 @@ public sealed partial class BuildRunController
             if (tabs.Any(t => t is not null))
             {
                 // Those run after it stand after its own.
-                PartRun[] after = [.. (starting?.Tabs ?? []).Where(t => t.State == PartState.Waiting)];
+                PartRun[] after = [.. (StartingOf(chosen.Name)?.Tabs ?? []).Where(t => t.State == PartState.Waiting)];
                 parts.Views.RunWindow.ShowParts([.. partRuns.Except(after), .. after]);
                 parts.Dock.Come(ToolWindowIds.Run);
             }

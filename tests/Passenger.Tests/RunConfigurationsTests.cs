@@ -150,6 +150,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         Flow.StepApart("every list of configurations stands in one order and says of each what the others say", () => new RunConfigurationsTests(folders, built), t => t.Every_list_of_configurations_stands_in_one_order_and_says_of_each_what_the_others_say());
         Flow.StepApart("a copy of a profile that cannot run kept by an earlier Passenger still runs and says it runs without it", () => new RunConfigurationsTests(folders, built), t => t.A_copy_of_a_profile_that_cannot_run_kept_by_an_earlier_Passenger_still_runs_and_says_it_runs_without_it());
         Flow.StepApart("a debugged program and a script have what they name run before and after them a project among it", () => new RunConfigurationsTests(folders, built), t => t.A_debugged_program_and_a_script_have_what_they_name_run_before_and_after_them_a_project_among_it());
+        Flow.StepApart("one started while another waits for what runs before it leaves each its steps after", () => new RunConfigurationsTests(folders, built), t => t.One_started_while_another_waits_for_what_runs_before_it_leaves_each_its_steps_after());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
         Flow.StepApart("a compose file and a launch profile that come while the solutions projects stay as they were reach the configurations", () => new RunConfigurationsTests(folders, built), t => t.A_compose_file_and_a_launch_profile_that_come_while_the_solutions_projects_stay_as_they_were_reach_the_configurations());
         Flow.StepApart("a program drawing with a terminal package is generated running in the terminal and the person may turn it off", () => new RunConfigurationsTests(folders, built), t => t.A_program_drawing_with_a_terminal_package_is_generated_running_in_the_terminal_and_the_person_may_turn_it_off());
@@ -401,6 +402,45 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             Assert.Equal(["Before", "After", "Before", "After", "Report"], Ran());
             PartRun step = window.RunParts.Single(p => p.Name == "Hello");
             Assert.True(step.ExitCode == 0 && step.Console.Document.Snapshot.ToString().Contains("[] in ", StringComparison.Ordinal), $"Hello did not run before Report:\n{step.Console.Document.Snapshot}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>While Debug of one configuration waits for a step before it, Run starts another, with steps and then without:
+    /// each comes to its own steps after (#3776).</summary>
+    private void One_started_while_another_waits_for_what_runs_before_it_leaves_each_its_steps_after()
+    {
+        SharedHello();
+        StepRecord record = new(Path.Combine(settings, "ran.txt"));
+        string go = Path.Combine(settings, "go");
+        RunConfiguration Marks(string name, string then = "") => new() { Name = name, Kind = RunKind.Shell, TypedInPlace = true, Commands = $"{record.Writes(name)}\n{then}" };
+        MainWindow window = Keeping();
+        try
+        {
+            RunConfiguration hello = window.Configurations.Single(c => c.Name == "Hello");
+            window.Session.Configurations.Set(
+                [
+                    Marks("Waits", OperatingSystem.IsWindows() ? $"while (-not (Test-Path '{go}')) {{ Start-Sleep -Milliseconds 100 }}" : $"while [ ! -f '{go}' ]; do sleep 0.1; done"),
+                    Marks("After Hello"), Marks("After Other"), Marks("Other") with { After = ["After Other"] }, Marks("Plain"),
+                ],
+                [hello with { Before = ["Waits"], After = ["After Hello"], Source = hello }], "Hello", window.Session.Projects);
+            Task<Words?> debugging = window.DebugAsync();
+            Ui.PumpUntil(() => record.Lines() is ["Waits"], "what runs before Hello to run");
+            Assert.True(window.SelectConfiguration("Other"));
+            Assert.True(Ui.Await(window.RunAsync(), "Other to start") is null, $"Other did not start: {window.Status}");
+            Ui.PumpUntil(() => record.Lines().Length == 3 && window.RunParts.Single(p => p.Name == "After Other").State == PartState.Ended, "what runs after Other to run and end");
+            Assert.Equal(["Waits", "Other", "After Other"], record.Lines());
+            Assert.True(window.SelectConfiguration("Plain"));
+            Assert.True(Ui.Await(window.RunAsync(), "Plain to start") is null, $"Plain did not start: {window.Status}");
+            Ui.PumpUntil(() => record.Lines().Length == 4 && !window.Runner.IsRunning, "Plain to run");
+            File.WriteAllText(go, string.Empty);
+            Assert.True(Ui.Await(debugging, "Hello's session to open", TimeSpan.FromMinutes(2)) is null, $"Hello was not debugged: {window.Status}");
+            Ui.WaitFor(() => record.Lines().Length == 5, () => $"what runs after Hello's session: {string.Join(", ", record.Lines())}", TimeSpan.FromMinutes(1));
+            Assert.Equal("After Hello", record.Lines()[^1]);
+            Ui.WaitFor(() => !window.IsRunning, "After Hello to end");
         }
         finally
         {

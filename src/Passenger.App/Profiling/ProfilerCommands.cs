@@ -507,7 +507,7 @@ public sealed class ProfilerCommands
                 {
                     run.Say(note);
                 }
-                builds.ShowInRun();
+                builds.ShowInRun(chosen.Name);
             }
             // What the program says it needs is heard from the Run console it writes to; one in the terminal needs nothing more.
             builds.HearProfiled(inTerminal ? null : run, chosen.Name);

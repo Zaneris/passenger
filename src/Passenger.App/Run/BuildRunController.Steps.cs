@@ -22,6 +22,10 @@ public sealed partial class BuildRunController
 
         public PartRun? Main { get; set; }
 
+        /// <summary>Whether its steps before run or its program starts, or starts again by Hot Reload: other configurations' starts
+        /// may be under way beside it, as Run, Debug and Profile each have one.</summary>
+        public bool Starting { get; set; }
+
         /// <summary>Whether another start of the configuration takes its place, or nothing of it is to run on.</summary>
         public bool Over { get; set; }
 
@@ -35,9 +39,8 @@ public sealed partial class BuildRunController
     /// <summary>The starts with steps under way, by their configurations' names.</summary>
     private readonly Dictionary<string, StepsRun> stepped = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The start whose steps before have run and whose program is starting, or starts again by Hot Reload, whose tabs
-    /// that start leaves standing.</summary>
-    private StepsRun? starting;
+    /// <summary>The start with steps of a configuration that is under way, its program not yet running; null for none.</summary>
+    private StepsRun? StartingOf(string configuration) => stepped.GetValueOrDefault(configuration) is { Starting: true } run ? run : null;
 
     /// <summary>The steps of a configuration's run in the Terminal window, while each runs, by that configuration's name.</summary>
     private readonly List<(string Configuration, TerminalRun Run)> stepsInTerminal = [];
@@ -81,7 +84,7 @@ public sealed partial class BuildRunController
     /// <summary>A start with steps left by a failure before its program ran has none more to run.</summary>
     private void NotStartedAfterAll(RunConfiguration chosen)
     {
-        if (starting is { } left && left.Step.Configuration.Name == chosen.Name)
+        if (StartingOf(chosen.Name) is { } left)
         {
             Finish(left);
         }
@@ -109,8 +112,7 @@ public sealed partial class BuildRunController
         {
             return LaunchWords.CannotRun(chosen.Name, problem!);
         }
-        StepsRun run = stepped[chosen.Name] = new StepsRun(step);
-        starting = run;
+        StepsRun run = stepped[chosen.Name] = new StepsRun(step) { Starting = true };
         HashSet<string> named = new(StringComparer.Ordinal) { chosen.Name };
         RunStep[] before = [.. RunStep.InOrder(step.Before)];
         RunStep[] after = [.. RunStep.InOrder(step.After)];
@@ -173,11 +175,11 @@ public sealed partial class BuildRunController
     /// <summary>The program of a configuration with steps started, its end then waited for, or did not, when none after runs.</summary>
     private void ProgramStarted(RunConfiguration chosen, Words? refused)
     {
-        if (!stepped.TryGetValue(chosen.Name, out StepsRun? run) || run != starting)
+        if (StartingOf(chosen.Name) is not { } run)
         {
             return;
         }
-        starting = null;
+        run.Starting = false;
         if (refused is not null)
         {
             Finish(run);
@@ -436,10 +438,7 @@ public sealed partial class BuildRunController
     /// <summary>Nothing more of a start's steps runs: those that waited say they won't.</summary>
     private void Finish(StepsRun run)
     {
-        if (starting == run)
-        {
-            starting = null;
-        }
+        run.Starting = false;
         if (stepped.GetValueOrDefault(run.Step.Configuration.Name) == run)
         {
             stepped.Remove(run.Step.Configuration.Name);
@@ -476,7 +475,7 @@ public sealed partial class BuildRunController
     /// after out.</summary>
     private void SayStopped(string? configuration = null)
     {
-        foreach (StepsRun run in stepped.Values.Where(r => (r != starting || r.Restarting is not null) && (configuration is null || r.Step.Configuration.Name == configuration)))
+        foreach (StepsRun run in stepped.Values.Where(r => (!r.Starting || r.Restarting is not null) && (configuration is null || r.Step.Configuration.Name == configuration)))
         {
             run.Stops++;
         }
@@ -498,7 +497,7 @@ public sealed partial class BuildRunController
             if (run is not null)
             {
                 run.Restarting = over.Task;
-                builds.starting = run;
+                run.Starting = true;
             }
         }
 
@@ -507,7 +506,7 @@ public sealed partial class BuildRunController
             if (run is not null)
             {
                 run.Restarting = null;
-                builds.starting = null;
+                run.Starting = false;
                 if (run.Main is { IsRunning: true } main)
                 {
                     main.Set(PartState.Running);
