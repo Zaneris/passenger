@@ -96,6 +96,22 @@
     </ItemGroup>
   </Target>
 
+  <!-- What Passenger leaves out is said where a build meets it, and the rest is built: a component used without being
+       registered, and the project's own library registered, in place of MSBuild's targets, whose tasks .NET's has not. -->
+  <Target Name="PassengerIsolated" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true' And ('@(COMReference)' != '' Or '@(COMFileReference)' != '')">
+    <ItemGroup>
+      <_PassengerIsolated Include="@(COMReference)" Condition="'%(COMReference.Isolated)' == 'true'" />
+      <_PassengerIsolated Include="@(COMFileReference)" Condition="'%(COMFileReference.Isolated)' == 'true'" />
+    </ItemGroup>
+    <Warning Code="PNF0008" File="$(MSBuildProjectFullPath)" Condition="'@(_PassengerIsolated)' != ''"
+             Text="$(MSBuildProjectName) asks to use @(_PassengerIsolated->'%(Filename)', ', ') without registering it (Isolated), which only Visual Studio's build writes into a program: this one runs where the component is registered" />
+  </Target>
+  <Target Name="UnmanagedRegistration" Condition="'$(RegisterForComInterop)' == 'true' And '$(OutputType)' == 'library'" DependsOnTargets="$(UnmanagedRegistrationDependsOn)">
+    <Warning Code="PNF0009" File="$(MSBuildProjectFullPath)"
+             Text="$(MSBuildProjectName) is built and not registered for COM interop, which Windows lets only an administrator do: RegAsm.exe, which .NET Framework brings, registers it with /codebase when one runs it" />
+  </Target>
+  <Target Name="UnmanagedUnregistration" />
+
   <!-- A workflow's class is made from its XAML by a step of Windows' own MSBuild, which .NET's has not, run by Passenger's
        program: its first half alone for the editor, which gives the classes, and whole in a build. -->
   <Target Name="PassengerWorkflowsAsked" Condition="'@(XamlAppDef)' != ''" DependsOnTargets="PassengerHelped">

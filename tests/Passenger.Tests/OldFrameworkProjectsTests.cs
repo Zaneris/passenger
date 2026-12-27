@@ -288,7 +288,8 @@ public sealed class OldFrameworkProjectsTests
     public void What_an_older_project_lacks_is_said_and_an_unsupported_framework_is_told()
     {
         string folder = PathNames.Canonical(TestFolders.Create("old-lacks-"));
-        TestFolders.Write(folder, "Model/Model.csproj", Project("Model", "Library", ["System"], "<Compile Include=\"Code.cs\" />", "<EntityDeploy Include=\"Shop.edmx\" />"));
+        TestFolders.Write(folder, "Model/Model.csproj", Project("Model", "Library", ["System"], "<Compile Include=\"Code.cs\" />", "<EntityDeploy Include=\"Shop.edmx\" />")
+            .Replace("<OutputType>", "<RegisterForComInterop>true</RegisterForComInterop><OutputType>", StringComparison.Ordinal));
         TestFolders.Write(folder, "Model/Code.cs", "public class Code { }\n");
         TestFolders.Write(folder, "Model/Shop.edmx", "<edmx:Edmx Version=\"3.0\" xmlns:edmx=\"http://schemas.microsoft.com/ado/2009/11/edmx\" />\n");
         TestFolders.Write(folder, "Older/Older.csproj", Project("Older", "Library", ["System"], "<Compile Include=\"Code.cs\" />").Replace("v4.8", "v4.5.2", StringComparison.Ordinal));
@@ -311,6 +312,8 @@ public sealed class OldFrameworkProjectsTests
             TestFolders.Write(folder, "Model/Shop.edmx", Model);
             model = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Model", "Model.csproj")], TestContext.Current.CancellationToken), "the build of a project with a whole model", TimeSpan.FromMinutes(3));
             Assert.True(model.Succeeded, $"A whole Entity Framework model did not build: {string.Join("\n", model.Problems.Select(p => p.Message))}");
+            // Registering its library for COM is left out, as it takes an administrator, and said.
+            Assert.Equal(["PNF0009"], model.Problems.Select(p => p.Code));
             Assert.Equal(["Shop.csdl", "Shop.msl", "Shop.ssdl"], Resources(Path.Combine(folder, "Model", "bin", "Debug", "Model.dll")));
 
             BuildOutcome older = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Older", "Older.csproj")], TestContext.Current.CancellationToken), "the build of a project whose reference assemblies nobody has", TimeSpan.FromMinutes(3));
