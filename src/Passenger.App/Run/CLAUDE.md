@@ -21,6 +21,11 @@ MSBuild itself is src/Passenger.Host.
   (`DeviceLaunches`, `DeviceChoices.InForce`); Android only through the workload's `ComputeAvailableDevices`,
   `DeployToDevice` and `ComputeRunArguments`; an Apple start reads its app only through `AppleBuilds.ReadAsync`, never
   `_ReadAppManifest` (`AppleSimulators`, `MacCatalystApps`).
+- **ASP.NET on .NET Framework**: a web application project (`ProjectModel.IsWebApplication`) and a web site of no project
+  file (`WebSite`) are served by `IisExpress`, their addresses only from `WebServing` and `ServedApp`: IIS Express by a
+  configuration of Passenger's own in its cache, never the person's applicationhost.config, else Passenger's own host
+  (`WebHost` in src/Passenger.NetFramework, its x86 twin for 32 bits). IIS Express is native, so Debug starts it told that
+  it loads .NET Framework (`LaunchArguments.HostsNetFramework`), before its first managed code.
 - **Runs of services.** `ServiceRun` is the one model: Debug, Attach, Restart and Profile written once; one start at a
   time; Stop ends every session and recording before the programs go. A person's Stop is `ProgramStop`, which asks
   through `ChildProcesses.AskToEnd` (a start made askable by `LaunchPlan.Asked`), never `Kill`; `End()` only where a

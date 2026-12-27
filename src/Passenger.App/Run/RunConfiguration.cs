@@ -98,6 +98,10 @@ public sealed record RunConfiguration
     /// editor builds before each start (<see cref="UnityLaunch"/>), then started, its log in the Run window, as any program is.</summary>
     public bool UnityPlayer { get; init; }
 
+    /// <summary>For a web site of no project file (its folder as <see cref="Project"/>), which IIS Express serves as it stands,
+    /// its pages compiled as they are asked for (<see cref="Passenger.Workspace.WebSite"/>).</summary>
+    public bool WebSite { get; init; }
+
     /// <summary>Whether it is a Unity project's, its editor's or its player's, which needs no .NET SDK: Unity compiles.</summary>
     [JsonIgnore]
     public bool Unity => UnityEditor || UnityPlayer;
@@ -320,6 +324,7 @@ public sealed record RunConfiguration
         ?? (IsScript && Script.Length == 0 ? LaunchWords.NamesNoScript : null)
         ?? (!IsContainer && Aspire && Path.GetExtension(Project).Equals(".cs", StringComparison.OrdinalIgnoreCase)
             ? AspireAppHosts.SingleFileWhyNot(Project, projects.Select(project => project.Path)) : null)
+        ?? (WebSite && Program.Length == 0 && !OperatingSystem.IsWindows() ? ProjectWords.NetFrameworkOnWindowsAlone(SiteFramework) : null)
         ?? (!IsContainer && Program.Length == 0 && projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, Project)) is { } project ? project.RunsOnlyOnWindows(Framework) : null);
 
     /// <summary>Why the debugger takes no start of it among these projects: its project's program runs on .NET Framework,
@@ -331,7 +336,10 @@ public sealed record RunConfiguration
     public Words? OnlyDebugged(IEnumerable<ProjectModel> projects) => NetFramework(projects) is { } framework ? Refusals.NetFrameworkUntooled(Name, framework) : null;
 
     /// <summary>The .NET Framework its project's own program runs on; null for one on .NET, and for what runs none.</summary>
-    private string? NetFramework(IEnumerable<ProjectModel> projects) => OwnProgramOf(projects)?.NetFrameworkOf(Framework);
+    private string? NetFramework(IEnumerable<ProjectModel> projects) => WebSite && Program.Length == 0 ? SiteFramework : OwnProgramOf(projects)?.NetFrameworkOf(Framework);
+
+    /// <summary>The .NET Framework a web site's pages are compiled for, 4's where its Web.config is gone.</summary>
+    private string SiteFramework => Passenger.Workspace.WebSite.FrameworkIn(Project) ?? "net40";
 
     /// <summary>The framework it starts its project's own program on, where the project targets several: the one it names, else
     /// the one the project runs (<see cref="ProjectModel.RunFramework"/>); null for a project of one, one whose run target
@@ -464,6 +472,7 @@ public sealed record RunConfiguration
             IReadOnlyList<LaunchProfile> profiles = project.IsScriptGame ? [] : ofLibrary.Count > 0 ? ofLibrary
                 : Devices.DeviceTargets.OwnProfiles(project.TargetFrameworks, Run.LaunchProfile.Read(project));
             string? drawing = DrawingPackage(project, all);
+            WebServing? serving = project.IsWebApplication ? WebServing.OfProject(project) : null;
             ConsoleKind console = drawing is null ? ConsoleKind.Internal : ConsoleKind.Terminal;
             if (ofLibrary.Count == 0 && !profiles.Any(p => p.Unsupported is null && !p.RunsInContainer))
             {
@@ -476,6 +485,8 @@ public sealed record RunConfiguration
                     WorkingDirectory = WorkingFolderOf(project),
                     Console = console,
                     DrawsWith = drawing,
+                    LaunchBrowser = serving is { Opens: true },
+                    BrowserUrl = serving is null ? string.Empty : ServedApp.Of(name, project.Folder, serving).Page.AbsoluteUri,
                 });
             }
             foreach (LaunchProfile profile in profiles)
@@ -493,6 +504,19 @@ public sealed record RunConfiguration
         {
             generated.Add(new RunConfiguration { Name = $"{Path.GetFileName(unity)}: {UnityEditorName}", Project = unity, UnityEditor = true, Generated = true });
             generated.Add(new RunConfiguration { Name = $"{Path.GetFileName(unity)}: {UnityPlayerName}", Project = unity, UnityPlayer = true, Generated = true });
+        }
+        foreach (WebSite site in workspace?.WebSites ?? [])
+        {
+            generated.Add(new RunConfiguration
+            {
+                Name = site.Name,
+                Project = site.Folder,
+                WebSite = true,
+                Generated = true,
+                BuildBeforeLaunch = false,
+                LaunchBrowser = true,
+                BrowserUrl = ServedApp.Of(site.Name, site.Folder, site.Serving).Page.AbsoluteUri,
+            });
         }
         foreach (string path in singleFileAppHosts ?? [])
         {

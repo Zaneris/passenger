@@ -17,4 +17,7 @@ public class LaunchInfo
 
     /// <summary>Whether no one is to see the program's windows: on Windows it runs on a desktop of its own.</summary>
     public bool Unseen { get; set; }
+
+    /// <summary>Whether the program is a native one that loads .NET Framework 4 itself (IIS Express), which its header doesn't say.</summary>
+    public bool HostsNetFramework { get; init; }
 }

@@ -3056,4 +3056,44 @@
     <value>Debug takes a development build: check Development build</value>
     <comment>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</comment>
   </data>
+  <data name="ServedWithoutIisExpress" xml:space="preserve">
+    <value>IIS Express isn't installed, so Passenger serves {name} itself. HTTPS, Windows sign-in, modules and handlers named in system.webServer, OWIN and SignalR need IIS Express.</value>
+    <comment>Said in the console as an ASP.NET app on .NET Framework starts. IIS Express is Microsoft's program; system.webServer is a section of a Web.config file; OWIN and SignalR are names.</comment>
+  </data>
+  <data name="NoWebConfig" xml:space="preserve">
+    <value>{folder} has no Web.config with ASP.NET's settings</value>
+    <comment>Why a web site of no project file cannot run, after its name and "cannot run:"; {folder} is its folder. Web.config is a file's name.</comment>
+  </data>
+  <data name="PortTakenBy" xml:space="preserve">
+    <value>port {port}, which its address names, is taken by {program} (process {id})</value>
+    <comment>Why an ASP.NET app cannot run, after its name and "cannot run:"; {program} is a program's file name (node.exe).</comment>
+  </data>
+  <data name="PortTakenBySite" xml:space="preserve">
+    <value>another site already answers at port {port}, which its address names: one IIS Express or IIS serves</value>
+    <comment>Why an ASP.NET app cannot run, after its name and "cannot run:". IIS and IIS Express are Microsoft's programs.</comment>
+  </data>
+  <data name="IisExpressOfOtherBits" xml:space="preserve">
+    <value>{name} asks for the {asked}-bit IIS Express, and only the {bits}-bit one is installed: it runs in that.</value>
+    <comment>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</comment>
+  </data>
+  <data name="IisExpressPortUncertified" xml:space="preserve">
+    <value>HTTPS doesn't answer at port {port}: IIS Express has a certificate for ports {first} to {last} alone.</value>
+    <comment>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</comment>
+  </data>
+  <data name="WebSiteKind" xml:space="preserve">
+    <value>ASP.NET Web Site</value>
+    <comment>Edit Configurations: the kind of a configuration of a folder of ASP.NET pages that has no project file.</comment>
+  </data>
+  <data name="ForServedApp" xml:space="preserve">
+    <value>Generated for the ASP.NET app {project}</value>
+    <comment>Edit Configurations: where a generated configuration comes from, in its note; {project} is a project's or a web site's name.</comment>
+  </data>
+  <data name="ServedProgramPlaceholder" xml:space="preserve">
+    <value>IIS Express, else Passenger's own host</value>
+    <comment>Edit Configurations: what the Exe path box of an ASP.NET app on .NET Framework says while empty. IIS Express is Microsoft's program.</comment>
+  </data>
+  <data name="ServedArgumentsPlaceholder" xml:space="preserve">
+    <value>IIS Express's own, as /trace:error</value>
+    <comment>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</comment>
+  </data>
 </root>

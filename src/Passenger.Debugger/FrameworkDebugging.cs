@@ -23,8 +23,10 @@ internal static class FrameworkDebugging
     /// <summary>The runtime of .NET Framework 4, which every later one runs as.</summary>
     private const string Version4 = "v4.";
 
-    /// <summary>The runtime of .NET Framework's a program asks for by its own header; null for one that is none of its programs.</summary>
-    public static DebuggedRuntime? Of(string program) => FrameworkRuntimes.Of(program) is { } version ? DebuggedRuntime.NetFramework(version) : null;
+    /// <summary>The runtime of .NET Framework's a program asks for by its own header, or 4's for a native one that
+    /// <paramref name="hosts"/> it; null for one that is none of its programs.</summary>
+    public static DebuggedRuntime? Of(string program, bool hosts = false) =>
+        (FrameworkRuntimes.Of(program) ?? (hosts ? FrameworkRuntimes.Version4 : null)) is { } version ? DebuggedRuntime.NetFramework(version) : null;
 
     /// <summary>The runtime of .NET Framework's to attach to in a process: the one that runs in it, else, where the program
     /// itself asks for one and has only just started, that one once it is loaded; null for a process of neither.</summary>

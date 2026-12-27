@@ -3807,6 +3807,56 @@
         <target state="translated" state-qualifier="leveraged-mt">Debuggen braucht einen Entwicklungs-Build: Aktiviere Entwicklungs-Build</target>
         <note>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</note>
       </trans-unit>
+      <trans-unit id="ServedWithoutIisExpress">
+        <source>IIS Express isn't installed, so Passenger serves {name} itself. HTTPS, Windows sign-in, modules and handlers named in system.webServer, OWIN and SignalR need IIS Express.</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express ist nicht installiert, daher stellt Passenger {name} selbst bereit. HTTPS, die Windows-Anmeldung, in system.webServer genannte Module und Handler, OWIN und SignalR brauchen IIS Express.</target>
+        <note>Said in the console as an ASP.NET app on .NET Framework starts. IIS Express is Microsoft's program; system.webServer is a section of a Web.config file; OWIN and SignalR are names.</note>
+      </trans-unit>
+      <trans-unit id="NoWebConfig">
+        <source>{folder} has no Web.config with ASP.NET's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} hat keine Web.config mit Einstellungen für ASP.NET</target>
+        <note>Why a web site of no project file cannot run, after its name and "cannot run:"; {folder} is its folder. Web.config is a file's name.</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBy">
+        <source>port {port}, which its address names, is taken by {program} (process {id})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Port {port}, den die Adresse nennt, ist von {program} (Prozess {id}) belegt</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:"; {program} is a program's file name (node.exe).</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBySite">
+        <source>another site already answers at port {port}, which its address names: one IIS Express or IIS serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">unter Port {port}, den die Adresse nennt, antwortet schon eine andere Website, die IIS Express oder IIS bereitstellt</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:". IIS and IIS Express are Microsoft's programs.</note>
+      </trans-unit>
+      <trans-unit id="IisExpressOfOtherBits">
+        <source>{name} asks for the {asked}-bit IIS Express, and only the {bits}-bit one is installed: it runs in that.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} verlangt IIS Express mit {asked} Bit, installiert ist nur das mit {bits} Bit: Es läuft damit.</target>
+        <note>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</note>
+      </trans-unit>
+      <trans-unit id="IisExpressPortUncertified">
+        <source>HTTPS doesn't answer at port {port}: IIS Express has a certificate for ports {first} to {last} alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTTPS antwortet nicht an Port {port}: IIS Express hat nur für die Ports {first} bis {last} ein Zertifikat.</target>
+        <note>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</note>
+      </trans-unit>
+      <trans-unit id="WebSiteKind">
+        <source>ASP.NET Web Site</source>
+        <target state="translated" state-qualifier="leveraged-mt">ASP.NET-Website</target>
+        <note>Edit Configurations: the kind of a configuration of a folder of ASP.NET pages that has no project file.</note>
+      </trans-unit>
+      <trans-unit id="ForServedApp">
+        <source>Generated for the ASP.NET app {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Für die ASP.NET-App {project} erzeugt</target>
+        <note>Edit Configurations: where a generated configuration comes from, in its note; {project} is a project's or a web site's name.</note>
+      </trans-unit>
+      <trans-unit id="ServedProgramPlaceholder">
+        <source>IIS Express, else Passenger's own host</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express, sonst Passengers eigener Host</target>
+        <note>Edit Configurations: what the Exe path box of an ASP.NET app on .NET Framework says while empty. IIS Express is Microsoft's program.</note>
+      </trans-unit>
+      <trans-unit id="ServedArgumentsPlaceholder">
+        <source>IIS Express's own, as /trace:error</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die von IIS Express, etwa /trace:error</target>
+        <note>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

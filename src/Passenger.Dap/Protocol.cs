@@ -134,6 +134,10 @@ public sealed record LaunchArguments : SessionArguments
     /// <summary>Passenger's own: no one is to see the program's windows (an agent's Godot game, drawn for its frames, or a
     /// desktop app a Passenger nobody sees runs): on Windows it runs on a desktop of its own, which nobody switches to.</summary>
     public bool? Unseen { get; init; }
+
+    /// <summary>Passenger's own: the program is a native one that loads .NET Framework 4 itself, as its header doesn't say
+    /// (IIS Express): it starts under that runtime's debugger, which has hold of it before its first managed code.</summary>
+    public bool? HostsNetFramework { get; init; }
 }
 
 /// <summary>The attach configuration a .NET adapter takes: a running process, or an app on a device reached through

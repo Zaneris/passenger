@@ -862,6 +862,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">La cartella aperta è un progetto Unity, il cui codice viene compilato dall’editor di Unity stesso man mano che i suoi script cambiano: Passenger non ha niente da compilare</target>
         <note>A build asked of a folder whose projects are those Unity generated for a Unity project, which Unity's editor compiles itself.</note>
       </trans-unit>
+      <trans-unit id="NothingToBuildOfSites">
+        <source>A web site with no project has nothing to build: ASP.NET compiles its pages as they are asked for</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un sito web senza progetto non ha nulla da compilare: ASP.NET ne compila le pagine quando vengono richieste</target>
+        <note>A build asked of a folder, or a solution, that holds nothing but ASP.NET web sites of no project file.</note>
+      </trans-unit>
       <trans-unit id="NothingToBuildOfScripts">
         <source>The open folder's Godot project is GDScript alone, which Godot runs as it is: there is nothing to build (Run, Debug and Profile start its game)</source>
         <target state="translated" state-qualifier="leveraged-mt">Il progetto Godot della cartella aperta è solo GDScript, che Godot esegue così com’è: non c’è nulla da compilare (Esegui, Debug e Profila ne avviano il gioco)</target>

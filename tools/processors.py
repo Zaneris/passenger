@@ -35,7 +35,7 @@ ON_WINDOWS = {
     "winformsdesigner": "the designer of a 32-bit Windows Forms build",
 }
 # Folders within those whose files are for one processor each.
-FOR_ONE = {"debugger/x86": "x86", "debugger/x64": "x64", "inspector/winui/x64": "x64", "inspector/winui/arm64": "arm64", "inspector/winui/x86": "x86"}
+FOR_ONE = {"debugger/x86": "x86", "debugger/x64": "x64", "netframework/x86": "x86", "inspector/winui/x64": "x64", "inspector/winui/arm64": "arm64", "inspector/winui/x86": "x86"}
 
 MACHINES = {0x14C: "x86", 0x8664: "x64", 0xAA64: "arm64"}
 ANY = "any"
@@ -93,6 +93,7 @@ def main(app, *hosts):
     if hosts:
         wanted += [(host, host[-3:], f"the debugger's {host[-3:]} host") for host in hosts]
         wanted += [(below[name], one, f"a WinUI app for {one}") for name, one in FOR_ONE.items() if name.startswith("inspector/")]
+        wanted.append((below["netframework/x86"], "x86", "a 32-bit ASP.NET app"))
     checked = 0
     for folder, one, loader in wanted:
         outside = [path for name, path in below.items() if name in FOR_ONE] if one == ANY else []

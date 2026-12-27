@@ -487,6 +487,7 @@ public sealed class DebugAdapter
                 LaunchRequestConsoleType = console,
                 HotReload = hotReload,
                 Unseen = arguments.Unseen ?? false,
+                HostsNetFramework = arguments.HostsNetFramework ?? false,
             };
             Prepare(arguments);
             await Locked(() => debugger.Launch(launch, arguments.JustMyCode ?? true));

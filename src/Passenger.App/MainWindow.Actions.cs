@@ -718,13 +718,14 @@ public partial class MainWindow
 
         Words? Unbuildable(ActionContext _) => Folder is null ? Refusals.NoFolderTo("build") : Untrusted() is { } untrusted ? untrusted : IsBuilding ? Refusals.Building
             : session.Workspace is { Solution: null, Projects.Count: 0, GodotGames.Count: > 0 } ? Refusals.NothingToBuildOfScripts
+            : session.Workspace is { Projects.Count: 0, WebSites.Count: > 0 } ? Refusals.NothingToBuildOfSites
             : session.UnityCompiles ?? WithoutSdk();
 
         Words? NoneSelected(ActionContext context) => Unbuildable(context)
             ?? (SelectedProjects().Count == 0 ? WindowWords.NoProjectChosen : null);
 
         Words? Unconfigured(string verb) => Untrusted() is { } untrusted ? untrusted : Configuration is null ? WithoutSdk() ?? session.NothingTo(verb)
-            : Configuration is { Kind: Run.RunKind.Project or Run.RunKind.Projects, RunsScriptGame: false, Unity: false } ? WithoutSdk() : null;
+            : Configuration is { Kind: Run.RunKind.Project or Run.RunKind.Projects, RunsScriptGame: false, Unity: false, WebSite: false } ? WithoutSdk() : null;
     }
 
     /// <summary>The unit tests' actions: in context (the Unit Tests window's chosen rows while it has the keys, else the

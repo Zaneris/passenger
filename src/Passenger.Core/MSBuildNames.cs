@@ -75,6 +75,10 @@ public static class MSBuildNames
     public const string RuntimeIdentifiers = "RuntimeIdentifiers";
     public const string RuntimeFrameworkVersion = "RuntimeFrameworkVersion";
     public const string PlatformTarget = "PlatformTarget";
+
+    /// <summary>The kinds a project in the format from before .NET's SDK names, as Visual Studio tells its flavours.</summary>
+    public const string ProjectTypeGuids = "ProjectTypeGuids";
+
     public const string SelfContained = "SelfContained";
     public const string Language = "Language";
     public const string Nullable = "Nullable";

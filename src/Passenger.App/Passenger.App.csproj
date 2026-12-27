@@ -273,7 +273,7 @@
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- Built first and carried under netframework/ on Windows, never linked: a build of an older .NET Framework project runs
          it (Passenger.Core's NetFrameworkBuilds). Built everywhere, for none of the systems the app is published for. -->
-    <ProjectReference Include="../Passenger.NetFramework/Passenger.NetFramework.csproj" ReferenceOutputAssembly="false" Private="false"
+    <ProjectReference Include="../Passenger.NetFramework/Passenger.NetFramework.csproj;../Passenger.NetFramework.X86/Passenger.NetFramework.X86.csproj" ReferenceOutputAssembly="false" Private="false"
                       SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" />
     <!-- Built first and carried under wpfpreview/ on Windows, never linked: WPF's previewer runs in its own process on a
          WPF project's own runtime (Xaml/WpfPreviewHost.cs). It is built everywhere, as WPF compiles anywhere
@@ -615,13 +615,14 @@
   </Target>
   <Target Name="IncludeNetFramework" BeforeTargets="AssignTargetPaths"
           Condition="('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))) Or $(RuntimeIdentifier.StartsWith('win-'))">
-    <MSBuild Projects="../Passenger.NetFramework/Passenger.NetFramework.csproj" Targets="GetTargetPath"
+    <MSBuild Projects="../Passenger.NetFramework/Passenger.NetFramework.csproj;../Passenger.NetFramework.X86/Passenger.NetFramework.X86.csproj" Targets="GetTargetPath"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun;TargetFramework" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="NetFrameworkProgram" />
     </MSBuild>
     <ItemGroup>
       <NetFrameworkFile Include="@(NetFrameworkProgram);@(NetFrameworkProgram->'%(FullPath).config')" />
-      <None Include="@(NetFrameworkFile)" Link="netframework/%(NetFrameworkFile.Filename)%(NetFrameworkFile.Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <NetFrameworkFile Condition="'%(Filename)' == 'Passenger.NetFramework.X86' Or '%(Filename)' == 'Passenger.NetFramework.X86.exe'" Under="x86/" />
+      <None Include="@(NetFrameworkFile)" Link="netframework/%(NetFrameworkFile.Under)%(NetFrameworkFile.Filename)%(NetFrameworkFile.Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>
 

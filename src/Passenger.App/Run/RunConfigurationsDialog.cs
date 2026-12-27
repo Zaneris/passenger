@@ -1288,7 +1288,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             bool singleFile = files.Contains(shown.Project);
             object[] choices = [.. projects, .. files];
             ProjectBox.ItemsSource = project is null && !singleFile && shown.Project.Length > 0
-                ? (object[])[.. choices, LaunchWords.NotLoaded(Path.GetFileName(shown.Project))] : choices;
+                ? (object[])[.. choices, shown.WebSite ? Words.Verbatim(Shown(shown.Project)) : LaunchWords.NotLoaded(Path.GetFileName(shown.Project))] : choices;
             ProjectBox.SelectedIndex = project is not null ? IndexOf(project) : singleFile ? projects.Count + files.ToList().IndexOf(shown.Project)
                 : shown.Project.Length > 0 ? choices.Length : -1;
             linkedAppHosts.Children.Clear();
@@ -1321,13 +1321,15 @@ public sealed class RunConfigurationsDialog : IdeWindow
             ProfileBox.ItemsSource = (object[])[.. DropDown.Choices([LaunchWords.LaunchProfileNone]), .. profiles.Select(p => p.Name)];
             ProfileBox.SelectedIndex = Math.Max(0, profiles.ToList().FindIndex(p => p.Name == shown.LaunchProfile) + 1);
             bool godot = !shown.IsContainer && project?.GodotFolder is not null;
+            // An ASP.NET app of .NET Framework, which IIS Express serves from its own folder.
+            bool served = shown.WebSite || (!shown.IsContainer && project?.IsWebApplication == true);
             GodotBox.SelectedIndex = shown.GodotEditor ? 1 : shown.GodotInEditor ? 2 : shown.GodotInPane ? 3 : 0;
             SceneBox.SelectedIndex = shown.GodotScene == RunConfiguration.CurrentScene ? 1 : 0;
             CopiesBox.Value = shown.GodotCopies;
             TypedText.Set(CopyArgumentsBox, string.Join(Environment.NewLine, shown.CopyArguments));
-            ShownWords.Set(ProgramBox, TextBox.PlaceholderTextProperty, godot ? GodotProgram(project?.IsScriptGame == true) : LaunchWords.OwnProgramPlaceholder);
+            ShownWords.Set(ProgramBox, TextBox.PlaceholderTextProperty, godot ? GodotProgram(project?.IsScriptGame == true) : served ? LaunchWords.ServedProgramPlaceholder : LaunchWords.OwnProgramPlaceholder);
             ShownWords.Set(ArgumentsBox, TextBox.PlaceholderTextProperty,
-                godot ? LaunchWords.GodotArgumentsPlaceholder : shown.IsScript ? LaunchWords.ScriptConfigurationArgumentsPlaceholder : LaunchWords.OwnArgumentsPlaceholder);
+                godot ? LaunchWords.GodotArgumentsPlaceholder : served ? LaunchWords.ServedArgumentsPlaceholder : shown.IsScript ? LaunchWords.ScriptConfigurationArgumentsPlaceholder : LaunchWords.OwnArgumentsPlaceholder);
             ShownWords.Set(ScriptText, TextBlock.TextProperty, shown.IsScript ? LaunchWords.ScriptIn(shown.Script, Shown(Path.GetDirectoryName(shown.Project) ?? shown.Project)) : null);
             ShownWords.Set(WorkingDirectoryBox, TextBox.PlaceholderTextProperty, godot ? LaunchWords.GodotWorkingDirectoryPlaceholder : LaunchWords.OwnWorkingDirectoryPlaceholder);
             TypedText.Set(ProgramBox, shown.Program);
@@ -1338,7 +1340,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             BrowserBox.IsChecked = shown.LaunchBrowser;
             TypedText.Set(BrowserUrlBox, shown.BrowserUrl);
             TypedText.Set(BrowserLineBox, shown.Browser);
-            ShownWords.Set(KindText, TextBlock.TextProperty, project?.IsScriptGame == true ? LaunchWords.ScriptGameKind : godot ? LaunchWords.GodotProjectKind : KindName(shown.Kind));
+            ShownWords.Set(KindText, TextBlock.TextProperty, project?.IsScriptGame == true ? LaunchWords.ScriptGameKind : godot ? LaunchWords.GodotProjectKind : shown.WebSite ? LaunchWords.WebSiteKind : KindName(shown.Kind));
             TypedText.Set(ComposeFilesBox, string.Join("; ", shown.ComposeFiles.Select(Shown)));
             TypedText.Set(EnvFilesBox, string.Join("; ", shown.EnvFiles.Select(Shown)));
             TypedText.Set(ProfilesBox, string.Join(", ", shown.Profiles));
@@ -1378,7 +1380,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
             {
                 browser.IsVisible = false;
             }
-            foreach (Control built in project?.IsScriptGame == true ? [.. builtRows, buildConfigurationRow] : (Control[])[])
+            launchRows[2].IsVisible &= !(served && shown.Program.Length == 0);
+            foreach (Control built in project?.IsScriptGame == true || shown.WebSite ? [.. builtRows, buildConfigurationRow] : (Control[])[])
             {
                 built.IsVisible = false;
             }
@@ -1424,6 +1427,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             Words origin = shown.Origin is { } container ? container
                 : shown.LaunchProfile.Length > 0 ? LaunchWords.FromLaunchProfile(shown.LaunchProfile, name, LaunchProfile.SettingsShown(shown.Project))
                 : project?.GodotFolder is not null ? project.IsScriptGame ? LaunchWords.OfScriptsAlone(GodotOrigin(shown, name)) : GodotOrigin(shown, name)
+                : shown.WebSite || project?.IsWebApplication == true ? LaunchWords.ForServedApp(name)
                 : LaunchWords.ForExecutable(name);
             sentences.Add(LaunchWords.KeptOverSource(origin, SourceName(shown)));
         }

@@ -18,6 +18,9 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
 
     public IEnumerable<ProjectModel> Projects => Entries.SelectMany(Flatten);
 
+    /// <summary>The web sites of no project file it lists, wherever in its folders.</summary>
+    public IEnumerable<WebSite> WebSites => Entries.SelectMany(SitesIn);
+
     /// <summary>The same solution with each project as <paramref name="map"/> gives it (evaluated), its folders kept.</summary>
     public SolutionModel WithProjects(Func<ProjectModel, ProjectModel> map) => this with { Entries = Mapped(Entries, map) };
 
@@ -216,6 +219,7 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
         {
             byId[project.Id] = project.IsFolder
                 ? new SolutionFolder(project.Name, string.Empty, [.. ItemsOf(lines, project, root)])
+                : project.Type.Equals(WebServing.SiteKind, StringComparison.OrdinalIgnoreCase) && WebSite.Of(project, lines, root) is { } site ? site
                 : ProjectModel.Unevaluated(System.IO.Path.Combine(root, project.Path.Replace('\\', '/')));
             order.Add(project.Id);
         }
@@ -249,6 +253,13 @@ public sealed record SolutionModel(string Path, string Name, IReadOnlyList<Solut
             }
         }
     }
+
+    private static IEnumerable<WebSite> SitesIn(SolutionEntry entry) => entry switch
+    {
+        WebSite site => [site],
+        SolutionFolder folder => folder.Children.SelectMany(SitesIn),
+        _ => [],
+    };
 
     private static IEnumerable<ProjectModel> Flatten(SolutionEntry entry) => entry switch
     {
@@ -383,14 +394,18 @@ public sealed record ProjectModel(
     /// <summary>Whether it is a project Unity generated for a test assembly, whose tests Unity's editor runs, never VSTest.</summary>
     public bool IsUnityTests => Evaluated?.UnityTests == true;
 
-    /// <summary>Whether it builds something that runs: an executable or an Android app (<see cref="IsAndroidApp"/>), not a
-    /// library, a test or a Blazor Web App's client (<see cref="IsBrowserClient"/>).</summary>
+    /// <summary>Whether it builds something that runs: an executable, an Android app (<see cref="IsAndroidApp"/>) or a web
+    /// application IIS Express serves (<see cref="IsWebApplication"/>), not a library, a test or a Blazor Web App's client (<see cref="IsBrowserClient"/>).</summary>
     public bool IsRunnable => Runs.Of(this);
 
     /// <summary><see cref="IsRunnable"/>, read once for each model.</summary>
     private static readonly ProjectFact<bool> Runs = new(project => (string.Equals(project.OutputType, "Exe", StringComparison.OrdinalIgnoreCase)
         || string.Equals(project.OutputType, "WinExe", StringComparison.OrdinalIgnoreCase)
-        || project.IsAndroidApp) && !project.IsTestProject && !project.IsBrowserClient);
+        || project.IsAndroidApp || project.IsWebApplication) && !project.IsTestProject && !project.IsBrowserClient);
+
+    /// <summary>Whether it is an ASP.NET app on .NET Framework in the format from before .NET's SDK, which IIS Express serves
+    /// (<see cref="WebServing"/>): its kinds name a web application project.</summary>
+    public bool IsWebApplication => Property(MSBuildNames.ProjectTypeGuids)?.Contains(WebServing.ApplicationKind, StringComparison.OrdinalIgnoreCase) == true && NetFrameworkOf() is not null;
 
     /// <summary>Whether its program runs as a Windows app package, as evaluated: a Windows App SDK project whose build lays
     /// out its MSIX package (<see cref="MSBuildNames.EnableMsixTooling"/>) of a package type other than None.</summary>

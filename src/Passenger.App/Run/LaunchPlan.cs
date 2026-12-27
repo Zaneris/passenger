@@ -224,6 +224,10 @@ public sealed partial record LaunchPlan
     /// <summary>The Unity player the plan's start built, once built: its program, and the backend it runs on.</summary>
     public UnityPlayerBuilt? UnityBuilt { get; init; }
 
+    /// <summary>The ASP.NET app on .NET Framework the plan has IIS Express serve (<see cref="IisExpress"/>), whose configuration
+    /// its start writes; null for any other plan.</summary>
+    public ServedApp? Served { get; init; }
+
     /// <summary>The user's code in the program where the folder's own is not it (a Unity player's: its project's scripts
     /// alone), or null.</summary>
     public Debugging.OwnCode? Own { get; init; }
@@ -346,7 +350,7 @@ public sealed partial record LaunchPlan
 
     /// <summary>The runtime configuration its program starts on, read from its build as it stands; null for a program of an
     /// engine or a device, which this machine's .NET host does not start, or one with none.</summary>
-    public RuntimeConfig? Configured() => Device is not null || MacCatalyst is not null || Godot is not null || Unity is not null ? null
+    public RuntimeConfig? Configured() => Device is not null || MacCatalyst is not null || Godot is not null || Unity is not null || Served is not null ? null
         : DesktopPrograms.Configured(ByAppHost && Built is { } assembly ? assembly : Program, Arguments, WorkingDirectory);
 
     /// <summary>Whether its program calls the startup hooks its environment names: not where its build turned them off
@@ -441,6 +445,18 @@ public sealed partial record LaunchPlan
             // Unity's editor builds the player before each start (BuildRunController.UnityPlayerAsync): no MSBuild to ask.
             return UnityLaunch.Plan(configuration, Unnamed(configuration.Environment.ToDictionary(v => v.Key, v => System.Environment.ExpandEnvironmentVariables(v.Value)), headless),
                 headless);
+        }
+        if (configuration.WebSite && configuration.Program.Length == 0)
+        {
+            // ASP.NET compiles a site's pages as they are asked for: no MSBuild to ask, nothing to build.
+            string framework4 = WebSite.FrameworkIn(configuration.Project) ?? throw new LaunchException(LaunchWords.CannotRun(configuration.Name, LaunchWords.NoWebConfig(configuration.Project)));
+            if (configuration.WhyNotHere(projects) is { } elsewhere)
+            {
+                throw new LaunchException(LaunchWords.CannotRunHere(configuration.Name, elsewhere));
+            }
+            WebServing serving = workspace?.WebSites.FirstOrDefault(s => PathNames.Same(s.Folder, configuration.Project))?.Serving ?? new WebServing();
+            return IisExpress.Plan(configuration, ServedApp.Of(configuration.Name, configuration.Project, serving), stateFolder, System.Environment.ExpandEnvironmentVariables,
+                Unnamed(configuration.Environment.ToDictionary(v => v.Key, v => System.Environment.ExpandEnvironmentVariables(v.Value)), headless), headless) with { RunsOn = framework4 };
         }
         if (configuration.RunsScriptGame)
         {
@@ -546,6 +562,19 @@ public sealed partial record LaunchPlan
             return await GodotLaunch.PlanAsync(configuration, project, game, target, framework, Expand, Passenger.App.Godot.GodotUserFolders.Into(Variables(), godotFolders), godot,
                 properties.GetValueOrDefault(MSBuildNames.GodotSdkVersion), headless, cancel, atHand,
                 properties.GetValueOrDefault(MSBuildNames.TargetFramework) is { Length: > 0 } evaluated ? evaluated : null);
+        }
+        if (configuration.Program.Length == 0 && project.IsWebApplication)
+        {
+            WebServing serving = WebServing.OfProject(project);
+            return IisExpress.Plan(configuration, ServedApp.Of(project.Name, project.Folder, serving), stateFolder, Expand, Variables(), headless) with
+            {
+                Project = project.Path,
+                Framework = framework,
+                RunsOn = framework ?? project.RunFramework,
+                Build = configuration.BuildBeforeLaunch ? new BuildStep(project.Path, framework) : null,
+                Built = target,
+                Target = target,
+            };
         }
         List<string> arguments = [.. CommandLine.Split(Expand(configuration.Arguments))];
         IReadOnlyList<string> ofProject = [];

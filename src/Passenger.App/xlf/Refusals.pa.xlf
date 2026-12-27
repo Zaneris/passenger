@@ -862,6 +862,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹਾ ਫੋਲਡਰ ਇੱਕ Unity ਪ੍ਰੋਜੈਕਟ ਹੈ, ਜਿਸ ਦਾ ਕੋਡ Unity ਐਡੀਟਰ ਉਸ ਦੀਆਂ ਸਕ੍ਰਿਪਟਾਂ ਬਦਲਣ 'ਤੇ ਖ਼ੁਦ ਕੰਪਾਈਲ ਕਰਦਾ ਹੈ: Passenger ਕੋਲ ਬਿਲਡ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ</target>
         <note>A build asked of a folder whose projects are those Unity generated for a Unity project, which Unity's editor compiles itself.</note>
       </trans-unit>
+      <trans-unit id="NothingToBuildOfSites">
+        <source>A web site with no project has nothing to build: ASP.NET compiles its pages as they are asked for</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਿਨਾਂ ਪ੍ਰੋਜੈਕਟ ਵਾਲੀ ਵੈੱਬਸਾਈਟ ਵਿੱਚ ਬਿਲਡ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ: ASP.NET ਇਸਦੇ ਪੰਨੇ ਮੰਗੇ ਜਾਣ ਉੱਤੇ ਕੰਪਾਈਲ ਕਰਦਾ ਹੈ</target>
+        <note>A build asked of a folder, or a solution, that holds nothing but ASP.NET web sites of no project file.</note>
+      </trans-unit>
       <trans-unit id="NothingToBuildOfScripts">
         <source>The open folder's Godot project is GDScript alone, which Godot runs as it is: there is nothing to build (Run, Debug and Profile start its game)</source>
         <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਦਾ Godot ਪ੍ਰੋਜੈਕਟ ਸਿਰਫ਼ GDScript ਹੈ, ਜਿਸ ਨੂੰ Godot ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਚਲਾਉਂਦਾ ਹੈ: ਬਿਲਡ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ (ਰਨ, ਡੀਬੱਗ ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਇਸ ਦੀ ਗੇਮ ਸ਼ੁਰੂ ਕਰਦੇ ਹਨ)</target>

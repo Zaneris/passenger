@@ -3807,6 +3807,56 @@
         <target state="translated" state-qualifier="leveraged-mt">调试需要开发版本: 请勾选开发版本</target>
         <note>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</note>
       </trans-unit>
+      <trans-unit id="ServedWithoutIisExpress">
+        <source>IIS Express isn't installed, so Passenger serves {name} itself. HTTPS, Windows sign-in, modules and handlers named in system.webServer, OWIN and SignalR need IIS Express.</source>
+        <target state="translated" state-qualifier="leveraged-mt">未安装 IIS Express，因此由 Passenger 自己提供 {name}。HTTPS、Windows 登录、system.webServer 中指定的模块和处理程序、OWIN 和 SignalR 需要 IIS Express。</target>
+        <note>Said in the console as an ASP.NET app on .NET Framework starts. IIS Express is Microsoft's program; system.webServer is a section of a Web.config file; OWIN and SignalR are names.</note>
+      </trans-unit>
+      <trans-unit id="NoWebConfig">
+        <source>{folder} has no Web.config with ASP.NET's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} 中没有包含 ASP.NET 设置的 Web.config</target>
+        <note>Why a web site of no project file cannot run, after its name and "cannot run:"; {folder} is its folder. Web.config is a file's name.</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBy">
+        <source>port {port}, which its address names, is taken by {program} (process {id})</source>
+        <target state="translated" state-qualifier="leveraged-mt">其地址指定的端口 {port} 已被 {program}（进程 {id}）占用</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:"; {program} is a program's file name (node.exe).</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBySite">
+        <source>another site already answers at port {port}, which its address names: one IIS Express or IIS serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">其地址指定的端口 {port} 上已有另一个由 IIS Express 或 IIS 提供的站点在响应</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:". IIS and IIS Express are Microsoft's programs.</note>
+      </trans-unit>
+      <trans-unit id="IisExpressOfOtherBits">
+        <source>{name} asks for the {asked}-bit IIS Express, and only the {bits}-bit one is installed: it runs in that.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 要求 {asked} 位的 IIS Express，但只安装了 {bits} 位的，因此在后者中运行。</target>
+        <note>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</note>
+      </trans-unit>
+      <trans-unit id="IisExpressPortUncertified">
+        <source>HTTPS doesn't answer at port {port}: IIS Express has a certificate for ports {first} to {last} alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTTPS 在端口 {port} 上不响应：IIS Express 仅有端口 {first} 到 {last} 的证书。</target>
+        <note>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</note>
+      </trans-unit>
+      <trans-unit id="WebSiteKind">
+        <source>ASP.NET Web Site</source>
+        <target state="translated" state-qualifier="leveraged-mt">ASP.NET 网站</target>
+        <note>Edit Configurations: the kind of a configuration of a folder of ASP.NET pages that has no project file.</note>
+      </trans-unit>
+      <trans-unit id="ForServedApp">
+        <source>Generated for the ASP.NET app {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">为 ASP.NET 应用 {project} 生成</target>
+        <note>Edit Configurations: where a generated configuration comes from, in its note; {project} is a project's or a web site's name.</note>
+      </trans-unit>
+      <trans-unit id="ServedProgramPlaceholder">
+        <source>IIS Express, else Passenger's own host</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express，否则为 Passenger 自己的主机</target>
+        <note>Edit Configurations: what the Exe path box of an ASP.NET app on .NET Framework says while empty. IIS Express is Microsoft's program.</note>
+      </trans-unit>
+      <trans-unit id="ServedArgumentsPlaceholder">
+        <source>IIS Express's own, as /trace:error</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express 自己的参数，如 /trace:error</target>
+        <note>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

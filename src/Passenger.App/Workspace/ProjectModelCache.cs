@@ -27,7 +27,12 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned, ForgetWindowsTargeted, ForgetUnpinned, ForgetUnsystemed];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned, ForgetWindowsTargeted, ForgetUnpinned, ForgetUnsystemed, ForgetUnkinded];
+
+    /// <summary>The evaluations of .NET Framework's projects, kept before they carried the kinds a project names, by which an
+    /// ASP.NET app is told from a library.</summary>
+    private static void ForgetUnkinded(JsonObject document) => Forget(document, kept => kept["targetFrameworks"] is JsonArray frameworks
+        && frameworks.Any(f => Text(f) is { } framework && FrameworkNames.IsNetFramework(framework)));
 
     /// <summary>The evaluations of projects under central package management, kept before they carried its versions and
     /// whether it pins what comes only through others, and again before each version said where it is written and whether the

@@ -15,6 +15,9 @@ public static partial class FrameworkRuntimes
     /// <summary>CLSID_CLRMetaHost.</summary>
     private static readonly Guid MetaHostClass = new("9280188D-0E8E-4867-B30C-7FA83884E8DE");
 
+    /// <summary>The runtime every .NET Framework from 4 on runs as.</summary>
+    public const string Version4 = "v4.0.30319";
+
     /// <summary>The longest version a runtime is asked for at first; a longer one is asked again at its length.</summary>
     private const int VersionLength = 64;
 

@@ -186,9 +186,12 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
         games.Clear();
         return (read is not null
             ? read.WithPrograms(Walk(folder, [.. read.Projects.Where(p => !p.IsProgram).Select(p => p.Folder)], games)) with { GodotGames = games }
-            : new WorkspaceModel(folder, null, [.. Walk(folder, null, games).Select(ProjectModel.Unevaluated)]) { Unread = unread, NoSolution = none, GodotGames = games })
+            : new WorkspaceModel(folder, null, [.. Walk(folder, null, games).Select(ProjectModel.Unevaluated)]) { Unread = unread, NoSolution = none, GodotGames = games }.AsSite(folder))
             .InUnity(folder);
     }
+
+    /// <summary>The read with the web site the folder is, where it holds no project; it reads the disk.</summary>
+    private WorkspaceModel AsSite(string folder) => Projects.Count == 0 && WebSite.In(folder) is { } site ? this with { OwnSite = [site] } : this;
 
     /// <summary>The project a folder opened with no solution or project named is opened as, as a person opening a project's
     /// folder means: the one project (<see cref="IsProject"/>) its top lists, where it lists no other; null for none or several. A project under it
@@ -341,6 +344,13 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     public IReadOnlyList<string> ComposeProjects => Solution is null ? []
         : [.. Solution.Projects.Where(p => p.Exists && IsComposeProject(p.Path)).Select(p => p.Path)];
 
+    /// <summary>The web sites of no project file: those the solution lists, or the folder itself where it holds no project and
+    /// is one (<see cref="WebSite.In"/>), as the read found it.</summary>
+    public IReadOnlyList<WebSite> WebSites => Solution is null ? OwnSite : [.. Solution.WebSites];
+
+    /// <summary>The web site the folder itself is; none where a solution or a project is there.</summary>
+    private IReadOnlyList<WebSite> OwnSite { get; init; } = [];
+
     /// <summary>The same workspace with each project as <paramref name="map"/> gives it: MSBuild's evaluation of it, in
     /// the solution's folders and in <see cref="Projects"/> alike.</summary>
     public WorkspaceModel WithProjects(Func<ProjectModel, ProjectModel> map) =>
@@ -377,7 +387,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>The solution building the whole builds (<see cref="BuildTargets"/>), which gives each project the
     /// configuration and platform it maps it to; null where the whole is built project by project.</summary>
     public string? BuiltSolution(IReadOnlyList<ProjectModel> loaded) =>
-        Solution is not null && loaded.Count == Projects.Count && ComposeProjects.Count == 0 ? Solution.Path : null;
+        Solution is not null && loaded.Count == Projects.Count && ComposeProjects.Count == 0 && WebSites.Count == 0 ? Solution.Path : null;
 
     /// <summary>Whether a language server loaded from one has the other's projects: the same solution listing the same
     /// projects, through the same filter of them if any, or the same projects without one. A server is told its solution

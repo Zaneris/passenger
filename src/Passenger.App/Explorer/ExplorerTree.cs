@@ -990,7 +990,7 @@ public sealed class ExplorerTree
     /// files a folder holds, each by name.</summary>
     private List<ExplorerNode> Entries(IEnumerable<SolutionEntry> entries, int depth, string? folder) =>
         [.. entries
-            .OrderBy(e => e switch { SolutionFolder => 0, ProjectModel => 1, _ => 2 })
+            .OrderBy(e => e switch { SolutionFolder => 0, ProjectModel or WebSite => 1, _ => 2 })
             .ThenBy(e => e.Name, NameOrder.Instance)
             .Select(e => Entry(e, depth, folder))];
 
@@ -999,6 +999,7 @@ public sealed class ExplorerTree
         SolutionFolder folder => new ExplorerNode(NodeKind.SolutionFolder, folder.Name, null, depth, false,
             node => Entries(folder.Children, node.Depth + 1, folder.Path)) { SolutionPath = folder.Path, Projects = [.. ProjectsIn(folder)] },
         ProjectModel project => Project(project, depth),
+        WebSite site => Folder(site.Folder, depth, dimmed: !Directory.Exists(site.Folder)),
         SolutionItem item => new ExplorerNode(NodeKind.File, item.Name, item.Path, depth, !File.Exists(item.Path), null) { SolutionPath = parent },
         _ => throw new UnreachableException($"Unknown solution entry {entry}"),
     };

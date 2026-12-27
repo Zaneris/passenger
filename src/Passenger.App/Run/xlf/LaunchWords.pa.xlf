@@ -3807,6 +3807,56 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡੀਬੱਗ ਲਈ ਡਿਵੈਲਪਮੈਂਟ ਬਿਲਡ ਚਾਹੀਦਾ ਹੈ: ਡਿਵੈਲਪਮੈਂਟ ਬਿਲਡ ਚੁਣੋ</target>
         <note>Why the Unity Export dialog's Export is greyed: Debug is chosen once built and Development build is not checked; Development build is the check box's words.</note>
       </trans-unit>
+      <trans-unit id="ServedWithoutIisExpress">
+        <source>IIS Express isn't installed, so Passenger serves {name} itself. HTTPS, Windows sign-in, modules and handlers named in system.webServer, OWIN and SignalR need IIS Express.</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ Passenger ਆਪ {name} ਨੂੰ ਸਰਵ ਕਰਦਾ ਹੈ। HTTPS, Windows ਸਾਈਨ-ਇਨ, system.webServer ਵਿੱਚ ਦੱਸੇ ਮੋਡੀਊਲ ਅਤੇ ਹੈਂਡਲਰ, OWIN ਅਤੇ SignalR ਲਈ IIS Express ਚਾਹੀਦਾ ਹੈ।</target>
+        <note>Said in the console as an ASP.NET app on .NET Framework starts. IIS Express is Microsoft's program; system.webServer is a section of a Web.config file; OWIN and SignalR are names.</note>
+      </trans-unit>
+      <trans-unit id="NoWebConfig">
+        <source>{folder} has no Web.config with ASP.NET's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ਵਿੱਚ ASP.NET ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਾਲੀ ਕੋਈ Web.config ਨਹੀਂ ਹੈ</target>
+        <note>Why a web site of no project file cannot run, after its name and "cannot run:"; {folder} is its folder. Web.config is a file's name.</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBy">
+        <source>port {port}, which its address names, is taken by {program} (process {id})</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੋਰਟ {port}, ਜੋ ਇਸਦੇ ਪਤੇ ਵਿੱਚ ਹੈ, {program} (ਪ੍ਰੋਸੈਸ {id}) ਨੇ ਲਿਆ ਹੋਇਆ ਹੈ</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:"; {program} is a program's file name (node.exe).</note>
+      </trans-unit>
+      <trans-unit id="PortTakenBySite">
+        <source>another site already answers at port {port}, which its address names: one IIS Express or IIS serves</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੋਰਟ {port}, ਜੋ ਇਸਦੇ ਪਤੇ ਵਿੱਚ ਹੈ, ਉੱਤੇ ਪਹਿਲਾਂ ਹੀ ਇੱਕ ਹੋਰ ਸਾਈਟ ਜਵਾਬ ਦੇ ਰਹੀ ਹੈ, ਜਿਸਨੂੰ IIS Express ਜਾਂ IIS ਸਰਵ ਕਰਦਾ ਹੈ</target>
+        <note>Why an ASP.NET app cannot run, after its name and "cannot run:". IIS and IIS Express are Microsoft's programs.</note>
+      </trans-unit>
+      <trans-unit id="IisExpressOfOtherBits">
+        <source>{name} asks for the {asked}-bit IIS Express, and only the {bits}-bit one is installed: it runs in that.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਨੂੰ {asked}-ਬਿੱਟ IIS Express ਚਾਹੀਦਾ ਹੈ, ਅਤੇ ਸਿਰਫ਼ {bits}-ਬਿੱਟ ਵਾਲਾ ਇੰਸਟਾਲ ਹੈ: ਇਹ ਉਸੇ ਵਿੱਚ ਚੱਲਦਾ ਹੈ।</target>
+        <note>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</note>
+      </trans-unit>
+      <trans-unit id="IisExpressPortUncertified">
+        <source>HTTPS doesn't answer at port {port}: IIS Express has a certificate for ports {first} to {last} alone.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੋਰਟ {port} ਉੱਤੇ HTTPS ਜਵਾਬ ਨਹੀਂ ਦਿੰਦਾ: IIS Express ਕੋਲ ਸਿਰਫ਼ ਪੋਰਟ {first} ਤੋਂ {last} ਲਈ ਸਰਟੀਫਿਕੇਟ ਹੈ।</target>
+        <note>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</note>
+      </trans-unit>
+      <trans-unit id="WebSiteKind">
+        <source>ASP.NET Web Site</source>
+        <target state="translated" state-qualifier="leveraged-mt">ASP.NET ਵੈੱਬਸਾਈਟ</target>
+        <note>Edit Configurations: the kind of a configuration of a folder of ASP.NET pages that has no project file.</note>
+      </trans-unit>
+      <trans-unit id="ForServedApp">
+        <source>Generated for the ASP.NET app {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ASP.NET ਐਪ {project} ਲਈ ਬਣਾਇਆ ਗਿਆ</target>
+        <note>Edit Configurations: where a generated configuration comes from, in its note; {project} is a project's or a web site's name.</note>
+      </trans-unit>
+      <trans-unit id="ServedProgramPlaceholder">
+        <source>IIS Express, else Passenger's own host</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express, ਨਹੀਂ ਤਾਂ Passenger ਦਾ ਆਪਣਾ ਹੋਸਟ</target>
+        <note>Edit Configurations: what the Exe path box of an ASP.NET app on .NET Framework says while empty. IIS Express is Microsoft's program.</note>
+      </trans-unit>
+      <trans-unit id="ServedArgumentsPlaceholder">
+        <source>IIS Express's own, as /trace:error</source>
+        <target state="translated" state-qualifier="leveraged-mt">IIS Express ਦੇ ਆਪਣੇ, ਜਿਵੇਂ /trace:error</target>
+        <note>Edit Configurations: what the Program arguments box of an ASP.NET app on .NET Framework says while empty; /trace:error is kept as written.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

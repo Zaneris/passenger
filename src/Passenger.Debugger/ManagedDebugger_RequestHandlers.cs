@@ -145,7 +145,7 @@ public partial class ManagedDebugger
         try
         {
             RefuseOtherProcessor(OperatingSystem.IsWindows() && Path.IsPathRooted(program) ? Core.ProgramProcessors.RunsAs(program, RuntimeInformation.OSArchitecture) : null);
-            if (OperatingSystem.IsWindows() && Path.IsPathRooted(program) && FrameworkDebugging.Of(program) is { } framework)
+            if (OperatingSystem.IsWindows() && Path.IsPathRooted(program) && FrameworkDebugging.Of(program, launchInfo.HostsNetFramework) is { } framework)
             {
                 Runtime = framework;
                 _unrecorded = framework.RecordsNoCalls;

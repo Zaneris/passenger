@@ -1,14 +1,16 @@
 using System.Collections;
+using System.Globalization;
 using System.Reflection;
 using System.Resources;
 using System.Text;
 
 namespace Passenger.NetFramework;
 
-/// <summary>Writes the .resx files a build names as the .resources .NET Framework reads, by its own types: the pictures,
-/// fonts and other objects in them, and the project's libraries', as its designer saved them. It is given a file of
-/// lines, reference|PATH for a library and resx|SOURCE|OUTPUT for a file, and says what fails as MSBuild reads an
-/// error.</summary>
+/// <summary>What only .NET Framework itself does, for a Passenger that runs on .NET. It serves an ASP.NET app
+/// (<see cref="WebHost"/>), or writes the .resx files a build names as the .resources .NET Framework reads, by its own types:
+/// the pictures, fonts and other objects in them, and the project's libraries', as its designer saved them. For those it is
+/// given a file of lines, reference|PATH for a library and resx|SOURCE|OUTPUT for a file, and says what fails as MSBuild
+/// reads an error.</summary>
 internal static class Program
 {
     private const string Reference = "reference";
@@ -17,9 +19,13 @@ internal static class Program
     private static int Main(string[] arguments)
     {
         Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        if (arguments.Length == 4 && arguments[0] == "serve" && ushort.TryParse(arguments[3], NumberStyles.None, CultureInfo.InvariantCulture, out ushort numbered))
+        {
+            return WebHost.Serve(arguments[1], arguments[2], numbered);
+        }
         if (arguments.Length != 1)
         {
-            Console.Error.WriteLine("Passenger.NetFramework LIST: the file of lines a build writes");
+            Console.Error.WriteLine("Passenger.NetFramework LIST: the file of lines a build writes; or serve FOLDER PATH PORT: an ASP.NET app");
             return 2;
         }
         string[][] lines = [.. File.ReadAllLines(arguments[0]).Select(l => l.Split('|'))];

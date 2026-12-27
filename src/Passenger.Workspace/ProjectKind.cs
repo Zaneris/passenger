@@ -126,6 +126,7 @@ public static class ProjectKinds
             _ when program.IsAndroidApp || Platforms(program).Any(p => p is FrameworkNames.Ios or FrameworkNames.Tvos) => ProjectKind.Mobile,
             _ when program.RunsInBrowser || (program.IsWeb && Holds(program, RazorFiles.Component)) => ProjectKind.Blazor,
             { CompilesAvaloniaXaml: true } => ProjectKind.Avalonia,
+            { IsWebApplication: true } => ProjectKind.WebApp,
             _ when FrameworkNames.UsesWpf(references) => ProjectKind.Wpf,
             _ when FrameworkNames.UsesWindowsForms(references) => ProjectKind.WindowsForms,
             { IsWeb: true } => Holds(program, RazorFiles.Page) ? ProjectKind.WebApp : ProjectKind.WebApi,

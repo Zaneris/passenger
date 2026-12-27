@@ -582,6 +582,7 @@ public sealed class DebugSession
             Console = runInTerminal is null ? ConsoleKinds.InternalConsole : ConsoleKinds.IntegratedTerminal,
             StopAtEntry = false,
             Unseen = plan.OnOwnDesktop ? true : null,
+            HostsNetFramework = plan.Served is null ? null : true,
             FirstCall = firstCall,
         }, justMyCode, symbolServers, hotReload, own), breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place,
             profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment), asks: plan.TakesAsking && !elsewhere && place is null, leaves: leaves);
