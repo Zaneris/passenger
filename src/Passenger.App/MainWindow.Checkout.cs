@@ -134,7 +134,7 @@ public partial class MainWindow
     {
         CheckBox back = new() { [ShownWords.ContentProperty] = VcsWords.UnstashOnReturn(from ?? string.Empty), IsChecked = settings.ChangesAtCheckout != CheckoutChanges.Stash, IsVisible = from is not null };
         ChoiceDialog question = new(VcsWords.UncommittedChanges, VcsWords.UncommittedAsked(changes.Count, changes[0].Name, to),
-            [VcsWords.Bring, VcsWords.StashAnswer, VcsWords.DiscardAnswer], VcsWords.Bring, offersNotAgain: true, [ToolWindows.CommitView.FileList(changes, session.Vcs.Repository), back]);
+            [VcsWords.Bring, VcsWords.StashAnswer, VcsWords.DiscardAnswer], VcsWords.Bring, offersNotAgain: true, [ToolWindows.CommitView.FileList(changes, session.Vcs), back]);
         Words? answer = await AskedAsync(question);
         bool returning = from is not null && back.IsChecked == true;
         if (question.NotAgain && (answer == VcsWords.Bring || answer == VcsWords.StashAnswer))
@@ -203,7 +203,7 @@ public partial class MainWindow
         IReadOnlyList<Words> ways = discard is null ? [putBack, VcsWords.CommitAnswer] : [putBack, VcsWords.CommitAnswer, VcsWords.DiscardAnswer];
         ChoiceDialog question = new(VcsWords.UncommittedChanges,
             inTheWay.Files.Count == 0 ? Refusals.InTheWay(what, inTheWay) : VcsWords.InTheWayAsked(Refusals.FilesNamed(Refusals.NamesOf(inTheWay)), what),
-            ways, chosen: null, offersNotAgain: false, [ToolWindows.CommitView.FileList(named.Length > 0 ? named : vcs.Changes, vcs.Repository)]);
+            ways, chosen: null, offersNotAgain: false, [ToolWindows.CommitView.FileList(named.Length > 0 ? named : vcs.Changes, vcs)]);
         Words? answer = await AskedAsync(question);
         if (answer == putBack)
         {
@@ -238,7 +238,7 @@ public partial class MainWindow
         }
         Words? kept = await KeptAsync([.. changes.Where(LostForGood).Select(c => c.Path)]);
         if (!await ConfirmAsync(VcsWords.DiscardChangesTitle, LostWords(changes, kept).Aggregate(asked, Clauses.Apart),
-            VcsWords.DiscardAnswerDo, ToolWindows.CommitView.FileList(changes, vcs.Repository), lasting: changes.Any(LostForGood), Refusals.DiscardIsThePersons))
+            VcsWords.DiscardAnswerDo, ToolWindows.CommitView.FileList(changes, vcs), lasting: changes.Any(LostForGood), Refusals.DiscardIsThePersons))
         {
             return null;
         }

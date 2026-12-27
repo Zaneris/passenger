@@ -1302,6 +1302,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Si un nouveau diff ou une nouvelle fusion renvoie à la ligne les lignes plus larges que ses volets. Les Paramètres d’un diff ou d’une fusion ne le modifient que pour cette vue.</target>
         <note>Settings row note: DiffSoftWrap.</note>
       </trans-unit>
+      <trans-unit id="ShowChangedLinesLabel">
+        <source>Show how many lines each change adds and removes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher le nombre de lignes ajoutées et supprimées par chaque modification</target>
+        <note>Settings row label: ShowChangedLines.</note>
+      </trans-unit>
+      <trans-unit id="ShowChangedLinesNote">
+        <source>As “+12 −3” beside each file in the Commit window, in a commit's and a stash's files, and in a diff's bar. A file that isn't text says none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sous la forme « +12 −3 », à côté de chaque fichier dans la fenêtre Commit, dans les fichiers d’un commit et d’une remise, et dans la barre d’un diff. Rien pour un fichier qui n’est pas du texte.</target>
+        <note>Settings row note: ShowChangedLines.</note>
+      </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifications non commitées lors d’une extraction</target>
@@ -2221,6 +2231,11 @@
         <source>diff merge soft wrap word wrap wrapping wrapped long lines conflicts git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">diff fusion fusionner retour automatique ligne renvoi renvoyé longues lignes conflits contrôle de version retour à la ligne renvoyer les lignes</target>
         <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowChangedLinesWords">
+        <source>lines added removed changed count number size diff stat numstat commit files git vcs plus minus</source>
+        <target state="translated" state-qualifier="leveraged-mt">lignes ajoutées supprimées modifiées nombre taille ampleur diff stat numstat commit fichiers git contrôle de version plus moins</target>
+        <note>Settings' search: the words that find the row “Show how many lines each change adds and removes”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>

@@ -795,7 +795,12 @@ public partial class MainWindow
         FileDiff diff = FileDiff.Compare(before, mine.Snapshot);
         string name = Path.GetFileName(path);
         MergeSide? noFile = moved.From is null ? MergeSide.Left : moved.To is null ? MergeSide.Right : null;
-        return new DiffContent(title, DiffKey(version, path, path), path, null, () => Diffs.ForFile(name, diff, mine, null, titles, path, path, (null, null), noFile));
+        return new DiffContent(title, DiffKey(version, path, path), path, null, () =>
+        {
+            DiffView view = Diffs.ForFile(name, diff, mine, null, titles, path, path, (null, null), noFile);
+            view.CountsLines = false;
+            return view;
+        });
     }
 
     /// <summary>A text's differences from another, worked out off the window's thread in a closure of their own, so a way of
@@ -1435,7 +1440,7 @@ public partial class MainWindow
         }
         // The files are listed, so what goes back is seen before it does, and every file a rollback deletes is said to be.
         Words text = RollbackWords(changes).Aggregate(VcsWords.RollbackAsked(changes.Count, changes[0].Name), Clauses.Apart);
-        if (await ConfirmAsync(VcsWords.RollbackChangesTitle, text, VcsWords.RollbackAnswer, ToolWindows.CommitView.FileList(changes, VcsOf(changes).Repository), lasting: changes.Any(IsSubmodule)))
+        if (await ConfirmAsync(VcsWords.RollbackChangesTitle, text, VcsWords.RollbackAnswer, ToolWindows.CommitView.FileList(changes, VcsOf(changes)), lasting: changes.Any(IsSubmodule)))
         {
             await RollBackAsync(VcsOf(changes), changes);
         }

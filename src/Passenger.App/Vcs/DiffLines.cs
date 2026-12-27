@@ -173,8 +173,8 @@ public static class DiffLines
         KeyWords.Either(StepKeys.Select(key => new Keystroke(key, step < 0 ? KeyModifiers.Shift : KeyModifiers.None)));
 
     /// <summary>The bar over the panes: <paramref name="tools"/> first, then Previous and Next Difference, the file's
-    /// name and <paramref name="status"/>, with <paramref name="end"/> at its right.</summary>
-    public static Border Bar(Words name, Action<int> step, TextBlock status, IEnumerable<Control> tools, Control? end = null)
+    /// name, <paramref name="status"/> and <paramref name="lines"/>, with <paramref name="end"/> at its right.</summary>
+    public static Border Bar(Words name, Action<int> step, TextBlock status, IEnumerable<Control> tools, Control? end = null, LinesText? lines = null)
     {
         // In a narrow diff the count, then the file's name, give way, ending in an ellipsis, before the arrows and Settings.
         ShrinkingRow start = new()
@@ -192,6 +192,13 @@ public static class DiffLines
         status.TextTrimming = TextTrimming.CharacterEllipsis;
         status.Classes.Add(StyleClasses.Muted);
         start.Children.Add(status);
+        if (lines is not null)
+        {
+            // At the bar's own text size, as near the count as the count is to the name.
+            lines.Classes.Remove(StyleClasses.Caption);
+            lines.Margin = default;
+            start.Children.Add(lines);
+        }
         DockPanel row = new();
         if (end is not null)
         {

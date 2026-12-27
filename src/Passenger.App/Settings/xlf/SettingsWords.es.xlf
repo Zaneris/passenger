@@ -1302,6 +1302,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Si una vista de diferencias o una combinación nueva ajusta las líneas más anchas que sus paneles. La Configuración propia de una vista de diferencias o de una combinación lo cambia solo para esa.</target>
         <note>Settings row note: DiffSoftWrap.</note>
       </trans-unit>
+      <trans-unit id="ShowChangedLinesLabel">
+        <source>Show how many lines each change adds and removes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar cuántas líneas agrega y quita cada cambio</target>
+        <note>Settings row label: ShowChangedLines.</note>
+      </trans-unit>
+      <trans-unit id="ShowChangedLinesNote">
+        <source>As “+12 −3” beside each file in the Commit window, in a commit's and a stash's files, and in a diff's bar. A file that isn't text says none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Como «+12 −3» junto a cada archivo en la ventana Confirmar, en los archivos de una confirmación y de un stash, y en la barra de una comparación. Un archivo que no es de texto no muestra nada.</target>
+        <note>Settings row note: ShowChangedLines.</note>
+      </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">Cambios sin confirmar al hacer checkout</target>
@@ -2221,6 +2231,11 @@
         <source>diff merge soft wrap word wrap wrapping wrapped long lines conflicts git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">diferencias combinación combinar ajuste de línea ajustar ajustadas líneas largas conflictos ajustar líneas ajuste de palabras</target>
         <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowChangedLinesWords">
+        <source>lines added removed changed count number size diff stat numstat commit files git vcs plus minus</source>
+        <target state="translated" state-qualifier="leveraged-mt">líneas agregadas añadidas quitadas eliminadas cambiadas número cantidad tamaño diferencias stat numstat confirmación commit archivos git control de versiones más menos</target>
+        <note>Settings' search: the words that find the row “Show how many lines each change adds and removes”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>

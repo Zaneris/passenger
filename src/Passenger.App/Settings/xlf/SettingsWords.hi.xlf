@@ -1302,6 +1302,16 @@
         <target state="translated" state-qualifier="leveraged-mt">कोई नया डिफ़ या मर्ज अपने फलकों से चौड़ी पंक्तियों को रैप करता है या नहीं। किसी डिफ़ या मर्ज की अपनी सेटिंग्स इसे केवल उसी के लिए बदलती हैं।</target>
         <note>Settings row note: DiffSoftWrap.</note>
       </trans-unit>
+      <trans-unit id="ShowChangedLinesLabel">
+        <source>Show how many lines each change adds and removes</source>
+        <target state="translated" state-qualifier="leveraged-mt">दिखाएँ कि हर बदलाव कितनी पंक्तियाँ जोड़ता और हटाता है</target>
+        <note>Settings row label: ShowChangedLines.</note>
+      </trans-unit>
+      <trans-unit id="ShowChangedLinesNote">
+        <source>As “+12 −3” beside each file in the Commit window, in a commit's and a stash's files, and in a diff's bar. A file that isn't text says none.</source>
+        <target state="translated" state-qualifier="leveraged-mt">कमिट विंडो में हर फ़ाइल के पास, किसी कमिट और स्टैश की फ़ाइलों में और डिफ़ की पट्टी में “+12 −3” के रूप में। जो फ़ाइल टेक्स्ट नहीं है, उसके पास कुछ नहीं दिखता।</target>
+        <note>Settings row note: ShowChangedLines.</note>
+      </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">चेकआउट पर बिना कमिट के बदलाव</target>
@@ -2221,6 +2231,11 @@
         <source>diff merge soft wrap word wrap wrapping wrapped long lines conflicts git vcs</source>
         <target state="translated" state-qualifier="leveraged-mt">डिफ़ मर्ज सॉफ़्ट रैप रैपिंग लंबी पंक्तियाँ कॉन्फ़्लिक्ट वर्ड रैप</target>
         <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ShowChangedLinesWords">
+        <source>lines added removed changed count number size diff stat numstat commit files git vcs plus minus</source>
+        <target state="translated" state-qualifier="leveraged-mt">पंक्तियाँ जोड़ी गईं हटाई गईं बदली गईं संख्या गिनती आकार डिफ़ कमिट फ़ाइलें प्लस माइनस git vcs</target>
+        <note>Settings' search: the words that find the row “Show how many lines each change adds and removes”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>

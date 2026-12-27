@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using Passenger.Core;
@@ -7,7 +8,7 @@ using Passenger.Vcs;
 namespace Passenger.Tests;
 
 /// <summary>Passenger's reads and writes of a repository held to git's own over random repositories, seeded: the status
-/// of changed, staged, deleted, new and renamed files; a file's diff against its last commit; a partial stage of chosen
+/// of changed, staged, deleted, new and renamed files; the lines each adds and removes; a file's diff against its last commit; a partial stage of chosen
 /// changes or lines, which git then reads back as staged and unstaged; and whether git stores a file alike with either
 /// line break, under each core.autocrlf. A difference is shrunk to its smallest file and said with its seed.</summary>
 [Collection(Beside.Name)]
@@ -56,7 +57,7 @@ public sealed class GitDifferentialTests
         {
             await made.WriteAsync(folder);
             Git git = (await Git.OpenAsync(folder)).Tree ?? throw new InvalidOperationException($"No working tree was found in {folder}");
-            return await StatusDifferenceAsync(git, made) ?? await StagingDifferenceAsync(git, made) ?? await BreaksDifferenceAsync(git, made);
+            return await StatusDifferenceAsync(git, made) ?? await LinesDifferenceAsync(git, made) ?? await StagingDifferenceAsync(git, made) ?? await BreaksDifferenceAsync(git, made);
         }
         finally
         {
@@ -73,6 +74,31 @@ public sealed class GitDifferentialTests
         string[] gits = [.. GitsStatus(await GitAsync(git.Root, "status", "--porcelain=v1", "-z", "--untracked-files=all")).Order(StringComparer.Ordinal)];
         return ours.SequenceEqual(gits) ? null
             : $"the status reads [{string.Join("; ", ours)}] where git says [{string.Join("; ", gits)}], after {made.Operations}";
+    }
+
+    /// <summary>The lines each changed file adds and removes, as the lists of them say, and as git's --numstat counts them, a
+    /// new file's all added; a file git finds moved by another rule than the status's is left to its own test.</summary>
+    private static async Task<string?> LinesDifferenceAsync(Git git, Repository made)
+    {
+        GitStatus status = await git.StatusAsync();
+        Dictionary<FileChange, FileVersions> versions = status.Changes.ToDictionary(c => c, c => FileVersions.Between(c, FileVersions.Head, FileVersions.WorkingTree)!.Value);
+        ConcurrentDictionary<FileVersions, LinesCounted> counted = [];
+        await git.CountLinesAsync(status.Head, [.. versions.Values], counted, new Dictionary<string, OpenText>(), () => { });
+        foreach ((FileChange change, FileVersions of) in versions)
+        {
+            string name = Relative(git, change.Path);
+            if (change.Kind is ChangeKind.Renamed)
+            {
+                continue;
+            }
+            (int, int) gits = change.Kind is ChangeKind.Unversioned ? (LinesIn(await File.ReadAllTextAsync(change.Path)), 0)
+                : Numstat(await GitAsync(git.Root, "diff", "--numstat", "--minimal", "--no-renames", "HEAD", "--", name));
+            if (counted.GetValueOrDefault(of)?.Lines is not { } ours || (ours.Added, ours.Removed) != gits)
+            {
+                return $"{name} ({change.Kind}) is said to change {counted.GetValueOrDefault(of)?.Lines?.ToString() ?? "no lines"} where git says {gits}, after {made.Operations}";
+            }
+        }
+        return null;
     }
 
     /// <summary>Each file's changes against its last commit counted as git counts them, then a random choice of them, by

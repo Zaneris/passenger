@@ -44,6 +44,13 @@ public sealed class CommitRow(FileChange change, bool chosen) : Observable, ITre
     /// <summary>The changes that go in where only some of the file's do; null where all or none do.</summary>
     public PartialCommit? Partial { get; private set; }
 
+    /// <summary>The lines of the whole change as last counted, of the version a commit would take; null while they are not.</summary>
+    internal LinesCounted? Counted { get; set; }
+
+    /// <summary>The lines that go in where only some of the file's changes do, else the whole change's; null for none, or
+    /// none counted yet.</summary>
+    public LinesChanged? Lines => Partial is { } part ? LinesChanged.Of(part.Hunks) : Counted?.Lines;
+
     /// <summary>The file's box: chosen, not, or null where only some of its changes go in.</summary>
     public bool? CheckState => Partial is null ? IsChosen : null;
 
@@ -101,6 +108,7 @@ public abstract class CommitBranch(string key, string name, int depth, IReadOnly
 {
     private bool? isChosen;
     private bool isExpanded = true;
+    private LinesChanged? lines;
 
     /// <summary>What it is kept open or closed by, as the list is filled again.</summary>
     public string Key { get; } = key;
@@ -131,6 +139,34 @@ public abstract class CommitBranch(string key, string name, int depth, IReadOnly
     {
         get => isChosen;
         private set => Set(ref isChosen, value);
+    }
+
+    /// <summary>The lines that go in of the files under it, together; null where none go in, or until each of theirs is counted.</summary>
+    public LinesChanged? Lines
+    {
+        get => lines;
+        private set => Set(ref lines, value);
+    }
+
+    /// <summary>Adds <see cref="Lines"/> up again from every file under it, none while <paramref name="shown"/> is false.</summary>
+    internal void Total(bool shown)
+    {
+        LinesChanged? total = null;
+        for (int i = 0; shown && i < Rows.Count; i++)
+        {
+            CommitRow row = Rows[i];
+            if (row.CheckState == false)
+            {
+                continue;
+            }
+            if (row.Partial is null && row.Counted is null && FileVersions.HasLines(row.Change))
+            {
+                total = null;
+                break;
+            }
+            total = (total ?? default) + (row.Lines ?? default);
+        }
+        Lines = total;
     }
 
     /// <summary>Works out <see cref="IsChosen"/> again from the rows right under it, its folders worked out first.</summary>
@@ -487,8 +523,57 @@ public sealed class CommitView : DockPanel, IOwnKeys
         vcs.Refreshed += OnSigning;
         vcs.SigningChanged += OnSigning;
         vcs.KeptChanged += OnKept;
+        vcs.Lines.Edited += OnEdited;
         Fill();
         ShowSigning();
+        // Counted only while the window shows them: what changed unseen is counted as it comes back.
+        AttachedToVisualTree += (_, _) => WantLines();
+        LinesText.Follow(this, WantLines);
+    }
+
+    /// <summary>Has the lines of every file listed counted, the names standing without them until they are.</summary>
+    private void WantLines()
+    {
+        if (this.IsAttachedToVisualTree() && LinesText.AreShown(this))
+        {
+            vcs.Lines.Want(this, [.. Files.Select(r => vcs.ToCommit(r.Change)).OfType<FileVersions>()], ShowLines);
+        }
+        else
+        {
+            Total();
+        }
+    }
+
+    /// <summary>The files' lines as counted so far put in their rows.</summary>
+    private void ShowLines()
+    {
+        foreach (CommitRow row in Files)
+        {
+            // One changed since stands at its last number until it is counted again.
+            row.Counted = vcs.ToCommit(row.Change) is { } versions ? vcs.Lines.Of(versions) ?? row.Counted : null;
+        }
+        Total();
+        ReusedRows.ShowAgain(list);
+    }
+
+    /// <summary>A file typed in has other lines: its row's and those of what it is under, no other file looked at.</summary>
+    private void OnEdited(object? sender, FileVersions file)
+    {
+        if (Files.FirstOrDefault(r => PathNames.Same(r.Change.Path, file.Path) && vcs.ToCommit(r.Change) == file) is { } row)
+        {
+            row.Counted = vcs.Lines.Of(file);
+            Total();
+            ReusedRows.ShowAgain(list);
+        }
+    }
+
+    private void Total()
+    {
+        bool shown = LinesText.AreShown(this);
+        foreach (CommitBranch branch in branches)
+        {
+            branch.Total(shown);
+        }
     }
 
     /// <summary>The Stashes tab: every stash, its files and what Pop, Apply and Drop do; built as it is first shown or asked for.</summary>
@@ -619,6 +704,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         vcs.Refreshed -= OnSigning;
         vcs.SigningChanged -= OnSigning;
         vcs.KeptChanged -= OnKept;
+        vcs.Lines.Edited -= OnEdited;
         vcs = next;
         vcs.Changed += OnChanged;
         vcs.HistoryChanged += OnHistoryChanged;
@@ -626,6 +712,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         vcs.Refreshed += OnSigning;
         vcs.SigningChanged += OnSigning;
         vcs.KeptChanged += OnKept;
+        vcs.Lines.Edited += OnEdited;
         signTurned = false;
         unsigned.IsVisible = false;
         Fill();
@@ -1270,6 +1357,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             prefilled = null;
         }
         Recount();
+        WantLines();
         Listed?.Invoke(this, EventArgs.Empty);
 
         HeldFile? HeldOf(FileChange change) => holding is { } h ? h.Kept.Of(h.Repository, change) : null;
@@ -1550,6 +1638,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             RowsCounted += branches[i].Children.Count;
             branches[i].Update();
         }
+        Total();
         UpdateButtons();
         LookForLostMoves();
     }
@@ -1676,11 +1765,11 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 CommitFolder? folder = branch as CommitFolder;
                 if (folder is not null)
                 {
-                    branchLine.ShowFolder(folder.Name, branch.IsExpanded, branch.Rows.Count);
+                    branchLine.ShowFolder(folder.Name, branch.IsExpanded, branch.Rows.Count, branch.Lines);
                 }
                 else
                 {
-                    branchLine.ShowGroup(GroupWords(((CommitGroup)branch).Name), branch.Rows.Count);
+                    branchLine.ShowGroup(GroupWords(((CommitGroup)branch).Name), branch.Rows.Count, branch.Lines);
                 }
                 branchName.Classes.Set(StyleClasses.Strong, folder is null);
                 branchName.Resource(TextBlock.ForegroundProperty, ref nameColour, conflicts ? TokenKeys.Vcs_File_Conflicted : null);
@@ -1690,7 +1779,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             {
                 boxed = file.CanChoose;
                 box.IsChecked = file.CheckState;
-                ShowFile(shown, file.Change, vcs.Repository, underFolders: grouped);
+                ShowFile(shown, file.Change, vcs.Repository, file.Lines, underFolders: grouped);
                 // A merge's commit takes files whole, whatever the index holds of them.
                 shown.ShowStaged(file.Change.HoldsStaged && !vcs.Merge.CommitsWhole ? file.Change.Staged : StagedState.None);
                 shown.ShowPart(file.Partial);
@@ -1701,14 +1790,35 @@ public sealed class CommitView : DockPanel, IOwnKeys
         });
     }
 
-    /// <summary>The files as this window lists them, without their boxes, for Rollback's question to name.</summary>
-    internal static Control FileList(IReadOnlyList<FileChange> changes, Git? repository)
+    /// <summary>The files as this window lists them, without their boxes, for Rollback's question to name: each with the
+    /// lines of its whole change as the working tree has it, which is what a rollback takes back.</summary>
+    internal static Control FileList(IReadOnlyList<FileChange> changes, VcsController vcs)
     {
         StackPanel lines = new() { Margin = new Thickness(Gaps.Normal, Gaps.Hair) };
+        List<(ChangedFileRow Row, FileChange Change, FileVersions? Versions)> rows = [];
         foreach (FileChange change in changes.OrderBy(c => c.Kind is ChangeKind.Unversioned).ThenBy(c => c.Path, StringComparer.Ordinal))
         {
-            lines.Children.Add(FileLine(change, repository));
+            ChangedFileRow row = new() { Line = { Margin = default } };
+            rows.Add((row, change, FileVersions.Between(change, FileVersions.Head, FileVersions.WorkingTree)));
+            lines.Children.Add(row.Line);
         }
+        Show();
+        lines.AttachedToVisualTree += (_, _) =>
+        {
+            if (LinesText.AreShown(lines))
+            {
+                vcs.Lines.Want(lines, [.. rows.Select(r => r.Versions).OfType<FileVersions>()], Show);
+            }
+        };
+
+        void Show()
+        {
+            foreach ((ChangedFileRow row, FileChange change, FileVersions? versions) in rows)
+            {
+                ShowFile(row, change, vcs.Repository, versions is { } of ? vcs.Lines.Of(of)?.Lines : null);
+            }
+        }
+
         return new Border
         {
             Classes = { StyleClasses.Framed },
@@ -1717,20 +1827,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
         };
     }
 
-    /// <summary>A changed file as the window shows it, with no box (<see cref="ChangedFileRow"/>).</summary>
-    private static Control FileLine(FileChange change, Git? repository)
-    {
-        ChangedFileRow line = new() { Line = { Margin = default } };
-        ShowFile(line, change, repository);
-        return line.Line;
-    }
-
     /// <summary>Shows a changed file in a line, its folder from the repository's top, none where it is listed under its
     /// folders.</summary>
-    private static void ShowFile(ChangedFileRow line, FileChange change, Git? repository, bool underFolders = false)
+    private static void ShowFile(ChangedFileRow line, FileChange change, Git? repository, LinesChanged? lines, bool underFolders = false)
     {
         // A change with nothing to commit here says why in its folder's place.
-        line.Show(change, repository, change.Uncommittable?.Shown ?? (underFolders ? string.Empty : null));
+        line.Show(change, repository, change.Uncommittable?.Shown ?? (underFolders ? string.Empty : null), lines);
         Words kind = ChangedFileRow.WordOf(change.Kind);
         Words path = Words.Verbatim(change.Path);
         ShownWords.Set(line.Line, ToolTip.TipProperty, change.From is { } from ? ToolWindowWords.MovedTip(kind, Words.Verbatim(from), path)

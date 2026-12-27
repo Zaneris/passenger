@@ -65,7 +65,7 @@ public static class LineDiff
         {
             return [];
         }
-        string[] lines = new string[text.AsSpan().Count('\n') + (text[^1] == '\n' ? 0 : 1)];
+        string[] lines = new string[Count(text)];
         int start = 0;
         for (int i = 0; i < lines.Length; i++)
         {
@@ -76,6 +76,9 @@ public static class LineDiff
         }
         return lines;
     }
+
+    /// <summary>How many lines <see cref="Lines"/> finds in a text, counted without splitting it.</summary>
+    public static int Count(ReadOnlySpan<char> text) => text.IsEmpty ? 0 : text.Count('\n') + (text[^1] == '\n' ? 0 : 1);
 
     /// <summary>The edits that turn one text into the other: one per changed stretch of lines, only as wide as the
     /// characters that differ in it, so what lies outside them (carets, breakpoints, folds) keeps its place.</summary>

@@ -292,6 +292,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{all, plural, other {# 处更改}}中有 {taken, number} 处进入提交</target>
         <note>The tip of ChangesGoingIn (1 of 2) beside a file's name in the Commit window, and what a screen reader says of it: how many of the file's changes go into the commit, of how many it has. {taken} is at least 1 and fewer than {all}, which is at least 2.</note>
       </trans-unit>
+      <trans-unit id="ChangeAddsAndRemovesLines">
+        <source>{added, plural, one {# line} other {# lines}} added, {removed, number} removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加了 {added, number} 行，删除了 {removed, number} 行</target>
+        <note>The tip of “+12 −3” beside a changed file, a folder or group of them, or a diff's count of differences, and what a screen reader says of it: how many lines the change adds and how many it removes. Both are at least 1.</note>
+      </trans-unit>
+      <trans-unit id="ChangeAddsLines">
+        <source>{count, plural, one {# line} other {# lines}} added</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加了 {count, number} 行</target>
+        <note>The tip of “+12” beside a changed file, and what a screen reader says of it: how many lines the change adds, removing none.</note>
+      </trans-unit>
+      <trans-unit id="ChangeRemovesLines">
+        <source>{count, plural, one {# line} other {# lines}} removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">删除了 {count, number} 行</target>
+        <note>The tip of “−3” beside a changed file, and what a screen reader says of it: how many lines the change removes, adding none.</note>
+      </trans-unit>
       <trans-unit id="PartlyStagedTag">
         <source>partly staged</source>
         <target state="translated" state-qualifier="leveraged-mt">部分暂存</target>

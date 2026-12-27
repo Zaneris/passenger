@@ -197,7 +197,8 @@ public sealed class SettingsStore : IDisposable
 
     /// <summary>The process's share of the look, put in force once for every window: the theme, its dark or light and the
     /// code's colours only when their settings change, so one named on the command line stands until then; plain folders'
-    /// icons; the code font and the window's; rendered Markdown's size; the lines a wheel's notch scrolls; the carets' width.</summary>
+    /// icons; the code font and the window's; rendered Markdown's size; the lines a wheel's notch scrolls; the carets' width;
+    /// whether changed files say their lines.</summary>
     private static void VisualsInForce(AppSettings? before, AppSettings after)
     {
         if (Avalonia.Application.Current is { } app && (before is null || before.Theme != after.Theme))
@@ -233,6 +234,10 @@ public sealed class SettingsStore : IDisposable
         if (Avalonia.Application.Current is { } careted && (before is null || before.CaretWidth != after.CaretWidth))
         {
             Passenger.Editor.Carets.UseWidth(careted, after.CaretWidth);
+        }
+        if (Avalonia.Application.Current is { } counted && (before is null || before.ShowChangedLines != after.ShowChangedLines))
+        {
+            Vcs.LinesText.Show(counted, after.ShowChangedLines);
         }
         if (Avalonia.Application.Current is { } scaled && (before is null || before.DisplayScale != after.DisplayScale))
         {

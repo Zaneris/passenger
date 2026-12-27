@@ -244,6 +244,18 @@
     <value>{taken, number} of {all, plural, one {# change} other {# changes}} in the commit</value>
     <comment>The tip of ChangesGoingIn (1 of 2) beside a file's name in the Commit window, and what a screen reader says of it: how many of the file's changes go into the commit, of how many it has. {taken} is at least 1 and fewer than {all}, which is at least 2.</comment>
   </data>
+  <data name="ChangeAddsAndRemovesLines" xml:space="preserve">
+    <value>{added, plural, one {# line} other {# lines}} added, {removed, number} removed</value>
+    <comment>The tip of “+12 −3” beside a changed file, a folder or group of them, or a diff's count of differences, and what a screen reader says of it: how many lines the change adds and how many it removes. Both are at least 1.</comment>
+  </data>
+  <data name="ChangeAddsLines" xml:space="preserve">
+    <value>{count, plural, one {# line} other {# lines}} added</value>
+    <comment>The tip of “+12” beside a changed file, and what a screen reader says of it: how many lines the change adds, removing none.</comment>
+  </data>
+  <data name="ChangeRemovesLines" xml:space="preserve">
+    <value>{count, plural, one {# line} other {# lines}} removed</value>
+    <comment>The tip of “−3” beside a changed file, and what a screen reader says of it: how many lines the change removes, adding none.</comment>
+  </data>
   <data name="PartlyStagedTag" xml:space="preserve">
     <value>partly staged</value>
     <comment>The tag of a changed file in the Commit window only part of whose change Git's index holds (staged, as git add leaves it): the commit takes the staged part alone.</comment>

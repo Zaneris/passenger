@@ -252,7 +252,7 @@ public sealed partial class VcsTests
         Assert.Equal(("Store.cs  R  ← Shop.cs", "Renamed", "Renamed from Shop.cs"), Shown("Store.cs"));
         Assert.Equal(("Basket.cs  R  ← Old/Basket.cs  New", "Renamed", "Moved from Old/Basket.cs"), Shown("Basket.cs"));
         Assert.Equal(("Register.cs  R  ← Old/Till.cs  New", "Renamed", "Moved from Old/Till.cs"), Shown("Register.cs"));
-        Assert.Equal(("Price.cs  M  Old", "Modified", null), Shown("Price.cs"));
+        Assert.Equal(("Price.cs  M  +1  Old", "Modified", null), Shown("Price.cs"));
 
         // The words a file's row shows, in order, its letter's word (its tip, and what a screen reader says) and the tip of where it came from.
         (string Words, string? Letter, string? Tip) Shown(string name)

@@ -639,6 +639,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// own Settings and Soft-Wrap's keys turning it for that view alone.</summary>
     public bool DiffSoftWrap { get; init; }
 
+    /// <summary>Whether the lists of changed files and the diffs say how many lines each change adds and removes ("+12 −3"),
+    /// on at first; off, none are counted for a list.</summary>
+    public bool ShowChangedLines { get; init; } = true;
+
     /// <summary>Where a diff opens (Show Diff, Compare With, a commit's file in the log, Compare Files): a tab of the
     /// editors at first, or a window of its own over the IDE's.</summary>
     public DiffPlace OpenDiffsIn { get; init; } = DiffPlace.Tab;
@@ -801,7 +805,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(ParameterHints)] = PersonsOwn.Sight, [nameof(TypeHints)] = PersonsOwn.Sight, [nameof(InterceptorHints)] = PersonsOwn.Sight, [nameof(MarkFixes)] = PersonsOwn.Sight, [nameof(Signposts)] = PersonsOwn.Sight,
         [nameof(SignpostUsages)] = PersonsOwn.Sight, [nameof(SignpostInheriting)] = PersonsOwn.Sight, [nameof(SignpostAuthors)] = PersonsOwn.Sight,
         [nameof(SignpostComplexity)] = PersonsOwn.Sight, [nameof(ShowElapsedAtStops)] = PersonsOwn.Sight, [nameof(GreyCodeAhead)] = PersonsOwn.Sight,
-        [nameof(DiffHighlighting)] = PersonsOwn.Sight, [nameof(DiffSoftWrap)] = PersonsOwn.Sight, [nameof(ChangePopupWords)] = PersonsOwn.Sight, [nameof(GodotLiveValues)] = PersonsOwn.Sight,
+        [nameof(DiffHighlighting)] = PersonsOwn.Sight, [nameof(DiffSoftWrap)] = PersonsOwn.Sight, [nameof(ShowChangedLines)] = PersonsOwn.Sight, [nameof(ChangePopupWords)] = PersonsOwn.Sight, [nameof(GodotLiveValues)] = PersonsOwn.Sight,
         [nameof(NestFiles)] = PersonsOwn.Sight, [nameof(AlwaysSelectOpenedFile)] = PersonsOwn.Sight, [nameof(TerminalFontSize)] = PersonsOwn.Sight,
         [nameof(TerminalFontFamily)] = PersonsOwn.Sight, [nameof(TerminalCursorStyle)] = PersonsOwn.Sight, [nameof(TerminalCursorBlinking)] = PersonsOwn.Sight,
         [nameof(VimMode)] = PersonsOwn.Hands, [nameof(VimKeysToKeymap)] = PersonsOwn.Hands, [nameof(ChordWaitSeconds)] = PersonsOwn.Hands,

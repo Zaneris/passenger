@@ -114,8 +114,12 @@ public sealed class WorkingTreeDiffView : DockPanel, IOwnKeys
         if (!changed.SequenceEqual(files.Files))
         {
             string? chosen = files.Chosen?.Path;
-            files.Show(changed);
+            files.Show(changed, Compared.VersionsOf);
             files.Choose(changed.FirstOrDefault(f => chosen is not null && PathNames.Same(f.Path, chosen)) ?? files.First);
+        }
+        else
+        {
+            files.CountAgain();
         }
         // Opened from a menu whose list went with the tab it was in, the keys come to the first file, as nowhere else has them.
         if (first && files.Files.Count > 0 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null or TopLevel)

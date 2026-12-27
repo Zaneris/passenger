@@ -130,6 +130,7 @@ public sealed class StashesView : DockPanel
             }
         };
         Lay();
+        LinesText.Follow(this, WantLines);
     }
 
     /// <summary>The buttons the Commit window's toolbar shows while the stashes are: Stash Changes…, Refresh, Show Diff.</summary>
@@ -258,6 +259,7 @@ public sealed class StashesView : DockPanel
         empty.Offer(vcs.Repository is null || unread is not null ? null : AppActions.Stash, ActionTitles.Stash);
         empty.IsVisible = roots.Count == 0;
         Lay();
+        WantLines();
     }
 
     /// <summary>Opens or closes a stash, its files read as it first opens.</summary>
@@ -296,7 +298,19 @@ public sealed class StashesView : DockPanel
         rows.Open(node, node.Files);
         list.SelectedItem = node;
         Lay();
+        WantLines();
     }
+
+    /// <summary>Has the lines of the open stashes' files counted, the names standing without them until they are.</summary>
+    private void WantLines()
+    {
+        if (LinesText.AreShown(this))
+        {
+            vcs.Lines.Want(this, [.. rows.Select(VersionsOf).OfType<FileVersions>()], () => ReusedRows.ShowAgain(list));
+        }
+    }
+
+    private static FileVersions? VersionsOf(StashNode node) => node.File is { } file ? FileVersions.In(node.Stash, file) : null;
 
     private void OnChanged(object? sender, EventArgs e)
     {
@@ -400,7 +414,7 @@ public sealed class StashesView : DockPanel
             file.Line.IsVisible = node.File is not null;
             if (node.File is { } changed)
             {
-                file.Show(changed, vcs.Repository);
+                file.Show(changed, vcs.Repository, changed: VersionsOf(node) is { } versions ? vcs.Lines.Of(versions)?.Lines : null);
                 return;
             }
             chevron.Expands = true;

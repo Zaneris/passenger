@@ -636,6 +636,9 @@ public static class Declared
     public static readonly ToggleSetting DiffSoftWrap = new(s => s.DiffSoftWrap, (s, v) => s with { DiffSoftWrap = v },
         new(D.VersionControlPage, SettingsWords.DiffSoftWrapLabel, SettingsWords.DiffSoftWrapWords, SettingsWords.DiffSoftWrapNote));
 
+    public static readonly ToggleSetting ShowChangedLines = new(s => s.ShowChangedLines, (s, v) => s with { ShowChangedLines = v },
+        new(D.VersionControlPage, SettingsWords.ShowChangedLinesLabel, SettingsWords.ShowChangedLinesWords, SettingsWords.ShowChangedLinesNote));
+
     public static readonly ChoiceSetting<CheckoutChanges> ChangesAtCheckout = new(s => s.ChangesAtCheckout, (s, v) => s with { ChangesAtCheckout = v },
         [(CheckoutChanges.Ask, SettingsWords.ChangesAtCheckoutAskChoice), (CheckoutChanges.Bring, SettingsWords.ChangesAtCheckoutBringChoice), (CheckoutChanges.StashAndReturn, SettingsWords.ChangesAtCheckoutStashAndReturnChoice),
             (CheckoutChanges.Stash, SettingsWords.ChangesAtCheckoutStashChoice)],

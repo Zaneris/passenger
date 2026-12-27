@@ -3385,6 +3385,51 @@ public sealed class VcsController : IDisposable
     /// <summary>The encoding the open file at a path is read in, or null when none holds its text.</summary>
     private System.Text.Encoding? EncodingOf(string path) => Holding(path)?.Encoding;
 
+    /// <summary>How many lines the changed files add and remove, as the lists of them say.</summary>
+    public ChangedLines Lines => lines ??= new ChangedLines(this);
+
+    private ChangedLines? lines;
+
+    /// <summary>The open files' texts as the editor has them, by their paths, for the lines to be counted of.</summary>
+    internal Dictionary<string, OpenText> OpenTexts()
+    {
+        Dictionary<string, OpenText> open = new(PathNames.Comparer);
+        foreach (OpenDocument document in documents.Keys)
+        {
+            if (document.HoldsText)
+            {
+                open.TryAdd(document.Path, new OpenText(document.Text.Snapshot, document.Encoding));
+            }
+        }
+        return open;
+    }
+
+    /// <summary>The open files edited since these texts of theirs were taken compared again, so their lines are counted of
+    /// what they hold now (<see cref="ChangedLines.Edit"/>).</summary>
+    internal void CompareEdited(IReadOnlyDictionary<string, OpenText> taken)
+    {
+        foreach (OpenDocument document in documents.Keys)
+        {
+            if (taken.TryGetValue(document.Path, out OpenText? then) && !ReferenceEquals(then.Text, document.Text.Snapshot))
+            {
+                IdeErrors.Observe(MarkAsync(document));
+            }
+        }
+    }
+
+    /// <summary>The commit HEAD named as the status last read it; null before the first commit.</summary>
+    internal string? HeadCommit => textsOf;
+
+    /// <summary>Canceled as the folder is left.</summary>
+    internal CancellationToken Leaving => leaving.Token;
+
+    /// <summary>What a commit takes of a changed file, against the last commit's version: the file as it is now, or as git's
+    /// index holds it (<see cref="GoesInAsStaged"/>) where the two differ, staged in part or edited and not saved since;
+    /// null for a change of no lines.</summary>
+    public FileVersions? ToCommit(FileChange change) =>
+        FileVersions.Between(change, FileVersions.Head, GoesInAsStaged(change) && (change.Staged is StagedState.Part || Holding(change.Path) is { IsModified: true })
+            ? FileVersions.Index : FileVersions.WorkingTree);
+
     /// <summary>The open file that holds the text of a path, or null.</summary>
     private OpenDocument? Holding(string path) => documents.Keys.FirstOrDefault(d => d.HoldsText && PathNames.Same(d.Path, path));
 
@@ -3542,6 +3587,10 @@ public sealed class VcsController : IDisposable
             if (generation == tracked.Generation && documents.ContainsKey(document))
             {
                 document.ChangeMarks = diff?.Marks ?? [];
+                if (document.HoldsText)
+                {
+                    Lines.Edit(document.Path, diff?.Text ?? document.Text.Snapshot, diff);
+                }
             }
         }
     }

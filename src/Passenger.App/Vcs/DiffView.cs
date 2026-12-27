@@ -38,6 +38,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private bool settingHunkBoxes;
 
     private readonly TextBlock count;
+    private readonly LinesText lines = new();
     private readonly Button settings;
     private readonly Debounce rediff;
     private FileDiff shown;
@@ -129,7 +130,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         settings.ContextMenu = SettingsMenu();
         Button jump = ToolButtons.Of(IconKeys.Edit, ActionTips.Named(ActionTitles.DiffJumpToSource, KeyWords.Of(ListKeys.SourceKey)), AskForSource);
         jump.Name = AppActions.DiffJumpToSource;
-        Children.Add(DiffLines.Bar(name, Step, count, [jump], settings));
+        Children.Add(DiffLines.Bar(name, Step, count, [jump], settings, lines));
         Find = new Editors.FindBar { [DockProperty] = Dock.Top };
         Children.Add(Find);
         Children.Add(sides);
@@ -843,6 +844,20 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// lines do not.</summary>
     public string Said => count.Text ?? string.Empty;
 
+    /// <summary>Whether what it compares is lines of a file's; false where they only stand for something else (a submodule's
+    /// commits), whose number would say nothing.</summary>
+    public bool CountsLines
+    {
+        get => countsLines;
+        set
+        {
+            countsLines = value;
+            Count();
+        }
+    }
+
+    private bool countsLines = true;
+
     /// <summary>What is compared, as the bar names it.</summary>
     public Words Subject { get; }
 
@@ -880,9 +895,11 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     private void Count()
     {
-        Words lines = highlighting == DiffHighlighting.None ? VcsWords.HighlightingOff : VcsWords.DifferencesCount(Hunks.Count);
+        bool off = highlighting == DiffHighlighting.None;
+        lines.Lines = off || !countsLines ? null : LinesChanged.Of(Hunks);
+        Words differences = off ? VcsWords.HighlightingOff : VcsWords.DifferencesCount(Hunks.Count);
         Words[] besides = [.. new[] { separators, note }.OfType<Words>()];
-        Words[] said = besides.Length > 0 && Hunks.Count == 0 && highlighting != DiffHighlighting.None ? besides : [lines, .. besides];
+        Words[] said = besides.Length > 0 && Hunks.Count == 0 && !off ? besides : [differences, .. besides];
         ShownWords.Set(count, TextBlock.TextProperty, said.Aggregate((first, then) => Clauses.Then(first, then)));
     }
 

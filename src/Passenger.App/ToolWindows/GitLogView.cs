@@ -662,7 +662,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         SayWhyNoCommit();
         if (Selected is not { } commit || vcs.Repository is not { } repository)
         {
-            files.Show([]);
+            files.Show([], _ => null);
             ShownWords.Set(details, TextBox.TextProperty, null);
             return;
         }
@@ -680,7 +680,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         {
             if (reading == showing)
             {
-                files.Show([]);
+                files.Show([], _ => null);
                 ShownWords.Set(details, TextBox.TextProperty, ToolWindowWords.GitCouldNotRead(unread.Why));
             }
             return;
@@ -690,7 +690,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         {
             return;
         }
-        files.Show(changed);
+        files.Show(changed, file => FileVersions.In(commit, file));
         string refs = commit.Refs.Count > 0 ? $"\n{string.Join(", ", Ranked(commit.Refs))}" : string.Empty;
         Words written = Clauses.Below(Words.Verbatim($"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>"), Moments.Words(commit.Time, MomentParts.Long));
         ShownWords.Set(details, TextBox.TextProperty, signature is null ? written : Clauses.Below(written, signature.Said));

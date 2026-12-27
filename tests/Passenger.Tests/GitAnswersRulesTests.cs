@@ -88,6 +88,7 @@ public sealed class GitAnswersRulesTests
         ["GitSignatures.cs: SignaturesAsync"] = Shown,
         ["GitSignatures.cs: HasAllowedSignersAsync"] = Shown,
         ["GitSigning.cs: PushHostAsync"] = Shown,
+        ["GitLines.cs: CountLinesAsync"] = Throws,
         ["GitSubmodules.cs: SubmodulesAsync"] = Shown,
         ["GitSubmodules.cs: SubmoduleMoveAsync"] = Shown,
         ["GitTags.cs: TagOfAsync"] = Shown,

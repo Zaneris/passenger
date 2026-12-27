@@ -40,6 +40,9 @@ public sealed class HistoryTab : DockPanel
     private readonly Button revert;
     private readonly Button? revertSelection;
     private readonly ConcurrentDictionary<string, string> texts = new(StringComparer.Ordinal);
+
+    /// <summary>The lines between two versions counted, by their hashes; null where either is not text.</summary>
+    private readonly ConcurrentDictionary<(string? Then, string? Now), LinesChanged?> lines = [];
     private readonly EventHandler onStoreChanged;
     private IReadOnlyList<HistoryEvent> events = [];
     private IReadOnlyDictionary<string, string?> known = new Dictionary<string, string?>();
@@ -92,6 +95,7 @@ public sealed class HistoryTab : DockPanel
                 SelectionMode = SelectionMode.Multiple,
             };
             ReusedRows.Use(fileList, FileRow);
+            LinesText.Follow(fileList, () => IdeErrors.Observe(CountLinesAsync()));
             fileList.SelectionChanged += (_, _) =>
             {
                 Grey();
@@ -320,6 +324,7 @@ public sealed class HistoryTab : DockPanel
             ShowNothing(HistoryWords.NoChanges);
             return;
         }
+        IdeErrors.Observe(CountLinesAsync());
         fileList.SelectedItem = files.FirstOrDefault(f => chosen is not null && PathNames.Same(f.Path, chosen)) ?? files[0];
         await ShowFileAsync();
     }
@@ -441,7 +446,38 @@ public sealed class HistoryTab : DockPanel
     private Control FileRow()
     {
         ChangedFileRow row = new();
-        return row.Line.Showing<HistoryDifference>(file => row.Show(file.Path, file.Kind, ChangedFileRow.Folder(PathNames.Shown(file.Path, Path))));
+        return row.Line.Showing<HistoryDifference>(file =>
+            row.Show(file.Path, file.Kind, ChangedFileRow.Folder(PathNames.Shown(file.Path, Path)), lines.GetValueOrDefault((file.Then, file.Now))));
     }
 
+    /// <summary>Counts the lines of the files listed between what each held then and now, both as Local History kept them,
+    /// each pair of versions once; the rows show theirs once all are.</summary>
+    private async Task CountLinesAsync()
+    {
+        IReadOnlyList<HistoryDifference> listed = files;
+        if (listed.Count == 0 || !LinesText.AreShown(this))
+        {
+            return;
+        }
+        await BackgroundWork.Run(() =>
+        {
+            foreach (HistoryDifference file in listed)
+            {
+                if (closed)
+                {
+                    return;
+                }
+                lines.GetOrAdd((file.Then, file.Now), Between);
+            }
+        });
+        if (listed == files && !closed)
+        {
+            ReusedRows.ShowAgain(fileList!);
+        }
+
+        // Read past the texts a shown diff keeps, so a folder of thousands holds none of them.
+        LinesChanged? Between((string? Then, string? Now) of) => Text(of.Then) is { } then && Text(of.Now) is { } now ? LinesChanged.Between(then, now) : null;
+
+        string? Text(string? hash) => hash is null ? string.Empty : store.Content(hash) is { } bytes ? FileText.FromBytes(bytes)?.Text : null;
+    }
 }
