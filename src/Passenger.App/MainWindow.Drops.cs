@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using Passenger.App.Workspace;
 using Passenger.Terminal;
 using Passenger.Workspace;
 
@@ -43,7 +44,11 @@ public partial class MainWindow
         string? workspace = null;
         foreach (string path in paths)
         {
-            if (Directory.Exists(path) || WorkspaceModel.Opens(path))
+            if (ShareFiles.Is(path))
+            {
+                Open(path);
+            }
+            else if (Directory.Exists(path) || WorkspaceModel.Opens(path))
             {
                 workspace ??= path;
             }

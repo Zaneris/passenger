@@ -88,7 +88,7 @@ public partial class MainWindow : IdeWindow
         // A search popup (Go to File, Find Action) stands just under the toolbar and the editor tabs, as tall as the theme draws them.
         popups = new PopupHost(Overlay, OverlayHost, Editors, () => session.Debug.Breakpoints,
             () => Toolbar.Height + (ToolRow.IsVisible ? ToolRow.Bounds.Height : 0) + (OverlayHost.TryFindResource(TokenKeys.TabStripHeight, ActualThemeVariant, out object? tabs) && tabs is double strip ? strip : 0) + Gaps.Small);
-        navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened) => OpenFile(path, opened), Editors.TextOf)
+        navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened, at) => OpenFile(path, opened, at), Editors.TextOf)
         {
             Declare = () => Request(AppActions.GoToDeclaration),
             SearchText = SearchEverywhereAsync,
@@ -473,15 +473,21 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>Opens a file in the editor; null once it is open, else why not, which the status bar says too.</summary>
-    public Words? OpenFile(string path) => OpenInEditor(OpenedPath(path), null);
+    public Words? OpenFile(string path) => OpenFile(path, null);
 
     /// <summary>Opens a file as a person opened it (<paramref name="opened"/>), a Windows Forms form's file showing its design
     /// or its code by how (<see cref="ShowFormAsOpened"/>), a database file of the folder opened whole shown in DB Deck
     /// (<see cref="ShowDatabaseFileAsync"/>), a class diagram's in the Dependency Map (<see cref="ShowDiagramFileAsync"/>);
-    /// null once it is open, else why not, which the status bar says too.</summary>
-    public Words? OpenFile(string path, Navigation.OpenedAs? opened)
+    /// null once it is open, else why not, which the status bar says too: one on a share comes once its host answers
+    /// (<see cref="OpenFromShare"/>). Its caret goes to <paramref name="at"/> where it comes so.</summary>
+    public Words? OpenFile(string path, Navigation.OpenedAs? opened, TextPosition? at = null) =>
+        ShareFiles.Is(path) && Editors.Find(path) is null ? OpenFromShare(path, opened, at) : OpenFound(Editors.Find(path)?.Path ?? OpenedPath(path), opened);
+
+    /// <summary>Opens a file by its canonical path as <see cref="OpenFile(string, Navigation.OpenedAs?, TextPosition?)"/> does, its
+    /// text from <paramref name="read"/> where it was read already, <paramref name="behind"/> what the person went on to, and
+    /// given the keys only with <paramref name="focus"/>.</summary>
+    private Words? OpenFound(string full, Navigation.OpenedAs? opened, OpenDocument.FileRead? read = null, bool focus = true, bool behind = false)
     {
-        string full = OpenedPath(path);
         if (opened == Navigation.OpenedAs.Whole && MayShowInDatabase(full))
         {
             IdeErrors.Observe(ShowDatabaseFileAsync(full));
@@ -492,16 +498,16 @@ public partial class MainWindow : IdeWindow
             IdeErrors.Observe(ShowDiagramFileAsync(full));
             return null;
         }
-        return OpenInEditor(full, opened);
+        return OpenInEditor(full, opened, read, focus, behind);
     }
 
     /// <summary>A path to open, canonical: one written from the open folder taken under it.</summary>
     private string OpenedPath(string path) => PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
 
-    /// <summary>Opens a file by its canonical path in the editor, as <see cref="OpenFile(string, Navigation.OpenedAs?)"/> does.</summary>
-    private Words? OpenInEditor(string full, Navigation.OpenedAs? opened)
+    /// <summary>Opens a file by its canonical path in the editor, as <see cref="OpenFile(string, Navigation.OpenedAs?, TextPosition?)"/> does.</summary>
+    private Words? OpenInEditor(string full, Navigation.OpenedAs? opened, OpenDocument.FileRead? read = null, bool focus = true, bool behind = false)
     {
-        if (Editors.Open(full) is { } problem)
+        if (Editors.Open(full, focus, behind, read) is { } problem)
         {
             status.Text = problem;
             return problem;

@@ -118,9 +118,20 @@ public static class FoundPaths
     /// written, never asked.</summary>
     public static string Canonical(string path) => Askable(path) ? PathNames.Canonical(path) : path;
 
+    /// <summary>A folder of this machine's taken for a share, for a test of one whose host is slow or away; null for none.</summary>
+    public static string? StandInShare { get; set; }
+
+    /// <summary>Whether a path lies on a share, or under a root the system mounts by itself, outside the folders the IDE works
+    /// in: its host, when away, keeps who asks of it waiting for as long as the system tries it.</summary>
+    public static bool IsShares(string path) => !Askable(path) && WhyNotAsked(path) is FoundPathRefusal.Share or FoundPathRefusal.Automounted;
+
     /// <summary>Why a path is never asked of the disk, as written and once made whole; null for one that may be.</summary>
     public static FoundPathRefusal? WhyNotAsked(string path)
     {
+        if (StandInShare is { } share && PathNames.Within(path, share))
+        {
+            return FoundPathRefusal.Share;
+        }
         if (path.Length == 0 || path.Contains('\0'))
         {
             return FoundPathRefusal.Malformed;

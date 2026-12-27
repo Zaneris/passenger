@@ -736,6 +736,16 @@ Suit le fichier choisi dans la fenêtre Commit ; épinglez l’onglet ou modifi
         <target state="translated" state-qualifier="leveraged-mt">Détails</target>
         <note>What a Markdown file's &lt;details&gt; element with no &lt;summary&gt; shows as its title, as a browser does.</note>
       </trans-unit>
+      <trans-unit id="WaitingForShare">
+        <source>Waiting for {share}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">En attente de {share}…</target>
+        <note>The status bar while a file opened from a network share is looked for, and an empty split whose files are on one: {share} is the share (\\server\code).</note>
+      </trans-unit>
+      <trans-unit id="ShareAway">
+        <source>{share} couldn't be reached</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} n’a pas pu être joint</target>
+        <note>Why a file on a network share could not be saved, after a colon, and what an empty split says whose files are on one that did not answer: {share} is the share (\\server\code).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

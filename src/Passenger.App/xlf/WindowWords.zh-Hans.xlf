@@ -2956,6 +2956,16 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">无法访问 {share}：其中的 {count, plural, other {# 个文件}}将在下次打开此文件夹时打开</target>
         <note>The status bar as a folder opens whose tabs include files on a network share that didn't answer: {share} is the share (\\server\code), {count} how many tabs wait for it.</note>
       </trans-unit>
+      <trans-unit id="ShareNotOpened">
+        <source>{share} couldn't be reached. Not opened: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法访问 {share}。未打开：{files}</target>
+        <note>The status bar and the Welcome screen as files opened from a network share don't come, its host not answering: {share} is the share (\\server\code), {files} the names of the files asked for there, the first few of many.</note>
+      </trans-unit>
+      <trans-unit id="ShareGivenUp">
+        <source>Stopped waiting for {share}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已停止等待 {share}</target>
+        <note>The status bar as the person gives up the wait for a file on a network share, by Stop or Esc: {share} is the share (\\server\code).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

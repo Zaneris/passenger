@@ -501,10 +501,11 @@ public sealed partial class EditorArea : UserControl
 
     /// <summary>Opens a file as <see cref="Open(string)"/> does, its editor given the keys only with <paramref name="focus"/>:
     /// without, shown for what another program said (Godot's editor's selection), the keys staying where they are. One
-    /// <paramref name="behind"/> has its tab alone, for what comes late to a person gone on elsewhere.</summary>
-    public Words? Open(string path, bool focus, bool behind = false)
+    /// <paramref name="behind"/> has its tab alone, for what comes late to a person gone on elsewhere. Its text comes from
+    /// <paramref name="read"/> where it was read already, and an open file's from no disk.</summary>
+    public Words? Open(string path, bool focus, bool behind = false, OpenDocument.FileRead? read = null)
     {
-        string full = PathNames.Canonical(path);
+        string full = read?.Path ?? Find(path)?.Path ?? PathNames.Canonical(path);
         if (Find(full) is { } open)
         {
             if (focus && !behind && !AgentAsks.Beside && toRead.Remove(open))
@@ -520,7 +521,7 @@ public sealed partial class EditorArea : UserControl
         OpenDocument document;
         try
         {
-            document = OpenDocument.Load(full, options: ParseOptions(full));
+            document = read is { } ahead ? OpenDocument.Of(ahead, ParseOptions(full)) : OpenDocument.Load(full, options: ParseOptions(full));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -532,9 +533,7 @@ public sealed partial class EditorArea : UserControl
 
     private void Come(OpenDocument document, bool focus, bool behind = false)
     {
-        document.PreviewFailed += OnPreviewFailed;
-        Opened?.Invoke(this, document);
-        documents.Add(document);
+        Arrive(document);
         activeGroup.Add(document);
         Activate(document, focus, behind);
     }
@@ -914,6 +913,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Whether Reopen Closed Tab has a tab to bring back.</summary>
     public bool CanReopen => closedTabs.Count > 0;
 
+    /// <summary>Opens a closed tab's file of a share, whose host is asked off the window's thread, at its caret.</summary>
+    public Action<string, TextPosition>? ReopensFromShare { get; set; }
+
     /// <summary>Reopen Closed Tab: the tab closed last opens again where it stood, in its group if that is still there
     /// (else the active one), pinned if it was, its caret and scroll as they were; a diff's opened afresh, at the versions as
     /// they are now (<see cref="ReopenDiff"/>). Null once one is open, else why not:
@@ -931,6 +933,11 @@ public sealed partial class EditorArea : UserControl
                     return null;
                 }
                 continue;
+            }
+            if (Find(closed.Path) is null && ShareFiles.Is(closed.Path) && ReopensFromShare is { } reopen)
+            {
+                reopen(closed.Path, closed.Caret);
+                return null;
             }
             if (Load(closed.Path) is not { } document)
             {
@@ -1449,6 +1456,12 @@ public sealed partial class EditorArea : UserControl
             EditorFrame.Node? first = Restore(firstKept, out EditorGroup? inFirst);
             EditorFrame.Node? second = Restore(secondKept, out EditorGroup? inSecond);
             current = inFirst ?? inSecond;
+            // A side whose files are all waited for keeps its place beside one that shows something.
+            if ((first ?? second) is { } shows && shows.Groups.Any(g => g.Tabs.Count > 0))
+            {
+                first ??= AwaitedLeaf(firstKept);
+                second ??= AwaitedLeaf(secondKept);
+            }
             return first is null ? second : second is null ? first
                 : new EditorFrame.SplitNode(direction == "down" ? Orientation.Vertical : Orientation.Horizontal, first, second) { Ratio = Math.Clamp(kept.Ratio, 0.05, 0.95) };
         }
@@ -1514,10 +1527,17 @@ public sealed partial class EditorArea : UserControl
     private OpenDocument LoadNew(string full, bool asBytes)
     {
         OpenDocument document = OpenDocument.Load(full, asBytes, ParseOptions(full));
+        Arrive(document);
+        return document;
+    }
+
+    /// <summary>A file read takes its place among the open ones, before any tab shows it.</summary>
+    private void Arrive(OpenDocument document)
+    {
         document.PreviewFailed += OnPreviewFailed;
+        document.Clashed += (_, _) => SaveConflicted?.Invoke(this, document);
         Opened?.Invoke(this, document);
         documents.Add(document);
-        return document;
     }
 
     /// <summary>An asset whose first decode failed closes, its tabs with it, as a file that could not be read never
@@ -1848,7 +1868,7 @@ public sealed partial class EditorArea : UserControl
         EditorFrame worked = ActiveFrame;
         foreach (EditorFrame frame in frames.ToList())
         {
-            if (frame.Window is { } window && frame.IsEmpty)
+            if (frame.Window is { } window && frame.IsEmpty && !frame.Groups.Any(Awaited))
             {
                 frames.Remove(frame);
                 // Closed by the person, it is closing already.
@@ -1859,7 +1879,7 @@ public sealed partial class EditorArea : UserControl
                 continue;
             }
             bool changed = false;
-            foreach (EditorGroup empty in frame.Groups.Where(g => g.Tabs.Count == 0).ToList())
+            foreach (EditorGroup empty in frame.Groups.Where(g => g.Tabs.Count == 0 && !Awaited(g)).ToList())
             {
                 if (frame.Groups.Count() > 1)
                 {

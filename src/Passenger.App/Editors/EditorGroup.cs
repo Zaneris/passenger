@@ -110,10 +110,34 @@ public sealed class EditorGroup : DockPanel
     /// release notes the app carries, rendered, or of a diff's tab, in the editor's place.</summary>
     private Control? preview;
 
+    /// <summary>What a group with no tab says in the editor's place, made as it first says something.</summary>
+    private ToolWindows.EmptyState? said;
+
+    /// <summary>Has the group say why it has no tab, while it has none (the files of a split it waits for).</summary>
+    public void Say(Words words)
+    {
+        if (said is null)
+        {
+            said = new ToolWindows.EmptyState();
+            editorPlace.Children.Add(said);
+        }
+        said.Say(words);
+        FollowSaid();
+    }
+
+    /// <summary>What the group says in the editor's place, as it shows; null while it has a tab or nothing to say.</summary>
+    public string? Said => said is { IsVisible: true } shown ? shown.Text : null;
+
+    private void FollowSaid() => said?.IsVisible = tabs.Count == 0;
+
     public EditorGroup(EditorArea area)
     {
         this.area = area;
-        tabs.CollectionChanged += (_, _) => area.TabsChanged();
+        tabs.CollectionChanged += (_, _) =>
+        {
+            FollowSaid();
+            area.TabsChanged();
+        };
         Editor = new CodeEditor { IsVisible = false };
         Gutter = new EditorGutter(Editor);
         Find = new FindBar { [DockProperty] = Dock.Top };

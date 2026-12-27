@@ -736,6 +736,16 @@ Folgt der im Commit-Fenster gewählten Datei; hefte die Registerkarte an oder be
         <target state="translated">Details</target>
         <note>What a Markdown file's &lt;details&gt; element with no &lt;summary&gt; shows as its title, as a browser does.</note>
       </trans-unit>
+      <trans-unit id="WaitingForShare">
+        <source>Waiting for {share}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Warten auf {share}…</target>
+        <note>The status bar while a file opened from a network share is looked for, and an empty split whose files are on one: {share} is the share (\\server\code).</note>
+      </trans-unit>
+      <trans-unit id="ShareAway">
+        <source>{share} couldn't be reached</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} war nicht erreichbar</target>
+        <note>Why a file on a network share could not be saved, after a colon, and what an empty split says whose files are on one that did not answer: {share} is the share (\\server\code).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

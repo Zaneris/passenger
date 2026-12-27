@@ -32,12 +32,25 @@ public partial class MainWindow
             }
             bool was = modified;
             modified = document.IsModified;
-            if (modified && !was && !document.IsReadOnly && FileText.IsReadOnly(document.Path))
+            if (modified && !was && !document.IsReadOnly && ShareFiles.Is(document.Path))
+            {
+                IdeErrors.Observe(AskWritableOnShareAsync(document));
+            }
+            else if (modified && !was && !document.IsReadOnly && FileText.IsReadOnly(document.Path))
             {
                 IdeErrors.Observe(MakeWritableAsync([document]));
             }
         };
     };
+
+    /// <summary>Asks as <see cref="MakeWritableAsync"/> does of a share's file typed in, once its host has said it is read-only.</summary>
+    private async Task AskWritableOnShareAsync(OpenDocument document)
+    {
+        if (await BackgroundWork.UnheldThread(() => FileText.IsReadOnly(document.Path)) && document.IsModified && Editors.Documents.Contains(document))
+        {
+            await MakeWritableAsync([document]);
+        }
+    }
 
     /// <summary>Asks whether to make read-only files writable, and makes them so when the person agrees; whether every one
     /// is writable now. Kept read-only, their changes stay unsaved in the editor, and each save says why.</summary>

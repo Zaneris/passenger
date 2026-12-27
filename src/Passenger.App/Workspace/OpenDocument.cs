@@ -134,7 +134,15 @@ public sealed class OpenDocument : Observable
     }
 
     /// <summary>A text file's content as read from the disk, and when.</summary>
-    public readonly record struct FileRead(string Path, FileText Text, DiskStamp Stamp);
+    public readonly record struct FileRead(string Path, FileText Text, DiskStamp Stamp)
+    {
+        /// <summary>What the .editorconfig files over it ask, where they were read with it; null to read them as it opens.</summary>
+        public EditorConfig? Conventions { get; init; }
+    }
+
+    /// <summary>Whether a file opens as its text, which can be read ahead (<see cref="Read"/>), rather than as a picture, a
+    /// font or a workbook.</summary>
+    public static bool OpensAsText(string path) => AssetPreview.KindOf(path) is null && !Tables.Workbook.IsWorkbook(path);
 
     /// <summary>Reads a file as <see cref="Load"/> does one shown as text, on any thread, for <see cref="Of"/> to open.</summary>
     public static FileRead Read(string path, bool asBytes = true)
@@ -153,7 +161,7 @@ public sealed class OpenDocument : Observable
     /// <summary>A file read already, open.</summary>
     public static OpenDocument Of(FileRead read, CSharpParseOptions? options = null)
     {
-        OpenDocument document = new(read.Path, read.Text, options);
+        OpenDocument document = new(read.Path, read.Text, read.Text.IsBinary ? Language.PlainText : Language.ForPath(read.Path), options, read.Conventions);
         document.ReadAt(read.Stamp);
         return document;
     }
@@ -321,7 +329,7 @@ public sealed class OpenDocument : Observable
     /// would stand unmarked. On the UI thread.</summary>
     private static int nextVersion;
 
-    private OpenDocument(string path, FileText file, Language language, CSharpParseOptions? options)
+    private OpenDocument(string path, FileText file, Language language, CSharpParseOptions? options, EditorConfig? conventions = null)
     {
         Path = path;
         Text = new TextDocument(file.Text, nextVersion);
@@ -341,7 +349,7 @@ public sealed class OpenDocument : Observable
         IsBinary = file.IsBinary;
         Language = language;
         detected = Language.Detect(file.Text);
-        Conventions = EditorConfig.For(path);
+        Conventions = conventions ?? EditorConfig.For(path);
         Indentation = Choose();
         FollowLineEnding(file.Text.Contains('\n', StringComparison.Ordinal));
         parser = Parser(options);
@@ -1069,10 +1077,32 @@ public sealed class OpenDocument : Observable
     /// <summary>Reads the .editorconfig files over the file again and follows them: its indentation, and the line break a
     /// file with none yet starts with. As one it was read from changes (<see cref="ConventionsWatch"/>) and the file moves;
     /// and as a save or a layout (Reformat Code, Code Cleanup) begins, which writes by them, as a watcher hears a change
-    /// only a while after it is made.</summary>
+    /// only a while after it is made. A share's are read off the window's thread, a save there writing by those last read.</summary>
     public void ReadConventions()
     {
-        Conventions = EditorConfig.For(Path);
+        if (FoundPaths.IsShares(Path))
+        {
+            IdeErrors.Observe(ReadOnShareAsync());
+        }
+        else
+        {
+            Take(EditorConfig.For(Path));
+        }
+    }
+
+    private async Task ReadOnShareAsync()
+    {
+        string path = Path;
+        EditorConfig? read = await BackgroundWork.UnheldThread(() => ShareFiles.Look(path) == ShareAnswer.Unreached ? null : EditorConfig.For(path));
+        if (read is not null && !closed && path == Path)
+        {
+            Take(read);
+        }
+    }
+
+    private void Take(EditorConfig conventions)
+    {
+        Conventions = conventions;
         Raise(nameof(Conventions));
         FollowLineEnding(Text.Snapshot.LineCount > 1);
         Choose(raise: true);
@@ -1361,7 +1391,7 @@ public sealed class OpenDocument : Observable
         TextEdit[] sorted = [.. edits.OrderBy(e => e.Start)];
         string changed = Text.Snapshot.Apply(sorted).ToString();
         // Written before anything changes, so a write that fails leaves the file and the editor as they were.
-        (FileText, Words?)? written = write ? FileText.Save(Path, changed, after.Encoding, after.Bom, after.Separator == LineSeparator.CR, makeFolder: false) : null;
+        (FileText, Words?, Task<Exception?>?)? written = write ? Put(changed, after.Encoding, after.Bom, after.Separator == LineSeparator.CR, makeFolder: false) : null;
         Text.Perform(sorted, carets, TextEditing.MapThrough(carets, sorted).Clamp(changed.Length),
             () => Undoable(() => Settle(before, write)),
             () => Undoable(() => Settle(after, write)));
@@ -1413,12 +1443,13 @@ public sealed class OpenDocument : Observable
         }
     }
 
-    /// <summary>Whether the file's bytes, read in the encoding taken, are the text as it stands.</summary>
+    /// <summary>Whether the file's bytes, read in the encoding taken, are the text as it stands; a share's, whose host may be
+    /// away, are never asked for.</summary>
     private bool OnDisk()
     {
         try
         {
-            return File.Exists(Path) && FileText.Decode(FileText.Read(Path), Encoding).Text == Text.Snapshot.ToString();
+            return !FoundPaths.IsShares(Path) && File.Exists(Path) && FileText.Decode(FileText.Read(Path), Encoding).Text == Text.Snapshot.ToString();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -1658,7 +1689,8 @@ public sealed class OpenDocument : Observable
     /// changed is what decodes it again (<see cref="Reload"/>).</summary>
     public bool ChangedOnDisk()
     {
-        if (Asset is not null)
+        // A share's save looks as it lands (Clashed).
+        if (Asset is not null || FoundPaths.IsShares(Path))
         {
             return false;
         }
@@ -1842,7 +1874,10 @@ public sealed class OpenDocument : Observable
         {
             return;
         }
-        ReadConventions();
+        if (!FoundPaths.IsShares(Path))
+        {
+            ReadConventions();
+        }
         string text = Text.Snapshot.ToString();
         SelectionSet kept = carets ?? Selections;
         LineSeparator? asked = separatorChosen ? null : Conventions.EndOfLine;
@@ -1858,25 +1893,53 @@ public sealed class OpenDocument : Observable
             SetSeparator(separator);
         }
         FileEncoding? charset = encodingChosen ? null : Conventions.Charset;
-        Write(charset?.Encoding ?? Encoding, charset?.Bom ?? HasBom, makeFolder);
+        Write(charset?.Encoding ?? Encoding, charset?.Bom ?? HasBom, makeFolder, overDisk);
     }
 
     /// <summary>Writes the text as it stands, in an encoding and the file's line separator, and takes that as how the
     /// file is stored.</summary>
-    private void Write(Encoding encoding, bool bom, bool makeFolder = false) =>
-        Wrote(FileText.Save(Path, Text.Snapshot.ToString(), encoding, bom, crBreaks, makeFolder));
+    private void Write(Encoding encoding, bool bom, bool makeFolder = false, bool overDisk = false) =>
+        Wrote(Put(Text.Snapshot.ToString(), encoding, bom, crBreaks, makeFolder, overDisk));
+
+    /// <summary>Writes a text to the file: how it was stored, and, on a share, its landing (<see cref="FileText.SaveOnShare"/>), which
+    /// refuses to go over what something else wrote there unless <paramref name="overDisk"/>.</summary>
+    private (FileText Written, Words? Converted, Task<Exception?>? Landing) Put(string text, Encoding encoding, bool bom, bool breaks, bool makeFolder, bool overDisk = false)
+    {
+        if (!FoundPaths.IsShares(Path))
+        {
+            (FileText stored, Words? said) = FileText.Save(Path, text, encoding, bom, breaks, makeFolder);
+            return (stored, said, null);
+        }
+        // The disk may hold what an earlier save still landing was over, where that one never lands.
+        writtenOver = Landing is { IsCompleted: false } ? [.. writtenOver, Text.Saved] : [Text.Saved];
+        IReadOnlyList<TextSnapshot> over = writtenOver;
+        Encoding? chosen = Chosen;
+        return FileText.SaveOnShare(Path, text, encoding, bom, breaks, makeFolder, first: held =>
+        {
+            if (!overDisk && held is not null && FileText.FromBytes(held, chosen) is { } there && !over.Any(o => o.ToString() == there.Text))
+            {
+                throw new ChangedOnDiskException();
+            }
+        });
+    }
+
+    /// <summary>The texts a save still landing on a share may find on the disk: what the file held as each was made.</summary>
+    private IReadOnlyList<TextSnapshot> writtenOver = [];
+
+    /// <summary>Raised when a save that landed apart found the file changed on the disk by something else, and wrote nothing.</summary>
+    public event EventHandler? Clashed;
 
     /// <summary>Takes how a write stored the file, which now holds the text, or will once the save lands.</summary>
-    private void Wrote((FileText Written, Words? Converted) write)
+    private void Wrote((FileText Written, Words? Converted, Task<Exception?>? Landing) write)
     {
-        (FileText written, Words? converted) = write;
+        (FileText written, Words? converted, Task<Exception?>? apart) = write;
         StoreAs(written);
         // Written, the text is in the encoding it was written in.
         EncodingWarning = null;
         SaveMark was = Landing is { IsCompleted: false } ? landingFrom : Text.LastSave;
         Text.MarkSaved();
         Raise(nameof(IsModified));
-        if (FileText.Landed(Path) is { } landing)
+        if ((apart ?? FileText.Landed(Path)) is { } landing)
         {
             landingFrom = was;
             Landing = LandedAsync(landing, was, Text.Saved);
@@ -1905,7 +1968,14 @@ public sealed class OpenDocument : Observable
         {
             Text.MarkSaved(was);
             Raise(nameof(IsModified));
-            WriteFailed?.Invoke(this, EditorWords.CouldNotBeSaved(Name, RefusedException.Of(refused)));
+            if (refused is ChangedOnDiskException)
+            {
+                Clashed?.Invoke(this, EventArgs.Empty);
+            }
+            else
+            {
+                WriteFailed?.Invoke(this, EditorWords.CouldNotBeSaved(Name, ShareFiles.IsAway(Path, refused) ? EditorWords.ShareAway(ShareFiles.ShareOf(Path)) : RefusedException.Of(refused)));
+            }
         }
         return false;
     }
@@ -1944,6 +2014,9 @@ public sealed class FileRefusedException(Words why, Exception? inner = null) : I
 {
     public Words Why { get; } = why;
 }
+
+/// <summary>A save not made as something else changed the file on the disk since it was last loaded or saved.</summary>
+public sealed class ChangedOnDiskException() : IOException("The file changed on the disk");
 
 /// <summary>A link the editor's banner offers after its notice: its words and what it does.</summary>
 public sealed record NoticeAction(Words Text, Action Run);

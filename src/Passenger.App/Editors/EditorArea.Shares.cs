@@ -24,6 +24,20 @@ public sealed partial class EditorArea
     /// <summary>A share whose host did not answer, or let nobody in, and how many tabs wait for it.</summary>
     public event Action<string, int>? ShareUnreached;
 
+    /// <summary>Whether a tab waited for goes in a group, which stays in its split with none until then.</summary>
+    private bool Awaited(EditorGroup group) => waitingTabs.Any(w => w.Group == group);
+
+    /// <summary>The side of a split whose kept files are all waited for, saying so in their place; null for any other.</summary>
+    private EditorFrame.Leaf? AwaitedLeaf(EditorLayout kept)
+    {
+        if (kept.Split is not null || waitingTabs.LastOrDefault(w => kept.Tabs?.Any(t => ReferenceEquals(t, w.Kept)) == true) is not { } waits)
+        {
+            return null;
+        }
+        waits.Group.Say(EditorWords.WaitingForShare(ShareFiles.ShareOf(waits.Kept.Path)));
+        return new EditorFrame.Leaf(waits.Group);
+    }
+
     /// <summary>Forgets the tabs waited for, as the folder's go.</summary>
     private void ForgetWaiting()
     {
@@ -50,9 +64,10 @@ public sealed partial class EditorArea
     /// <summary>A file opened by hand while its tab was waited for, which then waits no more.</summary>
     private void OpenedMeanwhile(OpenDocument document)
     {
-        if (!coming)
+        if (!coming && waitingTabs.RemoveAll(w => PathNames.Same(w.Kept.Path, document.Path)) > 0)
         {
-            waitingTabs.RemoveAll(w => PathNames.Same(w.Kept.Path, document.Path));
+            // Once its tab has its place, which may be in the split that waited for it.
+            UiThread.Post(Collapse);
         }
     }
 
@@ -62,7 +77,7 @@ public sealed partial class EditorArea
         foreach (WaitingTab tab in tabs)
         {
             // Unheld: a host that is away keeps its thread for as long as the system tries it. Asked of no more once it didn't answer.
-            ShareAnswer answer = unreached > 0 ? ShareAnswer.Unreached : await BackgroundWork.UnheldThread(() => ShareFiles.Look(tab.Kept.Path));
+            ShareFound found = unreached > 0 ? new(ShareAnswer.Unreached, tab.Kept.Path) : await BackgroundWork.UnheldThread(() => ShareFiles.Find(tab.Kept.Path));
             if (opening != tabsOpenings)
             {
                 return;
@@ -71,31 +86,46 @@ public sealed partial class EditorArea
             {
                 continue;
             }
-            if (answer == ShareAnswer.Unreached || answer == ShareAnswer.There && !Came(tab))
+            if (found.Answer == ShareAnswer.Unreached || found.Answer == ShareAnswer.There && !Came(tab, found))
             {
                 unreached++;
             }
             else
             {
                 waitingTabs.Remove(tab);
+                // One gone leaves its split with nothing to show.
+                Collapse();
             }
         }
         if (unreached > 0)
         {
+            foreach (WaitingTab tab in tabs.Where(waitingTabs.Contains))
+            {
+                tab.Group.Say(EditorWords.ShareAway(share));
+            }
             ShareUnreached?.Invoke(share, unreached);
         }
     }
 
     /// <summary>Opens a tab whose host answered, shown only where the person has done nothing since in the file shown in its
     /// place; false where it could not be read after all.</summary>
-    private bool Came(WaitingTab tab)
+    private bool Came(WaitingTab tab, ShareFound found)
     {
         bool untouched = Untouched(tab);
         EditorGroup group = GroupOf(tab);
         coming = true;
-        OpenDocument? read = Load(tab.Kept.Path);
+        OpenDocument? document = found.Refused is not null || found.IsFolder ? null : Find(found.Path);
+        if (document is null && found.Read is { } ahead)
+        {
+            document = OpenDocument.Of(ahead, ParseOptions(ahead.Path));
+            Arrive(document);
+        }
+        else if (document is null && found.Refused is null && !found.IsFolder)
+        {
+            document = Load(found.Path);
+        }
         coming = false;
-        if (read is not { } document)
+        if (document is null)
         {
             return false;
         }

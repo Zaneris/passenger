@@ -2956,6 +2956,16 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <target state="translated" state-qualifier="leveraged-mt">{share} n’a pas pu être joint : {count, plural, one {# fichier} many {# de fichiers} other {# fichiers}} de ce partage {count, plural, one {s’ouvrira} many {s’ouvriront} other {s’ouvriront}} à la prochaine ouverture de ce dossier</target>
         <note>The status bar as a folder opens whose tabs include files on a network share that didn't answer: {share} is the share (\\server\code), {count} how many tabs wait for it.</note>
       </trans-unit>
+      <trans-unit id="ShareNotOpened">
+        <source>{share} couldn't be reached. Not opened: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} n’a pas pu être joint. Non ouvert : {files}</target>
+        <note>The status bar and the Welcome screen as files opened from a network share don't come, its host not answering: {share} is the share (\\server\code), {files} the names of the files asked for there, the first few of many.</note>
+      </trans-unit>
+      <trans-unit id="ShareGivenUp">
+        <source>Stopped waiting for {share}</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’attente de {share} a été abandonnée</target>
+        <note>The status bar as the person gives up the wait for a file on a network share, by Stop or Esc: {share} is the share (\\server\code).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

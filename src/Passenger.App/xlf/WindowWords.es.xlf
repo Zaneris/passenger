@@ -2956,6 +2956,16 @@ La codificación «{encoding}» no admite algunos caracteres del texto, el prime
         <target state="translated" state-qualifier="leveraged-mt">No se pudo acceder a {share}: {count, plural, one {# archivo} many {# de archivos} other {# archivos}} de ahí se {count, plural, one {abrirá} many {abrirán} other {abrirán}} la próxima vez que se abra esta carpeta</target>
         <note>The status bar as a folder opens whose tabs include files on a network share that didn't answer: {share} is the share (\\server\code), {count} how many tabs wait for it.</note>
       </trans-unit>
+      <trans-unit id="ShareNotOpened">
+        <source>{share} couldn't be reached. Not opened: {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo acceder a {share}. Sin abrir: {files}</target>
+        <note>The status bar and the Welcome screen as files opened from a network share don't come, its host not answering: {share} is the share (\\server\code), {files} the names of the files asked for there, the first few of many.</note>
+      </trans-unit>
+      <trans-unit id="ShareGivenUp">
+        <source>Stopped waiting for {share}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se dejó de esperar a {share}</target>
+        <note>The status bar as the person gives up the wait for a file on a network share, by Stop or Esc: {share} is the share (\\server\code).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

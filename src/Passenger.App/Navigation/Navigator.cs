@@ -21,7 +21,7 @@ public sealed record NavigatorParts(
     Func<ProjectSession> Session,
     PopupHost Popups,
     StatusBar Status,
-    Func<string, OpenedAs, Words?> OpenFile,
+    Func<string, OpenedAs, TextPosition?, Words?> OpenFile,
     Func<string, TextSnapshot?> TextOf)
 {
     /// <summary>Go to Declaration from the active editor's caret.</summary>
@@ -99,9 +99,9 @@ public sealed class Navigator
     public void NavigateTo(string path, TextPosition position)
     {
         HistoryPlace? from = Here();
-        Show(path);
-        // Opened files are known by their canonical path: the one given may run through a symlink.
-        if (Editors.Active is { } active && active.Path == PathNames.Canonical(path))
+        Show(path, position);
+        // Opened files are known by their canonical path: the one given may run through a symlink, but for a share's, still to come.
+        if (Editors.Active is { } active && (active.Path == path || !ShareFiles.Is(path) && active.Path == PathNames.Canonical(path)))
         {
             Editors.CodeEditor.GoTo(position);
             if (from is not null && Here() is { } to && (!to.SameTab(from) || to.Line != from.Line))
@@ -146,15 +146,20 @@ public sealed class Navigator
         return new HistoryPlace(tab.Path, offset, text.GetLineFromOffset(offset));
     }
 
-    private bool Reachable(string path) => Editors.Documents.Any(d => d.Path == path) || File.Exists(path);
+    /// <summary>Whether a place's file is there to go to; a share's is taken to be, as its host is asked only once it opens.</summary>
+    private bool Reachable(string path) => Editors.Documents.Any(d => d.Path == path) || ShareFiles.Is(path) || File.Exists(path);
 
-    /// <summary>Opens a file at a place in it for a navigation or Back and Forward, which keep the place it leaves themselves.</summary>
-    private void Show(string path)
+    /// <summary>Whether a file is on a share and not open, so its text is not to be read here.</summary>
+    private bool IsAway(string path) => Editors.Find(path) is null && ShareFiles.Is(path);
+
+    /// <summary>Opens a file at a place in it for a navigation or Back and Forward, which keep the place it leaves themselves
+    /// and put the caret there; one on a share, which comes later, goes to <paramref name="at"/> as it does.</summary>
+    private void Show(string path, TextPosition at)
     {
         navigating = true;
         try
         {
-            parts.OpenFile(path, OpenedAs.AtPlace);
+            parts.OpenFile(path, OpenedAs.AtPlace, at);
         }
         finally
         {
@@ -176,7 +181,7 @@ public sealed class Navigator
             ShowDiff(diff, target.Offset);
             return;
         }
-        Show(target.Path);
+        Show(target.Path, new TextPosition(target.Line, 0));
         if (Editors.Active is { } active && active.Path == target.Path)
         {
             Editors.CodeEditor.GoTo(active.Text.Snapshot.GetPosition(Math.Min(target.Offset, active.Text.Snapshot.Length)));
@@ -242,6 +247,11 @@ public sealed class Navigator
     /// <summary>Goes to a place the history kept, by its offset in the file as it is now, remembered for Back.</summary>
     private void GoToPlace(HistoryPlace place)
     {
+        if (IsAway(place.Path))
+        {
+            NavigateTo(place.Path, new TextPosition(place.Line, 0));
+            return;
+        }
         if (parts.TextOf(place.Path) is { } text)
         {
             NavigateTo(place.Path, text.GetPosition(Math.Min(place.Offset, text.Length)));
@@ -293,9 +303,13 @@ public sealed class Navigator
 
     /// <summary>A place as Recent Locations shows it: its line and those either side, coloured as the file is (an open
     /// file's own colours, or a parse of a closed one's text, made once for each file), and what it is in; null for a
-    /// file that can no longer be read.</summary>
+    /// file that can no longer be read. One on a share is shown with no code, as its host may be away.</summary>
     private RecentLocation? Location(HistoryPlace place, Dictionary<string, (TextSnapshot Text, IHighlighter? Colours)> files, List<IDisposable> made)
     {
+        if (IsAway(place.Path))
+        {
+            return new RecentLocation(place, Path.GetFileName(place.Path), null, place.Line, string.Empty, null);
+        }
         OpenDocument? open = Editors.Find(place.Path);
         if (!files.TryGetValue(place.Path, out (TextSnapshot Text, IHighlighter? Colours) file))
         {
@@ -348,7 +362,7 @@ public sealed class Navigator
             }
             else if (hit is not null)
             {
-                parts.OpenFile(hit.FullPath, OpenedAs.Whole);
+                parts.OpenFile(hit.FullPath, OpenedAs.Whole, null);
             }
         });
     }
@@ -393,7 +407,7 @@ public sealed class Navigator
             }
             else if (row is { OpensWhole: true })
             {
-                parts.OpenFile(row.Path, OpenedAs.Whole);
+                parts.OpenFile(row.Path, OpenedAs.Whole, null);
             }
             else if (row is not null)
             {

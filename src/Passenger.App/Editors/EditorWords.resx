@@ -598,4 +598,12 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>Details</value>
     <comment>What a Markdown file's &lt;details&gt; element with no &lt;summary&gt; shows as its title, as a browser does.</comment>
   </data>
+  <data name="WaitingForShare" xml:space="preserve">
+    <value>Waiting for {share}…</value>
+    <comment>The status bar while a file opened from a network share is looked for, and an empty split whose files are on one: {share} is the share (\\server\code).</comment>
+  </data>
+  <data name="ShareAway" xml:space="preserve">
+    <value>{share} couldn't be reached</value>
+    <comment>Why a file on a network share could not be saved, after a colon, and what an empty split says whose files are on one that did not answer: {share} is the share (\\server\code).</comment>
+  </data>
 </root>

@@ -425,7 +425,7 @@ public partial class MainWindow
         {
             open.Reload(overUnsaved: true);
         }
-        OpenFile(full);
+        OpenInEditor(full, null);
     }
 
     /// <summary>Open Shell: <c>docker exec -it … sh</c> in a Terminal tab of the container's name; an image with no shell

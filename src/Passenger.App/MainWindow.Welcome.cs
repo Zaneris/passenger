@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Passenger.App.Settings;
 using Passenger.App.Welcome;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Workspace;
@@ -128,7 +129,17 @@ public partial class MainWindow
     /// and on the Welcome screen; <paramref name="then"/> is told the window a workspace opened in once begun.</summary>
     public string? Open(string path, Action<MainWindow>? then = null)
     {
-        string full = PathNames.Canonical(path);
+        if (ShareFiles.Is(path))
+        {
+            OpenFromShare(path, Navigation.OpenedAs.Whole, chosen: found => OpenPlace(found.Path, then));
+            return null;
+        }
+        return OpenPlace(PathNames.Canonical(path), then);
+    }
+
+    /// <summary>Opens a place by its canonical path as <see cref="Open(string, Action{MainWindow}?)"/> does.</summary>
+    private string? OpenPlace(string full, Action<MainWindow>? then)
+    {
         if (File.Exists(full) && Folder is null && WorkspaceModel.OpensAsProgram(full))
         {
             // Its folder makes it a project of its own, which runs and which the language server loads.
@@ -142,7 +153,7 @@ public partial class MainWindow
         }
         if (File.Exists(full) && !WorkspaceModel.Opens(full))
         {
-            Words? problem = OpenFile(full, Navigation.OpenedAs.Whole);
+            Words? problem = OpenFound(full, Navigation.OpenedAs.Whole);
             SayOnWelcome(problem);
             return problem?.English;
         }
@@ -192,6 +203,11 @@ public partial class MainWindow
     /// said on the status bar and the Welcome screen.</summary>
     private void OpenInEditor(string path)
     {
+        if (ShareFiles.Is(path))
+        {
+            OpenFile(path, Navigation.OpenedAs.Whole);
+            return;
+        }
         string full = PathNames.Canonical(path);
         if (!File.Exists(full))
         {

@@ -47,11 +47,15 @@ public static class ShareFiles
     public static Func<string, ShareAnswer>? StandIn { get; set; }
 
     /// <summary>Whether a path lies on a share, or under a root the system mounts by itself, outside the folders the IDE works in.</summary>
-    public static bool Is(string path) => !FoundPaths.Askable(path) && FoundPaths.WhyNotAsked(path) is FoundPathRefusal.Share or FoundPathRefusal.Automounted;
+    public static bool Is(string path) => FoundPaths.IsShares(path);
 
     /// <summary>The share a path lies on, its host and the first name under it, as its files are asked for together.</summary>
     public static string ShareOf(string path)
     {
+        if (FoundPaths.StandInShare is { } standIn && PathNames.Within(path, standIn))
+        {
+            return standIn;
+        }
         string[] names = path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
         return OperatingSystem.IsWindows() ? @"\\" + string.Join('\\', names.Take(2)) : "/" + string.Join('/', names.Take(2));
     }
@@ -77,4 +81,45 @@ public static class ShareFiles
             return ShareAnswer.Unreached;
         }
     }
+
+    /// <summary>Looks for a file on its share and, where it is there, reads what opening it asks of the disk, for as long as its
+    /// host takes to answer.</summary>
+    public static ShareFound Find(string path)
+    {
+        ShareAnswer answer = Look(path);
+        if (answer == ShareAnswer.Unreached)
+        {
+            return new(answer, path);
+        }
+        try
+        {
+            string full = PathNames.Canonical(path);
+            return Directory.Exists(full) ? new(ShareAnswer.There, full) { IsFolder = true }
+                : answer == ShareAnswer.Gone ? new(answer, path)
+                : new(answer, full) { Read = OpenDocument.OpensAsText(full) ? OpenDocument.Read(full) with { Conventions = Text.EditorConfig.For(full) } : null };
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            return IsAway(path, refused) ? new(ShareAnswer.Unreached, path) : new(answer, path) { Refused = RefusedException.Of(refused) };
+        }
+    }
+
+    /// <summary>The codes a system gives a network path or a connection to one gone: Windows' own (ERROR_BAD_NETPATH and its
+    /// kind), else the errno of a host down, unreachable or not answering, macOS's and Linux's.</summary>
+    public static IReadOnlyList<int> AwayCodes { get; } = OperatingSystem.IsWindows() ? [51, 53, 55, 59, 64, 67, 121, 1203, 1222, 1231, 1232, 1236]
+        : OperatingSystem.IsMacOS() ? [51, 60, 64, 65] : [101, 110, 112, 113];
+
+    /// <summary>Whether a file of a share could not be read or written as its host was not reached.</summary>
+    public static bool IsAway(string path, Exception refused) => Is(path) && refused is IOException and not IWordedFailure && AwayCodes.Contains(refused.HResult & 0xFFFF);
+}
+
+/// <summary>A file on a share as it was found: there, its path as the disk names it, with its text read ahead where it opens
+/// as that, or a folder; or why it could not be read.</summary>
+public sealed record ShareFound(ShareAnswer Answer, string Path)
+{
+    public bool IsFolder { get; init; }
+
+    public OpenDocument.FileRead? Read { get; init; }
+
+    public Words? Refused { get; init; }
 }
