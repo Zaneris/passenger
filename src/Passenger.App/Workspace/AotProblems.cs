@@ -68,7 +68,9 @@ public sealed class AotProblems(ProjectSession session, EditorArea editors) : Lo
     protected override async Task<IReadOnlyList<Problem>> FindAsync()
     {
         IReadOnlyList<AotProgram> programs = session.AotReadiness.Now;
-        Endpoints = await AskAsync([.. session.Projects.Where(HasNoReflection).Select(p => p.Path)], null, CancellationToken.None);
+        IReadOnlyList<ProjectModel> projects = session.Projects;
+        // Which are asked about is worked out there: a look comes with every change of a web project's code.
+        Endpoints = await AskAsync(await BackgroundWork.Run(() => projects.Where(HasNoReflection).Select(p => p.Path).ToArray()), null, CancellationToken.None);
         HasLooked = programs.Count > 0 || Endpoints.Count > 0;
         if (!HasLooked)
         {

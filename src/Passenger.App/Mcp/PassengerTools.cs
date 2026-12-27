@@ -350,10 +350,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     // The Problems window's lists are this tool's with no path: a tool of their own cost every session's list more.
     [McpServerTool(Name = McpTools.Diagnostics, Title = "Errors and warnings", ReadOnly = true), Description(
-        "A file's errors, warnings and notes as the editor marks them, fresh: C#'s from the language server (its messages too), any " +
+        "A file's errors, warnings and notes as the editor marks them, fresh: C#'s from the language server, any " +
         "other's once its checks have run (XAML's, an MSBuild file's evaluation and NuGet advisories, a web language's server " +
         "and the folder's linters). With no path, or a folder's, what the Problems window lists beyond a file's (within it): toolset (each " +
-        "project's load warnings and errors), build (the last build's, whoever started it), nativeAot (what fails in apps published so, as last built) and solution (every file's, while " +
+        "project's load warnings and errors), build (the last build's), nativeAot (what fails published so) and solution (every file's, while " +
         "settings' solutionWideAnalysis is on), errors first, by file, at most 200 in all; project narrows these. " +
         "severity (error, warning, info, hint) narrows either. rule (an analyzer's id, CA1822) runs that rule alone over the " +
         "solution whatever its severity, listing each place it reports.")]

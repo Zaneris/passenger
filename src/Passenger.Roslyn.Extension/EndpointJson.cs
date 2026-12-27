@@ -94,16 +94,22 @@ internal static partial class RouteReading
     /// contexts told of them; whether the options hold none but contexts read here (<c>Sure</c>).</summary>
     private static async Task<(JsonContexts Contexts, string Name, bool Sure, List<(Site Site, ITypeSymbol[] Types)> Sites)?> LackedAsync(Project project, Func<Site, bool> chosen, CancellationToken cancel)
     {
-        if (!IsWeb(project) || await project.GetCompilationAsync(cancel).ConfigureAwait(false) is not { } compilation
-            || await JsonContexts.OfAsync(project, cancel).ConfigureAwait(false) is not { } contexts)
+        if (!IsWeb(project))
         {
             return null;
         }
         RouteCalls calls = new(project.Solution, null);
+        // Most files map nothing, and are asked about at each pause of typing: nothing is bound for them.
+        Site[] sites = [.. (await calls.InAsync(project, cancel).ConfigureAwait(false)).Endpoints.Where(chosen)];
+        if (sites.Length == 0 || await project.GetCompilationAsync(cancel).ConfigureAwait(false) is not { } compilation
+            || await JsonContexts.OfAsync(project, cancel).ConfigureAwait(false) is not { } contexts)
+        {
+            return null;
+        }
         ProjectRoutes reading = new(project, compilation, [], calls, cancel);
         HashSet<ITypeSymbol> types = new(SymbolEqualityComparer.Default);
         List<(Site Site, IReadOnlyList<ITypeSymbol> Types)> read = [];
-        foreach (Site site in (await calls.InAsync(project, cancel).ConfigureAwait(false)).Endpoints.Where(chosen))
+        foreach (Site site in sites)
         {
             if (await site.BindAsync(cancel).ConfigureAwait(false) is { } bound)
             {
@@ -136,11 +142,11 @@ internal static partial class RouteReading
         {
             return null;
         }
-        List<(Site, ITypeSymbol[])> sites = [.. read.Select(r => (r.Site, Types: r.Types.Where(types.Contains).Distinct<ITypeSymbol>(SymbolEqualityComparer.Default).ToArray())).Where(r => r.Types.Length > 0)];
+        List<(Site, ITypeSymbol[])> lacking = [.. read.Select(r => (r.Site, Types: r.Types.Where(types.Contains).Distinct<ITypeSymbol>(SymbolEqualityComparer.Default).ToArray())).Where(r => r.Types.Length > 0)];
         ITypeSymbol[] lacked = [.. types.OrderBy(t => t.ToDisplayString(), StringComparer.Ordinal)];
         if (held is not null)
         {
-            return (contexts, contexts.Tell(lacked, held, null, null), sure, sites);
+            return (contexts, contexts.Tell(lacked, held, null, null), sure, lacking);
         }
         foreach (string creates in (string[])["CreateSlimBuilder", "CreateBuilder", "CreateEmptyBuilder"])
         {
@@ -149,7 +155,7 @@ internal static partial class RouteReading
                 if (await site.BindAsync(cancel).ConfigureAwait(false) is { } bound && bound.Model.GetSymbolInfo(bound.Call, cancel).Symbol?.ContainingType.ToDisplayString() == "Microsoft.AspNetCore.Builder.WebApplication"
                     && bound.Call.Parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Identifier.ValueText: var builder, Parent.Parent: LocalDeclarationStatementSyntax declared } })
                 {
-                    return (contexts, contexts.Tell(lacked, null, site.Document.Id, (declared.Parent as GlobalStatementSyntax ?? (SyntaxNode)declared, (after, _, context) => Holding(after, builder, context))), sure, sites);
+                    return (contexts, contexts.Tell(lacked, null, site.Document.Id, (declared.Parent as GlobalStatementSyntax ?? (SyntaxNode)declared, (after, _, context) => Holding(after, builder, context))), sure, lacking);
                 }
             }
         }
