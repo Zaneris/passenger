@@ -508,12 +508,12 @@
         <note>Below AotFound, of those of the warnings that can't be shown at a line of the person's code, as it takes several calls together to have them in the program: {count} how many of them.</note>
       </trans-unit>
       <trans-unit id="AotFoundNotLedBack">
-        <source>Which of your calls {count, plural, one {brings it in} other {bring them in}} would take more than the {size} of memory this may use to tell</source>
+        <source>Telling which of your calls bring {count, plural, one {it} other {them}} in takes more than the {size} of memory this check may use</source>
         <target state="translated" state-qualifier="leveraged-mt">आपके कौन से कॉल {count, plural, one {इसे} other {इन्हें}} लाते हैं, यह बताने में {size} से ज़्यादा मेमोरी लगेगी, जितनी इसे इस्तेमाल करने की अनुमति है</target>
         <note>Below AotFound, in place of AotFoundUnplaced, in an app too large for the machine's memory: the warnings are known, but not the lines of code that lead to them. {count} how many warnings; {size} an amount of memory (2 GB).</note>
       </trans-unit>
       <trans-unit id="AotCutShort">
-        <source>{project} was checked for native AOT only in part, as the whole takes more than the {size} of memory this may use: there may be more than the {count, plural, one {# warning} other {# warnings}} found</source>
+        <source>{project} may have more native AOT warnings than the {count, plural, one {# found} other {# found}}, as checking all of it takes more than the {size} of memory this check may use</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} को नेटिव AOT के लिए केवल आंशिक रूप से जाँचा गया, क्योंकि पूरे में {size} से ज़्यादा मेमोरी लगती है, जितनी इसे इस्तेमाल करने की अनुमति है: {count, plural, one {मिली # चेतावनी} other {मिली # चेतावनियों}} से ज़्यादा हो सकती हैं</target>
         <note>A message in Problems, of an app to be published with native AOT whose check in the background was cut short: {project} the project's name, {size} an amount of memory (2 GB), {count} how many warnings the compiler had said by then.</note>
       </trans-unit>

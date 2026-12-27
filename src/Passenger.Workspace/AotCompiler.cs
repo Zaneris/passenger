@@ -58,7 +58,7 @@ public static class AotCompiler
     }
 
     /// <summary>How many times the memory a look takes that leads nothing back one that does takes, the reader's with it.</summary>
-    private const double LeadingBack = 1.9;
+    private const double LeadingBack = 2;
 
     private static async Task<AotLook> OnceAsync(string compiler, IReadOnlyList<string> arguments, string folder, IReadOnlyList<AotFile> files, string own, bool leadsBack, long bound,
         CancellationToken cancel)

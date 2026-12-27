@@ -43,7 +43,8 @@ MSBuild itself is src/Passenger.Host.
   after a build, one program at a time in the whole process, giving way to every start (`GivenWayTo`). Its arguments come
   from the project host (`AotArguments`) over what the build made, so nothing is compiled, restored or looked for beyond it,
   no linker either; the compiler has no way to analyse alone, so `AotCompiler` ends it once its scan's whole graph was read from a
-  `WrittenPipe`, never the disk (a hundred bytes a link, millions of them). What it finds in a package stands at the calls
+  `WrittenPipe`, never the disk (a hundred bytes a link, millions of them), in a process that ends with the look
+  (`AotReading`, src/Passenger.AotReader), never the IDE's own, whose heap it left hundreds of megabytes larger. What it finds in a package stands at the calls
   that bring it in by the graph's own rules (`AotCalls`: a node of two askers needs both), never by a shortest way or a
   package's name, and what no one call brings at the reference; the text it was found in is the last build's (`AotEntry`). Without
   `_IsPublishing`, ASP.NET's assemblies are missing from them, and the compiler then finds nothing without a word.

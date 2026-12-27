@@ -113,9 +113,12 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
         });
         Flow.Step("with too little memory to lead anything back, each package still has its count, and says the calls are not known", () =>
         {
-            // More than Books takes to be looked through, and less than with every link of its graph held too.
             long held = Of(ledger).Held;
             readiness.Bound = held * 4 / 5;
+            Changed(window, ledger, "Books/Program.cs");
+            Assert.False(Of(ledger).LedBack);
+            // What the whole took is more than a look without its links needs, and the next goes straight to that one.
+            readiness.Bound = held;
             Changed(window, ledger, "Books/Program.cs");
             AotProgram found = Of(ledger);
             Assert.True(found is { LedBack: false, Partial: false, Calls.Count: 0, Unplaced: [{ From: Kept, Findings.Count: > 0 }] }, $"held {held} before: {found}");
