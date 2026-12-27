@@ -487,6 +487,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{by} が取り込む {packages} は、{way, select, aot {ネイティブ AOT で} other {トリミング後に}}動作するかどうかを{count, plural, other {示していません}}</target>
         <note>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</note>
       </trans-unit>
+      <trans-unit id="AotBrought">
+        <source>{call} brings in code of {package} that may fail once published with native AOT: the compiler has {count, plural, one {a warning} other {# warnings}} there ({codes}), such as in {member}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} は、ネイティブ AOT で発行すると失敗するおそれのある {package} のコードを取り込みます。コンパイラの警告が{count, plural, other { # 件}}あります ({codes})。例: {member}</target>
+        <note>A warning at a call in C# code, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: the call has code of a package in the program that the compiler warns of. {call} the name of the method or type called, as code writes it; {package} the package's id; {count} how many warnings; {codes} their codes listed (IL2026, IL3050); {member} the full name of the first member warned of, as code writes it.</note>
+      </trans-unit>
+      <trans-unit id="AotBeforeEdit">
+        <source>{said} (as last built, before this was edited)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} (最後のビルドの時点、ここが編集される前)</target>
+        <note>A finding of .NET's native AOT compiler at a line of code that was changed since the build it was found in, so it may no longer be so until the next build: {said} what was said there before.</note>
+      </trans-unit>
+      <trans-unit id="AotFound">
+        <source>The native AOT compiler has {count, plural, one {a warning} other {# warnings}} of what this program uses of {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">このプログラムが使う {package} のコードに、ネイティブ AOT コンパイラの警告が{count, plural, other { # 件}}あります</target>
+        <note>At a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: {package} the package's id, {count} how many warnings it has of the package's code.</note>
+      </trans-unit>
+      <trans-unit id="AotFoundUnplaced">
+        <source>{count, plural, one {# of them is at no line of your code, as no one call of yours brings it in} other {# of them are at no line of your code, as no one call of yours brings them in}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {そのうち # 件は、1 つの呼び出しだけで取り込まれるものではないため、コードのどの行にも示されていません}}</target>
+        <note>Below AotFound, of those of the warnings that can't be shown at a line of the person's code, as it takes several calls together to have them in the program: {count} how many of them.</note>
+      </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">{package} を {version} に移動</target>

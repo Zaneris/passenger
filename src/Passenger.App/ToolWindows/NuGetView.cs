@@ -1709,6 +1709,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             held.IsVisible = row.HeldBack is not null;
             ShownWords.Set(held, ToolTip.TipProperty, row.HeldBack);
             aot.IsVisible = row.Unstated is { ForAot: true };
+            ShownWords.Set((TextBlock)aot.Child!, TextBlock.TextProperty, row.Unstated?.Found is { } found ? ToolWindowWords.AotWarningsTag(found.Count) : ToolWindowWords.AotUnstatedTag);
             trimming.IsVisible = row.Unstated is { ForAot: false };
             ShownWords.Set(aot, ToolTip.TipProperty, row.Unstated?.Said);
             ShownWords.Set(trimming, ToolTip.TipProperty, row.Unstated?.Said);

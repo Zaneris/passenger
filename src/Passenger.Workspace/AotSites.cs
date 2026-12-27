@@ -21,6 +21,9 @@ internal sealed class AotSites
 
     private readonly Dictionary<ulong, List<Named>> byMethod = [];
 
+    /// <summary>The source files, as the build's symbols name them, each with the hash of what was compiled.</summary>
+    public Dictionary<string, string> Sources { get; } = new(PathNames.Comparer);
+
     /// <summary>The assemblies that could be read, whose sources are here to be shown.</summary>
     public HashSet<string> Assemblies { get; } = new(PathNames.Comparer);
 
@@ -55,11 +58,16 @@ internal sealed class AotSites
         using (provider)
         {
             MetadataReader metadata = module.GetMetadataReader(), symbols = provider.GetMetadataReader();
-            if (!symbols.Documents.Any(d => File.Exists(symbols.GetString(symbols.GetDocument(d).Name))))
+            Document[] sources = [.. symbols.Documents.Select(symbols.GetDocument).Where(d => File.Exists(symbols.GetString(d.Name)))];
+            if (sources.Length == 0)
             {
                 return;
             }
             Assemblies.Add(assembly);
+            foreach (Document source in sources)
+            {
+                Sources[symbols.GetString(source.Name)] = Convert.ToHexString(symbols.GetBlobBytes(source.Hash));
+            }
             foreach (MethodDefinitionHandle handle in metadata.MethodDefinitions)
             {
                 MethodDefinition method = metadata.GetMethodDefinition(handle);

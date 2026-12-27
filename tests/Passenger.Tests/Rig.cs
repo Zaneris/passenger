@@ -3723,12 +3723,22 @@ public static class TestProjects
             $$"""{"runtimeOptions": {"tfm": "net{{Environment.Version.Major}}.0", "framework": {"name": "Microsoft.NETCore.App", "version": "{{Environment.Version}}"} } }""");
     }
 
-    private static void Compile(string path, string code, string what, string[] references, Microsoft.CodeAnalysis.OutputKind kind)
+    /// <summary>C# compiled into a library a project can be compiled against: it names .NET's types where the SDK's reference
+    /// assemblies have them, not where this process's do.</summary>
+    public static void CompileReferenced(string path, string code, string what)
     {
-        IEnumerable<Microsoft.CodeAnalysis.MetadataReference> referenced = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
-            .Concat(references)
-            .Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p));
+        string pack = Path.Combine(Dotnet.Root(), "packs", "Microsoft.NETCore.App.Ref"), framework = $"net{Environment.Version.Major}.0";
+        string version = Directory.EnumerateDirectories(pack).First(v => Directory.Exists(Path.Combine(v, "ref", framework)));
+        Compile(path, code, what, Directory.EnumerateFiles(Path.Combine(version, "ref", framework), "*.dll"), Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary);
+    }
+
+    private static void Compile(string path, string code, string what, string[] references, Microsoft.CodeAnalysis.OutputKind kind) =>
+        Compile(path, code, what, ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll")).Concat(references), kind);
+
+    private static void Compile(string path, string code, string what, IEnumerable<string> assemblies, Microsoft.CodeAnalysis.OutputKind kind)
+    {
+        IEnumerable<Microsoft.CodeAnalysis.MetadataReference> referenced = assemblies.Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p));
         Microsoft.CodeAnalysis.CSharp.CSharpCompilation compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create(Path.GetFileNameWithoutExtension(path),
             [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code)], referenced, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(kind));
         Microsoft.CodeAnalysis.Emit.EmitResult emitted = Microsoft.CodeAnalysis.FileSystemExtensions.Emit(compilation, path);

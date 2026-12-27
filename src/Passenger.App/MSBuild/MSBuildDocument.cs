@@ -500,11 +500,12 @@ public sealed class MSBuildDocument : IDisposable
             : [];
 
     /// <summary>A quiet mark on each reference of a project file whose package, or one it brings in, doesn't say it works as the
-    /// project is to be published: one a reference, and none for what another file references.</summary>
+    /// project is to be published: one a reference, and none for what another file references. What the native AOT compiler
+    /// found there that no line of code has is a warning, on the project's element where the file has no such reference.</summary>
     private IEnumerable<Marker> UnstatedMarks(XmlTree tree) =>
         Project is { } project && PathNames.Same(project, Document.Path) && service.Unstated?.Invoke(project) is { } unstated
-            ? UnstatedPackage.ByReference(unstated).Select(r => (At: BringerOf(tree, r.Reference), r.Said)).Where(r => r.At is not null)
-                .Select(r => new Marker(r.At!.Value, MarkerKind.Info, r.Said.English) { Worded = r.Said })
+            ? UnstatedPackage.ByReference(unstated).Select(r => (At: BringerOf(tree, r.Reference) ?? (r.Alone ? tree.Root?.NameRange : null), r.Said, r.Alone)).Where(r => r.At is not null)
+                .Select(r => new Marker(r.At!.Value, r.Alone ? MarkerKind.Warning : MarkerKind.Info, r.Said.English) { Worded = r.Said })
             : [];
 
     /// <summary>Where a project file names a package with no native library, or the first that brings it in; null where it

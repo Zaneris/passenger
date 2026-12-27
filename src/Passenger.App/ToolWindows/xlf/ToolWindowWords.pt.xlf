@@ -2484,6 +2484,11 @@ Mantenha {key} pressionada para selecionar vários filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">AOT não informado</target>
         <note>A tag after a package in the NuGet window, in a project to be published with native AOT: the package doesn't say whether it works so. As short as can be; the tip says the rest.</note>
       </trans-unit>
+      <trans-unit id="AotWarningsTag">
+        <source>{count, plural, one {# AOT warning} other {# AOT warnings}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# aviso de AOT} many {# de avisos de AOT} other {# avisos de AOT}}</target>
+        <note>A tag after a package in the NuGet window, in a project to be published with native AOT: how many warnings .NET's native AOT compiler has of the package's code that the program uses. As short as can be; the tip says the rest.</note>
+      </trans-unit>
       <trans-unit id="TrimmingUnstatedTag">
         <source>trimming not stated</source>
         <target state="translated" state-qualifier="leveraged-mt">corte não informado</target>

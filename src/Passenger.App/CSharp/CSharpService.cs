@@ -3254,14 +3254,18 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// as it is pulled; none while the folder has none, or its file cannot be read.</summary>
     public Func<Roslyn.Extension.LayerRules?>? LayersNow { get; init; }
 
+    /// <summary>What the native AOT compiler found in a file's code, whose text is given (<see cref="AotReadiness.InAsync"/>).</summary>
+    internal Func<string, TextSnapshot, CancellationToken, Task<IReadOnlyList<AotEntry>>>? AotIn { get; init; }
+
     /// <summary>The folder's layer rules as they stand (<see cref="LayersNow"/>).</summary>
     internal Roslyn.Extension.LayerRules? Layers => LayersNow?.Invoke();
 
     /// <summary>Reads the folder's layer rules again, as the window does when their file changes: for a fix that wrote it.</summary>
     internal Action? ReadLayersAgain { get; set; }
 
-    /// <summary>The folder's layer rules changed: each open file pulled again.</summary>
-    internal void LayersChanged() => Each(document => document.RefreshDiagnostics());
+    /// <summary>What Passenger marks in the folder's code changed, its layer rules or what native AOT can't do there: each open
+    /// file pulled again.</summary>
+    internal void MarksChanged() => Each(document => document.RefreshDiagnostics());
 
     /// <summary>What the folder's pages link changed: each open Razor file's classes are checked again.</summary>
     internal void StylesheetsChanged() => Each(document => document.StylesheetsChanged());

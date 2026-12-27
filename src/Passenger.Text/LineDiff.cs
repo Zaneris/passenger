@@ -57,6 +57,28 @@ public static class LineDiff
         return new Comparison(before, after, n, m, mostEdits).Run(prefix, prefix + n, prefix, prefix + m);
     }
 
+    /// <summary>Where some lines of the first text stand in the second, and whether any changed, one line then; null for those
+    /// taken out.</summary>
+    public static (int First, int Last, bool Changed)? Moved(IReadOnlyList<DiffHunk> hunks, int first, int last)
+    {
+        int moved = 0;
+        foreach (DiffHunk hunk in hunks)
+        {
+            if (hunk.OldStart > last || hunk.OldCount == 0 && hunk.OldStart == last + 1)
+            {
+                break;
+            }
+            if (hunk.OldStart + hunk.OldCount > first && hunk.OldCount > 0 || hunk.OldCount == 0 && hunk.OldStart > first)
+            {
+                bool gone = hunk.NewCount == 0 && hunk.OldStart <= first && hunk.OldStart + hunk.OldCount > last;
+                int at = first < hunk.OldStart ? first + moved : hunk.NewStart + Math.Min(first - hunk.OldStart, Math.Max(0, hunk.NewCount - 1));
+                return gone ? null : (at, at, true);
+            }
+            moved += hunk.NewCount - hunk.OldCount;
+        }
+        return (first + moved, last + moved, false);
+    }
+
     /// <summary>The lines a comparison sees, without their breaks ("\r\n" or "\n"). A break at the very end ends the last
     /// line rather than starting an empty one, so blank lines added before it count, as Git counts them.</summary>
     public static string[] Lines(string text)

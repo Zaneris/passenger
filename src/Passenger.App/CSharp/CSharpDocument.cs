@@ -482,7 +482,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         int version = document.Text.Version;
         // Read as the findings are asked (AspireFindingsAsync reads it before it awaits): a later change pulls again.
         pulledAs = AspireRole;
-        IReadOnlyList<Diagnostic> own = lsp.IsLibraryCode ? found : [.. found, .. await ShownFindingsAsync(lsp, cancel)];
+        IReadOnlyList<Diagnostic> own = lsp.IsLibraryCode ? found : AotFolded([.. found, .. await ShownFindingsAsync(lsp, cancel)]);
         if (cancel.IsCancellationRequested || version != document.Text.Version || Lsp != lsp)
         {
             return null;
@@ -506,9 +506,10 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         IReadOnlyList<Diagnostic> unity = await UnityFindingsAsync(cancel);
         IReadOnlyList<Diagnostic> classes = await StylesheetFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> layers = await LayerFindingsAsync(lsp, cancel);
+        IReadOnlyList<Diagnostic> aot = await AotFindingsAsync(cancel);
         IReadOnlyList<Diagnostic> steps = await StepFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> blazor = await BlazorFindingsAsync(lsp, cancel);
-        return [.. aspire, .. compose, .. configuration, .. localization, .. godot, .. unity, .. classes, .. layers, .. steps, .. blazor];
+        return [.. aspire, .. compose, .. configuration, .. localization, .. godot, .. unity, .. classes, .. layers, .. aot, .. steps, .. blazor];
     }
 
     /// <summary>What the project's whole analysis reports in the file, shown with its <paramref name="own"/> diagnostics once
@@ -548,7 +549,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         }
         IReadOnlyList<Diagnostic> aspire = await AspireFindingsAsync(lsp, cancel);
         return [.. aspire, .. await ConfigurationFindingsAsync(aspire, cancel), .. await LocalizationFindingsAsync(cancel), .. await GodotFindingsAsync(cancel),
-            .. await UnityFindingsAsync(cancel), .. await LayerFindingsAsync(lsp, cancel), .. await StepFindingsAsync(lsp, cancel),
+            .. await UnityFindingsAsync(cancel), .. await LayerFindingsAsync(lsp, cancel), .. await AotFindingsAsync(cancel), .. await StepFindingsAsync(lsp, cancel),
             .. await BlazorFindingsAsync(lsp, cancel)];
     }
 

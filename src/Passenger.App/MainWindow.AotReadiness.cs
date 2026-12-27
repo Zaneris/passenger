@@ -12,6 +12,11 @@ public partial class MainWindow
     private void BindAotReadiness(ProjectSession next)
     {
         next.AotReadiness.Starting = () => buildRun.IsBuilding || GivenWayTo.Any(id => actions!.Work.Of(id) is not null);
+        next.AotReadiness.Changed += (_, _) => WhileBound(next, () =>
+        {
+            next.UnstatedPackages.LookAgain();
+            next.CSharp?.MarksChanged();
+        });
         buildRun.BuildFinished += (_, built) => WhileBound(next, () =>
         {
             if (built.Succeeded)

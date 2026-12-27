@@ -7,10 +7,10 @@ using Passenger.Core;
 namespace Passenger.Workspace;
 
 /// <summary>What a look through a whole program with the native AOT compiler came to: what it found, the calls of the person's
-/// code that bring it in and what no one call does, whether it was cut short by the memory it may take, so more may be there
+/// code that bring it in and what no one call does, the files of those calls with the hash of what was compiled, whether it was cut short by the memory it may take, so more may be there
 /// and no call is told, what it held at most and for how long; or what the compiler said as it failed, its findings then none
 /// of the program's.</summary>
-public sealed record AotLook(IReadOnlyList<AotFinding> Findings, IReadOnlyList<AotCall> Calls, IReadOnlyList<AotUnplaced> Unplaced, bool Partial, TimeSpan Took, long Held, string? Problem = null);
+public sealed record AotLook(IReadOnlyList<AotFinding> Findings, IReadOnlyList<AotCall> Calls, IReadOnlyList<AotUnplaced> Unplaced, IReadOnlyDictionary<string, string> Sources, bool Partial, TimeSpan Took, long Held, string? Problem = null);
 
 /// <summary>The native AOT compiler run for its analysis alone: it is given what a publish gives it but the detail of each
 /// package's findings and its graph of what asks for what, read from a pipe, ended as soon as that is whole, before it
@@ -49,9 +49,9 @@ public static class AotCompiler
         long began = Stopwatch.GetTimestamp();
         string given = Path.Combine(own, "look.rsp"), made = Path.Combine(own, Object);
         Forget(made);
-        string[] files = [.. arguments.Where(a => a.Length > 0).Select(AssemblyOf).OfType<string>().Select(a => Path.GetFullPath(a, folder)).Distinct(PathNames.Comparer)];
-        AotSites sites = AotSites.Of(files.Where(f => packageOf(f) is null));
-        AotAssembly[] assemblies = [.. files.Select(f => new AotAssembly(f, packageOf(f) is { } package && !IsDotnetsOwn(package) ? package : null, sites.Assemblies.Contains(f)))];
+        string[] assembled = [.. arguments.Where(a => a.Length > 0).Select(AssemblyOf).OfType<string>().Select(a => Path.GetFullPath(a, folder)).Distinct(PathNames.Comparer)];
+        AotSites sites = AotSites.Of(assembled.Where(f => packageOf(f) is null));
+        AotAssembly[] assemblies = [.. assembled.Select(f => new AotAssembly(f, packageOf(f) is { } package && !IsDotnetsOwn(package) ? package : null, sites.Assemblies.Contains(f)))];
         using WrittenPipe pipe = new(own);
         AtomicFile.Write(given, Encoding.UTF8.GetBytes(string.Join('\n', [.. arguments.Where(a => !IsOutput(a)), $"-o:{made}", "--scan", $"--scandgmllog:{pipe.Path}", "--scanfulllog",
             $"--parallelism:{Numbers.Said(Math.Max(1, Environment.ProcessorCount / 2))}"]) + "\n"));
@@ -95,8 +95,10 @@ public static class AotCompiler
             await heard.WaitAsync(cancel).ConfigureAwait(false);
             over |= graph is null && last.Contains("memory", StringComparison.OrdinalIgnoreCase);
             AotFinding[] findings = [.. found.Keys];
+            HashSet<string> files = new(PathNames.Comparer);
             (IReadOnlyList<AotCall> calls, IReadOnlyList<AotUnplaced> unplaced) = graph is null ? ([], []) : AotCalls.Of(findings, graph, sites, cancel);
-            return new AotLook(findings, calls, unplaced, over, took, held, through || over ? null : last);
+            files.UnionWith(calls.Select(c => c.Site.File).Concat(findings.Select(f => f.File).OfType<string>()));
+            return new AotLook(findings, calls, unplaced, sites.Sources.Where(s => files.Contains(s.Key)).ToDictionary(), over, took, held, through || over ? null : last);
 
             async Task<AotGraph?> ReadAsync(CancellationToken cancel)
             {

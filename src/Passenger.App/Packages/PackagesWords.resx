@@ -400,6 +400,22 @@
     <value>{by} brings in {packages}, which {count, plural, one {doesn''t say whether it works} other {don''t say whether they work}} {way, select, aot {with native AOT} other {trimmed}}</value>
     <comment>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</comment>
   </data>
+  <data name="AotBrought" xml:space="preserve">
+    <value>{call} brings in code of {package} that may fail once published with native AOT: the compiler has {count, plural, one {a warning} other {# warnings}} there ({codes}), such as in {member}</value>
+    <comment>A warning at a call in C# code, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: the call has code of a package in the program that the compiler warns of. {call} the name of the method or type called, as code writes it; {package} the package's id; {count} how many warnings; {codes} their codes listed (IL2026, IL3050); {member} the full name of the first member warned of, as code writes it.</comment>
+  </data>
+  <data name="AotBeforeEdit" xml:space="preserve">
+    <value>{said} (as last built, before this was edited)</value>
+    <comment>A finding of .NET's native AOT compiler at a line of code that was changed since the build it was found in, so it may no longer be so until the next build: {said} what was said there before.</comment>
+  </data>
+  <data name="AotFound" xml:space="preserve">
+    <value>The native AOT compiler has {count, plural, one {a warning} other {# warnings}} of what this program uses of {package}</value>
+    <comment>At a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: {package} the package's id, {count} how many warnings it has of the package's code.</comment>
+  </data>
+  <data name="AotFoundUnplaced" xml:space="preserve">
+    <value>{count, plural, one {# of them is at no line of your code, as no one call of yours brings it in} other {# of them are at no line of your code, as no one call of yours brings them in}}</value>
+    <comment>Below AotFound, of those of the warnings that can't be shown at a line of the person's code, as it takes several calls together to have them in the program: {count} how many of them.</comment>
+  </data>
   <data name="MoveToNative" xml:space="preserve">
     <value>Move {package} to {version}</value>
     <comment>A fix on a package that has no native library for a system, and Publish's button beside that warning: the version of the package to move the project to.</comment>

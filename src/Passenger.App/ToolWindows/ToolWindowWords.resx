@@ -1994,6 +1994,10 @@ Hold {key} to select multiple filters</value>
     <value>AOT not stated</value>
     <comment>A tag after a package in the NuGet window, in a project to be published with native AOT: the package doesn't say whether it works so. As short as can be; the tip says the rest.</comment>
   </data>
+  <data name="AotWarningsTag" xml:space="preserve">
+    <value>{count, plural, one {# AOT warning} other {# AOT warnings}}</value>
+    <comment>A tag after a package in the NuGet window, in a project to be published with native AOT: how many warnings .NET's native AOT compiler has of the package's code that the program uses. As short as can be; the tip says the rest.</comment>
+  </data>
   <data name="TrimmingUnstatedTag" xml:space="preserve">
     <value>trimming not stated</value>
     <comment>As AotUnstatedTag, in a project to be published trimmed, with the code it doesn't use left out.</comment>

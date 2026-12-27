@@ -487,6 +487,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{by} include {packages}, che non {count, plural, one {dice se funziona} other {dicono se funzionano}} {way, select, aot {con AOT nativo} other {dopo la riduzione}}</target>
         <note>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</note>
       </trans-unit>
+      <trans-unit id="AotBrought">
+        <source>{call} brings in code of {package} that may fail once published with native AOT: the compiler has {count, plural, one {a warning} other {# warnings}} there ({codes}), such as in {member}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} porta codice di {package} che può non funzionare una volta pubblicato con Native AOT: il compilatore vi dà {count, plural, one {un avviso} many {# di avvisi} other {# avvisi}} ({codes}), per esempio in {member}</target>
+        <note>A warning at a call in C# code, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: the call has code of a package in the program that the compiler warns of. {call} the name of the method or type called, as code writes it; {package} the package's id; {count} how many warnings; {codes} their codes listed (IL2026, IL3050); {member} the full name of the first member warned of, as code writes it.</note>
+      </trans-unit>
+      <trans-unit id="AotBeforeEdit">
+        <source>{said} (as last built, before this was edited)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said} (secondo l’ultima compilazione, prima che questo fosse modificato)</target>
+        <note>A finding of .NET's native AOT compiler at a line of code that was changed since the build it was found in, so it may no longer be so until the next build: {said} what was said there before.</note>
+      </trans-unit>
+      <trans-unit id="AotFound">
+        <source>The native AOT compiler has {count, plural, one {a warning} other {# warnings}} of what this program uses of {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il compilatore Native AOT dà {count, plural, one {un avviso} many {# di avvisi} other {# avvisi}} su ciò che questo programma usa di {package}</target>
+        <note>At a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: {package} the package's id, {count} how many warnings it has of the package's code.</note>
+      </trans-unit>
+      <trans-unit id="AotFoundUnplaced">
+        <source>{count, plural, one {# of them is at no line of your code, as no one call of yours brings it in} other {# of them are at no line of your code, as no one call of yours brings them in}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# di essi non è su alcuna riga del codice, perché nessuna chiamata lo porta da sola} many {# di essi non sono su alcuna riga del codice, perché nessuna chiamata li porta da sola} other {# di essi non sono su alcuna riga del codice, perché nessuna chiamata li porta da sola}}</target>
+        <note>Below AotFound, of those of the warnings that can't be shown at a line of the person's code, as it takes several calls together to have them in the program: {count} how many of them.</note>
+      </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">Porta {package} alla versione {version}</target>

@@ -210,7 +210,7 @@ public partial class MainWindow
             Refuse(problem);
         }
         of.Layers = rules;
-        of.CSharp?.LayersChanged();
+        of.CSharp?.MarksChanged();
         of.MSBuild.MarksChanged();
         dependencyMap?.RulesChanged();
     }

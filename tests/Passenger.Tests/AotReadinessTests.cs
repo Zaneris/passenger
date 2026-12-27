@@ -1,12 +1,12 @@
 using Avalonia.Headless.XUnit;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Emit;
 using Passenger.App;
+using Passenger.App.CSharp;
 using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
+using Passenger.Lsp;
 using Passenger.Text;
 using Passenger.Workspace;
 
@@ -32,7 +32,7 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
             public static void Read()
             {
                 Console.WriteLine(Ledger.Write(4));
-                Console.WriteLine(Ledger.Count("System.String"));
+                Console.WriteLine(Ledger.Count("System.String") + System.Text.Json.JsonSerializer.Serialize(3));
             }
         }
 
@@ -54,11 +54,12 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
     {
         Assert.SkipWhen(AotFixTests.Lacks is not null, $"No app is looked through for native AOT here: {AotFixTests.Lacks} is not in the package folder");
         using IDisposable hang = Limits.BeginHang();
-        MainWindow window = apps.Open("Till/Program.cs", languageServer: false);
+        MainWindow window = apps.Open("Books/Program.cs");
         AotReadiness readiness = window.Session.AotReadiness;
-        string till = apps.PathOf("Till/Till.csproj"), shop = apps.PathOf("Shop/Shop.csproj"), ledger = apps.PathOf("Books/Books.csproj");
-        AotProgram Of(string project) => readiness.Now.Single(p => PathNames.Same(p.Project, project));
-        string kept = StateStore.CacheIn(StateStore.DefaultRoot, "aot", FileNames.Hash(PathNames.Canonical(till), 16) + ".json");
+        string till = At("Till/Till.csproj"), shop = At("Shop/Shop.csproj"), ledger = At("Books/Books.csproj");
+        AotProgram Of(string project) => readiness.Now.FirstOrDefault(p => PathNames.Same(p.Project, project))
+            ?? throw new Xunit.Sdk.XunitException($"{Path.GetFileName(project)} was not looked through, only [{string.Join(", ", readiness.Now.Select(p => p.Project))}]: {string.Join('\n', Ui.Shared(IdeLog.PathOf(IdeLog.Ide)).Split('\n').Where(l => l.Contains("AOT", StringComparison.Ordinal)))}");
+        string kept = StateStore.CacheIn(StateStore.DefaultRoot, "aot", FileNames.Hash(till, 16) + ".json");
         Flow.Step("what it finds stands at the line of the app's code, whole, and nothing is left beside the app's output", () =>
         {
             Built(window, BuildKind.Build);
@@ -71,15 +72,22 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
             Assert.False(Of(shop).Partial);
             Assert.Equal(output, Output());
         });
-        Flow.Step("what it finds in a package stands at each call that brings it in, on the call's own line, and at no other", () =>
+        Flow.Step("what it finds in a package stands at each call that brings it in, at its statement, and at no other", () =>
         {
             AotProgram found = Of(ledger);
-            Assert.Equal([("Count", Line("Ledger.Count(")), ("Write", Line("Ledger.Write(3)")), ("Write", Line("Ledger.Write(4)"))], found.Calls.Where(c => c.From == Kept).Select(c => (c.Site.Called, c.Site.Line)).Order());
+            Assert.Equal([("Count", Line("Ledger.Count(")), ("Write", Line("\"Three: \"")), ("Write", Line("Ledger.Write(4)"))], found.Calls.Where(c => c.From == Kept).Select(c => (c.Site.Called, c.Site.Line)).Order());
             AotCall[] writes = [.. found.Calls.Where(c => c.Site.Called == "Write")];
             Assert.True(writes[0].Findings.Count > 0 && writes[0].Findings.SequenceEqual(writes[1].Findings), "two calls of one method don't each have all that it brings");
             Assert.Empty(found.Unplaced);
 
             static int Line(string code) => Array.FindIndex(Books.Split('\n'), l => l.Contains(code, StringComparison.Ordinal)) + 1;
+        });
+        Flow.Step("the calls are marked where they are written, in the warning .NET has at the line where it has one, and follow what is edited", () => Marked(window));
+        Flow.Step("the package's reference says what the compiler found, in place of what its author left unsaid", () =>
+        {
+            window.OpenFile(ledger);
+            Ui.WaitFor(() => window.Session.UnstatedPackages.Now is [{ Id: Kept, Found: { Count: > 0, Unplaced: 0 } }], () => $"the compiler's word of {Kept}, not [{string.Join("; ", window.Session.UnstatedPackages.Now)}]");
+            Ui.WaitFor(() => window.EditorArea.Active!.Markers.Any(m => m.Kind == MarkerKind.Info && m.Message == window.Session.UnstatedPackages.Now[0].Said.English), "its reference's mark");
         });
         Flow.Step("a program built to the same is not looked through again", () =>
         {
@@ -90,6 +98,8 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
         });
         Flow.Step("a look gives way at once to a build, and is made after it", () =>
         {
+            window.OpenFile(apps.PathOf("Till/Program.cs"));
+            Ui.Settle();
             window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(0, 0, "// Changed.\n")]);
             Built(window, BuildKind.Build);
             Ui.PumpUntil(() => readiness.IsLooking, "Till, changed, to be looked through");
@@ -110,6 +120,36 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
         window.ApplySettings(window.Settings with { AnalyzeForAot = true });
         window.Close();
     }
+
+    private static void Marked(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument books = window.EditorArea.Active!;
+        CSharpDocument server = window.CSharpService!.For(books)!;
+        (string Called, int Line, DiagnosticSeverity? Severity)[] Calls() => [.. server.Diagnostics.Where(d => d.Source == "Passenger.Aot").OrderBy(d => d.Range.Start.Line)
+            .Select(d => (editor.Document.Snapshot.GetLineText(d.Range.Start.Line)[d.Range.Start.Character..d.Range.End.Character], d.Range.Start.Line, d.Severity))];
+        int LineOf(string code) => Array.FindIndex(editor.Document.Snapshot.ToString().Split('\n'), l => l.Contains(code, StringComparison.Ordinal));
+        void Shows(string what, params (string, int, DiagnosticSeverity?)[] calls) => Ui.WaitFor(() => Calls().SequenceEqual(calls),
+            () => $"{what}, not [{string.Join("; ", server.Diagnostics.Select(d => $"{d.Source} {d.Code} {d.Severity} {d.Range} {d.Message}"))}]", TimeSpan.FromMinutes(1));
+
+        Shows("both calls of Write marked", ("Write", LineOf("Ledger.Write(3)"), DiagnosticSeverity.Warning), ("Write", LineOf("Ledger.Write(4)"), DiagnosticSeverity.Warning));
+        Diagnostic[] together = [.. server.Diagnostics.Where(d => d.Range.Start.Line == LineOf("Ledger.Count("))];
+        Assert.True(together.Count(d => d.Worded is not null && d.Message.Contains(Kept, StringComparison.Ordinal)) == 1 && together.All(d => d.Code?.StartsWith("IL", StringComparison.Ordinal) == true),
+            $"What Count brings is not in one warning of .NET's at its line: [{string.Join("; ", together.Select(d => $"{d.Code} {d.Message}"))}]");
+
+        string text = editor.Document.Snapshot.ToString();
+        int edited = text.IndexOf("Ledger.Write(4)", StringComparison.Ordinal);
+        editor.ApplyEdits([new TextEdit(0, 0, "// Books.\n"), new TextEdit(edited + "Ledger.Write(".Length, 1, "5")]);
+        (string, int, DiagnosticSeverity?)[] now = [("Write", LineOf("Ledger.Write(3)"), DiagnosticSeverity.Warning), ("Console.WriteLine(Ledger.Write(5));", LineOf("Ledger.Write(5)"), DiagnosticSeverity.Information)];
+        Shows("the call edited said to be, the other moved", now);
+        editor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Shows("both as they were with the edit undone", ("Write", LineOf("Ledger.Write(3)"), DiagnosticSeverity.Warning), ("Write", LineOf("Ledger.Write(4)"), DiagnosticSeverity.Warning));
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+    }
+
+    private string At(string name) => PathNames.Canonical(apps.PathOf(name));
 
     private static void Built(MainWindow window, BuildKind kind)
     {
@@ -142,13 +182,9 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
                 </configuration>
                 """);
             string library = Path.Combine(Folder, "Kept.dll");
-            EmitResult made = CSharpCompilation.Create("Kept", [CSharpSyntaxTree.ParseText(Library)], [.. References()], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)).Emit(library);
-            Assert.True(made.Success, string.Join('\n', made.Diagnostics));
+            TestProjects.CompileReferenced(library, Library, "the package's library");
             Directory.CreateDirectory(Path.Combine(Folder, "feed"));
             File.WriteAllBytes(Path.Combine(Folder, "feed", $"{Kept}.1.0.0.nupkg"), StandInFeed.Package(Kept, "1.0.0", library: library));
         }
-
-        private static IEnumerable<MetadataReference> References() =>
-            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Where(p => Path.GetFileName(p).StartsWith("System.", StringComparison.Ordinal)).Select(p => MetadataReference.CreateFromFile(p));
     }
 }

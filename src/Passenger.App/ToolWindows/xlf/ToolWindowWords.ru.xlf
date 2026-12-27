@@ -2484,6 +2484,11 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">AOT не указан</target>
         <note>A tag after a package in the NuGet window, in a project to be published with native AOT: the package doesn't say whether it works so. As short as can be; the tip says the rest.</note>
       </trans-unit>
+      <trans-unit id="AotWarningsTag">
+        <source>{count, plural, one {# AOT warning} other {# AOT warnings}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# предупреждение AOT} few {# предупреждения AOT} many {# предупреждений AOT} other {# предупреждения AOT}}</target>
+        <note>A tag after a package in the NuGet window, in a project to be published with native AOT: how many warnings .NET's native AOT compiler has of the package's code that the program uses. As short as can be; the tip says the rest.</note>
+      </trans-unit>
       <trans-unit id="TrimmingUnstatedTag">
         <source>trimming not stated</source>
         <target state="translated" state-qualifier="leveraged-mt">обрезка не указана</target>

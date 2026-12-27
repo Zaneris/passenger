@@ -297,8 +297,8 @@ public sealed class ProjectSession : IAsyncDisposable
             UnityProject = () => Workspace?.Unity,
         };
         MissingNatives = new MissingNatives(() => Projects, Packages);
-        UnstatedPackages = new UnstatedPackages(() => Projects, Packages);
         AotReadiness = new AotReadiness(() => (Folder, Workspace, Projects), setup.StateFolder, () => setup.Settings().AnalyzeForAot);
+        UnstatedPackages = new UnstatedPackages(() => Projects, Packages, AotReadiness.Whole);
         PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
@@ -3079,6 +3079,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 FirstProjects = ActiveProjectsAsync,
                 ProjectsNow = () => Projects,
                 LayersNow = () => Layers,
+                AotIn = AotReadiness.InAsync,
                 UnloadedNow = () => [.. Workspace?.Projects.Where(p => Unloaded.Contains(p.Path)) ?? []],
                 Frameworks = Frameworks,
                 Feed = DesignTimeBuilds.Feed,

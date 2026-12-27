@@ -1,4 +1,6 @@
+using System.Text;
 using Passenger.TestTables;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Core;
@@ -19,4 +21,55 @@ public sealed class AotFindingsTests
         ("System.OutOfMemoryException: Insufficient memory to continue the execution of the program.", null),
         ("", null),
     ], row => Assert.Equal(row.Read, AotFindings.Read(row.Line)));
+
+    [Fact]
+    public void A_findings_member_has_the_key_of_its_node_in_the_compilers_graph() => Cases.Each<(string Member, string Node)>(
+    [
+        ("Dapper.SqlMapper.Query<T>(IDbConnection,String)", "Dapper_Dapper_SqlMapper__Query_0<System___Canon>"),
+        ("Pack.Resolver.Cache`1..cctor()", "Pack_Pack_Resolver_Cache_1<System___Canon>___cctor"),
+        ("Pack.Resolver.<>c.<.cctor>b__6_1(Type)", "Pack_Pack_Resolver___c____cctor_b__6_1"),
+        ("Mongo.Lookup`2.Lookup`2(Ser`1<TLocal>,Ser`1<!1>)", "Mongo_Mongo_Lookup_2<A__B>___ctor"),
+        ("House.Types.Nested.Type.get", "House_House_Types_Nested__get_Type"),
+        ("Dapper.Row.Descriptor", "_ZTV22Dapper_Dapper_Row_Descriptor constructed"),
+        ("Data.Reader.GetFieldType(Int32)", "VirtualMethodUse [Data]Data.Reader.GetFieldType(int32)"),
+        ("Data.Reader.Get<T>(Int32)", "__GenericDict_Data_Data_Reader__Get<String>"),
+    ], row =>
+    {
+        byte[] label = Encoding.UTF8.GetBytes(row.Node), assembly = Encoding.UTF8.GetBytes(row.Member.Split('.')[0] + "_");
+        ulong node = AotNames.VirtualCall(label) ?? AotNames.Key(AotNames.Named(label)[assembly.Length..]);
+        Assert.Contains(node, AotCalls.KeysOf(row.Member));
+    }, row => row.Member);
+
+    /// <summary>B is asked for by A and by both C and D together; the call of a generic virtual member has its answer in the
+    /// program only once the answer's type is made.</summary>
+    [Fact]
+    public async Task What_the_graph_has_in_a_program_only_once_two_others_are_is_there_with_both_alone()
+    {
+        string[] nodes = ["App_One__Go", "(x, y)", "Kit_Kit_C__M", "Kit_Kit_D__M", "Kit_Kit_B__M", "__GVMDependenciesNode_Kit_Kit_I__G", "__GVMImplNode_Kit_Kit_E__G", "_ZTV9Kit_Kit_E constructed"];
+        string graph = "<DirectedGraph>\n<Nodes>\n" + string.Concat(nodes.Select((n, i) => $"  <Node Id=\"{i}\" Label=\"{n}\" />\n")) + "</Nodes>\n<Links>\n"
+            + "  <Link Source=\"2\" Target=\"1\" Reason=\"Primary\" Stroke=\"#00FF00\" />\n  <Link Source=\"3\" Target=\"1\" Reason=\"Secondary\" Stroke=\"#00FF00\" />\n"
+            + "  <Link Source=\"1\" Target=\"4\" Reason=\"call\" Stroke=\"#0000FF\" />\n  <Link Source=\"5\" Target=\"6\" Reason=\"impl\" Stroke=\"#0000FF\" />\n</Links>\n</DirectedGraph>\n";
+        AotAssembly[] assemblies = [new("/app/App.dll", null, Own: true), new("/packages/kit/Kit.dll", "Kit", Own: false)];
+        async Task<AotGraph?> Read(string text) => await AotGraph.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(text)), assemblies, static () => { }, TestContext.Current.CancellationToken);
+        AotGraph read = (await Read(graph))!;
+        Assert.True(read.Kinds[0].HasFlag(AotGraph.Node.Own) && read.Kinds[1].HasFlag(AotGraph.Node.Both) && read.AssemblyOf(4)?.Package == "Kit");
+        Assert.Equal([2, 3], read.AskersOf(1).ToArray().Order());
+        int both = Assert.Single(read.AskersOf(6).ToArray());
+        Assert.True(read.Kinds[both].HasFlag(AotGraph.Node.Both));
+        Assert.Equal([5, 7], read.AskersOf(both).ToArray().Order());
+        Assert.Null(await Read(graph[..graph.IndexOf("</Links>", StringComparison.Ordinal)]));
+    }
+
+    [Fact]
+    public void An_entry_goes_with_its_statement_and_says_it_was_edited_only_where_it_was() => Cases.Each<(string Holds, string Now, (int, int, bool)? Moved)>(
+    [
+        ("nothing edited", "a b c d", (1, 2, false)),
+        ("lines put in above", "a x y b c d", (3, 4, false)),
+        ("a line put in right above", "a x b c d", (2, 3, false)),
+        ("a line put in right below", "a b c x d", (1, 2, false)),
+        ("a line put in within", "a b x c d", (1, 1, true)),
+        ("its last line edited", "a b x d", (1, 1, true)),
+        ("the line above taken out", "b c d", (0, 1, false)),
+        ("itself taken out", "a d", null),
+    ], row => Assert.Equal(row.Moved, LineDiff.Moved(LineDiff.Hunks("a b c d".Split(' '), row.Now.Split(' ')), 1, 2)), row => row.Holds);
 }

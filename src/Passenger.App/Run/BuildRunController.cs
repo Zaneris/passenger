@@ -483,6 +483,7 @@ public sealed partial class BuildRunController
         checking = kind is BuildKind.Build or BuildKind.Rebuild && publish is null && side is null && cause != BuildCause.BeforeLaunch ? [] : null;
         made.Clear();
         Words? unsaved = parts.Editors.SaveAllSaying();
+        session.AotReadiness.Building();
         session.Problems.Clear();
         reading = new ProblemReader();
         builtTexts = null;

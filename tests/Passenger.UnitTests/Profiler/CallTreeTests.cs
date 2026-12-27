@@ -1,4 +1,5 @@
 using Passenger.App.Profiling;
+using Passenger.Core;
 using Passenger.Profiler;
 
 namespace Passenger.UnitTests.Profiler;

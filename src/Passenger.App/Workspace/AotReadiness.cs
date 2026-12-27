@@ -1,17 +1,19 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Passenger.App.Packages;
 using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Host;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.App.Workspace;
 
 /// <summary>What the native AOT compiler found in a project's program as it was last built, whether its memory's bound cut the
-/// look short, the hash of what it was given (<see cref="AotCompiler.Hash"/>), and the calls that bring what was found in
-/// packages.</summary>
-public sealed record AotProgram(string Project, string Hash, bool Partial, IReadOnlyList<AotFinding> Findings, IReadOnlyList<AotCall> Calls, IReadOnlyList<AotUnplaced> Unplaced);
+/// look short, the hash of what it was given (<see cref="AotCompiler.Hash"/>), the calls that bring what was found in packages, and the
+/// hash of what was compiled of those calls' files.</summary>
+public sealed record AotProgram(string Project, string Hash, bool Partial, IReadOnlyList<AotFinding> Findings, IReadOnlyList<AotCall> Calls, IReadOnlyList<AotUnplaced> Unplaced, IReadOnlyDictionary<string, string> Sources);
 
 /// <summary>Whether the folder's programs to be published with native AOT work so, as the compiler's own analysis of each
 /// whole program says: looked at in the background after a build that succeeds, with nothing published, restored or
@@ -34,6 +36,11 @@ public sealed class AotReadiness
     /// <summary>Each program's build as last looked at, so a build that left it as it was asks MSBuild nothing.</summary>
     private readonly Dictionary<string, FileStamp> looked = new(PathNames.Comparer);
     private CancellationTokenSource? looking;
+
+    /// <summary>Each file edited since the last build that ended well began, as that build read it, and those edited since one
+    /// under way began.</summary>
+    private Dictionary<string, TextSnapshot> edited = new(PathNames.Comparer);
+    private Dictionary<string, TextSnapshot>? building;
 
     /// <param name="open">The folder open, its workspace and projects as they stand.</param>
     /// <param name="state">The state folder in whose cache what was found is kept, by project.</param>
@@ -75,9 +82,50 @@ public sealed class AotReadiness
     {
         UiThread.Check();
         Stop();
+        (edited, building) = (building ?? edited, null);
         if (on())
         {
             waiting.Restart();
+        }
+    }
+
+    /// <summary>A build begins: what is edited from now on is not in it.</summary>
+    public void Building() => building = new Dictionary<string, TextSnapshot>(PathNames.Comparer);
+
+    /// <summary>An open file was edited, <paramref name="before"/> its text until then.</summary>
+    public void Edited(string path, TextSnapshot before)
+    {
+        edited.TryAdd(path, before);
+        building?.TryAdd(path, before);
+    }
+
+    /// <summary>What was found in one project's program, whole; null where it was not looked at, or not to its end.</summary>
+    public AotProgram? Whole(string project) => Now.FirstOrDefault(p => !p.Partial && PathNames.Same(p.Project, project));
+
+    /// <summary>What stands in an open file, whose text is <paramref name="now"/>: each entry at its code as edits since the build
+    /// have moved it. None for a file whose text the build did not read, as its lines are not known.</summary>
+    public async Task<IReadOnlyList<AotEntry>> InAsync(string path, TextSnapshot now, CancellationToken cancel)
+    {
+        UiThread.Check();
+        AotProgram[] of = [.. Now.Where(p => p.Sources.ContainsKey(path))];
+        TextSnapshot? before = edited.GetValueOrDefault(path);
+        return of.Length == 0 ? [] : await BackgroundWork.Run(() =>
+        {
+            TextSnapshot? built = before ?? (of.Any(p => IsAsBuilt(path, p.Sources[path])) ? now : null);
+            return built is null ? [] : AotEntry.In(path, of, built, now);
+        }, cancel);
+    }
+
+    private static bool IsAsBuilt(string path, string hash)
+    {
+        try
+        {
+            byte[] file = File.ReadAllBytes(path);
+            return hash == Convert.ToHexString(hash.Length == 64 ? SHA256.HashData(file) : SHA1.HashData(file));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 
@@ -212,7 +260,7 @@ public sealed class AotReadiness
         }
         string[] arguments = await File.ReadAllLinesAsync(written, cancel).ConfigureAwait(false);
         string at = Path.GetDirectoryName(project.Path)!, hash = AotCompiler.Hash(arguments, at, PackageFolders.All, own);
-        if (Kept(kept) is { Calls: not null, Unplaced: not null } known && known.Hash == hash && PathNames.Same(known.Project, project.Path))
+        if (Kept(kept) is { Calls: not null, Unplaced: not null, Sources: not null } known && known.Hash == hash && PathNames.Same(known.Project, project.Path))
         {
             IdeErrors.Write($"{project.Name} is the program last looked through for native AOT, {Numbers.Said(known.Findings.Count)} findings in it");
             return known;
@@ -225,7 +273,7 @@ public sealed class AotReadiness
         }
         IdeErrors.Write($"{project.Name} was looked through for native AOT in {Durations.Said(look.Took)}, holding {Sizes.Said(look.Held)} at most: {Numbers.Said(look.Findings.Count)} findings"
             + (look.Partial ? ", a part of them, as it was cut short by the memory it may take" : string.Empty));
-        AotProgram program = new(project.Path, hash, look.Partial, look.Findings, look.Calls, look.Unplaced);
+        AotProgram program = new(project.Path, hash, look.Partial, look.Findings, look.Calls, look.Unplaced, look.Sources);
         Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
         AtomicFile.Write(kept, JsonSerializer.SerializeToUtf8Bytes(program));
         return program;
