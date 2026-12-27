@@ -202,6 +202,7 @@ public sealed class ProjectModels
         }
         // Evaluations given otherwise than the first round gives their projects are shown until it evaluates them again.
         sdk = value.Sdk;
+        weighed = null;
         foreach ((string path, EvaluatedProject project) in value.Projects)
         {
             known[path] = Sharing(project);
@@ -231,6 +232,7 @@ public sealed class ProjectModels
     public void EvaluateAgain(IEnumerable<string> projects)
     {
         UiThread.Check();
+        weighed = null;
         foreach (string path in projects)
         {
             under.Remove(path);
@@ -256,6 +258,7 @@ public sealed class ProjectModels
         asked = new(StringComparer.Ordinal);
         known.Clear();
         under.Clear();
+        weighed = null;
         unkeptSince.Clear();
         lastKept = null;
         made.Clear();
@@ -315,6 +318,7 @@ public sealed class ProjectModels
         {
             known.Remove(path);
             under.Remove(path);
+            weighed = null;
             unkeptSince.Add(path);
             made.Remove(path);
         }
@@ -445,21 +449,40 @@ public sealed class ProjectModels
         }
         running = generation;
         Rounds++;
-        List<string> projects = Ordered(next.Workspace, next.Active);
-        Dictionary<string, string> properties = Properties(next.Workspace);
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = Each(next.Workspace);
-        asked = GivenOfEach(projects, properties, each);
+        if (weighed is not { } round || !ReferenceEquals(round.Workspace, next.Workspace) || round.Active != next.Active)
+        {
+            weighed = round = Weigh(next.Workspace, next.Active);
+        }
+        asked = round.Given;
+        BackgroundWork.Begin();
+        IdeErrors.Observe(RoundAsync(generation, asked, folder, round.Projects, round.Before, round.Properties, round.Each, ending.Token));
+    }
+
+    /// <summary>What a round goes by: a workspace's projects in its order (<see cref="Ordered"/>), what each is given, and what is
+    /// known of each given so.</summary>
+    private sealed record Weighed(WorkspaceModel Workspace, string? Active, List<string> Projects, Dictionary<string, string> Properties,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Each, Dictionary<string, string> Given, Dictionary<string, EvaluatedProject> Before);
+
+    /// <summary>The last round's, which the next goes by too while neither the workspace nor an evaluation known has changed, as at
+    /// an import written that no project reads; null once one has.</summary>
+    private Weighed? weighed;
+
+    private Weighed Weigh(WorkspaceModel workspace, string? active)
+    {
+        List<string> projects = Ordered(workspace, active);
+        Dictionary<string, string> properties = Properties(workspace);
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = Each(workspace);
+        Dictionary<string, string> given = GivenOfEach(projects, properties, each);
         Dictionary<string, EvaluatedProject> before = new(projects.Count, StringComparer.Ordinal);
         foreach (string path in projects)
         {
             // One given otherwise (another configuration, or the solution mapping it to another) is evaluated again, however its inputs stand.
-            if (known.TryGetValue(path, out EvaluatedProject? evaluated) && under.GetValueOrDefault(path) == asked[path])
+            if (known.TryGetValue(path, out EvaluatedProject? evaluated) && under.GetValueOrDefault(path) == given[path])
             {
                 before[path] = evaluated;
             }
         }
-        BackgroundWork.Begin();
-        IdeErrors.Observe(RoundAsync(generation, asked, folder, projects, before, properties, each, ending.Token));
+        return new Weighed(workspace, active, projects, properties, each, given, before);
     }
 
     /// <summary>The workspace's projects, the active file's first and then those it references as last evaluated, through
@@ -756,6 +779,7 @@ public sealed class ProjectModels
             {
                 continue;
             }
+            weighed = null;
             known[one.Project.Path] = Sharing(one.Project);
             under[one.Project.Path] = one.Given;
             unkeptSince.Add(one.Project.Path);
