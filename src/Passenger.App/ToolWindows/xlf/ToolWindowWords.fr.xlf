@@ -2469,6 +2469,16 @@ Maintenez {key} pour sélectionner plusieurs filtres</target>
         <target state="translated" state-qualifier="leveraged-mt">déconseillé</target>
         <note>A tag after a package or project: a version it has is deprecated.</note>
       </trans-unit>
+      <trans-unit id="AotUnstatedTag">
+        <source>AOT not stated</source>
+        <target state="translated" state-qualifier="leveraged-mt">AOT non précisé</target>
+        <note>A tag after a package in the NuGet window, in a project to be published with native AOT: the package doesn't say whether it works so. As short as can be; the tip says the rest.</note>
+      </trans-unit>
+      <trans-unit id="TrimmingUnstatedTag">
+        <source>trimming not stated</source>
+        <target state="translated" state-qualifier="leveraged-mt">découpage non précisé</target>
+        <note>As AotUnstatedTag, in a project to be published trimmed, with the code it doesn't use left out.</note>
+      </trans-unit>
       <trans-unit id="HeldBackTag">
         <source>held back</source>
         <target state="translated" state-qualifier="leveraged-mt">retenu</target>

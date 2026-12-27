@@ -478,7 +478,7 @@ public sealed class MSBuildDocument : IDisposable
         LayersBroken = LayerMarks(tree);
         NativesMissing = NativeMarks(tree);
         // Text typed at a problem's start goes before it.
-        Document.Markers = [.. found.Concat(advisories).Concat(LayersBroken.Select(b => b.Mark)).Concat(NativesMissing.Select(m => m.Mark))
+        Document.Markers = [.. found.Concat(advisories).Concat(LayersBroken.Select(b => b.Mark)).Concat(NativesMissing.Select(m => m.Mark)).Concat(UnstatedMarks(tree))
             .Select(m => m with { Range = Clamped(m.Range, text.Length), StartGravity = AnchorGravity.After })];
     }
 
@@ -499,12 +499,20 @@ public sealed class MSBuildDocument : IDisposable
             ? [.. missing.Select(shown => (new Marker(ReferenceOf(tree, shown.Missing) ?? tree.Root?.NameRange ?? new TextRange(0, 0), MarkerKind.Warning, shown.Said.English) { Worded = shown.Said }, shown))]
             : [];
 
+    /// <summary>A quiet mark on each reference of a project file whose package, or one it brings in, doesn't say it works as the
+    /// project is to be published: one a reference, and none for what another file references.</summary>
+    private IEnumerable<Marker> UnstatedMarks(XmlTree tree) =>
+        Project is { } project && PathNames.Same(project, Document.Path) && service.Unstated?.Invoke(project) is { } unstated
+            ? UnstatedPackage.ByReference(unstated).Select(r => (At: BringerOf(tree, r.Reference), r.Said)).Where(r => r.At is not null)
+                .Select(r => new Marker(r.At!.Value, MarkerKind.Info, r.Said.English) { Worded = r.Said })
+            : [];
+
     /// <summary>Where a project file names a package with no native library, or the first that brings it in; null where it
     /// names neither.</summary>
     internal static TextRange? ReferenceOf(XmlTree tree, ProjectMissingNative missing) =>
         missing.BroughtBy.DefaultIfEmpty(missing.Id).Select(name => BringerOf(tree, name)).FirstOrDefault(range => range is not null);
 
-    /// <summary>The folder's layer rules, or the packages with no native library, changed: the file's marks shown again with
+    /// <summary>The folder's layer rules, or what its packages lack, changed: the file's marks shown again with
     /// its references held to them, as its text was last evaluated.</summary>
     internal void MarksChanged()
     {

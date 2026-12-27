@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Passenger.App.MSBuild;
 using Passenger.App.Packages;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Packages;
@@ -71,6 +72,10 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     public (string Version, Deprecation Said)? Deprecated { get; init; }
 
     public bool IsDeprecated => Deprecated is not null;
+
+    /// <summary>That it doesn't say it works as a project having it is to be published, with native AOT or trimmed; null
+    /// where it says so, or no project is.</summary>
+    public UnstatedPackage? Unstated { get; init; }
 
     /// <summary>The Updates tab's newest version for the projects: the newest any project's references take.</summary>
     public string? UpdateVersion { get; init; }
@@ -766,7 +771,25 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         {
             Advisories = [.. r.AuditedVersions.SelectMany(v => known.Of(r.Id, v)).Distinct().OrderByDescending(a => a.Severity)],
             Deprecated = DeprecatedOf(r.Id, r.AuditedVersions),
+            Unstated = r.IsInstalled || r.IsTransitive ? Unstated?.Invoke(r.Id) : null,
         })];
+
+    /// <summary>What a package leaves unsaid of native AOT or trimming, by its id (<see cref="PackageRow.Unstated"/>).</summary>
+    public Func<string, UnstatedPackage?>? Unstated { get; set; }
+
+    /// <summary>What the packages leave unsaid was looked at again: the list's rows are marked so.</summary>
+    public void ShowUnstated()
+    {
+        if (showsUpdates)
+        {
+            updateRows = Marked(updateRows, Known);
+            FilterUpdates();
+        }
+        else if (all.Count > 0)
+        {
+            List(Marked(all, Known), Selected?.Id);
+        }
+    }
 
     /// <summary>The newest of a package's versions its owner deprecated, with what they say of it, as far as known.</summary>
     private (string Version, Deprecation Said)? DeprecatedOf(string id, IEnumerable<string> versions) =>
@@ -1103,6 +1126,12 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             details.Children.Add(Warned("BroughtVulnerability", new StackPanel { Children = { new WrappingWords { [ShownWords.TextProperty] = BroughtWords(row.Brings) } } }));
         }
         details.Children.Add(deprecated);
+        if (row.Unstated is { } unstated)
+        {
+            TextBlock quiet = MutedText.CaptionWrapped(unstated.Said);
+            quiet.Name = "Unstated";
+            details.Children.Add(quiet);
+        }
         if (row.Description.Length > 0)
         {
             details.Children.Add(new WrappingWords { Text = row.Description });
@@ -1651,13 +1680,15 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         Border unused = Tagged(ToolWindowWords.NotReferencedTag);
         Border deprecated = Tagged(ToolWindowWords.DeprecatedTag);
         Border held = Tagged(ToolWindowWords.HeldBackTag);
+        Border aot = Tagged(ToolWindowWords.AotUnstatedTag);
+        Border trimming = Tagged(ToolWindowWords.TrimmingUnstatedTag);
         Border fix = Tagged(ToolWindowWords.VulnerabilityFixTag);
         RowIcon warning = Warning(null);
         warning.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         StackPanel frameworks = new();
-        ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, id, version, transitive, unused, deprecated, held, fix, warning } };
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, id, version, transitive, unused, deprecated, held, aot, trimming, fix, warning } };
         ShrinkingRow.SetLeast(version, VersionsLeast);
-        foreach (Control kept in (Control[])[transitive, unused, deprecated, held, fix])
+        foreach (Control kept in (Control[])[transitive, unused, deprecated, held, aot, trimming, fix])
         {
             ShrinkingRow.SetKeepsWidth(kept, true);
         }
@@ -1677,6 +1708,10 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             ShownWords.Set(deprecated, ToolTip.TipProperty, row.Deprecated is { } said ? DeprecationTip(said.Version, said.Said) : null);
             held.IsVisible = row.HeldBack is not null;
             ShownWords.Set(held, ToolTip.TipProperty, row.HeldBack);
+            aot.IsVisible = row.Unstated is { ForAot: true };
+            trimming.IsVisible = row.Unstated is { ForAot: false };
+            ShownWords.Set(aot, ToolTip.TipProperty, row.Unstated?.Said);
+            ShownWords.Set(trimming, ToolTip.TipProperty, row.Unstated?.Said);
             fix.IsVisible = row.Fixes.Count > 0;
             ShownWords.Set(fix, ToolTip.TipProperty, row.Fixes.Count > 0 ? FixWords(row) : null);
             ShownWords.Set(line, ToolTip.TipProperty, row.IsTransitive ? ToolWindowWords.BroughtInBy(Words.Verbatim(BroughtBy(row.Transitive.Values.SelectMany(v => v))))

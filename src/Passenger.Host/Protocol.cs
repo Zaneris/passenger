@@ -336,6 +336,7 @@ public static class CarriedProperties
     public static readonly IReadOnlyList<string> Names =
     [
         EnableDefaultItems, EnableDefaultCompileItems, EnableSdkContainerSupport, ContainerRepository, ContainerImageName, ContainerBaseImage, DockerfileFile, DockerfileContext,
+        MSBuildNames.PublishAot, MSBuildNames.PublishTrimmed, MSBuildNames.IsAotCompatible, MSBuildNames.SuppressTrimAnalysisWarnings,
         DockerfileFastModeStage, ContainerDevelopmentMode, DockerDefaultTargetOS, UserSecretsId, IsPublishable, ProjectAssetsFile,
         NuGetPackageRoot, NuGetPackageFolders, TargetPath, NuGetLockFilePath, RootNamespace, PublishProfileRootFolder, ManagePackageVersionsCentrally,
         DirectoryPackagesPropsPath, CentralPackageTransitivePinningEnabled, RestoreLockedMode, GodotProjectDir, GodotProjectDirBase64, UsingGodotNETSdk, StaticWebAssetBasePath, PackageId, AspireHostingSDKVersion,

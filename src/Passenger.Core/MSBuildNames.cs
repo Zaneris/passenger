@@ -282,6 +282,12 @@ public static class MSBuildNames
     public const string PublishReadyToRun = "PublishReadyToRun";
     public const string PublishTrimmed = "PublishTrimmed";
     public const string PublishAot = "PublishAot";
+
+    /// <summary>"true" for a library whose author holds it to native AOT, and so what it references.</summary>
+    public const string IsAotCompatible = "IsAotCompatible";
+
+    /// <summary>"true" where trimming is an SDK's own doing, as Blazor WebAssembly's, and its warnings are nobody's to mend.</summary>
+    public const string SuppressTrimAnalysisWarnings = "SuppressTrimAnalysisWarnings";
     public const string PublishDir = "PublishDir";
     public const string PublishUrl = "PublishUrl";
     public const string WebPublishMethod = "WebPublishMethod";

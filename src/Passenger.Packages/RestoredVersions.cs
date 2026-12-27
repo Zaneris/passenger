@@ -33,6 +33,10 @@ public sealed record RestoredDependency(string Id, string Asked, string Version)
     };
 }
 
+/// <summary>A package's version a restore resolved, the assemblies of it that run, each by its path in the package's folder,
+/// and what brings it in, none for one the project names.</summary>
+public sealed record PackageAssemblies(string Id, string Version, IReadOnlyList<string> Files, IReadOnlyList<string> BroughtBy);
+
 /// <summary>The package versions a project's restore resolved, as its project.assets.json says them: for each target
 /// framework, by the name the project gives it (its alias in TargetFrameworks), each package's version, and what each
 /// package and project there depends on, so what the project gets only through another is known.</summary>
@@ -108,6 +112,19 @@ public sealed class RestoredVersions
         return found;
     }
 
+    /// <summary>The packages each framework's restore runs assemblies of, with those files as the package's folder holds them
+    /// and what brings in one the project doesn't name.</summary>
+    public IReadOnlyList<PackageAssemblies> Assemblies()
+    {
+        List<PackageAssemblies> found = [];
+        foreach (Framework framework in byFramework.Values)
+        {
+            Dictionary<string, SortedSet<string>> reached = framework.Reached();
+            found.AddRange(framework.Assemblies.Select(a => new PackageAssemblies(a.Key, framework.Packages[a.Key], a.Value, [.. reached.GetValueOrDefault(a.Key) ?? []])));
+        }
+        return found;
+    }
+
     private Framework? Named(string? framework) =>
         framework is not null ? byFramework.GetValueOrDefault(framework) : byFramework.Count == 1 ? byFramework.Values.First() : null;
 
@@ -147,6 +164,10 @@ public sealed class RestoredVersions
                             foreach (string asset in JsonMembers.Properties(library.Value, "compile").Select(c => c.Name).Where(c => c.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
                             {
                                 framework.Compiled.TryAdd(Path.GetFileNameWithoutExtension(asset), id);
+                            }
+                            if (JsonMembers.Properties(library.Value, "runtime").Select(r => r.Name).Where(r => r.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).ToArray() is { Length: > 0 } run)
+                            {
+                                framework.Assemblies[id] = run;
                             }
                             if (NativesOf(library.Value) is { } natives)
                             {
@@ -206,6 +227,9 @@ public sealed class RestoredVersions
 
         /// <summary>Each assembly a package gives to compile against, by its file's name, with the package.</summary>
         public Dictionary<string, string> Compiled { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Each package that gives assemblies to run, with those.</summary>
+        public Dictionary<string, string[]> Assemblies { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Each package with native files for single systems, with those.</summary>
         public Dictionary<string, NativeAssets> Natives { get; } = new(StringComparer.OrdinalIgnoreCase);

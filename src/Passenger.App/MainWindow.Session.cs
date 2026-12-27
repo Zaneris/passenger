@@ -351,6 +351,7 @@ public partial class MainWindow
         BindErrorFiles(next);
         BindStaleAnalyzers(next);
         BindMissingNatives(next);
+        BindUnstatedPackages(next);
         BindPackagesFolders(next);
         BindSolutionSteps(next);
         next.WorkspaceChanged += (_, _) => WhileBound(next, () =>

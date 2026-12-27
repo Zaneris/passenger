@@ -477,6 +477,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{package} {version}, ਜਿਸ ਨੂੰ {by} ਲਿਆਉਂਦਾ ਹੈ, ਵਿੱਚ {system} ਲਈ ਕੋਈ ਨੇਟਿਵ ਲਾਇਬ੍ਰੇਰੀ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਉਸ ਲਾਇਬ੍ਰੇਰੀ ਦੀ ਲੋੜ ਪੈਂਦੇ ਹੀ ਪ੍ਰੋਗਰਾਮ ਰੁਕ ਜਾਂਦਾ ਹੈ{known, select, has {; {newer} ਵਿੱਚ ਉਹ ਹੈ} newest {; ਸਭ ਤੋਂ ਨਵਾਂ ਵਰਜ਼ਨ {newer} ਹੈ} other {}}</target>
         <note>As NoNativeLibrary, of a package the project gets only through others: {by} names the packages or projects that bring it in.</note>
       </trans-unit>
+      <trans-unit id="AotUnstated">
+        <source>{package} doesn''t say whether it works {way, select, aot {with native AOT} other {trimmed}}, which isn''t to say it doesn''t</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} ਇਹ ਨਹੀਂ ਦੱਸਦਾ ਕਿ ਉਹ {way, select, aot {ਨੇਟਿਵ AOT ਨਾਲ} other {ਟ੍ਰਿਮਿੰਗ ਤੋਂ ਬਾਅਦ}} ਕੰਮ ਕਰਦਾ ਹੈ ਜਾਂ ਨਹੀਂ; ਇਸ ਦਾ ਮਤਲਬ ਇਹ ਨਹੀਂ ਕਿ ਉਹ ਕੰਮ ਨਹੀਂ ਕਰਦਾ</target>
+        <note>A quiet mark at a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT or trimmed: its author has declared nothing, so it may work or not. {package} the package's id; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
+      <trans-unit id="AotUnstatedBroughtIn">
+        <source>{by} brings in {packages}, which {count, plural, one {doesn''t say whether it works} other {don''t say whether they work}} {way, select, aot {with native AOT} other {trimmed}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{by} {packages} ਲਿਆਉਂਦਾ ਹੈ, {count, plural, one {ਜੋ ਇਹ ਨਹੀਂ ਦੱਸਦਾ} other {ਜੋ ਇਹ ਨਹੀਂ ਦੱਸਦੇ}} ਕਿ {way, select, aot {ਨੇਟਿਵ AOT ਨਾਲ} other {ਟ੍ਰਿਮਿੰਗ ਤੋਂ ਬਾਅਦ}} {count, plural, one {ਉਹ ਕੰਮ ਕਰਦਾ ਹੈ} other {ਉਹ ਕੰਮ ਕਰਦੇ ਹਨ}} ਜਾਂ ਨਹੀਂ</target>
+        <note>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">{package} ਨੂੰ {version} 'ਤੇ ਲੈ ਜਾਓ</target>

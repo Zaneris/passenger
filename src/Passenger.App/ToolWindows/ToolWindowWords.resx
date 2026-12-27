@@ -1982,6 +1982,14 @@ Hold {key} to select multiple filters</value>
     <value>deprecated</value>
     <comment>A tag after a package or project: a version it has is deprecated.</comment>
   </data>
+  <data name="AotUnstatedTag" xml:space="preserve">
+    <value>AOT not stated</value>
+    <comment>A tag after a package in the NuGet window, in a project to be published with native AOT: the package doesn't say whether it works so. As short as can be; the tip says the rest.</comment>
+  </data>
+  <data name="TrimmingUnstatedTag" xml:space="preserve">
+    <value>trimming not stated</value>
+    <comment>As AotUnstatedTag, in a project to be published trimmed, with the code it doesn't use left out.</comment>
+  </data>
   <data name="HeldBackTag" xml:space="preserve">
     <value>held back</value>
     <comment>A tag after a package: a range a project gives keeps its newer version out.</comment>

@@ -477,6 +477,16 @@
         <target state="translated" state-qualifier="leveraged-mt">由 {by} 引入的 {package} {version} 没有适用于 {system} 的本机库，因此程序在需要该库时会停止{known, select, has {；{newer} 有该库} newest {；最新版本为 {newer}} other {}}</target>
         <note>As NoNativeLibrary, of a package the project gets only through others: {by} names the packages or projects that bring it in.</note>
       </trans-unit>
+      <trans-unit id="AotUnstated">
+        <source>{package} doesn''t say whether it works {way, select, aot {with native AOT} other {trimmed}}, which isn''t to say it doesn''t</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} 未说明能否{way, select, aot {在本机 AOT 下} other {在剪裁后}}运行，但这并不表示不能运行</target>
+        <note>A quiet mark at a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT or trimmed: its author has declared nothing, so it may work or not. {package} the package's id; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
+      <trans-unit id="AotUnstatedBroughtIn">
+        <source>{by} brings in {packages}, which {count, plural, one {doesn''t say whether it works} other {don''t say whether they work}} {way, select, aot {with native AOT} other {trimmed}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{by} 引入了 {packages}，{count, plural, other {这些包未说明能否}}{way, select, aot {在本机 AOT 下} other {在剪裁后}}运行</target>
+        <note>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">将 {package} 移到 {version}</target>

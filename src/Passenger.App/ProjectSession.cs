@@ -297,6 +297,7 @@ public sealed class ProjectSession : IAsyncDisposable
             UnityProject = () => Workspace?.Unity,
         };
         MissingNatives = new MissingNatives(() => Projects, Packages);
+        UnstatedPackages = new UnstatedPackages(() => Projects, Packages);
         PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
@@ -310,6 +311,7 @@ public sealed class ProjectSession : IAsyncDisposable
             Deprecated = Packages.DeprecationOf,
             Layers = () => Layers,
             MissingNatives = project => MissingNatives.Of(project),
+            Unstated = project => UnstatedPackages.Of(project),
         };
         DesignTimeBuilds = new ProjectBuilds(LoadOrderAsync, () => Workspace, () => opensOn)
         {
@@ -1263,6 +1265,16 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The packages of the folder's programs with no native library for the system they run on here.</summary>
     public MissingNatives MissingNatives { get; }
+
+    /// <summary>The packages of the folder's projects for native AOT, or trimmed, that don't say they work so.</summary>
+    public UnstatedPackages UnstatedPackages { get; }
+
+    /// <summary>What the projects' packages lack is looked at again: projects were evaluated, or a restore written.</summary>
+    public void LookAtPackagesAgain()
+    {
+        MissingNatives.LookAgain();
+        UnstatedPackages.LookAgain();
+    }
 
     /// <summary>The restores of what the projects' packages.config list, as the projects are read and before each build.</summary>
     public PackagesFolderRestores PackagesFolders { get; }
@@ -2562,7 +2574,7 @@ public sealed class ProjectSession : IAsyncDisposable
             && (p.First.Evaluated is { Complete: false } || !FrameworkPackages(p.First).SequenceEqual(FrameworkPackages(p.Second)) || MovedCentrally(p.First, p.Second)));
         ProjectsEvaluated?.Invoke(this, new EvaluatedProjects([.. landed.Select(p => p.Second)], tests, packages));
         StaleAnalyzers.LookAgain();
-        MissingNatives.LookAgain();
+        LookAtPackagesAgain();
         PackagesFolders.LookAgain();
         if (Workspace.Solution is null)
         {
@@ -2862,7 +2874,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 WorkspaceChanged?.Invoke(this, EventArgs.Empty);
             }
             StaleAnalyzers.LookAgain();
-            MissingNatives.LookAgain();
+            LookAtPackagesAgain();
             WalkForProjects();
             Evaluate();
         }
@@ -3007,7 +3019,7 @@ public sealed class ProjectSession : IAsyncDisposable
         GodotFilesChanged();
         WorkspaceChanged?.Invoke(this, EventArgs.Empty);
         StaleAnalyzers.LookAgain();
-        MissingNatives.LookAgain();
+        LookAtPackagesAgain();
         ReadBuildChoices();
         // Each project whose evaluation no longer stands (its file or an import changed) is evaluated again.
         Evaluate();

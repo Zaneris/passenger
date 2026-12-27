@@ -477,6 +477,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{package} {version}, das {by} einbringt, hat keine native Bibliothek für {system}, daher bricht ein Programm ab, sobald es diese Bibliothek braucht{known, select, has {; {newer} hat eine} newest {; die neueste Version ist {newer}} other {}}</target>
         <note>As NoNativeLibrary, of a package the project gets only through others: {by} names the packages or projects that bring it in.</note>
       </trans-unit>
+      <trans-unit id="AotUnstated">
+        <source>{package} doesn''t say whether it works {way, select, aot {with native AOT} other {trimmed}}, which isn''t to say it doesn''t</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} sagt nicht, ob es {way, select, aot {mit Native AOT} other {gekürzt}} funktioniert; das heißt nicht, dass es das nicht tut</target>
+        <note>A quiet mark at a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT or trimmed: its author has declared nothing, so it may work or not. {package} the package's id; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
+      <trans-unit id="AotUnstatedBroughtIn">
+        <source>{by} brings in {packages}, which {count, plural, one {doesn''t say whether it works} other {don''t say whether they work}} {way, select, aot {with native AOT} other {trimmed}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{by} bringt {packages} ein; {count, plural, one {das Paket sagt nicht, ob es} other {die Pakete sagen nicht, ob sie}} {way, select, aot {mit Native AOT} other {gekürzt}} {count, plural, one {funktioniert} other {funktionieren}}</target>
+        <note>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">{package} auf {version} setzen</target>

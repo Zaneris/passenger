@@ -477,6 +477,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{package} {version}, que {by} traz, não tem uma biblioteca nativa para {system}, por isso um programa para quando precisa dela{known, select, has {; {newer} tem uma} newest {; a versão mais recente é {newer}} other {}}</target>
         <note>As NoNativeLibrary, of a package the project gets only through others: {by} names the packages or projects that bring it in.</note>
       </trans-unit>
+      <trans-unit id="AotUnstated">
+        <source>{package} doesn''t say whether it works {way, select, aot {with native AOT} other {trimmed}}, which isn''t to say it doesn''t</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} não diz se funciona {way, select, aot {com AOT nativo} other {com o corte}}, o que não significa que não funcione</target>
+        <note>A quiet mark at a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT or trimmed: its author has declared nothing, so it may work or not. {package} the package's id; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
+      <trans-unit id="AotUnstatedBroughtIn">
+        <source>{by} brings in {packages}, which {count, plural, one {doesn''t say whether it works} other {don''t say whether they work}} {way, select, aot {with native AOT} other {trimmed}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{by} traz {packages}, que não {count, plural, one {diz se funciona} other {dizem se funcionam}} {way, select, aot {com AOT nativo} other {com o corte}}</target>
+        <note>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</note>
+      </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">Mover {package} para {version}</target>

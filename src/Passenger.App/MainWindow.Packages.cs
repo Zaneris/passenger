@@ -25,6 +25,7 @@ public partial class MainWindow
             view.ActionRequested += (_, action) => Request(action);
             // The NuGet window's update of one of EF Core's packages moves its set, weighed against the project's provider first.
             view.BeforeInstall = migrations is { } weighs ? weighs.WeighUpdateAsync : null;
+            view.Unstated = id => session.UnstatedPackages.Named(id);
             return view;
         }, Docking.ToolAnchor.BottomLeft)
         {
@@ -208,6 +209,12 @@ public partial class MainWindow
         next.MSBuild.MarksChanged();
     });
 
+    private void BindUnstatedPackages(ProjectSession next) => next.UnstatedPackages.Changed += (_, _) => WhileBound(next, () =>
+    {
+        next.MSBuild.MarksChanged();
+        nuget?.ShowUnstated();
+    });
+
     private void BindPackagesFolders(ProjectSession next) => next.PackagesFolders.Changed += (_, _) => WhileBound(next, ShowProjectProblems);
 
     /// <summary>Problems' Toolset rows of packages.config: what its restore couldn't bring, and a script nothing here runs.</summary>
@@ -247,12 +254,12 @@ public partial class MainWindow
     }
 
     /// <summary>A restore written, by whatever ran it, or changes lost: each restore the Explorer shows read again, which a
-    /// file not written since costs only a look at its time and length, and the packages with no native library here found anew.</summary>
+    /// file not written since costs only a look at its time and length, and what the packages lack found anew.</summary>
     private void RestoresWritten(FolderChanges changes)
     {
         if (changes.Restored.Count > 0 || changes.Lost)
         {
-            session.MissingNatives.LookAgain();
+            session.LookAtPackagesAgain();
             foreach (string project in Explorer.Tree.RestoresShown.ToList())
             {
                 IdeErrors.Observe(ShowRestoredAsync(project));
