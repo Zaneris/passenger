@@ -1327,6 +1327,36 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ ਕੀਤਾ ਗਿਆ: ਐਪ ਦੀਆਂ ਸੈਟਿੰਗਾਂ {shown} ਦਾ ਕੋਈ ਮਾਈਗ੍ਰੇਸ਼ਨ ਨਹੀਂ ਵਰਤਦੀਆਂ</target>
         <note>A command of the Migrations window refused: the project chosen holds migrations the app's settings don't use.</note>
       </trans-unit>
+      <trans-unit id="RunningEf6">
+        <source>{stage}: ef6 {verb}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}: ef6 {verb}…</target>
+        <note>The stage of running ef6, Entity Framework 6's own tool, for a command ({stage}, the command's own stage; {verb}, its verbs).</note>
+      </trans-unit>
+      <trans-unit id="Ef6NeedsWindows">
+        <source>Entity Framework 6's migrations are made and run on Windows alone, where .NET Framework runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 ਦੀਆਂ ਮਾਈਗ੍ਰੇਸ਼ਨਾਂ ਸਿਰਫ਼ Windows ਉੱਤੇ ਬਣਦੀਆਂ ਅਤੇ ਚੱਲਦੀਆਂ ਹਨ, ਜਿੱਥੇ .NET Framework ਚੱਲਦਾ ਹੈ</target>
+        <note>Why the Migrations window does nothing with an older project on macOS or Linux.</note>
+      </trans-unit>
+      <trans-unit id="Ef6TooOld">
+        <source>Entity Framework {version} brings no tool that makes migrations outside Visual Studio: update the EntityFramework package to {least} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework {version} ਨਾਲ Visual Studio ਤੋਂ ਬਾਹਰ ਮਾਈਗ੍ਰੇਸ਼ਨਾਂ ਬਣਾਉਣ ਵਾਲਾ ਕੋਈ ਟੂਲ ਨਹੀਂ ਆਉਂਦਾ: EntityFramework ਪੈਕੇਜ ਨੂੰ {least} ਜਾਂ ਬਾਅਦ ਦੇ ਸੰਸਕਰਣ ਤੱਕ ਅੱਪਡੇਟ ਕਰੋ</target>
+        <note>Why the Migrations window does nothing with a project of an early Entity Framework 6; {version} and {least} are versions, EntityFramework the package's name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NotThere">
+        <source>The EntityFramework {version} package isn't on this machine: restore the project's packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">EntityFramework {version} ਪੈਕੇਜ ਇਸ ਮਸ਼ੀਨ ਉੱਤੇ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਦੇ ਪੈਕੇਜ ਰੀਸਟੋਰ ਕਰੋ</target>
+        <note>Why a command of the Migrations window could not run: the package that brings its tool was not found; EntityFramework is its name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6Folder">
+        <source>{context}'s migrations are made in {folder}, where its configuration has them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} ਦੀਆਂ ਮਾਈਗ੍ਰੇਸ਼ਨਾਂ {folder} ਵਿੱਚ ਬਣਦੀਆਂ ਹਨ, ਜਿੱਥੇ ਇਸਦੀ ਸੰਰਚਨਾ ਉਹਨਾਂ ਨੂੰ ਰੱਖਦੀ ਹੈ</target>
+        <note>A folder asked for a new migration refused: Entity Framework 6 keeps a context's migrations in one folder.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NoBundle">
+        <source>Entity Framework 6 makes no bundle: {script} writes the same as SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 ਬੰਡਲ ਨਹੀਂ ਬਣਾਉਂਦਾ: {script} ਉਹੀ SQL ਵਜੋਂ ਲਿਖਦਾ ਹੈ</target>
+        <note>Bundle Migrations refused for an older project; {script} is another action's title, Script Migrations.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

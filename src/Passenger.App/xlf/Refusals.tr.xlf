@@ -3592,6 +3592,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Bir bağlantıyı yeniden işaretlemeyi ya da artık işaretli olmadığı bildirimini kapatmayı yalnızca kişi yapar, asla bir ajan yapmaz</target>
         <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
       </trans-unit>
+      <trans-unit id="NoEf6Connection">
+        <source>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} bağlantı dizesini hiçbir şey belirtmiyor: onu {startup} projesinin App.config veya Web.config dosyasında adlandırın</target>
+        <note>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

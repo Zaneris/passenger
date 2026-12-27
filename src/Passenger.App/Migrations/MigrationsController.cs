@@ -39,6 +39,13 @@ public sealed record MigrationsParts(
 {
     /// <summary>Whether nobody is at the window to ask (an agent's own IDE): a gap is then said with its fix, not asked about.</summary>
     public Func<bool> AsksNoOne { get; init; } = () => false;
+
+    /// <summary>Files made given the items a project that names its files one by one needs of them, as part of the command
+    /// recording them; null once written, else why not.</summary>
+    public required Func<IReadOnlyCollection<string>, CommandHistory.Recording, Words?> IntoProjects { get; init; }
+
+    /// <summary>Files deleted taken out of the projects that name them, the same way.</summary>
+    public required Func<IReadOnlyCollection<string>, CommandHistory.Recording, Words?> OutOfProjects { get; init; }
 }
 
 /// <summary>A migration a command told of, by its id: another each time it is told, so it is chosen again.</summary>
@@ -69,6 +76,9 @@ internal sealed record EfSetting(ProjectModel Project, ProjectModel Startup, str
 
     /// <summary>ef.dll started as dotnet ef would start it; null where dotnet ef runs.</summary>
     public EfLaunch? Launch { get; init; }
+
+    /// <summary>What Entity Framework 6's ef6 is given of the build; null for EF Core's projects.</summary>
+    public Ef6Build? Ef6 { get; init; }
 }
 
 /// <summary>The database a context's migrations go to: its connection string as dotnet ef reads it, the name it has, what
@@ -480,7 +490,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             gapsLanded = asked;
             return;
         }
-        IReadOnlyList<EfGap> found = await BackgroundWork.Run(() => EfRestore.Of(startup.Path) is { } restore
+        ProjectModel? older = Project is { } of && Ef6.Uses(of) ? of : null;
+        IReadOnlyList<EfGap> found = older is not null ? GapsOf(older) : await BackgroundWork.Run(() => EfRestore.Of(startup.Path) is { } restore
             ? EfGaps.Before(EfTools.Find(startup.Folder), restore, startup.Name)
             : (IReadOnlyList<EfGap>)[]);
         if (asked == gapsAsked && Startup == startup)
@@ -603,6 +614,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             {
                 recording.Watch(snapshot);
             }
+            if (setting.Ef6 is not null && await ConfiguredAsync(setting, recording, folder, work) is { } unconfigured)
+            {
+                return unconfigured;
+            }
             return await AddIntoAsync(recording, before, setting, name, folder, work);
         }, Relist.Built | Relist.Listed);
 
@@ -617,10 +632,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             return Failed(setting, added);
         }
         IReadOnlyList<string> written = [.. Written(added).Select(PathNames.Canonical)];
-        foreach (string wrote in written.Where(w => !recording.Owns(w) && parts.Editors.Documents.All(d => d.Path != w)))
-        {
-            recording.Made(wrote);
-        }
+        Words? unlisted = TakenIn(written, recording);
         string? made = MigrationId(added);
         string id = made ?? Path.GetFileNameWithoutExtension(written.FirstOrDefault() ?? name);
         string? file = Answer(added)?.GetValueOrDefault("migrationFile") is { Length: > 0 } named ? named : null;
@@ -663,7 +675,19 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         string? landed = file is not null && Path.GetDirectoryName(file) is { } into ? PathNames.Relative(into, setting.Project.Folder) : null;
         Words said = landed is null ? MigrationsWords.Added(name, setting.Context ?? setting.Project.Name)
             : MigrationsWords.AddedIn(name, setting.Context ?? setting.Project.Name, $"{setting.Project.Name}/{landed}");
-        return Done(loses is null ? said : Clauses.Then(said, MigrationsWords.AddedLoses(loses)));
+        said = loses is null ? said : Clauses.Then(said, MigrationsWords.AddedLoses(loses));
+        return Done(unlisted is null ? said : Clauses.Then(said, unlisted));
+    }
+
+    /// <summary>Files a command wrote taken as its own, for its Undo to take away, and into the project that names its files
+    /// one by one; null once there, else why the project's file couldn't be written.</summary>
+    private Words? TakenIn(IReadOnlyList<string> written, CommandHistory.Recording recording)
+    {
+        foreach (string wrote in written.Where(w => !recording.Owns(w) && parts.Editors.Documents.All(d => d.Path != w)))
+        {
+            recording.Made(wrote);
+        }
+        return parts.IntoProjects(written, recording);
     }
 
     /// <summary>The migration the last command was about, added or stopped at, which the window chooses in its list.</summary>
@@ -782,6 +806,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             return Failed(setting, removed);
         }
         parts.FollowWritten(kept);
+        Words? unlisted = parts.OutOfProjects([.. aside.Files.Select(f => f.Path).Where(f => !File.Exists(f))], recording);
         if (MigrationId(removed) is { } gone && (setting.Context ?? Context) is { } of)
         {
             recording.Also(PartOf(setting.Project, of, gone, EfMigrationSet.NameOf(gone), adds: false));
@@ -798,7 +823,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             await TellAsync(setting, context, before, [.. Written(removed), .. kept], changed: null);
             then = Migrations.Count > 0 ? Relist.Built | Relist.Checked : Relist.No;
         }
-        return Done(MigrationsWords.Removed(setting.Context ?? setting.Project.Name));
+        Words said = MigrationsWords.Removed(setting.Context ?? setting.Project.Name);
+        return Done(unlisted is null ? said : Clauses.Then(said, unlisted));
     }
 
     /// <summary>The listed migrations as an update to the target leaves the database (null for the latest, "0" for none):
@@ -1017,6 +1043,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             return (null, Refusals.NoEfCore);
         }
+        if (Ef6.Uses(project))
+        {
+            return await PrepareEf6Async(session, project, startup, work, build);
+        }
         (string? framework, string folder, IReadOnlyDictionary<string, string> environment) = await RunOfAsync(startup, work);
         if (EfRestore.Of(startup.Path, framework) is not { Runtime: not null })
         {
@@ -1174,6 +1204,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         bool running = false)
     {
         (_, _, IReadOnlyDictionary<string, string> environment) = await RunOfAsync(startup, work);
+        if (Ef6.Uses(project))
+        {
+            return await Ef6ConnectedAsync(project, startup, context);
+        }
         // dotnet ef runs in the startup project's folder, where a SQLite file's relative path is read.
         string folder = startup.Folder;
         EfRunDatabase? database = await RunDatabaseAsync(session, startup, work.Stopping);
@@ -1228,32 +1262,39 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         Dictionary<ProjectModel, IReadOnlyDictionary<string, string>> evaluated = [];
         foreach (ProjectModel each in project == startup ? [startup] : new[] { startup, project })
         {
-            Dictionary<string, string> globals = global::Passenger.App.Workspace.ProjectModels.Properties(null, each);
-            if (framework is not null)
-            {
-                globals[MSBuildNames.TargetFramework] = framework;
-            }
-            try
-            {
-                ProjectHost host = await ProjectHosts.ForAsync(each.Folder, cancel);
-                Host.PropertiesAnswer answer = await host.PropertiesAsync(each.Path, globals, [Host.CarriedProperties.TargetPath, .. EfLaunch.Properties], cancel);
-                if (answer.Values.GetValueOrDefault(Host.CarriedProperties.TargetPath) is not { Length: > 0 } target)
-                {
-                    return (null, null);
-                }
-                evaluated[each] = answer.Values;
-                if (each == startup || !EfTargets.References(startup, project, all))
-                {
-                    folders.Add(Path.GetDirectoryName(PathNames.Canonical(target))!);
-                }
-            }
-            catch (ProjectHostFailed)
+            if (await EvaluatedAsync(each, framework, EfLaunch.Properties, cancel) is not { } values)
             {
                 return (null, null);
+            }
+            evaluated[each] = values;
+            if (each == startup || !EfTargets.References(startup, project, all))
+            {
+                folders.Add(Path.GetDirectoryName(PathNames.Canonical(values[Host.CarriedProperties.TargetPath]))!);
             }
         }
         EfLaunch? launch = await BackgroundWork.Run(() => EfLaunch.Of(tool, defaults, project.Path, evaluated[project], startup.Path, evaluated[startup], working));
         return (folders, launch);
+    }
+
+    /// <summary>A project's properties as its build in the framework has them, the assembly it makes among them; null where
+    /// MSBuild can't say that.</summary>
+    private static async Task<IReadOnlyDictionary<string, string>?> EvaluatedAsync(ProjectModel project, string? framework, IEnumerable<string> properties, CancellationToken cancel)
+    {
+        Dictionary<string, string> globals = global::Passenger.App.Workspace.ProjectModels.Properties(null, project);
+        if (framework is not null)
+        {
+            globals[MSBuildNames.TargetFramework] = framework;
+        }
+        try
+        {
+            ProjectHost host = await ProjectHosts.ForAsync(project.Folder, cancel);
+            Host.PropertiesAnswer answer = await host.PropertiesAsync(project.Path, globals, [Host.CarriedProperties.TargetPath, .. properties], cancel);
+            return answer.Values.GetValueOrDefault(Host.CarriedProperties.TargetPath) is { Length: > 0 } ? answer.Values : null;
+        }
+        catch (ProjectHostFailed)
+        {
+            return null;
+        }
     }
 
     /// <summary>What dotnet ef reads of a setting's build, which none of its reads answers otherwise while it stands: the
@@ -1663,6 +1704,10 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     /// runtime kept as a gap.</summary>
     private async Task<EfOutcome> RunAsync(EfSetting setting, IReadOnlyList<string> verb, Working work, bool retried = false)
     {
+        if (setting.Ef6 is { } build)
+        {
+            return await RunEf6Async(setting, build, verb, work);
+        }
         IReadOnlyList<string> context = setting.Context is { } named ? ["--context", named] : [];
         List<string> arguments = [.. verb, "--project", setting.Project.Path, "--startup-project", setting.Startup.Path, "--no-build", "--prefix-output"];
         if (setting.Framework is { } framework)
@@ -1688,17 +1733,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             return EfOutcome.Unstarted(RefusedException.Of(missing));
         }
-        ChildProcesses.WithVariables(start, setting.Environment);
-        work.Say(MigrationsWords.RunningEf(commandStage ?? MigrationsWords.ListingStage, string.Join(' ', verb.TakeWhile(v => !v.StartsWith('-')))));
-        // The database a run gives is said by where it reaches, its connection string being the environment's.
-        parts.Views.Build.Append($"\n{ChildProcesses.Shown(start)}\n");
-        if (setting.Database is { } database)
-        {
-            parts.Views.Build.Say(MigrationsWords.Against(database.Where));
-        }
-        Task<EfOutcome> running = EfRun.RunAsync(start, parts.Views.Build.Sink, work.Stopping);
-        BackgroundWork.Track(running);
-        EfOutcome outcome = await running;
+        EfOutcome outcome = await ToldRunAsync(setting, start, MigrationsWords.RunningEf(commandStage ?? MigrationsWords.ListingStage, Said(verb)), work);
         // A manifest's tool never restored, whose package the cache holds: restored once, reaching no feed, and run again.
         if (!outcome.Succeeded && !retried && setting.Tool is { Place: EfToolPlace.Local } local && NotRestored(outcome)
             && EfTools.Cached(local.Version, setting.Startup.Folder, new Passenger.Packages.PackagePlaces()))
@@ -1715,6 +1750,25 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             Gaps = [.. Gaps, older];
         }
         return outcome;
+    }
+
+    /// <summary>A verb as the work's stage says it, without its options.</summary>
+    private static string Said(IReadOnlyList<string> verb) => string.Join(' ', verb.TakeWhile(v => !v.StartsWith('-')));
+
+    /// <summary>A tool started with the setting's variables, its command line and lines in the Build window as they come.</summary>
+    private async Task<EfOutcome> ToldRunAsync(EfSetting setting, System.Diagnostics.ProcessStartInfo start, Words stage, Working work)
+    {
+        ChildProcesses.WithVariables(start, setting.Environment);
+        work.Say(stage);
+        // The database a run gives is said by where it reaches, its connection string being the environment's.
+        parts.Views.Build.Append($"\n{ChildProcesses.Shown(start)}\n");
+        if (setting.Database is { } database)
+        {
+            parts.Views.Build.Say(MigrationsWords.Against(database.Where));
+        }
+        Task<EfOutcome> running = EfRun.RunAsync(start, parts.Views.Build.Sink, work.Stopping);
+        BackgroundWork.Track(running);
+        return await running;
     }
 
     /// <summary>The contexts (with <paramref name="contexts"/>, unless what they were listed from stands), the chosen

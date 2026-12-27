@@ -226,7 +226,7 @@ public static partial class EfGaps
     {
         (string Kind, string Said)[] lines = [.. outcome.Lines.Select(EfRun.Split)];
         return lines.Select(l => Began().Match(l.Said)).LastOrDefault(m => m.Success) is { } began
-            ? new EfBroken(began.Groups[2].Value, began.Groups[1].Value == "Reverting", Words.Verbatim(Reason(outcome) ?? ExitCodes.Words(outcome.ExitCode).English), Statement(lines)) : null;
+            ? new EfBroken(began.Groups["id"].Value, began.Groups[1].Value == "Reverting", Words.Verbatim(Reason(outcome) ?? ExitCodes.Words(outcome.ExitCode).English), Statement(lines)) : null;
     }
 
     /// <summary>The SQL of the last command EF logs as failed: the error lines right after the one that says so; null for none.</summary>
@@ -310,7 +310,8 @@ public static partial class EfGaps
     [GeneratedRegex(@"The model for context '([^']+)' has pending changes")]
     private static partial Regex Uncovered();
 
-    [GeneratedRegex(@"^(Applying|Reverting) migration '([^']+)'")]
+    // As EF Core logs it, then as Entity Framework 6 says it.
+    [GeneratedRegex(@"^(Applying|Reverting) (?:migration '(?<id>[^']+)'|explicit migration: (?<id>[^.]+)\.)")]
     private static partial Regex Began();
 
     [GeneratedRegex(@"The migration '([^']+)' has already been applied to the database")]

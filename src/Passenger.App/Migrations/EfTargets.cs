@@ -24,7 +24,22 @@ public sealed record EfDeclaredType(string Name, string? Base, bool Made, TextPo
 
     /// <summary>The context it is a design-time factory of, which dotnet ef makes it by; null for any other type.</summary>
     public string? Makes { get; init; }
+
+    /// <summary>The context Entity Framework 6 makes migrations of by it, its migrations configuration; null for any other type.</summary>
+    public string? Configures { get; init; }
+
+    /// <summary>The migration's id Entity Framework 6 wrote in its designer file, which names no context; null without one.</summary>
+    public string? DesignedId { get; init; }
+
+    /// <summary>The connection its constructor names to its base's, as Entity Framework 6's contexts do; null for none.</summary>
+    public string? Connection { get; init; }
+
+    /// <summary>Its name with its namespace's; null where nothing asks for it.</summary>
+    public string? FullName { get; init; }
 }
+
+/// <summary>The class Entity Framework 6 makes a context's migrations by, by its full name, and its file.</summary>
+public sealed record Ef6Configuration(string Context, string Type, string File);
 
 /// <summary>A design-time factory of a context, which dotnet ef makes the context by in the app's place, at its class.</summary>
 public sealed record EfFactory(string Context, string Name, string File, TextPosition At);
@@ -66,6 +81,12 @@ public sealed record EfProjectRead(string Path, IReadOnlyList<EfPending> Context
     /// <summary>The design-time factories it declares.</summary>
     public IReadOnlyList<EfFactory> Factories { get; init; } = [];
 
+    /// <summary>Entity Framework 6's migrations configurations it declares; none with EF Core.</summary>
+    public IReadOnlyList<Ef6Configuration> Configurations { get; init; } = [];
+
+    /// <summary>The connections its contexts' constructors name, as Entity Framework 6 takes them, by context.</summary>
+    public IReadOnlyList<(string Context, string Name)> Connections { get; init; } = [];
+
     /// <summary>A context's migrations and model snapshots, by its name as dotnet ef lists it, short or full.</summary>
     public IEnumerable<EfMigrationFile> MigrationsOf(string context) => Migrations.Where(m => m.Context == EfTargets.ContextName(context));
 
@@ -74,7 +95,8 @@ public sealed record EfProjectRead(string Path, IReadOnlyList<EfPending> Context
 
     public bool SameAs(EfProjectRead other) =>
         PathNames.Same(Path, other.Path) && Contexts.SequenceEqual(other.Contexts) && HoldsMigrations == other.HoldsMigrations && NamedForMigrations == other.NamedForMigrations
-        && Migrations.SequenceEqual(other.Migrations) && Factories.SequenceEqual(other.Factories);
+        && Migrations.SequenceEqual(other.Migrations) && Factories.SequenceEqual(other.Factories)
+        && Configurations.SequenceEqual(other.Configurations) && Connections.SequenceEqual(other.Connections);
 }
 
 /// <summary>The projects the Migrations window offers, by dotnet ef's own rules: for <c>--project</c>, those EF Core reaches
@@ -103,12 +125,18 @@ public static class EfTargets
     /// its last part.</summary>
     public static string ContextName(string listed) => listed[(listed.LastIndexOf('.') + 1)..];
 
-    /// <summary>Whether a project references EF Core, or a provider of it, itself.</summary>
+    /// <summary>The class Entity Framework 6's migrations configurations derive from.</summary>
+    private const string Configuration = "DbMigrationsConfiguration";
+
+    /// <summary>The interface a designer file of Entity Framework 6's gives a migration's id by.</summary>
+    private const string Metadata = "IMigrationMetadata";
+
+    /// <summary>Whether a project references EF Core, or a provider of it, or Entity Framework 6 on .NET Framework, itself.</summary>
     public static bool UsesEf(ProjectModel project) => Ef.Of(project);
 
     /// <summary><see cref="UsesEf"/>, read once for each model: the folder's holds and Migrations ask it of every project as
     /// evaluations land.</summary>
-    private static readonly ProjectFact<bool> Ef = new(project => project.Packages.Any(p => p.Name.Contains("EntityFrameworkCore", StringComparison.OrdinalIgnoreCase)));
+    private static readonly ProjectFact<bool> Ef = new(project => project.Packages.Any(p => p.Name.Contains("EntityFrameworkCore", StringComparison.OrdinalIgnoreCase)) || Ef6.Uses(project));
 
     /// <summary>Whether EF Core reaches a project through its evaluation: it, or a project among <paramref name="all"/> it
     /// references, directly or through others, references EF Core.</summary>
@@ -151,7 +179,16 @@ public static class EfTargets
             string? makes = MadeBy(declared).FirstOrDefault();
             TextPosition at = baseName is null && makes is null ? default : (lines ??= TextSnapshot.From(text)).GetPosition(declared.Identifier.SpanStart);
             (string? contextOf, string? migrationId) = declared.AttributeLists.Count > 0 ? Attributed(declared) : (null, null);
-            types.Add(new EfDeclaredType(declared.Identifier.ValueText, baseName, made, at) { ContextOf = contextOf, MigrationId = migrationId, Makes = makes });
+            types.Add(new EfDeclaredType(declared.Identifier.ValueText, baseName, made, at)
+            {
+                ContextOf = contextOf,
+                MigrationId = migrationId,
+                Makes = makes,
+                Configures = baseName == Configuration ? ConfiguredBy(declared) : null,
+                DesignedId = declared.BaseList?.Types.Any(t => Last(t.Type) == Metadata) == true ? Designed(declared) : null,
+                Connection = baseName is null ? null : ConnectionOf(declared),
+                FullName = baseName == Configuration ? string.Join('.', declared.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(n => n.Name.ToString()).Append(declared.Identifier.ValueText)) : null,
+            });
         }
         List<string> assemblies = [];
         List<string> assemblyTypes = [];
@@ -174,6 +211,22 @@ public static class EfTargets
         }
         return new EfFileRead(types, assemblies, assemblyTypes);
     }
+
+    /// <summary>The context an Entity Framework 6 migrations configuration is of: its base's type argument.</summary>
+    private static string? ConfiguredBy(BaseTypeDeclarationSyntax declared) =>
+        declared.BaseList?.Types[0].Type.DescendantNodesAndSelf().OfType<GenericNameSyntax>().FirstOrDefault()?.TypeArgumentList.Arguments is [var context] ? Last(context) : null;
+
+    /// <summary>The id a migration's designer file of Entity Framework 6's gives.</summary>
+    private static string? Designed(BaseTypeDeclarationSyntax declared) => (declared as TypeDeclarationSyntax)?.Members.OfType<PropertyDeclarationSyntax>()
+        .FirstOrDefault(p => p.Identifier.ValueText == "Id" && p.ExplicitInterfaceSpecifier is { } of && Last(of.Name) == Metadata)?.DescendantNodes().Select(Text).OfType<string>().FirstOrDefault();
+
+    /// <summary>The connection a context's constructor gives its base's by name, as <c>base("name=Shop")</c> or <c>base("Shop")</c> does.</summary>
+    private static string? ConnectionOf(BaseTypeDeclarationSyntax declared) =>
+        (declared as TypeDeclarationSyntax)?.Members.OfType<ConstructorDeclarationSyntax>().Where(c => c.ParameterList.Parameters.Count == 0)
+            .Select(c => c.Initializer?.ArgumentList.Arguments is [{ } given, ..] ? Text(given.Expression) : null).OfType<string>()
+            .Select(given => given.StartsWith("name=", StringComparison.OrdinalIgnoreCase) ? given["name=".Length..].Trim() : given).FirstOrDefault();
+
+    private static string? Text(SyntaxNode node) => node is LiteralExpressionSyntax { RawKind: (int)SyntaxKind.StringLiteralExpression } literal ? literal.Token.ValueText : null;
 
     /// <summary>The context a type's <c>[DbContext(typeof(…))]</c> names and the id its <c>[Migration("…")]</c> gives, as
     /// dotnet ef writes both on a migration and the context on its model snapshot.</summary>
@@ -232,13 +285,22 @@ public static class EfTargets
         foreach ((ProjectModel project, IReadOnlyList<(string File, EfFileRead Read)> files) in projects)
         {
             EfPending[] declared = [.. files.SelectMany(f => f.Read.Types.Where(t => t.Made && contexts.Contains(t.Name)).Select(t => new EfPending(t.Name, f.File, t.At)))];
-            bool holds = files.Any(f => f.Read.Types.Any(t => t.Base == Snapshot));
+            Ef6Configuration[] configurations = [.. files.SelectMany(f => f.Read.Types.Where(t => t.Configures is not null).Select(t => new Ef6Configuration(t.Configures!, t.FullName!, f.File)))];
+            bool holds = configurations.Length > 0 || files.Any(f => f.Read.Types.Any(t => t.Base == Snapshot));
             bool named = assemblies.Contains(AssemblyOf(project)) || files.Any(f => f.Read.Types.Any(t => markers.Contains(t.Name)));
             EfMigrationFile[] migrations = [.. files.SelectMany(f => f.Read.Types
                 .Where(t => t.ContextOf is not null && (t.MigrationId is not null || t.Base == Snapshot))
-                .Select(t => new EfMigrationFile(t.ContextOf!, t.MigrationId, f.File)))];
+                .Select(t => new EfMigrationFile(t.ContextOf!, t.MigrationId, f.File))),
+                .. files.SelectMany(f => f.Read.Types.Where(t => t.DesignedId is not null).Select(t => (Context: Ef6.ConfiguredFor(f.File, configurations), Id: t.DesignedId, f.File)))
+                    .Where(m => m.Context is not null).Select(m => new EfMigrationFile(m.Context!, m.Id, m.File))];
             EfFactory[] factories = [.. files.SelectMany(f => f.Read.Types.Where(t => t.Makes is not null).Select(t => new EfFactory(t.Makes!, t.Name, f.File, t.At)))];
-            read.Add(new EfProjectRead(project.Path, declared, holds, named) { Migrations = migrations, Factories = factories });
+            read.Add(new EfProjectRead(project.Path, declared, holds, named)
+            {
+                Migrations = migrations,
+                Factories = factories,
+                Configurations = configurations,
+                Connections = [.. files.SelectMany(f => f.Read.Types.Where(t => t.Made && t.Connection is not null && contexts.Contains(t.Name)).Select(t => (t.Name, t.Connection!)))],
+            });
         }
         return read;
     }
@@ -289,13 +351,15 @@ public static class EfTargets
     /// <summary>The projects offered for <c>--startup-project</c> of a project: those referencing it, directly or through
     /// others, that run (those with dotnet ef's Design package first), then itself, then those that don't run (a library, a
     /// test project, which dotnet ef also starts with the Design package); each only where it targets .NET, as dotnet ef
-    /// refuses to start a .NET Standard or .NET Framework one. One not yet evaluated, whose frameworks are not known, stays.</summary>
+    /// refuses to start a .NET Standard or .NET Framework one, or .NET Framework for Entity Framework 6's (<see cref="Ef6"/>).
+    /// One not yet evaluated, whose frameworks are not known, stays.</summary>
     public static IReadOnlyList<ProjectModel> Startups(ProjectModel project, IReadOnlyList<ProjectModel> all)
     {
         HashSet<string> referrers = Referencing(project, all);
         List<ProjectModel> referencing = [.. all.Where(p => referrers.Contains(p.Path))];
         IEnumerable<ProjectModel> running = referencing.Where(p => p.IsRunnable).OrderBy(p => p.Packages.Any(Designs) ? 0 : 1);
-        return [.. running.Append(project).Concat(referencing.Where(p => !p.IsRunnable)).Where(RunsOnNet)];
+        return [.. running.Append(project).Concat(referencing.Where(p => !p.IsRunnable))
+            .Where(Ef6.Uses(project) ? p => p.TargetFrameworks.Count == 0 || p.TargetFrameworks.Any(FrameworkNames.IsNetFramework) : RunsOnNet)];
     }
 
     /// <summary>Whether a package gives a startup project what dotnet ef loads from it: the Design package, or the Tools one,

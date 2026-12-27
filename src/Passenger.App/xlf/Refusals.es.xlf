@@ -3592,6 +3592,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona vuelve a marcar una conexión o cierra el aviso de que ya no está marcada, nunca un agente</target>
         <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
       </trans-unit>
+      <trans-unit id="NoEf6Connection">
+        <source>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada indica la cadena de conexión de {context}: nómbrela en el App.config o Web.config de {startup}</target>
+        <note>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

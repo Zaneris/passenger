@@ -1327,6 +1327,36 @@
         <target state="translated" state-qualifier="leveraged-mt">未执行任何操作：应用的设置未使用 {shown} 的任何迁移</target>
         <note>A command of the Migrations window refused: the project chosen holds migrations the app's settings don't use.</note>
       </trans-unit>
+      <trans-unit id="RunningEf6">
+        <source>{stage}: ef6 {verb}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{stage}：ef6 {verb}…</target>
+        <note>The stage of running ef6, Entity Framework 6's own tool, for a command ({stage}, the command's own stage; {verb}, its verbs).</note>
+      </trans-unit>
+      <trans-unit id="Ef6NeedsWindows">
+        <source>Entity Framework 6's migrations are made and run on Windows alone, where .NET Framework runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 的迁移只能在运行 .NET Framework 的 Windows 上创建和执行</target>
+        <note>Why the Migrations window does nothing with an older project on macOS or Linux.</note>
+      </trans-unit>
+      <trans-unit id="Ef6TooOld">
+        <source>Entity Framework {version} brings no tool that makes migrations outside Visual Studio: update the EntityFramework package to {least} or later</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework {version} 不带可在 Visual Studio 之外创建迁移的工具：请将 EntityFramework 包更新到 {least} 或更高版本</target>
+        <note>Why the Migrations window does nothing with a project of an early Entity Framework 6; {version} and {least} are versions, EntityFramework the package's name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NotThere">
+        <source>The EntityFramework {version} package isn't on this machine: restore the project's packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">此计算机上没有 EntityFramework {version} 包：请还原项目的包</target>
+        <note>Why a command of the Migrations window could not run: the package that brings its tool was not found; EntityFramework is its name.</note>
+      </trans-unit>
+      <trans-unit id="Ef6Folder">
+        <source>{context}'s migrations are made in {folder}, where its configuration has them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 的迁移创建在 {folder} 中，其配置将它们放在那里</target>
+        <note>A folder asked for a new migration refused: Entity Framework 6 keeps a context's migrations in one folder.</note>
+      </trans-unit>
+      <trans-unit id="Ef6NoBundle">
+        <source>Entity Framework 6 makes no bundle: {script} writes the same as SQL</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entity Framework 6 不能创建捆绑包：{script} 会以 SQL 写出相同内容</target>
+        <note>Bundle Migrations refused for an older project; {script} is another action's title, Script Migrations.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

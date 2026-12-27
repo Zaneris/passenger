@@ -2877,4 +2877,8 @@ The databases its files name</value>
     <value>Only the person marks a connection again or closes the notice that it's no longer marked, never an agent</value>
     <comment>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</comment>
   </data>
+  <data name="NoEf6Connection" xml:space="preserve">
+    <value>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</value>
+    <comment>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</comment>
+  </data>
 </root>

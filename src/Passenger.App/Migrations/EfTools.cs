@@ -7,11 +7,12 @@ using Passenger.Packages;
 namespace Passenger.App.Migrations;
 
 /// <summary>Where the <c>dotnet ef</c> a project runs comes from: the local tool manifest dotnet finds from its folder up,
-/// else the person's global tool.</summary>
+/// else the person's global tool; for Entity Framework 6, its ef6 out of the project's own package (<see cref="Ef6"/>).</summary>
 public enum EfToolPlace
 {
     Local,
     Global,
+    Package,
 }
 
 /// <summary>The <c>dotnet ef</c> a project would run: where it is (the manifest naming it, or the global tool's program) and

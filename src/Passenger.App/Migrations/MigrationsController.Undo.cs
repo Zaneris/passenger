@@ -129,7 +129,7 @@ public sealed partial class MigrationsController
         return await BackgroundWork.Run(() =>
         {
             List<(string, string)> files = [];
-            foreach (string file in known.Where(m => m.Id == last || m.Id is null).SelectMany(m => new[] { m.File, EfMigrationFile.WrittenIn(m.File) })
+            foreach (string file in known.Where(m => m.Id == last || m.Id is null).SelectMany(m => FilesOf(m, setting.Ef6 is not null))
                 .Select(PathNames.Canonical).Distinct(PathNames.Comparer).Where(File.Exists))
             {
                 Directory.CreateDirectory(folder);
@@ -140,6 +140,10 @@ public sealed partial class MigrationsController
             return new EfAside(folder, files);
         });
     }
+
+    /// <summary>The files of a migration: its designer's and its own, and the resources Entity Framework 6 keeps its model in.</summary>
+    private static IEnumerable<string> FilesOf(EfMigrationFile migration, bool ofEf6) => EfMigrationFile.WrittenIn(migration.File) is var written && ofEf6
+        ? [migration.File, written, Path.ChangeExtension(written, ".resx")] : [migration.File, written];
 
     /// <summary>The files a removal deleted moved to the Trash from where they were set aside, as part of its command, for
     /// Undo to bring back; the copies of any others let go of.</summary>

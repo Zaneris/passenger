@@ -3592,6 +3592,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">कनेक्शन को फिर से चिह्नित करना या यह सूचना बंद करना कि वह अब चिह्नित नहीं है, केवल व्यक्ति करता है, कभी कोई एजेंट नहीं</target>
         <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
       </trans-unit>
+      <trans-unit id="NoEf6Connection">
+        <source>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} की कनेक्शन स्ट्रिंग कहीं नहीं बताई गई: उसे {startup} की App.config या Web.config में नाम दें</target>
+        <note>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

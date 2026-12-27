@@ -90,6 +90,10 @@ public static class EfLosses
     /// <summary>What <paramref name="method"/> of the migration a file declares does.</summary>
     public static EfSteps Of(SyntaxNode root, string method)
     {
+        if (Ef6Steps.Are(root))
+        {
+            return Ef6Steps.Of(root, method);
+        }
         List<EfLoss> losses = [];
         List<string> makes = [];
         List<EfTable> tables = [];

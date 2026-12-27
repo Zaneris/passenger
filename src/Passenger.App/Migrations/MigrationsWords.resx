@@ -1072,4 +1072,28 @@
     <value>Nothing was done: the app's settings use none of the migrations of {shown}</value>
     <comment>A command of the Migrations window refused: the project chosen holds migrations the app's settings don't use.</comment>
   </data>
+  <data name="RunningEf6" xml:space="preserve">
+    <value>{stage}: ef6 {verb}…</value>
+    <comment>The stage of running ef6, Entity Framework 6's own tool, for a command ({stage}, the command's own stage; {verb}, its verbs).</comment>
+  </data>
+  <data name="Ef6NeedsWindows" xml:space="preserve">
+    <value>Entity Framework 6's migrations are made and run on Windows alone, where .NET Framework runs</value>
+    <comment>Why the Migrations window does nothing with an older project on macOS or Linux.</comment>
+  </data>
+  <data name="Ef6TooOld" xml:space="preserve">
+    <value>Entity Framework {version} brings no tool that makes migrations outside Visual Studio: update the EntityFramework package to {least} or later</value>
+    <comment>Why the Migrations window does nothing with a project of an early Entity Framework 6; {version} and {least} are versions, EntityFramework the package's name.</comment>
+  </data>
+  <data name="Ef6NotThere" xml:space="preserve">
+    <value>The EntityFramework {version} package isn't on this machine: restore the project's packages</value>
+    <comment>Why a command of the Migrations window could not run: the package that brings its tool was not found; EntityFramework is its name.</comment>
+  </data>
+  <data name="Ef6Folder" xml:space="preserve">
+    <value>{context}'s migrations are made in {folder}, where its configuration has them</value>
+    <comment>A folder asked for a new migration refused: Entity Framework 6 keeps a context's migrations in one folder.</comment>
+  </data>
+  <data name="Ef6NoBundle" xml:space="preserve">
+    <value>Entity Framework 6 makes no bundle: {script} writes the same as SQL</value>
+    <comment>Bundle Migrations refused for an older project; {script} is another action's title, Script Migrations.</comment>
+  </data>
 </root>

@@ -3592,6 +3592,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਕਨੈਕਸ਼ਨ 'ਤੇ ਦੁਬਾਰਾ ਨਿਸ਼ਾਨ ਲਗਾਉਣਾ ਜਾਂ ਇਹ ਸੂਚਨਾ ਬੰਦ ਕਰਨਾ ਕਿ ਉਹ ਹੁਣ ਨਿਸ਼ਾਨਬੱਧ ਨਹੀਂ ਹੈ, ਸਿਰਫ਼ ਵਿਅਕਤੀ ਕਰਦਾ ਹੈ, ਕਦੇ ਕੋਈ ਏਜੰਟ ਨਹੀਂ</target>
         <note>Why an AI agent's input neither marks a database connection read-only or production again nor closes the line saying its mark went.</note>
       </trans-unit>
+      <trans-unit id="NoEf6Connection">
+        <source>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</source>
+        <target state="translated" state-qualifier="leveraged-mt">{context} ਦੀ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਕਿਤੇ ਨਹੀਂ ਦੱਸੀ ਗਈ: ਇਸਨੂੰ {startup} ਦੀ App.config ਜਾਂ Web.config ਵਿੱਚ ਨਾਮ ਦਿਓ</target>
+        <note>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -31,6 +31,8 @@ public partial class MainWindow
             () => StateFolder, ShowPendingModelChanges)
         {
             AsksNoOne = () => AgentsOwn,
+            IntoProjects = IntoProjects,
+            OutOfProjects = OutOfProjects,
         });
         // The NuGet window's update of an EF Core package moves its set, weighed against the project's provider first.
         if (nuget is { } built)

@@ -62,7 +62,7 @@ public sealed partial class MigrationsController
             EfOutcome made = await RunAsync(setting with { Context = context }, ScriptVerb, work);
             if (!work.IsStopped)
             {
-                scripted = new EfScripted(listedFrom, context, made.Succeeded ? await BackgroundWork.Run(() => EfScript.Split(made.Data, ids)) : new Dictionary<string, string>(),
+                scripted = new EfScripted(listedFrom, context, made.Succeeded ? await BackgroundWork.Run(() => setting.Ef6 is null ? EfScript.Split(made.Data, ids) : Ef6.Split(made.Data, ids)) : new Dictionary<string, string>(),
                     made.Succeeded ? null : EfGaps.After(made, setting.Startup.Name, setting.Runtime).Said);
             }
             return new EfDone(made.Succeeded, MigrationsWords.ReadingSql);
