@@ -884,17 +884,29 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
 
     /// <summary>Show Fixes and Refactorings by its key at the end of a piece of the active file, and the action of that title
     /// chosen once offered.</summary>
-    internal static void ContextAction(MainWindow window, string after, string title)
+    internal static void ContextAction(MainWindow window, string after, string title) => ContextAction(window, after, offered => offered == title, title);
+
+    /// <summary>Fix name violation chosen the same way at the end of a piece of the active file, and the name it gives.</summary>
+    internal static string FixName(MainWindow window, string after)
+    {
+        const string fix = "Fix name violation: ";
+        return ContextAction(window, after, offered => offered.StartsWith(fix, StringComparison.Ordinal), fix)[fix.Length..];
+    }
+
+    private static string ContextAction(MainWindow window, string after, Func<string, bool> chosen, string title)
     {
         Ui.PlaceAfter(window.EditorArea.CodeEditor, after);
         window.EditorArea.CodeEditor.Focus();
         Ui.Press(window, "alt ENTER");
-        Ui.WaitFor(() => window.Assist.Offered.Contains(title), () => $"Show Fixes and Refactorings to offer {title}: [{string.Join("; ", window.Assist.Offered)}]");
-        for (int i = window.Assist.Offered.ToList().IndexOf(title); i > 0; i--)
+        Ui.WaitFor(() => window.Assist.Offered.Any(chosen), () => $"Show Fixes and Refactorings after \"{after}\" to offer {title}: [{string.Join("; ", window.Assist.Offered)}] ({window.Status})");
+        List<string> offered = [.. window.Assist.Offered];
+        int at = offered.FindIndex(o => chosen(o));
+        for (int i = at; i > 0; i--)
         {
             Ui.Press(window, "DOWN");
         }
         Ui.Press(window, "ENTER");
+        return offered[at];
     }
 
     private MainWindow Open(string file)

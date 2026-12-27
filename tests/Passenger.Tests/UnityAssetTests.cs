@@ -409,6 +409,49 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
         }
     }
 
+    /// <summary>Fix name violation at a method a UnityEvent calls writes the call's new name, and at a stored field keeps its
+    /// values under the old one, as Rename there does (#3750).</summary>
+    [AvaloniaFact]
+    public void A_code_action_renaming_a_scripts_method_or_field_carries_it_into_the_assets_that_name_it()
+    {
+        project.Reset();
+        string code = Mover.Replace("Jump", "jump", StringComparison.Ordinal);
+        string scene = Scene.Replace("m_MethodName: Jump", "m_MethodName: jump", StringComparison.Ordinal);
+        project.Write(".editorconfig", PascalNames);
+        project.Rewrite("Assets/Scripts/Mover.cs", code);
+        project.Rewrite("Assets/Scenes/Main.unity", scene);
+        MainWindow window = project.Open(MoverPath);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        string Code() => window.EditorArea.CodeEditor.Document.Snapshot.ToString();
+
+        Assert.Equal("Jump", TypeRenameTests.FixName(window, "void ju"));
+        Ui.WaitFor(() => Code() == Mover, () => $"the fix to rename the method ({window.Status}): {Code()}");
+        Ui.Settle();
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        Assert.True(File.ReadAllText(ScenePath) == Scene, $"the UnityEvent calls the method by its old name ({window.Status}): {File.ReadAllText(ScenePath)}");
+
+        Assert.Equal("Speed", TypeRenameTests.FixName(window, "int spe"));
+        Ui.WaitFor(() => Code().Contains("public int Speed = 3;", StringComparison.Ordinal), () => $"the fix to rename the field ({window.Status}): {Code()}");
+        Ui.Settle();
+        Assert.True(Code().Contains("    [FormerlySerializedAs(\"speed\")]\n    public int Speed = 3;", StringComparison.Ordinal), $"the field renamed lost the values the scenes store under its old name: {Code()}");
+        window.Close();
+        project.Reset();
+    }
+
+    /// <summary>A naming rule by which a field's and a method's names begin in upper case.</summary>
+    private const string PascalNames = """
+        root = true
+
+        [*.cs]
+        dotnet_naming_symbols.named.applicable_kinds = field, method
+        dotnet_naming_style.pascal.capitalization = pascal_case
+        dotnet_naming_rule.pascal_named.symbols = named
+        dotnet_naming_rule.pascal_named.style = pascal
+        dotnet_naming_rule.pascal_named.severity = suggestion
+
+        """;
+
     /// <summary>The line (from zero) of a text where a piece of it stands.</summary>
     private static int LineOf(string text, string piece) => text[..text.IndexOf(piece, StringComparison.Ordinal)].Count(c => c == '\n');
 

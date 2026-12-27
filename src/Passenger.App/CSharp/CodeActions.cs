@@ -7,7 +7,6 @@ using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Languages.CSharp;
-using Passenger.Languages.WinForms;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 using Passenger.Text;
@@ -686,27 +685,6 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
     }
 
-    /// <summary>A component of a Windows Forms class's designer code renamed from <paramref name="old"/> to <paramref name="name"/>,
-    /// where its field is declared: the string its Name is set to and its section's comment (<see cref="DesignerWriter.Renamed"/>),
-    /// placed in the text they were read from; none for any other field.</summary>
-    private List<PlacedEdits> DesignedRenames(IReadOnlyList<LspLocation> definitions, string old, string name)
-    {
-        List<PlacedEdits> placed = [];
-        foreach (string path in definitions.Select(d => DocumentUris.ToPath(d.Uri)).Distinct(PathNames.Comparer))
-        {
-            string text = context.ReadOpenOrDisk(path);
-            foreach (string designed in DesignerCode.Designed(text))
-            {
-                if (DesignerCode.Read(text, designed) is { } source && source.MadeAt(old) is not null && source.Fields.Any(f => f.Name == old)
-                    && DesignerWriter.Renamed(text, source, old, name) is { Count: > 0 } edits)
-                {
-                    placed.Add(new PlacedEdits(path, ServerPlaces.EditsOf(TextSnapshot.From(text), edits), text));
-                }
-            }
-        }
-        return placed;
-    }
-
     /// <summary>Writes in the IDE's log a rename the server answered with nothing, none of its files known to be behind: where
     /// it says the name is declared, and each file of its solution written in the last minute, how long before the
     /// request, whether it holds the file as the disk has it, and when it was told the file changed.</summary>
@@ -777,7 +755,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         // A Godot script's member by any of Godot's names for it is renamed from the code's own, its other names following.
         GodotNamesFound? godot = component is null ? await context.Languages.CSharp.GodotNamesAsync(document, context.Now(document), at.Offset, uses: true) : null;
-        (string own, string written, string? misnamed) = godot is null ? (name, name, null) : CSharpAssist.GodotRenamed(godot, name);
+        (string own, _, string? misnamed) = godot is null ? (name, name, null) : CSharpAssist.GodotRenamed(godot, name);
         if (misnamed is not null)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, Words.Verbatim(misnamed)));
@@ -814,32 +792,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             edit = TypeRename.Only(edit, document.Path);
         }
-        NamedSymbol? symbol = component is null && document.Language == Languages.Language.CSharp ? godot?.Symbol ?? (await context.Now(document).SymbolAtAsync(at.Offset))?.Renamed : null;
-        // Its uses in XAML, found where it is declared still: a binding's path, x:DataType, x:Static, a handler, a tag.
-        (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> inXaml, Words? unfollowed) = symbol is not null && !alone
-            ? await context.Languages.Xaml.CodeRenameAsync(symbol, own, asked, patience) : ([], null);
-        if (unfollowed is not null)
+        Carried carried = component is null && !alone && document.Language == Languages.Language.CSharp
+            ? await CarriedAsync(document.Path, context.Now(document), () => at.Offset, name, asked, patience, godot) : Carried.None;
+        if (carried.Problem is { } uncarried)
         {
-            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unfollowed));
-        }
-        // Its uses in a Godot project's scenes: a connection's method or signal, an exported member's key.
-        (IReadOnlyList<PlacedEdits> inScenes, Words? unscened) = symbol is not null ? await context.Languages.CSharp.GodotRenameAsync(symbol, own) : ([], null);
-        if (unscened is not null)
-        {
-            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unscened));
-        }
-        // Its uses in a Unity project's assets: a UnityEvent call's method, a stored field's key, or the field's old name kept.
-        IReadOnlyList<PlacedEdits> inAssets = symbol is not null ? await context.Languages.CSharp.UnityRenameAsync(symbol, own, RenameSettings.KeepStoredValues) : [];
-        // What the MVVM Toolkit makes of a field or method, which no rename of its own name reaches: its property or command, its change methods.
-        ToolkitFound toolkit = symbol is not null ? await context.Now(document).ToolkitRenamesAsync(at.Offset, own) : ToolkitFound.None;
-        if (toolkit.Problem is { } unmade)
-        {
-            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, unmade.Said));
-        }
-        // Its uses in the code by Godot's other names for it, which no rename of its own name reaches.
-        if (godot is { Uses.Count: > 0 })
-        {
-            edit = TypeRename.With(edit, CSharpAssist.GodotNameEdits(godot, written));
+            return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, uncarried));
         }
         // A GDScript's member's uses its own language's server never reads: its scenes' connections, the C# strings naming it.
         IReadOnlyList<PlacedEdits> scripted = Passenger.Workspace.GodotFileKinds.IsScript(document.Path) ? await context.Languages.CSharp.GodotScriptRenameAsync(document, at.Offset, name) : [];
@@ -847,37 +804,20 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             edit = TypeRename.With(edit, scripted);
         }
-        if (await StaleAsync(document, edit, asked, patience) is { } stale)
+        if (await StaleAsync(document, TypeRename.With(edit, carried.InCode), asked, patience) is { } stale)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, stale));
         }
-        if (inXaml.Count > 0)
+        if (carried.Edits.Count > 0)
         {
-            edit = TypeRename.With(edit, inXaml);
-        }
-        if (inScenes.Count > 0)
-        {
-            edit = TypeRename.With(edit, inScenes);
-        }
-        if (inAssets.Count > 0)
-        {
-            edit = TypeRename.With(edit, inAssets);
-        }
-        if (toolkit.Uses.Count > 0)
-        {
-            edit = TypeRename.With(edit, PlacedOf(toolkit));
-        }
-        // A Windows Forms component's field: the Name its designer code sets and its section's comment, which no rename of the field reaches.
-        if (symbol is not null && DesignedRenames(definitions, old, own) is { Count: > 0 } designed)
-        {
-            edit = TypeRename.With(edit, designed);
+            edit = TypeRename.With(edit, carried.Edits);
         }
         TakenAlong along = type is null ? new(edit, []) : await TakenAlongAsync(type, name, renameFiles, edit, asked);
         edit = along.Edit;
         List<(string From, string To)> moves = [.. along.Moves];
         IReadOnlyList<RefactoredFile> edited = await WorkspaceEdits.FilesAsync(context.Editors, edit, asked);
         // A scene's places were read from the project's index, which a save the folder's watcher has yet to tell of leaves behind.
-        if (await context.Languages.CSharp.GodotOutOfDateAsync([.. inScenes, .. scripted, .. inAssets], asked, patience) is { } overtaken)
+        if (await context.Languages.CSharp.GodotOutOfDateAsync([.. carried.Edits, .. scripted], asked, patience) is { } overtaken)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(Renaming, overtaken));
         }
@@ -912,11 +852,6 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         return new RefactorOutcome(said, null, [.. changed, .. applied.Moved.Select(m => new RefactoredFile(m.From, RefactoredChange.Moved, [], m.To))], dropped) { Unmoved = applied.Unmoved };
     }
-
-    /// <summary>The edits of the uses of what the MVVM Toolkit makes of a field or method renamed, by file.</summary>
-    internal static IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> PlacedOf(ToolkitFound toolkit) =>
-        [.. toolkit.Uses.GroupBy(u => u.Path, PathNames.Comparer).Select(file => (file.Key, (IReadOnlyList<LspTextEdit>)[.. file.Select(u =>
-            new LspTextEdit(new LspRange(new LspPosition(u.At.Line, u.At.Character), new LspPosition(u.End.Line, u.End.Character)), u.Name))]))];
 
     /// <summary>What a type's rename to <paramref name="name"/> takes along, Rename's and a code action's alike: the
     /// <c>x:Class</c> naming it, where the edit does not change it already; its files named after it when
@@ -1433,41 +1368,29 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// what it makes, moves or deletes followed as a refactoring's are (<see cref="AssistContext.ChangeFilesAsync"/>), once
     /// its files have landed: the files it changed and moved and those it left, with that it is done when the status bar said
     /// it was waiting for one, or that a file could not follow its type, or why not, each said as <paramref name="what"/>. A
-    /// type or member it renames takes its XAML along, and a type its files, as Rename's do.</summary>
+    /// type or member it renames carries what Rename's does (<see cref="CarriedByAsync"/>), and a type its files.</summary>
     internal async Task<RefactorOutcome> ApplyEditAsync(System.Text.Json.JsonElement edit, Asked? asked, Words title, Words what)
     {
         List<(string From, string To)> moves = [];
         TypeRename.Renames renames = await TypeRename.RenamedByAsync(context.Editors, edit, asked);
-        List<(string Path, IReadOnlyList<LspTextEdit> Edits)> following = [];
+        Carried carried;
         try
         {
-            foreach ((TypeRename.Named type, string name) in renames.Types)
-            {
-                (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> inXaml, Words? unnamed) = await context.Languages.Xaml.TypeRenameAsync(type, name, asked);
-                if (unnamed is not null)
-                {
-                    return RefactorOutcome.Refused(Refusals.NotApplied(what, unnamed));
-                }
-                following.AddRange(inXaml);
-            }
-            (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> ofMembers, Words? unfollowing) = await context.Languages.Xaml.MembersRenameAsync(renames.Members, asked);
-            if (unfollowing is not null)
-            {
-                return RefactorOutcome.Refused(Refusals.NotApplied(what, unfollowing));
-            }
-            following.AddRange(ofMembers);
+            carried = await CarriedByAsync(renames, asked);
         }
         catch (LanguageServerFailed failed)
         {
             return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
         }
-        if (following.Count > 0)
+        if ((carried.Problem ?? await context.Languages.CSharp.GodotOutOfDateAsync(carried.Edits, asked, null)) is { } uncarried)
         {
-            // A use two of the names reach is changed once.
-            edit = TypeRename.With(edit, [.. following.GroupBy(f => f.Path, PathNames.Comparer)
-                .Select(f => (f.Key, (IReadOnlyList<LspTextEdit>)[.. f.SelectMany(e => e.Edits).DistinctBy(e => e.Range)]))]);
+            return RefactorOutcome.Refused(Refusals.NotApplied(what, uncarried));
         }
-        foreach ((TypeRename.Named type, string name) in renames.Types)
+        if (carried.Edits.Count > 0)
+        {
+            edit = TypeRename.With(edit, carried.Edits);
+        }
+        foreach ((TypeRename.Named type, string name, _) in renames.Types)
         {
             TakenAlong along = await TakenAlongAsync(type, name, RenameSettings.RenameFiles, edit, asked);
             edit = along.Edit;

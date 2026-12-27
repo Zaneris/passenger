@@ -243,6 +243,10 @@ public sealed class GodotSceneTests : IClassFixture<GodotSceneTests.Game>
             Renaming_a_signal_renames_its_event_SignalName_and_strings_in_every_script_and_the_game_builds);
         OpenWindows.CloseAll();
         game.Reset();
+        Flow.Step(nameof(A_code_action_renaming_a_handler_a_signal_or_an_export_carries_it_into_the_scene_and_the_other_scripts),
+            A_code_action_renaming_a_handler_a_signal_or_an_export_carries_it_into_the_scene_and_the_other_scripts);
+        OpenWindows.CloseAll();
+        game.Reset();
     }
 
     /// <summary>A path GetNode is given that the scene has no node of, and one whose node is a Label asked for as a Button, are
@@ -639,6 +643,65 @@ public sealed class GodotSceneTests : IClassFixture<GodotSceneTests.Game>
         {
             window.Close();
         }
+    }
+
+    /// <summary>Fix name violation at a handler, an exported property and a signal's delegate changes the scene's connections
+    /// and key and what Godot's source generator makes of each in the code, as Rename there does, in one step of Undo each
+    /// with the code's (#3750): the scene, the HUD's script and the strings naming them all say the new names.</summary>
+    private void A_code_action_renaming_a_handler_a_signal_or_an_export_carries_it_into_the_scene_and_the_other_scripts()
+    {
+        static string Before(string text) => text.Replace("OnStartPressed", "_on_start_pressed", StringComparison.Ordinal).Replace("Scored", "scored", StringComparison.Ordinal)
+            .Replace("Speed", "speed", StringComparison.Ordinal);
+        // .NET's own naming rules leave a delegate's name alone.
+        game.Write(".editorconfig", """
+            root = true
+
+            [*.cs]
+            dotnet_naming_symbols.named.applicable_kinds = property, method, delegate
+            dotnet_naming_style.pascal.capitalization = pascal_case
+            dotnet_naming_rule.pascal_named.symbols = named
+            dotnet_naming_rule.pascal_named.style = pascal
+            dotnet_naming_rule.pascal_named.severity = suggestion
+
+            """);
+        game.Rewrite("Main.cs", Before(Script));
+        game.Rewrite("Hud.cs", Before(HudScript));
+        game.Rewrite("main.tscn", Before(Scene));
+        MainWindow window = game.Open(ScriptPath);
+        try
+        {
+            Ui.WaitFor(() => Marked(window).Count > 0, "the scene's checks to be read");
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+            string handler = TypeRenameTests.FixName(window, "void _on_st");
+            string scene = Before(Scene).Replace("_on_start_pressed", handler, StringComparison.Ordinal);
+            Ui.WaitFor(() => Code().Contains($"void {handler}()", StringComparison.Ordinal), () => $"the fix to rename the handler {handler} ({window.Status}): {Code()}");
+            Ui.Settle();
+            Assert.True(File.ReadAllText(ScenePath) == scene, $"the scene's connections call the handler by its old name ({window.Status}): {File.ReadAllText(ScenePath)}");
+            Assert.DoesNotContain("_on_start_pressed", Code(), StringComparison.Ordinal);
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.ReadAllText(ScenePath) == Before(Scene) && Code() == Before(Script), () => $"one Undo to put the scene and the code back ({window.Status}): {File.ReadAllText(ScenePath)}");
+            Ui.Settle();
+
+            string export = TypeRenameTests.FixName(window, "float spe");
+            Ui.WaitFor(() => Code().Contains($"public float {export} ", StringComparison.Ordinal), () => $"the fix to rename the export {export} ({window.Status}): {Code()}");
+            Ui.Settle();
+            Assert.True(File.ReadAllText(ScenePath) == Before(Scene).Replace("speed = ", $"{export} = ", StringComparison.Ordinal),
+                $"the scene sets the exported property by its old name ({window.Status}): {File.ReadAllText(ScenePath)}");
+
+            string signal = TypeRenameTests.FixName(window, "void sco").Replace("EventHandler", string.Empty, StringComparison.Ordinal);
+            Ui.WaitFor(() => Code().Contains($"void {signal}EventHandler(", StringComparison.Ordinal), () => $"the fix to rename the signal {signal} ({window.Status}): {Code()}");
+            Ui.Settle();
+            Assert.True(File.ReadAllText(ScenePath).Contains($"signal=\"{signal}\"", StringComparison.Ordinal), $"the scene connects the signal by its old name ({window.Status}): {File.ReadAllText(ScenePath)}");
+            Assert.Contains($"EmitSignal(\"{signal}\", 3);", Code(), StringComparison.Ordinal);
+            Assert.Contains($"main.{signal} +=", File.ReadAllText(HudPath), StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        string Code() => window.EditorArea.CodeEditor.Document.Snapshot.ToString();
     }
 
     /// <summary>A scene saved a moment before a node's rename, the folder's watcher yet to tell of it (here, never to), is one

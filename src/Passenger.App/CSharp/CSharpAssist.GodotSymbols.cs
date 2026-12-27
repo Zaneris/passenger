@@ -411,9 +411,13 @@ internal sealed partial class CSharpAssist
     /// <summary>The member of a Godot script's code at an offset by any name Godot knows it by (<see cref="GodotGenerated"/>):
     /// its own, one Godot's source generator writes for it, or a string Godot's calls take; with its uses by those other
     /// names when <paramref name="uses"/>. Null for an offset on none, and in a file of no Godot project.</summary>
-    internal async Task<GodotNamesFound?> GodotNamesAsync(OpenDocument document, LspDocument lsp, int offset, bool uses)
+    internal Task<GodotNamesFound?> GodotNamesAsync(OpenDocument document, LspDocument lsp, int offset, bool uses) =>
+        document.Language == Languages.Language.CSharp ? GodotNamesAsync(document.Path, lsp, offset, uses) : Task.FromResult<GodotNamesFound?>(null);
+
+    /// <summary>As <see cref="GodotNamesAsync(OpenDocument, LspDocument, int, bool)"/>, in a C# file open or not.</summary>
+    internal async Task<GodotNamesFound?> GodotNamesAsync(string path, LspDocument lsp, int offset, bool uses)
     {
-        if (document.Language != Languages.Language.CSharp || context.CSharp?.GodotOf?.Invoke(document.Path) is null)
+        if (context.CSharp?.GodotOf?.Invoke(path) is null)
         {
             return null;
         }

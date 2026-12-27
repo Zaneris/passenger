@@ -31,18 +31,18 @@ public static class TypeRename
     public sealed record Named(string Type, string? FullName, string Declaring, IReadOnlyList<string> Files)
     {
         public bool Apart { get; init; }
-
-        /// <summary>The type's documentation id (<c>T:App.Person`1</c>); null for a Razor component's class.</summary>
-        public string? Id { get; init; }
     }
 
-    /// <summary>A type's member an edit gives another name: its file, its name's place there in the server's lines and as an
-    /// offset, in the text the edit was made for, the type holding it, with its namespaces and no type parameters, its two
-    /// names, and whether an attribute marks it, as one the MVVM Toolkit makes a property or a command of is.</summary>
-    public sealed record Member(string Path, LspPosition At, int Offset, string Holder, string Old, string Name, bool Marked);
+    /// <summary>Where a name an edit changes is declared: the file, and its place there in the server's lines and as an offset,
+    /// in the text the edit was made for.</summary>
+    public sealed record Declaration(string Path, LspPosition At, int Offset);
 
-    /// <summary>The types an edit renames, each with its new name, and the members.</summary>
-    public sealed record Renames(IReadOnlyList<(Named Type, string Name)> Types, IReadOnlyList<Member> Members);
+    /// <summary>A type's member an edit gives another name: the type holding it, with its namespaces and no type parameters,
+    /// its two names, and whether an attribute marks it, as one the MVVM Toolkit makes a property or a command of is.</summary>
+    public sealed record Member(Declaration Declared, string Holder, string Old, string Name, bool Marked);
+
+    /// <summary>The types an edit renames, each with its new name and a declaration of it, and the members.</summary>
+    public sealed record Renames(IReadOnlyList<(Named Type, string Name, Declaration Declared)> Types, IReadOnlyList<Member> Members);
 
     /// <summary>What a type's rename takes along of the markup its class is made with: the files moved with it, and the
     /// XAML file whose <c>x:Class</c> names it.</summary>
@@ -62,7 +62,6 @@ public static class TypeRename
         IReadOnlyList<LspLocation> definitions = await server.DefinitionAsync(offset, cancel);
         string? type = null;
         string? fullName = null;
-        string? id = null;
         string? declaring = null;
         string? component = null;
         string here = DocumentUris.ToPath(server.Uri);
@@ -81,7 +80,7 @@ public static class TypeRename
             }
             if (type is null)
             {
-                (type, fullName, _, id) = declared;
+                (type, fullName, _) = declared;
                 declaring = path;
             }
             if (declared.Name == type)
@@ -107,7 +106,7 @@ public static class TypeRename
                 files.Add(path);
             }
         }
-        return new Named(type, fullName, declaring, files) { Apart = apart, Id = id };
+        return new Named(type, fullName, declaring, files) { Apart = apart };
     }
 
     /// <summary>The class a Razor component's file makes, as the server holds it: the type a rename names, declared by the
@@ -275,10 +274,10 @@ public static class TypeRename
             edit?["range"]?["start"] is { } start ? (start["line"]?.GetValue<int>() ?? 0, start["character"]?.GetValue<int>() ?? 0) : (0, 0);
     }
 
-    /// <summary>The type declared at a place the server gave in a file, with its <c>x:Class</c> name and its id; null when none
-    /// is. A place in an open file is in its text as the question was <paramref name="asked"/>, read where what was typed
-    /// since has taken it.</summary>
-    private static (string Name, string? FullName, bool Partial, string Id)? Declared(EditorArea editors, Asked asked, string path, LspLocation place)
+    /// <summary>The type declared at a place the server gave in a file, with its <c>x:Class</c> name; null when none is. A
+    /// place in an open file is in its text as the question was <paramref name="asked"/>, read where what was typed since
+    /// has taken it.</summary>
+    private static (string Name, string? FullName, bool Partial)? Declared(EditorArea editors, Asked asked, string path, LspLocation place)
     {
         if (Syntax(editors, path) is not { } parsed)
         {
@@ -288,8 +287,7 @@ public static class TypeRename
             ? since.MapOffset(ServerLines.Of(since.Snapshot).OffsetOf(place.Range.Start))
             : ServerLines.Of(parsed.Text).OffsetOf(place.Range.Start);
         return DeclarationAt(parsed.Root, offset) is { } declaration && Identifier(declaration) is { } name
-            ? (name.ValueText, FullName(declaration, name.ValueText), declaration is TypeDeclarationSyntax { Modifiers: var modifiers } && modifiers.Any(SyntaxKind.PartialKeyword),
-                IdOf(declaration))
+            ? (name.ValueText, FullName(declaration, name.ValueText), declaration is TypeDeclarationSyntax { Modifiers: var modifiers } && modifiers.Any(SyntaxKind.PartialKeyword))
             : null;
     }
 
@@ -413,7 +411,7 @@ public static class TypeRename
     /// whose parts take two new names renaming none, and one declared whole more than once taking no file along.</summary>
     private static Renames RenamedIn(IReadOnlyList<(string Path, TextSnapshot? Open, IReadOnlyList<LspTextEdit> Edits, CSharpParseOptions Options)> files)
     {
-        Dictionary<string, (Named Type, string? Name)> renamed = new(StringComparer.Ordinal);
+        Dictionary<string, (Named Type, string? Name, Declaration Declared)> renamed = new(StringComparer.Ordinal);
         Dictionary<string, int> declarations = new(StringComparer.Ordinal);
         HashSet<string> whole = new(StringComparer.Ordinal);
         List<Member> members = [];
@@ -453,19 +451,22 @@ public static class TypeRename
                 {
                     whole.Add(key);
                 }
-                (Named type, string? taking) = renamed.TryGetValue(key, out (Named, string?) known) ? known : (new Named(old, FullName(was, old), path, []) { Id = IdOf(was) }, name);
+                (Named type, string? taking, Declaration declared) = renamed.TryGetValue(key, out (Named, string?, Declaration) known) ? known
+                    : (new Named(old, FullName(was, old), path, []), name, DeclaredAt(path, lines, Identifier(was)!.Value));
                 List<string> named = [.. type.Files];
                 if (IsNamedAfter(path, old) && !named.Contains(path))
                 {
                     named.Add(path);
                 }
-                renamed[key] = (type with { Files = named }, taking == name ? name : null);
+                renamed[key] = (type with { Files = named }, taking == name ? name : null, declared);
             }
         }
         // A type declared whole more than once has no parts: no file is another's, so none is moved.
         return new Renames([.. renamed.Where(r => r.Value.Name is not null).Select(r => declarations[r.Key] > 1 && whole.Contains(r.Key)
-            ? (r.Value.Type with { Files = [], Apart = true }, r.Value.Name!) : (r.Value.Type, r.Value.Name!))], members);
+            ? (r.Value.Type with { Files = [], Apart = true }, r.Value.Name!, r.Value.Declared) : (r.Value.Type, r.Value.Name!, r.Value.Declared))], members);
     }
+
+    private static Declaration DeclaredAt(string path, ServerLines lines, SyntaxToken name) => new(path, lines.PositionOf(name.SpanStart), name.SpanStart);
 
     /// <summary>The members of a type's declaration whose names alone an edit changed, its members before and after it in
     /// their order, but one taking a name another had (two trading places); none where it adds, takes or changes the kind
@@ -479,8 +480,8 @@ public static class TypeRename
             return [];
         }
         string holder = string.Join('.', Qualified(was).Split('.').Select(part => part.Split('`')[0]));
-        return before.Zip(after).Where(m => !before.Any(b => b.Name.ValueText == m.Second.Name.ValueText)).Select(m => new Member(path, lines.PositionOf(m.First.Name.SpanStart),
-            m.First.Name.SpanStart, holder, m.First.Name.ValueText, m.Second.Name.ValueText, m.First.Declaration is MemberDeclarationSyntax { AttributeLists.Count: > 0 }));
+        return before.Zip(after).Where(m => !before.Any(b => b.Name.ValueText == m.Second.Name.ValueText)).Select(m => new Member(DeclaredAt(path, lines, m.First.Name),
+            holder, m.First.Name.ValueText, m.Second.Name.ValueText, m.First.Declaration is MemberDeclarationSyntax { AttributeLists.Count: > 0 }));
     }
 
     /// <summary>The names a type's declaration gives its properties, methods, fields and events, an enum its members, each
@@ -531,8 +532,6 @@ public static class TypeRename
         }
         return string.Join('.', names);
     }
-
-    private static string IdOf(SyntaxNode declaration) => $"T:{Qualified(declaration)}";
 
     /// <summary>The type whose name is at an offset of a file's syntax: a class, struct, interface, record, enum or
     /// delegate declared there, or the type a constructor or finalizer named there makes.</summary>

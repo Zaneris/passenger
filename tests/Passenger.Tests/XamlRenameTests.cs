@@ -331,7 +331,8 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
     /// handler the event naming it, but not where an overload goes on having the name (#3750).</summary>
     private void A_code_action_renaming_a_member_renames_the_xaml_naming_it_but_not_where_an_overload_keeps_the_name()
     {
-        shop.Write([(".editorconfig", TextFields), ("ViewModels/Owner.cs", Owner), ("Views/OwnerCard.axaml", OwnerCard), ("Views/OwnerCard.axaml.cs", OwnerCardCode)]);
+        shop.Write([(".editorconfig", TextFields), ("ViewModels/Owner.cs", Owner), ("Views/OwnerCard.axaml", OwnerCard), ("Views/OwnerCard.axaml.cs", OwnerCardCode),
+            ("Till.cs", Till)]);
         string view = shop.PathOf("Views/OwnerCard.axaml");
         MainWindow window = shop.Open(shop.PathOf("ViewModels/Owner.cs"));
         OpenDocument model = window.EditorArea.Active!;
@@ -357,6 +358,10 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
         Assert.Contains("void onEnd(object? sender", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
         Assert.True(File.ReadAllText(view).Contains("Click=\"onEnd\"", StringComparison.Ordinal),
             $"the event took the new name of an overload that isn't its handler, which kept its own ({window.Status}):\n{File.ReadAllText(view)}");
+
+        Fix(shop.PathOf("Till.cs"), "private Button ok", "okay", "_okayText");
+        Assert.True(window.EditorArea.Active!.Text.Snapshot.ToString() == Till.Replace("okay", "_okayText", StringComparison.Ordinal),
+            $"the form's designer code names its button otherwise than its field ({window.Status}):\n{window.EditorArea.Active!.Text.Snapshot}");
         window.Close();
 
         void Fix(string? file, string at, string old, string name)
@@ -399,6 +404,35 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
             return (string.Join(", ", renames.Types.Select(t => $"{t.Type.Type} {t.Name}")), string.Join(", ", renames.Members.Select(m => $"{m.Old} {m.Name}")));
         }
     }
+
+    /// <summary>A form declared in one file, its designer's code beside its field, over the little of Windows Forms it names.</summary>
+    private const string Till = """
+        namespace Shop;
+
+        public class Button
+        {
+            public string Name { get; set; } = "";
+        }
+
+        public class Till
+        {
+            private Button okay;
+            private Button other;
+
+            public Till() => InitializeComponent();
+
+            private void InitializeComponent()
+            {
+                this.okay = new Button();
+                this.other = new Button();
+                //
+                // okay
+                //
+                this.okay.Name = "okay";
+            }
+        }
+
+        """;
 
     /// <summary>A naming rule by which a private field's name ends in Text.</summary>
     private const string TextFields = """

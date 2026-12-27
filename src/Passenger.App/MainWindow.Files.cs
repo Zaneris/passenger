@@ -350,8 +350,6 @@ public partial class MainWindow
             return csharp?.Unready(WindowWords.RenamingTheType) ?? WindowWords.RenamingTypeNeedsServer;
         }
         OpenDocument? open = Editors.Find(type.Declaring);
-        // A file not open is shown to the server for the question alone, never opened in a tab.
-        Lsp.LspDocument? shown = null;
         Anchor? at = null;
         Asked? asked = null;
         BackgroundWork.Begin();
@@ -373,15 +371,15 @@ public partial class MainWindow
             // Asked again once the server has read a file not open written a moment before (by Undo, another change).
             (Words? refused, System.Text.Json.JsonElement made) = await assist.PatientlyAsync(AppActions.Rename, async patience =>
             {
-                Lsp.LspDocument? document = component is not null ? null
-                    : opened ?? (shown = server.Open(type.Declaring, new TextDocument(FileText.Load(type.Declaring)?.Text ?? string.Empty)));
+                // A file not open is shown to the server for the question alone, never opened in a tab.
+                using Lsp.LspDocument? shown = component is null && opened is null
+                    ? server.Open(type.Declaring, new TextDocument(FileText.Load(type.Declaring)?.Text ?? string.Empty)) : null;
+                Lsp.LspDocument? document = opened ?? shown;
                 named = component?.Type ?? await TypeRename.NamedAsync(Editors, server.Folder, document!, at?.Offset ?? type.Offset);
                 asked?.Dispose();
                 asked = WorkspaceEdits.Track(Editors);
                 System.Text.Json.JsonElement? edit = component is not null ? await server.RenameAsync(component.Name, renamed)
                     : await document!.RenameAsync(at?.Offset ?? type.Offset, renamed);
-                shown?.Dispose();
-                shown = null;
                 if (edit is not { } given)
                 {
                     return (WindowWords.TypeNotRenamed(type.Name), default(System.Text.Json.JsonElement));
@@ -389,15 +387,16 @@ public partial class MainWindow
                 markup = named is null ? new([], null) : await TypeRename.MarkupAsync(session.Xaml, named, renamed, renameFiles: true);
                 // A type declared whole again elsewhere (the file a copy of another) is renamed in the file named alone.
                 given = named is { Apart: true } ? TypeRename.Only(given, type.Declaring) : given;
-                (IReadOnlyList<(string Path, IReadOnlyList<Lsp.LspTextEdit> Edits)> inXaml, Words? unnamed) = named is null or { Apart: true } ? ([], null)
-                    : await assist.Languages.Xaml.TypeRenameAsync(named, renamed, asked, patience);
-                if (unnamed is not null)
+                CodeActions.Carried carried = component is not null || named is null or { Apart: true } ? CodeActions.Carried.None
+                    : await assist.Actions.CarriedAsync(type.Declaring, document!, () => at?.Offset ?? type.Offset, renamed, asked, patience);
+                if (carried.Problem is { } uncarried)
                 {
-                    return (Refusals.NotRenamed(type.Name, unnamed), given);
+                    return (Refusals.NotRenamed(type.Name, uncarried), given);
                 }
+                shown?.Dispose();
                 return await WorkspaceEdits.StaleAsync(Editors, paths => server.HeldTextsAsync(paths), given, asked.Since, patience,
                         elsewhere: after => server.WrittenSinceAsync(after)) is { } stale
-                    ? (Refusals.NotRenamed(type.Name, stale), given) : (null, TypeRename.With(given, inXaml));
+                    ? (Refusals.NotRenamed(type.Name, stale), given) : (null, TypeRename.With(given, carried.Edits));
             }, answer => answer.Item1 is not null);
             if (refused is not null || asked is null)
             {
@@ -447,7 +446,6 @@ public partial class MainWindow
         finally
         {
             at?.Remove();
-            shown?.Dispose();
             asked?.Dispose();
             BackgroundWork.End();
         }
