@@ -9,15 +9,17 @@ namespace Passenger.NetFramework;
 /// <summary>What only .NET Framework itself does, for a Passenger that runs on .NET. It serves an ASP.NET app
 /// (<see cref="WebHost"/>), or writes the .resx files a build names as the .resources .NET Framework reads, by its own types:
 /// the pictures, fonts and other objects in them, and the project's libraries', as its designer saved them; or takes its
-/// controls' licences (<see cref="Licenses"/>). For what a build asks it is given a file of lines, reference|PATH for a
-/// library, resx|SOURCE|OUTPUT for a file, licx|PATH and licenses|PROGRAM|OUTPUT, and says what fails as MSBuild reads an
-/// error.</summary>
+/// controls' licences (<see cref="Licenses"/>), or wraps the COM libraries it refers to (<see cref="ComWrappers"/>). For what
+/// a build asks it is given a file of lines, each a word for what it asks and what it is asked of, apart by "|", and says
+/// what fails as MSBuild reads an error.</summary>
 internal static class Program
 {
     private const string Reference = "reference";
     private const string Resx = "resx";
     private const string Licx = "licx";
     private const string Licensed = "licenses";
+    private const string Com = "com";
+    private const string Wrapped = "wrappers";
 
     private static int Main(string[] arguments)
     {
@@ -43,8 +45,33 @@ internal static class Program
             string[] lists = [.. lines.Where(l => l.Length == 2 && l[0] == Licx).Select(l => l[1])];
             failed += OnOneApartment(() => Licenses.Write(lists, licensed[1], licensed[2], libraries)) ? 0 : 1;
         }
+        // wrappers|FOLDER|PROCESSOR|KEY FILE|PROJECT|LIST, and com|NAME|ID|MAJOR|MINOR|LANGUAGE|FILE|TOOL|EMBEDDED|COPIED for each library.
+        if (lines.FirstOrDefault(l => l.Length == 6 && l[0] == Wrapped) is { } wrapped)
+        {
+            StrongNameKeyPair? key = wrapped[3].Length > 0 ? new StrongNameKeyPair(File.ReadAllBytes(wrapped[3])) : null;
+            ComReference[] references = [.. lines.Where(l => l.Length == 10 && l[0] == Com).Select(l => new ComReference(l[1])
+            {
+                Id = Guid.TryParse(l[2], out Guid id) ? id : Guid.Empty,
+                Major = Number(l[3]),
+                Minor = Number(l[4]),
+                Language = Number(l[5]),
+                File = l[6].Length > 0 ? l[6] : null,
+                Tool = l[7],
+                Embedded = Said(l[8]) == true,
+                Copied = Said(l[9]),
+            })];
+            failed += OnOneApartment(() =>
+            {
+                new ComWrappers(wrapped[1], wrapped[2], key).Make(references, wrapped[4], wrapped[5]);
+                return true;
+            }) ? 0 : 1;
+        }
         return failed == 0 ? 0 : 1;
     }
+
+    private static int Number(string written) => int.TryParse(written, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : 0;
+
+    private static bool? Said(string written) => bool.TryParse(written, out bool said) ? said : null;
 
     /// <summary>Done on a thread as a window's, which controls ask to be made on.</summary>
     private static bool OnOneApartment(Func<bool> work)

@@ -236,10 +236,16 @@ public sealed class OldFrameworkProjectsTests
         TestFolders.Write(folder, "Licensed/Licensed.csproj", Project("Licensed", "Exe", ["System"], "<Compile Include=\"Program.cs\" />", "<EmbeddedResource Include=\"licenses.licx\" />", "<ProjectReference Include=\"..\\Vendor\\Vendor.csproj\" />"));
         TestFolders.Write(folder, "Licensed/licenses.licx", "Vendor.Gauge, Vendor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null\n");
         TestFolders.Write(folder, "Licensed/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(new Vendor.Gauge().Held.LicenseKey);\n    }\n}\n");
+        TestFolders.Write(folder, "Components/Components.csproj", Project("Components", "Exe", ["System", "System.Windows.Forms"], "<Compile Include=\"Program.cs\" />",
+            "<COMReference Include=\"Scripting\"><Guid>{420B2830-E718-11CF-893D-00A0C9054228}</Guid><VersionMajor>1</VersionMajor><VersionMinor>0</VersionMinor><Lcid>0</Lcid><WrapperTool>tlbimp</WrapperTool><EmbedInteropTypes>True</EmbedInteropTypes></COMReference>",
+            "<COMReference Include=\"AxSHDocVw\"><Guid>{EAB22AC0-30C1-11CF-A7EB-0000C05BAE0B}</Guid><VersionMajor>1</VersionMajor><VersionMinor>1</VersionMinor><Lcid>0</Lcid><WrapperTool>aximp</WrapperTool></COMReference>"));
+        TestFolders.Write(folder, "Components/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(new Scripting.FileSystemObject().FolderExists(System.Environment.SystemDirectory)\n"
+            + "            + \" \" + typeof(System.Windows.Forms.AxHost).IsAssignableFrom(typeof(AxSHDocVw.AxWebBrowser)));\n    }\n}\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
             Made("Licensed", "PNF0005", "Vendor.Gauge is a licensed component.");
+            Made("Components", "PNF0006", "True True");
         }
         finally
         {
