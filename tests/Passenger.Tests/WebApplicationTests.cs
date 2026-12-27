@@ -127,6 +127,22 @@ public sealed class WebApplicationTests
                 Assert.Equal("application/json", Ui.Await(HeadAsync(shop, "words.json"), "the kind of a JSON file").Type);
                 Assert.Equal(HttpStatusCode.NotFound, Ui.Await(HeadAsync(shop, "bin/Shop.dll"), "the answer for the app's own library").Status);
             });
+            Flow.Step("a path that can be no file's is refused, and the app goes on answering", () =>
+            {
+                foreach (string path in (string[])["/a%22b", "/a%7Cb", "/words.json%3A%3A$DATA"])
+                {
+                    Assert.Equal((path, 400), (path, Ui.Await(StatusAsync(shop, path), $"the answer for {path}")));
+                }
+                Assert.Equal(HttpStatusCode.OK, Ui.Await(HeadAsync(shop, "words.json"), "the app's answer after the refused ones").Status);
+            });
+            Flow.Step("the app's own folders answer nothing however Windows lets them be named", () =>
+            {
+                foreach (string path in (string[])["/bin./Shop.dll", "/bin%20/Shop.dll", "/bin%5CShop.dll", "/App_Data./kept.json", "/App_Data%2Fkept.json", "/App_Data%5Ckept.json", "/..%5CSite%5CWeb.config"])
+                {
+                    // Windows' HTTP service refuses one that climbs out itself.
+                    Assert.True(Ui.Await(StatusAsync(shop, path), $"the answer for {path}") is 403 or 404, $"{path} was answered");
+                }
+            });
             Flow.Step("the app is taken up again once its Web.config changed", () =>
             {
                 File.AppendAllText(Path.Combine(folder, "Shop", "Web.config"), "\n");
@@ -170,6 +186,18 @@ public sealed class WebApplicationTests
         {
             return (null, null);
         }
+    }
+
+    /// <summary>The status an app answers a path with, asked as written, which a client's address would tidy first.</summary>
+    private static async Task<int> StatusAsync(int port, string path)
+    {
+        using TcpClient client = new();
+        await client.ConnectAsync("localhost", port, TestContext.Current.CancellationToken);
+        await using NetworkStream stream = client.GetStream();
+        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes($"GET {path} HTTP/1.1\r\nHost: localhost:{port}\r\nConnection: close\r\n\r\n"), TestContext.Current.CancellationToken);
+        using StreamReader reader = new(stream);
+        string? status = await reader.ReadLineAsync(TestContext.Current.CancellationToken);
+        return int.Parse(status!.Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>Has the project ask for 32 bits, as Visual Studio keeps the choice.</summary>
@@ -321,6 +349,7 @@ public sealed class WebApplicationTests
             + "            string page = Request.Path;\n            Last = page;\n        }\n    }\n}\n");
         TestFolders.Write(folder, "Shop/Default.aspx", "<%@ Page Language=\"C#\" %><%= Shop.Global.Said + \", \" + System.IntPtr.Size * 8 %>\n");
         TestFolders.Write(folder, "Shop/words.json", "{}\n");
+        TestFolders.Write(folder, "Shop/App_Data/kept.json", "{}\n");
         TestFolders.Write(folder, "Site/Web.config", config);
         TestFolders.Write(folder, "Site/Default.aspx", "<%@ Page Language=\"C#\" AutoEventWireup=\"true\" CodeFile=\"Default.aspx.cs\" Inherits=\"_Default\" %><%= Said %>\n");
         TestFolders.Write(folder, "Site/Default.aspx.cs", "public partial class _Default : System.Web.UI.Page\n{\n    protected string Said;\n\n    protected void Page_Load(object sender, System.EventArgs e)\n    {\n"

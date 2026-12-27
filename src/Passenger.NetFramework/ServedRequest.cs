@@ -29,29 +29,42 @@ internal sealed class ServedRequest : HttpWorkerRequest
     private readonly HttpListenerContext asked;
 
     /// <summary>The address's path as ASP.NET is told it, its file and what follows the file in it (/Hello.svc, /Say).</summary>
-    private string path, file, rest = string.Empty;
+    private string path = "/", file = "/", rest = string.Empty;
 
     private bool left;
 
-    public ServedRequest(HttpListenerContext asked)
-    {
-        this.asked = asked;
-        path = file = Uri.UnescapeDataString(asked.Request.Url.AbsolutePath);
-    }
+    public ServedRequest(HttpListenerContext asked) => this.asked = asked;
 
+    /// <summary>Answers the request. It runs on a thread of the pool, where a failure let out would end the program and with it
+    /// every app it serves.</summary>
     public void Process()
     {
-        if (path.Split('/').Any(Hidden.Contains))
+        try
         {
-            asked.Response.StatusCode = 404;
-            EndOfRequest();
+            Hand();
+        }
+        catch (Exception failed)
+        {
+            Console.Error.WriteLine($"{asked.Request.HttpMethod} {asked.Request.RawUrl}: {failed}");
+            Answer(500);
+        }
+    }
+
+    /// <summary>Hands the request to ASP.NET, but for what IIS answers itself.</summary>
+    private void Hand()
+    {
+        path = file = Uri.UnescapeDataString(asked.Request.Url.AbsolutePath);
+        if (Refused(path) is { } refused)
+        {
+            Answer(refused);
             return;
         }
         if (Directory.Exists(MapPath(path)))
         {
             if (!path.EndsWith("/", StringComparison.Ordinal))
             {
-                asked.Response.Redirect(asked.Request.Url.AbsolutePath + "/" + asked.Request.Url.Query);
+                // One slash before it: two would name another machine.
+                asked.Response.Redirect("/" + asked.Request.Url.AbsolutePath.TrimStart('/') + "/" + asked.Request.Url.Query);
                 EndOfRequest();
                 return;
             }
@@ -71,8 +84,50 @@ internal sealed class ServedRequest : HttpWorkerRequest
                     break;
                 }
             }
+            // The whole path may climb out of what its beginning names.
+            if (Refused(file) is { } hidden)
+            {
+                Answer(hidden);
+                return;
+            }
         }
         HttpRuntime.ProcessRequest(this);
+    }
+
+    /// <summary>The status a path is refused with, by the file Windows would open for it and never by its text, as Windows drops
+    /// a name's last dots and blanks and has a short name for a long one: 400 for one with a character no path holds, 404 for one
+    /// outside the app's folder or in a folder never served; null for any other, a route's own with a colon or too long for a
+    /// file among them, which ASP.NET judges.</summary>
+    private int? Refused(string asked)
+    {
+        if (asked.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
+        {
+            return 400;
+        }
+        string root = HttpRuntime.AppDomainAppPath.TrimEnd('\\') + "\\", full = MapPath(asked) + "\\";
+        try
+        {
+            full = Path.GetFullPath(full);
+        }
+        catch (Exception none) when (none is NotSupportedException or PathTooLongException)
+        {
+        }
+        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) && !full.Substring(root.Length).Split('\\').Any(name => Hidden.Contains(name.Split(':')[0].TrimEnd('.', ' '))) ? null : 404;
+    }
+
+    /// <summary>Answers with a status alone, where nothing was answered yet.</summary>
+    private void Answer(int status)
+    {
+        try
+        {
+            asked.Response.StatusCode = status;
+        }
+        catch (Exception begun) when (begun is InvalidOperationException or ObjectDisposedException)
+        {
+            asked.Response.Abort();
+            return;
+        }
+        EndOfRequest();
     }
 
     public override string GetUriPath() => path;
