@@ -45,9 +45,10 @@ public sealed class UnstatedPackages(Func<IReadOnlyList<ProjectModel>> projects,
 
     protected override async Task<IReadOnlyList<UnstatedPackage>> FindAsync()
     {
-        (ProjectModel Project, bool Aot)[] asked = [.. projects().Select(p => (p, ForAot(p))).Where(p => p.Item2 is not null).Select(p => (p.p, p.Item2!.Value))];
-        return asked.Length == 0 ? [] : await BackgroundWork.Run(() => asked.SelectMany(a => AotStatements.Unstated(packages.RestoredSince(a.Project), PackageFolders.All, a.Aot)
-            .Select(p => new UnstatedPackage(a.Project.Path, p.Id, p.Version, p.BroughtBy, a.Aot))).ToArray());
+        IReadOnlyList<ProjectModel> now = projects();
+        // Which are for AOT is asked there too: a look comes with every evaluation that lands, whatever the solution holds.
+        return now.Count == 0 ? [] : await BackgroundWork.Run(() => now.SelectMany(project => ForAot(project) is { } aot
+            ? AotStatements.Unstated(packages.RestoredSince(project), PackageFolders.All, aot).Select(p => new UnstatedPackage(project.Path, p.Id, p.Version, p.BroughtBy, aot)) : []).ToArray());
     }
 
     protected override bool Same(IReadOnlyList<UnstatedPackage> one, IReadOnlyList<UnstatedPackage> other) => one.Select(Key).SequenceEqual(other.Select(Key));
