@@ -1318,7 +1318,7 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     public Words Title { get; }
 
     /// <summary>The choices that stay at the list's end as more join it (<see cref="Add"/>): what joins stands before them.</summary>
-    public IReadOnlyCollection<Choice> Last { get; init; } = [];
+    public IReadOnlyCollection<Choice> Last { get; set; } = [];
 
     public ChoicePopup(Words title, IReadOnlyList<Choice> choices)
     {

@@ -77,6 +77,10 @@ internal static class SyntaxReads
         _ => null,
     };
 
+    /// <summary>The call a problem is told of, by where it is told: over the call, what it calls or its name.</summary>
+    public static InvocationExpressionSyntax? CallAt(SyntaxNode root, TextSpan told) => root.FindNode(told, getInnermostNodeForTie: true).AncestorsAndSelf()
+        .OfType<InvocationExpressionSyntax>().FirstOrDefault(c => c.Span == told || c.Expression.Span == told || CalledName(c)?.Span == told);
+
     /// <summary>The name a call calls by, as <see cref="NameOf"/> reads it or after a <c>?.</c>; null for one named by none
     /// (a delegate's result called): what a reader checks before binding the call, as a method bound is called by its name.</summary>
     public static string? CalledBy(InvocationExpressionSyntax call) => CalledName(call)?.Identifier.ValueText;

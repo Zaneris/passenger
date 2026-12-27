@@ -228,7 +228,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             return;
         }
         // The server's own words for the action and its choices.
-        popups.ShowModal(new ChoicePopup(Words.Verbatim(action.Title), [.. choices.Select(c => new Choice(Words.Verbatim(c.Text), string.Empty, c))]), at, what, async choice =>
+        popups.ShowModal(new ChoicePopup(ServerTitles.Shown(action.Title), [.. choices.Select(c => new Choice(Words.Verbatim(c.Text), string.Empty, c))]), at, what, async choice =>
         {
             if (choice?.Value is ActionChoice chosen && await Apply(document, chosen.Action, chosen.Scope, what, null, id))
             {

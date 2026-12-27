@@ -712,6 +712,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} ਲਾਗੂ ਨਹੀਂ ਹੋਇਆ: ਪ੍ਰੋਜੈਕਟ ਕੰਪਾਇਲ ਕਰਨ ਤੋਂ ਬਾਅਦ ਲੈਂਗੂਏਜ ਸਰਵਰ ਨੇ ਅਜਿਹਾ ਕੋਈ ਫਿਕਸ ਨਹੀਂ ਦਿੱਤਾ</target>
         <note>Why a using chosen from the list opened before the C# language server had compiled the file's project was not added: {what} is the using (using System.Text;); the server's own fixes, once they came, did not include it.</note>
       </trans-unit>
+      <trans-unit id="FixAll">
+        <source>Fix All: {fix}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਭ ਠੀਕ ਕਰੋ: {fix}</target>
+        <note>In Show Fixes, a change made everywhere at once in place of here alone; {fix} what the change is called there.</note>
+      </trans-unit>
       <trans-unit id="NoFixesHere">
         <source>No fixes or refactorings here</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਕੋਈ ਫਿਕਸ ਜਾਂ ਰੀਫੈਕਟਰਿੰਗ ਨਹੀਂ</target>

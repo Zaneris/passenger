@@ -712,6 +712,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} no se aplicó: una vez compilado el proyecto, el servidor de lenguaje no ofreció esa corrección</target>
         <note>Why a using chosen from the list opened before the C# language server had compiled the file's project was not added: {what} is the using (using System.Text;); the server's own fixes, once they came, did not include it.</note>
       </trans-unit>
+      <trans-unit id="FixAll">
+        <source>Fix All: {fix}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Corregir todo: {fix}</target>
+        <note>In Show Fixes, a change made everywhere at once in place of here alone; {fix} what the change is called there.</note>
+      </trans-unit>
       <trans-unit id="NoFixesHere">
         <source>No fixes or refactorings here</source>
         <target state="translated" state-qualifier="leveraged-mt">Aquí no hay correcciones ni refactorizaciones</target>

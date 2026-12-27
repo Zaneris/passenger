@@ -580,6 +580,10 @@
     <value>{what} was not made: the language server offered no such fix once it had compiled the project</value>
     <comment>Why a using chosen from the list opened before the C# language server had compiled the file's project was not added: {what} is the using (using System.Text;); the server's own fixes, once they came, did not include it.</comment>
   </data>
+  <data name="FixAll" xml:space="preserve">
+    <value>Fix All: {fix}</value>
+    <comment>In Show Fixes, a change made everywhere at once in place of here alone; {fix} what the change is called there.</comment>
+  </data>
   <data name="NoFixesHere" xml:space="preserve">
     <value>No fixes or refactorings here</value>
     <comment>Show Fixes and Refactorings at a place where nothing is offered.</comment>

@@ -89,7 +89,7 @@ internal sealed partial class CodeActions
                 await Carry(document, offered[0], primary.Caret, name, id, asked, done, refactoring.Keep);
                 return;
             }
-            popups.ShowModal(new ChoicePopup(name, [.. offered.Select(a => new Choice(Words.Verbatim(a.Title), string.Empty, a))]), primary.Caret, name,
+            popups.ShowModal(new ChoicePopup(name, [.. offered.Select(a => new Choice(ServerTitles.Shown(a.Title), string.Empty, a))]), primary.Caret, name,
                 choice => choice?.Value is CodeAction chosen ? Carry(document, chosen, primary.Caret, name, id, null, done, refactoring.Keep) : Task.CompletedTask);
         }
         catch (LanguageServerFailed failed)

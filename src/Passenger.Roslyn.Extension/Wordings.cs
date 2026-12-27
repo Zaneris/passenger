@@ -562,6 +562,16 @@ public static class Wordings
         Of($"Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows",
             nameof(OffWindowsNeedsRestart), Text("assembly", assembly));
 
+    // JsonFixes, EndpointJson and AotFixes: what a change offered in code that is to run trimmed or as native AOT is called.
+
+    public static Wording SourceGeneratedJson(string context) => Of($"Use source-generated JSON through {context}", nameof(SourceGeneratedJson), Text("context", context));
+
+    public static Wording EndpointJson(string context) => Of($"Give the endpoints' JSON types to {context}", nameof(EndpointJson), Text("context", context));
+
+    public static Wording AppBaseDirectory => Of("Use AppContext.BaseDirectory", nameof(AppBaseDirectory));
+
+    public static Wording ArrayByNew => Of("Make the array with new", nameof(ArrayByNew));
+
     private static Wording Of(string english, string key, params WordingArgument[] arguments) => new(english, key, arguments.Length == 0 ? null : arguments);
 
     private static WordingArgument Text(string name, string text) => new(name, Text: text);

@@ -14,7 +14,7 @@ namespace Passenger.App.CSharp;
 internal sealed record Offer(Choice Row, bool Fixes, Func<Task> Make)
 {
     /// <summary>Stands at the list's end, after the fixes and refactorings and all that joins them, and opens no list alone:
-    /// an offer to open a chooser (a colour's picker), which fixes nothing.</summary>
+    /// an offer to open a chooser (a colour's picker), or to have a warning said no more, neither of which fixes anything.</summary>
     public bool Last { get; init; }
 }
 
@@ -270,7 +270,10 @@ internal sealed partial class CodeActions
             }
             if (joined.Listed.Count > 0)
             {
-                popups.Join(popup, [.. joined.Listed.Select(o => o.Row with { Value = o })]);
+                Choice[] rows = [.. joined.Listed.Select(o => o.Row with { Value = o })], last = [.. rows.Where(r => r.Value is Offer { Last: true })];
+                popups.Join(popup, [.. rows.Except(last)]);
+                popups.Join(popup, last);
+                popup.Last = [.. last, .. popup.Last];
             }
             compiled |= joined.Compiled;
             if (compiled && !popup.IsEmpty)
@@ -383,8 +386,8 @@ internal sealed partial class CodeActions
 
     /// <summary>A language server's actions offered by their own titles, as it writes them.</summary>
     private IEnumerable<Offer> ServerOffers(IEnumerable<ServerOffer> offered, OffersAsked asked) => offered
-        .Select(a => new Offer(new Choice(Words.Verbatim(a.Action.Title), CodeActionKinds.Shown(a.Action.Kind), a), a.Fixes,
-            () => Carry(asked.File, a.Action, asked.At.Caret, Words.Verbatim(a.Action.Title), asked.Action, null)));
+        .Select(a => new Offer(new Choice(ServerTitles.Shown(a.Action.Title), CodeActionKinds.Shown(a.Action.Kind), a), a.Fixes,
+            () => Carry(asked.File, a.Action, asked.At.Caret, ServerTitles.Shown(a.Action.Title), asked.Action, null)) { Last = CodeActionKinds.Silences(a.Action) });
 
     /// <summary>What a person's list offers at once where the C# file's project has yet to compile, as a load ends:
     /// Passenger's own fixes and the usings the project's kept types offer, saying what is coming, while the server's
@@ -637,7 +640,8 @@ internal sealed partial class CodeActions
 
     /// <summary>A server's answers over a range (the first) and for each of the line's other problems as one list: the
     /// range's own, then before those of them that fix nothing, the others' fixes not listed already; each fix-all, which only
-    /// asks how far to go, after what is made where it stands.</summary>
+    /// asks how far to go, after what is made where it stands; and what mends nothing, only handing a warning on or having it
+    /// said no more, after what does.</summary>
     private static List<ServerOffer> Listed(IReadOnlyList<CodeAction>[] answers, IGrouping<TextRange, Diagnostic>[] others, Diagnostic[] touched)
     {
         List<ServerOffer> offers = [.. answers[0].Where(a => a.Disabled is null).Select(a => new ServerOffer(a, CodeActionKinds.Fixes(a, touched)))];
@@ -656,6 +660,10 @@ internal sealed partial class CodeActions
         offers.RemoveAll(o => ClientCommands.IsFixAll(o.Action));
         offers.InsertRange(offers.FindLastIndex(o => o.Fixes) + 1, wide.Where(o => o.Fixes));
         offers.AddRange(wide.Where(o => !o.Fixes));
+        ServerOffer[] on = [.. offers.Where(o => CodeActionKinds.HandsOn(o.Action))], silences = [.. offers.Where(o => CodeActionKinds.Silences(o.Action))];
+        offers.RemoveAll(o => on.Contains(o) || silences.Contains(o));
+        offers.InsertRange(offers.FindLastIndex(o => o.Fixes) + 1, on);
+        offers.AddRange(silences);
         return offers;
     }
 

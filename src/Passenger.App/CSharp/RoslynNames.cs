@@ -38,6 +38,18 @@ internal static class RoslynNames
 
     public const string Configure = "Configure";
 
+    /// <summary>What .NET's trim and AOT analyzers offer that leaves their warning unsaid, whatever it warns of still so.</summary>
+    [VerbatimWords("the analyzers' own code action title, by which its action is found")]
+    public const string SuppressTrimming = "Add UnconditionalSuppressMessage attribute to parent method";
+
+    /// <summary>How the ones begin that hand the warning on to a member's callers.</summary>
+    [VerbatimWords("the analyzers' own code action title, by which its action is found")]
+    public const string Requires = "Add Requires";
+
+    /// <summary>A fix-all's title around its fix's.</summary>
+    [VerbatimWords("Roslyn's own code action title, by which its action is found")]
+    public const string FixAll = "Fix All: {0}";
+
     /// <summary>The diagnostic of a using nothing needs.</summary>
     public const string UnnecessaryUsing = "IDE0005";
 

@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 
@@ -22,7 +23,7 @@ internal static class ServerTitles
         (RoslynNames.ExtractMethod, true), (RoslynNames.ExtractInterface, false), (RoslynNames.IntroduceLocal, false), (RoslynNames.Inline, false),
         (RoslynNames.IntroduceField, false), (RoslynNames.IntroduceConstant, false), (RoslynNames.IntroduceParameter, false), (RoslynNames.EncapsulateField, false),
         (RoslynNames.RemoveUnnecessaryUsings, true), (RoslynNames.RenameFile, true), (RoslynNames.SortUsings, true), (RoslynNames.Suppress, false), (RoslynNames.Configure, false), .. RoslynNames.Generate.Select(g => (g, false)),
-        (RoslynNames.InProject, true), (RoslynNames.InFile, true), (RoslynNames.Project, true),
+        (RoslynNames.FixAll, true), (RoslynNames.InProject, true), (RoslynNames.InFile, true), (RoslynNames.Project, true),
     ];
 
     /// <summary>Takes a server's wordings of the titles: none where it speaks English, or cannot say (no extension).</summary>
@@ -60,6 +61,28 @@ internal static class ServerTitles
             : WordingFormat.Read(english) is { } own ? [own] : [];
         return formats.Select(format => format.Match(text, whole: true)).FirstOrDefault(holes => holes is not null);
     }
+
+    /// <summary>The title of the fix a fix-all makes everywhere, or a title that is none as it is.</summary>
+    public static string FixOf(string title) => Holes(title, RoslynNames.FixAll) is { } holes && holes.TryGetValue(0, out string? fix) ? fix : title;
+
+    /// <summary>A server's title as the window says it: a fix of Passenger's own, which its extension offers in English, in
+    /// the language in force, a fix-all around one too; the server's as it words them.</summary>
+    public static Words Shown(string title)
+    {
+        string fix = FixOf(title);
+        foreach (Func<string, Wording> own in Own)
+        {
+            if (WordingFormat.Read(own("{0}").English)?.Match(fix, whole: true) is { } holes)
+            {
+                Words said = own(holes.GetValueOrDefault(0, string.Empty)).Said;
+                return fix == title ? said : AssistWords.FixAll(said);
+            }
+        }
+        return Words.Verbatim(title);
+    }
+
+    /// <summary>The fixes the extension offers as code actions, by what fills their one hole.</summary>
+    private static readonly Func<string, Wording>[] Own = [Wordings.SourceGeneratedJson, Wordings.EndpointJson, static _ => Wordings.AppBaseDirectory, static _ => Wordings.ArrayByNew];
 
     private static bool Matches(string title, string english, bool whole) =>
         known?.Formats.GetValueOrDefault((english, whole)) is { } formats

@@ -947,6 +947,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Применение этого изменения требует перезапуска приложения: его вызовы в {assembly} не удалось приспособить к работе вне Windows</target>
         <note>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</note>
       </trans-unit>
+      <trans-unit id="SourceGeneratedJson">
+        <source>Use source-generated JSON through {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Использовать JSON от генератора исходного кода через {context}</target>
+        <note>A change offered in Show Fixes for a call that reads or writes JSON in an app for native AOT; source-generated as .NET's documentation says it, {context} the class it goes through, as code names it.</note>
+      </trans-unit>
+      <trans-unit id="EndpointJson">
+        <source>Give the endpoints'' JSON types to {context}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Передать типы JSON эндпоинтов в {context}</target>
+        <note>A change offered in Show Fixes at a web app's endpoint in an app for native AOT: a class is told of every type the app's endpoints read and write as JSON; {context} the class, as code names it.</note>
+      </trans-unit>
+      <trans-unit id="AppBaseDirectory">
+        <source>Use AppContext.BaseDirectory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Использовать AppContext.BaseDirectory</target>
+        <note>A change offered in Show Fixes; AppContext.BaseDirectory is code and stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="ArrayByNew">
+        <source>Make the array with new</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать массив через new</target>
+        <note>A change offered in Show Fixes for a call that makes an array; new is C#'s keyword and stays as it is.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

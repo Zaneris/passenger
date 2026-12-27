@@ -768,4 +768,20 @@
     <value>Applying this edit requires restarting the application: its calls in {assembly} could not be made to work off Windows</value>
     <comment>Why Hot Reload cannot apply an edit to a Windows Forms app run on macOS or Linux: its build has some calls go elsewhere, and the edit's calls could not be; {assembly} is the edited assembly's file.</comment>
   </data>
+  <data name="SourceGeneratedJson" xml:space="preserve">
+    <value>Use source-generated JSON through {context}</value>
+    <comment>A change offered in Show Fixes for a call that reads or writes JSON in an app for native AOT; source-generated as .NET's documentation says it, {context} the class it goes through, as code names it.</comment>
+  </data>
+  <data name="EndpointJson" xml:space="preserve">
+    <value>Give the endpoints'' JSON types to {context}</value>
+    <comment>A change offered in Show Fixes at a web app's endpoint in an app for native AOT: a class is told of every type the app's endpoints read and write as JSON; {context} the class, as code names it.</comment>
+  </data>
+  <data name="AppBaseDirectory" xml:space="preserve">
+    <value>Use AppContext.BaseDirectory</value>
+    <comment>A change offered in Show Fixes; AppContext.BaseDirectory is code and stays as it is.</comment>
+  </data>
+  <data name="ArrayByNew" xml:space="preserve">
+    <value>Make the array with new</value>
+    <comment>A change offered in Show Fixes for a call that makes an array; new is C#'s keyword and stays as it is.</comment>
+  </data>
 </root>

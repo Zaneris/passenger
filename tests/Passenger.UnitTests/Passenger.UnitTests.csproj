@@ -621,6 +621,14 @@
     <EmbeddedResource Include="../../src/Passenger.Lsp/ExtensionWords.resx" LogicalName="Passenger.Lsp.ExtensionWords.resources" WordsNamespace="Passenger.Lsp" />
   </ItemGroup>
 
+  <!-- What is offered where a project is to run trimmed or as native AOT, over Roslyn's own workspace. -->
+  <ItemGroup>
+    <Compile Include="../../src/Passenger.Roslyn.Extension/JsonCalls.cs" Link="Roslyn/JsonCalls.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/JsonContexts.cs" Link="Roslyn/JsonContexts.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/JsonFixes.cs" Link="Roslyn/JsonFixes.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/AotFixes.cs" Link="Roslyn/AotFixes.cs" />
+  </ItemGroup>
+
   <!-- A documentation comment's escaped tags read as tags before Roslyn's formatting, as its server reads them. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Roslyn.Extension/EscapedDocumentationTags.cs" Link="Roslyn/EscapedDocumentationTags.cs" />

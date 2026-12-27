@@ -21,7 +21,10 @@ Roslyn's server itself is src/Passenger.Lsp.
   (CompletionRankingTests), what an item of Passenger's own is said by `CompletionItem.Said` (`Detail` is a server's
   alone); what Show Fixes, the bulb and `code_actions` offer `CodeActions.OffersAsync` (a fix by the problem it
   answers, never the server's `quickfix` kind), an action's edit `CodeActions.ApplyEditAsync`, a server's command
-  `ServerCommands`, its edits `WorkspaceEdits`; a file's usings tidied only by the extension's `TidyUsings`, never the
+  `ServerCommands`, its edits `WorkspaceEdits`; a fix Passenger adds to a compiler's or an analyzer's problem is a Roslyn
+  `CodeFixProvider` in the extension (`JsonFixes`, `AotFixes`), so Fix All and Undo are the server's, its title one of
+  `Wordings`, said in the window's language by `ServerTitles.Shown`; one that only has a warning said no more stands last
+  (`CodeActionKinds.Silences`); a file's usings tidied only by the extension's `TidyUsings`, never the
   server's code-action lists; what Problems lists of a C# diagnostic `DiagnosticMarks.Kind` alone. A generated
   document is never opened in the server (`GeneratedCode`, `RoslynSession.Unopened`; Go to Declaration from a copy
   `CSharpAssist.DeclaredAsync` over `GeneratedCode.AskableAsync`); a place in a generator's code goes back to its
