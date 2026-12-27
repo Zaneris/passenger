@@ -1197,7 +1197,7 @@ public sealed partial class DebugController : IDisposable
     }
 
     /// <summary>Attaches the debugger to a running .NET process beside any other program debugged, a 32-bit one once its host
-    /// is had (<see cref="X86HostAsync"/>, by <paramref name="work"/>). With <paramref name="hotReload"/> it started held for
+    /// is had (<see cref="X86HostAsync"/>, by <paramref name="work"/>, whose stop ends the attach at any point, the program running on). With <paramref name="hotReload"/> it started held for
     /// Hot Reload, offered while Settings has it on (its build checked, <paramref name="builds"/>), told to <paramref name="handlers"/>;
     /// <paramref name="elsewhere"/> runs it on another machine, <paramref name="place"/> the adapter where it is; Stop lets it go on running where
     /// another program keeps it (<paramref name="startedElsewhere"/>) or the person does (<paramref name="kept"/>, an engine's editor); <paramref name="own"/>, its user code; <paramref name="functionsWorker"/>, a Functions app's worker (<see cref="DebugSession.FunctionsWorker"/>); <paramref name="firstCall"/>, evaluated as one started held first calls into its .NET, with Hot Reload or recording as the hook goes.</summary>
@@ -1227,8 +1227,13 @@ public sealed partial class DebugController : IDisposable
             return unattached;
         }
         bool hotReloadOn = hotReload && HotReloadOn();
+        using CancellationTokenRegistration stopped = work?.Stopping.Register(() => UiThread.Post(() => LetGoAttaching(name))) ?? default;
         return await Recording(OpenAsync((built, log, output, starting) =>
         {
+            if (work?.IsStopped == true)
+            {
+                throw new RefusedException(DebuggingWords.AttachingStopped(name));
+            }
             TakeRefusal(name);
             return DebugSession.AttachAsync(processId, Breakpoints, own ?? new OwnCode(Own()), built, log, output, ColumnOf, starting, hotReloadOn, elsewhere, place, adapterHost: adapterHost,
                 justMyCode: JustMyCode, symbolServers: SymbolServers(), heldForDebugger: heldForDebugger, recorder: recorder,
@@ -1236,6 +1241,15 @@ public sealed partial class DebugController : IDisposable
         }, name,
             launched: false, hotReloadOn: hotReloadOn, place: place, group: group, app: app, edits: edits, hook: hotReloadOn ? handlers : Unheld(handlers),
             browser: hotReloadOn ? browser : Unheld(browser), attachedWords: startedElsewhere, stopLetsGo: startedElsewhere is not null || kept, builds: builds), recorder);
+    }
+
+    /// <summary>An attach stopped before the debugger had its program is let go of; one it has stays, as a session of its own.</summary>
+    private void LetGoAttaching(string name)
+    {
+        if (view.Sessions.FirstOrDefault(t => t.Name == name && t.IsLive) is { Session: null or { State: DebugState.Starting } } tab)
+        {
+            IdeErrors.Observe(StopAsync(tab));
+        }
     }
 
     /// <summary>Whether a program started held for the debugger loads a profiler of its own: its start made no recorder's region

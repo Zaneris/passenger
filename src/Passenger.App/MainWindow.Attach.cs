@@ -44,33 +44,33 @@ public partial class MainWindow
     }
 
     /// <summary>Every .NET program a debugger can be attached to: this machine's, its .NET Framework programs after .NET's,
-    /// then those in running containers.</summary>
-    public Task<IReadOnlyList<DotnetProcess>> AttachableAsync()
+    /// then those in running containers, unless <paramref name="inContainers"/> is false, where no engine is asked.</summary>
+    public Task<IReadOnlyList<DotnetProcess>> AttachableAsync(bool inContainers = true, CancellationToken cancel = default)
     {
         ContainerEngine engine = Engine;
         return BackgroundWork.Run(async () =>
         {
-            Task<IReadOnlyList<DotnetProcess>> containers = ContainerProcesses.ListAsync(engine, CancellationToken.None);
+            Task<IReadOnlyList<DotnetProcess>> containers = inContainers ? ContainerProcesses.ListAsync(engine, cancel) : Task.FromResult<IReadOnlyList<DotnetProcess>>([]);
             IReadOnlyList<DotnetProcess> local = [.. DotnetProcesses.List().Select(Unity.UnityDebugging.Known), .. DotnetProcesses.OnNetFramework()];
-            IReadOnlyList<DotnetProcess> inContainers;
+            IReadOnlyList<DotnetProcess> contained;
             try
             {
-                inContainers = await containers;
+                contained = await containers;
             }
             catch (Exception unread) when (unread is ContainerCommandException or ContainerToolsException or IOException or TimeoutException
                 or System.Text.Json.JsonException or FileNotFoundException)
             {
                 IdeLog.Write(IdeLog.Debugger, $"Attach to Process could not list the containers' programs: {unread.Message}");
-                inContainers = [];
+                contained = [];
             }
-            return (IReadOnlyList<DotnetProcess>)[.. local, .. inContainers];
-        });
+            return (IReadOnlyList<DotnetProcess>)[.. local, .. contained];
+        }, cancel);
     }
 
     /// <summary>The dialog over the window, searched for what is given; the program chosen there is attached to.</summary>
     public AttachToProcessDialog ShowAttachToProcess(string search = "")
     {
-        AttachToProcessDialog dialog = new(AttachableAsync, WasAttached, search, scope: attachScope);
+        AttachToProcessDialog dialog = new(() => AttachableAsync(), WasAttached, search, scope: attachScope);
         dialog.ScopeChanged += (_, chosen) =>
         {
             attachScope = chosen;
@@ -100,7 +100,7 @@ public partial class MainWindow
     /// the Debug window open on its frames, beside any other program debugged: null once open, else why not, as the status
     /// bar says. Its last session, still attached (Reattach), is let go of first. A container's program is attached to inside
     /// its container, Passenger's tools copied in first where they are not; a program of another processor by the debugger's
-    /// host for it, downloaded first where this build has none (<see cref="DebugController.HostAsync"/>).</summary>
+    /// host for it, downloaded first where this build has none (<see cref="DebugController.HostAsync"/>). One is under way at a time, one given up let end first.</summary>
     public async Task<Words?> AttachAsync(DotnetProcess process, string? named = null)
     {
         UiThread.Check();
@@ -108,11 +108,25 @@ public partial class MainWindow
         {
             return Refusals.Unattached(process.Program, why);
         }
-        if (work.Begin(AppActions.AttachToProcess, DebuggingWords.Attaching(process.Program)) is not { } attaching)
+        if (work.Of(AppActions.AttachToProcess) is { IsStopped: true })
+        {
+            await attaching.Ended();
+        }
+        if (work.Begin(AppActions.AttachToProcess, DebuggingWords.Attaching(process.Program)) is not { } begun)
         {
             return work.Busy(AppActions.AttachToProcess);
         }
-        using Working held = attaching;
+        Task<Words?> under = AttachAsync(process, named, begun);
+        attaching = under;
+        return await under;
+    }
+
+    /// <summary>The last attach begun, under way or ended.</summary>
+    private Task attaching = Task.CompletedTask;
+
+    private async Task<Words?> AttachAsync(DotnetProcess process, string? named, Working begun)
+    {
+        using Working held = begun;
         using IDisposable background = BackgroundWork.Scope();
         DotnetProcess target = process;
         AdapterPlace? place = null;

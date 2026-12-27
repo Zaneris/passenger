@@ -56,7 +56,7 @@ public sealed partial class PassengerTools
     }
 
     private async Task<DebugSnapshot> DebugAspireTarget(string resource, string? configuration, string? arguments,
-        bool attach, int waitSeconds, CancellationToken cancel)
+        bool attach, int waitSeconds, CancellationToken cancel, Deadline? by = null)
     {
         ProjectSession current = Session;
         AgentCall.Follow(window.Actions.Work, AppActions.Debug, AppActions.RunProgram, AppActions.Build);
@@ -64,11 +64,20 @@ public sealed partial class PassengerTools
         (AspireSelection selection, bool started) = await PrepareAspireResource(resource, configuration,
             attach ? null : RunStart.Debug, arguments, cancel);
         DebugSession? previous = current.Aspire.FindService(selection)?.DebugTab?.Session;
-        if (!started && await window.RunAspireToolResourceAsync(selection, attach ? "attach" : "debug", cancel) is { } problem)
+        if (!started)
         {
-            throw new InvalidOperationException(WithBuildErrors(problem, built.Ended));
+            Task<string?> acting = window.RunAspireToolResourceAsync(selection, attach ? "attach" : "debug", cancel);
+            if (by is { } latest && await StillAttaching(acting, null, selection.Resource.Name, latest, cancel) is { } still)
+            {
+                return still;
+            }
+            if (await acting is { } problem)
+            {
+                throw new InvalidOperationException(WithBuildErrors(problem, built.Ended));
+            }
         }
-        Deadline until = Deadline.In(TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 120)));
+        TimeSpan wait = TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 120));
+        Deadline until = Deadline.In(by is { } end ? Min(end.Left, wait) : wait);
         AspireAppRun app = current.Aspire.OwnedApp(selection.AppHostPath);
         DebugSession debugged;
         try

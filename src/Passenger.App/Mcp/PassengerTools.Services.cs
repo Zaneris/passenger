@@ -168,8 +168,8 @@ public sealed partial class PassengerTools
 
     /// <summary>debug_start's and debug_attach's compose service: debugged from its start (restarted held, or the configuration
     /// that runs it started with it held), or attached to as it runs, through the run of services; where it is once it stops,
-    /// ends, or waitSeconds pass.</summary>
-    private async Task<DebugSnapshot> DebugComposeServiceAsync(ComposeTarget target, bool attach, int waitSeconds, CancellationToken cancel)
+    /// ends, or waitSeconds pass, an attach by <paramref name="until"/> at the latest.</summary>
+    private async Task<DebugSnapshot> DebugComposeServiceAsync(ComposeTarget target, bool attach, int waitSeconds, CancellationToken cancel, Deadline? until = null)
     {
         string action = target.Start is not null ? AppActions.Debug : attach ? AppActions.ServiceAttach : AppActions.ServiceDebug;
         AgentCall.Follow(window.Actions.Work, action, AppActions.Build);
@@ -184,10 +184,16 @@ public sealed partial class PassengerTools
         else
         {
             Debuggable(target, RunStart.Debug);
-            await ComposeServiceActionAsync(action, target.Service);
+            Task acting = ComposeServiceActionAsync(action, target.Service);
+            if (until is { } by && await StillAttaching(acting, acting.IsCompleted ? null : action, target.Service, by, cancel) is { } still)
+            {
+                return still;
+            }
+            await acting;
         }
         DebugSession debugged = Debugging(target.Service) ?? throw new InvalidOperationException($"{target.Service} has no debugging session");
-        return await AfterResume(TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 120)), cancel, debugged);
+        TimeSpan wait = TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 1, 120));
+        return await AfterResume(until is { } end ? Min(end.Left, wait) : wait, cancel, debugged);
     }
 
     /// <summary>What an agent's run of a compose service answers, as an Aspire resource's does (<see cref="ResourceAnswer"/>):

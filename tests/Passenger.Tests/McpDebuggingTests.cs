@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -522,8 +523,14 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     [Fact]
     public async Task An_agents_debug_sessions_start_end_and_say_what_they_wait_for_on_Passengers_own_runtime()
     {
-        restored.Expect(4);
+        restored.Expect(5);
         await Flow.ApartAllAsync(3, () => new McpDebuggingTests(restored),
+            ("an agents attach answers in its time whatever became of the one before it", async t =>
+            {
+                await t.TakeFolderAsync();
+                await using McpClient client = await t.Start(["--mcp", t.Folder], languageServer: false);
+                await t.An_agents_attach_answers_in_its_time_whatever_became_of_the_one_before_it(client);
+            }),
             ("passengers own helpers run on the runtime Passenger runs on", async t =>
             {
                 await t.TakeFolderAsync();
@@ -553,6 +560,75 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
                 }
                 await t.An_agents_debug_start_whose_debugging_the_runtime_gives_up_answers_that_it_failed_and_the_app_is_ended(web);
             }));
+    }
+
+    /// <summary>An attach cut off leaves the next one its program (#3736). One to a program whose runtime never answers (stopped by
+    /// the system, which Windows has no signal for) says in its time that the debugger is still taking hold; Stop gives it
+    /// up, an attach once it goes on taking hold of it; and one cut off as it waits so is given up with its call, the next one's not refused.</summary>
+    private async Task An_agents_attach_answers_in_its_time_whatever_became_of_the_one_before_it(McpClient client)
+    {
+        List<Process> started = [];
+        try
+        {
+            Process running = Looping();
+            await CutOff(running, () => Task.FromResult(true));
+            Assert.Equal("running", await StateOf(running));
+            await Call(client, McpTools.Stop, new() { ["detach"] = true });
+            if (OperatingSystem.IsWindows())
+            {
+                return;
+            }
+
+            Process held = Looping();
+            Process heldToo = Looping();
+            await SignalAsync("-STOP", held);
+            await SignalAsync("-STOP", heldToo);
+            // Where the system stopped it decides whether the debugger is refused in the time, or waits on: it answers either way.
+            CallToolResult unanswered = await Result(client, McpTools.DebugAttach, new() { ["processId"] = held.Id, ["waitSeconds"] = 1 });
+            Assert.True(unanswered.IsError == true || Text(unanswered).Contains("\"state\":\"starting\"", StringComparison.Ordinal), $"An attach to a program that never answers said: {Text(unanswered)}");
+            await Call(client, McpTools.Stop);
+            Assert.Equal("not debugging", await State());
+
+            await CutOff(heldToo, async () => await State() == "starting");
+            Assert.Equal("running", await StateOf(running));
+            await Call(client, McpTools.Stop, new() { ["detach"] = true });
+            await SignalAsync("-CONT", held);
+            Assert.Equal("running", await StateOf(held));
+            await Call(client, McpTools.Stop, new() { ["detach"] = true });
+            Assert.True(started.All(DotnetProcesses.Runs), "A program an attach was given up on ended");
+        }
+        finally
+        {
+            started.ForEach(ChildProcesses.Kill);
+        }
+
+        Process Looping()
+        {
+            ProcessStartInfo start = ChildProcesses.Command(Debugging.Helpers.Debuggees.Apphost("LoopingConsoleApp"), ["sleep"]);
+            start.RedirectStandardOutput = true;
+            Process looping = ChildProcesses.Start(start);
+            started.Add(looping);
+            Assert.Equal("looping", looping.StandardOutput.ReadLine());
+            return looping;
+        }
+
+        async Task SignalAsync(string signal, Process program) =>
+            Assert.True((await ChildProcesses.RunAsync(ChildProcesses.Command("/bin/kill", [signal, program.Id.ToString(CultureInfo.InvariantCulture)]))).Succeeded, $"The program took no {signal}");
+
+        async Task<string?> State() => (await Call(client, McpTools.DebugState)).GetProperty("state").GetString();
+
+        async Task<string?> StateOf(Process program) =>
+            (await Call(client, McpTools.DebugAttach, new() { ["processId"] = program.Id, ["waitSeconds"] = 1 })).GetProperty("state").GetString();
+
+        // Each is waited for longer than the test waits for its answer, so only the cut ends it.
+        async Task CutOff(Process program, Func<Task<bool>> once)
+        {
+            using CancellationTokenSource cut = new();
+            Task<CallToolResult> attach = Result(client, McpTools.DebugAttach, new() { ["processId"] = program.Id, ["waitSeconds"] = 600 }, cut);
+            Assert.True(await Waiting.UntilAsync(once, TimeSpan.FromMinutes(1), Cancel), "The attach to cut off never began");
+            await cut.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => attach);
+        }
     }
 
     /// <summary>Passenger's own helpers, Roslyn's server, the project host and the debug adapter, run on the very runtime

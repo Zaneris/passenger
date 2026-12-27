@@ -66,6 +66,10 @@ public static partial class Libc
     [LibraryImport("libc", EntryPoint = "close", SetLastError = true)]
     public static partial int Close(int descriptor);
 
+    /// <summary>sem_unlink: a named semaphore's name taken away; 0, or -1 where there is none.</summary>
+    [LibraryImport("libc", EntryPoint = "sem_unlink", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int UnlinkSemaphore(string name);
+
     /// <summary>open's O_RDONLY: the file opened for reading.</summary>
     public const int ReadOnly = 0;
 

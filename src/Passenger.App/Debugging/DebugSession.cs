@@ -690,6 +690,7 @@ public sealed class DebugSession
             ProgramNamed = program,
             Attached = request == DapCommands.Attach,
             Relayed = arguments is AttachArguments { Relay: not null },
+            attachingTo = !elsewhere && place is null && arguments is AttachArguments { ProcessId: > 0 and int process } ? process : null,
             HeldForDebugger = heldForDebugger,
             ProfilesItself = profilesItself,
             FunctionsWorker = functionsWorker,
@@ -1044,7 +1045,8 @@ public sealed class DebugSession
             return;
         }
         Detached = true;
-        await EndProcessesAsync(LetGoLimit, TimeSpan.FromSeconds(3), terminate: false);
+        // Nothing is evaluated while it still attaches, so no evaluation's rest is waited for.
+        await EndProcessesAsync(State == DebugState.Starting ? LetsGo : LetGoLimit, TimeSpan.FromSeconds(3), terminate: false);
         End(null);
     }
 
@@ -1055,7 +1057,10 @@ public sealed class DebugSession
     /// <summary>How long Detach waits for the adapter's let-go: the rest of an evaluation given up a moment before
     /// (<see cref="EvaluationLimit"/> at most), then a few seconds to run the program off its stop; within it, the adapter
     /// is never killed under a let-go, which would leave the program held.</summary>
-    internal static TimeSpan LetGoLimit => EvaluationLimit + TimeSpan.FromSeconds(5);
+    internal static TimeSpan LetGoLimit => EvaluationLimit + LetsGo;
+
+    /// <summary>How long the adapter is given to run a program off its stop as it lets it go.</summary>
+    private static readonly TimeSpan LetsGo = TimeSpan.FromSeconds(5);
 
     /// <summary>How long the adapter is given to let a program attached to go as the window closes, which waits a few seconds
     /// for its debugger (<see cref="MainWindow.EndLimit"/>) before the process goes: the let-go keeps within it, its answer and
@@ -1100,6 +1105,7 @@ public sealed class DebugSession
         // Not held: the window's end waits for these with no UI thread to come back to (MainWindow.Ended).
         Task asked = disconnected ??= BackgroundWork.Unheld(() => DisconnectAsync(terminate, letGoWithin));
         ending.TrySetResult();
+        int? waitedFor = State == DebugState.Starting ? attachingTo : null;
         return BackgroundWork.Unheld(async () =>
         {
             await Task.WhenAny(asked, Task.Delay(answer));
@@ -1107,9 +1113,17 @@ public sealed class DebugSession
             {
                 killed = true;
                 adapter.Kill();
+                // A runtime that never answered holds the adapter: what that made to wait would refuse the next attach.
+                if (waitedFor is int program)
+                {
+                    RuntimeFiles.Of(program)?.RemoveWaiting();
+                }
             }
         });
     }
+
+    /// <summary>The program of this machine it attaches to by its process id; null for any other session.</summary>
+    private int? attachingTo;
 
     private async Task DisconnectAsync(bool terminate, TimeSpan? letGoWithin)
     {

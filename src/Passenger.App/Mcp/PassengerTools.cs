@@ -3502,16 +3502,25 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     public Task<DebugSnapshot> DebugAttach(int? processId = null, string? program = null,
         string? container = null, int waitSeconds = 10, string? resource = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
+        Deadline until = AttachedBy(waitSeconds);
         if (resource is not null)
         {
             if (processId is not null || program is not null || container is not null)
             {
                 throw new ArgumentException("Name resource or a process target, not both");
             }
-            return await ComposeTargetAsync(resource, null, starts: false, cancel) is { } service ? await DebugComposeServiceAsync(service, attach: true, waitSeconds, cancel)
-                : await DebugAspireTarget(resource, null, null, attach: true, waitSeconds, cancel);
+            return await ComposeTargetAsync(resource, null, starts: false, cancel) is { } service ? await DebugComposeServiceAsync(service, attach: true, waitSeconds, cancel, until)
+                : await DebugAspireTarget(resource, null, null, attach: true, waitSeconds, cancel, until);
         }
-        IReadOnlyList<DotnetProcess> running = [.. (await window.AttachableAsync()).Where(p => p.Container == container)];
+        IReadOnlyList<DotnetProcess> running;
+        try
+        {
+            running = [.. (await window.AttachableAsync(inContainers: container is not null, cancel).WaitAsync(until.Left, cancel)).Where(p => p.Container == container)];
+        }
+        catch (TimeoutException)
+        {
+            throw new InvalidOperationException($"The programs running {(container is null ? "here" : $"in {container}")} were not listed in the time given: {McpTools.DebugAttach} again, with a longer waitSeconds");
+        }
         List<DotnetProcess> named = processId is int id and not 0 ? [.. running.Where(p => p.Id == id)]
             : program is { Length: > 0 } name ? [.. running.Where(p => p.Program.Equals(name, StringComparison.OrdinalIgnoreCase) || p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))]
             : throw new ArgumentException("Name the program to attach to by its processId, or by its program's name");
@@ -3521,12 +3530,56 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             [] => throw new InvalidOperationException($"No .NET program {(processId is int pid ? string.Create(CultureInfo.InvariantCulture, $"with process id {pid}") : $"named {program}")} is running for the debugger to attach to; debug_state of processes lists those there are"),
             _ => throw new InvalidOperationException($"{Numbers.Said(named.Count)} running programs are named {program}: name one by its processId ({string.Join(", ", named.Select(p => p.Id))})"),
         };
-        if (await window.AttachAsync(chosen) is { } problem)
+        Task<Words?> attaching = window.AttachAsync(chosen);
+        // Refused at once, it is another's that is under way, which this call's end leaves alone.
+        if (await StillAttaching(attaching, attaching.IsCompleted ? null : AppActions.AttachToProcess, chosen.Program, until, cancel) is { } still)
+        {
+            return still;
+        }
+        if (await attaching is { } problem)
         {
             throw new RefusedException(problem);
         }
-        return await AfterResume(TimeSpan.FromSeconds(waitSeconds), cancel);
+        return await AfterResume(Min(until.Left, TimeSpan.FromSeconds(waitSeconds)), cancel);
     });
+
+    /// <summary>How long the debugger is given to take hold of a program before debug_attach answers without, where its
+    /// waitSeconds are fewer: an attach takes a second or two, and a loaded machine several.</summary>
+    private static readonly TimeSpan TakesHold = TimeSpan.FromSeconds(10);
+
+    /// <summary>When debug_attach answers at the latest, whatever became of the program or of the attach before it.</summary>
+    private static Deadline AttachedBy(int waitSeconds) =>
+        Deadline.Later(Deadline.In(TimeSpan.FromSeconds(waitSeconds)), Deadline.In(Waits.Of(TakesHold)));
+
+    /// <summary>Waits for an attach until <paramref name="until"/>: null once it has ended, else what the call answers, the attach
+    /// going on (a program that is held, or whose runtime does not answer, may keep it for good). An agent that gives up on the
+    /// call ends the attach it began, as Stop on <paramref name="action"/>'s work does.</summary>
+    private async Task<DebugSnapshot?> StillAttaching(Task attaching, string? action, string program, Deadline until, CancellationToken cancel)
+    {
+        using CancellationTokenRegistration givenUp = cancel.Register(() => UiThread.Post(() =>
+        {
+            if (action is not null && !attaching.IsCompleted)
+            {
+                window.Actions.Work.Of(action)?.Cancel();
+            }
+        }));
+        try
+        {
+            await attaching.WaitAsync(until.Left, cancel);
+            return null;
+        }
+        catch (OperationCanceledException) when (!attaching.IsCompleted)
+        {
+            IdeErrors.Observe(attaching);
+            throw;
+        }
+        catch (TimeoutException) when (!attaching.IsCompleted)
+        {
+            IdeErrors.Observe(attaching);
+            return new DebugSnapshot(DebugState.Starting, null, null, [], [], null, $"The debugger is still taking hold of {program}, whose runtime has not answered it: "
+                + $"{McpTools.DebugState} says once it has, {McpTools.Stop} gives it up, the program running on");
+        }
+    }
 
     private Task<string> DebugDetach(string? session, CancellationToken cancel) => OnUi(cancel, async () =>
     {
