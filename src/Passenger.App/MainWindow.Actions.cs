@@ -264,7 +264,7 @@ public partial class MainWindow
     /// <summary>The window's own actions; each feature's partial or controller adds its own beside them.</summary>
     private void AddActions()
     {
-        actions = new ActionRegistry(Context, () => keys.Keymap, work);
+        actions = new ActionRegistry(Context, () => keys.Keymap, work) { Refuses = ShareRefuses };
         actions.Work.Changed += (_, change) => GiveAotWay(change);
         Editors.Opened += (_, document) => document.Text.Changed += (_, change) => AotEdited(document.Path, change);
         Editors.Commands.Work = work;

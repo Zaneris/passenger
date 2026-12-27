@@ -2916,6 +2916,16 @@ La codificación «{encoding}» no admite algunos caracteres del texto, el prime
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ya no existe. Un archivo que sigue abierto aquí tiene cambios sin guardar: guárdelo en otro lugar para conservarlos.} other {{path} ya no existe. # archivos que siguen abiertos aquí tienen cambios sin guardar: guárdelos en otro lugar para conservarlos.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="ShareAwayKept">
+        <source>{share} isn't answering. What you type is kept here, and what you save is saved by itself once it's back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} no responde. Lo que escriba se conserva aquí, y lo que guarde se guardará solo cuando vuelva a estar disponible.</target>
+        <note>A banner over the window's middle while the network share the open folder lies on does not answer: {share} is the share (\\server\code), or its drive's or mount's name.</note>
+      </trans-unit>
+      <trans-unit id="ShareBack">
+        <source>{share} is back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} vuelve a estar disponible</target>
+        <note>The status bar as the network share the open folder lies on answers again, after a banner said that it didn't: {share} is the share (\\server\code), or its drive's or mount's name.</note>
+      </trans-unit>
       <trans-unit id="KeptUnsavedAway">
         <source>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {No se pudo acceder a {share} al cerrar su carpeta. Un archivo que sigue abierto aquí tiene cambios sin guardar: guárdelo en otro lugar, o donde estaba cuando {share} vuelva a estar disponible.} other {No se pudo acceder a {share} al cerrar su carpeta. # archivos que siguen abiertos aquí tienen cambios sin guardar: guárdelos en otro lugar, o donde estaban cuando {share} vuelva a estar disponible.}}</target>

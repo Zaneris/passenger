@@ -409,9 +409,10 @@ public sealed partial class BuildRunController
         BuildCause cause = BuildCause.Explicit, string? output = null) => Start(kind, projects, then, framework, cause, null, null, output);
 
     /// <summary>Why nothing of the open folder's code may start now: it is not trusted (<see cref="WorkspaceTrust"/>), its
-    /// trust never given or taken back since; null where it may. The one check of every build, container run and restart of
-    /// a run, wherever it is asked for, and of what greys them.</summary>
-    public Words? Untrusted() => session.Folder is { } folder && !WorkspaceTrust.Trusts(folder) ? Refusals.Untrusted : null;
+    /// trust never given or taken back since, or the share it lies on isn't answering; null where it may. The one check of
+    /// every build, container run and restart of a run, wherever it is asked for, and of what greys them.</summary>
+    public Words? Untrusted() => session.Folder is { } folder && !WorkspaceTrust.Trusts(folder) ? Refusals.Untrusted
+        : session.Volume is { IsAway: true } volume ? Refusals.ShareAway(volume.Name) : null;
 
     /// <summary>The Run window's consoles grey their Rerun as the folder's trust now stands (<see cref="Untrusted"/>).</summary>
     public void FollowTrust()

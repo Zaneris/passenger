@@ -153,13 +153,6 @@ public partial class MainWindow
             session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask, conventions.LookAgainAsync());
     }
 
-    /// <summary>The share the folder lies on is back: what was held back meanwhile is looked at.</summary>
-    private void FollowVolume(ProjectSession next) => next.VolumeBack += (_, _) => WhileBound(next, () =>
-    {
-        ReadDotnet();
-        IdeErrors.Observe(LookAgainAsync());
-    });
-
     /// <summary>How the folders opened from now on are watched: the system's way, unless another is chosen.</summary>
     public FolderWatching Watching { get; set; } = FolderWatching.Platform;
 

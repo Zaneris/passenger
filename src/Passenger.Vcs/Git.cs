@@ -3362,6 +3362,11 @@ public sealed partial class Git
         ReadOnlyMemory<byte> input, IReadOnlyDictionary<string, string>? environment, IReadOnlyCollection<int>? answers, CancellationToken cancel, GitAsker? asker,
         GitHold held, string? reaching)
     {
+        // Nor does one on a share that isn't answering, where git would wait for as long as the system tries it.
+        if (RemoteVolume.Of(folder) is { IsAway: true, IsWorkedOn: true } away)
+        {
+            return (GitResult.Refusal(RemoteVolumeWords.NotAnswering(away.Name)), default);
+        }
         // A folder gone (deleted under a window, or with it as it closes) starts no git, which could only fail there.
         if (!RemoteVolume.FolderThere(folder, unknown: true))
         {

@@ -2916,6 +2916,16 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਉਹਨਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਫ਼ਾਈਲ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ।} other {{path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀਆਂ # ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਉਹਨਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਫ਼ਾਈਲਾਂ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ।}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="ShareAwayKept">
+        <source>{share} isn't answering. What you type is kept here, and what you save is saved by itself once it's back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ। ਤੁਸੀਂ ਜੋ ਲਿਖਦੇ ਹੋ ਉਹ ਇੱਥੇ ਰੱਖਿਆ ਰਹਿੰਦਾ ਹੈ, ਅਤੇ ਜੋ ਤੁਸੀਂ ਸੰਭਾਲਦੇ ਹੋ ਉਹ ਇਸ ਦੇ ਵਾਪਸ ਆਉਣ ਤੇ ਆਪਣੇ ਆਪ ਸੰਭਾਲਿਆ ਜਾਵੇਗਾ।</target>
+        <note>A banner over the window's middle while the network share the open folder lies on does not answer: {share} is the share (\\server\code), or its drive's or mount's name.</note>
+      </trans-unit>
+      <trans-unit id="ShareBack">
+        <source>{share} is back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{share} ਵਾਪਸ ਆ ਗਿਆ ਹੈ</target>
+        <note>The status bar as the network share the open folder lies on answers again, after a banner said that it didn't: {share} is the share (\\server\code), or its drive's or mount's name.</note>
+      </trans-unit>
       <trans-unit id="KeptUnsavedAway">
         <source>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {ਫੋਲਡਰ ਬੰਦ ਹੋਣ ਵੇਲੇ {share} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਿਆ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਫ਼ਾਈਲ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ, ਜਾਂ {share} ਦੇ ਵਾਪਸ ਆਉਣ ਤੇ ਉਸੇ ਥਾਂ।} other {ਫੋਲਡਰ ਬੰਦ ਹੋਣ ਵੇਲੇ {share} ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਿਆ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀਆਂ # ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਫ਼ਾਈਲਾਂ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ, ਜਾਂ {share} ਦੇ ਵਾਪਸ ਆਉਣ ਤੇ ਉਸੇ ਥਾਂ।}}</target>

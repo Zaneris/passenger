@@ -35,11 +35,16 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
         }
     }
 
+    /// <summary>Why an action can't run now whatever it says itself, asked first; null for nothing against it.</summary>
+    public Func<IdeAction, Words?> Refuses { get; set; } = _ => null;
+
+    private IdeAction Refusable(IdeAction action) => action with { WhyNot = context => Refuses(action) ?? action.WhyNot(context) };
+
     /// <summary>Adds an action; an id added twice is a mistake in the code, never a choice between two.</summary>
     [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
     public void Add(IdeAction action)
     {
-        if (!byId.TryAdd(action.Id, action))
+        if (!byId.TryAdd(action.Id, Refusable(action)))
         {
             throw new InvalidOperationException($"The action {action.Id} is added twice");
         }
@@ -50,7 +55,7 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
     /// what a tool window chose, else as it did (a class diagram's type or member, then the editor's refactoring).</summary>
     public void Over(string id, Func<IdeAction, IdeAction> over)
     {
-        byId[id] = over(byId[id]);
+        byId[id] = Refusable(over(byId[id]));
         sorted = null;
     }
 

@@ -166,6 +166,8 @@
             <app:Banner Name="ClassicBanner" Wraps="True" />
             <!-- What a start could not reopen, until the person hides it (MainWindow.Welcome.cs). -->
             <app:Banner Name="NotReopenedBanner" Wraps="True" />
+            <!-- That the share the open folder lies on isn't answering, while it isn't (MainWindow.ShareAway.cs). -->
+            <app:Banner Name="ShareBanner" Wraps="True" />
             <!-- The files left open with their changes as their folder went, with Save Elsewhere (MainWindow.FolderGone.cs). -->
             <app:Banner Name="GoneBanner" Wraps="True" />
             <!-- That text typed in a file no tab shows was never saved, with Compare (MainWindow.Unsaved.cs). -->

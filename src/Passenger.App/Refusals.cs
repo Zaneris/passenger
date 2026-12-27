@@ -43,6 +43,10 @@ public static partial class Refusals
     /// run, debug, test, profile, restore, Hot Reload, C# language server or previewer of its.</summary>
     public static Words Untrusted => WorkspaceTrust.Untrusted;
 
+    /// <summary>The share the folder open lies on isn't answering (<see cref="RemoteVolume"/>), so nothing builds, runs or asks
+    /// Git there until it does.</summary>
+    public static Words ShareAway(string share) => RemoteVolumeWords.NotAnswering(share);
+
     /// <summary>The folder open is not trusted, so an agent's package search asks none of the feeds its nuget.config names,
     /// which may be any server.</summary>
     public static Words UntrustedFeeds => UntrustedFeedsOf(Mcp.McpTools.NugetSearch);

@@ -180,11 +180,25 @@ public sealed class AwayShareTests : IDisposable
         window.OpenFile(Two);
         Ui.Settle();
 
+        // A break over at once is not told.
+        away = true;
+        Assert.False(Ui.Await(RemoteVolume.Of(Code)!.AnswersAsync(), "the share asked while it is away"));
+        away = false;
+        Assert.True(Ui.Await(RemoteVolume.Of(Code)!.AnswersAsync(), "the share asked once it is back"));
+        Ui.Hold(TimeSpan.FromSeconds(3), "a share is told to be away once it stayed so for 2 s");
+        Assert.Null(window.ShareAwaySaid);
+
         Goes(window);
         // Come in front, it looks for what it may have missed; and past the time a folder gone has to come back.
         Ui.Await(window.AgentCalling(), "the look at the folder");
         Ui.Hold(TimeSpan.FromSeconds(4), "a folder found gone is left once it stayed so for 2 s");
         Stays();
+        Assert.Equal(WindowWords.ShareAwayKept(share).Shown, window.ShareAwaySaid);
+        foreach (string id in new[] { AppActions.Build, AppActions.RebuildSolution, AppActions.RunProgram, AppActions.Debug, AppActions.Commit })
+        {
+            Assert.Equal((id, Refusals.ShareAway(share).Shown), (id, window.Actions.WhyNot(id, window.Actions.Context())?.Shown));
+        }
+        Assert.NotEqual(Refusals.ShareAway(share).Shown, window.Actions.WhyNot(AppActions.Stop, window.Actions.Context())?.Shown);
 
         TestFolders.Write(aside, "code/App/Two.cs", "class TwoAway;\n");
         TestFolders.Write(aside, "code/App/Made.cs", "class Made;\n");
@@ -192,6 +206,8 @@ public sealed class AwayShareTests : IDisposable
         Ui.WaitFor(() => window.FileIndex.Files.Contains(Path.Combine("App", "Made.cs")) && Text(window, Two) == "class TwoAway;\n",
             () => $"what changed on the share meanwhile read: {Path.GetFileName(Two)} reads \"{Text(window, Two)}\", and the status bar says \"{window.Status}\"", TimeSpan.FromMinutes(1));
         Stays(but: "Made.cs");
+        Assert.Null(window.ShareAwaySaid);
+        Assert.NotEqual(Refusals.ShareAway(share).Shown, window.Actions.WhyNot(AppActions.Commit, window.Actions.Context())?.Shown);
 
         // Followed again as before.
         TestFolders.Write(Code, "App/Later.cs", "class Later;\n");

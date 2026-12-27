@@ -113,6 +113,7 @@ public sealed class ProjectSession : IAsyncDisposable
         reached = folder is null ? null : FoundPaths.Reach(folder);
         Volume = folder is null ? null : RemoteVolume.Of(folder);
         Volume?.Back += OnVolumeBack;
+        Volume?.Gone += OnVolumeGone;
         worksOn = Volume?.Work();
         Configurations = new RunConfigurations(folder, () => Workspace);
         // Made again as the projects are read, evaluated, unloaded or a single-file AppHost comes: what the folder holds too.
@@ -474,6 +475,17 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary><see cref="Volume"/>, away, is back; on the window's thread.</summary>
     public event EventHandler? VolumeBack;
+
+    /// <summary><see cref="Volume"/> isn't answering any more; on the window's thread.</summary>
+    public event EventHandler? VolumeGone;
+
+    private void OnVolumeGone() => UiThread.Post(() =>
+    {
+        if (!IsEnded)
+        {
+            VolumeGone?.Invoke(this, EventArgs.Empty);
+        }
+    });
 
     /// <summary>The session's hold on its volume (<see cref="RemoteVolume.Work"/>); null on this machine's own.</summary>
     private readonly IDisposable? worksOn;
@@ -3260,6 +3272,7 @@ public sealed class ProjectSession : IAsyncDisposable
         State = null;
         reached?.Dispose();
         Volume?.Back -= OnVolumeBack;
+        Volume?.Gone -= OnVolumeGone;
         worksOn?.Dispose();
         Models.Close();
         DesignTimeBuilds.Close();
