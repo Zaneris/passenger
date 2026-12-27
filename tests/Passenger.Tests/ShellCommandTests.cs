@@ -36,6 +36,7 @@ public sealed class ShellCommandTests : IDisposable
         Flow.StepApart<ShellCommandTests>("each kind of script runs with its arguments folder and variables and tells its exit code", t => t.Each_kind_of_script_runs_with_its_arguments_folder_and_variables_and_tells_its_exit_code());
         Flow.StepApart<ShellCommandTests>("commands typed in Edit Configurations run and are there as the folder opens again", t => t.Commands_typed_in_Edit_Configurations_run_and_are_there_as_the_folder_opens_again());
         Flow.StepApart<ShellCommandTests>("Stop asks a shell command to end and Debug takes none", t => t.Stop_asks_a_shell_command_to_end_and_Debug_takes_none());
+        Flow.StepApart<ShellCommandTests>("one runs beside what has the Run window each with its own Stop and Rerun", t => t.One_runs_beside_what_has_the_Run_window_each_with_its_own_Stop_and_Rerun());
         Flow.StepApart<ShellCommandTests>("a shell command of a folder not trusted says so and runs nothing", t => t.A_shell_command_of_a_folder_not_trusted_says_so_and_runs_nothing());
     }
 
@@ -151,6 +152,65 @@ public sealed class ShellCommandTests : IDisposable
         {
             window.Close();
         }
+    }
+
+    private void One_runs_beside_what_has_the_Run_window_each_with_its_own_Stop_and_Rerun()
+    {
+        StepRecord record = new(Path.Combine(settings, "ran.txt"));
+        RunConfiguration Runs(string name, string then, ConsoleKind console = ConsoleKind.Internal) =>
+            new() { Name = name, Kind = RunKind.Shell, TypedInPlace = true, Commands = $"{record.Writes(name)}\n{then}", Console = console };
+        string waits = OperatingSystem.IsWindows() ? "Start-Sleep 600" : "sleep 600";
+        MainWindow window = Keeping();
+        try
+        {
+            window.SetConfigurations([Runs("Serves", waits), Runs("After", "exit 0"), Runs("Quick", "exit 3") with { After = ["After"] }, Runs("Stays", waits), Runs("In a tab", waits, ConsoleKind.Terminal)], "Serves");
+            Assert.True(Ui.Await(window.RunAsync(), "Serves to start") is null, $"Serves did not run: {window.Status}");
+            Ui.WaitFor(() => record.Lines().Length == 1, "Serves to run");
+            int? serves = window.Runner.ProcessId;
+
+            Start("Quick");
+            Ui.WaitFor(() => record.Lines() is ["Serves", "Quick", "After"], () => $"Quick and what runs after it: {string.Join(", ", record.Lines())}");
+            Ui.WaitFor(() => Tab("After").State == PartState.Ended, "After to end");
+            Assert.Equal(["Serves", "Quick", "After"], window.BottomPanel.RunWindow.Parts.Select(p => p.Name));
+            Assert.Equal((3, PartState.Running), (Tab("Quick").ExitCode, Tab("Serves").State));
+
+            Start("Stays");
+            Ui.WaitFor(() => record.Lines().Length == 4, "Stays to run");
+            Assert.True(window.BottomPanel.RunWindow.ShownPart?.Name == "Stays" && window.Listed(window.Configuration!).Runs.Running == 1, "The Run window does not show what was just started");
+            int? stays = Tab("Stays").ProcessId;
+            window.Perform(AppActions.RunWindowRerun);
+            Ui.WaitFor(() => record.Lines().Length == 5 && Tab("Stays") is { State: PartState.Running, ProcessId: { } now } && now != stays, "Stays to run again in its tab");
+            Assert.True(window.Runner.IsRunning && window.Runner.ProcessId == serves, "Rerun in one's tab ended or restarted the program beside it");
+
+            // Another is chosen, yet the tab shown says whose Rerun it is.
+            stays = Tab("Stays").ProcessId;
+            window.BottomPanel.RunWindow.ShowPart(Tab("Serves"));
+            window.Perform(AppActions.RunWindowRerun);
+            Ui.WaitFor(() => record.Lines().Length == 6 && window.Runner is { IsRunning: true, ProcessId: { } again } && again != serves, () => $"Serves to run again: {string.Join(", ", record.Lines())}");
+            Assert.Equal("Serves", record.Lines()[^1]);
+            Assert.True(Tab("Stays") is { IsRunning: true } still && still.ProcessId == stays, "Rerun of the window's own program ended what runs beside it");
+
+            Start("In a tab");
+            Ui.PumpUntil(() => record.Lines().Length == 7, "one that uses the terminal to run beside them");
+            window.BottomPanel.RunWindow.ShowPart(Tab("Stays"));
+            window.Perform(AppActions.RunWindowStop);
+            Ui.WaitFor(() => Tab("Stays").State == PartState.Ended, "its tab's Stop to end Stays");
+            Assert.True(window.Runner.IsRunning && window.Listed(window.Configuration!).Runs.Running == 1, "Stop in one's tab ended another");
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.IsRunning, "Stop to end everything that runs");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Start(string name)
+        {
+            Assert.True(window.SelectConfiguration(name));
+            Assert.True(Ui.Await(window.RunAsync(), $"{name} to start") is null, $"{name} did not run beside Serves: {window.Status}");
+        }
+
+        PartRun Tab(string name) => window.BottomPanel.RunWindow.Parts.Single(p => p.Name == name);
     }
 
     private void A_shell_command_of_a_folder_not_trusted_says_so_and_runs_nothing()

@@ -495,7 +495,8 @@ public sealed partial class BuildRunController
     {
         if (part.IsMain)
         {
-            await RerunAsync();
+            // Its own program's, whichever configuration is chosen since.
+            await (session.Configurations.All.FirstOrDefault(c => c.Name == part.Run) is { } its ? RerunAsync(its) : RerunAsync());
             return;
         }
         if (awaited.FirstOrDefault(a => a.Part == part && GoesOn(a)) is { } shutting)
@@ -548,10 +549,11 @@ public sealed partial class BuildRunController
         parts.Views.RunWindow.ShowParts(partRuns);
     }
 
-    /// <summary>Ends the parts a run of several parts runs in tabs of the Run window, done once each has ended.</summary>
-    private Task EndPartRunsAsync(string? run = null, Func<Words>? says = null)
+    /// <summary>Ends the parts a run of several parts runs in tabs of the Run window, and what runs <paramref name="beside"/>
+    /// others there unless it says not, done once each has ended.</summary>
+    private Task EndPartRunsAsync(string? run = null, Func<Words>? says = null, bool beside = true)
     {
-        List<PartRun> ending = [.. partRuns.Where(p => (run is null || p.Run == run) && p is { IsRunning: true, IsMain: false })];
+        List<PartRun> ending = [.. partRuns.Where(p => (run is null || p.Run == run) && (beside || p.Beside is null) && p is { IsRunning: true, IsMain: false })];
         foreach (PartRun part in ending)
         {
             part.Stop(says);
@@ -569,6 +571,10 @@ public sealed partial class BuildRunController
         {
             part.Console.Say(untrusted, error: true);
             return false;
+        }
+        if (part.Beside is { } alone)
+        {
+            return await RerunBesideAsync(session.Configurations.All.FirstOrDefault(c => c.Name == part.Run) ?? alone) is null;
         }
         if (parts.Work.Begin(AppActions.RunProgram, LaunchWords.Restarting(part.Name)) is not { } work)
         {
@@ -599,7 +605,7 @@ public sealed partial class BuildRunController
             Words? refused;
             if (part.Step is { } step)
             {
-                (_, refused) = await StartStepAsync(step.Configuration, part, part.Run, work);
+                (_, refused) = await StartAloneAsync(step.Configuration, part, part.Run, work);
             }
             else if (part.IsContainers)
             {

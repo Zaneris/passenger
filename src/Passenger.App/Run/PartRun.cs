@@ -19,7 +19,7 @@ public enum PartState
 }
 
 /// <summary>A part of a run of several parts, or a copy of a game its configuration runs several of (<see cref="Copy"/>), or a
-/// configuration run before or after another (<see cref="Step"/>), in a tab of the Run window: its own console, the program running in it (a ProcessRunner of its own, which Stop and Restart
+/// configuration run before or after another (<see cref="Step"/>) or beside one (<see cref="Beside"/>), in a tab of the Run window: its own console, the program running in it (a ProcessRunner of its own, which Stop and Restart
 /// end and start again), what it runs and where it stands; a Compose part shows the Run window's own console, where its
 /// run's log is followed (<see cref="OfContainers"/>), as a game Run started there does once a copy runs beside it
 /// (<see cref="OfConsole"/>). Its tab's Rerun restarts it alone and its Stop ends it alone; the run's Stop ends every part.
@@ -91,6 +91,10 @@ public sealed class PartRun : INamedRun, IDisposable
 
     /// <summary>For a configuration run before or after another's program, that step; null for any other.</summary>
     public RunStep? Step { get; init; }
+
+    /// <summary>For a shell command or a package's script run while others had the Run window, its configuration; null for any
+    /// other. It runs on as another program starts in the window's console or ends there.</summary>
+    public RunConfiguration? Beside { get; init; }
 
     /// <summary>What its program was last started by; null before, and for one that is no project's.</summary>
     public LaunchPlan? Plan { get; internal set; }

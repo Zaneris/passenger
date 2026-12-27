@@ -237,6 +237,8 @@ public sealed partial class BuildRunController
                 parts.Say(said);
             }
         };
+        RunningChanged += (_, _) => FollowConsoleTab();
+        session.ProfiledChanged += (_, _) => FollowConsoleTab();
         session.Aspire.Chosen = (configuration, service) =>
             chosenDebugged.TryGetValue(configuration, out Dictionary<string, bool>? choices) && choices.TryGetValue(service, out bool debugged) ? debugged : null;
         session.Aspire.Changed += (_, _) =>
@@ -311,7 +313,7 @@ public sealed partial class BuildRunController
 
     /// <summary>The copies of a game whose configuration runs in the terminal (<see cref="GameCopies"/>) and the projects a run
     /// of several parts runs there, each in a tab of the Terminal window, by its configuration's name and its place there:
-    /// Stop ends them together.</summary>
+    /// Stop ends them together. Place 0 is a configuration's run beside others' (<see cref="RunBesideAsync"/>).</summary>
     private readonly List<(string Configuration, int Copy, TerminalRun Run)> copyRuns = [];
 
     /// <summary>The starts of configurations by Run, Debug and Profile, each by its configuration's name, from the moment it
@@ -352,9 +354,11 @@ public sealed partial class BuildRunController
     private bool watching;
 
     /// <summary>The end of the program Run last started, in the Run window or the terminal, with its exit code.</summary>
-    public Task<int> RunEnd => aspireEnd ?? session.RunProgram.Ended;
+    public Task<int> RunEnd => lastEnd ?? session.RunProgram.Ended;
 
-    private Task<int>? aspireEnd;
+    /// <summary>That end where the program is not the Run console's nor the terminal's one: an AppHost's, or one run beside
+    /// others (<see cref="RunBesideAsync"/>).</summary>
+    private Task<int>? lastEnd;
 
     /// <summary>The project folder the Run window's program came from and the Debug window's, where a relative path in
     /// their output is looked for first.</summary>
@@ -1235,13 +1239,18 @@ public sealed partial class BuildRunController
         }
     }
 
-    /// <summary>The Run window's own console comes back for a start of a configuration, the tabs of its steps beside it, what the
-    /// last had to show beside it, and a dashboard it kept, gone.</summary>
+    /// <summary>The Run window's own console comes back for a start of a configuration, the tabs of its steps and of what runs
+    /// beside it there too, what the last had to show beside it, and a dashboard it kept, gone.</summary>
     public void ShowInRun(string configuration)
     {
         // The console comes back in place of a run of several parts' tabs, those of parts still running kept for Stop.
         EndPartRuns(ended: true);
-        parts.Views.RunWindow.ShowParts(StartingOf(configuration)?.Tabs ?? []);
+        List<PartRun>? steps = StartingOf(configuration)?.Tabs;
+        ShowBeside(steps ?? [], console: configuration);
+        if ((steps?.FirstOrDefault() ?? partRuns.Find(p => p.IsMain && p.Run == configuration)) is { } first)
+        {
+            parts.Views.RunWindow.ShowPart(first);
+        }
         if (parts.Views.RunWindow.Dashboard is { Kept: true } kept)
         {
             kept.Dispose();
@@ -1424,7 +1433,8 @@ public sealed partial class BuildRunController
     public async Task<Words?> RunAsync(string? arguments = null, bool? hotReload = null, CancellationToken cancellation = default, string? scene = null, bool steps = true) =>
         session.Configurations.Chosen is { } chosen ? await RunAsync(chosen, arguments, hotReload, cancellation, scene, steps) : Said(session.NothingTo("run"));
 
-    /// <summary>Run of a configuration, the chosen one's or another's (an exported Unity player's own), as Run starts it.</summary>
+    /// <summary>Run of a configuration, the chosen one's or another's (an exported Unity player's own), as Run starts it: a
+    /// shell command or a package's script beside what has the Run window (<see cref="RunsBeside"/>).</summary>
     private async Task<Words?> RunAsync(RunConfiguration chosen, string? arguments, bool? hotReload, CancellationToken cancellation, string? scene, bool steps = true)
     {
         if (chosen.IsMultiple)
@@ -1446,18 +1456,19 @@ public sealed partial class BuildRunController
         {
             return await inEditor(chosen, false, cancellation) is { } refused ? Said(refused) : null;
         }
-        // The Run console's program is one at a time; an AppHost of another configuration runs beside it.
-        if (WhyNotConsole(chosen) is { } taken)
+        // The Run console's program is one at a time; an AppHost of another configuration runs beside it, and a script.
+        bool beside = RunsBeside(chosen);
+        if (!beside && WhyNotConsole(chosen) is { } taken)
         {
             return Said(taken);
         }
-        aspireEnd = null;
+        lastEnd = null;
         // The Run console is one program's: Profile's writes there too, from its start to its end.
-        if (parts.Work.Of(AppActions.Profile) is { } profiling && !Awaits(chosen.Name))
+        if (!beside && parts.Work.Of(AppActions.Profile) is { } profiling && !Awaits(chosen.Name))
         {
             return Said(ActionWork.Busy(profiling));
         }
-        if (session.Profiled is { Run.HasExited: false, Terminal: null } profiled)
+        if (!beside && ProfiledInConsole is { } profiled)
         {
             return Said(LaunchWords.ProfiledHasConsole(profiled.Name));
         }
@@ -1468,7 +1479,8 @@ public sealed partial class BuildRunController
         }
         using (work)
         {
-            return steps ? await WithStepsAsync(chosen, work, "run", () => RunAsync(chosen, arguments, hotReload, sceneOwn, work)) is { } refused ? Said(refused) : null
+            return beside ? await WithStepsAsync(chosen, work, "run", () => RunBesideAsync(chosen, arguments, work), beside: true) is { } unstarted ? Said(unstarted) : null
+                : steps ? await WithStepsAsync(chosen, work, "run", () => RunAsync(chosen, arguments, hotReload, sceneOwn, work)) is { } refused ? Said(refused) : null
                 : await EndRunningAsync(chosen, work, "run") is { } left ? Said(left)
                 : await RunAsync(chosen, arguments, hotReload, sceneOwn, work);
         }
@@ -2092,9 +2104,9 @@ public sealed partial class BuildRunController
     private IEnumerable<PartRun> CopyTabs(string configuration) => partRuns.Where(p => p.Copy?.Configuration == configuration);
 
     /// <summary>The copies of a configuration's game its last Run started, each in its tab of the Run or Terminal window, in
-    /// their order.</summary>
+    /// their order; or the one program of a configuration run beside others' (<see cref="RunBesideAsync"/>).</summary>
     public IReadOnlyList<INamedRun> CopiesOf(string configuration) =>
-        [.. CopyTabs(configuration).Select(c => (c.Place, Run: (INamedRun)c)).Concat(copyRuns.Where(c => c.Configuration == configuration && !profileRuns.ContainsKey(c.Run)).Select(c => (Place: c.Copy, Run: (INamedRun)c.Run)))
+        [.. CopyTabs(configuration).Concat(BesideTab(configuration) is { } beside ? [beside] : []).Select(c => (c.Place, Run: (INamedRun)c)).Concat(copyRuns.Where(c => c.Configuration == configuration && !profileRuns.ContainsKey(c.Run)).Select(c => (Place: c.Copy, Run: (INamedRun)c.Run)))
             .OrderBy(c => c.Place).Select(c => c.Run)];
 
     /// <summary>The places of the copies of a configuration's game Run runs now, in tabs of the Run or Terminal window, the
@@ -2117,11 +2129,11 @@ public sealed partial class BuildRunController
             : null;
     }
 
-    /// <summary>Ends the projects a run of several parts runs in the Terminal window (of one run, or every one), done once each
-    /// has ended.</summary>
-    private Task EndCopyRunsAsync(string? configuration = null, Func<Words>? says = null)
+    /// <summary>Ends the projects a run of several parts runs in the Terminal window (of one run, or every one, those run
+    /// <paramref name="beside"/> others too unless it says not), done once each has ended.</summary>
+    private Task EndCopyRunsAsync(string? configuration = null, Func<Words>? says = null, bool beside = true)
     {
-        List<TerminalRun> ending = [.. copyRuns.Where(c => configuration is null || c.Configuration == configuration).Select(c => c.Run)];
+        List<TerminalRun> ending = [.. copyRuns.Where(c => (configuration is null || c.Configuration == configuration) && (beside || c.Copy > 0)).Select(c => c.Run)];
         foreach (TerminalRun run in ending)
         {
             run.Stop(says);
@@ -2295,7 +2307,7 @@ public sealed partial class BuildRunController
         {
             return Canceled(work, chosen.Name);
         }
-        bool copies = copyRuns.Any(c => c.Configuration == chosen.Name) || CopyTabs(chosen.Name).Any(c => c.IsRunning);
+        bool copies = copyRuns.Any(c => c.Configuration == chosen.Name) || CopyTabs(chosen.Name).Any(c => c.IsRunning) || BesideTab(chosen.Name) is { IsRunning: true };
         bool runs = under.Length > 0 || copies || RunsOwnProgram(chosen.Name)
             || session.Debug.CopiesOf(chosen.Name).Any(c => debugged.ContainsKey(c.Tab.Name));
         RunAgain answer = runs && !over && parts.AskRunAgain is { } ask ? await ask(chosen.Name, doing, work.Stopping) : RunAgain.StopAndRerun;
@@ -2318,7 +2330,7 @@ public sealed partial class BuildRunController
         }
         if (copies)
         {
-            work.Say(LaunchWords.EndingCopies(doing, chosen.Name));
+            work.Say(chosen.IsShell || chosen.IsScript ? LaunchWords.EndingRun(doing, chosen.Name) : LaunchWords.EndingCopies(doing, chosen.Name));
             if (!await EndsAsync(chosen.Name, work, says => Task.WhenAll(EndCopyRunsAsync(chosen.Name, says), EndPartRunsAsync(chosen.Name, says))))
             {
                 return Canceled(work, chosen.Name);
@@ -2906,7 +2918,7 @@ public sealed partial class BuildRunController
                 // This start's AppHosts alone, one group: another configuration's running on is no part of its end.
                 string? own = session.Aspire.Apps.LastOrDefault(app => !app.IsTest && PathNames.Same(app.Configuration.Project, configuration.Project))?.Group;
                 AspireAppRun[] started = [.. session.Aspire.Apps.Where(app => !app.IsTest && app.Group == own)];
-                aspireEnd = Ended(started);
+                lastEnd = Ended(started);
                 ProgramStarted(chosen, null);
                 parts.Say(https.OverHttp is { } overHttp ? LaunchWords.WithCaveat(AspireStarted(configuration, mode, started), overHttp) : AspireStarted(configuration, mode, started),
                     StatusPlace.Window(parts.Dock, ToolWindowIds.Aspire));
@@ -2964,26 +2976,30 @@ public sealed partial class BuildRunController
     /// (<see cref="RerunAspireAsync"/>); else the container run of it under way in fast mode, the services whose build changed
     /// restarted (<see cref="RerunContainersAsync"/>); else what the Run console (or a terminal's tab) has stopped, its end
     /// waited for unless asked again (<see cref="Hurry"/>), and the chosen run, as Run runs it. What else runs (a debugged
-    /// program, tests, a build) runs on. Null once done, else why not, said.</summary>
-    public async Task<Words?> RerunAsync()
+    /// program, a script beside, tests, a build) runs on. Null once done, else why not, said.</summary>
+    public async Task<Words?> RerunAsync() => session.Configurations.Chosen is { } chosen ? await RerunAsync(chosen) : Said(Untrusted() ?? session.NothingTo("run"));
+
+    /// <summary>Rerun of a configuration: the one chosen, or the one whose program's tab the Run window shows.</summary>
+    private async Task<Words?> RerunAsync(RunConfiguration chosen)
     {
         UiThread.Check();
         if (Untrusted() is { } untrusted)
         {
             return Said(untrusted);
         }
-        if (session.Configurations.Chosen is not { } chosen)
+        if (awaited.FindLast(a => a.Start == AppActions.RunProgram && a.Name == chosen.Name && GoesOn(a)) is { } waiting)
         {
-            return Said(session.NothingTo("run"));
-        }
-        if (Hurry(AppActions.RunProgram))
-        {
+            waiting.EndNow();
             return null;
         }
         if (chosen.IsMultiple)
         {
             // Its programs are its own, never the Run console's: Run ends its last start itself.
-            return await RunAsync();
+            return await RunAsync(chosen, null, null, cancellation: default, scene: null);
+        }
+        if (RunsBeside(chosen))
+        {
+            return await RerunBesideAsync(chosen);
         }
         switch (RestartedInPlace(chosen))
         {
@@ -3013,7 +3029,7 @@ public sealed partial class BuildRunController
                     return Said(StoppedRestarting(chosen.Name));
                 }
             }
-            return await RunAsync(scene: SceneOf(chosen));
+            return await RunAsync(chosen, null, null, default, SceneOf(chosen));
         }
         finally
         {
@@ -3959,15 +3975,15 @@ public sealed partial class BuildRunController
     }
 
     /// <summary>Rerun's stop: Run's own start under way and the program it started (in the Run window or the terminal, or its
-    /// container run), never another configuration's AppHost, the debugger's session, a test run or a build, which Rerun
-    /// does not run again.</summary>
+    /// container run), never another configuration's AppHost, one run beside it, the debugger's session, a test run or a
+    /// build, which Rerun does not run again.</summary>
     private void StopRun(Func<Words> says)
     {
         parts.Work.Of(AppActions.RunProgram)?.Cancel();
         IdeErrors.Observe(session.StopContainersAsync());
         session.RunProgram.Stop(says);
-        IdeErrors.Observe(EndCopyRunsAsync(says: says));
-        IdeErrors.Observe(EndPartRunsAsync(says: says));
+        IdeErrors.Observe(EndCopyRunsAsync(says: says, beside: false));
+        IdeErrors.Observe(EndPartRunsAsync(says: says, beside: false));
     }
 
     /// <summary>Whether a run of a configuration is up: Run's program (in the Run window or the terminal) or container run,

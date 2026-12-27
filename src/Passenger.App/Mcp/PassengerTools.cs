@@ -2177,8 +2177,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         choice.Began = true;
         if (builds.CopiesOf(name) is { Count: > 0 } copies)
         {
-            // Its copies run each in a tab of the Run window of its own, as a run of several parts' programs do.
-            return await ProgramsRunAsync(name, ([], copies, []), waitSeconds, cancel);
+            // Its copies, or a script beside what else runs, run each in a tab of its own, as a run of several parts' programs do.
+            RunResult ran = await ProgramsRunAsync(name, ([], copies, []), waitSeconds, cancel);
+            return copies is [{ Ended: { IsCompletedSuccessfully: true } over }] ? ran with { ExitCode = await over } : ran;
         }
         if (builds.Containers is { } running)
         {
@@ -2369,7 +2370,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>The part of a run of several parts a resource names, the newest of the name, of the run of the configuration
     /// named where one is: a part another run left never stands in for a configuration's own service or resource.</summary>
-    private PartRun? PartNamed(string resource, string? configuration = null) => Builds.PartRuns.LastOrDefault(p => string.Equals(p.Name, resource, StringComparison.OrdinalIgnoreCase)
+    private PartRun? PartNamed(string resource, string? configuration = null) => Builds.PartRuns.LastOrDefault(p => !p.IsMain && string.Equals(p.Name, resource, StringComparison.OrdinalIgnoreCase)
         && (configuration is null || string.Equals(p.Run, configuration, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>run of a part of a run of several parts: it restarted alone in its tab, the others running on, and waited for
@@ -2387,7 +2388,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         await Until(() => part.Ended.IsCompleted || serving.Serves(), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
         Task<int> ended = part.Ended;
         string stands = ended.IsCompletedSuccessfully ? BuildRunController.RunEnded(part.Name, await ended) : serving.Said is { } said ? $"{part.Name}, {said}" : $"{part.Name}, running";
-        return new RunResult(!ended.IsCompleted, ended.IsCompletedSuccessfully ? await ended : null, $"Restarted {part.Name}, its run's other parts running on. {stands}",
+        return new RunResult(!ended.IsCompleted, ended.IsCompletedSuccessfully ? await ended : null, $"Restarted {part.Name}{(part.Beside is null ? ", its run's other parts running on" : string.Empty)}. {stands}",
             Tail(part.Runner.ForAgents(), 40));
     }
 

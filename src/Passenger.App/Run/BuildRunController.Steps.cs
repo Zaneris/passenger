@@ -47,8 +47,9 @@ public sealed partial class BuildRunController
 
     /// <summary>A configuration started by <paramref name="start"/> once what runs of it has ended (by <paramref name="end"/>, or
     /// as a start of any ends it, <see cref="EndRunningAsync"/>) and its steps before have run, those after following its
-    /// end; null once it runs, else why not.</summary>
-    public async Task<Words?> WithStepsAsync(RunConfiguration chosen, Working work, string doing, Func<Task<Words?>> start, Func<Task<Words?>>? end = null)
+    /// end; its program in a tab of its own where it runs <paramref name="beside"/> others. Null once it runs, else why not.</summary>
+    public async Task<Words?> WithStepsAsync(RunConfiguration chosen, Working work, string doing, Func<Task<Words?>> start, Func<Task<Words?>>? end = null,
+        bool beside = false)
     {
         StepsRun? last = LeaveStepsOut(chosen.Name);
         if (await (end?.Invoke() ?? EndRunningAsync(chosen, work, doing)) is { } left)
@@ -57,7 +58,7 @@ public sealed partial class BuildRunController
             last?.Over = false;
             return left;
         }
-        if (await RunBeforeAsync(chosen, work, doing) is { } why)
+        if (await RunBeforeAsync(chosen, work, doing, beside) is { } why)
         {
             return why;
         }
@@ -92,7 +93,7 @@ public sealed partial class BuildRunController
 
     /// <summary>Runs a configuration's steps before, in their order; null once each has ended with exit code 0, or with none,
     /// else why its start goes no further, said in the tab of the one that kept it too.</summary>
-    private async Task<Words?> RunBeforeAsync(RunConfiguration chosen, Working work, string doing)
+    private async Task<Words?> RunBeforeAsync(RunConfiguration chosen, Working work, string doing, bool beside = false)
     {
         if (stepped.Remove(chosen.Name, out StepsRun? last))
         {
@@ -123,16 +124,27 @@ public sealed partial class BuildRunController
         // The program's own tab where the Run window's console is its: a debugged one's is in the Debug window.
         if (doing == "run" && chosen is { Console: ConsoleKind.Internal, IsMultiple: false, PlaysInEditor: false, GodotCopies: 1 } && !session.Aspire.IsAspire(chosen))
         {
-            run.Main = PartRun.OfMain(chosen.Name, run.Tabs.Count + 1, PartOf(chosen), parts.Views.Run, session.Runner, () => RunsInConsole && (Containers?.Plan.Name ?? ran) == chosen.Name);
+            run.Main = beside ? TakeBesideTab(chosen, run.Tabs.Count + 1) : ConsoleTab(chosen.Name, run.Tabs.Count + 1, PartOf(chosen));
             run.Tabs.Add(run.Main);
         }
         foreach (RunStep each in after)
         {
             AddTab(each);
         }
-        EndPartRuns(ended: true);
+        if (run.Main is { Beside: not null })
+        {
+            EndRunsOver();
+        }
+        else
+        {
+            EndPartRuns(ended: true);
+        }
         partRuns.AddRange(run.Tabs);
-        parts.Views.RunWindow.ShowParts(run.Tabs);
+        ShowBeside(run.Tabs);
+        if (run.Tabs.Count > 0)
+        {
+            parts.Views.RunWindow.ShowPart(run.Tabs[0]);
+        }
         parts.Dock.Come(ToolWindowIds.Run);
         foreach (RunStep each in step.Before)
         {
@@ -299,7 +311,7 @@ public sealed partial class BuildRunController
             // The program's output stays shown as those after it run, each saying in its tab that it runs.
             ShowStep(run, tab, choose: before || run.Main is null);
         }
-        (INamedRun? program, Words? refused) = await StartStepAsync(step, tab, run.Step.Configuration.Name, work);
+        (INamedRun? program, Words? refused) = await StartAloneAsync(step, tab, run.Step.Configuration.Name, work);
         if (program is null)
         {
             tab?.Set(PartState.Ended);
@@ -332,14 +344,8 @@ public sealed partial class BuildRunController
     {
         if (!parts.Views.RunWindow.Parts.Contains(tab))
         {
-            PartRun[] others = RunsInConsole ? [PartRun.OfMain(ran, 0, PartOf(ranAs ?? new RunConfiguration()), parts.Views.Run, session.Runner, () => RunsInConsole)] : [];
-            foreach (PartRun other in others)
-            {
-                other.Set(PartState.Running);
-            }
-            partRuns.AddRange(others);
-            parts.Views.RunWindow.ShowParts([.. others, .. run.Tabs.Where(t => !t.IsMain)]);
-            choose = choose || others.Length == 0;
+            ShowBeside([.. run.Tabs.Where(t => !t.IsMain)]);
+            choose = choose || parts.Views.RunWindow.ShownPart is not { IsRunning: true };
         }
         if (choose)
         {
@@ -348,10 +354,11 @@ public sealed partial class BuildRunController
         }
     }
 
-    /// <summary>Starts one configuration as a step in its tab of the Run window, or of the Terminal window where it uses one:
-    /// a project's program built first as its own Run builds it, a script by its package manager, a shell command by its
-    /// shell. The program once it runs, else why not.</summary>
-    private async Task<(INamedRun? Program, Words? Refused)> StartStepAsync(RunConfiguration step, PartRun? tab, string of, Working work)
+    /// <summary>Starts one configuration as a step, or <paramref name="beside"/> others, in its tab of the Run window, or of the
+    /// Terminal window where it uses one: a project's program built first as its own Run builds it, a script by its package
+    /// manager, a shell command by its shell. The program once it runs, else why not.</summary>
+    private async Task<(INamedRun? Program, Words? Refused)> StartAloneAsync(RunConfiguration step, PartRun? tab, string of, Working work, string? arguments = null,
+        bool beside = false)
     {
         using IDisposable held = BackgroundWork.Scope();
         if (await parts.Editors.SaveAllLandedAsync(work, work.Stopping) is { } unsaved)
@@ -363,7 +370,7 @@ public sealed partial class BuildRunController
         ShellStart? shell = null;
         if (step.IsShell)
         {
-            (shell, Words? problem) = await ShellCommands.StartAsync(step, null, session.Folder ?? Environment.CurrentDirectory, parts.StateFolder());
+            (shell, Words? problem) = await ShellCommands.StartAsync(step, arguments, session.Folder ?? Environment.CurrentDirectory, parts.StateFolder());
             if (shell is null)
             {
                 return (null, problem);
@@ -372,17 +379,21 @@ public sealed partial class BuildRunController
         }
         else if (step.IsScript)
         {
-            (ScriptStart? script, Words? problem) = await ScriptStartAsync(step, null, work);
+            (ScriptStart? script, Words? problem) = await ScriptStartAsync(step, arguments, work);
             if (script is null)
             {
                 return (null, problem);
+            }
+            foreach (Words note in script.Notes)
+            {
+                tab?.Console.Say(note);
             }
             start = ChildProcesses.ThePersons(ChildProcesses.TakesAsking(script.Start), parts.Unseen);
             environment = step.Environment;
         }
         else
         {
-            (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(step, null, work);
+            (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(step, arguments, work);
             if (plan is null)
             {
                 return (null, problem);
@@ -406,13 +417,14 @@ public sealed partial class BuildRunController
         }
         (INamedRun? program, Words? unstarted) = tab is not null
             ? await tab.StartAsync(start, environment) is { } refusedInTab ? (null, refusedInTab) : (tab, (Words?)null)
-            : await StepInTerminalAsync(step.Name, of, ChildProcesses.WithVariables(start, environment));
+            : await AloneInTerminalAsync(step.Name, of, ChildProcesses.WithVariables(start, environment), beside);
         IdeErrors.Observe(shell?.LetGoAsync(program?.Ended ?? Task.CompletedTask) ?? Task.CompletedTask);
         return (program, unstarted);
     }
 
-    /// <summary>A step in a tab of the Terminal window, which Stop ends with the configuration's other runs there.</summary>
-    private async Task<(INamedRun? Program, Words? Refused)> StepInTerminalAsync(string name, string of, ProcessStartInfo start)
+    /// <summary>A step, or a configuration run <paramref name="beside"/> others, in a tab of the Terminal window, which Stop ends
+    /// with the configuration's other runs there.</summary>
+    private async Task<(INamedRun? Program, Words? Refused)> AloneInTerminalAsync(string name, string of, ProcessStartInfo start, bool beside)
     {
         TerminalRun run;
         try
@@ -423,7 +435,15 @@ public sealed partial class BuildRunController
         {
             return (null, failed.Why);
         }
-        stepsInTerminal.Add((of, run));
+        run.StartedBy = Mcp.AgentCall.Current?.Connection;
+        if (beside)
+        {
+            copyRuns.Add((of, 0, run));
+        }
+        else
+        {
+            stepsInTerminal.Add((of, run));
+        }
         IdeErrors.Observe(Ended());
         return (run, null);
 
@@ -431,6 +451,7 @@ public sealed partial class BuildRunController
         {
             await run.Ended;
             stepsInTerminal.RemoveAll(s => s.Run == run);
+            copyRuns.RemoveAll(c => c.Run == run);
             RunningChanged?.Invoke(this, EventArgs.Empty);
         }
     }
