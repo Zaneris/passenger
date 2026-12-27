@@ -188,7 +188,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
             }
         }
         // A share's is kept by its path as written: where a link there leads is its host's to say.
-        string target = Path.GetFullPath(FoundPaths.IsShares(path) ? path : AtomicFile.Target(path));
+        string target = Path.GetFullPath(FoundPaths.IsRemote(path) ? path : AtomicFile.Target(path));
         lock (Landing)
         {
             return Landing.TryGetValue(target, out (Task<Exception?> Last, int Count, byte[] Bytes) landing) ? landing : null;

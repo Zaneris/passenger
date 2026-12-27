@@ -596,8 +596,9 @@ public sealed class OpenDocument : Observable
         set => Set(ref leftUnsaved, value);
     }
 
-    /// <summary>The text as it stands, with the text it was last loaded or saved with, for Local History to keep.</summary>
-    public History.UnsavedEdit AsTyped => new(Text.Snapshot, Text.Saved, Encoding, HasBom, crBreaks);
+    /// <summary>The text as it stands, with the text the disk was last known to hold, before a save still landing on a share, for
+    /// Local History to keep.</summary>
+    public History.UnsavedEdit AsTyped => new(Text.Snapshot, Landing is { IsCompleted: false } && writtenOver is [var held, ..] ? held : Text.Saved, Encoding, HasBom, crBreaks);
 
     /// <summary>The projects the language server compiles the file in (a target framework of a multi-targeted project
     /// each), by the server's names for them; none while it has not said, or for a file it does not know.</summary>
@@ -1080,7 +1081,7 @@ public sealed class OpenDocument : Observable
     /// only a while after it is made. A share's are read off the window's thread, a save there writing by those last read.</summary>
     public void ReadConventions()
     {
-        if (FoundPaths.IsShares(Path))
+        if (FoundPaths.IsRemote(Path))
         {
             IdeErrors.Observe(ReadOnShareAsync());
         }
@@ -1449,7 +1450,7 @@ public sealed class OpenDocument : Observable
     {
         try
         {
-            return !FoundPaths.IsShares(Path) && File.Exists(Path) && FileText.Decode(FileText.Read(Path), Encoding).Text == Text.Snapshot.ToString();
+            return !FoundPaths.IsRemote(Path) && File.Exists(Path) && FileText.Decode(FileText.Read(Path), Encoding).Text == Text.Snapshot.ToString();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -1690,7 +1691,7 @@ public sealed class OpenDocument : Observable
     public bool ChangedOnDisk()
     {
         // A share's save looks as it lands (Clashed).
-        if (Asset is not null || FoundPaths.IsShares(Path))
+        if (Asset is not null || FoundPaths.IsRemote(Path))
         {
             return false;
         }
@@ -1874,7 +1875,7 @@ public sealed class OpenDocument : Observable
         {
             return;
         }
-        if (!FoundPaths.IsShares(Path))
+        if (!FoundPaths.IsRemote(Path))
         {
             ReadConventions();
         }
@@ -1905,7 +1906,7 @@ public sealed class OpenDocument : Observable
     /// refuses to go over what something else wrote there unless <paramref name="overDisk"/>.</summary>
     private (FileText Written, Words? Converted, Task<Exception?>? Landing) Put(string text, Encoding encoding, bool bom, bool breaks, bool makeFolder, bool overDisk = false)
     {
-        if (!FoundPaths.IsShares(Path))
+        if (!FoundPaths.IsRemote(Path))
         {
             (FileText stored, Words? said) = FileText.Save(Path, text, encoding, bom, breaks, makeFolder);
             return (stored, said, null);
@@ -1938,14 +1939,16 @@ public sealed class OpenDocument : Observable
         EncodingWarning = null;
         SaveMark was = Landing is { IsCompleted: false } ? landingFrom : Text.LastSave;
         Text.MarkSaved();
-        Raise(nameof(IsModified));
-        if ((apart ?? FileText.Landed(Path)) is { } landing)
+        Task<Exception?>? landing = apart ?? FileText.Landed(Path);
+        if (landing is not null)
         {
             landingFrom = was;
             Landing = LandedAsync(landing, was, Text.Saved);
             IdeErrors.Observe(Landing);
         }
-        else
+        // Told once its landing is known, by which who hears it keeps the text until then.
+        Raise(nameof(IsModified));
+        if (landing is null)
         {
             Saved?.Invoke(this, EventArgs.Empty);
         }

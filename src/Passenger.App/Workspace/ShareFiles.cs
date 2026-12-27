@@ -27,7 +27,7 @@ public sealed record ShareFilesState : IStateDocument<ShareFilesState>
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
-    public ShareFilesState Clamped() => this with { Files = [.. (Files ?? []).Where(f => f is { Length: > 0 } && ShareFiles.Is(f)).Distinct(PathNames.Comparer).Take(Most)] };
+    public ShareFilesState Clamped() => this with { Files = [.. (Files ?? []).Where(f => f is { Length: > 0 } && FoundPaths.IsShares(f)).Distinct(PathNames.Comparer).Take(Most)] };
 
     /// <summary>The files on a share a folder's editors and breakpoints name.</summary>
     public static ShareFilesState Of(WorkspaceState? workspace, BreakpointsState? breakpoints) => new ShareFilesState
@@ -43,18 +43,31 @@ public sealed record ShareFilesState : IStateDocument<ShareFilesState>
 /// waiting for as long as the system tries it.</summary>
 public static class ShareFiles
 {
+    /// <summary>How long the window's thread waits for a share's host before it goes on without: one that is there answers well
+    /// within it, so its files open here and now as any, and no person notices it.</summary>
+    public static readonly TimeSpan AtOnce = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>How long a host has to answer before anything says that it is waited for.</summary>
+    public static readonly TimeSpan Moment = TimeSpan.FromSeconds(1);
+
     /// <summary>What answers in the hosts' place, for a test of one that is slow or away; null for the hosts themselves.</summary>
     public static Func<string, ShareAnswer>? StandIn { get; set; }
 
-    /// <summary>Whether a path lies on a share, or under a root the system mounts by itself, outside the folders the IDE works in.</summary>
-    public static bool Is(string path) => FoundPaths.IsShares(path);
+    /// <summary>Whether another machine holds a path's file, outside the folders the IDE works in (<see cref="FoundPaths.IsRemote"/>):
+    /// on a share, or on a drive mapped to one or a share's mount.</summary>
+    public static bool Is(string path) => FoundPaths.IsRemote(path);
 
-    /// <summary>The share a path lies on, its host and the first name under it, as its files are asked for together.</summary>
+    /// <summary>What the file's share is known by, as its files are asked for together: its host and the first name under it, a
+    /// mapped drive with its share, or a mount's folder.</summary>
     public static string ShareOf(string path)
     {
         if (FoundPaths.StandInShare is { } standIn && PathNames.Within(path, standIn))
         {
             return standIn;
+        }
+        if (RemoteVolumes.Of(path) is { } volume)
+        {
+            return volume;
         }
         string[] names = path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
         return OperatingSystem.IsWindows() ? @"\\" + string.Join('\\', names.Take(2)) : "/" + string.Join('/', names.Take(2));
@@ -73,14 +86,17 @@ public static class ShareFiles
         }
         catch (Exception missing) when (missing is FileNotFoundException or DirectoryNotFoundException)
         {
-            // Off Windows a host that is away is a folder missing under the root that would mount it.
-            return OperatingSystem.IsWindows() || Directory.Exists(ShareOf(path)) ? ShareAnswer.Gone : ShareAnswer.Unreached;
+            // A share's path says so itself; behind a drive or a mount, a host that is away is its root missing.
+            return OperatingSystem.IsWindows() && FoundPaths.IsShares(path) || Directory.Exists(RootOf(path)) ? ShareAnswer.Gone : ShareAnswer.Unreached;
         }
         catch (Exception away) when (away is IOException or UnauthorizedAccessException)
         {
             return ShareAnswer.Unreached;
         }
     }
+
+    /// <summary>The folder a file's volume begins at: its drive's, its mount's, or the share's under the root that mounts it.</summary>
+    private static string RootOf(string path) => OperatingSystem.IsWindows() ? Path.GetPathRoot(path) ?? path : ShareOf(path);
 
     /// <summary>Looks for a file on its share and, where it is there, reads what opening it asks of the disk, for as long as its
     /// host takes to answer.</summary>

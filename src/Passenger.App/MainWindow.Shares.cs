@@ -15,14 +15,14 @@ namespace Passenger.App;
 /// looked for off the window's thread as it is opened, and comes once its host answers (<see cref="OpenFromShare"/>).</summary>
 public partial class MainWindow
 {
-    /// <summary>How long a share's host has to answer before the status bar says it is waited for.</summary>
-    private static readonly TimeSpan ShareMoment = TimeSpan.FromSeconds(1);
-
     /// <summary>A place on a share asked for by hand: how it opens, in the flow it was asked in (a person's, or an agent's
     /// input), and what stood in the editor then, by which the person is known to have gone on.</summary>
     private sealed record AskedShare(string Path, string Share, Navigation.OpenedAs? Opened, TextPosition? At, Action<ShareFound>? Chosen, ExecutionContext? Flow)
     {
         public (OpenDocument? Shown, int Version, Selection? Caret) Stood { get; set; }
+
+        /// <summary>The look for it, once it has begun.</summary>
+        public Task<ShareFound>? Finding { get; set; }
     }
 
     /// <summary>What is asked for and yet to come, in the order asked.</summary>
@@ -42,7 +42,7 @@ public partial class MainWindow
     {
         Editors.Opened += (_, document) =>
         {
-            if (!AgentActs && ShareFiles.Is(document.Path))
+            if (!AgentActs && FoundPaths.IsShares(document.Path))
             {
                 sharesOpened.Add(document.Path);
             }
@@ -61,15 +61,28 @@ public partial class MainWindow
         Closed += (_, _) => ForgetAskedShares();
     }
 
-    /// <summary>Opens a file on a share once its host answers, the window working meanwhile: in front with its caret at <paramref name="at"/>
-    /// where the person has done nothing since in the file shown, else in a tab behind. Asked for again, it is waited for once and opens as
-    /// asked last. <paramref name="chosen"/> opens in its stead a folder or a file that is no tab's. What the wait is for, as why it is not open.</summary>
-    private Words OpenFromShare(string path, Navigation.OpenedAs? opened, TextPosition? at = null, Action<ShareFound>? chosen = null)
+    /// <summary>Opens a file on a share: here and now where its host answers at once, else once it does, the window working meanwhile,
+    /// in front with its caret at <paramref name="at"/> where the person has done nothing since in the file shown, else in a tab
+    /// behind. Asked for again, it is waited for once and opens as asked last. <paramref name="chosen"/> opens in its stead a folder
+    /// or a file that is no tab's. Null once it is open, else why not, or what the wait is for.</summary>
+    private Words? OpenFromShare(string path, Navigation.OpenedAs? opened, TextPosition? at = null, Action<ShareFound>? chosen = null)
     {
         UiThread.Check();
         string share = ShareFiles.ShareOf(path);
         askedShares.RemoveAll(a => PathNames.Same(a.Path, path));
-        askedShares.Add(new AskedShare(path, share, opened, at, chosen, ExecutionContext.Capture()) { Stood = Standing() });
+        AskedShare asked = new(path, share, opened, at, chosen, ExecutionContext.Capture()) { Stood = Standing() };
+        if (!askingShares.Contains(share))
+        {
+            // Unheld: a host that is away keeps its thread for as long as the system tries it.
+            Task<ShareFound> finding = asked.Finding = BackgroundWork.UnheldThread(() => ShareFiles.Find(path));
+            // The caller goes on with the file open, as with any other's, where its host is there.
+            Synchronously.Run(() => finding.EndedWithin(ShareFiles.AtOnce));
+            if (finding.IsCompletedSuccessfully && finding.Result is { Answer: not ShareAnswer.Unreached } found)
+            {
+                return Come(asked, found, null);
+            }
+        }
+        askedShares.Add(asked);
         if (askingShares.Add(share))
         {
             // Held from now, unseen until the host takes its moment, so an agent's action hears what comes of it.
@@ -86,9 +99,8 @@ public partial class MainWindow
         {
             while (askedShares.Find(a => PathNames.Same(a.Share, share)) is { } next)
             {
-                // Unheld: a host that is away keeps its thread for as long as the system tries it.
-                Task<ShareFound> finding = BackgroundWork.UnheldThread(() => ShareFiles.Find(next.Path));
-                if (await Task.WhenAny(finding, Task.Delay(Waits.Of(ShareMoment), givenUp)) != finding && !givenUp.IsCancellationRequested)
+                Task<ShareFound> finding = next.Finding ??= BackgroundWork.UnheldThread(() => ShareFiles.Find(next.Path));
+                if (await Task.WhenAny(finding, Task.Delay(Waits.Of(ShareFiles.Moment), givenUp)) != finding && !givenUp.IsCancellationRequested)
                 {
                     SayWaiting(share);
                 }
@@ -127,18 +139,19 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Opens what was found on a share as it was asked for, or says why not.</summary>
-    private void Come(AskedShare asked, ShareFound found, Working asking)
+    /// <summary>Opens what was found on a share as it was asked for: null once it is open, else why not, said.</summary>
+    private Words? Come(AskedShare asked, ShareFound found, Working? asking)
     {
         if (found.Refused is not null || found.Answer == ShareAnswer.Gone || found.IsFolder && asked.Chosen is null)
         {
-            SayOfShare(asking, found.Refused ?? WindowWords.NotOpenedMissing(RecentRow.Home(asked.Path)));
-            return;
+            Words why = found.Refused ?? WindowWords.NotOpenedMissing(RecentRow.Home(asked.Path));
+            SayOfShare(asking, why);
+            return why;
         }
         if (asked.Chosen is { } chosen && (found.IsFolder || Passenger.Workspace.WorkspaceModel.Opens(found.Path) || Folder is null && Passenger.Workspace.WorkspaceModel.OpensAsProgram(found.Path)))
         {
             chosen(found);
-            return;
+            return null;
         }
         bool wentOn = asked.Stood != Standing();
         // The keys stay in a terminal, a popup or a tool window they were taken to meanwhile.
@@ -158,6 +171,7 @@ public partial class MainWindow
                 later.Stood = Standing();
             }
         }
+        return problem;
     }
 
     /// <summary>The file shown, its text and its caret, which stay as they are while the person does nothing there.</summary>
@@ -181,13 +195,13 @@ public partial class MainWindow
     }
 
     /// <summary>What came of a share asked, in the status bar in the wait's place, and on the Welcome screen.</summary>
-    private void SayOfShare(Working asking, Words said)
+    private void SayOfShare(Working? asking, Words said)
     {
         if (askedShares.Count == 0)
         {
             EndWaiting();
         }
-        asking.Tell(succeeded: false, said);
+        asking?.Tell(succeeded: false, said);
         Say(said);
         SayOnWelcome(said);
     }

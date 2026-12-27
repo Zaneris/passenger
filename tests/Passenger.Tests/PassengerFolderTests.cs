@@ -567,7 +567,8 @@ public sealed class PassengerFolderTests : IDisposable
         {
             string share = ShareFiles.ShareOf(mine);
             MainWindow window = Keeping(folder);
-            Assert.Equal([null, EditorWords.WaitingForShare(share).Shown], window.EditorArea.Groups.Select(g => g.Said));
+            Assert.Equal(2, window.EditorArea.Groups.Count());
+            Ui.WaitFor(() => window.EditorArea.Groups.Last().Said == EditorWords.WaitingForShare(share).Shown, () => $"the side to say what it waits for: {window.EditorArea.Groups.Last().Said}");
             silent.Set();
             Ui.WaitFor(() => window.EditorArea.Groups.Last().Said == EditorWords.ShareAway(share).Shown, () => $"the side to say its share was not reached: {window.EditorArea.Groups.Last().Said}");
             window.Close();

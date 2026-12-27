@@ -2670,7 +2670,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Configurations.Keep(kept.RunConfigurations, kept.RunSecrets, Projects);
         Folds.Restore(workspace.Folds);
         // One on a share stays listed unasked, for the person to open.
-        foreach (string file in workspace.RecentFiles.Where(f => !FoundPaths.Askable(f) || File.Exists(f)).Reverse())
+        foreach (string file in workspace.RecentFiles.Where(f => !FoundPaths.Askable(f) || FoundPaths.IsRemote(f) || File.Exists(f)).Reverse())
         {
             Opened(file);
         }

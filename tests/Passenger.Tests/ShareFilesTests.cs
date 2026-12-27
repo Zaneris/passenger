@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
@@ -11,24 +12,29 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>Files on another machine's share opened by hand and saved, their host slow or away (#3542): a folder of this
-/// machine's is taken for the share, and what answers in its host's place keeps who asks waiting until the test lets it.
-/// The window goes on working meanwhile, so each step types and opens in it as it waits.</summary>
+/// machine's is taken for the share, or for a drive mapped to one, and what answers in its host's place keeps who asks
+/// waiting until the test lets it. The window goes on working meanwhile, so each step types and opens in it as it waits.</summary>
 public sealed class ShareFilesTests : IDisposable
 {
     private const string Mine = "class Mine\n{\n    int one;\n}\n";
 
     private readonly string folder = PathNames.Canonical(TestFolders.Create("share-folder-"));
+    private readonly string state = TestFolders.Create("share-state-");
     private readonly string share = PathNames.Canonical(TestFolders.Create("share-host-"));
     private readonly ConcurrentQueue<(string Path, bool OnWindow)> asked = [];
     private readonly ManualResetEventSlim answers = new();
     private volatile bool away;
+
+    /// <summary>Whether the steps' files lie on a drive mapped to the share, whose paths say nothing of it.</summary>
+    private static bool mapped;
 
     public ShareFilesTests()
     {
         File.WriteAllText(Path.Combine(folder, "One.cs"), "class One;\n");
         File.WriteAllText(MinePath, Mine);
         File.WriteAllText(OtherPath, "class Other;\n");
-        FoundPaths.StandInShare = share;
+        FoundPaths.StandInShare = mapped ? null : share;
+        RemoteVolumes.StandIn = mapped ? share : null;
         ShareFiles.StandIn = path =>
         {
             asked.Enqueue((path, Avalonia.Threading.Dispatcher.UIThread.CheckAccess()));
@@ -42,6 +48,8 @@ public sealed class ShareFilesTests : IDisposable
         answers.Set();
         ShareFiles.StandIn = null;
         FoundPaths.StandInShare = null;
+        RemoteVolumes.StandIn = null;
+        TestFolders.Delete(state);
         TestFolders.Delete(folder);
         TestFolders.Delete(share);
         answers.Dispose();
@@ -52,8 +60,25 @@ public sealed class ShareFilesTests : IDisposable
     private string OtherPath => Path.Combine(share, "Other.cs");
 
     [AvaloniaFact]
-    public void A_file_on_a_share_is_opened_and_saved_with_the_window_working_whatever_its_host_does()
+    public void A_file_on_a_share_is_opened_and_saved_with_the_window_working_whatever_its_host_does() => Steps();
+
+    [AvaloniaFact]
+    public void A_file_on_a_drive_mapped_to_a_share_is_opened_and_saved_as_one_on_the_share()
     {
+        mapped = true;
+        try
+        {
+            Steps();
+        }
+        finally
+        {
+            mapped = false;
+        }
+    }
+
+    private static void Steps()
+    {
+        Flow.StepApart<ShareFilesTests>("a host that is there has its file open at once as any others", t => t.A_host_that_is_there_has_its_file_open_at_once_as_any_others());
         Flow.StepApart<ShareFilesTests>("a file asked for comes in front at its place once the host answers, asked for once however often it is opened", t => t.A_file_asked_for_comes_in_front_at_its_place_once_the_host_answers_asked_for_once_however_often_it_is_opened());
         Flow.StepApart<ShareFilesTests>("a file that comes late stands behind what the person went on typing in", t => t.A_file_that_comes_late_stands_behind_what_the_person_went_on_typing_in());
         Flow.StepApart<ShareFilesTests>("a host that does not answer is said by name once for all the files asked of it", t => t.A_host_that_does_not_answer_is_said_by_name_once_for_all_the_files_asked_of_it());
@@ -61,6 +86,8 @@ public sealed class ShareFilesTests : IDisposable
         Flow.StepApart<ShareFilesTests>("Back and Reopen Closed Tab bring a shares file back without asking its host on the windows thread", t => t.Back_and_Reopen_Closed_Tab_bring_a_shares_file_back_without_asking_its_host_on_the_windows_thread());
         Flow.StepApart<ShareFilesTests>("a save lands as the host answers, and one whose host is away leaves the text unsaved naming the share", t => t.A_save_lands_as_the_host_answers_and_one_whose_host_is_away_leaves_the_text_unsaved_naming_the_share());
         Flow.StepApart<ShareFilesTests>("a save over what another program wrote on the share asks which to keep", t => t.A_save_over_what_another_program_wrote_on_the_share_asks_which_to_keep());
+        Flow.StepApart<ShareFilesTests>("a tab closed with its save under way comes back with its text where the host is away", t => t.A_tab_closed_with_its_save_under_way_comes_back_with_its_text_where_the_host_is_away());
+        Flow.StepApart<ShareFilesTests>("a window closed with a save under way closes at once and the next start offers the text no host took", t => t.A_window_closed_with_a_save_under_way_closes_at_once_and_the_next_start_offers_the_text_no_host_took());
     }
 
     private MainWindow Opened()
@@ -78,6 +105,19 @@ public sealed class ShareFilesTests : IDisposable
         Ui.WaitFor(() => window.EditorArea.Documents.Any(d => d.Name == name), () => $"{name} to come from the share ({window.Status}): {string.Join(", ", window.EditorArea.Documents.Select(d => d.Name))}");
 
     private void NeverOnTheWindow() => Assert.DoesNotContain(asked, a => a.OnWindow);
+
+    private void A_host_that_is_there_has_its_file_open_at_once_as_any_others()
+    {
+        answers.Set();
+        MainWindow window = Opened();
+        Assert.Null(window.OpenFile(MinePath));
+        Assert.Equal("Mine.cs", window.EditorArea.Active?.Name);
+        window.NavigateTo(OtherPath, new TextPosition(0, 6));
+        Assert.Equal(("Other.cs", new TextPosition(0, 6)), (window.EditorArea.Active?.Name, window.EditorArea.CodeEditor.CaretPosition));
+        Assert.NotNull(window.OpenFile(Path.Combine(share, "Gone.cs")));
+        NeverOnTheWindow();
+        window.Close();
+    }
 
     private void A_file_asked_for_comes_in_front_at_its_place_once_the_host_answers_asked_for_once_however_often_it_is_opened()
     {
@@ -198,24 +238,7 @@ public sealed class ShareFilesTests : IDisposable
         window.OpenFile(MinePath);
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Mine.cs", "the share's file in front");
         OpenDocument mine = window.EditorArea.Active!;
-        using ManualResetEventSlim written = new();
-        bool onWindow = false;
-        void Hold(string path)
-        {
-            if (PathNames.Same(path, MinePath))
-            {
-                onWindow |= Avalonia.Threading.Dispatcher.UIThread.CheckAccess();
-                if (!onWindow)
-                {
-                    written.Wait(TestContext.Current.CancellationToken);
-                }
-                if (away)
-                {
-                    throw new IOException("away", ShareFiles.AwayCodes[0]);
-                }
-            }
-        }
-        FileText.Writing += Hold;
+        using HeldSaves held = new(this);
         try
         {
             window.KeyTextInput("// ");
@@ -224,8 +247,8 @@ public sealed class ShareFilesTests : IDisposable
             window.OpenFile(Path.Combine(folder, "One.cs"));
             window.KeyTextInput("x");
             Assert.StartsWith("x", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
-            written.Set();
-            Ui.WaitFor(() => File.ReadAllText(MinePath) == "// " + Mine && !mine.IsModified, () => $"the save to land: {window.Status}");
+            held.Go.Set();
+            Ui.WaitFor(() => FileText.Landings().Count == 0 && File.ReadAllText(MinePath) == "// " + Mine && !mine.IsModified, () => $"the save to land: {window.Status}");
 
             away = true;
             window.OpenFile(MinePath);
@@ -236,15 +259,129 @@ public sealed class ShareFilesTests : IDisposable
             Assert.Equal("// " + Mine, File.ReadAllText(MinePath));
             away = false;
             Ui.Run(window, AppActions.Save);
-            Ui.WaitFor(() => File.ReadAllText(MinePath) == mine.Text.Snapshot.ToString() && !mine.IsModified, () => $"the next save to land: {window.Status}");
-            Assert.False(onWindow, "A share's file was written on the window's thread");
+            Ui.WaitFor(() => FileText.Landings().Count == 0 && File.ReadAllText(MinePath) == mine.Text.Snapshot.ToString() && !mine.IsModified, () => $"the next save to land: {window.Status}");
         }
         finally
         {
             away = false;
-            written.Set();
-            FileText.Writing -= Hold;
+            held.Go.Set();
         }
+        window.Close();
+    }
+
+    /// <summary>Holds each write of the share's file until it may go, which then fails as its host is <see cref="away"/>; one
+    /// on the window's thread fails the test.</summary>
+    private sealed class HeldSaves : IDisposable
+    {
+        private readonly ShareFilesTests test;
+        private bool onWindow;
+
+        public HeldSaves(ShareFilesTests test)
+        {
+            this.test = test;
+            FileText.Writing += Hold;
+        }
+
+        public ManualResetEventSlim Go { get; } = new();
+
+        private void Hold(string path)
+        {
+            if (!PathNames.Same(path, test.MinePath))
+            {
+                return;
+            }
+            if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            {
+                onWindow = true;
+                return;
+            }
+            Go.Wait(TestContext.Current.CancellationToken);
+            if (test.away)
+            {
+                throw new IOException("away", ShareFiles.AwayCodes[0]);
+            }
+        }
+
+        public void Dispose()
+        {
+            Go.Set();
+            FileText.Writing -= Hold;
+            Assert.False(onWindow, "A share's file was written on the window's thread");
+        }
+    }
+
+    private void A_tab_closed_with_its_save_under_way_comes_back_with_its_text_where_the_host_is_away()
+    {
+        answers.Set();
+        MainWindow window = Opened();
+        window.OpenFile(MinePath);
+        using HeldSaves held = new(this);
+        window.KeyTextInput("// ");
+        Ui.Run(window, AppActions.Save);
+        Assert.True(window.EditorArea.CloseTab(window.EditorArea.Groups.Single(), window.EditorArea.Active!));
+        Assert.Equal(["One.cs"], window.EditorArea.TabDocuments.Select(d => d.Name));
+        away = true;
+        held.Go.Set();
+        Ui.WaitFor(() => window.EditorArea.TabDocuments.Any(d => d.Name == "Mine.cs"), () => $"the tab whose save its host never took to come back: {window.Status}");
+        OpenDocument mine = window.EditorArea.Documents.Single(d => d.Name == "Mine.cs");
+        Assert.True(mine.IsModified && mine.Text.Snapshot.ToString() == "// " + Mine, $"The tab came back with, changed {mine.IsModified}:\n{mine.Text.Snapshot}");
+        away = false;
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.WaitFor(() => FileText.Landings().Count == 0 && File.ReadAllText(MinePath) == "// " + Mine, "the text saved once the host is back");
+        window.Close();
+    }
+
+    /// <summary>A window on a state kept from one start to the next.</summary>
+    private MainWindow Started()
+    {
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = state, StartsLanguageServer = false };
+        window.Show();
+        window.OpenFolder(folder);
+        Ui.Settle();
+        return window;
+    }
+
+    private void A_window_closed_with_a_save_under_way_closes_at_once_and_the_next_start_offers_the_text_no_host_took()
+    {
+        answers.Set();
+        MainWindow window = Started();
+        window.ApplySettings(window.Settings with { SaveWhenIdle = true, IdleSeconds = 1 });
+        window.OpenFile(MinePath);
+        window.EditorArea.CodeEditor.Focus();
+        using (HeldSaves held = new(this))
+        {
+            // Saved with the last key, long before the pause after which Local History keeps a text by itself.
+            window.KeyTextInput("// ");
+            Ui.Run(window, AppActions.Save);
+            window.Close();
+            Assert.False(window.IsVisible, $"The window stayed open for a host that does not answer: [{string.Join(", ", window.OwnedWindows.Select(w => w.Title))}]");
+            away = true;
+            held.Go.Set();
+            Ui.WaitFor(() => FileText.Landings().Count == 0, "the save to end");
+        }
+        Ui.Hold(TimeSpan.FromSeconds(1.5), "a window that is closed saving again once idle");
+        Assert.Equal(Mine, File.ReadAllText(MinePath));
+
+        window = Started();
+        Ui.WaitFor(() => window.UnsavedSaid is not null, "the text no host took said at the next start, its host away still");
+        Ui.ClickButton(window, EditorWords.CompareUnsaved.Shown);
+        Passenger.App.History.HistoryTab history = window.LocalHistoryWindow.Shown!;
+        Ui.WaitFor(() => history.Selected is { IsUnsaved: true } && history.Diff is not null, "the text shown beside no file");
+        Assert.Equal("// " + Mine, history.Diff!.Left.Document.Snapshot.ToString());
+
+        away = false;
+        Assert.Null(window.OpenFile(MinePath));
+        Ui.WaitFor(() => window.EditorArea.Active is { Name: "Mine.cs", LeftUnsaved.AsTyped: true }, () => $"the text offered over its file once the host is back ({window.EditorArea.Active?.Name}, {window.EditorArea.Active?.LeftUnsaved})");
+        Ui.Click(window.EditorArea.ActiveGroup.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.Name == "PutUnsavedBackLink"));
+        Ui.WaitFor(() => window.EditorArea.Active!.Text.Snapshot.ToString() == "// " + Mine, "the text put back");
+        Ui.Run(window, AppActions.Save);
+        Ui.WaitFor(() => FileText.Landings().Count == 0 && File.ReadAllText(MinePath) == "// " + Mine, "the text saved");
+        window.Close();
+
+        window = Started();
+        Ui.Await(window.LocalHistory!.UnsavedAsync(), "the texts never saved");
+        Ui.Hold(TimeSpan.FromMilliseconds(300), "a text offered though its save landed");
+        Assert.Null(window.UnsavedSaid);
         window.Close();
     }
 

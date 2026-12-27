@@ -35,7 +35,16 @@ public partial class MainWindow
         UnsavedBanner.Link(WindowWords.HideBanner, () => AnswerUnsaved(UnshownText, UnsavedAnswer.Hide));
         UnsavedBanner.Link(EditorWords.CompareUnsaved, () => AnswerUnsaved(UnshownText, UnsavedAnswer.Compare));
         Editors.UnsavedAnswered += (_, asked) => AnswerUnsaved(asked.Document.LeftUnsaved, asked.Answer);
-        Editors.Opened += (_, _) => ShowUnsaved();
+        Editors.Opened += (_, document) =>
+        {
+            ShowUnsaved();
+            if (leftTexts.Any(l => PathNames.Same(l.Path, document.Path)) && ShareFiles.Is(document.Path))
+            {
+                // Its host has just answered: whether the file is as it was typed over can be told now.
+                session.LocalHistory?.LookAnew(document.Path);
+                IdeErrors.Observe(ReadUnsavedAsync());
+            }
+        };
         Editors.Closed += (_, _) => ShowUnsaved();
         Editors.ActiveChanged += (_, _) => ShowUnsaved();
         // Another Passenger on the same state may have ended, or been answered, while the person was away.
@@ -136,15 +145,20 @@ public partial class MainWindow
     /// of the session loses none and nobody need be asked; the log names those that are not.</summary>
     private bool KeepUnsavedAtEnd()
     {
-        OpenDocument[] unsaved = [.. Editors.Documents.Where(d => d.IsModified || d.Landing is { IsCompleted: false })];
-        // The window's thread waits, as the system ends the process once the close it asked for is answered.
-        Task<IReadOnlyList<OpenDocument>> keeping = unsavedTexts!.KeepNowAsync(unsaved);
-        Synchronously.Run(() => keeping.EndedWithin(UnsavedTexts.CloseLimit));
-        IReadOnlyList<OpenDocument> left = keeping.IsCompletedSuccessfully ? keeping.Result : unsaved;
+        IReadOnlyList<OpenDocument> left = NotKeptAtClose([.. Editors.Documents.Where(d => d.IsModified || d.Landing is { IsCompleted: false })]);
         if (left.Count > 0)
         {
             IdeErrors.Write($"The system ends the session with changes no file took and Local History does not keep: {string.Join(", ", left.Select(d => d.Path))}");
         }
         return left.Count == 0;
+    }
+
+    /// <summary>Those of the files whose text Local History does not have on the disk, once it was given a moment to.</summary>
+    private IReadOnlyList<OpenDocument> NotKeptAtClose(IReadOnlyList<OpenDocument> unsaved)
+    {
+        Task<IReadOnlyList<OpenDocument>> keeping = unsavedTexts!.KeepNowAsync(unsaved);
+        // The window's thread waits, as the window closes, or the system ends the process, once it is answered.
+        Synchronously.Run(() => keeping.EndedWithin(UnsavedTexts.CloseLimit));
+        return keeping.IsCompletedSuccessfully ? keeping.Result : unsaved;
     }
 }

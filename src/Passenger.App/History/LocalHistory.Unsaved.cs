@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -40,6 +41,13 @@ public sealed partial class LocalHistory
 
     /// <summary>The text files were last loaded or saved with, by its hash, on the queue: read once for each.</summary>
     private readonly Dictionary<string, (TextSnapshot Text, string Hash)> savedAs = new(PathNames.Comparer);
+
+    /// <summary>What a share's file was last found to hold, on the gate: when it was looked at, whether its host answered, its
+    /// text's hash, and whether a look is out now.</summary>
+    private readonly Dictionary<string, (DateTimeOffset At, bool Answered, string? Hash, bool Looking)> remote = new(PathNames.Comparer);
+
+    /// <summary>How long what a share's file held stands before it is looked at again, and a host that did not answer is left.</summary>
+    private static readonly TimeSpan LookStands = TimeSpan.FromSeconds(10), AwayStands = TimeSpan.FromMinutes(1);
 
     /// <summary>Done once every history has written what it was given.</summary>
     public static Task AllLanded()
@@ -86,6 +94,71 @@ public sealed partial class LocalHistory
         Append([.. UnsavedOf(path).Where(u => u.By == Self).Select(u => Gone(u, path))]);
     });
 
+    /// <summary>A file closed with its text kept and its save never landed: no editor holds the text any more, so it is offered.</summary>
+    public void LeftUnsaved(string path) => Enqueue(() =>
+    {
+        lock (gate)
+        {
+            changed |= typing.Remove(path);
+        }
+    });
+
+    /// <summary>Has a share's file looked at anew, as its host has just answered; what it was found to hold stands until then.</summary>
+    public void LookAnew(string path)
+    {
+        lock (gate)
+        {
+            if (remote.TryGetValue(path, out (DateTimeOffset At, bool Answered, string? Hash, bool Looking) last) && last.At != default)
+            {
+                remote[path] = last with { At = last.At - AwayStands };
+            }
+        }
+    }
+
+    /// <summary>What a share's file holds, as last looked at, asked apart from the queue, which a host that is away would hold up:
+    /// null until the first look has answered, or had its moment.</summary>
+    private (bool Answered, string? Hash)? OnShare(string path)
+    {
+        (DateTimeOffset At, bool Answered, string? Hash, bool Looking) last;
+        lock (gate)
+        {
+            bool known = remote.TryGetValue(path, out last);
+            if (known && (last.Looking || Keeping.Clock() - last.At < (last.Answered ? LookStands : AwayStands)))
+            {
+                return last.At == default ? null : (last.Answered, last.Hash);
+            }
+            remote[path] = last with { Looking = true };
+        }
+        IdeErrors.Observe(LookOnShareAsync(path));
+        return last.At == default ? null : (last.Answered, last.Hash);
+    }
+
+    private async Task LookOnShareAsync(string path)
+    {
+        // Unheld: a host that is away keeps its thread for as long as the system tries it.
+        Task<(bool Answered, string? Hash)> looking = BackgroundWork.UnheldThread(() =>
+            ShareFiles.Look(path) is var answer && answer == ShareAnswer.There ? (true, ReadKept(path) is { } bytes ? Hash(bytes) : null) : (answer == ShareAnswer.Gone, (string?)null));
+        if (await Task.WhenAny(looking, Task.Delay(Waits.Of(ShareFiles.Moment))).ConfigureAwait(false) != looking)
+        {
+            // Offered meanwhile, as of a host away.
+            Take(path, (false, null), looking: true);
+        }
+        Take(path, await looking.ConfigureAwait(false), looking: false);
+    }
+
+    private void Take(string path, (bool Answered, string? Hash) found, bool looking) => Enqueue(() =>
+    {
+        lock (gate)
+        {
+            bool known = remote.TryGetValue(path, out (DateTimeOffset At, bool Answered, string? Hash, bool Looking) last);
+            changed |= known && (last.At == default || (last.Answered, last.Hash) != found);
+            if (known)
+            {
+                remote[path] = (Keeping.Clock(), found.Answered, found.Hash, looking);
+            }
+        }
+    });
+
     /// <summary>The person answered for a file's text kept unsaved (put back, hidden, or let go of without a save): it is asked
     /// about no more, here or in any Passenger, and stays among the file's versions.</summary>
     /// <param name="upTo">The newest set answered for: what was typed since stays unsaved. None for all, this process's too.</param>
@@ -107,7 +180,8 @@ public sealed partial class LocalHistory
     }
 
     /// <summary>The texts kept unsaved by Passengers that have ended and not answered for, the newest of each file: one the
-    /// file came to hold after all goes instead.</summary>
+    /// file came to hold after all goes instead. A share's is told of once its file was looked at, or its host had a moment to
+    /// answer (<see cref="Changed"/>).</summary>
     public Task<IReadOnlyList<UnsavedText>> UnsavedAsync()
     {
         TaskCompletionSource<IReadOnlyList<UnsavedText>> found = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -120,7 +194,19 @@ public sealed partial class LocalHistory
                 List<HistoryEvent> saved = [];
                 foreach (IGrouping<string, (HistoryEvent Kept, string Path)> file in Left().GroupBy(u => u.Path, PathNames.Comparer))
                 {
-                    string? now = ReadKept(file.Key) is { } bytes ? Hash(bytes) : null;
+                    string? now;
+                    if (FoundPaths.IsRemote(file.Key))
+                    {
+                        if (OnShare(file.Key) is not { } there)
+                        {
+                            continue;
+                        }
+                        now = there.Hash;
+                    }
+                    else
+                    {
+                        now = ReadKept(file.Key) is { } bytes ? Hash(bytes) : null;
+                    }
                     saved.AddRange(file.Where(u => u.Kept.After == now).Select(u => Gone(u.Kept, file.Key)));
                     if (file.Where(u => u.Kept.After != now).Select(u => u.Kept).MaxBy(u => u.Time) is { } last)
                     {

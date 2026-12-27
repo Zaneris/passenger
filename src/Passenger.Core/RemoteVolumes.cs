@@ -1,0 +1,162 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using System.Text;
+
+namespace Passenger.Core;
+
+/// <summary>The volumes whose files another machine holds behind a path of this one's: a drive mapped to a share on Windows, a
+/// share mounted on macOS and Linux. Each is told from what the system keeps of its volumes, never by asking the volume
+/// itself, whose host may be away; and kept for a moment, so a file's open costs a lookup and one mapped or mounted since is
+/// known at once to a person.</summary>
+public static partial class RemoteVolumes
+{
+    private static readonly TimeSpan Kept = TimeSpan.FromSeconds(1);
+
+    /// <summary>The file systems Linux keeps on another machine, or reaches one through.</summary>
+    private static readonly HashSet<string> Remote = new(StringComparer.Ordinal)
+    {
+        "nfs", "nfs4", "cifs", "smb3", "smbfs", "ncpfs", "afs", "coda", "ceph", "9p", "autofs", "fuse.sshfs", "fuse.rclone", "fuse.davfs2", "fuse.glusterfs",
+        "fuse.s3fs", "fuse.curlftpfs", "fuse.gvfsd-fuse",
+    };
+
+    /// <summary>Each drive's letter, when it was asked about and the share it is mapped to, null for none.</summary>
+    private static readonly ConcurrentDictionary<char, (long At, string? Share)> Drives = new();
+
+    /// <summary>The mounts as last read, the longest path first, each with whether another machine holds it.</summary>
+    private static Read? mounts;
+
+    private sealed record Read(long At, IReadOnlyList<(string Point, bool IsRemote)> Points);
+
+    /// <summary>A folder of this machine's taken for a volume of another's, for a test; null for none.</summary>
+    public static string? StandIn { get; set; }
+
+    /// <summary>What a person knows the volume of another machine's a path lies on by: a mapped drive with its share
+    /// (Z: (\\server\code)), a mount's folder (/Volumes/code). Null for a path on this machine's own.</summary>
+    public static string? Of(string path)
+    {
+        if (StandIn is { } standIn && PathNames.Within(path, standIn))
+        {
+            return standIn;
+        }
+        if (OperatingSystem.IsWindows())
+        {
+            return path is [var letter, ':', ..] && char.IsAsciiLetter(letter) && ShareOf(char.ToUpperInvariant(letter)) is { } share ? $"{char.ToUpperInvariant(letter)}: ({share})" : null;
+        }
+        return path is ['/', ..] && Mounts().FirstOrDefault(m => PathNames.Within(path, m.Point)) is { IsRemote: true } mount ? mount.Point : null;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static string? ShareOf(char letter)
+    {
+        if (!Drives.TryGetValue(letter, out (long At, string? Share) drive) || Stopwatch.GetElapsedTime(drive.At) > Kept)
+        {
+            drive = (Stopwatch.GetTimestamp(), MappedTo(Kernel32.DosDevice($"{letter}:"), letter, ShareOf));
+            Drives[letter] = drive;
+        }
+        return drive.Share;
+    }
+
+    /// <summary>The share a drive's device names: a redirector's gives it after the drive's own mark
+    /// (\Device\LanmanRedirector\;Z:0000000000012345\server\code), a substituted one's after \??\UNC. Null for a disk's, and
+    /// for no drive; one substituted for a folder of another drive is on the share <paramref name="other"/> says that one is.</summary>
+    internal static string? MappedTo(string? device, char letter, Func<char, string?> other)
+    {
+        const string unc = @"\??\UNC\";
+        if (device is null)
+        {
+            return null;
+        }
+        if (device.StartsWith(unc, StringComparison.OrdinalIgnoreCase))
+        {
+            return Named(device[unc.Length..]);
+        }
+        if (device is ['\\', '?', '?', '\\', var under, ':', ..] && char.ToUpperInvariant(under) != letter)
+        {
+            return other(char.ToUpperInvariant(under));
+        }
+        int mark = device.IndexOf($@"\;{letter}:", StringComparison.OrdinalIgnoreCase);
+        return mark < 0 ? null : device.IndexOf('\\', mark + 1) is int share and > 0 ? Named(device[(share + 1)..]) : string.Empty;
+
+        // The host and the share, no folder below it.
+        static string Named(string rest) => @"\\" + string.Join('\\', rest.Split('\\').Take(2));
+    }
+
+    private static IReadOnlyList<(string Point, bool IsRemote)> Mounts()
+    {
+        if (Volatile.Read(ref mounts) is { } read && Stopwatch.GetElapsedTime(read.At) <= Kept)
+        {
+            return read.Points;
+        }
+        List<(string Point, bool IsRemote)> found = [.. OperatingSystem.IsMacOS() ? OfMacOS() : OfLinux(ReadMountInfo())];
+        found.Sort((a, b) => b.Point.Length.CompareTo(a.Point.Length));
+        Volatile.Write(ref mounts, new Read(Stopwatch.GetTimestamp(), found));
+        return found;
+    }
+
+    private static string[] ReadMountInfo()
+    {
+        try
+        {
+            return File.ReadAllLines("/proc/self/mountinfo");
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The mounts /proc/self/mountinfo lists, a line each: the fifth word its folder, the one after the lone dash its
+    /// file system, a space or a tab in a name written in octal.</summary>
+    internal static IReadOnlyList<(string Point, bool IsRemote)> OfLinux(IEnumerable<string> lines)
+    {
+        List<(string Point, bool IsRemote)> found = [];
+        foreach (string line in lines)
+        {
+            string[] words = line.Split(' ');
+            int dash = Array.IndexOf(words, "-");
+            if (words.Length > 4 && dash > 4 && dash + 1 < words.Length)
+            {
+                string point = words[4].Replace(@"\040", " ", StringComparison.Ordinal).Replace(@"\011", "\t", StringComparison.Ordinal)
+                    .Replace(@"\012", "\n", StringComparison.Ordinal).Replace(@"\134", @"\", StringComparison.Ordinal);
+                found.Add((point, Remote.Contains(words[dash + 1])));
+            }
+        }
+        return found;
+    }
+
+    /// <summary>macOS's struct statfs with 64-bit inodes: its size, where its flags are and where its folder's path is.</summary>
+    private const int StatSize = 2168, FlagsAt = 64, PointAt = 88, PointSize = 1024;
+
+    /// <summary>getfsstat's word to answer from what the kernel holds, asking no file system.</summary>
+    private const int NoWait = 2;
+
+    /// <summary>The flag of a mount this machine's own file system holds (MNT_LOCAL).</summary>
+    private const uint Local = 0x1000;
+
+    private static List<(string Point, bool IsRemote)> OfMacOS()
+    {
+        List<(string Point, bool IsRemote)> found = [];
+        int count = Mounted(null, 0);
+        // Room for one mounted between the two questions.
+        byte[] answer = new byte[(Math.Max(count, 0) + 4) * StatSize];
+        count = Mounted(answer, answer.Length);
+        for (int i = 0; i < count; i++)
+        {
+            ReadOnlySpan<byte> one = answer.AsSpan(i * StatSize, StatSize);
+            ReadOnlySpan<byte> point = one.Slice(PointAt, PointSize);
+            found.Add((Encoding.UTF8.GetString(point[..Math.Max(0, point.IndexOf((byte)0))]), (MemoryMarshal.Read<uint>(one[FlagsAt..]) & Local) == 0));
+        }
+        return found;
+    }
+
+    private static int Mounted(byte[]? into, int size) =>
+        RuntimeInformation.ProcessArchitecture == Architecture.X64 ? GetFsStatX64(into, size, NoWait) : GetFsStat(into, size, NoWait);
+
+    [LibraryImport("libc", EntryPoint = "getfsstat")]
+    private static partial int GetFsStat([Out] byte[]? into, int size, int flags);
+
+    [LibraryImport("libc", EntryPoint = "getfsstat$INODE64")]
+    private static partial int GetFsStatX64([Out] byte[]? into, int size, int flags);
+}

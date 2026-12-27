@@ -11,7 +11,7 @@ namespace Passenger.App.History;
 /// system's session, a crash, a kill or a power cut loses at most what was typed since the last time: once a pause after a
 /// change, never at a key, and never again for a text that has not changed since. A key costs a look at whether a pause is
 /// under way; at its end the text is taken as a snapshot, all else done off the window's thread. Saved, or its typing undone,
-/// what was kept of a file goes.</summary>
+/// what was kept of a file goes; a text whose save is still landing (a share's) is kept at once, until the disk has it.</summary>
 public sealed class UnsavedTexts
 {
     /// <summary>The pause in place of <see cref="PauseFor"/>'s, in milliseconds, for a test.</summary>
@@ -159,6 +159,9 @@ public sealed class UnsavedTexts
         private (TextSnapshot Text, LocalHistory In)? kept;
         private Task<bool> keeping = Task.FromResult(true);
 
+        /// <summary>Whether the file has closed, or its window.</summary>
+        private bool left;
+
         public Typed(UnsavedTexts owner, OpenDocument document)
         {
             this.owner = owner;
@@ -202,6 +205,14 @@ public sealed class UnsavedTexts
             if (document.IsModified)
             {
                 Wait();
+            }
+            else if (document.Landing is { IsCompleted: false })
+            {
+                if (owner.Keeps())
+                {
+                    IdeErrors.Observe(KeepAsync());
+                }
+                IdeErrors.Observe(SavedAsync());
             }
             else if (kept is not null)
             {
@@ -247,11 +258,12 @@ public sealed class UnsavedTexts
         /// <summary>No change is left to save: what was kept goes, once the save that took it is on the disk.</summary>
         private async Task SavedAsync()
         {
-            if (FileText.Landed(document.Path) is { IsCompleted: false } landing)
+            // The file's own word of its landing, which takes its text for unsaved again before this goes on.
+            if (document.Landing is { IsCompleted: false } landing)
             {
                 await landing.Ended();
             }
-            if (!document.IsModified)
+            if (!document.IsModified && !left)
             {
                 Gone();
             }
@@ -275,8 +287,27 @@ public sealed class UnsavedTexts
             }
         }
 
+        /// <summary>Follows the save still landing of a file that closes: what was kept of its text goes once it lands, and is the
+        /// next start's or the folder's next opening's to offer where it never does.</summary>
+        private static async Task FollowLandingAsync(Task<Exception?> landing, LocalHistory history, string path)
+        {
+            if (await landing.ConfigureAwait(false) is null)
+            {
+                history.UnsavedGone(path);
+            }
+            else
+            {
+                history.LeftUnsaved(path);
+            }
+        }
+
         public void Dispose()
         {
+            left = true;
+            if (kept is { } last && FileText.Landed(document.Path) is { IsCompleted: false } landing)
+            {
+                IdeErrors.Observe(FollowLandingAsync(landing, last.In, Path));
+            }
             pause.Stop();
             pause.Tick -= OnPaused;
             document.Text.Changed -= OnChanged;

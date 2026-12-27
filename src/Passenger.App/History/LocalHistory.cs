@@ -647,9 +647,9 @@ public sealed partial class LocalHistory
         PathNames.IsUnder(path, Folder) && !PathNames.Within(path, stateFolder) && !FolderWalk.IsMomentary(path) && !PathNames.IsSystemFile(Path.GetFileName(path.AsSpan()))
         && !IgnoredFolders.AnyIn(Folder, PathNames.Below(path, Folder));
 
-    /// <summary>Whether text typed in a file and not saved is kept here: a file the history keeps, and a DB Deck console, whose
-    /// saves it keeps nothing of.</summary>
-    public bool KeepsUnsaved(string path) => Keeps(path) || IsConsole(path);
+    /// <summary>Whether text typed in a file and not saved is kept here: a file the history keeps, and a DB Deck console and a file
+    /// on a share, whose saves it keeps nothing of; a share's save may never land.</summary>
+    public bool KeepsUnsaved(string path) => Keeps(path) || IsConsole(path) || FoundPaths.IsRemote(path);
 
     /// <summary>Whether a file is a DB Deck console of the folder's (<see cref="Database.DatabaseState.IsConsole"/>).</summary>
     public bool IsConsole(string path) => Database.DatabaseState.IsConsole(path, Folder, Path.GetDirectoryName(Root)!);

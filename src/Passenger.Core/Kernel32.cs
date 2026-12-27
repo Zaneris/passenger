@@ -95,6 +95,21 @@ public static partial class Kernel32
             : null;
     }
 
+    /// <summary>What a drive (<c>Z:</c>) stands for as the object manager names it (QueryDosDevice), its volume asked nothing;
+    /// null for no such drive.</summary>
+    public static unsafe string? DosDevice(string drive)
+    {
+        char[] name = new char[1024];
+        fixed (char* into = name)
+        {
+            // The names come one after another, each ended by a NUL, the first the one in force.
+            return QueryDosDevice(drive, into, (uint)name.Length) == 0 ? null : new string(into);
+        }
+    }
+
+    [LibraryImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static unsafe partial uint QueryDosDevice(string drive, char* into, uint most);
+
     /// <summary>Whether the volume at a root (C:\, \\server\share\) keeps files' owners and access lists
     /// (GetVolumeInformation's FILE_PERSISTENT_ACLS), as NTFS and ReFS do and FAT and exFAT do not; null when Windows will
     /// not say.</summary>

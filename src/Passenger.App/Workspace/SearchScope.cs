@@ -228,7 +228,7 @@ public sealed record FindScopeState : IStateDocument<FindScopeState>
     /// folder what the person looked for, and the directory where it is on a share.</summary>
     public (FindScopeState Shared, FindScopeState Apart) Split()
     {
-        string? share = Directory is { } directory && ShareFiles.Is(directory) ? directory : null;
+        string? share = Directory is { } directory && FoundPaths.IsShares(directory) ? directory : null;
         return (this with { Query = null, Directory = share is null ? Directory : null }, new FindScopeState { Query = Query, Directory = share });
     }
 
@@ -237,7 +237,7 @@ public sealed record FindScopeState : IStateDocument<FindScopeState>
     public static FindScopeState Joined(FindScopeState shared, FindScopeState apart) => shared with
     {
         Query = apart.Query,
-        Directory = apart.Directory is { } own && ShareFiles.Is(own) ? own : shared.Directory is { } named && ShareFiles.Is(named) ? null : shared.Directory,
+        Directory = apart.Directory is { } own && FoundPaths.IsShares(own) ? own : shared.Directory is { } named && FoundPaths.IsShares(named) ? null : shared.Directory,
     };
 
     /// <summary>A scope this build does not have is the solution, a recent directory blank or twice is left out, and a search

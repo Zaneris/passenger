@@ -10,13 +10,16 @@ namespace Passenger.App.Editors;
 public sealed partial class EditorArea
 {
     /// <summary>A tab waited for: the group it was in, the files kept before it there, and, where it was the one shown, the
-    /// file shown in its place as the folder opened, with its text and caret then.</summary>
-    private sealed record WaitingTab(KeptTab Kept, EditorGroup Group, IReadOnlySet<string> Before, bool Shown)
+    /// file shown in its place as the folder opened, with its text and caret then; and the look for it.</summary>
+    private sealed record WaitingTab(KeptTab Kept, EditorGroup Group, IReadOnlySet<string> Before, bool Shown, Task<ShareFound> Look)
     {
         public (OpenDocument Document, int Version, Selection Caret)? Instead { get; set; }
     }
 
     private readonly List<WaitingTab> waitingTabs = [];
+
+    /// <summary>The look for each kept tab's file on a share, as the folder opens.</summary>
+    private readonly Dictionary<KeptTab, Task<ShareFound>> looks = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>How many times a folder's tabs were opened or let go of, so a host's late answer finds the ones it is of gone.</summary>
     private int tabsOpenings;
@@ -27,15 +30,82 @@ public sealed partial class EditorArea
     /// <summary>Whether a tab waited for goes in a group, which stays in its split with none until then.</summary>
     private bool Awaited(EditorGroup group) => waitingTabs.Any(w => w.Group == group);
 
-    /// <summary>The side of a split whose kept files are all waited for, saying so in their place; null for any other.</summary>
+    /// <summary>The side of a split whose kept files are all waited for; null for any other.</summary>
     private EditorFrame.Leaf? AwaitedLeaf(EditorLayout kept)
     {
         if (kept.Split is not null || waitingTabs.LastOrDefault(w => kept.Tabs?.Any(t => ReferenceEquals(t, w.Kept)) == true) is not { } waits)
         {
             return null;
         }
-        waits.Group.Say(EditorWords.WaitingForShare(ShareFiles.ShareOf(waits.Kept.Path)));
         return new EditorFrame.Leaf(waits.Group);
+    }
+
+    /// <summary>Begins the look for each kept tab's file on a share, one that only the folder's .passenger names (its text says it
+    /// is a share's) where it is the person's, each share's in turn and each share apart; and waits no longer than a person
+    /// notices for those whose hosts are there, which then open in their places as any.</summary>
+    private void LookAhead(IEnumerable<EditorLayout?> layouts, Func<string, bool> persons)
+    {
+        looks.Clear();
+        List<KeptTab> tabs = [.. layouts.SelectMany(Kept).Where(t => FoundPaths.Askable(t.Path) ? ShareFiles.Is(t.Path) : persons(t.Path))];
+        foreach (IGrouping<string, KeptTab> share in tabs.GroupBy(t => ShareFiles.ShareOf(t.Path), PathNames.Comparer))
+        {
+            Task<ShareFound>? before = null;
+            foreach (KeptTab tab in share)
+            {
+                looks[tab] = before = LookAfterAsync(before, tab.Path);
+            }
+        }
+        if (looks.Count > 0)
+        {
+            // The layout is made here and now, with the files there are.
+            Synchronously.Run(() => Task.WhenAll(looks.Values).EndedWithin(ShareFiles.AtOnce));
+        }
+
+        static IEnumerable<KeptTab> Kept(EditorLayout? layout) => layout is null ? [] : [.. layout.Tabs ?? [], .. Kept(layout.First), .. Kept(layout.Second)];
+    }
+
+    /// <summary>Looks for a file once the look before it on its share ended, asking a host of no more once it didn't answer.</summary>
+    private static async Task<ShareFound> LookAfterAsync(Task<ShareFound>? before, string path)
+    {
+        if (before is not null && (await before.ConfigureAwait(false)).Answer == ShareAnswer.Unreached)
+        {
+            return new ShareFound(ShareAnswer.Unreached, path);
+        }
+        // Unheld: a host that is away keeps its thread for as long as the system tries it.
+        return await BackgroundWork.UnheldThread(() => ShareFiles.Find(path)).ConfigureAwait(false);
+    }
+
+    /// <summary>The file found on a share, open already or opened with no tab from what was read of it; null where it could not be.</summary>
+    private OpenDocument? Taken(ShareFound found)
+    {
+        if (found.Answer != ShareAnswer.There || found.Refused is not null || found.IsFolder)
+        {
+            return null;
+        }
+        if (Find(found.Path) is { } open)
+        {
+            return open;
+        }
+        if (found.Read is not { } ahead)
+        {
+            return Load(found.Path);
+        }
+        OpenDocument document = OpenDocument.Of(ahead, ParseOptions(ahead.Path));
+        Arrive(document);
+        return document;
+    }
+
+    /// <summary>Has each side of a split that still waits say so, once its host has had its moment.</summary>
+    private async Task SayWaitingAsync(int opening)
+    {
+        await Task.Delay(Waits.Of(ShareFiles.Moment));
+        if (opening == tabsOpenings)
+        {
+            foreach (WaitingTab waits in waitingTabs.Where(w => !w.Look.IsCompleted))
+            {
+                waits.Group.Say(EditorWords.WaitingForShare(ShareFiles.ShareOf(waits.Kept.Path)));
+            }
+        }
     }
 
     /// <summary>Forgets the tabs waited for, as the folder's go.</summary>
@@ -45,7 +115,7 @@ public sealed partial class EditorArea
         waitingTabs.Clear();
     }
 
-    /// <summary>Asks each share for its files, each share apart, so one that is away keeps no other's waiting.</summary>
+    /// <summary>Takes each share's files as they are found, each share apart, so one that is away keeps no other's waiting.</summary>
     private void LookForWaiting()
     {
         foreach (WaitingTab waits in waitingTabs)
@@ -55,6 +125,10 @@ public sealed partial class EditorArea
         foreach (IGrouping<string, WaitingTab> share in waitingTabs.GroupBy(w => ShareFiles.ShareOf(w.Kept.Path), PathNames.Comparer).ToList())
         {
             IdeErrors.Observe(LookForAsync(share.Key, [.. share], tabsOpenings));
+        }
+        if (waitingTabs.Count > 0)
+        {
+            IdeErrors.Observe(SayWaitingAsync(tabsOpenings));
         }
     }
 
@@ -76,8 +150,7 @@ public sealed partial class EditorArea
         int unreached = 0;
         foreach (WaitingTab tab in tabs)
         {
-            // Unheld: a host that is away keeps its thread for as long as the system tries it. Asked of no more once it didn't answer.
-            ShareFound found = unreached > 0 ? new(ShareAnswer.Unreached, tab.Kept.Path) : await BackgroundWork.UnheldThread(() => ShareFiles.Find(tab.Kept.Path));
+            ShareFound found = await tab.Look;
             if (opening != tabsOpenings)
             {
                 return;
@@ -114,16 +187,7 @@ public sealed partial class EditorArea
         bool untouched = Untouched(tab);
         EditorGroup group = GroupOf(tab);
         coming = true;
-        OpenDocument? document = found.Refused is not null || found.IsFolder ? null : Find(found.Path);
-        if (document is null && found.Read is { } ahead)
-        {
-            document = OpenDocument.Of(ahead, ParseOptions(ahead.Path));
-            Arrive(document);
-        }
-        else if (document is null && found.Refused is null && !found.IsFolder)
-        {
-            document = Load(found.Path);
-        }
+        OpenDocument? document = Taken(found);
         coming = false;
         if (document is null)
         {

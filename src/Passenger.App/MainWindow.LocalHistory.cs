@@ -165,13 +165,15 @@ public partial class MainWindow
             Refuse(Refusals.NoFolder);
             return null;
         }
-        string full = PathNames.Canonical(path);
-        if (!PathNames.Within(full, folder) && !history.KeepsUnsaved(full))
+        bool remote = ShareFiles.Is(path);
+        string full = remote ? path : PathNames.Canonical(path);
+        // A share's may lie on a drive or a mount that is gone since, its text kept all the same.
+        if (!PathNames.Within(full, folder) && !history.KeepsUnsaved(full) && !leftTexts.Any(l => PathNames.Same(l.Path, full)))
         {
             status.Text = WindowWords.NotInOpenFolder(Path.GetFileName(full));
             return null;
         }
-        bool isFolder = Directory.Exists(full);
+        bool isFolder = !remote && Directory.Exists(full);
         // The tab lists what this takes in as it is kept.
         IdeErrors.Observe(history.LookAgainAsync());
         show();
@@ -272,6 +274,14 @@ public partial class MainWindow
         if (session.LocalHistory is not { } history)
         {
             return Refusals.NoFolder;
+        }
+        foreach ((string path, _) in files.Where(f => ShareFiles.Is(f.Path)))
+        {
+            if (await BackgroundWork.UnheldThread(() => ShareFiles.Look(path)) == ShareAnswer.Unreached)
+            {
+                status.Text = EditorWords.ShareAway(ShareFiles.ShareOf(path));
+                return EditorWords.ShareAway(ShareFiles.ShareOf(path));
+            }
         }
         List<Words> refused = [];
         // A file deleted then is followed as its delete goes; one written may come back, with the folders it was in.

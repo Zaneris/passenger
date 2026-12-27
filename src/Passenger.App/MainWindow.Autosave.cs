@@ -16,6 +16,9 @@ public partial class MainWindow
 {
     private readonly DispatcherTimer idleSave = new();
 
+    /// <summary>Whether the window closes, all asked and answered.</summary>
+    private bool savesNoMore;
+
     /// <summary>Whether changed files are saved without being asked; off for a screenshot, which only looks.</summary>
     public bool Autosaves { get; set; } = true;
 
@@ -53,7 +56,7 @@ public partial class MainWindow
     }
 
     /// <summary>Saves before anything else hears of the close (but one refused to an agent's input, <see cref="CloseRefused"/>, or asked about
-    /// first, <see cref="ConfirmFirst"/>), a save still landing holding it (<see cref="CloseLandedAsync"/>), and asks about what it would lose or
+    /// first, <see cref="ConfirmFirst"/>), a save still landing holding it (<see cref="CloseLandedAsync"/>) unless it is a share's whose text is kept, and asks about what it would lose or
     /// stop: text no file takes (<see cref="CloseUnsavedAsync"/>), programs Hot Reload changed, runs Detach let go of and database changes not
     /// written (<see cref="CloseAskedAsync"/>). The system's end of the session it asks
     /// only of text Local History does not keep (<see cref="KeepUnsavedAtEnd"/>), its end of Passenger of nothing (<see cref="SystemEnd.Asked"/>).</summary>
@@ -96,10 +99,12 @@ public partial class MainWindow
                 return;
             }
         }
-        if (Editors.Documents.Select(d => d.Landing).OfType<Task<bool>>().Where(t => !t.IsCompleted).ToList() is { Count: > 0 } landing)
+        List<OpenDocument> landing = [.. Editors.Documents.Where(d => d.Landing is { IsCompleted: false })];
+        // A share whose host is away would hold the close for as long as the system tries it: its text is kept, for the next start.
+        if (landing.Count > 0 && !(landing.All(d => ShareFiles.Is(d.Path)) && NotKeptAtClose(landing).Count == 0))
         {
             e.Cancel = true;
-            IdeErrors.Observe(CloseLandedAsync(landing, quit));
+            IdeErrors.Observe(CloseLandedAsync([.. landing.Select(d => d.Landing!)], quit));
             return;
         }
         if (!system && AsksOfHeld)
@@ -130,6 +135,7 @@ public partial class MainWindow
             return;
         }
         quitting = quit;
+        savesNoMore = true;
         unsavedTexts!.Stop();
         base.OnClosing(e);
     }
@@ -239,8 +245,9 @@ public partial class MainWindow
     }
 
     /// <summary>Saves every changed file but those awaiting a File Cache Conflict answer, unless this window does not
-    /// autosave; whether nothing was left unsaved.</summary>
-    private bool Autosave() => !Autosaves || (Editors.SaveAll(conflicted) && conflicted.Count == 0);
+    /// autosave or closes: text its share never took is kept for the next start by then, and the pause or the leaving that
+    /// saves may come after. Whether nothing was left unsaved.</summary>
+    private bool Autosave() => savesNoMore || !Autosaves || (Editors.SaveAll(conflicted) && conflicted.Count == 0);
 
     /// <summary>Whether one of Passenger's own windows has the focus (this one, a dialog over it, another window).</summary>
     private bool OwnWindowActive() =>

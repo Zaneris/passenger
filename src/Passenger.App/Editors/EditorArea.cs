@@ -616,9 +616,13 @@ public sealed partial class EditorArea : UserControl
     /// <summary>A file's document for something beside the tabs to show and edit (Local History's diff): the open one, else
     /// one read from disk with no tab, held (<see cref="Hold"/>) until the hold is disposed. Null when it cannot be read as
     /// text. An asset, or a binary file's bytes, is never borrowed as editable text, even if its file has since been
-    /// renamed.</summary>
-    public (OpenDocument Document, IDisposable Hold)? Borrow(string path)
+    /// renamed. One on a share is borrowed as it was <paramref name="found"/> there, off the window's thread.</summary>
+    public (OpenDocument Document, IDisposable Hold)? Borrow(string path, ShareFound? found = null)
     {
+        if (found is not null)
+        {
+            return found.Read is { Text.IsBinary: false } && Taken(found) is { Asset: null, IsBinary: false } taken ? (taken, Hold(taken)) : null;
+        }
         string full = PathNames.Canonical(path);
         if (AssetPreview.Supports(full))
         {
@@ -1398,7 +1402,7 @@ public sealed partial class EditorArea : UserControl
     public void Restore(EditorLayout? layout, IReadOnlyList<KeptEditorWindow>? windows = null, Func<string, bool>? persons = null)
     {
         ForgetWaiting();
-        personsShares = persons ?? (_ => false);
+        LookAhead([layout, .. (windows ?? []).Select(w => w.Editors)], persons ?? (_ => false));
         List<EditorGroup> before = [.. main.Groups];
         OpenDocument? front = before.Contains(activeGroup) ? activeGroup.Active : null;
         // Read before the kept tabs open, which may show one of these in a group of the folder's.
@@ -1445,9 +1449,6 @@ public sealed partial class EditorArea : UserControl
         LookForWaiting();
     }
 
-    /// <summary>Whether the person opened a share's file the folder kept a tab of, as it opens.</summary>
-    private Func<string, bool> personsShares = _ => false;
-
     private EditorFrame.Node? Restore(EditorLayout kept, out EditorGroup? current)
     {
         current = null;
@@ -1470,15 +1471,13 @@ public sealed partial class EditorArea : UserControl
         TextPosition shownAt = default;
         foreach ((KeptTab tab, int index) in (kept.Tabs ?? []).Select((t, i) => (t, i)))
         {
-            if (!FoundPaths.Askable(tab.Path))
+            ShareFound? found = null;
+            if (looks.TryGetValue(tab, out Task<ShareFound>? look) && !(look.IsCompletedSuccessfully && (found = look.Result).Answer != ShareAnswer.Unreached))
             {
-                if (personsShares(tab.Path))
-                {
-                    waitingTabs.Add(new WaitingTab(tab, group, kept.Tabs!.Take(index).Select(t => t.Path).ToHashSet(PathNames.Comparer), index == kept.Shown));
-                }
+                waitingTabs.Add(new WaitingTab(tab, group, kept.Tabs!.Take(index).Select(t => t.Path).ToHashSet(PathNames.Comparer), index == kept.Shown, look));
                 continue;
             }
-            if (Load(tab.Path) is not { } document)
+            if ((found is not null ? Taken(found) : FoundPaths.Askable(tab.Path) ? Load(tab.Path) : null) is not { } document)
             {
                 continue;
             }

@@ -4,7 +4,7 @@ The editor itself is src/Passenger.Editor.
 
 - **Editors.** `EditorArea`: a file in two windows is one `OpenDocument`; one whose folder was removed under it is in
   `EditorArea.LeftBehind`, written only by its own Save, and holds back no build, run or commit; a file opens through
-  `MainWindow.OpenFile(path, opened)`, one on a share (`ShareFiles.Is`) looked for and read by `ShareFiles.Find` off the
+  `MainWindow.OpenFile(path, opened)`, one on a share, a mapped drive or a mount (`ShareFiles.Is`) looked for and read by `ShareFiles.Find` off the
   window's thread and saved by `FileText.SaveOnShare`, its path never asked of the disk on that thread; a jump is `CodeEditor.GoTo`; every editor through `ForEachEditor`; the one
   close `CloseTab`; tabs of one name told apart only through `EditorArea.ToldApart`, files of one name `NamesApart`;
   the file shown `EditorArea.ActiveFile`, the one a shown tab is of `OpenDocument.FilePath`, never `Active?.Path`,

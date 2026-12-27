@@ -356,7 +356,21 @@ public sealed class HistoryTab : DockPanel
         {
             return;
         }
+        bool open = borrowed is { } shown && PathNames.Same(shown.Path, path) || host.Editors.Find(path) is not null;
+        ShareFound? found = null;
+        if (!open && ShareFiles.Is(path))
+        {
+            // Its host may be away, for as long as the system tries it.
+            diffPlaceholder.Say(EditorWords.WaitingForShare(ShareFiles.ShareOf(path)));
+            diffHost.Content = diffPlaceholder;
+            found = await BackgroundWork.UnheldThread(() => ShareFiles.Find(path));
+            if (show != shows || closed)
+            {
+                return;
+            }
+        }
         (OpenDocument Document, IDisposable Hold)? lent = borrowed is { } held && PathNames.Same(held.Path, path) ? null
+            : found is not null ? host.Editors.Borrow(path, found)
             : File.Exists(path) || host.Editors.Documents.Any(d => PathNames.Same(d.Path, path)) ? host.Editors.Borrow(path) : null;
         OpenDocument? document = lent?.Document ?? (borrowed is { } still && PathNames.Same(still.Path, path) ? still.Document : null);
         TextDocument mine = document?.Text ?? new TextDocument(string.Empty);
@@ -368,7 +382,7 @@ public sealed class HistoryTab : DockPanel
             lent?.Hold.Dispose();
             return;
         }
-        Words right = document is not null ? HistoryWords.Current : HistoryWords.FileGone;
+        Words right = document is not null ? HistoryWords.Current : found is { Answer: ShareAnswer.Unreached } ? EditorWords.ShareAway(ShareFiles.ShareOf(path)) : HistoryWords.FileGone;
         DiffView view = host.Diffs.ForFile(System.IO.Path.GetFileName(path), diff, mine, document, (version is null ? HistoryWords.FileGone : title, right), path, path,
             (null, document is null ? null : LinePlaces.OfFile(path, host.Editors.Root())), version is null ? MergeSide.Left : document is null ? MergeSide.Right : null);
         diffHost.Content = view;
