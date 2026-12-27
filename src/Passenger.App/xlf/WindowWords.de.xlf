@@ -2916,6 +2916,11 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, das
         <target state="translated">{count, plural, one {{path} ist nicht mehr vorhanden. Eine hier noch geöffnete Datei hat nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort, um sie zu behalten.} other {{path} ist nicht mehr vorhanden. # hier noch geöffnete Dateien haben nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort, um sie zu behalten.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="KeptUnsavedAway">
+        <source>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{share} war nicht erreichbar, als der Ordner darauf geschlossen wurde. Eine hier noch geöffnete Datei hat nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort oder am alten, sobald {share} wieder da ist.} other {{share} war nicht erreichbar, als der Ordner darauf geschlossen wurde. # hier noch geöffnete Dateien haben nicht gespeicherte Änderungen: Speichere sie an einem anderen Ort oder am alten, sobald {share} wieder da ist.}}</target>
+        <note>A banner over the window's middle where the folder closed lay on a share whose host was not answering, files changed and not saved staying open in their tabs; {share} is the share's name (\\server\code) or its drive's or mount's, {count} how many files.</note>
+      </trans-unit>
       <trans-unit id="UnsavedIn">
         <source>Text typed in {file} at {when} was not saved</source>
         <target state="translated" state-qualifier="leveraged-mt">In {file} getippter Text ({when}) wurde nicht gespeichert</target>

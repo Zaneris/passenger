@@ -2916,6 +2916,11 @@ A codificação “{encoding}” não aceita alguns caracteres do texto, o prime
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} não existe mais. Um arquivo ainda aberto aqui tem alterações não salvas: salve-o em outro lugar para mantê-las.} other {{path} não existe mais. # arquivos ainda abertos aqui têm alterações não salvas: salve-os em outro lugar para mantê-las.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="KeptUnsavedAway">
+        <source>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Não foi possível acessar {share} ao fechar a pasta que está nele. Um arquivo ainda aberto aqui tem alterações não salvas: salve-o em outro lugar, ou onde estava quando {share} voltar.} other {Não foi possível acessar {share} ao fechar a pasta que está nele. # arquivos ainda abertos aqui têm alterações não salvas: salve-os em outro lugar, ou onde estavam quando {share} voltar.}}</target>
+        <note>A banner over the window's middle where the folder closed lay on a share whose host was not answering, files changed and not saved staying open in their tabs; {share} is the share's name (\\server\code) or its drive's or mount's, {count} how many files.</note>
+      </trans-unit>
       <trans-unit id="UnsavedIn">
         <source>Text typed in {file} at {when} was not saved</source>
         <target state="translated" state-qualifier="leveraged-mt">O texto digitado em {file} ({when}) não foi salvo</target>

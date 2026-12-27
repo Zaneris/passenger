@@ -2916,6 +2916,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} अब मौजूद नहीं है। यहाँ अभी भी खुली एक फ़ाइल में ऐसे बदलाव हैं जो सहेजे नहीं गए: उन्हें रखने के लिए फ़ाइल को कहीं और सहेजें।} other {{path} अब मौजूद नहीं है। यहाँ अभी भी खुली # फ़ाइलों में ऐसे बदलाव हैं जो सहेजे नहीं गए: उन्हें रखने के लिए फ़ाइलों को कहीं और सहेजें।}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="KeptUnsavedAway">
+        <source>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {फ़ोल्डर बंद होते समय {share} तक नहीं पहुँचा जा सका। यहाँ अभी भी खुली एक फ़ाइल में ऐसे बदलाव हैं जो सहेजे नहीं गए: फ़ाइल को कहीं और सहेजें, या {share} के वापस आने पर उसी जगह।} other {फ़ोल्डर बंद होते समय {share} तक नहीं पहुँचा जा सका। यहाँ अभी भी खुली # फ़ाइलों में ऐसे बदलाव हैं जो सहेजे नहीं गए: फ़ाइलों को कहीं और सहेजें, या {share} के वापस आने पर उसी जगह।}}</target>
+        <note>A banner over the window's middle where the folder closed lay on a share whose host was not answering, files changed and not saved staying open in their tabs; {share} is the share's name (\\server\code) or its drive's or mount's, {count} how many files.</note>
+      </trans-unit>
       <trans-unit id="UnsavedIn">
         <source>Text typed in {file} at {when} was not saved</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} में टाइप किया गया टेक्स्ट ({when}) सहेजा नहीं गया</target>

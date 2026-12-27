@@ -145,7 +145,7 @@ public partial class MainWindow
     private async Task<bool> ReadingDotnetAsync(int mine, bool taking)
     {
         string? folder = Folder;
-        (DotnetMachine read, ShellPath? change, DotnetFound? foundFirst, EarlierLines? earlier, string? gone) = await BackgroundWork.Run(() =>
+        (DotnetMachine read, ShellPath? change, DotnetFound? foundFirst, EarlierLines? earlier, string? gone, bool answered) = await BackgroundWork.Run(() =>
         {
             DotnetFound? first = Dotnet.Find();
             // One no PATH names is taken by what Passenger starts as one on the PATH would be.
@@ -156,12 +156,18 @@ public partial class MainWindow
             // The folder's projects may take another, which its global.json asks for and the first lacks.
             DotnetMachine found = DotnetMachine.Read(folder);
             // Only a shell that names none is offered one: the folder's own may be another than the shell's.
-            return (found, first is { Place: DotnetPlace.Installed } unnamed ? ShellPath.For(unnamed.Root) : null, first, ShellPath.InTheWay(), Dotnet.RootGone());
+            return (found, first is { Place: DotnetPlace.Installed } unnamed ? ShellPath.For(unnamed.Root) : null, first, ShellPath.InTheWay(), Dotnet.RootGone(),
+                folder is null || RemoteVolume.Of(folder)?.Answers() != false);
         });
         if (mine != dotnetReads)
         {
             // A read begun since saw the disk later: its answer is the one that stands.
             return await readingDotnet!;
+        }
+        if (!answered)
+        {
+            // The folder's global.json is not known: what was read stands until its share is back.
+            return false;
         }
         // An x64 SDK installed beside the system's own one is an SDK come too.
         bool came = machine is { NewestSdk: null } or { SystemsOwn: not null } && read is { NewestSdk: not null, SystemsOwn: null };

@@ -32,7 +32,9 @@ Each name is the one way for its thing.
   `$` outside single quotes, no double quote), a program not found because it could not be read `Refusals.OrInShell`;
   a name written in C# `CSharpNames.Written`; a text cut short `TextCuts` (PSG0021); requests answered by number
   `PendingRequests`; a helper's memory bound `HelperMemory`; a library taken from a Linux system is listed in
-  `tools/linux/libraries`. A path cut in words is `TextCuts.PathTo`.
+  `tools/linux/libraries`. A path cut in words is `TextCuts.PathTo`. A share whose host is away has every file said not
+  to be there at once: what acts on a file or folder gone asks `RemoteVolume.Of(path)?.Answers()` after it, off the
+  window's thread, and keeps what it had where that is false, until `Back`.
 - **Windows.** A plain move over a file another program has open is refused (`AtomicFile.Move`), as is a replace over
   a fresh file another program just opened; a write waits out a reader (`FileText.WhileHeldAsync`); a folder can't be
   renamed while a file under it is open (`MovingFolders`; what holds a file `FileHolders`), nor deleted while a

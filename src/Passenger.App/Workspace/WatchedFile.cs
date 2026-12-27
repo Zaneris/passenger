@@ -41,16 +41,25 @@ public sealed class WatchedFile : IDisposable
         this.moved = moved;
         this.followsLag = followsLag;
         this.makesFolder = makesFolder;
-        if (asSeen)
+        volume = RemoteVolume.Of(path);
+        if (asSeen && volume?.IsAway != true)
         {
             (looked, seen) = (true, FileStamp.Of(path));
         }
+        volume?.Back += OnBack;
         if (followsLag)
         {
             WatchLag.Behind += OnBehind;
         }
         Arm();
     }
+
+    /// <summary>The volume of another machine's the file lies on, whose host away says the file is gone when nothing is known of
+    /// it (<see cref="RemoteVolume"/>); null for this machine's own.</summary>
+    private readonly RemoteVolume? volume;
+
+    /// <summary>The volume is back: its watch, which went with it, armed again, and the file looked at.</summary>
+    private void OnBack() => Failed(null, lost: false, deafToo: false);
 
     private readonly string owner;
 
@@ -121,6 +130,11 @@ public sealed class WatchedFile : IDisposable
     /// was arming gone, so the disk is read again.</summary>
     private bool ArmedAgain()
     {
+        if (volume?.IsAway == true)
+        {
+            // Armed as it is back.
+            return false;
+        }
         string? folder = null;
         try
         {
@@ -328,6 +342,7 @@ public sealed class WatchedFile : IDisposable
             return;
         }
         disposed = true;
+        volume?.Back -= OnBack;
         if (followsLag)
         {
             WatchLag.Behind -= OnBehind;
@@ -343,7 +358,7 @@ public sealed class WatchedFile : IDisposable
 
     private void Look()
     {
-        if (disposed)
+        if (disposed || volume?.IsAway == true)
         {
             return;
         }
@@ -353,6 +368,10 @@ public sealed class WatchedFile : IDisposable
             Arm();
         }
         FileStamp? now = FileStamp.Of(Path);
+        if (now is null && volume?.Answers() == false)
+        {
+            return;
+        }
         lock (stamped)
         {
             if (looked && now == seen)

@@ -47,6 +47,29 @@ public static partial class RemoteVolumes
         return path is ['/', ..] && Mounts().FirstOrDefault(m => PathNames.Within(path, m.Point)) is { IsRemote: true } mount ? mount.Point : null;
     }
 
+    /// <summary>The top folder of the volume of another machine's a path lies on: a share's (\\server\code), a mapped drive's or
+    /// a mount's. Null for a path on this machine's own.</summary>
+    public static string? RootOf(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return Of(path);
+        }
+        if (Of(path) is not null)
+        {
+            return StandIn is { } standIn && PathNames.Within(path, standIn) ? standIn : Path.GetPathRoot(path);
+        }
+        // \\?\ and \\.\ begin this machine's own paths and devices, but for \\?\UNC\.
+        return path is ['\\', '\\', not ('?' or '.'), ..] || path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase) ? Path.GetPathRoot(path) : null;
+    }
+
+    /// <summary>Whether another machine's volume is mounted at a folder now, asked of the system anew.</summary>
+    public static bool IsMounted(string folder)
+    {
+        Volatile.Write(ref mounts, null);
+        return Of(folder) is not null;
+    }
+
     [SupportedOSPlatform("windows")]
     private static string? ShareOf(char letter)
     {

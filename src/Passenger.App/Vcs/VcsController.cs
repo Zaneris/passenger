@@ -705,6 +705,11 @@ public sealed class VcsController : IDisposable
     /// git could not read, unless it was just <paramref name="looked"/> for; another found is read whole.</summary>
     private async Task ReadOnceAsync(bool history, bool again, bool looked = false)
     {
+        if (lookIn is { } place && RemoteVolume.Of(place)?.IsAway == true)
+        {
+            // Kept as last read: the folder is read again once its share is back.
+            return;
+        }
         if (!looked && (git is null || again || (lookIn is { } folder && WorkspaceTrust.Trusts(folder) != foundTrusted)))
         {
             looked = true;
@@ -781,6 +786,11 @@ public sealed class VcsController : IDisposable
         {
             failure = RefusedException.Of(failed);
             historyState = null;
+        }
+        if (!await AnsweredAsync(repository.Root))
+        {
+            historyState = null;
+            return;
         }
         if (git != repository)
         {
@@ -929,13 +939,17 @@ public sealed class VcsController : IDisposable
             return false;
         }
         foundTrusted = trusted;
-        if (Holds(found))
+        if (Holds(found) || found.Tree is null && !await AnsweredAsync(folder) || generation != opened || git != held)
         {
             return false;
         }
         Take(folder, found);
         return true;
     }
+
+    /// <summary>Whether what git and the disk have just said of a folder says anything: a share whose host is away has every
+    /// file said gone, and is read again once it is back (<see cref="RemoteVolume"/>).</summary>
+    private static async Task<bool> AnsweredAsync(string folder) => RemoteVolume.Of(folder) is not { } volume || await BackgroundWork.Run(volume.Answers);
 
     /// <summary>Whether a lookup found what the window holds: the same working tree, or none for the same reason.</summary>
     private bool Holds(GitLookup found) => found.Tree is { } tree

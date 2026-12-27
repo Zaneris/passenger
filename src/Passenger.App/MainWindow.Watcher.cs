@@ -66,10 +66,10 @@ public partial class MainWindow
         IDisposable? beat = null;
         // A window's coming in front the system posted before it closed may land after: it holds nothing then.
         bool closed = false;
-        Opened += (_, _) => beat ??= Unseen && !closed ? WatchLag.Hold() : null;
+        Opened += (_, _) => beat ??= Unseen && !closed ? Beat() : null;
         Activated += (_, _) =>
         {
-            beat ??= closed ? null : WatchLag.Hold();
+            beat ??= closed ? null : Beat();
             IdeErrors.Observe(LookAgainAsync());
         };
         Deactivated += (_, _) =>
@@ -86,6 +86,21 @@ public partial class MainWindow
             beat?.Dispose();
             beat = null;
         };
+    }
+
+    /// <summary>What a window in front keeps going, until let go of: the looks of a system's watcher that is behind, and the
+    /// questions of a share that is away.</summary>
+    private static IDisposable Beat() => new Beats(WatchLag.Hold(), RemoteVolume.Heed());
+
+    private sealed class Beats(params IDisposable[] beats) : IDisposable
+    {
+        public void Dispose()
+        {
+            foreach (IDisposable beat in beats)
+            {
+                beat.Dispose();
+            }
+        }
     }
 
     /// <summary>An agent's call begins: its first, and one coming <see cref="AgentAway"/> or more after the last, looks again
@@ -123,14 +138,27 @@ public partial class MainWindow
     /// folder they recorded whose stamp moved is listed again, and what came or went there is handed over as heard, which
     /// the task waits for, as it waits for the open files to read their conventions again where their places moved; the
     /// secrets files its configuration reads and the builds of the solution's own analyzer projects are looked at again.</summary>
-    private Task LookAgainAsync()
+    private async Task LookAgainAsync()
     {
+        ProjectSession open = session;
+        // A share whose host is away has every file said gone: it is looked at once it is back (FollowVolume).
+        if (open.Volume is { } volume && (!await BackgroundWork.Run(volume.Answers) || session != open))
+        {
+            return;
+        }
         session.Secrets.LookAgain();
         session.StaleAnalyzers.LookAgain();
         session.LookAtPackagesAgain();
-        return Task.WhenAll(SeekFolderAsync(), session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
+        await Task.WhenAll(SeekFolderAsync(), session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
             session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask, conventions.LookAgainAsync());
     }
+
+    /// <summary>The share the folder lies on is back: what was held back meanwhile is looked at.</summary>
+    private void FollowVolume(ProjectSession next) => next.VolumeBack += (_, _) => WhileBound(next, () =>
+    {
+        ReadDotnet();
+        IdeErrors.Observe(LookAgainAsync());
+    });
 
     /// <summary>How the folders opened from now on are watched: the system's way, unless another is chosen.</summary>
     public FolderWatching Watching { get; set; } = FolderWatching.Platform;
@@ -464,10 +492,12 @@ public partial class MainWindow
         IDisposable held = BackgroundWork.Scope();
         IdeErrors.Observe(Task.Delay(ComeBack).ContinueWith(_ =>
         {
+            // A share that went meanwhile says nothing of its files: they are looked at again once it is back.
+            bool said = File.Exists(document.Path) || RemoteVolume.Of(document.Path)?.Answers() != false;
             UiThread.Post(() =>
             {
                 gone.Remove(document);
-                if (!Editors.Documents.Contains(document))
+                if (!said || !Editors.Documents.Contains(document))
                 {
                     return;
                 }

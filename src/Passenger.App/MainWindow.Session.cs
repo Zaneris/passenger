@@ -128,7 +128,11 @@ public partial class MainWindow
     /// session left first (the person asked first where that stops a program Hot Reload changed), the new one made once
     /// what it ran has ended. Done once open, given up or taken over by a later open. <paramref name="opener"/>, the agent
     /// whose open it is, stays let in; <paramref name="opened"/> runs once the session has begun or been read again.</summary>
-    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null)
+    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null) => OpenFolder(path, opener, opened, asked: false);
+
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/>, the share of the folder left
+    /// <paramref name="asked"/> already whether it is there.</summary>
+    private Task OpenFolder(string path, Mcp.AgentConnection? opener, Action? opened, bool asked)
     {
         UiThread.Check();
         string named = PathNames.Canonical(path);
@@ -160,7 +164,11 @@ public partial class MainWindow
             {
                 return OpenTerminalAskedAsync(path, opening, opened);
             }
-            if (!LeaveFolder())
+            if (!asked && AskedOfVolume() is { } answers)
+            {
+                return OnceVolumeAskedAsync(answers, () => OpenFolder(path, opener, opened, asked: true));
+            }
+            if (!LeaveFolder(gone: LeaveAway()))
             {
                 return Task.CompletedTask;
             }
@@ -389,6 +397,7 @@ public partial class MainWindow
         overlays?.Bind(next);
         gameAudio?.Bind(next);
         BindVcs(next);
+        FollowVolume(next);
         BindBookmarks(next);
         BindGamePane(next);
         BindErrorPins(next);

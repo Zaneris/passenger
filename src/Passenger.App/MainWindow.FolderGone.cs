@@ -47,21 +47,21 @@ public partial class MainWindow
 
         /// <summary>Whether the folder was removed: it is not there, or it was in a worktree Git let go of, and neither what
         /// was open in it nor any file at its top is. Off the window's thread.</summary>
-        public bool IsRemoved
+        public bool IsRemoved => Missing() && RemoteVolume.Of(Folder)?.Answers() != false;
+
+        /// <summary>Whether the disk says so, as it does of every folder of a share whose host is away.</summary>
+        private bool Missing()
         {
-            get
+            try
             {
-                try
-                {
-                    return !Directory.Exists(Folder)
-                        || Tree is { } tree && IsLinked(tree) && WentWhole(tree) && !Directory.Exists(tree.GitDir)
-                            && !File.Exists(OpenedAs) && !Directory.EnumerateFiles(Folder).Any();
-                }
-                catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
-                {
-                    // It went as its files were listed, or they can't be: whether it is there says which.
-                    return !Directory.Exists(Folder);
-                }
+                return !Directory.Exists(Folder)
+                    || Tree is { } tree && IsLinked(tree) && WentWhole(tree) && !Directory.Exists(tree.GitDir)
+                        && !File.Exists(OpenedAs) && !Directory.EnumerateFiles(Folder).Any();
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+            {
+                // It went as its files were listed, or they can't be: whether it is there says which.
+                return !Directory.Exists(Folder);
             }
         }
 
@@ -305,17 +305,58 @@ public partial class MainWindow
 
     /// <summary>The window leaves the folder at <paramref name="gone"/>: its files are written there no more, and one whose
     /// last save went as the folder did, lies in what is left of it or is still on its way there is unsaved again.</summary>
-    private void LeaveBehind(string gone)
+    private void LeaveBehind(string gone, bool away = false)
     {
         foreach (OpenDocument document in Editors.Documents.Where(d => PathNames.Within(d.Path, gone)))
         {
             Editors.LeftBehind[document] = gone;
-            if (!document.IsModified && (document.Landing is { IsCompleted: false } || saved.TryGetValue(document, out bool going) && (going || File.Exists(document.Path))))
+            if (!document.IsModified && (document.Landing is { IsCompleted: false } || saved.TryGetValue(document, out bool going) && (going || !away && File.Exists(document.Path))))
             {
                 document.TakeUnsaved();
             }
         }
         HoldLeftTexts(session.Folder!, went?.Now ?? session.Folder!);
+    }
+
+    /// <summary>The folders left while the share they lie on was away, whose files left open may be saved there once it is back.</summary>
+    private readonly HashSet<string> leftAway = new(PathNames.Comparer);
+
+    /// <summary>Leaves a folder whose share is away as one gone, asking the share nothing: no file is saved there, and one with
+    /// changes stays open. Whether it did.</summary>
+    private bool LeaveAway()
+    {
+        if (session is not { Volume.IsAway: true, Folder: { } folder })
+        {
+            return false;
+        }
+        leftAway.Add(folder);
+        LeaveBehind(folder, away: true);
+        return true;
+    }
+
+    /// <summary>The question whether the open folder's share is there, asked before its files are saved as it is left, where
+    /// it isn't answered at once, as one that is there does; null where it is answered, or known to be away.</summary>
+    private Task<bool>? AskedOfVolume()
+    {
+        if (session.Volume is not { IsAway: false } volume)
+        {
+            return null;
+        }
+        Task<bool> answers = volume.AnswersAsync();
+        Synchronously.Run(() => answers.EndedWithin(ShareFiles.AtOnce));
+        return answers.IsCompleted ? null : answers;
+    }
+
+    /// <summary>Does what waits for that question's answer, unless the window took another folder meanwhile.</summary>
+    private async Task OnceVolumeAskedAsync(Task<bool> answers, Func<Task> then)
+    {
+        ProjectSession open = session;
+        using IDisposable held = BackgroundWork.Scope();
+        await answers.Ended();
+        if (session == open)
+        {
+            await then();
+        }
     }
 
     /// <summary>What is typed in the files a folder gone left open is kept in the Local History of the folder where it is now,
@@ -434,7 +475,9 @@ public partial class MainWindow
     private void ShowKeptUnsaved()
     {
         string? gone = KeptShown() is { } shown ? Editors.LeftBehind[shown] : null;
-        GoneBanner.Say(gone is null ? null : WindowWords.KeptUnsaved(path: RecentRow.Home(gone), count: KeptUnsaved().Count(d => PathNames.Same(Editors.LeftBehind[d]!, gone))));
+        int count = gone is null ? 0 : KeptUnsaved().Count(d => PathNames.Same(Editors.LeftBehind[d]!, gone));
+        GoneBanner.Say(gone is null ? null : leftAway.Contains(gone) && RemoteVolume.Of(gone) is { } volume ? WindowWords.KeptUnsavedAway(count: count, share: Words.Verbatim(volume.Name))
+            : WindowWords.KeptUnsaved(path: RecentRow.Home(gone), count: count));
         keptWorktrees!.IsVisible = LeftTree is not null;
     }
 

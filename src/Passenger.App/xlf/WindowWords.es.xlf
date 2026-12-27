@@ -2916,6 +2916,11 @@ La codificación «{encoding}» no admite algunos caracteres del texto, el prime
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ya no existe. Un archivo que sigue abierto aquí tiene cambios sin guardar: guárdelo en otro lugar para conservarlos.} other {{path} ya no existe. # archivos que siguen abiertos aquí tienen cambios sin guardar: guárdelos en otro lugar para conservarlos.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="KeptUnsavedAway">
+        <source>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {No se pudo acceder a {share} al cerrar su carpeta. Un archivo que sigue abierto aquí tiene cambios sin guardar: guárdelo en otro lugar, o donde estaba cuando {share} vuelva a estar disponible.} other {No se pudo acceder a {share} al cerrar su carpeta. # archivos que siguen abiertos aquí tienen cambios sin guardar: guárdelos en otro lugar, o donde estaban cuando {share} vuelva a estar disponible.}}</target>
+        <note>A banner over the window's middle where the folder closed lay on a share whose host was not answering, files changed and not saved staying open in their tabs; {share} is the share's name (\\server\code) or its drive's or mount's, {count} how many files.</note>
+      </trans-unit>
       <trans-unit id="UnsavedIn">
         <source>Text typed in {file} at {when} was not saved</source>
         <target state="translated" state-qualifier="leveraged-mt">El texto escrito en {file} ({when}) no se guardó</target>

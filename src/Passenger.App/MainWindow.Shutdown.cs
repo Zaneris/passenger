@@ -1,3 +1,4 @@
+using Passenger.App.Editors;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -82,12 +83,24 @@ public partial class MainWindow
     /// editors' place; a program Hot Reload changed that this would stop is asked about first, the solution closed once it
     /// has stopped (<see cref="StopHeldAskedAsync"/>), as are the containers of runs Detach let go of
     /// (<see cref="LetGoAskedAsync"/>). Null once it is closed, else why not.</summary>
-    public Words? CloseSolution()
+    public Words? CloseSolution() => CloseSolution(asked: false);
+
+    /// <summary><see cref="CloseSolution()"/>, the folder's share <paramref name="asked"/> already whether it is there.</summary>
+    private Words? CloseSolution(bool asked)
     {
         UiThread.Check();
         if (Folder is null)
         {
             return Refusals.NoFolder;
+        }
+        if (!asked && AskedOfVolume() is { } answers)
+        {
+            IdeErrors.Observe(OnceVolumeAskedAsync(answers, () =>
+            {
+                CloseSolution(asked: true);
+                return Task.CompletedTask;
+            }));
+            return EditorWords.WaitingForShare(session.Volume!.Name);
         }
         GoneFolder? left = goneFrom == session ? goneFolder : null;
         // Nobody is at an agent's own IDE to ask, and its folder's going is no agent's doing to refuse.
@@ -111,7 +124,8 @@ public partial class MainWindow
             IdeErrors.Observe(CloseSolutionTerminalAsync());
             return WindowWords.ClosesOnceTerminalAnswered;
         }
-        if (left is null && !Autosave())
+        bool away = left is null && LeaveAway();
+        if (left is null && !away && !Autosave())
         {
             Words unsaved = WindowWords.SolutionNotClosedUnsaved;
             status.Text = unsaved;
@@ -130,7 +144,7 @@ public partial class MainWindow
         {
             LeaveBehind(went!.Path);
         }
-        if (!LeaveFolder(gone: left is not null))
+        if (!LeaveFolder(gone: left is not null || away))
         {
             Words open = WindowWords.SolutionNotClosed;
             status.Text = open;
@@ -148,6 +162,7 @@ public partial class MainWindow
         {
             ShowLeft(left);
         }
+        ShowKeptUnsaved();
         if (Editors.Documents.Count == 0 && terminal?.IsKeyboardFocusWithin != true)
         {
             Welcome.FocusSearch();

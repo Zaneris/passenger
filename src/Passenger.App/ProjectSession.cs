@@ -111,6 +111,8 @@ public sealed class ProjectSession : IAsyncDisposable
         this.setup = setup;
         Folder = folder;
         reached = folder is null ? null : FoundPaths.Reach(folder);
+        Volume = folder is null ? null : RemoteVolume.Of(folder);
+        Volume?.Back += OnVolumeBack;
         Configurations = new RunConfigurations(folder, () => Workspace);
         // Made again as the projects are read, evaluated, unloaded or a single-file AppHost comes: what the folder holds too.
         Configurations.Changed += (_, _) => FollowHolds(projects: true);
@@ -464,6 +466,24 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The folder open, canonical; null for a window with none.</summary>
     public string? Folder { get; }
+
+    /// <summary>The volume of another machine's the folder lies on; null for this machine's own.</summary>
+    public RemoteVolume? Volume { get; }
+
+    /// <summary><see cref="Volume"/>, away, is back; on the window's thread.</summary>
+    public event EventHandler? VolumeBack;
+
+    private void OnVolumeBack() => UiThread.Post(() =>
+    {
+        if (!IsEnded)
+        {
+            VolumeBack?.Invoke(this, EventArgs.Empty);
+        }
+    });
+
+    /// <summary>Whether what a read of the folder found says anything, its volume having answered after it
+    /// (<see cref="RemoteVolume"/>); off the window's thread.</summary>
+    private bool Answered() => Volume?.Answers() != false;
 
     /// <summary>The folder's layer rules, as the window last read its passenger-layers.json (<see cref="DependencyMap.LayersFile"/>);
     /// none while it has none, or the file cannot be read.</summary>
@@ -2854,16 +2874,16 @@ public sealed class ProjectSession : IAsyncDisposable
 
         async Task ReadAsync()
         {
-            (bool stands, WorkspaceModel? solution, UnreadSolution? unread, string? none) = await BackgroundWork.Run(() =>
+            (bool answered, bool stands, WorkspaceModel? solution, UnreadSolution? unread, string? none) = await BackgroundWork.Run(() =>
             {
                 if (before.Solution is not null && before.ReadFrom.Count > 0 && before.ReadFrom.All(Passenger.Host.Stamps.Holds))
                 {
-                    return (true, (WorkspaceModel?)null, (UnreadSolution?)null, (string?)null);
+                    return (true, true, (WorkspaceModel?)null, (UnreadSolution?)null, (string?)null);
                 }
                 WorkspaceModel? found = WorkspaceModel.ReadSolution(folder, named, out UnreadSolution? notRead, out string? why);
-                return (false, found, notRead, why);
+                return (Answered(), false, found, notRead, why);
             });
-            if (IsEnded || read != reads || !ReferenceEquals(Workspace?.ReadFrom, before.ReadFrom))
+            if (!answered || IsEnded || read != reads || !ReferenceEquals(Workspace?.ReadFrom, before.ReadFrom))
             {
                 return;
             }
@@ -2957,13 +2977,14 @@ public sealed class ProjectSession : IAsyncDisposable
         IDisposable held = BackgroundWork.Scope();
         IdeErrors.Observe((begun ?? BackgroundWork.Unheld(() => WorkspaceModel.Read(walking, named))).ContinueWith(walked =>
         {
+            bool answered = Answered();
             // Seen here, so a walk that failed after another read began is no unobserved task's error later.
             _ = walked.Exception;
             UiThread.Post(() =>
             {
                 try
                 {
-                    if (walk == reads && !IsEnded && walked.GetAwaiter().GetResult() is { } found
+                    if (answered && walk == reads && !IsEnded && walked.GetAwaiter().GetResult() is { } found
                         && (!Workspace!.LoadsAs(found) || !Workspace.GodotGames.SequenceEqual(found.GodotGames, PathNames.Comparer) || Workspace.Unity != found.Unity
                             || Workspace.UnityCompiledAs != found.UnityCompiledAs))
                     {
@@ -3229,6 +3250,7 @@ public sealed class ProjectSession : IAsyncDisposable
         closing = true;
         State = null;
         reached?.Dispose();
+        Volume?.Back -= OnVolumeBack;
         Models.Close();
         DesignTimeBuilds.Close();
         madeLanded.Stop();

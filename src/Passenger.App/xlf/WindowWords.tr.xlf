@@ -2916,6 +2916,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} artık yok. Burada hâlâ açık olan bir dosyada kaydedilmemiş değişiklikler var: bunları korumak için dosyayı başka bir yere kaydedin.} other {{path} artık yok. Burada hâlâ açık olan # dosyada kaydedilmemiş değişiklikler var: bunları korumak için dosyaları başka bir yere kaydedin.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="KeptUnsavedAway">
+        <source>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Klasörü kapatılırken {share} konumuna ulaşılamadı. Burada hâlâ açık olan bir dosyada kaydedilmemiş değişiklikler var: dosyayı başka bir yere veya {share} geri geldiğinde eski yerine kaydedin.} other {Klasörü kapatılırken {share} konumuna ulaşılamadı. Burada hâlâ açık olan # dosyada kaydedilmemiş değişiklikler var: dosyaları başka bir yere veya {share} geri geldiğinde eski yerlerine kaydedin.}}</target>
+        <note>A banner over the window's middle where the folder closed lay on a share whose host was not answering, files changed and not saved staying open in their tabs; {share} is the share's name (\\server\code) or its drive's or mount's, {count} how many files.</note>
+      </trans-unit>
       <trans-unit id="UnsavedIn">
         <source>Text typed in {file} at {when} was not saved</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} dosyasına yazılan metin ({when}) kaydedilmedi</target>

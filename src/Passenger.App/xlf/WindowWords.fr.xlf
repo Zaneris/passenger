@@ -2916,6 +2916,11 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} n’existe plus. Un fichier encore ouvert ici contient des modifications non enregistrées : enregistrez-le ailleurs pour les conserver.} other {{path} n’existe plus. # fichiers encore ouverts ici contiennent des modifications non enregistrées : enregistrez-les ailleurs pour les conserver.}}</target>
         <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
       </trans-unit>
+      <trans-unit id="KeptUnsavedAway">
+        <source>{count, plural, one {{share} couldn't be reached as its folder closed. A file still open here has changes that were not saved: save it elsewhere, or where it was once {share} is back.} other {{share} couldn't be reached as its folder closed. # files still open here have changes that were not saved: save them elsewhere, or where they were once {share} is back.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{share} n’a pas pu être joint à la fermeture de son dossier. Un fichier encore ouvert ici contient des modifications non enregistrées : enregistrez-le ailleurs, ou à sa place une fois {share} de retour.} other {{share} n’a pas pu être joint à la fermeture de son dossier. # fichiers encore ouverts ici contiennent des modifications non enregistrées : enregistrez-les ailleurs, ou à leur place une fois {share} de retour.}}</target>
+        <note>A banner over the window's middle where the folder closed lay on a share whose host was not answering, files changed and not saved staying open in their tabs; {share} is the share's name (\\server\code) or its drive's or mount's, {count} how many files.</note>
+      </trans-unit>
       <trans-unit id="UnsavedIn">
         <source>Text typed in {file} at {when} was not saved</source>
         <target state="translated" state-qualifier="leveraged-mt">Le texte saisi dans {file} ({when}) n’a pas été enregistré</target>
