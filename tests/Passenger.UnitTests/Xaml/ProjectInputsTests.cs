@@ -92,6 +92,18 @@ public sealed class ProjectInputsTests : IDisposable
         Assert.Equal(["PresentationFramework.dll", "System.Runtime.dll"], read.References.Select(Path.GetFileName));
         Assert.Equal([Path.Combine(root, "App", "bin", "Debug", "net10.0-windows", "App.dll")], read.Builds());
 
+        // A project of the format from before the SDK has them as its restore's download.
+        string older = Write("Old/obj/project.assets.json", $$"""
+            {
+              "targets": { ".NETFramework,Version=v4.8": {} },
+              "libraries": {},
+              "packageFolders": {{folders}},
+              "project": { "frameworks": { "net48": { "targetAlias": "net48", "downloadDependencies": [ { "name": "Microsoft.NETFramework.ReferenceAssemblies.net48", "version": "[1.0.3, 1.0.3]" } ] } } }
+            }
+            """);
+        ProjectInputs old = ProjectInputs.Read(Write("Old/Old.csproj", "<Project />"), null, new ProjectEvaluation(older, null, new Dictionary<string, string>()) { TargetFramework = "net48" });
+        Assert.Equal(["PresentationFramework.dll", "System.Runtime.dll"], old.References.Select(Path.GetFileName));
+
         ProjectInputs dotnet = ProjectInputs.Read(project, null,
             new ProjectEvaluation(assets, null, new Dictionary<string, string>()) { TargetFramework = "net10.0-windows", PreviewFramework = "net10.0-windows" });
         Assert.Empty(dotnet.References);

@@ -21,10 +21,9 @@
           Condition="'$(PassengerNetFramework)' == 'true' And '$(_PresentationBuildTasksAssembly)' == '' And Exists('$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets')" />
 
   <!-- The reference assemblies, which the project's own restore brings from its own feeds as a download alone: nothing in its
-       packages, their assets or its lock file names them. Left where the machine has them, or the project says where they
-       are or takes none (Unity's). -->
-  <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true' And '$(TargetFrameworkRootPath)' == '' And '$(NoStdLib)' != 'true' And '$(_TargetFrameworkDirectories)' == ''
-    And !Exists('$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\$(TargetFrameworkVersion)\RedistList\FrameworkList.xml')">
+       packages, their assets or its lock file names them. They are the package's on every machine, whatever Visual Studio put
+       there; left where the project says where they are or takes none (Unity's). -->
+  <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true' And '$(TargetFrameworkRootPath)' == '' And '$(NoStdLib)' != 'true' And '$(_TargetFrameworkDirectories)' == ''">
     <PassengerReferencesFor>net$(TargetFrameworkVersion.TrimStart('vV').Replace('.', ''))</PassengerReferencesFor>
     <PassengerReferencesPackage>Microsoft.NETFramework.ReferenceAssemblies.$(PassengerReferencesFor)</PassengerReferencesPackage>
     <PassengerReferencesVersion Condition="'$(PassengerReferencesVersion)' == ''">1.0.3</PassengerReferencesVersion>
@@ -47,6 +46,16 @@
   <ItemGroup Condition="'$(PassengerReferencesPackage)' != ''">
     <PackageDownload Include="$(PassengerReferencesPackage)" Version="[$(PassengerReferencesVersion)]" />
   </ItemGroup>
+  <!-- A project of the SDK's has the same package from the SDK, but where the machine has reference assemblies: asked for there
+       too, as the SDK asks. -->
+  <Target Name="PassengerReferencesOfSdk" AfterTargets="IncludeTargetingPackReference"
+          Condition="'$(UsingMicrosoftNETSdk)' == 'true' And '$(TargetFrameworkIdentifier)' == '.NETFramework' And '$(AutomaticallyUseReferenceAssemblyPackages)' == 'true'">
+    <ItemGroup>
+      <_PassengerAsked Include="@(PackageReference)" Condition="'%(PackageReference.Identity)' == 'Microsoft.NETFramework.ReferenceAssemblies'" />
+      <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="$(MicrosoftNETFrameworkReferenceAssembliesLatestPackageVersion)" IsImplicitlyDefined="true" PrivateAssets="All"
+                        Condition="'@(_PassengerAsked)' == ''" />
+    </ItemGroup>
+  </Target>
   <!-- NuGet takes a download only for a framework named as a project of the SDK names its own, so this one's is while the
        restore reads the project. -->
   <Target Name="PassengerFrameworkNamed" BeforeTargets="_GenerateProjectRestoreGraphPerFramework" Condition="'$(PassengerReferencesPackage)' != '' And '$(TargetFramework)' == ''">

@@ -544,22 +544,20 @@ public sealed record ProjectInputs(
     }
 
     /// <summary>.NET Framework's reference assemblies for a target of it, WPF's and Windows Forms' among them: those the
-    /// restore brought (<c>Microsoft.NETFramework.ReferenceAssemblies.net48</c>), else on Windows the targeting pack
-    /// installed there, for which the SDK restores none; none for .NET's targets, or where neither is there.</summary>
+    /// restore brought (<c>Microsoft.NETFramework.ReferenceAssemblies.net48</c>), as a package's or, for a project of the format
+    /// from before the SDK, as a download; none for .NET's targets, or before the restore.</summary>
     private static IEnumerable<string> NetFrameworkAssemblies(Assets read, PackagePlaces places)
     {
         if (FrameworkNames.NetFrameworkVersion(read.Framework) is not { } version)
         {
             return [];
         }
-        IEnumerable<string> roots = read.Folders.Where(f => f.Key.StartsWith("Microsoft.NETFramework.ReferenceAssemblies.", StringComparison.OrdinalIgnoreCase))
-            .Select(f => Path.Combine(f.Value, "build", FrameworkNames.NetFramework));
-        if (OperatingSystem.IsWindows())
-        {
-            roots = roots.Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Reference Assemblies", "Microsoft", "Framework", FrameworkNames.NetFramework));
-        }
-        return roots.Select(r => Path.Combine(r, version)).FirstOrDefault(f => places.Askable(f) && Directory.Exists(f)) is { } folder
+        IEnumerable<string> packages = read.Folders.Where(f => IsNetFramework(f.Key)).Select(f => f.Value)
+            .Concat(read.Downloads.Where(d => IsNetFramework(d.Id)).SelectMany(d => read.PackageFolders.Select(f => Path.Combine(f, d.Id.ToLowerInvariant(), d.Version.ToLowerInvariant()))));
+        return packages.Select(p => Path.Combine(p, "build", FrameworkNames.NetFramework, version)).FirstOrDefault(f => places.Askable(f) && Directory.Exists(f)) is { } folder
             ? [.. FilesIn(folder, "*.dll"), .. FilesIn(Path.Combine(folder, "Facades"), "*.dll")] : [];
+
+        static bool IsNetFramework(string package) => package.StartsWith("Microsoft.NETFramework.ReferenceAssemblies.", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The managed assemblies a pack's <c>data/FrameworkList.xml</c> lists, of a profile where one is named, that are

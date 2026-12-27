@@ -317,16 +317,9 @@ public sealed class OldFrameworkProjectsTests
             Assert.Equal(["Shop.csdl", "Shop.msl", "Shop.ssdl"], Resources(Path.Combine(folder, "Model", "bin", "Debug", "Model.dll")));
 
             BuildOutcome older = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Older", "Older.csproj")], TestContext.Current.CancellationToken), "the build of a project whose reference assemblies nobody has", TimeSpan.FromMinutes(3));
-            if (MachineHas("v4.5.2"))
-            {
-                Assert.True(older.Succeeded, $"An older framework whose reference assemblies the machine has did not build: {older.Message.English}");
-            }
-            else
-            {
-                Problem lacks = Assert.Single(older.Problems, p => p.Severity == ProblemSeverity.Error);
-                Assert.True(lacks.Message.Contains("Microsoft.NETFramework.ReferenceAssemblies.net452", StringComparison.Ordinal) && Problem.LinkIn(lacks.Message) is null,
-                    $"What is missing isn't named by its package alone: {lacks.Code} {lacks.Message}");
-            }
+            Problem lacks = Assert.Single(older.Problems, p => p.Severity == ProblemSeverity.Error);
+            Assert.True(lacks.Message.Contains("Microsoft.NETFramework.ReferenceAssemblies.net452", StringComparison.Ordinal) && Problem.LinkIn(lacks.Message) is null,
+                $"What is missing isn't named by its package alone: {lacks.Code} {lacks.Message}");
 
             string list = TestFolders.Write(folder, "Model/packages.config", "<packages>\n  <package id=\"Passenger.Nowhere\" version=\"1.0.0\" targetFramework=\"net48\" />\n</packages>\n");
             BuildOutcome unbrought = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Model", "Model.csproj")], TestContext.Current.CancellationToken), "the build of a project whose package nobody has", TimeSpan.FromMinutes(3));
@@ -375,9 +368,7 @@ public sealed class OldFrameworkProjectsTests
         TestFolders.Write(folder, "Own/nuget.config", "<configuration>\n  <packageSources><clear /><add key=\"here\" value=\"feed\" /></packageSources>\n  <config><add key=\"globalPackagesFolder\" value=\"own\" /></config>\n</configuration>\n");
         ChildResult built = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", Path.Combine(folder, "Own", "Own.csproj"), "-nologo"], Path.Combine(folder, "Own")), limit: Restore.Limit, cancel: cancel);
         Assert.True(built.Succeeded, built.Output);
-        // A machine with a targeting pack of Visual Studio's has them already, and nothing is brought there.
-        bool has = MachineHas("v4.8");
-        Assert.True(has != Directory.Exists(Path.Combine(folder, "Own", "own", id)), $"The reference assemblies {(has ? "were restored on a machine that has them" : "did not come from the project's own feed")}:\n{built.Output}");
+        Assert.True(Directory.Exists(Path.Combine(folder, "Own", "own", id)), $"The reference assemblies did not come from the project's own feed:\n{built.Output}");
 
         async Task<string[]> Evaluated(string project, string framework, bool bare)
         {
@@ -398,10 +389,19 @@ public sealed class OldFrameworkProjectsTests
         }
     }
 
-    /// <summary>Whether this machine has a .NET Framework's reference assemblies itself, as Visual Studio's targeting packs put
-    /// them there: the builds then take those, and restore none.</summary>
-    private static bool MachineHas(string version) => OperatingSystem.IsWindows() && File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-        "Reference Assemblies", "Microsoft", "Framework", FrameworkNames.NetFramework, version, "RedistList", "FrameworkList.xml"));
+    /// <summary>A project of the SDK's for .NET Framework takes the reference assemblies' package on a machine that has some of its
+    /// own, as on one that has none: here a folder the SDK looks in stands for Visual Studio's.</summary>
+    [Fact]
+    public async Task Reference_assemblies_a_machine_has_are_never_taken_for_a_project_of_the_sdk()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-packs-"));
+        TestFolders.Write(folder, "pack/.NETFramework/v4.8/RedistList/FrameworkList.xml", "<FileList Name=\".NET Framework 4.8\" />\n");
+        string project = TestFolders.Write(folder, "New/New.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net48</TargetFramework>\n"
+            + "    <TargetFrameworkFallbackSearchPaths>$(MSBuildThisFileDirectory)../pack</TargetFrameworkFallbackSearchPaths>\n  </PropertyGroup>\n</Project>\n");
+        ChildResult asked = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["msbuild", project, "-t:CollectPackageReferences", "-getItem:PackageReference"], folder), limit: Restore.Limit,
+            cancel: TestContext.Current.CancellationToken);
+        Assert.True(asked.Output.Contains("\"Microsoft.NETFramework.ReferenceAssemblies\"", StringComparison.Ordinal), $"The project was to be built with what the machine has: {asked.Output}");
+    }
 
     /// <summary>A PNG of one pixel.</summary>
     private const string Dot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
