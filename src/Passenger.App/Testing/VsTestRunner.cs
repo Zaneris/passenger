@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using System.Xml;
@@ -53,8 +54,12 @@ public sealed class VsTestRunner : ITestRunner
     private readonly string host;
     private readonly string folder;
 
-    /// <summary>The session of vstest.console the runner asks, another taken once a stopped run left one stuck.</summary>
-    private VsTestConsoleWrapper console;
+    /// <summary>The sessions of vstest.console the runner asks, one for each set of adapters' folders given (none for the empty),
+    /// another taken once a stopped run left one stuck. A session keeps every adapter it was ever given and runs all tests with
+    /// the highest version of a name, so an older one, as MSTest 1.4's beside 2.2's, needs one of its own.</summary>
+    private readonly ConcurrentDictionary<string, VsTestConsoleWrapper> sessions = new(StringComparer.Ordinal);
+
+    private volatile bool ended;
 
     /// <summary>The test cases discovered, by the id of the test each was told as.</summary>
     private readonly TestCatalog<TestCase> cases = new();
@@ -77,7 +82,7 @@ public sealed class VsTestRunner : ITestRunner
         this.consolePath = consolePath;
         this.host = host;
         this.folder = folder;
-        this.console = console;
+        sessions[string.Empty] = console;
     }
 
     /// <summary>A runner for a folder: vstest.console from the SDK `dotnet --version` names there (<see cref="Dotnet.SdkAsync"/>),
@@ -133,6 +138,23 @@ public sealed class VsTestRunner : ITestRunner
         return wrapper;
     }
 
+    /// <summary>The session that knows no adapters' folders but these, started the first time they are asked for.</summary>
+    private async Task<VsTestConsoleWrapper> SessionWithAsync(string adapters)
+    {
+        if (sessions.TryGetValue(adapters, out VsTestConsoleWrapper? known))
+        {
+            return known;
+        }
+        VsTestConsoleWrapper session = await SessionAsync(consolePath, host, folder);
+        sessions[adapters] = session;
+        if (ended)
+        {
+            // The runner ended while it started.
+            await BackgroundWork.Unheld(() => End(session));
+        }
+        return session;
+    }
+
     public bool IsUsable { get; private set; } = true;
 
     /// <summary>The tests in built test assemblies, as their adapters find them, each with its project's run settings, and
@@ -163,7 +185,7 @@ public sealed class VsTestRunner : ITestRunner
                 }
             }
             string settings = await BackgroundWork.Run(() => Settings(null, log, group.Key.File, [], false, runs: group.Key.Runs, adapters: group.Key.Adapters), cancel);
-            (List<TestCase> cases, List<UnfoundTests> missed, IReadOnlyList<string> notable) = await DiscoverWith([.. group.DistinctBy(a => a.Path, PathNames.Comparer)], settings, log, cancel);
+            (List<TestCase> cases, List<UnfoundTests> missed, IReadOnlyList<string> notable) = await DiscoverWith(await SessionWithAsync(group.Key.Adapters), [.. group.DistinctBy(a => a.Path, PathNames.Comparer)], settings, log, cancel);
             found.AddRange(cases);
             unfound.AddRange(missed);
             bool filtered = settings.Contains("<TestCaseFilter>", StringComparison.Ordinal);
@@ -183,10 +205,10 @@ public sealed class VsTestRunner : ITestRunner
     /// not be found. A discovery aborted (a test host that cannot start) ends VSTest's look at every assembly it has yet to
     /// look through, so each it did not look through whole is looked through again alone: one aborted alone is one whose
     /// tests cannot be found, said with VSTest's words; what the first look said is not said again. With every warning and error said.</summary>
-    private async Task<(List<TestCase> Found, List<UnfoundTests> Unfound, IReadOnlyList<string> Notable)> DiscoverWith(IReadOnlyList<TestAssembly> assemblies, string settings,
-        Action<Words>? log, CancellationToken cancel)
+    private async Task<(List<TestCase> Found, List<UnfoundTests> Unfound, IReadOnlyList<string> Notable)> DiscoverWith(VsTestConsoleWrapper session, IReadOnlyList<TestAssembly> assemblies,
+        string settings, Action<Words>? log, CancellationToken cancel)
     {
-        Looked all = await LookAsync([.. assemblies.Select(a => a.Path)], settings, log, cancel);
+        Looked all = await LookAsync(session, [.. assemblies.Select(a => a.Path)], settings, log, cancel);
         if (!all.Aborted)
         {
             return ([.. all.Found], [], all.Notable);
@@ -211,7 +233,7 @@ public sealed class VsTestRunner : ITestRunner
         IdeLog.Write(IdeLog.Tests, $"Discovery aborted: {Plural.Of(again.Count, "assembly", "assemblies")} looked through again, each alone");
         foreach (TestAssembly assembly in again)
         {
-            Looked alone = await LookAsync([assembly.Path], settings, saidAgain, cancel);
+            Looked alone = await LookAsync(session, [assembly.Path], settings, saidAgain, cancel);
             found.AddRange(alone.Found);
             notable.AddRange(alone.Notable);
             if (alone.Aborted)
@@ -223,10 +245,9 @@ public sealed class VsTestRunner : ITestRunner
     }
 
     /// <summary>One discovery of assemblies with these settings: what VSTest found and said.</summary>
-    private async Task<Looked> LookAsync(List<string> assemblies, string settings, Action<Words>? log, CancellationToken cancel)
+    private async Task<Looked> LookAsync(VsTestConsoleWrapper session, List<string> assemblies, string settings, Action<Words>? log, CancellationToken cancel)
     {
         Discovery handler = new(log);
-        VsTestConsoleWrapper session = console;
         // The blocking call returns once VSTest has told the handler discovery is complete, stopped or not.
         Task discovering = BackgroundWork.Run(() => session.DiscoverTests(assemblies, settings, new TestPlatformOptions(), handler));
         // Not held, off the canceller's thread: the stop is said by discovery's own end.
@@ -308,7 +329,7 @@ public sealed class VsTestRunner : ITestRunner
                     given = new(Debugging.UpdateHandlerHook.PlacingInTestHost(cases[0].Source, given!));
                 }
                 string settings = await BackgroundWork.Run(() => Settings(given, log, group.Key.File, arguments, headless, measured, group.Key.Runs, group.Key.Adapters), cancel);
-                RunSummary part = await RunWith(cases, settings, running, outcomes, log, debugger, environment, measured, cancel, reload, recorded?.Region);
+                RunSummary part = await RunWith(group.Key.Adapters, cases, settings, running, outcomes, log, debugger, environment, measured, cancel, reload, recorded?.Region);
                 summary = summary is null ? part : summary.And(part);
                 if (stopped = part.Canceled)
                 {
@@ -324,14 +345,14 @@ public sealed class VsTestRunner : ITestRunner
     }
 
     /// <summary>Runs test cases with these settings (<see cref="RunAsync"/>).</summary>
-    private async Task<RunSummary> RunWith(List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
+    private async Task<RunSummary> RunWith(string adapters, List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
         Action<Words>? log, ITestDebugLauncher? debugger, IReadOnlyDictionary<string, string>? environment, CoverageRun? coverage, CancellationToken cancel, TestHostReload? reload = null,
         RecorderRegion? recorder = null)
     {
         DebugLauncher? launcher = debugger is null ? null : new DebugLauncher(debugger, environment, reload, recorder);
         try
         {
-            return await RunWith(chosen, settings, running, outcomes, log, launcher, coverage, cancel);
+            return await RunWith(adapters, chosen, settings, running, outcomes, log, launcher, coverage, cancel);
         }
         finally
         {
@@ -344,11 +365,11 @@ public sealed class VsTestRunner : ITestRunner
         }
     }
 
-    private async Task<RunSummary> RunWith(List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
+    private async Task<RunSummary> RunWith(string adapters, List<TestCase> chosen, string settings, Dictionary<(Guid, string), TestItem> running, Action<IReadOnlyList<TestOutcome>> outcomes,
         Action<Words>? log, DebugLauncher? debugger, CoverageRun? coverage, CancellationToken cancel)
     {
         Run handler = new(running, outcomes, log, coverage);
-        VsTestConsoleWrapper session = console;
+        VsTestConsoleWrapper session = await SessionWithAsync(adapters);
         long began = Stopwatch.GetTimestamp();
         // Not held: a debugged run waits here while stopped at a breakpoint.
         Task run = BackgroundWork.Unheld(() =>
@@ -371,7 +392,7 @@ public sealed class VsTestRunner : ITestRunner
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
-                return await StoppedAsync(session, run, handler, began);
+                return await StoppedAsync(adapters, session, run, handler, began);
             }
             return await handler.Done.Task;
         }
@@ -379,7 +400,7 @@ public sealed class VsTestRunner : ITestRunner
 
     /// <summary>A run told to stop, ended: as canceled once the test under way ends, else aborted, its test hosts ended, else
     /// with vstest.console ended, its test hosts with it, and another session taken; what had run kept either way.</summary>
-    private async Task<RunSummary> StoppedAsync(VsTestConsoleWrapper session, Task run, Run handler, long began)
+    private async Task<RunSummary> StoppedAsync(string adapters, VsTestConsoleWrapper session, Task run, Run handler, long began)
     {
         if (!await EndsWithin(run, CancelLimit))
         {
@@ -392,7 +413,8 @@ public sealed class VsTestRunner : ITestRunner
                 await BackgroundWork.Unheld(() => End(session));
                 try
                 {
-                    console = await SessionAsync(consolePath, host, folder);
+                    sessions.TryRemove(adapters, out _);
+                    await SessionWithAsync(adapters);
                 }
                 catch (Exception failed) when (failed is InvalidOperationException or IOException)
                 {
@@ -530,7 +552,14 @@ public sealed class VsTestRunner : ITestRunner
         }
     }
 
-    public void Dispose() => End(console);
+    public void Dispose()
+    {
+        ended = true;
+        foreach (VsTestConsoleWrapper session in sessions.Values)
+        {
+            End(session);
+        }
+    }
 
     /// <summary>Ends a session: vstest.console told to end, and ended a moment later if it has not, its test hosts with it.</summary>
     private static void End(VsTestConsoleWrapper session)
