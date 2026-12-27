@@ -1230,12 +1230,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Settle();
             Passenger.App.Docking.ToolWindow tool = Assert.Single(window.DockHost.Windows, w => w.Title.English == "Syntax Tree");
             Assert.Equal(Passenger.App.Docking.ToolAnchor.RightTop, tool.Anchor);
-            Assert.Single(window.DockHost.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>(), b => Equals(b.Tag, tool.Id));
             CodeEditor editor = window.EditorArea.CodeEditor;
             int start = code.IndexOf(expression, StringComparison.Ordinal);
             editor.Selections = SelectionSet.Single(start + 1);
             Assert.True(window.Perform(AppActions.ShowSyntaxTree));
             Ui.Settle();
+            Assert.Single(window.DockHost.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>(), b => Equals(b.Tag, tool.Id));
             Assert.Equal(Selection.At(start + 1), editor.Selections.Primary);
             TreeList tree = Assert.Single(tool.Content.GetVisualDescendants().OfType<TreeList>());
             PaneSplit panes = Assert.Single(tool.Content.GetVisualDescendants().OfType<PaneSplit>());
