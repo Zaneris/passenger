@@ -46,6 +46,9 @@ public sealed class VsTestRunner : ITestRunner
     /// <summary>The run settings' name for the dotnet that runs a test host.</summary>
     private const string DotnetHostPath = "DotNetHostPath";
 
+    /// <summary>The run settings' name for the folders adapters are looked for in beside the tests' own.</summary>
+    private const string AdaptersPaths = "TestAdaptersPaths";
+
     private readonly string consolePath;
     private readonly string host;
     private readonly string folder;
@@ -62,6 +65,9 @@ public sealed class VsTestRunner : ITestRunner
     /// <summary>The .NET each assembly looked at runs on where the one running vstest.console lacks its runtime, or the person's
     /// own has it (<see cref="ProgramRuntimes"/>), by its path; null for none.</summary>
     private readonly Dictionary<string, DotnetFound?> runsOn = new(StringComparer.Ordinal);
+
+    /// <summary>The folders of the adapters each assembly's packages.config brings, apart by semicolons, by its path.</summary>
+    private readonly Dictionary<string, string> adaptersOf = new(StringComparer.Ordinal);
 
     /// <summary>The assemblies looked at that are a Godot game's, whose GdUnit4 tests run on Godot, by their paths.</summary>
     private readonly HashSet<string> games = new(StringComparer.Ordinal);
@@ -136,14 +142,16 @@ public sealed class VsTestRunner : ITestRunner
     {
         List<TestCase> found = [];
         List<UnfoundTests> unfound = [];
-        List<(TestAssembly Assembly, DotnetFound? Runs, Words? Without)> started = await BackgroundWork.Run(() => assemblies.Select(a => (a, RunsOn(a, out Words? without), without)).ToList(), cancel);
+        List<(TestAssembly Assembly, DotnetFound? Runs, Words? Without)> started = await BackgroundWork.Run(() => assemblies.Select(a => (a, RunsOn(a, out Words? without), without ?? TestAssemblies.WithoutRunner(a))).ToList(), cancel);
         unfound.AddRange(started.Where(s => s.Without is not null).Select(s => new UnfoundTests(s.Assembly, s.Without!)));
-        foreach (IGrouping<(string? File, DotnetFound? Runs), TestAssembly> group in started.Where(s => s.Without is null).GroupBy(s => (s.Assembly.RunSettings, s.Runs), s => s.Assembly))
+        foreach (IGrouping<(string? File, DotnetFound? Runs, string Adapters), TestAssembly> group in started.Where(s => s.Without is null)
+            .GroupBy(s => (s.Assembly.RunSettings, s.Runs, string.Join(';', s.Assembly.Adapters)), s => s.Assembly))
         {
             foreach (TestAssembly assembly in group)
             {
                 settingsOf[assembly.Path] = group.Key.File;
                 runsOn[assembly.Path] = group.Key.Runs;
+                adaptersOf[assembly.Path] = group.Key.Adapters;
                 if (assembly.Project.GodotFolder is not null)
                 {
                     games.Add(assembly.Path);
@@ -153,7 +161,7 @@ public sealed class VsTestRunner : ITestRunner
                     games.Remove(assembly.Path);
                 }
             }
-            string settings = await BackgroundWork.Run(() => Settings(null, log, group.Key.File, [], false, runs: group.Key.Runs), cancel);
+            string settings = await BackgroundWork.Run(() => Settings(null, log, group.Key.File, [], false, runs: group.Key.Runs, adapters: group.Key.Adapters), cancel);
             (List<TestCase> cases, List<UnfoundTests> missed) = await DiscoverWith([.. group.DistinctBy(a => a.Path, PathNames.Comparer)], settings, log, cancel);
             found.AddRange(cases);
             unfound.AddRange(missed);
@@ -255,8 +263,8 @@ public sealed class VsTestRunner : ITestRunner
         }
         RunSummary? summary = null;
         // A Godot game's tests run apart, its GdUnit4's Godot given Settings' arguments, and headless where nobody sees Passenger.
-        foreach (IGrouping<(string? File, bool Game, DotnetFound? Runs), TestCase> group in chosen.GroupBy(c => (settingsOf.GetValueOrDefault(cases.Canonical(c.Source)),
-            games.Contains(cases.Canonical(c.Source)), runsOn.GetValueOrDefault(cases.Canonical(c.Source)))))
+        foreach (IGrouping<(string? File, bool Game, DotnetFound? Runs, string Adapters), TestCase> group in chosen.GroupBy(c => (settingsOf.GetValueOrDefault(cases.Canonical(c.Source)),
+            games.Contains(cases.Canonical(c.Source)), runsOn.GetValueOrDefault(cases.Canonical(c.Source)), adaptersOf.GetValueOrDefault(cases.Canonical(c.Source)) ?? string.Empty)))
         {
             bool headless = group.Key.Game && PassengerApp.ShowsNoWindow;
             IReadOnlyList<string> arguments = group.Key.Game ? godot?.Arguments ?? [] : [];
@@ -287,7 +295,7 @@ public sealed class VsTestRunner : ITestRunner
                 {
                     given = new(Debugging.UpdateHandlerHook.PlacingInTestHost(cases[0].Source, given!));
                 }
-                string settings = await BackgroundWork.Run(() => Settings(given, log, group.Key.File, arguments, headless, measured, group.Key.Runs), cancel);
+                string settings = await BackgroundWork.Run(() => Settings(given, log, group.Key.File, arguments, headless, measured, group.Key.Runs, group.Key.Adapters), cancel);
                 RunSummary part = await RunWith(cases, settings, running, outcomes, log, debugger, environment, measured, cancel, reload, recorded?.Region);
                 summary = summary is null ? part : summary.And(part);
                 if (stopped = part.Canceled)
@@ -434,9 +442,9 @@ public sealed class VsTestRunner : ITestRunner
     /// runs it, and each framework's part (<see cref="TestFrameworks.Give"/>), and the environment, each variable an element as VSTest reads
     /// them, over the file's of the same name; a name XML cannot hold is left out and said, as is a file that cannot be read;
     /// GdUnit4's Godot given <paramref name="godot"/> ahead of the settings' own parameters, and run headless where
-    /// <paramref name="headless"/> says; with Coverlet's collector where a run's coverage is measured; the test host on <paramref name="runs"/> where given and the file names no dotnet. A worker's: it reads the file.</summary>
+    /// <paramref name="headless"/> says; with Coverlet's collector where a run's coverage is measured; the test host on <paramref name="runs"/> where given and the file names no dotnet; the adapters in <paramref name="adapters"/>, folders apart by semicolons, found beside the tests' own. A worker's: it reads the file.</summary>
     private static string Settings(IReadOnlyDictionary<string, string>? environment, Action<Words>? log, string? file, IReadOnlyList<string> godot, bool headless,
-        CoverageRun? coverage = null, DotnetFound? runs = null)
+        CoverageRun? coverage = null, DotnetFound? runs = null, string adapters = "")
     {
         XElement root = new("RunSettings");
         if (file is not null)
@@ -446,6 +454,11 @@ public sealed class VsTestRunner : ITestRunner
         XElement configuration = Child(root, "RunConfiguration");
         configuration.SetElementValue("DesignMode", "true");
         TestFrameworks.Give(root);
+        if (adapters.Length > 0)
+        {
+            // After the person's own, which VSTest reads from the settings file's folder as they are written.
+            configuration.SetElementValue(AdaptersPaths, configuration.Element(AdaptersPaths) is { Value.Length: > 0 } own ? $"{own.Value};{adapters}" : adapters);
+        }
         if (environment is { Count: > 0 })
         {
             XElement variables = Child(configuration, "EnvironmentVariables");

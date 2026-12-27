@@ -262,6 +262,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} é compilado para o .NET Framework {version}, que não tem mais suporte. O Passenger dá suporte à versão {least} e posteriores</target>
         <note>A row of Problems, for information alone: the project still builds and runs. {version} and {least} are .NET Framework versions (4.5.2, 4.7).</note>
       </trans-unit>
+      <trans-unit id="TestsOfVisualStudio">
+        <source>{project}'s tests need {library}, which comes only with Visual Studio. The packages {framework} and {adapter} hold the same types, and run its tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">Os testes de {project} precisam de {library}, que só vem com o Visual Studio. Os pacotes {framework} e {adapter} contêm os mesmos tipos e executam os testes</target>
+        <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

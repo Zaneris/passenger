@@ -384,12 +384,30 @@ public sealed record ProjectModel(
     /// <summary>A carried property as evaluated when the project's own files set it, not the SDK's or a package's default.</summary>
     public string? OwnProperty(string name) => Evaluated?.Properties?.GetValueOrDefault(name) is { Own: true } set ? set.Value : null;
 
+    /// <summary>The packages it names, by a reference of its own or in its packages.config.</summary>
+    public IEnumerable<string> PackageNames => Packages.Select(p => p.Name).Concat(Listed.Select(p => p.Id));
+
+    /// <summary>The packages its packages.config lists (<see cref="EvaluatedProject.Listed"/>).</summary>
+    public IReadOnlyList<ClassicPackage> Listed => Evaluated?.Listed ?? [];
+
+    /// <summary>What is said of a project whose tests are of a framework's version only Visual Studio brings
+    /// (<see cref="TestFramework.VisualStudios"/>), so nothing here builds them, and what brings it now; null for any other.</summary>
+    public Words? TestsOfVisualStudio => OfVisualStudio.Of(this);
+
+    /// <summary><see cref="TestsOfVisualStudio"/>, read once for each model.</summary>
+    private static readonly ProjectFact<Words?> OfVisualStudio = new(project => TestFrameworks.All.FirstOrDefault(f => f.VisualStudios is { } library
+        && project.Evaluated?.Dependencies.Any(d => d.Assemblies.Any(a => a.Path is null && a.Name.Equals(library, StringComparison.OrdinalIgnoreCase))) == true) is { } framework
+        ? ProjectWords.TestsOfVisualStudio(project: project.Name, library: framework.VisualStudios!, framework: framework.Packages[^1], adapter: framework.Adapters[0]) : null);
+
     /// <summary>Whether it holds tests VSTest or Microsoft.Testing.Platform runs: it says so (IsTestProject, MSTest.Sdk), or
     /// references a test SDK, an adapter or a Testing Platform test framework.</summary>
     public bool IsTestProject => Tests.Of(this);
 
     /// <summary><see cref="IsTestProject"/>, read once for each model: every pass over the projects as evaluations land asks it.</summary>
-    private static readonly ProjectFact<bool> Tests = new(project => project.DeclaredTest || project.Packages.Any(p => TestFrameworks.TestPackages.Contains(p.Name)));
+    private static readonly ProjectFact<bool> Tests = new(project => project.DeclaredTest || project.PackageNames.Any(TestFrameworks.TestPackages.Contains)
+        || project.Property(MSBuildNames.ProjectTypeGuids)?.Contains(TestFrameworks.ProjectKind, StringComparison.OrdinalIgnoreCase) == true
+        // A list naming a framework and no adapter is one Visual Studio ran by an extension: a run says what it lacks.
+        || !string.Equals(project.OutputType, "Exe", StringComparison.OrdinalIgnoreCase) && TestFrameworks.Listed(project.Listed) is not null);
 
     /// <summary>Whether it is a project Unity generated for a test assembly, whose tests Unity's editor runs, never VSTest.</summary>
     public bool IsUnityTests => Evaluated?.UnityTests == true;

@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Host;
+using Passenger.Packages;
 using Passenger.Workspace;
 
 namespace Passenger.App.Testing;
@@ -13,6 +14,10 @@ public sealed record TestAssembly(ProjectModel Project, string Framework, string
     /// <summary>The run settings file its project names (RunSettingsFilePath, as `dotnet test` takes it), as a full path;
     /// null for none.</summary>
     public string? RunSettings { get; init; }
+
+    /// <summary>The folders of the VSTest adapters its project's packages.config brings, for tests with none beside them
+    /// (<see cref="Passenger.Packages.PackagesFolders.AdaptersOf"/>).</summary>
+    public IReadOnlyList<string> Adapters { get; init; } = [];
 
     /// <summary>Where its project's code declares its tests as a runner looks through it; null where none was read.</summary>
     public DeclaredLines? Declared { get; init; }
@@ -51,7 +56,9 @@ public static class TestAssemblies
         {
             log(problem);
         }
-        List<TestAssembly> found = [.. each.SelectMany(e => e.Assemblies)];
+        string? solution = workspace?.Solution is { } opened ? System.IO.Path.GetDirectoryName(opened.Path) : null;
+        List<TestAssembly> found = await BackgroundWork.Run(() => each.SelectMany(e => e.Assemblies).Select(a => a.Project.Listed.Count == 0 || HasAdapter(a) ? a
+            : a with { Adapters = PackagesFolders.AdaptersOf(a.Project.Path, solution, a.Framework) }).ToList(), cancel);
         if (found.Count == 0 && problems.Count > 0)
         {
             throw new RefusedException(TestingWords.OutputsUnasked(Words.Verbatim(string.Join("; ", problems))));
@@ -81,7 +88,8 @@ public static class TestAssemblies
             {
                 return ([], $"{project.Name} could not be evaluated: {problem}");
             }
-            string? single = outer.Values.GetValueOrDefault(MSBuildNames.TargetFramework);
+            // One of the format from before the SDK has none: its TargetFrameworkVersion says what it builds for.
+            string? single = project.Evaluated?.IsClassic == true ? project.TargetFrameworks.FirstOrDefault() : outer.Values.GetValueOrDefault(MSBuildNames.TargetFramework);
             string[] frameworks = [.. (outer.Values.GetValueOrDefault(MSBuildNames.TargetFrameworks) ?? string.Empty)
                 .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase)];
             // A TargetFramework of its own, or none to choose among, is a project MSBuild builds once (no cross-targeting).
@@ -170,6 +178,18 @@ public static class TestAssemblies
             return ExplicitTests.Off;
         }
     }
+
+    /// <summary>Whether a VSTest adapter lies beside an assembly, as its project's build put it there: VSTest then takes that one,
+    /// and given the packages folder's too for another assembly of the run would take one of the two for both.</summary>
+    private static bool HasAdapter(TestAssembly assembly) => System.IO.Path.GetDirectoryName(assembly.Path) is { } beside && Directory.Exists(beside)
+        && Directory.EnumerateFiles(beside, "*" + PackagesFolders.AdapterFile, new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Any();
+
+    /// <summary>Why nothing runs an assembly's tests: its project's packages.config lists a framework and no package that runs
+    /// its tests, and none lies beside the assembly; null where something does, where its code declares no test, or for a project
+    /// with no such list. A worker's: it reads the folder.</summary>
+    public static Words? WithoutRunner(TestAssembly assembly) => assembly.Project.Listed is { Count: > 0 } listed && assembly.Adapters.Count == 0 && assembly.Declared?.None != true
+        && TestFrameworks.Listed(listed) is (var framework, var package) && framework.AdapterOf(package.Version) is { } adapter && !HasAdapter(assembly)
+            ? TestingWords.NoRunnerListed(project: assembly.Project.Name, framework: $"{package.Id} {package.Version}", list: ClassicPackages.FileName, adapter: adapter) : null;
 
     /// <summary>The run settings file an evaluation names, a relative one from its project's folder; null for none.</summary>
     private static string? SettingsOf(ProjectModel project, PropertiesAnswer answer) =>

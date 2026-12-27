@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using NuGet.Configuration;
+using NuGet.Frameworks;
 using Passenger.Core;
+using Passenger.Host;
 using Passenger.Text;
 using Passenger.Workspace;
 
@@ -29,13 +31,44 @@ public static partial class PackagesFolders
     /// <summary>The packages folder's name where nothing names another, as NuGet has it.</summary>
     private const string DefaultName = "packages";
 
-    /// <summary>The file listing a project's packages: packages.NAME.config, else packages.config; null where it has neither.</summary>
-    public static string? ListOf(string project)
+    /// <summary>The file listing a project's packages; null where it has none.</summary>
+    public static string? ListOf(string project) => ClassicPackages.FilesOf(project).FirstOrDefault(File.Exists);
+
+    /// <summary>The folders holding the VSTest adapters a project's listed packages bring for a framework, as Visual Studio finds
+    /// them there, whether or not the project's build puts one beside its tests; none for a project with no list.</summary>
+    public static IReadOnlyList<string> AdaptersOf(string project, string? solution, string framework)
     {
-        string folder = Path.GetDirectoryName(project)!;
-        string own = Path.Combine(folder, $"packages.{Path.GetFileNameWithoutExtension(project).Replace(' ', '_')}.config");
-        string shared = Path.Combine(folder, ClassicPackages.FileName);
-        return File.Exists(own) ? own : File.Exists(shared) ? shared : null;
+        if (ListOf(project) is not { } list || FileText.Load(list) is not { } file || ClassicPackages.Read(file.Text) is not { } listed)
+        {
+            return [];
+        }
+        string folder = FolderOf(project, listed, solution);
+        return [.. listed.Select(p => Path.Combine(folder, NameOf(p))).Select(at => AdapterIn(at, framework)).OfType<string>()];
+    }
+
+    /// <summary>What a VSTest adapter's file name ends in.</summary>
+    public const string AdapterFile = "TestAdapter.dll";
+
+    /// <summary>The folder of a package laid out that holds its VSTest adapter for a framework: of those named for frameworks the
+    /// nearest, else one named for none (_common, lib itself); null for a package with none.</summary>
+    internal static string? AdapterIn(string package, string framework)
+    {
+        if (!Directory.Exists(package))
+        {
+            return null;
+        }
+        string[] holding = [.. Directory.EnumerateFiles(package, "*" + AdapterFile, new EnumerationOptions { RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseInsensitive })
+            .Select(f => Path.GetDirectoryName(f)!).Distinct(PathNames.Comparer).Order(StringComparer.Ordinal)];
+        Dictionary<NuGetFramework, string> named = [];
+        foreach (string folder in holding)
+        {
+            if (NuGetFramework.ParseFolder(Path.GetFileName(folder)) is { IsSpecificFramework: true } its)
+            {
+                named.TryAdd(its, folder);
+            }
+        }
+        return new FrameworkReducer().GetNearest(NuGetFramework.Parse(framework), named.Keys) is { } nearest ? named[nearest]
+            : holding.FirstOrDefault(folder => !named.ContainsValue(folder));
     }
 
     /// <summary>What each project's packages folder lacks of its list; none for a project with no list, one that reads as

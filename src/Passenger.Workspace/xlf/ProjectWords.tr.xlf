@@ -262,6 +262,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project}, artık desteklenmeyen .NET Framework {version} için derleniyor. Passenger {least} ve sonrasını destekler</target>
         <note>A row of Problems, for information alone: the project still builds and runs. {version} and {least} are .NET Framework versions (4.5.2, 4.7).</note>
       </trans-unit>
+      <trans-unit id="TestsOfVisualStudio">
+        <source>{project}'s tests need {library}, which comes only with Visual Studio. The packages {framework} and {adapter} hold the same types, and run its tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} testleri, yalnızca Visual Studio ile gelen {library} derlemesini gerektirir. {framework} ve {adapter} paketleri aynı türleri içerir ve testlerini çalıştırır</target>
+        <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

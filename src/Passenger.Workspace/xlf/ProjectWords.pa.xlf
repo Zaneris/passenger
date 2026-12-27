@@ -262,6 +262,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} .NET Framework {version} ਲਈ ਬਿਲਡ ਹੁੰਦਾ ਹੈ, ਜਿਸ ਦਾ ਸਪੋਰਟ ਖ਼ਤਮ ਹੋ ਚੁੱਕਾ ਹੈ। Passenger {least} ਅਤੇ ਉਸ ਤੋਂ ਬਾਅਦ ਦੇ ਵਰਜਨ ਸਪੋਰਟ ਕਰਦਾ ਹੈ</target>
         <note>A row of Problems, for information alone: the project still builds and runs. {version} and {least} are .NET Framework versions (4.5.2, 4.7).</note>
       </trans-unit>
+      <trans-unit id="TestsOfVisualStudio">
+        <source>{project}'s tests need {library}, which comes only with Visual Studio. The packages {framework} and {adapter} hold the same types, and run its tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੇ ਟੈਸਟਾਂ ਨੂੰ {library} ਚਾਹੀਦਾ ਹੈ, ਜੋ ਸਿਰਫ਼ Visual Studio ਨਾਲ ਆਉਂਦਾ ਹੈ। ਪੈਕੇਜ {framework} ਅਤੇ {adapter} ਵਿੱਚ ਉਹੀ ਕਿਸਮਾਂ ਹਨ ਅਤੇ ਉਹ ਇਸਦੇ ਟੈਸਟ ਚਲਾਉਂਦੇ ਹਨ</target>
+        <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

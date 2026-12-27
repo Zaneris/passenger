@@ -170,6 +170,9 @@ public sealed record EvaluatedProject
     /// <summary>Whether it is a .NET Framework project of the format from before the SDK, whose build is Visual Studio's.</summary>
     public bool IsClassic { get; init; }
 
+    /// <summary>The packages its packages.config lists, for one of the format from before the SDK (<see cref="IsClassic"/>).</summary>
+    public IReadOnlyList<ClassicPackage> Listed { get; init; } = [];
+
     /// <summary>Its packages and project references, a target framework each, or one with none for a project with one.</summary>
     public IReadOnlyList<FrameworkDependencies> Dependencies { get; init; } = [];
 

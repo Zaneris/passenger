@@ -195,16 +195,24 @@ public partial class MainWindow
             .. StaleAnalyzerProblems(), .. MissingNativeProblems(), .. PackagesFolderProblems()]);
     }
 
-    /// <summary>Problems' Toolset rows of the projects built for a .NET Framework older than is supported, for information alone.</summary>
+    /// <summary>Problems' Toolset rows of the projects built for a .NET Framework older than is supported, for information alone,
+    /// and of those whose tests are of a framework only Visual Studio brings, which don't build.</summary>
     private IEnumerable<Problem> UnsupportedFrameworkProblems()
     {
         foreach (ProjectModel project in Projects)
         {
             if (project.UnsupportedNetFramework is { } said && session.Workspace?.IsUnitys(project) != true)
             {
-                yield return new Problem(ProblemSeverity.Message, said.English, null, project.Path, new TextPosition(0, 0), project.Name) { Worded = said, Unplaced = true };
+                yield return Row(ProblemSeverity.Message, said, project);
+            }
+            if (project.TestsOfVisualStudio is { } lacking)
+            {
+                yield return Row(ProblemSeverity.Error, lacking, project);
             }
         }
+
+        static Problem Row(ProblemSeverity severity, Words said, ProjectModel project) =>
+            new(severity, said.English, null, project.Path, new TextPosition(0, 0), project.Name) { Worded = said, Unplaced = true };
     }
 
     /// <summary>Turns solution-wide analysis on or off, as the status bar's glyph's menu does, and keeps the choice.</summary>

@@ -36,6 +36,7 @@
     <ProjectReference Include="../Passenger.Text/Passenger.Text.csproj" />
     <!-- The host's messages, one definition for both ends. -->
     <Compile Include="../Passenger.Host/Protocol.cs" Link="HostProtocol.cs" />
+    <Compile Include="../Passenger.Host/ClassicPackages.cs" Link="HostClassicPackages.cs" />
     <Compile Include="../Passenger.Host/Stamps.cs" Link="HostStamps.cs" />
     <Compile Include="../Passenger.Host/RestoredPackages.cs" Link="HostRestoredPackages.cs" />
     <Compile Include="../Passenger.Host/ProgramFiles.cs" Link="HostProgramFiles.cs" />

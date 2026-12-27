@@ -262,6 +262,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} は、サポートが終了した .NET Framework {version} 向けです。Passenger は {least} 以降をサポートします</target>
         <note>A row of Problems, for information alone: the project still builds and runs. {version} and {least} are .NET Framework versions (4.5.2, 4.7).</note>
       </trans-unit>
+      <trans-unit id="TestsOfVisualStudio">
+        <source>{project}'s tests need {library}, which comes only with Visual Studio. The packages {framework} and {adapter} hold the same types, and run its tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} のテストには、Visual Studio にのみ付属する {library} が必要です。パッケージ {framework} と {adapter} には同じ型が含まれ、テストを実行できます</target>
+        <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

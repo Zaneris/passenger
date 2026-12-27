@@ -1,10 +1,12 @@
 using System.Diagnostics;
+using System.Globalization;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.App.Editors;
 using Passenger.App.Packages;
 using Passenger.App.Run;
+using Passenger.App.Testing;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Packages;
@@ -158,6 +160,60 @@ public sealed class OldFrameworkProjectsTests
         }
     }
 
+    /// <summary>Older projects' tests are known by what their packages.config lists and run on Windows by the adapter it brings,
+    /// whether the build puts it beside the tests, as the props Visual Studio imported do (xUnit's here), or leaves it in the
+    /// packages folder, where Visual Studio found it. A list with a framework and nothing that runs it is said.</summary>
+    [AvaloniaFact]
+    public void Older_test_projects_are_known_by_their_packages_and_run_by_the_adapter_those_bring()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-tests-"));
+        void Tests(string name, string source, (string Id, string Version)[] packages, params string[] items)
+        {
+            TestFolders.Write(folder, $"{name}/{name}.csproj", Project(name, "Library", ["System"], [.. items, "<Compile Include=\"Tests.cs\" />", "<None Include=\"packages.config\" />"]));
+            TestFolders.Write(folder, $"{name}/packages.config", "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<packages>\n"
+                + string.Concat(packages.Select(p => $"  <package id=\"{p.Id}\" version=\"{p.Version}\" targetFramework=\"net48\" />\n")) + "</packages>\n");
+            TestFolders.Write(folder, $"{name}/Tests.cs", source);
+        }
+        string Library(string package, string version, string at, string library) => $"<Reference Include=\"{library}\"><HintPath>..\\packages\\{package}.{version}\\lib\\{at}\\{library}.dll</HintPath></Reference>";
+        const string nunit = "using NUnit.Framework;\n\npublic class {0}\n{{\n    [Test]\n    public void {0}Adds()\n    {{\n        Assert.That(1 + 1, Is.EqualTo(2));\n    }}\n}}\n";
+        (string four, string adapter, string two, string runner, string ms) = (TestPackages.NUnitFour, TestPackages.NUnitFourAdapter, TestPackages.XunitTwo, TestPackages.XunitTwoRunner, TestPackages.MSTestOnVSTest);
+        Tests("Units", string.Format(CultureInfo.InvariantCulture, nunit, "Units"), [("NUnit", four), ("NUnit3TestAdapter", adapter)], Library("NUnit", four, "net462", "nunit.framework"));
+        Tests("Alone", string.Format(CultureInfo.InvariantCulture, nunit, "Alone"), [("NUnit", four)], Library("NUnit", four, "net462", "nunit.framework"));
+        Tests("Facts", "using Xunit;\n\npublic class Facts\n{\n    [Fact]\n    public void FactsAdds()\n    {\n        Assert.Equal(2, 1 + 1);\n    }\n}\n",
+            [("xunit.abstractions", "2.0.3"), ("xunit.assert", two), ("xunit.extensibility.core", two), ("xunit.extensibility.execution", two), ("xunit.runner.visualstudio", runner), ("xunit", two)],
+            Library("xunit.assert", two, "netstandard1.1", "xunit.assert"), Library("xunit.extensibility.core", two, "netstandard1.1", "xunit.core"),
+            Library("xunit.extensibility.execution", two, "net452", "xunit.execution.desktop"), Library("xunit.abstractions", "2.0.3", "net35", "xunit.abstractions"));
+        string facts = Path.Combine(folder, "Facts", "Facts.csproj");
+        File.WriteAllText(facts, File.ReadAllText(facts).Replace("  <Import Project=\"$(MSBuildExtensionsPath)", $"  <Import Project=\"..\\packages\\xunit.runner.visualstudio.{runner}\\build\\net472\\xunit.runner.visualstudio.props\" "
+            + $"Condition=\"Exists('..\\packages\\xunit.runner.visualstudio.{runner}\\build\\net472\\xunit.runner.visualstudio.props')\" />\n  <Import Project=\"$(MSBuildExtensionsPath)", StringComparison.Ordinal));
+        Tests("Methods", "using Microsoft.VisualStudio.TestTools.UnitTesting;\n\n[TestClass]\npublic class Methods\n{\n    [TestMethod]\n    public void MethodsAdds()\n    {\n        Assert.AreEqual(2, 1 + 1);\n    }\n}\n",
+            [("MSTest.TestAdapter", ms), ("MSTest.TestFramework", ms)], Library("MSTest.TestFramework", ms, "net462", "Microsoft.VisualStudio.TestPlatform.TestFramework"));
+        string[] projects = ["Units", "Alone", "Facts", "Methods"];
+        TestFolders.Write(folder, "Tests.sln", "\nMicrosoft Visual Studio Solution File, Format Version 12.00\n"
+            + string.Concat(projects.Select((p, i) => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{{0E7A1D55-1111-4222-8333-44445555671{i}}}\"\nEndProject\n"))
+            + "Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n\t\tDebug|Any CPU = Debug|Any CPU\n\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n"
+            + string.Concat(projects.Select((_, i) => $"\t\t{{0E7A1D55-1111-4222-8333-44445555671{i}}}.Debug|Any CPU.ActiveCfg = Debug|Any CPU\n\t\t{{0E7A1D55-1111-4222-8333-44445555671{i}}}.Debug|Any CPU.Build.0 = Debug|Any CPU\n"))
+            + "\tEndGlobalSection\nEndGlobal\n");
+        MainWindow window = Ui.OpenFolder(Path.Combine(folder, "Tests.sln"), languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => projects.All(p => window.Tests.Tree.Methods.Any(m => m.Name == p + "Adds")),
+                () => $"each project's test read from its code: {string.Join(", ", window.Tests.Tree.Methods.Select(m => m.Name))}", TimeSpan.FromMinutes(2));
+            if (!OperatingSystem.IsWindows())
+            {
+                return;
+            }
+            Words? said = Ui.Await(window.Tests.RunAsync(window.Folder!), "the older projects' tests", TimeSpan.FromMinutes(6));
+            Assert.All(window.Tests.Tree.Methods.Where(m => m.Name != "AloneAdds"), m => Assert.True(m.State == TestState.Passed, $"{m.Name} is {m.State}: {m.Details}\n{said?.English}\n{Ui.Said(window)}"));
+            Words lacking = TestingWords.NoRunnerListed(project: "Alone", framework: $"NUnit {four}", list: "packages.config", adapter: "NUnit3TestAdapter");
+            Assert.Contains(lacking.English, window.Tests.Summary?.English ?? said?.English ?? string.Empty, StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>What isn't built is said: an Entity Framework model, reference assemblies no source has, with no download's
     /// address, and packages.config's package no source has. A .NET Framework older than is supported is told once.</summary>
     [AvaloniaFact]
@@ -169,10 +225,15 @@ public sealed class OldFrameworkProjectsTests
         TestFolders.Write(folder, "Model/Shop.edmx", "<edmx:Edmx Version=\"3.0\" xmlns:edmx=\"http://schemas.microsoft.com/ado/2009/11/edmx\" />\n");
         TestFolders.Write(folder, "Older/Older.csproj", Project("Older", "Library", ["System"], "<Compile Include=\"Code.cs\" />").Replace("v4.8", "v4.5.2", StringComparison.Ordinal));
         TestFolders.Write(folder, "Older/Code.cs", "public class Code { }\n");
+        const string studios = "Microsoft.VisualStudio.QualityTools.UnitTestFramework";
+        TestFolders.Write(folder, "Studio/Studio.csproj", Project("Studio", "Library", ["System", studios], "<Compile Include=\"Code.cs\" />"));
+        TestFolders.Write(folder, "Studio/Code.cs", "public class Code { }\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
             Ui.WaitFor(() => window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Worded is not null && p.Project == "Older"), "the older framework told in Problems");
+            Problem tests = Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Studio");
+            Assert.Equal((ProblemSeverity.Error, ProjectWords.TestsOfVisualStudio("Studio", studios, "MSTest.TestFramework", "MSTest.TestAdapter").English), (tests.Severity, tests.Message));
             Problem told = Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Older");
             Assert.Equal((ProblemSeverity.Message, ProjectWords.NetFrameworkUnsupported("Older", "4.5.2", SupportedVersions.NetFramework.Least).English), (told.Severity, told.Message));
             Assert.DoesNotContain(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Model");

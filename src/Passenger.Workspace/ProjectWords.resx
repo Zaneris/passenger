@@ -220,4 +220,8 @@
     <value>{project} is built for .NET Framework {version}, which is no longer supported. Passenger supports {least} and later</value>
     <comment>A row of Problems, for information alone: the project still builds and runs. {version} and {least} are .NET Framework versions (4.5.2, 4.7).</comment>
   </data>
+  <data name="TestsOfVisualStudio" xml:space="preserve">
+    <value>{project}'s tests need {library}, which comes only with Visual Studio. The packages {framework} and {adapter} hold the same types, and run its tests</value>
+    <comment>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</comment>
+  </data>
 </root>

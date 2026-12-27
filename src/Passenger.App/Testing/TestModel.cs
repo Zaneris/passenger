@@ -386,6 +386,9 @@ public sealed class DeclaredLines
             .ToDictionary(file => file.Key, file => file.OrderBy(t => t.Line).ToArray(), StringComparer.Ordinal));
     }
 
+    /// <summary>Whether the code declares no test at all.</summary>
+    public bool None => files.Value.Count == 0;
+
     /// <summary>The name of the test method a runner's line of a file is in, the last declared at or above it, for a test
     /// whose name is of no method the file declares; null for one whose name is, or a line above every test of the file.</summary>
     public string? MethodAt(string path, int line, string fullyQualifiedName)

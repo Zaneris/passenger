@@ -176,6 +176,7 @@ internal static class Evaluation
             .Distinct(PathNames.Comparer)];
         bool unity = first.GetItems(MSBuildNames.ProjectCapability).Any(c => c.EvaluatedInclude.Equals(UnityArguments.Capability, StringComparison.OrdinalIgnoreCase));
         string? definition = unity ? UnityAssemblyDefinitions.Of(items) : null;
+        bool classic = !UsesSdk(first) && NoSdkFramework(first) is not null;
         return new EvaluatedProject
         {
             Path = path,
@@ -187,7 +188,8 @@ internal static class Evaluation
                 || definition is not null && UnityAssemblyDefinitions.FileHoldsTests(definition)),
             IsAspireHost = each.Any(p => AspireHosts.Is(p.GetPropertyValue(AspireHosts.Property), p.GetItems(MSBuildNames.PackageReference).Select(i => i.EvaluatedInclude))),
             IsWeb = each.Any(p => WebSdks.Any(sdk => p.GetPropertyValue(sdk).Equals("true", StringComparison.OrdinalIgnoreCase))),
-            IsClassic = !UsesSdk(first) && NoSdkFramework(first) is not null,
+            IsClassic = classic,
+            Listed = classic ? ClassicPackages.Of(path) : [],
             Dependencies = [.. each.Select((p, i) => Dependencies(p, named[i], excluded))],
             Symbols = [.. each.Select(DefinedSymbols.Of).OfType<FrameworkSymbols>()],
             Items = items,
@@ -198,7 +200,7 @@ internal static class Evaluation
             FeatureFiles = features,
             Properties = Carried(first, excluded),
             Inputs = Inputs(file, each, excluded, [.. Before(above, LookedFor(path, first)), .. ConfigsLookedFor(each), .. PackagesLookedFor(each), .. IncludedHeads(path, items),
-                .. definition is null ? [] : new[] { Stamps.File(definition) }]),
+                .. definition is null ? [] : new[] { Stamps.File(definition) }, .. classic ? ClassicPackages.FilesOf(path).Select(Stamps.File) : []]),
             Folders = Folders(path, folders, items.Select(i => i.Path).Concat(features)),
         };
     }

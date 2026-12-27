@@ -302,13 +302,13 @@ public sealed class TestFinder
     /// <summary>Whether a project holds tests: it says it is a test project or references a test adapter, or references a
     /// framework's own package (<see cref="TestFrameworks.OwnPackages"/>), or Unity generated it for a test assembly.</summary>
     public static bool HoldsTests(ProjectModel project) =>
-        project.Exists && (project.IsTestProject || project.IsUnityTests || project.Packages.Any(p => TestFrameworks.OwnPackages.Contains(p.Name)));
+        project.Exists && (project.IsTestProject || project.IsUnityTests || project.PackageNames.Any(TestFrameworks.OwnPackages.Contains));
 
     /// <summary>Whether a test project's tests are found by its runner alone: it references no framework whose tests its
     /// code marks with attributes (<see cref="TestFrameworks.MarksTests"/>), its framework finding them by convention, so none
     /// is listed before it runs.</summary>
     public static bool FoundByRunnerAlone(ProjectModel project) =>
-        !project.IsScriptGame && !project.IsUnityTests && !project.Packages.Any(p => TestFrameworks.MarksTests(p.Name));
+        !project.IsScriptGame && !project.IsUnityTests && !project.PackageNames.Any(TestFrameworks.MarksTests) && project.TestsOfVisualStudio is null;
 
     /// <summary>Reads the workspace's test projects, and its Godot projects that carry GUT (<paramref name="godot"/> their
     /// folders), those read before again only where their files changed.</summary>
