@@ -262,9 +262,10 @@
     <ProjectReference Include="../Passenger.CoverageMap/Passenger.CoverageMap.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- Built first and carried under aotreader/, never linked: a look through a program for native AOT reads the compiler's
-         graph in it (Passenger.Workspace's AotReading.cs), on Passenger's own runtime. -->
+         graph in it (Passenger.Workspace's AotReading.cs), on Passenger's own runtime. Built for the publish's system, as the
+         assemblies it takes from the app are. -->
     <ProjectReference Include="../Passenger.AotReader/Passenger.AotReader.csproj" ReferenceOutputAssembly="false" Private="false"
-                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+                      GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
     <!-- Built first and carried under updatehandlers/, never linked: a program debugged with Hot Reload loads it
          (Debugging/UpdateHandlerHook.cs). It is built once for every platform. -->
     <ProjectReference Include="../Passenger.UpdateHandlers/Passenger.UpdateHandlers.csproj" ReferenceOutputAssembly="false" Private="false"
@@ -689,7 +690,7 @@
        which passenger-helper runs it by, and of what they name only what isn't the same as the app's (TakeAppCopies). -->
   <Target Name="IncludeAotReader" BeforeTargets="AssignTargetPaths">
     <MSBuild Projects="../Passenger.AotReader/Passenger.AotReader.csproj" Targets="GetTargetPath"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+             RemoveProperties="SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="AotReaderAssembly" />
     </MSBuild>
     <PropertyGroup>
