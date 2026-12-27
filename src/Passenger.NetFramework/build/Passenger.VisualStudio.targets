@@ -96,6 +96,62 @@
     </ItemGroup>
   </Target>
 
+  <!-- A workflow's class is made from its XAML by a step of Windows' own MSBuild, which .NET's has not, run by Passenger's
+       program: its first half alone for the editor, which gives the classes, and whole in a build. -->
+  <Target Name="PassengerWorkflowsAsked" Condition="'@(XamlAppDef)' != ''" DependsOnTargets="PassengerHelped">
+    <PropertyGroup>
+      <_PassengerWorkflowLacks>$(MSBuildProjectName)'s workflows, @(XamlAppDef->'%(Filename)%(Extension)', ', '), are made into classes by a part of .NET Framework that only Windows has: build it on Windows</_PassengerWorkflowLacks>
+      <_PassengerWorkflowWhole>true</_PassengerWorkflowWhole>
+      <_PassengerWorkflowWhole Condition="'$(DesignTimeBuild)' == 'true'">false</_PassengerWorkflowWhole>
+      <_PassengerWorkflowAt>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)workflows'))</_PassengerWorkflowAt>
+      <_PassengerWorkflowAt Condition="'$(DesignTimeBuild)' == 'true'">$(_PassengerWorkflowAt).types</_PassengerWorkflowAt>
+      <_PassengerWorkflowCompiler>$(RoslynTargetsPath)\bincore\csc.dll</_PassengerWorkflowCompiler>
+      <_PassengerWorkflowCompiler Condition="'$(MSBuildProjectExtension)' == '.vbproj'">$(RoslynTargetsPath)\bincore\vbc.dll</_PassengerWorkflowCompiler>
+    </PropertyGroup>
+    <Error Code="PNF0007" File="$(MSBuildProjectFullPath)" Text="$(_PassengerWorkflowLacks)" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(DesignTimeBuild)' != 'true'" />
+    <Warning Code="PNF0007" File="$(MSBuildProjectFullPath)" Text="$(_PassengerWorkflowLacks)" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(DesignTimeBuild)' == 'true'" />
+    <ItemGroup>
+      <_PassengerWorkflow Include="@(XamlAppDef)">
+        <Place>%(Identity)</Place>
+      </_PassengerWorkflow>
+      <_PassengerWorkflow Condition="'%(_PassengerWorkflow.Link)' != ''">
+        <Place>%(_PassengerWorkflow.Link)</Place>
+      </_PassengerWorkflow>
+      <_PassengerWorkflow Condition="$([System.IO.Path]::IsPathRooted('%(Place)')) Or $([System.String]::Copy('%(Place)').StartsWith('..'))">
+        <Place>%(Filename)%(Extension)</Place>
+      </_PassengerWorkflow>
+      <_PassengerWorkflowLine Include="workflows|$(MSBuildProjectFullPath)|$(_PassengerWorkflowAt)|$(_PassengerWorkflowAt).made|$(_PassengerWorkflowWhole)|$(DOTNET_HOST_PATH)|$([System.IO.Path]::GetFullPath('$(_PassengerWorkflowCompiler)'))" />
+      <_PassengerWorkflowLine Include="set|Configuration|$(Configuration);set|Platform|AnyCPU;set|TargetFrameworkVersion|v4.5;set|OutputType|$(OutputType);set|AssemblyName|$(AssemblyName);set|RootNamespace|$(RootNamespace);set|LangVersion|$(LangVersion);set|AllowUnsafeBlocks|$(AllowUnsafeBlocks);set|WarningLevel|0;set|SkipWorkflowValidation|$(SkipWorkflowValidation);set|DisableWorkflowCompiledExpressions|$(DisableWorkflowCompiledExpressions);set|NoStdLib|true;set|OutputPath|made\" />
+      <_PassengerWorkflowLine Include="set|OptionExplicit|$(OptionExplicit);set|OptionStrict|$(OptionStrict);set|OptionInfer|$(OptionInfer);set|OptionCompare|$(OptionCompare);set|NoWarn|$(NoWarn.Replace(';', ','))" Condition="'$(MSBuildProjectExtension)' == '.vbproj'" />
+      <_PassengerWorkflowLine Include="set|DefineConstants|$(DefineConstants.Replace(';', ','))" />
+      <_PassengerWorkflowLine Include="set|CscToolPath|$(MSBuildThisFileDirectory);set|CscToolExe|Passenger.NetFramework.exe;set|VbcToolPath|$(MSBuildThisFileDirectory);set|VbcToolExe|Passenger.NetFramework.exe" />
+      <_PassengerWorkflowLine Include="@(_PassengerWorkflow->'xaml|%(FullPath)|%(Place)');@(Compile->'compile|%(FullPath)');@(ReferencePath->'reference|%(FullPath)');@(Import->'import|%(Identity)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_PassengerWorkflowAt).txt" Lines="@(_PassengerWorkflowLine)" Overwrite="true" Encoding="UTF-8" WriteOnlyWhenDifferent="true" />
+  </Target>
+  <Target Name="PassengerWorkflowsMade" DependsOnTargets="PassengerWorkflowsAsked" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '@(XamlAppDef)' != ''"
+          Inputs="$(_PassengerWorkflowAt).txt;$(PassengerHelper);@(XamlAppDef);@(Compile);@(ReferencePath)" Outputs="$(_PassengerWorkflowAt).made">
+    <Exec Command="&quot;$(MSBuildThisFileDirectory)Passenger.NetFramework.exe&quot; &quot;$(_PassengerWorkflowAt).txt&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" StandardOutputImportance="low" />
+  </Target>
+  <Target Name="PassengerWorkflows" BeforeTargets="CoreCompile" DependsOnTargets="PassengerWorkflowsAsked;PassengerWorkflowsMade" Condition="'@(XamlAppDef)' != ''">
+    <ReadLinesFromFile File="$(_PassengerWorkflowAt).made" Condition="Exists('$(_PassengerWorkflowAt).made')">
+      <Output TaskParameter="Lines" ItemName="_PassengerWorkflowMade" />
+    </ReadLinesFromFile>
+    <!-- code|FILE and xaml|FILE|PLACE, the class finding its own by its place's name in dots. -->
+    <ItemGroup>
+      <_PassengerWorkflowMade>
+        <Kind>$([System.String]::Copy('%(Identity)').Split('|')[0])</Kind>
+        <Path>$([System.String]::Copy('%(Identity)').Split('|')[1])</Path>
+      </_PassengerWorkflowMade>
+      <_PassengerWorkflowXaml Include="@(_PassengerWorkflowMade)" Condition="'%(_PassengerWorkflowMade.Kind)' == 'xaml'">
+        <LogicalName>$(AssemblyName).$([System.String]::Copy('%(Identity)').Split('|')[2].Replace('\', '.'))</LogicalName>
+      </_PassengerWorkflowXaml>
+      <Compile Include="@(_PassengerWorkflowMade->'%(Path)')" Condition="'%(_PassengerWorkflowMade.Kind)' == 'code'" />
+      <_CoreCompileResourceInputs Include="@(_PassengerWorkflowXaml->'%(Path)')" />
+      <FileWrites Include="@(_PassengerWorkflowMade->'%(Path)');$(_PassengerWorkflowAt).made;$(_PassengerWorkflowAt).txt" />
+    </ItemGroup>
+  </Target>
+
   <!-- An Entity Framework model goes into the program as its three schemas, named as Windows' own targets name them, or is
        laid beside it where the model says so. Entity Framework's own package builds it from 6.3 on. -->
   <Target Name="PassengerModels" DependsOnTargets="PassengerModelsNamed;PassengerModelSchemas" BeforeTargets="AssignTargetPaths"

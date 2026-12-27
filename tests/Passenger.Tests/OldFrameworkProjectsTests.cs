@@ -241,11 +241,24 @@ public sealed class OldFrameworkProjectsTests
             "<COMReference Include=\"AxSHDocVw\"><Guid>{EAB22AC0-30C1-11CF-A7EB-0000C05BAE0B}</Guid><VersionMajor>1</VersionMajor><VersionMinor>1</VersionMinor><Lcid>0</Lcid><WrapperTool>aximp</WrapperTool></COMReference>"));
         TestFolders.Write(folder, "Components/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(new Scripting.FileSystemObject().FolderExists(System.Environment.SystemDirectory)\n"
             + "            + \" \" + typeof(System.Windows.Forms.AxHost).IsAssignableFrom(typeof(AxSHDocVw.AxWebBrowser)));\n    }\n}\n");
+        TestFolders.Write(folder, "Flows/Flows.csproj", Project("Flows", "Exe", ["System", "System.Core", "System.Activities", "System.Xaml", "System.Xml", "Microsoft.CSharp"], "<Compile Include=\"Program.cs\" />", "<XamlAppDef Include=\"Said.xaml\" />"));
+        TestFolders.Write(folder, "Flows/Program.cs", "using System.Activities;\n\nnamespace Flows\n{\n    public sealed class Says : CodeActivity\n    {\n        public InArgument<string> Text { get; set; }\n\n"
+            + "        protected override void Execute(CodeActivityContext context) => System.Console.Write(Text.Get(context));\n    }\n\n    internal static class Program\n    {\n        private static void Main() => WorkflowInvoker.Invoke(new Said());\n    }\n}\n");
+        TestFolders.Write(folder, "Flows/Said.xaml", """
+            <Activity x:Class="Flows.Said" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:own="clr-namespace:Flows"
+                      xmlns:mca="clr-namespace:Microsoft.CSharp.Activities;assembly=System.Activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+              <own:Says>
+                <own:Says.Text><InArgument x:TypeArguments="x:String"><mca:CSharpValue x:TypeArguments="x:String">"expression " + (6 * 7)</mca:CSharpValue></InArgument></own:Says.Text>
+              </own:Says>
+            </Activity>
+
+            """);
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
             Made("Licensed", "PNF0005", "Vendor.Gauge is a licensed component.");
             Made("Components", "PNF0006", "True True");
+            Made("Flows", "PNF0007", "expression 42");
         }
         finally
         {

@@ -9,9 +9,9 @@ namespace Passenger.NetFramework;
 /// <summary>What only .NET Framework itself does, for a Passenger that runs on .NET. It serves an ASP.NET app
 /// (<see cref="WebHost"/>), or writes the .resx files a build names as the .resources .NET Framework reads, by its own types:
 /// the pictures, fonts and other objects in them, and the project's libraries', as its designer saved them; or takes its
-/// controls' licences (<see cref="Licenses"/>), or wraps the COM libraries it refers to (<see cref="ComWrappers"/>). For what
-/// a build asks it is given a file of lines, each a word for what it asks and what it is asked of, apart by "|", and says
-/// what fails as MSBuild reads an error.</summary>
+/// controls' licences (<see cref="Licenses"/>), wraps the COM libraries it refers to (<see cref="ComWrappers"/>) or makes its
+/// workflows' classes (<see cref="Workflows"/>). For what a build asks it is given a file of lines, each a word for what it
+/// asks and what it is asked of, apart by "|", and says what fails as MSBuild reads an error.</summary>
 internal static class Program
 {
     private const string Reference = "reference";
@@ -20,9 +20,14 @@ internal static class Program
     private const string Licensed = "licenses";
     private const string Com = "com";
     private const string Wrapped = "wrappers";
+    private const string Workflow = "workflows";
 
     private static int Main(string[] arguments)
     {
+        if (Environment.GetEnvironmentVariable(Workflows.Compiler) is { Length: > 0 } compiler)
+        {
+            return Workflows.Compile(compiler);
+        }
         Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         if (arguments.Length == 4 && arguments[0] == "serve" && ushort.TryParse(arguments[3], NumberStyles.None, CultureInfo.InvariantCulture, out ushort numbered))
         {
@@ -65,6 +70,11 @@ internal static class Program
                 new ComWrappers(wrapped[1], wrapped[2], key).Make(references, wrapped[4], wrapped[5]);
                 return true;
             }) ? 0 : 1;
+        }
+        // workflows|PROJECT|FOLDER|LIST|WHOLE|DOTNET|COMPILER, and what the step reads.
+        if (lines.FirstOrDefault(l => l.Length == 7 && l[0] == Workflow) is { } asked)
+        {
+            failed += Workflows.Make(asked[1], asked[2], asked[3], Said(asked[4]) == true, lines, $"{asked[5]}|{asked[6]}") ? 0 : 1;
         }
         return failed == 0 ? 0 : 1;
     }
