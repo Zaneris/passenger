@@ -317,6 +317,16 @@
         <target state="translated" state-qualifier="leveraged-mt">升级</target>
         <note>Problems' tab listing what a look at upgrading a solution from .NET Framework left for a person to see to.</note>
       </trans-unit>
+      <trans-unit id="AotTab">
+        <source>Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">本机 AOT</target>
+        <note>A tab of Problems: what won't work in an app once it is published with native AOT, .NET's own name.</note>
+      </trans-unit>
+      <trans-unit id="NoAotProblems">
+        <source>The native AOT compiler has no warnings of the apps as last built</source>
+        <target state="translated" state-qualifier="leveraged-mt">对于上次生成的应用，本机 AOT 编译器没有警告</target>
+        <note>The Native AOT tab of Problems with nothing in it.</note>
+      </trans-unit>
       <trans-unit id="UpgradeLeftNothing">
         <source>Nothing left to see to</source>
         <target state="translated" state-qualifier="leveraged-mt">没有待处理的事项</target>

@@ -517,6 +517,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} 只接受了部分本机 AOT 检查，因为完整检查所需内存超过此检查可用的 {size}：除已找到的 {count, plural, other {# 条警告}}外，可能还有更多</target>
         <note>A message in Problems, of an app to be published with native AOT whose check in the background was cut short: {project} the project's name, {size} an amount of memory (2 GB), {count} how many warnings the compiler had said by then.</note>
       </trans-unit>
+      <trans-unit id="AotEndpointUntold">
+        <source>This endpoint answers with an error once published with native AOT, as the app''s JSON options don''t know {types}</source>
+        <target state="translated" state-qualifier="leveraged-mt">应用的 JSON 选项不认识 {types}，因此使用本机 AOT 发布后，此终结点会以错误响应</target>
+        <note>A warning at a web app's endpoint in C# code (app.MapGet), in a project to be published with native AOT, where JSON can only be read and written for types told of beforehand: {types} the types it reads or answers with, listed as code writes them.</note>
+      </trans-unit>
+      <trans-unit id="AotBeforePublish">
+        <source>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">对于上次生成的此应用，本机 AOT 编译器给出了 {count, plural, other {# 条警告}}，“问题”窗口在“本机 AOT”下列出了它们</target>
+        <note>In the Publish dialog, and in the Build window as a publish begins, of an app to be published with native AOT; nothing is stopped by it. {count} how many warnings. Problems is Passenger's window, Native AOT its tab.</note>
+      </trans-unit>
+      <trans-unit id="AotEndpointsBeforePublish">
+        <source>{count, plural, one {# endpoint answers} other {# endpoints answer}} with an error once published with native AOT, as Problems lists under Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">使用本机 AOT 发布后，{count, plural, other {# 个终结点}}会以错误响应，“问题”窗口在“本机 AOT”下列出了它们</target>
+        <note>As AotBeforePublish, of a web app's endpoints whose JSON types the app doesn't know: {count} how many.</note>
+      </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">将 {package} 移到 {version}</target>

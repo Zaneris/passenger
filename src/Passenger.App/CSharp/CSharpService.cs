@@ -3257,6 +3257,9 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>What the native AOT compiler found in a file's code, whose text is given (<see cref="AotReadiness.InAsync"/>).</summary>
     internal Func<string, TextSnapshot, CancellationToken, Task<IReadOnlyList<AotEntry>>>? AotIn { get; init; }
 
+    /// <summary>A file's endpoints that native AOT answers with an error (<see cref="AotProblems.EndpointsInAsync"/>).</summary>
+    internal Func<string, CancellationToken, Task<IReadOnlyList<Roslyn.Extension.JsonEndpoint>>>? JsonEndpointsIn { get; init; }
+
     /// <summary>The folder's layer rules as they stand (<see cref="LayersNow"/>).</summary>
     internal Roslyn.Extension.LayerRules? Layers => LayersNow?.Invoke();
 

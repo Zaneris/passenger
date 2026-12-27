@@ -141,6 +141,7 @@ public partial class MainWindow
                 PublishProfiles.EvaluateAsync(open, model.Path, PublishProfiles.Globals(workspace, model, profile, configuration, framework, runtime), cancel),
             session.Packages, choice => SaveProfileAsync(choice, shown!))
         {
+            Beforehand = session.AotProblems.BeforePublish(model.Path),
             Busy = () => IsBuilding ? LaunchWords.PublishOnceBuilt(Refusals.Building) : null,
         };
         return Publishing(dialog, () => PublishDialog, shown => PublishDialog = shown);

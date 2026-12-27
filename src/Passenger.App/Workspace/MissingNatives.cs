@@ -5,7 +5,6 @@ using Passenger.Core;
 using Passenger.Packages;
 using Passenger.Text;
 using Passenger.Workspace;
-using Passenger.Xaml.Syntax;
 
 namespace Passenger.App.Workspace;
 
@@ -59,7 +58,7 @@ public sealed class MissingNatives(Func<IReadOnlyList<ProjectModel>> projects, F
         IReadOnlyList<ProjectModel> now = projects();
         // Each project's runtime worked out there too: a look comes with every import written, whatever the solution holds.
         (ProjectMissingNative Missing, TextPosition? At)[] found = now.Count == 0 ? [] : await BackgroundWork.Run(() => now.SelectMany(project => RuntimeOf(project) is { } runtime
-            ? packages.MissingNatives(project, runtime, framework => project.RunsOnlyOnWindows(framework) is null) : []).Select(m => (m, Placed(m))).ToArray());
+            ? packages.MissingNatives(project, runtime, framework => project.RunsOnlyOnWindows(framework) is null) : []).Select(m => (m, MSBuildDocument.PlaceOf(m.Project.Path, m.BroughtBy.DefaultIfEmpty(m.Id)))).ToArray());
         foreach ((ProjectMissingNative missing, _) in found.Where(f => packages.KnownNativeVersion(f.Missing) is null))
         {
             IdeErrors.Observe(AskAsync(missing));
@@ -73,21 +72,6 @@ public sealed class MissingNatives(Func<IReadOnlyList<ProjectModel>> projects, F
         if (await packages.NativeVersionAsync(missing) is not null)
         {
             UiThread.Post(() => Take([.. Now.Select(shown => shown with { Newer = packages.KnownNativeVersion(shown.Missing) })]));
-        }
-    }
-
-    /// <summary>Where a project's file names the package, or the first that brings it in; null where it names neither, or does
-    /// not read.</summary>
-    private static TextPosition? Placed(ProjectMissingNative missing)
-    {
-        try
-        {
-            return FileText.Load(missing.Project.Path) is { } file && MSBuildDocument.ReferenceOf(XmlTree.Parse(file.Text), missing) is { } range
-                ? TextSnapshot.From(file.Text).GetPosition(range.Start) : null;
-        }
-        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
-        {
-            return null;
         }
     }
 

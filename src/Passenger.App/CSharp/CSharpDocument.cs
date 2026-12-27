@@ -506,7 +506,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         IReadOnlyList<Diagnostic> unity = await UnityFindingsAsync(cancel);
         IReadOnlyList<Diagnostic> classes = await StylesheetFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> layers = await LayerFindingsAsync(lsp, cancel);
-        IReadOnlyList<Diagnostic> aot = await AotFindingsAsync(cancel);
+        IReadOnlyList<Diagnostic> aot = await AotFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> steps = await StepFindingsAsync(lsp, cancel);
         IReadOnlyList<Diagnostic> blazor = await BlazorFindingsAsync(lsp, cancel);
         return [.. aspire, .. compose, .. configuration, .. localization, .. godot, .. unity, .. classes, .. layers, .. aot, .. steps, .. blazor];
@@ -549,7 +549,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         }
         IReadOnlyList<Diagnostic> aspire = await AspireFindingsAsync(lsp, cancel);
         return [.. aspire, .. await ConfigurationFindingsAsync(aspire, cancel), .. await LocalizationFindingsAsync(cancel), .. await GodotFindingsAsync(cancel),
-            .. await UnityFindingsAsync(cancel), .. await LayerFindingsAsync(lsp, cancel), .. await AotFindingsAsync(cancel), .. await StepFindingsAsync(lsp, cancel),
+            .. await UnityFindingsAsync(cancel), .. await LayerFindingsAsync(lsp, cancel), .. await AotFindingsAsync(lsp, cancel), .. await StepFindingsAsync(lsp, cancel),
             .. await BlazorFindingsAsync(lsp, cancel)];
     }
 

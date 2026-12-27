@@ -665,7 +665,7 @@ public sealed partial class PassengerTools
             }
         }
         // Toolset lists the analyzer projects built older than their sources, and the packages with no native library here, as last looked at.
-        await Task.WhenAll(Session.StaleAnalyzers.Looked, Session.MissingNatives.Looked, Session.UnstatedPackages.Looked, Session.PackagesFolders.Looked).WaitAsync(cancel);
+        await Task.WhenAll(Session.StaleAnalyzers.Looked, Session.MissingNatives.Looked, Session.UnstatedPackages.Looked, Session.AotProblems.Looked, Session.PackagesFolders.Looked).WaitAsync(cancel);
         ToolWindows.ProblemsModel view = window.BottomPanel.Problems;
         List<Finding> toolset = Asked(view.ToolsetProblems.Where(p => Within(p.Path, p.Project)).Select(Found));
         List<Finding> build = Asked(view.Problems.Where(p => Within(p.Path, p.Project)).Select(Found));
@@ -680,13 +680,15 @@ public sealed partial class PassengerTools
             IReadOnlyList<string> english = await Lsp.RoslynExtension.EnglishAsync(server.Server, [.. solution.Select(f => f.Message)], cancel);
             solution = [.. solution.Select((f, i) => f with { Message = english[i] })];
         }
-        (IReadOnlyList<Finding>[] kept, int[] left) = AgentAnswers.Severest<Finding>([toolset, build, .. solution is null ? [] : (IReadOnlyList<Finding>[])[solution]],
-            f => Rank(f.Severity) ?? 2, 4, AgentAnswers.MostFindings, Size, Room(new ProblemsInfo([], [], solution is null ? null : [])));
+        List<Finding>? aot = view.AotProblems is { } aots ? Asked(aots.Where(p => Within(p.Path, p.Project)).Select(Found)) : null;
+        (IReadOnlyList<Finding>[] kept, int[] left) = AgentAnswers.Severest<Finding>([toolset, build, aot ?? [], .. solution is null ? [] : (IReadOnlyList<Finding>[])[solution]],
+            f => Rank(f.Severity) ?? 2, 4, AgentAnswers.MostFindings, Size, Room(new ProblemsInfo([], [], solution is null ? null : []) { NativeAot = aot is null ? null : [] }));
         int leftOut = left.Sum();
         string? more = leftOut == 0 ? null : AgentAnswers.More(leftOut, "finding",
             $"{LeftOut(left)}; diagnostics with severity, project or a folder's path lists fewer at once, with a file's path that file's own");
-        string[] said = [.. new[] { more, without, unanalysed }.OfType<string>()];
-        return new ProblemsInfo(kept[0], kept[1], solution is null ? null : kept[2]) { More = said.Length == 0 ? null : string.Join(". ", said) };
+        string? looking = Session.AotReadiness.IsSettled ? null : "The apps for native AOT are still being looked through since the last build, so nativeAot is as of the one before";
+        string[] said = [.. new[] { more, without, unanalysed, looking }.OfType<string>()];
+        return new ProblemsInfo(kept[0], kept[1], solution is null ? null : kept[3]) { NativeAot = aot is null ? null : kept[2], More = said.Length == 0 ? null : string.Join(". ", said) };
 
         // A problem of no file names its project as the Solution view shows it, or as a build does, by its file's name.
         bool Within(string? path, string? owner) =>
@@ -783,6 +785,10 @@ public sealed record HistoryRowInfo(long Set, string Time, string Title, bool La
 /// solution's with solution-wide analysis on (null while it is off).</summary>
 public sealed record ProblemsInfo(IReadOnlyList<Finding> Toolset, IReadOnlyList<Finding> Build, IReadOnlyList<Finding>? Solution)
 {
+    /// <summary>What won't work in the solution's apps once published with native AOT, as last built and looked through; null
+    /// where none was.</summary>
+    public IReadOnlyList<Finding>? NativeAot { get; init; }
+
     /// <summary>How many findings past those listed were left out, of which severities, and how to read them; then the C#
     /// files and projects the language server had not taken in or loaded again yet, which the lists went without; then the
     /// projects solution-wide analysis had yet to analyse when the wait for it ran out.</summary>

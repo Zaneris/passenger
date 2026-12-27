@@ -283,6 +283,9 @@ public static class MSBuildNames
     public const string PublishTrimmed = "PublishTrimmed";
     public const string PublishAot = "PublishAot";
 
+    /// <summary>"true" where System.Text.Json may still work out types as it runs, which trimming and native AOT turn off.</summary>
+    public const string JsonReflection = "JsonSerializerIsReflectionEnabledByDefault";
+
     /// <summary>"true" for a library whose author holds it to native AOT, and so what it references.</summary>
     public const string IsAotCompatible = "IsAotCompatible";
 

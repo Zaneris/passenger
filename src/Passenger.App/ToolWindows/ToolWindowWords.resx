@@ -264,6 +264,14 @@
     <value>Upgrade</value>
     <comment>Problems' tab listing what a look at upgrading a solution from .NET Framework left for a person to see to.</comment>
   </data>
+  <data name="AotTab" xml:space="preserve">
+    <value>Native AOT</value>
+    <comment>A tab of Problems: what won't work in an app once it is published with native AOT, .NET's own name.</comment>
+  </data>
+  <data name="NoAotProblems" xml:space="preserve">
+    <value>The native AOT compiler has no warnings of the apps as last built</value>
+    <comment>The Native AOT tab of Problems with nothing in it.</comment>
+  </data>
   <data name="UpgradeLeftNothing" xml:space="preserve">
     <value>Nothing left to see to</value>
     <comment>Problems' Upgrade tab's words once everything it listed was seen to.</comment>

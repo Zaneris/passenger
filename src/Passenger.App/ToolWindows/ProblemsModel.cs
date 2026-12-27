@@ -38,6 +38,9 @@ public enum ProblemsTab
 
     /// <summary>What a look at upgrading the solution from .NET Framework left for a person, by project and file.</summary>
     Upgrade,
+
+    /// <summary>What won't work once an app is published with native AOT, by project and file, as last built.</summary>
+    Aot,
 }
 
 /// <summary>A row of Problems: a group (a project or a file, with its count, open or closed) or a problem, at its depth. A
@@ -152,6 +155,9 @@ public sealed class ProblemsModel
     /// <summary>The places the rule run by name last reports, and what that run came to; null before one.</summary>
     private IReadOnlyList<Problem>? inspection;
     private IReadOnlyList<Problem> upgrade = [];
+
+    /// <summary>What native AOT can't do in the apps looked through; null before one was.</summary>
+    private IReadOnlyList<Problem>? aot;
     private Words inspectionSaid = Words.Verbatim(string.Empty);
 
     /// <summary>What the Godot game launched last has raised, those not yet shown among them (<see cref="RaiseGodot"/>).</summary>
@@ -319,6 +325,7 @@ public sealed class ProblemsModel
         ProblemsTab.Breakpoints => breakpoints,
         ProblemsTab.Inspection => inspection ?? [],
         ProblemsTab.Upgrade => upgrade,
+        ProblemsTab.Aot => aot ?? [],
         _ => Problems,
     };
 
@@ -378,6 +385,7 @@ public sealed class ProblemsModel
         ProblemsTab.Breakpoints => ToolWindowWords.BreakpointsTab,
         ProblemsTab.Inspection => ToolWindowWords.InspectionTab,
         ProblemsTab.Upgrade => ToolWindowWords.UpgradeTab,
+        ProblemsTab.Aot => ToolWindowWords.AotTab,
         _ => ToolWindowWords.BuildTab,
     };
 
@@ -396,6 +404,7 @@ public sealed class ProblemsModel
             ProblemsTab.Breakpoints => (TitleOf(tab), breakpoints.Count),
             ProblemsTab.Inspection => (TitleOf(tab), inspection?.Count ?? 0),
             ProblemsTab.Upgrade => (TitleOf(tab), upgrade.Count),
+            ProblemsTab.Aot => (TitleOf(tab), aot?.Count ?? 0),
             _ => (TitleOf(tab), Problems.Count),
         };
         // A filter counts what it shows.
@@ -405,7 +414,7 @@ public sealed class ProblemsModel
 
     /// <summary>Whether a tab's button shows: the Solution tab with solution-wide analysis on, Hot Reload's after one, the
     /// Containers tab while it has problems or is shown, Godot's once a Godot game was launched, Inspection's once a rule ran,
-    /// Upgrade's while it has something left to see to.</summary>
+    /// Upgrade's while it has something left to see to, Native AOT's once an app for it was looked through.</summary>
     internal bool HasTab(ProblemsTab tab) => tab switch
     {
         ProblemsTab.Solution => solution is not null,
@@ -415,6 +424,7 @@ public sealed class ProblemsModel
         ProblemsTab.Breakpoints => breakpoints.Count > 0 || Shown == ProblemsTab.Breakpoints,
         ProblemsTab.Inspection => inspection is not null,
         ProblemsTab.Upgrade => upgrade.Count > 0 || Shown == ProblemsTab.Upgrade,
+        ProblemsTab.Aot => aot is not null || Shown == ProblemsTab.Aot,
         _ => true,
     };
 
@@ -961,6 +971,17 @@ public sealed class ProblemsModel
         Refresh();
     }
 
+    /// <summary>What native AOT can't do in the apps looked through, in the Native AOT tab, the tab shown as it was; null where
+    /// none was.</summary>
+    public void ShowAot(IReadOnlyList<Problem>? problems)
+    {
+        aot = problems is null ? null : Ordered(problems);
+        Refresh();
+    }
+
+    /// <summary>What the Native AOT tab lists; null where no app was looked through.</summary>
+    public IReadOnlyList<Problem>? AotProblems => aot;
+
     /// <summary>What the Upgrade tab lists.</summary>
     public IReadOnlyList<Problem> UpgradeProblems => upgrade;
 
@@ -1176,6 +1197,10 @@ public sealed class ProblemsModel
             case ProblemsTab.Upgrade:
                 Grouped(made, upgrade.Where(Filter.Passes));
                 EmptyText = ToolWindowWords.UpgradeLeftNothing;
+                break;
+            case ProblemsTab.Aot:
+                Grouped(made, (aot ?? []).Where(Filter.Passes));
+                EmptyText = ToolWindowWords.NoAotProblems;
                 break;
             default:
                 Grouped(made, Problems.Where(Filter.Passes));

@@ -38,6 +38,7 @@ public static class Handlers
     public const string AspireRenameReads = "Passenger.Roslyn.Extension.AspireRenameReads";
     public const string ConnectionReads = "Passenger.Roslyn.Extension.ConnectionReads";
     public const string WebRoutes = "Passenger.Roslyn.Extension.WebRoutes";
+    public const string JsonEndpoints = "Passenger.Roslyn.Extension.JsonEndpoints";
     public const string RouteBody = "Passenger.Roslyn.Extension.RouteBody";
     public const string LocalizedReads = "Passenger.Roslyn.Extension.LocalizedReads";
     public const string SymbolsNamed = "Passenger.Roslyn.Extension.SymbolsNamed";
@@ -122,7 +123,7 @@ public static class Handlers
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, MadePlaces, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
-        AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
+        AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, JsonEndpoints, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
         ComponentClass, ComponentsCode, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, BlazorComponent, ComponentTakes, ComponentsMoved, CodeToBehind, BehindToCode, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         RazorOutlines, RazorSignposts,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
@@ -869,6 +870,21 @@ public sealed record ClonesExtraction(
     [property: JsonPropertyName("clones")] IReadOnlyList<CloneRun> Clones,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("apply")] bool Apply);
+
+/// <summary>The endpoints of minimal APIs whose JSON types the app's options know nothing of, asked for of some projects by their
+/// files, or of one source file of theirs.</summary>
+public sealed record JsonEndpointsAsked([property: JsonPropertyName("projects")] IReadOnlyList<string> Projects, [property: JsonPropertyName("path")] string? Path = null);
+
+public sealed record JsonEndpointsFound([property: JsonPropertyName("endpoints")] IReadOnlyList<JsonEndpoint> Endpoints);
+
+/// <summary>An endpoint that native AOT answers with an error: its project's file, where the name of what maps it is written, and
+/// the types no source-generated context names, as C# shows them.</summary>
+public sealed record JsonEndpoint(
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("start")] Place Start,
+    [property: JsonPropertyName("end")] Place End,
+    [property: JsonPropertyName("types")] IReadOnlyList<string> Types);
 
 /// <summary>Where the caret is: what a describing message asks about.</summary>
 public sealed record Caret([property: JsonPropertyName("at")] Place At);

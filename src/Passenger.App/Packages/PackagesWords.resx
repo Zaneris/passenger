@@ -424,6 +424,18 @@
     <value>{project} may have more native AOT warnings than the {count, plural, one {# found} other {# found}}, as checking all of it takes more than the {size} of memory this check may use</value>
     <comment>A message in Problems, of an app to be published with native AOT whose check in the background was cut short: {project} the project's name, {size} an amount of memory (2 GB), {count} how many warnings the compiler had said by then.</comment>
   </data>
+  <data name="AotEndpointUntold" xml:space="preserve">
+    <value>This endpoint answers with an error once published with native AOT, as the app''s JSON options don''t know {types}</value>
+    <comment>A warning at a web app's endpoint in C# code (app.MapGet), in a project to be published with native AOT, where JSON can only be read and written for types told of beforehand: {types} the types it reads or answers with, listed as code writes them.</comment>
+  </data>
+  <data name="AotBeforePublish" xml:space="preserve">
+    <value>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</value>
+    <comment>In the Publish dialog, and in the Build window as a publish begins, of an app to be published with native AOT; nothing is stopped by it. {count} how many warnings. Problems is Passenger's window, Native AOT its tab.</comment>
+  </data>
+  <data name="AotEndpointsBeforePublish" xml:space="preserve">
+    <value>{count, plural, one {# endpoint answers} other {# endpoints answer}} with an error once published with native AOT, as Problems lists under Native AOT</value>
+    <comment>As AotBeforePublish, of a web app's endpoints whose JSON types the app doesn't know: {count} how many.</comment>
+  </data>
   <data name="MoveToNative" xml:space="preserve">
     <value>Move {package} to {version}</value>
     <comment>A fix on a package that has no native library for a system, and Publish's button beside that warning: the version of the package to move the project to.</comment>

@@ -517,6 +517,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} yerel AOT için yalnızca kısmen denetlendi, çünkü tamamı bunun kullanabileceği {size} bellekten fazlasını gerektiriyor: bulunan {count, plural, one {# uyarıdan} other {# uyarıdan}} fazlası olabilir</target>
         <note>A message in Problems, of an app to be published with native AOT whose check in the background was cut short: {project} the project's name, {size} an amount of memory (2 GB), {count} how many warnings the compiler had said by then.</note>
       </trans-unit>
+      <trans-unit id="AotEndpointUntold">
+        <source>This endpoint answers with an error once published with native AOT, as the app''s JSON options don''t know {types}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uygulamanın JSON seçenekleri {types} türlerini bilmediğinden, bu uç nokta yerel AOT ile yayımlandığında hatayla yanıt verir</target>
+        <note>A warning at a web app's endpoint in C# code (app.MapGet), in a project to be published with native AOT, where JSON can only be read and written for types told of beforehand: {types} the types it reads or answers with, listed as code writes them.</note>
+      </trans-unit>
+      <trans-unit id="AotBeforePublish">
+        <source>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yerel AOT derleyicisinin son derlendiği haliyle bu uygulama için {count, plural, one {# uyarısı} other {# uyarısı}} var; Sorunlar bunları Yerel AOT altında listeler</target>
+        <note>In the Publish dialog, and in the Build window as a publish begins, of an app to be published with native AOT; nothing is stopped by it. {count} how many warnings. Problems is Passenger's window, Native AOT its tab.</note>
+      </trans-unit>
+      <trans-unit id="AotEndpointsBeforePublish">
+        <source>{count, plural, one {# endpoint answers} other {# endpoints answer}} with an error once published with native AOT, as Problems lists under Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yerel AOT ile yayımlandığında {count, plural, one {# uç nokta} other {# uç nokta}} hatayla yanıt verir; Sorunlar bunları Yerel AOT altında listeler</target>
+        <note>As AotBeforePublish, of a web app's endpoints whose JSON types the app doesn't know: {count} how many.</note>
+      </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">{package} Paketini {version} Sürümüne Taşı</target>

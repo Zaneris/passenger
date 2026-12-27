@@ -301,6 +301,7 @@ public sealed class ProjectSession : IAsyncDisposable
         MissingNatives = new MissingNatives(() => Projects, Packages);
         AotReadiness = new AotReadiness(() => (Folder, Workspace, Projects), setup.StateFolder, () => setup.Settings().AnalyzeForAot);
         UnstatedPackages = new UnstatedPackages(() => Projects, Packages, AotReadiness.Whole);
+        AotProblems = new AotProblems(this, setup.Editors);
         PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
@@ -1292,6 +1293,9 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>What the native AOT compiler finds in the folder's programs, looked at after each build.</summary>
     public AotReadiness AotReadiness { get; }
+
+    /// <summary>What won't work once published with native AOT, in every file, as Problems lists it.</summary>
+    public AotProblems AotProblems { get; }
 
     /// <summary>What the projects' packages lack is looked at again: projects were evaluated, or a restore written.</summary>
     public void LookAtPackagesAgain()
@@ -3101,6 +3105,7 @@ public sealed class ProjectSession : IAsyncDisposable
                 ProjectsNow = () => Projects,
                 LayersNow = () => Layers,
                 AotIn = AotReadiness.InAsync,
+                JsonEndpointsIn = AotProblems.EndpointsInAsync,
                 UnloadedNow = () => [.. Workspace?.Projects.Where(p => Unloaded.Contains(p.Path)) ?? []],
                 Frameworks = Frameworks,
                 Feed = DesignTimeBuilds.Feed,

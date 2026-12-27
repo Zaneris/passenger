@@ -1,9 +1,11 @@
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.CSharp;
+using Passenger.App.Mcp;
 using Passenger.App.Packages;
 using Passenger.App.Run;
 using Passenger.App.State;
+using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -83,6 +85,7 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
 
             static int Line(string code) => Array.FindIndex(Books.Split('\n'), l => l.Contains(code, StringComparison.Ordinal)) + 1;
         });
+        Flow.Step("Problems lists all of it in a group of its own, files not open too, with the endpoints whose JSON is not known, and says how much before a publish", () => Listed(window, till, shop, ledger));
         Flow.Step("the calls are marked where they are written, in the warning .NET has at the line where it has one, and follow what is edited", () => Marked(window));
         Flow.Step("the package's reference says what the compiler found, in place of what its author left unsaid", () =>
         {
@@ -111,6 +114,26 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
             Settled(readiness);
             Assert.NotEqual(hash, Of(till).Hash);
         });
+        Flow.Step("a build made by Run or Debug has the app looked through too, once it was started", () =>
+        {
+            Assert.True(window.SelectConfiguration("Books"), $"Books is not among {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+            foreach (string start in (string[])[AppActions.RunProgram, AppActions.Debug])
+            {
+                window.OpenFile(At("Books/Program.cs"));
+                Ui.Settle();
+                window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(0, 0, "// Started.\n")]);
+                string hash = Of(ledger).Hash;
+                Assert.True(window.Perform(start), $"{start} did not start");
+                Ui.PumpUntil(() => readiness.IsSettled && Of(ledger).Hash != hash, $"Books, built by {start}, to be looked through", TimeSpan.FromMinutes(3));
+                Assert.Equal(3, Of(ledger).Calls.Count(c => c.From == Kept));
+                if (window.Debugger.IsDebugging)
+                {
+                    // It stands where its JSON fails, as .NET has it fail in an app for native AOT however it is run.
+                    Assert.True(window.Perform(AppActions.Stop));
+                }
+                Ui.PumpUntil(() => !window.IsRunning && !window.Debugger.IsDebugging, $"Books, started by {start}, to end");
+            }
+        });
         Flow.Step("with too little memory to lead anything back, each package still has its count, and says the calls are not known", () =>
         {
             long held = Of(ledger).Held;
@@ -130,8 +153,8 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
             Changed(window, ledger, "Books/Program.cs");
             Assert.True(Of(ledger).Partial);
             string name = Path.GetFileNameWithoutExtension(ledger);
-            Ui.WaitFor(() => window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Worded == PackagesWords.AotCutShort(project: Words.Verbatim(name), size: Sizes.Words(readiness.Bound), count: Of(ledger).Findings.Count)),
-                () => $"Problems to say so, not [{string.Join("; ", window.BottomPanel.Problems.ToolsetProblems.Select(p => p.Message))}]");
+            Ui.WaitFor(() => window.BottomPanel.Problems.AotProblems!.Any(p => p.Worded == PackagesWords.AotCutShort(project: Words.Verbatim(name), size: Sizes.Words(readiness.Bound), count: Of(ledger).Findings.Count)),
+                () => $"Problems to say so, not [{string.Join("; ", window.BottomPanel.Problems.AotProblems!.Select(p => p.Message))}]");
             readiness.Bound = AotCompiler.Bound;
         });
         Flow.Step("turned off, nothing is said, and a build has nothing looked through", () =>
@@ -143,6 +166,27 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
         });
         window.ApplySettings(window.Settings with { AnalyzeForAot = true });
         window.Close();
+    }
+
+    private static void Listed(MainWindow window, string till, string shop, string ledger)
+    {
+        ProblemsModel problems = window.BottomPanel.Problems;
+        string[] Lines(string project) => [.. (problems.AotProblems ?? []).Where(p => p.Path is { } path && PathNames.IsUnder(path, Path.GetDirectoryName(project)!)).Select(p => $"{Path.GetFileName(p.Path)}:{p.Position.Line} {p.Message}")];
+        Ui.WaitFor(() => Lines(till).Length > 0 && Lines(shop).Length == 2 && Lines(ledger).Count(l => l.Contains(Kept, StringComparison.Ordinal)) == 3,
+            () => $"each app's, not [{string.Join("\n", (problems.AotProblems ?? []).Select(p => $"{p.Project} {p.Path} {p.Position} {p.Message}"))}]", TimeSpan.FromMinutes(1));
+        Assert.All(window.Session.AotProblems.Endpoints, e => Assert.Contains(e.Types, t => t.Contains("Order", StringComparison.Ordinal)));
+
+        ProblemsInfo told = Assert.IsType<ProblemsInfo>(Ui.Await(new PassengerTools(window).Diagnostics(), "an agent's diagnostics", TimeSpan.FromMinutes(1)));
+        Assert.Equal(problems.AotProblems!.Select(p => p.Message).Order(), told.NativeAot!.Select(f => f.Message).Order());
+
+        PublishDialog dialog = window.ShowPublish(shop)!;
+        Assert.Equal([PackagesWords.AotEndpointsBeforePublish(count: 2)], dialog.Beforehand);
+        dialog.Close();
+        AotProgram app = window.Session.AotReadiness.Now.Single(p => PathNames.Same(p.Project, till));
+        dialog = window.ShowPublish(till)!;
+        Assert.Equal([PackagesWords.AotBeforePublish(count: app.Findings.Count)], dialog.Beforehand);
+        dialog.Close();
+        Ui.Settle();
     }
 
     private static void Marked(MainWindow window)

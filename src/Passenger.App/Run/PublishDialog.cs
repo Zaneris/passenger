@@ -61,6 +61,7 @@ public sealed class PublishDialog : IdeWindow
     private readonly TextBlock command = FormRows.Note();
     private readonly TextBlock problem = new WrappingWords { VerticalAlignment = VerticalAlignment.Center };
     private readonly MissingNativesNote natives;
+    private readonly StackPanel beforehand = new() { Spacing = Gaps.Small, IsVisible = false };
     private readonly Button publish = DialogFooter.Default(LaunchWords.PublishButton);
 
     /// <summary>Whether the profile it opened on is still read, which nothing in it may answer meanwhile.</summary>
@@ -154,6 +155,9 @@ public sealed class PublishDialog : IdeWindow
         Grid nativesRow = FormRows.Of(null, natives);
         nativesRow[!IsVisibleProperty] = natives[!IsVisibleProperty];
         fields.Children.Add(nativesRow);
+        Grid beforehandRow = FormRows.Of(null, beforehand);
+        beforehandRow[!IsVisibleProperty] = beforehand[!IsVisibleProperty];
+        fields.Children.Add(beforehandRow);
         fields.Children.Add(folderRows);
         fields.Children.Add(imageRows);
         fields.Children.Add(Row(LaunchWords.OptionsLabel, options, top: true));
@@ -288,6 +292,18 @@ public sealed class PublishDialog : IdeWindow
 
     /// <summary>What it says of packages with no native library for the systems chosen.</summary>
     public MissingNativesNote Natives => natives;
+
+    /// <summary>What is known not to work in the app once published, said and nothing more.</summary>
+    public IReadOnlyList<Words> Beforehand
+    {
+        get;
+        init
+        {
+            field = value;
+            beforehand.Children.AddRange(value.Select(said => new WrappingWords { Classes = { StyleClasses.Warning }, [ShownWords.TextProperty] = said }));
+            beforehand.IsVisible = value.Count > 0;
+        }
+    } = [];
 
     /// <summary>The runtime chosen, or null for a portable app.</summary>
     public string? Runtime

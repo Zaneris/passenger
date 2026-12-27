@@ -145,6 +145,9 @@ public sealed class AotFixTests(AotFixTests.Apps apps) : IClassFixture<AotFixTes
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         string given = Wordings.EndpointJson("AppJsonContext").Said.Shown;
+        OpenDocument shop = window.EditorArea.Active!;
+        string[] Untold() => [.. window.CSharpService!.For(shop)!.Diagnostics.Where(d => d.Source == "Passenger.Aot").Select(d => editor.Document.Snapshot.GetLineText(d.Range.Start.Line)[d.Range.Start.Character..d.Range.End.Character])];
+        Ui.WaitFor(() => Untold().SequenceEqual(["MapGet", "MapPost"]), () => $"both endpoints told to fail, not [{string.Join(", ", Untold())}]", TimeSpan.FromMinutes(1));
         Ui.PlaceAfter(editor, "app.MapG");
         editor.Focus();
         Ui.WaitFor(() =>
@@ -156,7 +159,7 @@ public sealed class AotFixTests(AotFixTests.Apps apps) : IClassFixture<AotFixTes
         Choose(window, given);
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("ConfigureHttpJsonOptions", StringComparison.Ordinal), () => $"the app's options to hold the context: {window.Status}");
         Ui.Run(window, AppActions.SaveAll);
-        Ui.Settle();
+        Ui.WaitFor(() => Untold().Length == 0, () => $"no endpoint told to fail once its types are known, not [{string.Join(", ", Untold())}]", TimeSpan.FromMinutes(1));
         string context = File.ReadAllText(apps.PathOf("Shop/AppJsonContext.cs"));
         Assert.Contains("typeof(Order))", context, StringComparison.Ordinal);
         Assert.Contains("typeof(Order[]))", context, StringComparison.Ordinal);

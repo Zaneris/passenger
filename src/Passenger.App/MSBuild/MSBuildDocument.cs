@@ -513,6 +513,21 @@ public sealed class MSBuildDocument : IDisposable
     internal static TextRange? ReferenceOf(XmlTree tree, ProjectMissingNative missing) =>
         missing.BroughtBy.DefaultIfEmpty(missing.Id).Select(name => BringerOf(tree, name)).FirstOrDefault(range => range is not null);
 
+    /// <summary>Where a project's file on disk names the first of some packages or projects; null where it names none, or does not
+    /// read.</summary>
+    internal static TextPosition? PlaceOf(string project, IEnumerable<string> names)
+    {
+        try
+        {
+            return FileText.Load(project) is { } file && XmlTree.Parse(file.Text) is var tree && names.Select(name => BringerOf(tree, name)).FirstOrDefault(range => range is not null) is { } range
+                ? TextSnapshot.From(file.Text).GetPosition(range.Start) : null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The folder's layer rules, or what its packages lack, changed: the file's marks shown again with
     /// its references held to them, as its text was last evaluated.</summary>
     internal void MarksChanged()

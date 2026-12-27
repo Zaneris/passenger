@@ -517,6 +517,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} को नेटिव AOT के लिए केवल आंशिक रूप से जाँचा गया, क्योंकि पूरे में {size} से ज़्यादा मेमोरी लगती है, जितनी इसे इस्तेमाल करने की अनुमति है: {count, plural, one {मिली # चेतावनी} other {मिली # चेतावनियों}} से ज़्यादा हो सकती हैं</target>
         <note>A message in Problems, of an app to be published with native AOT whose check in the background was cut short: {project} the project's name, {size} an amount of memory (2 GB), {count} how many warnings the compiler had said by then.</note>
       </trans-unit>
+      <trans-unit id="AotEndpointUntold">
+        <source>This endpoint answers with an error once published with native AOT, as the app''s JSON options don''t know {types}</source>
+        <target state="translated" state-qualifier="leveraged-mt">नेटिव AOT के साथ प्रकाशित होने पर यह एंडपॉइंट त्रुटि से उत्तर देता है, क्योंकि ऐप के JSON विकल्प {types} को नहीं जानते</target>
+        <note>A warning at a web app's endpoint in C# code (app.MapGet), in a project to be published with native AOT, where JSON can only be read and written for types told of beforehand: {types} the types it reads or answers with, listed as code writes them.</note>
+      </trans-unit>
+      <trans-unit id="AotBeforePublish">
+        <source>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिछले बिल्ड के अनुसार इस ऐप पर नेटिव AOT कंपाइलर की {count, plural, one {# चेतावनी है, जो} other {# चेतावनियाँ हैं, जो}} समस्याएँ में नेटिव AOT के नीचे सूचीबद्ध हैं</target>
+        <note>In the Publish dialog, and in the Build window as a publish begins, of an app to be published with native AOT; nothing is stopped by it. {count} how many warnings. Problems is Passenger's window, Native AOT its tab.</note>
+      </trans-unit>
+      <trans-unit id="AotEndpointsBeforePublish">
+        <source>{count, plural, one {# endpoint answers} other {# endpoints answer}} with an error once published with native AOT, as Problems lists under Native AOT</source>
+        <target state="translated" state-qualifier="leveraged-mt">नेटिव AOT के साथ प्रकाशित होने पर {count, plural, one {# एंडपॉइंट त्रुटि से उत्तर देता है} other {# एंडपॉइंट त्रुटि से उत्तर देते हैं}}, जैसा समस्याएँ में नेटिव AOT के नीचे सूचीबद्ध है</target>
+        <note>As AotBeforePublish, of a web app's endpoints whose JSON types the app doesn't know: {count} how many.</note>
+      </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>
         <target state="translated" state-qualifier="leveraged-mt">{package} को {version} पर ले जाएँ</target>

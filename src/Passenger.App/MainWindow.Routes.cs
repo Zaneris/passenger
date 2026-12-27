@@ -204,6 +204,8 @@ public partial class MainWindow
         }
         current.Routes.Took(found, asked);
         requestLog?.Reroute();
+        // Its endpoints' JSON types may be known now, or not any more.
+        current.AotProblems.LookAgain();
         endpoints?.ShowRoutes(current.Routes.All);
         foreach (OpenDocument document in Editors.Documents.Where(d => IsRouteSource(d.Path)))
         {

@@ -202,6 +202,7 @@ public sealed partial class BuildRunController
     private async Task<BuildOutcome> StartPublishAsync(PublishRequest resolved, Working work, CancellationToken cancel)
     {
         pushedImage = false;
+        IReadOnlyList<Words> beforehand = session.AotProblems.BeforePublish(resolved.Project);
         TaskCompletionSource<BuildOutcome> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationTokenRegistration stopping = default;
         Start(BuildKind.Publish, [resolved.Project], outcome =>
@@ -209,6 +210,10 @@ public sealed partial class BuildRunController
             stopping.Dispose();
             done.TrySetResult(outcome);
         }, null, BuildCause.Explicit, resolved, work);
+        foreach (Words said in beforehand)
+        {
+            parts.Views.Build.Say(said);
+        }
         if (!done.Task.IsCompleted)
         {
             // Canceled on the UI thread, by Stop, so the build it stops is this publish, still running.

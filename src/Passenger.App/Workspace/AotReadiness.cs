@@ -112,11 +112,18 @@ public sealed class AotReadiness
         UiThread.Check();
         AotProgram[] of = [.. Now.Where(p => p.Sources.ContainsKey(path))];
         TextSnapshot? before = edited.GetValueOrDefault(path);
-        return of.Length == 0 ? [] : await BackgroundWork.Run(() =>
-        {
-            TextSnapshot? built = before ?? (of.Any(p => IsAsBuilt(path, p.Sources[path])) ? now : null);
-            return built is null ? [] : AotEntry.In(path, of, built, now);
-        }, cancel);
+        return of.Length == 0 ? [] : await BackgroundWork.Run(() => In(path, of, before, now), cancel);
+    }
+
+    /// <summary>Each file edited since the last build began, as that build read it, for a reading off the window's thread.</summary>
+    public Dictionary<string, TextSnapshot> Edits => new(edited, PathNames.Comparer);
+
+    /// <summary>What programs have in a file (<see cref="InAsync"/>), <paramref name="before"/> its text as built where it was
+    /// edited since.</summary>
+    public static IReadOnlyList<AotEntry> In(string path, IReadOnlyList<AotProgram> programs, TextSnapshot? before, TextSnapshot now)
+    {
+        TextSnapshot? built = before ?? (programs.Any(p => IsAsBuilt(path, p.Sources[path])) ? now : null);
+        return built is null ? [] : AotEntry.In(path, programs, built, now);
     }
 
     private static bool IsAsBuilt(string path, string hash)

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Lsp;
+using Passenger.Roslyn.Extension;
 using Passenger.Text;
 
 namespace Passenger.App.CSharp;
@@ -15,10 +16,20 @@ public sealed partial class CSharpDocument
     private const string AotDiagnosticSource = "Passenger.Aot";
 
     /// <summary>What the native AOT compiler found at the file's code as last built (<see cref="AotReadiness.InAsync"/>), each a
-    /// warning, and quieter once its statement was edited.</summary>
-    private async Task<IReadOnlyList<Diagnostic>> AotFindingsAsync(CancellationToken cancel) => service.AotIn is not { } found ? []
-        : [.. (await found(document.Path, document.Text.Snapshot, cancel)).Select(e => Own(AotDiagnosticSource, e.Said, e.At,
-            new AotMark(e.Lines.First, e.Lines.Last, e.From is not null, e.Code, e.Stale), e.Stale ? DiagnosticSeverity.Information : DiagnosticSeverity.Warning))];
+    /// warning, and quieter once its statement was edited; and the file's endpoints that native AOT answers with an error, as the
+    /// code stands.</summary>
+    private async Task<IReadOnlyList<Diagnostic>> AotFindingsAsync(LspDocument lsp, CancellationToken cancel)
+    {
+        IReadOnlyList<AotEntry> found = service.AotIn is { } entries ? await entries(document.Path, document.Text.Snapshot, cancel) : [];
+        IReadOnlyList<JsonEndpoint> endpoints = lsp.IsCSharp && service.JsonEndpointsIn is { } untold ? await untold(document.Path, cancel) : [];
+        return
+        [
+            .. found.Select(e => Own(AotDiagnosticSource, e.Said, e.At, new AotMark(e.Lines.First, e.Lines.Last, e.From is not null, e.Code, e.Stale),
+                e.Stale ? DiagnosticSeverity.Information : DiagnosticSeverity.Warning)),
+            .. endpoints.Select(e => Own(AotDiagnosticSource, AotProblems.Said(e), new LspRange(new LspPosition(e.Start.Line, e.Start.Character), new LspPosition(e.End.Line, e.End.Character)),
+                new AotMark(e.Start.Line, e.End.Line, OfPackage: false, Code: null, Stale: false))),
+        ];
+    }
 
     /// <summary>The file's diagnostics with what the compiler found told in the warning .NET's own analyzers have at the same
     /// statement, where they have one: a line says it once. What they said of the code itself they say better.</summary>

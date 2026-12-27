@@ -266,7 +266,7 @@ public partial class MainWindow
     {
         actions = new ActionRegistry(Context, () => keys.Keymap, work);
         actions.Work.Changed += (_, change) => GiveAotWay(change);
-        Editors.Opened += (_, document) => document.Text.Changed += (_, change) => session.AotReadiness.Edited(document.Path, change.Before);
+        Editors.Opened += (_, document) => document.Text.Changed += (_, change) => AotEdited(document.Path, change);
         Editors.Commands.Work = work;
         Dock.Actions = actions;
         Dock.Request = Request;

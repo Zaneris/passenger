@@ -1,7 +1,4 @@
-using Passenger.App.Packages;
-using Passenger.App.Run;
 using Passenger.App.Workspace;
-using Passenger.Core;
 
 namespace Passenger.App;
 
@@ -19,8 +16,11 @@ public partial class MainWindow
         {
             next.UnstatedPackages.LookAgain();
             next.CSharp?.MarksChanged();
-            ShowProjectProblems();
+            next.AotProblems.LookAgain();
         });
+        next.UnstatedPackages.Changed += (_, _) => WhileBound(next, next.AotProblems.LookAgain);
+        next.AotProblems.Changed += (_, _) => WhileBound(next, () => Bottom.Problems.ShowAot(next.AotProblems.HasLooked ? next.AotProblems.Now : null));
+        Bottom.Problems.ShowAot(null);
         buildRun.BuildFinished += (_, built) => WhileBound(next, () =>
         {
             if (built.Succeeded)
@@ -30,13 +30,15 @@ public partial class MainWindow
         });
     }
 
-    /// <summary>Problems' rows of the apps looked through only in part, so more may be wrong with them than is said.</summary>
-    private IEnumerable<Problem> AotCutShortProblems() => session.AotReadiness.Now.Where(p => p.Partial).Select(p =>
+    /// <summary>An open file was edited: what is told of its code follows it, in Problems too.</summary>
+    private void AotEdited(string path, Text.DocumentChangedEventArgs change)
     {
-        string name = Path.GetFileNameWithoutExtension(p.Project);
-        Words said = PackagesWords.AotCutShort(project: Words.Verbatim(name), size: Sizes.Words(session.AotReadiness.Bound), count: p.Findings.Count);
-        return new Problem(ProblemSeverity.Warning, said.English, null, p.Project, new Text.TextPosition(0, 0), name) { Worded = said, Unplaced = true };
-    });
+        session.AotReadiness.Edited(path, change.Before);
+        if (session.AotReadiness.Now.Any(p => p.Sources.ContainsKey(path)))
+        {
+            session.AotProblems.LookAgain();
+        }
+    }
 
     /// <summary>A work of the window's began or said where it is: one of those a look gives way to has it given up.</summary>
     private void GiveAotWay(WorkChange change)

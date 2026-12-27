@@ -5,10 +5,26 @@ using Microsoft.CodeAnalysis.CodeRefactorings;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Editing;
+using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.Text;
+using Passenger.Core;
 using static Passenger.Roslyn.Extension.SyntaxReads;
 
 namespace Passenger.Roslyn.Extension;
+
+/// <summary>The endpoints of some projects' minimal APIs that native AOT answers with an error (<see cref="JsonEndpointsAsked"/>).</summary>
+public sealed class JsonEndpoints : IExtensionWorkspaceMessageHandler<JsonEndpointsAsked, JsonEndpointsFound>
+{
+    public async Task<JsonEndpointsFound> ExecuteAsync(JsonEndpointsAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        List<JsonEndpoint> found = [];
+        foreach (Project project in context.Solution.Projects.Where(p => p.Language == LanguageNames.CSharp && message.Projects.Contains(p.FilePath, PathNames.Comparer)))
+        {
+            found.AddRange(await RouteReading.UntoldAsync(project, message.Path, cancellationToken).ConfigureAwait(false));
+        }
+        return new JsonEndpointsFound([.. found.DistinctBy(e => (e.Path, e.Start))]);
+    }
+}
 
 /// <summary>What a minimal API's endpoints read and write as JSON, of which .NET tells nothing: in an app for native AOT
 /// each answers with an error until a source-generated context names its types and the app's JSON options hold it. Offered
@@ -49,7 +65,34 @@ internal static partial class RouteReading
 
     /// <summary>The types a project's endpoints, or the one named, read and write as JSON, given to the context its JSON options
     /// hold, or to one they are made to hold; null where they lack none, or the app's builder isn't found.</summary>
-    public static async Task<(JsonContexts Contexts, string Name)?> JsonAsync(Project project, (Document Document, TextSpan At)? only, CancellationToken cancel)
+    public static async Task<(JsonContexts Contexts, string Name)?> JsonAsync(Project project, (Document Document, TextSpan At)? only, CancellationToken cancel) =>
+        await LackedAsync(project, s => only is not var (document, at) || (s.Document.Id == document.Id && s.Span == at), cancel).ConfigureAwait(false) is { } lacked ? (lacked.Contexts, lacked.Name) : null;
+
+    /// <summary>The project's endpoints (of one file where <paramref name="path"/> names it) that read or write as JSON a type the
+    /// app's options know nothing of, each by the name of what maps it; none where the options are set by what isn't read here.</summary>
+    public static async Task<IReadOnlyList<JsonEndpoint>> UntoldAsync(Project project, string? path, CancellationToken cancel)
+    {
+        if (await LackedAsync(project, s => path is null || PathNames.Same(s.Document.FilePath ?? string.Empty, path), cancel).ConfigureAwait(false) is not { Sure: true } lacked)
+        {
+            return [];
+        }
+        List<JsonEndpoint> found = [];
+        foreach ((Site site, ITypeSymbol[] types) in lacked.Sites)
+        {
+            if (await site.BindAsync(cancel).ConfigureAwait(false) is { } bound && site.Document.FilePath is { } file)
+            {
+                SyntaxNode named = bound.Call.Expression is MemberAccessExpressionSyntax { Name: { } name } ? name : bound.Call.Expression;
+                LinePositionSpan at = (await site.Document.GetTextAsync(cancel).ConfigureAwait(false)).Lines.GetLinePositionSpan(named.Span);
+                found.Add(new JsonEndpoint(project.FilePath ?? string.Empty, file, new Place(at.Start.Line, at.Start.Character), new Place(at.End.Line, at.End.Character),
+                    [.. types.Select(t => t.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)).Order(StringComparer.Ordinal)]));
+            }
+        }
+        return found;
+    }
+
+    /// <summary>The types the endpoints chosen read and write as JSON that no context the options hold names, by endpoint, with the
+    /// contexts told of them; whether the options hold none but contexts read here (<c>Sure</c>).</summary>
+    private static async Task<(JsonContexts Contexts, string Name, bool Sure, List<(Site Site, ITypeSymbol[] Types)> Sites)?> LackedAsync(Project project, Func<Site, bool> chosen, CancellationToken cancel)
     {
         if (!IsWeb(project) || await project.GetCompilationAsync(cancel).ConfigureAwait(false) is not { } compilation
             || await JsonContexts.OfAsync(project, cancel).ConfigureAwait(false) is not { } contexts)
@@ -59,38 +102,45 @@ internal static partial class RouteReading
         RouteCalls calls = new(project.Solution, null);
         ProjectRoutes reading = new(project, compilation, [], calls, cancel);
         HashSet<ITypeSymbol> types = new(SymbolEqualityComparer.Default);
-        foreach (Site site in (await calls.InAsync(project, cancel).ConfigureAwait(false)).Endpoints.Where(s => only is not var (document, at) || (s.Document.Id == document.Id && s.Span == at)))
+        List<(Site Site, IReadOnlyList<ITypeSymbol> Types)> read = [];
+        foreach (Site site in (await calls.InAsync(project, cancel).ConfigureAwait(false)).Endpoints.Where(chosen))
         {
             if (await site.BindAsync(cancel).ConfigureAwait(false) is { } bound)
             {
-                types.UnionWith(await reading.JsonTypesAsync(bound.Call, bound.Model).ConfigureAwait(false));
+                read.Add((site, await reading.JsonTypesAsync(bound.Call, bound.Model).ConfigureAwait(false)));
+                types.UnionWith(read[^1].Types);
             }
         }
         types.RemoveWhere(static t => !JsonCall.IsNamed(t));
         INamedTypeSymbol? held = null;
+        bool sure = true;
         foreach (Site site in await calls.NamedAsync(project, JsonOptions, cancel).ConfigureAwait(false))
         {
             if (await site.BindAsync(cancel).ConfigureAwait(false) is not { } bound)
             {
                 continue;
             }
+            bool known = false;
             foreach (IdentifierNameSyntax name in bound.Call.DescendantNodes().OfType<IdentifierNameSyntax>())
             {
-                if (bound.Model.GetSymbolInfo(name, cancel).Symbol is INamedTypeSymbol named && contexts.Own.FirstOrDefault(c => SymbolEqualityComparer.Default.Equals(c.Context, named)) is { Context: { } context, Known: var known })
+                if (bound.Model.GetSymbolInfo(name, cancel).Symbol is INamedTypeSymbol named && contexts.Own.FirstOrDefault(c => SymbolEqualityComparer.Default.Equals(c.Context, named)) is { Context: { } context, Known: var told })
                 {
                     held ??= context;
-                    types.ExceptWith(known);
+                    types.ExceptWith(told);
+                    known = true;
                 }
             }
+            sure &= known;
         }
         if (types.Count == 0)
         {
             return null;
         }
+        List<(Site, ITypeSymbol[])> sites = [.. read.Select(r => (r.Site, Types: r.Types.Where(types.Contains).Distinct<ITypeSymbol>(SymbolEqualityComparer.Default).ToArray())).Where(r => r.Types.Length > 0)];
         ITypeSymbol[] lacked = [.. types.OrderBy(t => t.ToDisplayString(), StringComparer.Ordinal)];
         if (held is not null)
         {
-            return (contexts, contexts.Tell(lacked, held, null, null));
+            return (contexts, contexts.Tell(lacked, held, null, null), sure, sites);
         }
         foreach (string creates in (string[])["CreateSlimBuilder", "CreateBuilder", "CreateEmptyBuilder"])
         {
@@ -99,7 +149,7 @@ internal static partial class RouteReading
                 if (await site.BindAsync(cancel).ConfigureAwait(false) is { } bound && bound.Model.GetSymbolInfo(bound.Call, cancel).Symbol?.ContainingType.ToDisplayString() == "Microsoft.AspNetCore.Builder.WebApplication"
                     && bound.Call.Parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Identifier.ValueText: var builder, Parent.Parent: LocalDeclarationStatementSyntax declared } })
                 {
-                    return (contexts, contexts.Tell(lacked, null, site.Document.Id, (declared.Parent as GlobalStatementSyntax ?? (SyntaxNode)declared, (after, _, context) => Holding(after, builder, context))));
+                    return (contexts, contexts.Tell(lacked, null, site.Document.Id, (declared.Parent as GlobalStatementSyntax ?? (SyntaxNode)declared, (after, _, context) => Holding(after, builder, context))), sure, sites);
                 }
             }
         }
