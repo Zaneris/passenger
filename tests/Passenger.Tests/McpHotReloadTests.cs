@@ -126,8 +126,8 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
         await Call(client, McpTools.Stop);
     }
 
-    /// <summary>Two applies, each of an edit to another file, answer each with the file it sent alone: the second names
-    /// only its own file, not the one the first already sent.</summary>
+    /// <summary>Two applies, each of an edit to another file, answer each with the file it sent alone: the second, written on disk
+    /// a moment before as an agent's own file tools write, names only its own file, not the one the first already sent.</summary>
     private async Task An_agents_second_hot_reload_names_only_the_file_it_sent(McpClient client)
     {
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4 });
@@ -136,7 +136,15 @@ public sealed class McpHotReloadTests : McpRig, IClassFixture<RestoredFolders>
         foreach (string file in new[] { "Helper.cs", "Other.cs" })
         {
             string body = file == "Helper.cs" ? "value * 2" : "value / 2";
-            await Call(client, McpTools.Edit, new() { ["path"] = file, ["oldText"] = body, ["newText"] = body + " + 1" });
+            if (file == "Helper.cs")
+            {
+                await Call(client, McpTools.Edit, new() { ["path"] = file, ["oldText"] = body, ["newText"] = body + " + 1" });
+            }
+            else
+            {
+                string path = Path.Combine(Folder, file);
+                File.WriteAllText(path, File.ReadAllText(path).Replace(body, body + " + 1", StringComparison.Ordinal));
+            }
             JsonElement applied = await Call(client, McpTools.HotReload);
             string said = applied.GetProperty("said").GetString()!;
             Assert.True(applied.GetProperty("result").GetString() == "applied" && applied.GetProperty("files").EnumerateArray().Select(f => f.GetString()).SequenceEqual([file])

@@ -46,6 +46,11 @@ public sealed partial class PassengerTools
             return why == window.ScriptsReloadAsSaved() ? new HotReloadInfo("nothingToApply", why.English, [], [], 0, [], false, false)
                 : throw new InvalidOperationException($"Hot Reload cannot apply changes: {why.English}{started}");
         }
+        if (Session.CSharp is { IsReady: true })
+        {
+            // What the agent wrote on disk a moment ago is what it asks to have applied: the server takes it in first.
+            await ServerSettledAsync(null, _ => true, cancel);
+        }
         // The window's Apply Hot Reload Changes, its restarts made as the agent asks (else as Settings say) and never asked.
         DebugSession? before = debugger.Session;
         bool restarting = restart ?? window.Settings.RestartOnRudeEdit;
