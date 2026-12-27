@@ -348,7 +348,7 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
 
     /// <summary>Rename on a file's row in the Solution view, the type it is named after offered with it and left checked,
     /// the type's new name typed over the type's name the box selects and Enter pressed, until the popup closes.</summary>
-    private static void RenameInSolutionView(MainWindow window, string path, string name, string type)
+    internal static void RenameInSolutionView(MainWindow window, string path, string name, string type)
     {
         Choose(window, path);
         Ui.Run(window, AppActions.Rename);
@@ -362,7 +362,7 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
     }
 
     /// <summary>The person's Undo with a file's row chosen in the Solution view.</summary>
-    private static void UndoInSolutionView(MainWindow window, string path)
+    internal static void UndoInSolutionView(MainWindow window, string path)
     {
         Choose(window, path);
         Ui.Run(window, EditorActions.Undo);

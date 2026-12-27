@@ -317,8 +317,8 @@ public partial class MainWindow
     /// <summary>Renames a file and, when asked, the type it is named after: the language server renames the type
     /// everywhere it is used, from its declaration (a markup file's in its code-behind, a Razor component's with none
     /// where the server takes its class, <see cref="TypeRename.ComponentAsync"/>), then the file and any other named after
-    /// the type (Foo.Designer.cs, a code-behind) take its name, the markup its class is made with following
-    /// (<see cref="TypeRename.MarkupAsync"/>), all one command for Undo. Null once renamed, else why not.</summary>
+    /// the type (Foo.Designer.cs, a code-behind) take its name, its class's markup (<see cref="TypeRename.MarkupAsync"/>)
+    /// and the XAML naming it following, all one command for Undo. Null once renamed, else why not.</summary>
     public async Task<Words?> RenameWithTypeAsync(string path, string name, TypeRename.FileType type, bool renameType)
     {
         string renamed = TypeRename.Stem(name);
@@ -389,16 +389,23 @@ public partial class MainWindow
                 markup = named is null ? new([], null) : await TypeRename.MarkupAsync(session.Xaml, named, renamed, renameFiles: true);
                 // A type declared whole again elsewhere (the file a copy of another) is renamed in the file named alone.
                 given = named is { Apart: true } ? TypeRename.Only(given, type.Declaring) : given;
+                (IReadOnlyList<(string Path, IReadOnlyList<Lsp.LspTextEdit> Edits)> inXaml, Words? unnamed) = named is null or { Apart: true } ? ([], null)
+                    : await assist.Languages.Xaml.TypeRenameAsync(named, renamed, asked, patience);
+                if (unnamed is not null)
+                {
+                    return (Refusals.NotRenamed(type.Name, unnamed), given);
+                }
                 return await WorkspaceEdits.StaleAsync(Editors, paths => server.HeldTextsAsync(paths), given, asked.Since, patience,
                         elsewhere: after => server.WrittenSinceAsync(after)) is { } stale
-                    ? (Refusals.NotRenamed(type.Name, stale), given) : (null, given);
+                    ? (Refusals.NotRenamed(type.Name, stale), given) : (null, TypeRename.With(given, inXaml));
             }, answer => answer.Item1 is not null);
             if (refused is not null || asked is null)
             {
                 return refused;
             }
             if (markup.ClassFile is { } xaml && named?.FullName is { } fullName
-                && TypeRename.ClassEdit(xaml, WorkspaceEdits.Answered(Editors, asked)(xaml), fullName, renamed) is { } classEdit)
+                && TypeRename.ClassEdit(xaml, WorkspaceEdits.Answered(Editors, asked)(xaml), fullName, renamed) is { } classEdit
+                && !WorkspaceEdits.Changes(made, classEdit.Path, classEdit.Edit.Range))
             {
                 made = TypeRename.With(made, classEdit.Path, classEdit.Edit);
             }

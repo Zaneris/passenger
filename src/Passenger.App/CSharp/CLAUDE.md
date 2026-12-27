@@ -11,7 +11,8 @@ Roslyn's server itself is src/Passenger.Lsp.
   `ConfigurationSource`, which also tells code that gives configuration unseen, where nothing is said to be missing;
   a .env file `DotEnvFiles`; OpenTelemetry's `OtlpEnvironment.Configured` over `ConfigurationFiles.ReadInRun`); a server's
   documentation reaches a card through `InfoCard.AddDocumentation`, a symbol's whole one is `WholeDocumentations`; a
-  Rename box opens only through `CodeActions.AskRename`; a list or card a person asks for at a place is a `LatestAsk`
+  Rename box opens only through `CodeActions.AskRename`, and whatever else renames a type has its XAML follow through
+  `XamlAssist.TypeRenameAsync`; a list or card a person asks for at a place is a `LatestAsk`
   (a later ask of its kind lets the waiting one go; it opens only while its place stands), Show Fixes opening at once
   in a project `CSharpService.HasCompiled` hasn't seen compile, its server's parts joining; a completion list worked
   out over a wait ends in `LanguageAssist.OvertakenAsync`, and answers a Tab held for it (`CodeCompletion.HoldTab`); a refactoring's check of what it is asked

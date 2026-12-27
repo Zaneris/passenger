@@ -841,7 +841,7 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// its text as the rename's request found it (<paramref name="asked"/>), by path; or why the rename cannot follow its
     /// uses. None for a symbol XAML never names, or with no XAML Passenger reads.</summary>
     internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, Words? Problem)> CodeRenameAsync(Roslyn.Extension.NamedSymbol? named,
-        string name, Asked asked, Patience? patience = null)
+        string name, Asked? asked, Patience? patience = null)
     {
         // Only what the folder's code declares is renamed: a library's symbol is the library's.
         if (named is not { Path: not null } || context.Xaml?.Invoke() is not { } xaml || context.CSharp is not { } csharp
@@ -850,7 +850,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             return ([], null);
         }
         Dictionary<string, TextSnapshot> held = new(PathNames.Comparer);
-        foreach ((OpenDocument document, ChangeTracker tracker) in asked.Trackers)
+        foreach ((OpenDocument document, ChangeTracker tracker) in asked?.Trackers ?? new Dictionary<OpenDocument, ChangeTracker>())
         {
             held[document.Path] = tracker.Snapshot;
         }
@@ -885,6 +885,23 @@ internal sealed partial class XamlAssist : LanguageAssist
             IEnumerable<TextEdit> edits = file.SelectMany(f => f.Edits).DistinctBy(e => e.Start);
             return (file.Key, (IReadOnlyList<LspTextEdit>)[.. edits.Select(e => new LspTextEdit(lines.RangeOf(new TextRange(e.Start, e.Length)), e.Text))]);
         })], null);
+    }
+
+    /// <summary>The edits XAML takes as a type is renamed by anything but Rename at its name, its file's rename or a code
+    /// action's edit (<see cref="CodeRenameAsync(Roslyn.Extension.NamedSymbol?, string, Asked?, Patience?)"/>), asked before
+    /// the C# changes; the server asked for the type only where a project that can use it holds XAML.</summary>
+    internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, Words? Problem)> TypeRenameAsync(TypeRename.Named type,
+        string name, Asked? asked, Patience? patience = null)
+    {
+        if (type.Id is not { } id || context.CSharp is not { Session: { IsLoaded: true } session } csharp || context.Xaml?.Invoke() is not { } xaml
+            || csharp.ProjectsUsing(type.Declaring) is not [{ } project, ..] projects || !await xaml.HoldsXamlAsync(projects))
+        {
+            return ([], null);
+        }
+        // Another project may declare a type of the same name.
+        Roslyn.Extension.NamedSymbol? symbol = (await session.SymbolsNamedAsync(id, 100)).Symbols
+            .FirstOrDefault(s => s.Path is { } path && csharp.ProjectsUsing(path) is [{ } holder, ..] && holder == project);
+        return await CodeRenameAsync(symbol, name, asked, patience);
     }
 
     /// <summary>The edits MAUI expressions take as a symbol they read, declared as <paramref name="old"/>, is renamed to

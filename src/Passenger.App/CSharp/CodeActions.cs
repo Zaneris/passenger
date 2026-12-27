@@ -809,13 +809,14 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             return new RefactorOutcome(AssistWords.CannotBeRenamed, null, [], []);
         }
         // A type declared whole again elsewhere (a file copied beside its original), renamed where this file declares it, is renamed here alone.
-        if (type is { Apart: true } && PathNames.Same(type.Declaring, document.Path))
+        bool alone = type is { Apart: true } && PathNames.Same(type.Declaring, document.Path);
+        if (alone)
         {
             edit = TypeRename.Only(edit, document.Path);
         }
         NamedSymbol? symbol = component is null && document.Language == Languages.Language.CSharp ? godot?.Symbol ?? (await context.Now(document).SymbolAtAsync(at.Offset))?.Renamed : null;
         // Its uses in XAML, found where it is declared still: a binding's path, x:DataType, x:Static, a handler, a tag.
-        (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> inXaml, Words? unfollowed) = symbol is not null
+        (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> inXaml, Words? unfollowed) = symbol is not null && !alone
             ? await context.Languages.Xaml.CodeRenameAsync(symbol, own, asked, patience) : ([], null);
         if (unfollowed is not null)
         {
@@ -1428,12 +1429,25 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// what it makes, moves or deletes followed as a refactoring's are (<see cref="AssistContext.ChangeFilesAsync"/>), once
     /// its files have landed: the files it changed and moved and those it left, with that it is done when the status bar said
     /// it was waiting for one, or that a file could not follow its type, or why not, each said as <paramref name="what"/>. A
-    /// type it renames takes along what Rename's does (<see cref="TakenAlongAsync"/>), whatever action made it.</summary>
+    /// type it renames takes its XAML (<see cref="XamlAssist.TypeRenameAsync"/>) and its files along, as Rename's does.</summary>
     internal async Task<RefactorOutcome> ApplyEditAsync(System.Text.Json.JsonElement edit, Asked? asked, Words title, Words what)
     {
         List<(string From, string To)> moves = [];
         foreach ((TypeRename.Named type, string name) in await TypeRename.RenamedByAsync(context.Editors, edit, asked))
         {
+            try
+            {
+                (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> inXaml, Words? unnamed) = await context.Languages.Xaml.TypeRenameAsync(type, name, asked);
+                if (unnamed is not null)
+                {
+                    return RefactorOutcome.Refused(Refusals.NotApplied(what, unnamed));
+                }
+                edit = TypeRename.With(edit, inXaml);
+            }
+            catch (LanguageServerFailed failed)
+            {
+                return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
+            }
             TakenAlong along = await TakenAlongAsync(type, name, RenameSettings.RenameFiles, edit, asked);
             edit = along.Edit;
             moves.AddRange(along.Moves.Where(m => !moves.Any(n => PathNames.Same(n.From, m.From))));

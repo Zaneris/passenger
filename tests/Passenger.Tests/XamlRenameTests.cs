@@ -116,6 +116,9 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
         Flow.StepApart("renaming an ObservableProperty field renames its property's uses and change method, and a binding to its property renames the field", () => new XamlRenameTests(shop), t => t.Renaming_an_ObservableProperty_field_renames_its_propertys_uses_and_change_method_and_a_binding_to_its_property_renames_the_field());
         Flow.StepApart("renaming a RelayCommand method renames its command's and cancel command's uses, and a binding to the cancel command renames the method", () => new XamlRenameTests(shop), t => t.Renaming_a_RelayCommand_method_renames_its_command_and_cancel_commands_uses_and_a_binding_to_the_cancel_command_renames_the_method());
         Flow.StepApart("a type renamed from its constructor, its finalizer, a place making one or its record's parameters renames the XAML naming it", () => new XamlRenameTests(shop), t => t.A_type_renamed_from_its_constructor_its_finalizer_a_place_making_one_or_its_records_parameters_renames_the_xaml_naming_it());
+        Flow.StepApart("a file renamed in the Solution view with its type renames the XAML naming the type", () => new XamlRenameTests(shop), t => t.A_file_renamed_in_the_solution_view_with_its_type_renames_the_xaml_naming_the_type());
+        Flow.StepApart("a code action renaming a type renames the XAML naming it", () => new XamlRenameTests(shop), t => t.A_code_action_renaming_a_type_renames_the_xaml_naming_it());
+        Flow.StepApart("a copy's type renamed leaves the XAML naming the original's", () => new XamlRenameTests(shop), t => t.A_copys_type_renamed_leaves_the_xaml_naming_the_originals());
     }
 
     /// <summary>Rename on a binding's property in a view hands over to C#'s: the view model's property, its use in another C#
@@ -267,6 +270,89 @@ public sealed class XamlRenameTests : IClassFixture<XamlRenameTests.Shop>
         }
         window.Close();
     }
+
+    /// <summary>A C# file renamed in the Solution view, the type it is named after with it, renames the view's elements,
+    /// x:DataType and x:Type naming the type, as Rename at the type does, all one step of Undo there (#3750).</summary>
+    private void A_file_renamed_in_the_solution_view_with_its_type_renames_the_xaml_naming_the_type()
+    {
+        shop.Write([("ViewModels/Person.cs", Person), ("Views/PeopleCard.axaml", PersonCard), ("Views/PeopleCard.axaml.cs", PeopleCardCode)]);
+        string view = shop.PathOf("Views/PeopleCard.axaml");
+        MainWindow window = shop.Open(ReaderPath);
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+
+        CodeBehindRenameTests.RenameInSolutionView(window, shop.PathOf("ViewModels/Person.cs"), "Human", "Person");
+        Assert.Equal(Person.Replace("Person", "Human", StringComparison.Ordinal), File.ReadAllText(shop.PathOf("ViewModels/Human.cs")));
+        Assert.True(File.ReadAllText(view) == PersonCard.Replace("vm:Person", "vm:Human", StringComparison.Ordinal),
+            $"the view naming Person kept its old name once Person.cs was renamed with it ({window.Status}):\n{File.ReadAllText(view)}");
+
+        CodeBehindRenameTests.UndoInSolutionView(window, shop.PathOf("ViewModels/Human.cs"));
+        Assert.True(File.ReadAllText(view) == PersonCard && File.ReadAllText(shop.PathOf("ViewModels/Person.cs")) == Person,
+            $"one Undo did not put the file, its type and the view back ({window.Status}):\n{File.ReadAllText(view)}");
+        window.Close();
+    }
+
+    /// <summary>Show Fixes' Fix name violation at a type's name, and the server's Rename type to match its file, rename the
+    /// view's uses of the type with it, in a view open or not, in one step of Undo (#3750).</summary>
+    private void A_code_action_renaming_a_type_renames_the_xaml_naming_it()
+    {
+        string lower = Person.Replace("Person", "person", StringComparison.Ordinal);
+        string card = PersonCard.Replace("vm:Person", "vm:person", StringComparison.Ordinal);
+        shop.Write([("ViewModels/Human.cs", lower), ("Views/PeopleCard.axaml", card), ("Views/PeopleCard.axaml.cs", PeopleCardCode)]);
+        string view = shop.PathOf("Views/PeopleCard.axaml");
+        MainWindow window = shop.Open(shop.PathOf("ViewModels/Human.cs"));
+        OpenDocument code = window.EditorArea.Active!;
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+
+        TypeRenameTests.ContextAction(window, "class per", "Fix name violation: Person");
+        Ui.WaitFor(() => code.Text.Snapshot.ToString() == Person, () => $"the fix to rename the type: {window.Status}\n{code.Text.Snapshot}");
+        Ui.Settle();
+        Assert.True(File.ReadAllText(view) == PersonCard, $"the view naming person kept its old name once a fix renamed it Person ({window.Status}):\n{File.ReadAllText(view)}");
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(view) == card && code.Text.Snapshot.ToString() == lower,
+            () => $"one Undo to put the fix's rename back in both files ({window.Status}):\n{File.ReadAllText(view)}\n{code.Text.Snapshot}");
+
+        window.OpenFile(view);
+        OpenDocument shown = window.EditorArea.Active!;
+        window.OpenFile(code.Path);
+        Ui.Settle();
+        TypeRenameTests.ContextAction(window, "class per", "Rename type to Human");
+        Ui.WaitFor(() => code.Text.Snapshot.ToString().Contains("class Human", StringComparison.Ordinal), () => $"the action to rename the type as its file: {window.Status}\n{code.Text.Snapshot}");
+        Ui.Settle();
+        Assert.True(shown.Text.Snapshot.ToString() == PersonCard.Replace("vm:Person", "vm:Human", StringComparison.Ordinal),
+            $"the open view naming person kept its old name once an action renamed it Human ({window.Status}):\n{shown.Text.Snapshot}");
+        window.Close();
+    }
+
+    /// <summary>A type a copied file declares again, renamed in the copy, is the copy's alone, so the view goes on naming the
+    /// original's, which keeps its name.</summary>
+    private void A_copys_type_renamed_leaves_the_xaml_naming_the_originals()
+    {
+        shop.Write([("ViewModels/Person.cs", Person), ("ViewModels/PersonCopy.cs", Person), ("Views/PeopleCard.axaml", PersonCard), ("Views/PeopleCard.axaml.cs", PeopleCardCode)]);
+        MainWindow window = shop.Open(shop.PathOf("ViewModels/PersonCopy.cs"));
+
+        XamlTests.RenameInCode(window, "class Per", "Human");
+        Assert.Contains("class Human", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
+        Assert.Equal(Person, File.ReadAllText(shop.PathOf("ViewModels/Person.cs")));
+        Assert.True(File.ReadAllText(shop.PathOf("Views/PeopleCard.axaml")) == PersonCard,
+            $"the view naming the original's Person took the copy's new name ({window.Status}):\n{File.ReadAllText(shop.PathOf("Views/PeopleCard.axaml"))}");
+        window.Close();
+    }
+
+    private const string Person = """
+        namespace Shop.ViewModels;
+
+        public class Person
+        {
+            public int Age { get; set; }
+
+            public static object Made() => new Person();
+        }
+
+        """;
+
+    /// <summary><see cref="PeopleCard"/> naming one type alone: in an element, its x:DataType and an x:Type.</summary>
+    private static readonly string PersonCard = PeopleCard.Replace("vm:Badge", "vm:Person", StringComparison.Ordinal).Replace("vm:Pet", "vm:Person", StringComparison.Ordinal);
 
     private const string People = """
         namespace Shop.ViewModels;

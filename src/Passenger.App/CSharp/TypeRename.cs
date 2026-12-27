@@ -31,6 +31,9 @@ public static class TypeRename
     public sealed record Named(string Type, string? FullName, string Declaring, IReadOnlyList<string> Files)
     {
         public bool Apart { get; init; }
+
+        /// <summary>The type's documentation id (<c>T:App.Person`1</c>); null for a Razor component's class.</summary>
+        public string? Id { get; init; }
     }
 
     /// <summary>What a type's rename takes along of the markup its class is made with: the files moved with it, and the
@@ -51,6 +54,7 @@ public static class TypeRename
         IReadOnlyList<LspLocation> definitions = await server.DefinitionAsync(offset, cancel);
         string? type = null;
         string? fullName = null;
+        string? id = null;
         string? declaring = null;
         string? component = null;
         string here = DocumentUris.ToPath(server.Uri);
@@ -69,7 +73,7 @@ public static class TypeRename
             }
             if (type is null)
             {
-                (type, fullName, _) = declared;
+                (type, fullName, _, id) = declared;
                 declaring = path;
             }
             if (declared.Name == type)
@@ -95,7 +99,7 @@ public static class TypeRename
                 files.Add(path);
             }
         }
-        return new Named(type, fullName, declaring, files) { Apart = apart };
+        return new Named(type, fullName, declaring, files) { Apart = apart, Id = id };
     }
 
     /// <summary>The class a Razor component's file makes, as the server holds it: the type a rename names, declared by the
@@ -263,10 +267,10 @@ public static class TypeRename
             edit?["range"]?["start"] is { } start ? (start["line"]?.GetValue<int>() ?? 0, start["character"]?.GetValue<int>() ?? 0) : (0, 0);
     }
 
-    /// <summary>The type declared at a place the server gave in a file, with its <c>x:Class</c> name; null when none is. A
-    /// place in an open file is in its text as the question was <paramref name="asked"/>, read where what was typed since
-    /// has taken it.</summary>
-    private static (string Name, string? FullName, bool Partial)? Declared(EditorArea editors, Asked asked, string path, LspLocation place)
+    /// <summary>The type declared at a place the server gave in a file, with its <c>x:Class</c> name and its id; null when none
+    /// is. A place in an open file is in its text as the question was <paramref name="asked"/>, read where what was typed
+    /// since has taken it.</summary>
+    private static (string Name, string? FullName, bool Partial, string Id)? Declared(EditorArea editors, Asked asked, string path, LspLocation place)
     {
         if (Syntax(editors, path) is not { } parsed)
         {
@@ -276,7 +280,8 @@ public static class TypeRename
             ? since.MapOffset(ServerLines.Of(since.Snapshot).OffsetOf(place.Range.Start))
             : ServerLines.Of(parsed.Text).OffsetOf(place.Range.Start);
         return DeclarationAt(parsed.Root, offset) is { } declaration && Identifier(declaration) is { } name
-            ? (name.ValueText, FullName(declaration, name.ValueText), declaration is TypeDeclarationSyntax { Modifiers: var modifiers } && modifiers.Any(SyntaxKind.PartialKeyword))
+            ? (name.ValueText, FullName(declaration, name.ValueText), declaration is TypeDeclarationSyntax { Modifiers: var modifiers } && modifiers.Any(SyntaxKind.PartialKeyword),
+                IdOf(declaration))
             : null;
     }
 
@@ -381,8 +386,8 @@ public static class TypeRename
     /// <summary>The types an edit renames, whatever made it, each named as <see cref="NamedAsync"/> names one (its files
     /// those named after it whose declarations the edit renames) with its new name: a C# file's type declarations before and
     /// after the edit, in order, one whose name alone changed renamed, none in a file whose declarations it adds, takes or
-    /// changes the kind of. Each file as the edit was made for it (<see cref="WorkspaceEdits.Answered"/>), parsed off the
-    /// window's thread; one it changes in more than one step is passed over.</summary>
+    /// changes the kind of, nor one taking a name the file declared before (two moved past each other). Each file as the
+    /// edit was made for it, parsed off the window's thread; one it changes in more than one step is passed over.</summary>
     public static async Task<IReadOnlyList<(Named Type, string Name)>> RenamedByAsync(EditorArea editors, JsonElement edit, Asked? asked)
     {
         Func<string, TextSnapshot?> answered = WorkspaceEdits.Answered(editors, asked);
@@ -423,11 +428,12 @@ public static class TypeRename
             {
                 continue;
             }
+            HashSet<string> had = [.. before.Select(Qualified)];
             foreach ((SyntaxNode was, SyntaxNode now) in before.Zip(after))
             {
                 string old = Identifier(was)!.Value.ValueText;
                 string name = Identifier(now)!.Value.ValueText;
-                if (old == name)
+                if (old == name || had.Contains(Qualified(now)))
                 {
                     continue;
                 }
@@ -437,7 +443,7 @@ public static class TypeRename
                 {
                     whole.Add(key);
                 }
-                (Named type, string? taking) = renamed.TryGetValue(key, out (Named, string?) known) ? known : (new Named(old, FullName(was, old), path, []), name);
+                (Named type, string? taking) = renamed.TryGetValue(key, out (Named, string?) known) ? known : (new Named(old, FullName(was, old), path, []) { Id = IdOf(was) }, name);
                 List<string> named = [.. type.Files];
                 if (IsNamedAfter(path, old) && !named.Contains(path))
                 {
@@ -483,6 +489,8 @@ public static class TypeRename
         }
         return string.Join('.', names);
     }
+
+    private static string IdOf(SyntaxNode declaration) => $"T:{Qualified(declaration)}";
 
     /// <summary>The type whose name is at an offset of a file's syntax: a class, struct, interface, record, enum or
     /// delegate declared there, or the type a constructor or finalizer named there makes.</summary>
