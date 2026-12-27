@@ -8,11 +8,12 @@ namespace Passenger.App.Run;
 
 /// <summary>Whether a part of a run of several parts is ready for the parts after it, as it says (<see cref="RunPart.Ready"/>):
 /// once it ends with exit code 0, once a line its program writes matches its pattern, or once something listens at its
-/// address (a .NET project naming none: once its host says it serves, <see cref="ListeningLines"/>). Its lines are heard
+/// address (a .NET project naming none: once its host says it serves, <see cref="ListeningLines"/>, or once something
+/// listens where <paramref name="serves"/> says its web server serves it, which says so in no words of .NET's). Its lines are heard
 /// from its console from the start (<see cref="Hear"/>), a debugged program's from its Debug tab's placing
 /// (<see cref="HearPlaced"/>), or read off its terminal's screen as it changes (<see cref="Watch"/>). A UI-thread object,
 /// disposed with its wait.</summary>
-public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDisposable
+public sealed class PartReadiness(RunPart part, string name, bool dotnet, Uri? serves = null) : IDisposable
 {
     private readonly TaskCompletionSource<Words?> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly List<IDisposable> hearing = [];
@@ -26,7 +27,7 @@ public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDis
     {
         ReadyWhen.Exited => LaunchWords.WaitingToEnd(name),
         ReadyWhen.Line => LaunchWords.WaitingForLine(name, part.ReadyText),
-        _ => part.ReadyText.Length > 0 ? LaunchWords.WaitingToListen(name, part.ReadyText) : LaunchWords.WaitingForHost(name),
+        _ => Listened.Length > 0 ? LaunchWords.WaitingToListen(name, Listened) : LaunchWords.WaitingForHost(name),
     };
 
     /// <summary>Hears each line its program writes to a console from now, a console heard already passed over.</summary>
@@ -60,7 +61,10 @@ public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDis
     }
 
     /// <summary>Whether its wait reads its program's lines: a line's, or a .NET host's start.</summary>
-    private bool HearsLines => part.Ready == ReadyWhen.Line || part.Ready == ReadyWhen.Listening && part.ReadyText.Length == 0;
+    private bool HearsLines => part.Ready == ReadyWhen.Line || part.Ready == ReadyWhen.Listening && Listened.Length == 0;
+
+    /// <summary>Where something is to listen, as written or served; empty for a host that says so itself.</summary>
+    private string Listened => part.ReadyText.Length > 0 ? part.ReadyText : serves?.AbsoluteUri ?? string.Empty;
 
     /// <summary>Reads each line of a terminal's screen as it changes, the lines it held as it started among them.</summary>
     public void Watch(TerminalRun run)
@@ -104,11 +108,11 @@ public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDis
             return LaunchWords.PatternUnread(name, part.ReadyText, unread ?? string.Empty);
         }
         using CancellationTokenSource listening = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        if (part.Ready == ReadyWhen.Listening && part.ReadyText.Length > 0)
+        if (part.Ready == ReadyWhen.Listening && Listened.Length > 0)
         {
-            if (AddressOf(part.ReadyText) is not { } address)
+            if (AddressOf(Listened) is not { } address)
             {
-                return LaunchWords.NoHostAndPort(name, part.ReadyText);
+                return LaunchWords.NoHostAndPort(name, Listened);
             }
             IdeErrors.Observe(ListenAsync(address, listening.Token));
         }
@@ -146,7 +150,7 @@ public sealed class PartReadiness(RunPart part, string name, bool dotnet) : IDis
         bool? up = await BackgroundWork.Unheld(() => BrowserLaunch.ListeningAsync(address, stop));
         if (up is { } listened)
         {
-            ready.TrySetResult(listened ? null : LaunchWords.NothingListened(part.ReadyText, name));
+            ready.TrySetResult(listened ? null : LaunchWords.NothingListened(Listened, name));
         }
     }
 

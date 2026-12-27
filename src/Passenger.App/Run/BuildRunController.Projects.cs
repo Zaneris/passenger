@@ -221,7 +221,7 @@ public sealed partial class BuildRunController
                 BuiltEdits? its = edits is null || start.Plan is null ? null : i == LastPlanned(starts) ? Take(ref edits) : session.Debug.Copied(edits);
                 work.Say(LaunchWords.StartingCopy(start.Name, i + 1, starts.Count));
                 // What the parts after it wait for, heard from its first line.
-                using PartReadiness readiness = new(start.Part, start.Name, start.Configuration is not null);
+                using PartReadiness readiness = new(start.Part, start.Name, start.Configuration is not null, start.Plan?.Served?.Address);
                 if (tab is not null)
                 {
                     readiness.Hear(tab.Console);
@@ -722,6 +722,7 @@ public sealed partial class BuildRunController
             edits?.Dispose();
             return failed.Why;
         }
+        run.Plan = plan;
         run.StartedBy = Mcp.AgentCall.Current?.Connection;
         copyRuns.Add((profile.Name, place, run));
         profileRuns[run] = (profile, configuration, place);

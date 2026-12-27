@@ -1893,6 +1893,7 @@ public sealed partial class BuildRunController
     /// which it takes. Null once it runs, else why not.</summary>
     private async Task<Words?> StartInTabAsync(PartRun tab, LaunchPlan plan, bool held, Working work, BuiltEdits? edits, Action started)
     {
+        tab.Plan = plan;
         LiveApp? inspected = tab.App = session.InspectedPart(plan, tab.Run);
         session.RunShownChanged();
         Words? refused = await tab.StartAsync(StartOf(inspected?.Plan ?? plan, held), null);

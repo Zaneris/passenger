@@ -2288,7 +2288,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         (IReadOnlyList<string> debugged, IReadOnlyList<INamedRun> ran, IReadOnlyList<Words> said) = started;
         IReadOnlyList<string> notes = [.. said.Select(n => n.English)];
         List<(INamedRun Run, HeardServing Serving)> each = [.. ran.Select(r => (r, new HeardServing(() => r, () => (r as TerminalRun)?.Session,
-            r is PartRun part ? part.Runner.Shown : () => TextSnapshot.Empty)))];
+            r is PartRun part ? part.Runner.Shown : () => TextSnapshot.Empty, () => (r as PartRun)?.Plan ?? (r as TerminalRun)?.Plan)))];
         AgentCall.Say(string.Create(CultureInfo.InvariantCulture, $"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for each of its programs to end, its host to start or its game to be up"));
         // A terminal's screen raises nothing an agent's wait can hear: looked at every 50 ms.
         await Until(() => each.All(e => e.Run.Ended.IsCompleted || e.Serving.Serves() || GameUpIn(e.Run)), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
@@ -2377,7 +2377,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new InvalidOperationException($"{part.Name} could not restart: {Tail(part.Runner.ForAgents(), 5)}");
         }
-        HeardServing serving = new(() => part, () => null, part.Runner.Shown);
+        HeardServing serving = new(() => part, () => null, part.Runner.Shown, () => part.Plan);
         // A part's console raises nothing an agent's wait can hear as a whole: looked at every 50 ms.
         await Until(() => part.Ended.IsCompleted || serving.Serves(), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
         Task<int> ended = part.Ended;
@@ -3399,8 +3399,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>A program's output heard as it comes, each line once it is whole, from its console or its terminal tab, for
-    /// the words its host says as it starts serving (<see cref="ListeningLines"/>): the debugged program's, or Run's.</summary>
-    private sealed class HeardServing(Func<object?> program, Func<global::Passenger.Terminal.TerminalSession?> terminal, Func<TextSnapshot> console)
+    /// the words its host says as it starts serving (<see cref="ListeningLines"/>): the debugged program's, or Run's. An
+    /// ASP.NET app on .NET Framework serves once its port is listened at, which its plan names.</summary>
+    private sealed class HeardServing(Func<object?> program, Func<global::Passenger.Terminal.TerminalSession?> terminal, Func<TextSnapshot> console, Func<LaunchPlan?> plan)
     {
         /// <summary>How long more addresses are listened for after the first, where the host never says it started.</summary>
         private static readonly TimeSpan MoreAddresses = TimeSpan.FromSeconds(1);
@@ -3410,24 +3411,29 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         private int consoleNext;
         private long terminalNext;
         private long firstAddress;
+        private Uri? served;
 
         /// <summary>The program the debugger shows (<see cref="DebugController.Session"/>), from its Debug console or its tab.</summary>
         public static HeardServing Debugged(DebugController debugger) =>
-            new(() => debugger.Session, () => debugger.Session?.Terminal?.Session, () => debugger.Output(debugger.Session));
+            new(() => debugger.Session, () => debugger.Session?.Terminal?.Session, () => debugger.Output(debugger.Session), () => debugger.Chosen?.Plan);
 
         /// <summary>Run's program, from the Run console or its terminal configuration's tab.</summary>
         public static HeardServing Ran(ProjectSession session) =>
-            new(() => session.RunProgram, () => (session.RunProgram as TerminalRun)?.Session, session.Runner.Shown);
+            new(() => session.RunProgram, () => (session.RunProgram as TerminalRun)?.Session, session.Runner.Shown, () => session.RunPlan);
 
         /// <summary>Whether the program serves now: its host said it started, or an address was heard a moment ago.</summary>
         public bool Serves()
         {
             Hear();
-            return lines.HostStarted || lines.Addresses.Count > 0 && System.Diagnostics.Stopwatch.GetElapsedTime(firstAddress) >= MoreAddresses;
+            if (program() is not null && plan()?.Served is { } app && OperatingSystem.IsWindows() && PortHolders.Of(app.Address.Port) is not null)
+            {
+                served = app.Address;
+            }
+            return served is not null || lines.HostStarted || lines.Addresses.Count > 0 && System.Diagnostics.Stopwatch.GetElapsedTime(firstAddress) >= MoreAddresses;
         }
 
         /// <summary>Where the program serves, in an agent's words, once it has said; else null.</summary>
-        public string? Said => lines.Addresses.Count > 0 ? $"listening at {string.Join(", ", lines.Addresses)}"
+        public string? Said => served is not null ? $"listening at {served.AbsoluteUri}" : lines.Addresses.Count > 0 ? $"listening at {string.Join(", ", lines.Addresses)}"
             : lines.HostStarted ? "its host started" : null;
 
         private void Hear()

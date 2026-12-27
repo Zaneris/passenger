@@ -42,6 +42,9 @@ public sealed class TerminalRun : INamedRun
 
     public TerminalSession Session { get; }
 
+    /// <summary>What it was started by, for a project of a run of several; null otherwise.</summary>
+    public LaunchPlan? Plan { get; internal set; }
+
     /// <summary>The agent whose call started it (its run, or an action it ran), by its connection; null for a person's run.</summary>
     public Mcp.AgentConnection? StartedBy { get; set; }
 

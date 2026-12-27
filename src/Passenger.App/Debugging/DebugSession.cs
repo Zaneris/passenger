@@ -2379,6 +2379,7 @@ public sealed class DebugSession
                 break;
             case DapEvents.Process:
                 ProcessEvent started = body.Read<ProcessEvent>();
+                Unrecorded ??= started.Unrecorded?.Said;
                 if (started.SystemProcessId is int processId)
                 {
                     processLocal = started.IsLocalProcess != false;

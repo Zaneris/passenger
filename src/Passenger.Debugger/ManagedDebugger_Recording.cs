@@ -43,6 +43,9 @@ public partial class ManagedDebugger
     /// made for it, or its runtime did not load it.</summary>
     private Core.Words? _unrecorded;
 
+    /// <summary>Why the program records none of its calls, as far as is known; null while nothing says so.</summary>
+    public Core.Words? RecordsNothing => _unrecorded;
+
     /// <summary>The ring's position read up to.</summary>
     private ulong _ringRead;
 

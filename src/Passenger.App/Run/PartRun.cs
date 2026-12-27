@@ -81,6 +81,9 @@ public sealed class PartRun : INamedRun, IDisposable
     /// <summary>For a copy of a game its configuration runs several of, which copy it is; null for a part of a run.</summary>
     public GameCopy? Copy { get; init; }
 
+    /// <summary>What its program was last started by; null before, and for one that is no project's.</summary>
+    public LaunchPlan? Plan { get; internal set; }
+
     public OutputView Console { get; }
 
     public ProcessRunner Runner { get; }

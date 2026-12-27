@@ -1058,7 +1058,12 @@ public static class DapSymbolStatus
     public const string None = "Not loaded";
 }
 
-public sealed record ProcessEvent(string Name, int? SystemProcessId = null, bool? IsLocalProcess = null, string? StartMethod = null);
+public sealed record ProcessEvent(string Name, int? SystemProcessId = null, bool? IsLocalProcess = null, string? StartMethod = null)
+{
+    /// <summary>This debugger's own: why the program just started records none of its calls, where that is known already, as of
+    /// one on .NET Framework; null otherwise.</summary>
+    public DapMessage? Unrecorded { get; init; }
+}
 
 /// <summary>This debugger's own request for what Hot Reload needs of the program: <paramref name="Hold"/> stops a running
 /// program for the update being made, until <see cref="DapCommands.HotReloadRelease"/> lets it go.</summary>

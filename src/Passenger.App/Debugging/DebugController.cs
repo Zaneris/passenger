@@ -3596,7 +3596,7 @@ public sealed partial class DebugController : IDisposable
         DebugState.Paused => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
         DebugState.Running when session.ShuttingDown is { } said => said,
         DebugState.Running when session.Progress is { } busy => DebuggingWords.WaitsForDebugger(name, busy),
-        DebugState.Running when session.Records && session.RecordsFromStart => DebuggingWords.RunningRecorded(name),
+        DebugState.Running when session.Records && session.RecordsFromStart && session.RecordsNothing is null => DebuggingWords.RunningRecorded(name),
         DebugState.Running => DebuggingWords.Running(name),
         _ when session.Detached => DebuggingWords.DetachedRunsOn(name),
         _ when session.Gone is { } gone => DebuggingWords.DebuggingEndedWhy(name, gone),

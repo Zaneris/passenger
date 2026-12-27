@@ -6,6 +6,7 @@ using Passenger.App.Debugging;
 using Passenger.App.Run;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
+using Passenger.Dap;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -77,6 +78,7 @@ public sealed class WebApplicationTests
                 Task<string> asked = Stops(window, "Shop", "Shop/Global.asax.cs", "Said = started", shop, "Default.aspx");
                 Assert.False(asked.IsCompleted);
                 Assert.Equal("\"the shop started\"", Local(window, "started"));
+                Assert.Equal(DebuggerWords.RecorderNetFramework.English, window.Debugger.Session?.RecordsNothing?.English);
                 Ui.Run(window, AppActions.Resume);
                 Assert.Equal("the shop started, 64", Ui.Await(asked, "the app's answer once resumed"));
                 Stop(window, shop);
@@ -312,7 +314,7 @@ public sealed class WebApplicationTests
         }
     }
 
-    private static string Solution(int shop, int site)
+    internal static string Solution(int shop, int site)
     {
         const string config = "<?xml version=\"1.0\"?>\n<configuration>\n  <system.web>\n    <compilation debug=\"true\" targetFramework=\"4.8\" />\n    <httpRuntime targetFramework=\"4.8\" />\n  </system.web>\n</configuration>\n";
         string folder = PathNames.Canonical(TestFolders.Create("web apps-"));
