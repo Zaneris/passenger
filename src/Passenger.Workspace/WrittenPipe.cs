@@ -20,7 +20,8 @@ internal sealed class WrittenPipe : IDisposable
         {
             string name = $"passenger-{Guid.NewGuid():N}";
             Path = $@"\\.\pipe\{name}";
-            read = new NamedPipeServerStream(name, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, 1 << 20, 0);
+            // A program that asks to read what it writes too, as a new file's stream does of .NET's, is refused a pipe of one way.
+            read = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, 1 << 20, 0);
             return;
         }
         Path = System.IO.Path.Combine(folder, "written");
