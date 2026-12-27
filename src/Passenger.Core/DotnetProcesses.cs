@@ -221,6 +221,18 @@ public static partial class DotnetProcesses
         return process.IsInvalid && Marshal.GetLastPInvokeError() == Kernel32.AccessDenied ? NeedsAdministrator : null;
     }
 
+    /// <summary>Whether a debugger, Passenger's or another's, holds a process now. A runtime takes one at a time: a second one's
+    /// attempt fails, and on macOS and Linux takes the runtime's pipes away with it, from the first debugger and from any later one.</summary>
+    public static bool IsDebugged(int id)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return RuntimeFiles.Of(id)?.Debugged == true;
+        }
+        using SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.ProcessQueryInformation, false, (uint)id);
+        return !process.IsInvalid && Kernel32.CheckRemoteDebuggerPresent(process, out bool debugged) && debugged;
+    }
+
     /// <summary>The program with this process id, when it is one a debugger can attach to.</summary>
     public static DotnetProcess? Find(int id) => List().FirstOrDefault(p => p.Id == id);
 

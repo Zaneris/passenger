@@ -1683,6 +1683,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਸੈੱਸ {process} ਨਾਲ ਅਟੈਚ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>
         <note>Why Attach failed; {process} the process's id, {why} the failure.</note>
       </trans-unit>
+      <trans-unit id="DebuggedAlready">
+        <source>another debugger is attached to it, and a program takes one at a time</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਹੋਰ ਡੀਬੱਗਰ ਇਸ ਨਾਲ ਜੁੜਿਆ ਹੋਇਆ ਹੈ, ਅਤੇ ਇੱਕ ਪ੍ਰੋਗਰਾਮ ਇੱਕ ਸਮੇਂ ਇੱਕੋ ਡੀਬੱਗਰ ਲੈਂਦਾ ਹੈ</target>
+        <note>Why Attach failed: Passenger's debugger in another window or tab, or another program's, holds the program.</note>
+      </trans-unit>
       <trans-unit id="StepUnderWay">
         <source>A step operation is already in progress</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਕ ਸਟੈੱਪ ਆਪਰੇਸ਼ਨ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਿਹਾ ਹੈ</target>

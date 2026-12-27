@@ -1683,6 +1683,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{process} işlemine iliştirilemedi: {why}</target>
         <note>Why Attach failed; {process} the process's id, {why} the failure.</note>
       </trans-unit>
+      <trans-unit id="DebuggedAlready">
+        <source>another debugger is attached to it, and a program takes one at a time</source>
+        <target state="translated" state-qualifier="leveraged-mt">ona başka bir hata ayıklayıcı bağlı ve bir program aynı anda yalnızca birini kabul eder</target>
+        <note>Why Attach failed: Passenger's debugger in another window or tab, or another program's, holds the program.</note>
+      </trans-unit>
       <trans-unit id="StepUnderWay">
         <source>A step operation is already in progress</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir adım işlemi zaten sürüyor</target>

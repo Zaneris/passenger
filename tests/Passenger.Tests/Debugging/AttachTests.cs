@@ -94,6 +94,49 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
         Assert.Equal(StopReasons.Pause, (await host.WaitForStoppedEvent()).Reason);
     }
 
+    /// <summary>A runtime takes one debugger. A second one's attach, which on macOS and Linux took the runtime's pipes from the
+    /// first and from every later one, and on Windows ended its own adapter, is refused saying so: the first goes on, and
+    /// once it has let the program go the next attach takes hold of it.</summary>
+    private async Task A_second_debuggers_attach_is_refused_and_leaves_the_program_to_the_first()
+    {
+        await using DebugSession first = DebugSession.ForAttach(testOutputHelper, startSuspended: false, out Process debuggee);
+        await AttachedAsync(first);
+        // Its end asks to end what it debugs, as the IDE does of an attach that failed, which is nothing.
+        await using (DebugSession second = DebugSession.ForLaunch(testOutputHelper))
+        {
+            await second.InitializeAsync().AttachAsync(debuggee.Id).WaitForInitializedEvent();
+            DapException refused = await Assert.ThrowsAsync<DapException>(() => second.ConfigurationDoneAsync());
+            // What the rig quotes of the adapter follows its words.
+            Assert.StartsWith(DebuggerWords.CouldNotAttach(process: debuggee.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), why: DebuggerWords.DebuggedAlready).English, refused.Reason, StringComparison.Ordinal);
+            // The first's still, while the refused one is there and as it goes.
+            await StopsAsync(first);
+            Assert.True(await second.DisconnectAsync(DebugSession.RequestLimit), "The refused debugger's disconnect was not answered");
+        }
+        Assert.True(DotnetProcesses.Runs(debuggee), "The refused debugger's end ended the first one's program");
+        await StopsAsync(first);
+        Assert.True(await first.DisconnectAsync(DebugSession.RequestLimit), "The first debugger's disconnect was not answered");
+
+        // Held by its handle while it runs, so the session's end takes no other process given its id.
+        Process found = Process.GetProcessById(debuggee.Id);
+        _ = found.SafeHandle;
+        await using DebugSession next = DebugSession.ForAttach(testOutputHelper, found);
+        await AttachedAsync(next);
+        await StopsAsync(next);
+
+        async Task AttachedAsync(DebugSession session)
+        {
+            await session.InitializeAsync().AttachAsync(debuggee.Id).WaitForInitializedEvent();
+            await session.ConfigurationDoneAsync();
+        }
+
+        static async Task StopsAsync(DebugSession session)
+        {
+            await session.RequestAsync(DapCommands.Pause, new ThreadArguments(0));
+            Assert.Equal(StopReasons.Pause, (await session.WaitForStoppedEvent()).Reason);
+            await session.ContinueAsync();
+        }
+    }
+
     private async Task An_attached_programs_end_says_its_exit_code_where_the_system_tells_it_and_makes_none_up()
     {
         // Held at its start until the attach lets it go, so it cannot end before the debugger has it; its output is read.
@@ -142,6 +185,7 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
     /// that the program was not let go.</summary>
     [Fact]
     public Task A_program_held_at_its_start_is_let_go_or_told_as_waiting_however_its_attach_ends() => Flow.ApartAllAsync(4, () => new AttachTests(testOutputHelper),
+        ("a second debuggers attach is refused and leaves the program to the first", t => t.A_second_debuggers_attach_is_refused_and_leaves_the_program_to_the_first()),
         ("a program held at its start whose runtime starts after its attach ended runs on", t => t.A_program_held_at_its_start_whose_runtime_starts_after_its_attach_ended_runs_on()),
         ("a program held at its start that its attach's end could not let go is told as still waiting", t => t.A_program_held_at_its_start_that_its_attachs_end_could_not_let_go_is_told_as_still_waiting()),
         ("an attach whose diagnostic port fails as it is asked says why and that the program was not let go", t => t.An_attach_whose_diagnostic_port_fails_as_it_is_asked_says_why_and_that_the_program_was_not_let_go()),

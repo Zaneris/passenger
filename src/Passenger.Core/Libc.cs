@@ -73,6 +73,9 @@ public static partial class Libc
     /// <summary>open's O_RDONLY: the file opened for reading.</summary>
     public const int ReadOnly = 0;
 
+    /// <summary>open's O_WRONLY: the file opened for writing.</summary>
+    public const int WriteOnly = 1;
+
     /// <summary>open's O_NONBLOCK: macOS's 0x4, Linux's 0x800.</summary>
     public static readonly int NonBlocking = OperatingSystem.IsMacOS() ? 0x4 : 0x800;
 

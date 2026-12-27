@@ -95,6 +95,11 @@ public static partial class Kernel32
             : null;
     }
 
+    /// <summary>Whether a debugger is attached to a process, a runtime's debugger as Windows' own; false when Windows will not say.</summary>
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool CheckRemoteDebuggerPresent(SafeProcessHandle process, [MarshalAs(UnmanagedType.Bool)] out bool debugged);
+
     /// <summary>What a drive (<c>Z:</c>) stands for as the object manager names it (QueryDosDevice), its volume asked nothing;
     /// null for no such drive.</summary>
     public static unsafe string? DosDevice(string drive)

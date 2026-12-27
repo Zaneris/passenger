@@ -1683,6 +1683,11 @@
         <target state="translated" state-qualifier="leveraged-mt">No se pudo asociar al proceso {process}: {why}</target>
         <note>Why Attach failed; {process} the process's id, {why} the failure.</note>
       </trans-unit>
+      <trans-unit id="DebuggedAlready">
+        <source>another debugger is attached to it, and a program takes one at a time</source>
+        <target state="translated" state-qualifier="leveraged-mt">otro depurador está asociado a él, y un programa solo admite uno a la vez</target>
+        <note>Why Attach failed: Passenger's debugger in another window or tab, or another program's, holds the program.</note>
+      </trans-unit>
       <trans-unit id="StepUnderWay">
         <source>A step operation is already in progress</source>
         <target state="translated" state-qualifier="leveraged-mt">Ya hay una operación de paso en curso</target>

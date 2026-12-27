@@ -789,6 +789,10 @@ public partial class ManagedDebugger
         {
             _exited.Reset();
             RefuseOtherProcessor(OperatingSystem.IsWindows() ? DotnetProcesses.ProcessorOf(processId) : null);
+            if (DotnetProcesses.IsDebugged(processId))
+            {
+                throw new DebuggerException(DebuggerWords.DebuggedAlready);
+            }
             if (OperatingSystem.IsWindows() && await FrameworkDebugging.AttachableAsync(process, _ending.Token) is { } framework)
             {
                 Runtime = framework;

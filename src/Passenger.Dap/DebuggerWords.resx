@@ -1355,6 +1355,10 @@
     <value>Could not attach to process {process}: {why}</value>
     <comment>Why Attach failed; {process} the process's id, {why} the failure.</comment>
   </data>
+  <data name="DebuggedAlready" xml:space="preserve">
+    <value>another debugger is attached to it, and a program takes one at a time</value>
+    <comment>Why Attach failed: Passenger's debugger in another window or tab, or another program's, holds the program.</comment>
+  </data>
   <data name="StepUnderWay" xml:space="preserve">
     <value>A step operation is already in progress</value>
     <comment>Why a step is refused: another step has not ended.</comment>
