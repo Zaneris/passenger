@@ -8,12 +8,13 @@ knows already or sees on opening the file. NotesRulesTests holds this file and t
 
 ## What this is
 
-**Passenger** is an IDE for C# and modern .NET (CoreCLR only: no .NET Framework or Mono at run time; Unity on CoreCLR,
-Unity 7, is in; the one exception is Blazor's WebAssembly half, debugged through the runtime's browser debug proxy,
-#586), written in C# on .NET 11 with an Avalonia 12 UI, for Windows, macOS and Linux. Milestones say what comes when;
-each issue says **Now:**, **The aim:** and **Done when:**, often with a **Decided** line on top. Read it with its
-comments before anything larger than a fix, and close or tick it when it lands. A new feature is the best Passenger can
-make it, never a copy of another IDE's; only its keys follow Rider's.
+**Passenger** is an IDE for C# and .NET: CoreCLR, and .NET Framework 4.7 and up on Windows, never needing Visual Studio
+(#3772; an older 4.x is not blocked). No Mono, so Unity is Unity 7 alone; the one exception is Blazor's WebAssembly
+half, debugged through the runtime's browser debug proxy, #586. No C++. It is written in C# on .NET 11 with an Avalonia
+12 UI, for Windows, macOS and Linux. Milestones say what comes when; each issue says **Now:**, **The aim:** and **Done
+when:**, often with a **Decided** line on top. Read it with its comments before anything larger than a fix, and close or
+tick it when it lands. A new feature is the best Passenger can make it, never a copy of another IDE's; only its keys
+follow Rider's.
 
 **Consistency is key.** Each thing is done one way, IDE-wide: what several places share is one mechanism, declared once,
 held by a rule test, never written again per place. Look for it before making anything (`find_symbol`, the area's notes).
