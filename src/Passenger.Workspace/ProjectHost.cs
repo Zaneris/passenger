@@ -404,6 +404,10 @@ public sealed class ProjectHost : IAsyncDisposable
     public async Task<MakesAnswer> MakesAsync(MakesParams asked, CancellationToken cancel = default) =>
         await AskAsync<MakesAnswer>(HostMethods.Makes, asked, null, cancel).ConfigureAwait(false) ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerProjectEvaluation);
 
+    /// <summary>What the native AOT compiler would be given for a project as it was last built (<see cref="AotArgumentsParams"/>).</summary>
+    public async Task<AotArgumentsAnswer> AotArgumentsAsync(AotArgumentsParams asked, CancellationToken cancel = default) =>
+        await AskAsync<AotArgumentsAnswer>(HostMethods.AotArguments, asked, null, cancel).ConfigureAwait(false) ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerProperties);
+
     /// <summary>Each project a build of a solution builds under the solution configuration named (else the one a build given
     /// none takes), with the configuration and platform it gives it, and the configurations the solution declares; or why
     /// MSBuild could not read the solution.</summary>

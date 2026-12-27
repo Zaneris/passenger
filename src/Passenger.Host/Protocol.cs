@@ -72,6 +72,10 @@ public static class HostMethods
     /// <summary><see cref="MakesParams"/> to <see cref="MakesAnswer"/>: what builds of one project in each of its
     /// configurations would work from, its text on disk or one given in its place.</summary>
     public const string Makes = "makes";
+
+    /// <summary><see cref="AotArgumentsParams"/> to <see cref="AotArgumentsAnswer"/>: what the native AOT compiler would be given
+    /// for a project as it was last built, as a publish of it writes it, with nothing compiled, published or restored.</summary>
+    public const string AotArguments = "aotArguments";
 }
 
 public static class HostJson
@@ -627,6 +631,14 @@ public sealed record PropertiesAnswer(IReadOnlyDictionary<string, string> Values
 /// <summary>A project to evaluate once for each of these sets of global properties, its text (<see cref="Text"/>) read in
 /// place of the disk's where given: the properties and the item types wanted of it.</summary>
 public sealed record MakesParams(string Project, string? Text, IReadOnlyList<IReadOnlyDictionary<string, string>> Each, IReadOnlyList<string> Names, IReadOnlyList<string> Types);
+
+/// <summary>A project built with these global properties, the framework of one with several, and the folder what is written
+/// for the compiler goes to, so nothing of the project's own output is touched.</summary>
+public sealed record AotArgumentsParams(string Project, IReadOnlyDictionary<string, string> Properties, string? Framework, string Folder);
+
+/// <summary>The compiler and the file of its arguments, whose paths are the project's folder's; or why there is none, a package
+/// the project's restore didn't bring among the reasons, as MSBuild words it.</summary>
+public sealed record AotArgumentsAnswer(string? Compiler, string? Arguments, string? Problem);
 
 /// <summary>An item of a project's evaluation: its include as evaluated, the file it names, its metadata and whether the
 /// project's own file wrote it rather than an import.</summary>

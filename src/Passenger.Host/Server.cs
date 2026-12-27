@@ -44,6 +44,7 @@ public sealed class Server(Replies replies, HostReady ready)
                 HostMethods.Inputs => BuildReads.Run(Read<InputsParams>(request), cancel.Token),
                 HostMethods.Program => VirtualProjects.Take(Read<ProgramParams>(request)),
                 HostMethods.Makes => Makes.Run(Read<MakesParams>(request), cancel.Token),
+                HostMethods.AotArguments => await AotArguments.RunAsync(Read<AotArgumentsParams>(request), cancel.Token),
                 HostMethods.Solution => Solutions.Run(Read<SolutionParams>(request)),
                 _ => throw new InvalidOperationException($"the host has no method {request.Method}"),
             };

@@ -497,6 +497,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{explorer}, {goToFile} ਜਾਂ ਸਿਸਟਮ ਤੋਂ ਖੋਲ੍ਹਿਆ ਗਿਆ Windows Forms ਫ਼ਾਰਮ ਜਾਂ ਯੂਜ਼ਰ ਕੰਟਰੋਲ ਆਪਣਾ ਡਿਜ਼ਾਈਨ ਅਤੇ {toolbox} ਦਿਖਾਉਂਦਾ ਹੈ, ਅਤੇ ਉਸ ਦਾ ਕੋਡ ਬੱਸ ਇੱਕ ਕੀ ਦੂਰ ਰਹਿੰਦਾ ਹੈ ({viewCode})। ਉਸ ਦੇ ਕੋਡ ਵਿੱਚ ਕਿਸੇ ਥਾਂ 'ਤੇ ਖੋਲ੍ਹਣ 'ਤੇ (ਕੋਈ ਡਿਕਲੇਰੇਸ਼ਨ, ਖੋਜ ਨਤੀਜਾ ਜਾਂ ਬ੍ਰੇਕਪੁਆਇੰਟ), ਉਹ ਆਪਣਾ ਕੋਡ ਦਿਖਾਉਂਦਾ ਹੈ। ਬੰਦ ਹੋਣ 'ਤੇ, ਫ਼ਾਰਮ ਕੋਡ ਵਜੋਂ ਖੁੱਲ੍ਹਦਾ ਹੈ।</target>
         <note>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</note>
       </trans-unit>
+      <trans-unit id="AnalyzeForAotLabel">
+        <source>Check native AOT apps after each build</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਬਿਲਡ ਤੋਂ ਬਾਅਦ ਨੇਟਿਵ AOT ਐਪਾਂ ਜਾਂਚੋ</target>
+        <note>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotNote">
+        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. In a large app it takes over a gigabyte of memory for some seconds, and it stops as soon as you build, run, test or debug.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਿਲਡ ਤੋਂ ਬਾਅਦ, ਨੇਟਿਵ AOT ਨਾਲ ਪ੍ਰਕਾਸ਼ਿਤ ਹੋਣ ਵਾਲੀ ਐਪ ਨੂੰ ਉਸ ਦੇ ਪੈਕੇਜਾਂ ਸਮੇਤ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਦੇਖਿਆ ਜਾਂਦਾ ਹੈ ਕਿ ਪ੍ਰਕਾਸ਼ਿਤ ਹੋਣ ’ਤੇ ਕੀ ਕੰਮ ਨਹੀਂ ਕਰੇਗਾ। ਕੁਝ ਵੀ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਹੁੰਦਾ। ਵੱਡੀ ਐਪ ਵਿੱਚ ਇਹ ਕੁਝ ਸਕਿੰਟਾਂ ਲਈ ਇੱਕ ਗੀਗਾਬਾਈਟ ਤੋਂ ਵੱਧ ਮੈਮੋਰੀ ਲੈਂਦਾ ਹੈ, ਅਤੇ ਤੁਹਾਡੇ ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਜਾਂ ਡੀਬੱਗ ਸ਼ੁਰੂ ਕਰਦੇ ਹੀ ਰੁਕ ਜਾਂਦਾ ਹੈ।</target>
+        <note>Settings row note: AnalyzeForAot.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotWords">
+        <source>native aot ahead of time publish trimming ilc compiler analysis background memory slow packages ready</source>
+        <target state="translated" state-qualifier="leveraged-mt">native aot ਨੇਟਿਵ ਪ੍ਰਕਾਸ਼ਿਤ ਟ੍ਰਿਮਿੰਗ ilc ਕੰਪਾਈਲਰ ਵਿਸ਼ਲੇਸ਼ਣ ਬੈਕਗ੍ਰਾਊਂਡ ਮੈਮੋਰੀ ਹੌਲੀ ਪੈਕੇਜ ਤਿਆਰ</target>
+        <note>Settings' search: the words that find the row “Check native AOT apps after each build”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
         <source>Solution-wide analysis</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ</target>

@@ -281,6 +281,10 @@ public partial class MainWindow
             console.Limit = next.ConsoleBufferKb * 1024;
         }
         ApplyAnalysis();
+        if (!next.AnalyzeForAot)
+        {
+            session.AotReadiness.End();
+        }
         godotValues?.On = next.GodotLiveValues;
         session.Web?.UseRuntime(next.WebRuntime, next.NodeInterpreter);
         session.Web?.UseTools();

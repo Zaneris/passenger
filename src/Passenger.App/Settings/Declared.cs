@@ -656,6 +656,9 @@ public static class Declared
         new(D.BuildPage, SettingsWords.ShowBuildResultsLabel,
             SettingsWords.ShowBuildResultsWords));
 
+    public static readonly ToggleSetting AnalyzeForAot = new(s => s.AnalyzeForAot, (s, v) => s with { AnalyzeForAot = v },
+        new(D.BuildPage, SettingsWords.AnalyzeForAotLabel, SettingsWords.AnalyzeForAotWords, SettingsWords.AnalyzeForAotNote));
+
     public static readonly ToggleSetting AskBeforeRerun = new(s => s.AskBeforeRerun, (s, v) => s with { AskBeforeRerun = v },
         new(D.RunPage, SettingsWords.AskBeforeRerunLabel,
             SettingsWords.AskBeforeRerunWords,

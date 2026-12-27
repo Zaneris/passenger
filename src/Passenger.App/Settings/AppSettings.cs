@@ -384,6 +384,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// whatever started them.</summary>
     public BuildResultsMode ShowBuildResults { get; init; } = BuildResultsMode.ForErrors;
 
+    /// <summary>A program to be published with native AOT is looked through by the AOT compiler after each build that succeeds
+    /// (<see cref="Workspace.AotReadiness"/>), in the background; off, it is not, for a machine short of memory.</summary>
+    public bool AnalyzeForAot { get; init; } = true;
+
     /// <summary>Solution-wide analysis: every file's errors in Problems as code changes, without a build. On at first
     /// (<see cref="CSharp.CSharpService.SolutionWideByDefault"/>); Settings and the status bar turn it off and on.</summary>
     public bool SolutionWideAnalysis { get; init; } = CSharp.CSharpService.SolutionWideByDefault;
@@ -816,7 +820,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(TerminalCopyOnSelection)] = PersonsOwn.Hands, [nameof(SaveOnDeactivation)] = PersonsOwn.Hands, [nameof(SaveWhenIdle)] = PersonsOwn.Hands,
         [nameof(IdleSeconds)] = PersonsOwn.Hands, [nameof(ReopenProjectsOnStartup)] = PersonsOwn.Hands, [nameof(ShowReadmeOnOpen)] = PersonsOwn.Hands, [nameof(OpenProjectIn)] = PersonsOwn.Hands,
         [nameof(GodotTestsWindowed)] = PersonsOwn.Hands, [nameof(GodotDebugPlays)] = PersonsOwn.Hands, [nameof(GodotSelectionFollows)] = PersonsOwn.Hands,
-        [nameof(ConsoleBufferKb)] = PersonsOwn.Hands,
+        [nameof(ConsoleBufferKb)] = PersonsOwn.Hands, [nameof(AnalyzeForAot)] = PersonsOwn.Hands,
         [nameof(ConfirmBeforeClosing)] = PersonsOwn.Attention, [nameof(AskBeforeRerun)] = PersonsOwn.Attention, [nameof(RestartOnRudeEdit)] = PersonsOwn.Attention,
         [nameof(ChangesAtCheckout)] = PersonsOwn.Attention, [nameof(WhenDebuggerStops)] = PersonsOwn.Attention, [nameof(SoundCues)] = PersonsOwn.Attention,
         [nameof(SoundOnErrorLine)] = PersonsOwn.Attention, [nameof(SoundOnWarningLine)] = PersonsOwn.Attention, [nameof(SoundOnBreakpointLine)] = PersonsOwn.Attention,

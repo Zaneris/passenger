@@ -39,3 +39,8 @@ MSBuild itself is src/Passenger.Host.
   restores with none); adb shell's exit status is the device command's own (`AndroidApp.PutIn`); the installer is
   given `AndroidFolders.Jdk`, never JAVA_HOME's; clear only an `am set-debug-app` of one's own. AndroidDeviceTests
   needs `platforms;android-37.0`, a JDK, an AVD and `just debug-relay android`.
+- **Native AOT**: what the AOT compiler finds in the folder's programs is `AotReadiness`' alone, held in `Now`: looked at
+  after a build, one program at a time in the whole process, giving way to every start (`GivenWayTo`). Its arguments come
+  from the project host (`AotArguments`) over what the build made, so nothing is compiled, restored or looked for beyond it,
+  no linker either; the compiler has no way to analyse alone, so `AotCompiler` ends it as its scan's graph appears. Without
+  `_IsPublishing`, ASP.NET's assemblies are missing from them, and the compiler then finds nothing without a word.

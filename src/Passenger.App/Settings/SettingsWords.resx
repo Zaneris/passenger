@@ -408,6 +408,18 @@
     <value>A Windows Forms form or user control opened from the {explorer}, {goToFile} or the system shows its design and the {toolbox}, its code a key away ({viewCode}). Opened at a place in its code (a declaration, a search result, a breakpoint), it shows its code. Off, a form opens as its code.</value>
     <comment>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</comment>
   </data>
+  <data name="AnalyzeForAotLabel" xml:space="preserve">
+    <value>Check native AOT apps after each build</value>
+    <comment>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</comment>
+  </data>
+  <data name="AnalyzeForAotNote" xml:space="preserve">
+    <value>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. In a large app it takes over a gigabyte of memory for some seconds, and it stops as soon as you build, run, test or debug.</value>
+    <comment>Settings row note: AnalyzeForAot.</comment>
+  </data>
+  <data name="AnalyzeForAotWords" xml:space="preserve">
+    <value>native aot ahead of time publish trimming ilc compiler analysis background memory slow packages ready</value>
+    <comment>Settings' search: the words that find the row “Check native AOT apps after each build”, apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="SolutionWideAnalysisLabel" xml:space="preserve">
     <value>Solution-wide analysis</value>
     <comment>Settings row label: SolutionWideAnalysis.</comment>

@@ -497,6 +497,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{explorer}, {goToFile} या सिस्टम से खोला गया Windows Forms फ़ॉर्म या यूज़र कंट्रोल अपना डिज़ाइन और {toolbox} दिखाता है, और उसका कोड बस एक की दूर रहता है ({viewCode})। उसके कोड में किसी जगह पर खोलने पर (कोई डिक्लेरेशन, खोज परिणाम या ब्रेकपॉइंट), वह अपना कोड दिखाता है। बंद होने पर, फ़ॉर्म कोड के रूप में खुलता है।</target>
         <note>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</note>
       </trans-unit>
+      <trans-unit id="AnalyzeForAotLabel">
+        <source>Check native AOT apps after each build</source>
+        <target state="translated" state-qualifier="leveraged-mt">हर बिल्ड के बाद नेटिव AOT ऐप जाँचें</target>
+        <note>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotNote">
+        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. In a large app it takes over a gigabyte of memory for some seconds, and it stops as soon as you build, run, test or debug.</source>
+        <target state="translated" state-qualifier="leveraged-mt">बिल्ड के बाद, नेटिव AOT के साथ प्रकाशित होने वाले ऐप को उसके पैकेजों सहित बैकग्राउंड में देखा जाता है कि प्रकाशित होने पर क्या काम नहीं करेगा। कुछ भी प्रकाशित नहीं होता। बड़े ऐप में यह कुछ सेकंड के लिए एक गीगाबाइट से ज़्यादा मेमोरी लेता है, और आपके बिल्ड, रन, टेस्ट या डीबग शुरू करते ही रुक जाता है।</target>
+        <note>Settings row note: AnalyzeForAot.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotWords">
+        <source>native aot ahead of time publish trimming ilc compiler analysis background memory slow packages ready</source>
+        <target state="translated" state-qualifier="leveraged-mt">native aot नेटिव प्रकाशित ट्रिमिंग ilc कंपाइलर विश्लेषण बैकग्राउंड मेमोरी धीमा पैकेज तैयार</target>
+        <note>Settings' search: the words that find the row “Check native AOT apps after each build”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
         <source>Solution-wide analysis</source>
         <target state="translated" state-qualifier="leveraged-mt">पूरे सॉल्यूशन का विश्लेषण</target>

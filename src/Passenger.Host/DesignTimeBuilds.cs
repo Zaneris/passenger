@@ -188,6 +188,36 @@ internal static class DesignTimeBuilds
         }
     }
 
+    /// <summary>Targets of one project run in a session of their own, in the host's own process alone, once no other session is
+    /// under way: for a question a design-time build's properties would answer wrongly.</summary>
+    public static async Task<(ProjectInstance Built, IReadOnlyList<BuildDiagnostic> Logged, string? Ended)> AskAsync(Project project, string[] targets, CancellationToken cancel)
+    {
+        await Session.WaitAsync(cancel).ConfigureAwait(false);
+        try
+        {
+            DiagnosticLogger diagnostics = new();
+            BuildParameters parameters = new(project.ProjectCollection) { EnableNodeReuse = false, MaxNodeCount = 1, Loggers = [diagnostics] };
+            HashSet<(int Id, long Began)> before = SessionProcesses.Running();
+            using Nodes nodes = new(parameters, cancel);
+            BuildManager.DefaultBuildManager.BeginBuild(parameters);
+            HostLog.Building(diagnostics.Writing);
+            try
+            {
+                using CancellationTokenRegistration stopping = nodes.Stopping.Register(BuildManager.DefaultBuildManager.CancelAllSubmissions);
+                return await SubmitAsync(project, project.CreateProjectInstance(), targets, null, diagnostics, nodes).ConfigureAwait(false);
+            }
+            finally
+            {
+                HostLog.Building(null);
+                End(before, nodes);
+            }
+        }
+        finally
+        {
+            Session.Release();
+        }
+    }
+
     /// <summary>Ends MSBuild's session, with nothing of it left for the next and no process it started
     /// (<see cref="SessionProcesses"/>), whatever MSBuild ends it with.</summary>
     private static void End(HashSet<(int Id, long Began)> before, Nodes nodes)
@@ -460,6 +490,14 @@ internal static class DesignTimeBuilds
             inMemory = new HostServices();
             inMemory.SetNodeAffinity(string.Empty, NodeAffinity.InProc);
         }
+        return await SubmitAsync(project, instance, targets, inMemory, diagnostics, nodes).ConfigureAwait(false);
+    }
+
+    /// <summary>Targets of a project built in the session under way: the project as they left it, what they logged, and where
+    /// MSBuild ended them.</summary>
+    private static async Task<(ProjectInstance Built, IReadOnlyList<BuildDiagnostic> Logged, string? Ended)> SubmitAsync(Project project, ProjectInstance instance, string[] targets,
+        HostServices? inMemory, DiagnosticLogger diagnostics, Nodes nodes)
+    {
         BuildRequestData request = new(instance, targets, inMemory, BuildRequestDataFlags.ProvideProjectStateAfterBuild);
         TaskCompletionSource<BuildResult> done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         BuildSubmission submission = BuildManager.DefaultBuildManager.PendBuildRequest(request);

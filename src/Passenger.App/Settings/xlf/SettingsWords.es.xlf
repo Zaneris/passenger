@@ -497,6 +497,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Un formulario o control de usuario de Windows Forms abierto desde el {explorer}, con {goToFile} o desde el sistema muestra su diseño y el {toolbox}, con su código a una tecla de distancia ({viewCode}). Abierto en un lugar de su código (una declaración, un resultado de búsqueda, un punto de interrupción), muestra su código. Desactivado, un formulario se abre como código.</target>
         <note>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</note>
       </trans-unit>
+      <trans-unit id="AnalyzeForAotLabel">
+        <source>Check native AOT apps after each build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comprobar las apps de AOT nativo tras cada compilación</target>
+        <note>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotNote">
+        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. In a large app it takes over a gigabyte of memory for some seconds, and it stops as soon as you build, run, test or debug.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tras una compilación, una app que se publicará con AOT nativo se revisa en segundo plano, con sus paquetes, en busca de lo que no funcionará una vez publicada. No se publica nada. En una app grande ocupa más de un gigabyte de memoria durante unos segundos, y se detiene en cuanto compilas, ejecutas, pruebas o depuras.</target>
+        <note>Settings row note: AnalyzeForAot.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotWords">
+        <source>native aot ahead of time publish trimming ilc compiler analysis background memory slow packages ready</source>
+        <target state="translated" state-qualifier="leveraged-mt">aot nativo compilación anticipada publicar recorte ilc compilador análisis segundo plano memoria lento paquetes listo</target>
+        <note>Settings' search: the words that find the row “Check native AOT apps after each build”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
         <source>Solution-wide analysis</source>
         <target state="translated" state-qualifier="leveraged-mt">Análisis de toda la solución</target>

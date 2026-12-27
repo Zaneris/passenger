@@ -497,6 +497,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{explorer}, {goToFile} veya sistemden açılan bir Windows Forms formu ya da kullanıcı denetimi tasarımını ve {toolbox} penceresini gösterir; kodu bir tuş uzaklıktadır ({viewCode}). Kodunda bir yerde açıldığında (bir bildirim, bir arama sonucu, bir kesme noktası) kodunu gösterir. Kapalıyken bir form kodu olarak açılır.</target>
         <note>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</note>
       </trans-unit>
+      <trans-unit id="AnalyzeForAotLabel">
+        <source>Check native AOT apps after each build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Her derlemeden sonra yerel AOT uygulamalarını denetle</target>
+        <note>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotNote">
+        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. In a large app it takes over a gigabyte of memory for some seconds, and it stops as soon as you build, run, test or debug.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Derlemeden sonra, yerel AOT ile yayımlanacak bir uygulama paketleriyle birlikte arka planda, yayımlandığında çalışmayacak yerler için incelenir. Hiçbir şey yayımlanmaz. Büyük bir uygulamada birkaç saniyeliğine bir gigabayttan fazla bellek kullanır ve siz derlemeye, çalıştırmaya, test etmeye veya hata ayıklamaya başlar başlamaz durur.</target>
+        <note>Settings row note: AnalyzeForAot.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotWords">
+        <source>native aot ahead of time publish trimming ilc compiler analysis background memory slow packages ready</source>
+        <target state="translated" state-qualifier="leveraged-mt">yerel native aot önceden derleme yayımlama kırpma ilc derleyici çözümleme arka plan bellek yavaş paketler hazır</target>
+        <note>Settings' search: the words that find the row “Check native AOT apps after each build”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
         <source>Solution-wide analysis</source>
         <target state="translated" state-qualifier="leveraged-mt">Çözüm genelinde analiz</target>

@@ -298,6 +298,7 @@ public sealed class ProjectSession : IAsyncDisposable
         };
         MissingNatives = new MissingNatives(() => Projects, Packages);
         UnstatedPackages = new UnstatedPackages(() => Projects, Packages);
+        AotReadiness = new AotReadiness(() => (Folder, Workspace, Projects), setup.StateFolder, () => setup.Settings().AnalyzeForAot);
         PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
@@ -1268,6 +1269,9 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The packages of the folder's projects for native AOT, or trimmed, that don't say they work so.</summary>
     public UnstatedPackages UnstatedPackages { get; }
+
+    /// <summary>What the native AOT compiler finds in the folder's programs, looked at after each build.</summary>
+    public AotReadiness AotReadiness { get; }
 
     /// <summary>What the projects' packages lack is looked at again: projects were evaluated, or a restore written.</summary>
     public void LookAtPackagesAgain()
@@ -3227,6 +3231,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Models.Close();
         DesignTimeBuilds.Close();
         madeLanded.Stop();
+        AotReadiness.End();
         FollowMade([]);
         Watcher?.Dispose();
         Secrets.Dispose();

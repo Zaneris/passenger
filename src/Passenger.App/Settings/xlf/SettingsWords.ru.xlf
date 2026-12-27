@@ -497,6 +497,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Форма или пользовательский элемент управления Windows Forms, открытые из окна «{explorer}», командой «{goToFile}» или системой, показываются в конструкторе вместе с окном «{toolbox}». К коду можно перейти командой «{viewCode}». Если открыть конкретное место в коде (объявление, результат поиска, точку останова), показывается код. Если выключено, формы всегда открываются как код.</target>
         <note>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</note>
       </trans-unit>
+      <trans-unit id="AnalyzeForAotLabel">
+        <source>Check native AOT apps after each build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проверять приложения Native AOT после каждой сборки</target>
+        <note>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotNote">
+        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. In a large app it takes over a gigabyte of memory for some seconds, and it stops as soon as you build, run, test or debug.</source>
+        <target state="translated" state-qualifier="leveraged-mt">После сборки приложение, предназначенное для публикации с Native AOT, вместе с его пакетами просматривается в фоне: что не будет работать после публикации. Ничего не публикуется. В большом приложении это на несколько секунд занимает больше гигабайта памяти и прекращается, как только вы начинаете сборку, запуск, тесты или отладку.</target>
+        <note>Settings row note: AnalyzeForAot.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzeForAotWords">
+        <source>native aot ahead of time publish trimming ilc compiler analysis background memory slow packages ready</source>
+        <target state="translated" state-qualifier="leveraged-mt">native aot заранее публикация обрезка ilc компилятор анализ фон память медленно пакеты готово</target>
+        <note>Settings' search: the words that find the row “Check native AOT apps after each build”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
         <source>Solution-wide analysis</source>
         <target state="translated" state-qualifier="leveraged-mt">Анализ всего решения</target>

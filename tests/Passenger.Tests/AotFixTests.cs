@@ -18,7 +18,7 @@ public sealed class AotFixTests(AotFixTests.Apps apps) : IClassFixture<AotFixTes
     private static readonly string Runtime = RuntimeInformation.RuntimeIdentifier;
 
     /// <summary>The first of the packages a publish with native AOT needs here that no restore has brought; null where it has all.</summary>
-    private static readonly string? Lacks = new[] { $"runtime.{Runtime}.microsoft.dotnet.ilcompiler", "microsoft.dotnet.ilcompiler", $"microsoft.netcore.app.runtime.nativeaot.{Runtime}",
+    internal static readonly string? Lacks = new[] { $"runtime.{Runtime}.microsoft.dotnet.ilcompiler", "microsoft.dotnet.ilcompiler", $"microsoft.netcore.app.runtime.nativeaot.{Runtime}",
         $"microsoft.aspnetcore.app.runtime.{Runtime}", $"microsoft.netcore.app.runtime.{Runtime}", "microsoft.net.illink.tasks" }
         .FirstOrDefault(p => !Directory.Exists(Path.Combine(TestRun.Packages, p, Environment.Version.ToString(3))));
 
@@ -178,6 +178,8 @@ public sealed class AotFixTests(AotFixTests.Apps apps) : IClassFixture<AotFixTes
     private static string Ran(string[] arguments, string folder)
     {
         ChildResult result = Done(ChildProcesses.DotnetCommand(arguments, folder), string.Join(' ', arguments));
+        // What .NET says where the system has no C linker, which only a publish's last step needs.
+        Assert.SkipWhen(result.Output.Contains("aka.ms/nativeaot-prerequisites", StringComparison.Ordinal), $"This system has no linker to publish with: {result.Output}");
         Assert.True(result.Succeeded, $"dotnet {string.Join(' ', arguments)} failed:\n{result.Output}{result.Error}");
         return result.Output;
     }

@@ -265,6 +265,7 @@ public partial class MainWindow
     private void AddActions()
     {
         actions = new ActionRegistry(Context, () => keys.Keymap, work);
+        actions.Work.Changed += (_, change) => GiveAotWay(change);
         Editors.Commands.Work = work;
         Dock.Actions = actions;
         Dock.Request = Request;
