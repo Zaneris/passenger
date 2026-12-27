@@ -8,7 +8,7 @@ using Microsoft.Win32;
 namespace Passenger.NetFramework;
 
 /// <summary>A COM library a project refers to: by its registered id and version, or by the file that holds its description;
-/// what wraps it (tlbimp, aximp, primary, or none named), and what its item says of the wrapper.</summary>
+/// what the project asks it wrapped by (tlbimp, aximp, primary, or none named), and what its item says of the wrapper.</summary>
 internal sealed class ComReference(string name)
 {
     public string Name { get; } = name;
@@ -31,23 +31,31 @@ internal sealed class ComReference(string name)
 
     public bool IsActiveX => Tool.Equals("aximp", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Whether a wrapper is to be made whatever its maker has.</summary>
-    public bool AsksMade => IsActiveX || Tool.Equals("tlbimp", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether it asks for a wrapper made rather than its maker's, whose names may differ.</summary>
+    public bool AsksMade => Tool.Equals("tlbimp", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>The libraries of .NET types over the COM libraries a project refers to, which tlbimp.exe and aximp.exe of the
-/// Windows SDK's make, made by .NET Framework's own converter. The registry and the libraries' descriptions are read;
-/// nothing is registered and no component is started.</summary>
+/// Windows SDK's make, made by .NET Framework's own converter. Each is made here, whatever wrapper a component's maker or
+/// Visual Studio registered on this machine, so a project builds alike on every one. The registry and the libraries'
+/// descriptions are read; nothing is registered and no component is started.</summary>
 internal sealed class ComWrappers(string folder, string processor, StrongNameKeyPair? key) : ITypeLibImporterNotifySink
 {
     private const int NotRegistered = unchecked((int)0x8002801D);
 
-    /// <summary>A wrapper as the build takes it: made here, or its maker's own (a primary interop assembly).</summary>
-    private sealed class Wrapper(string path, bool made)
+    /// <summary>Says a library's name in .NET, where it has another than its own (Microsoft.Office.Interop.Excel, of Excel).</summary>
+    private static readonly Guid ManagedName = new("0F21F359-AB84-41E8-9A78-36D110E6D2F9");
+
+    /// <summary>The library of HTML documents, MSHTML, whose maker's own wrapper writes its name in small letters, as the code
+    /// written for that one does; a project that asks for one by tlbimp has the library's.</summary>
+    private static readonly Guid Html = new("3050F1C5-98B5-11CF-BB82-00AA00BDCE0B");
+
+    /// <summary>A wrapper made, as the build takes it.</summary>
+    private sealed class Wrapper(string path, Assembly? built)
     {
         public string Path { get; } = path;
 
-        public bool Made { get; } = made;
+        public Assembly? Built { get; } = built;
 
         public bool Embedded { get; set; }
 
@@ -55,39 +63,76 @@ internal sealed class ComWrappers(string folder, string processor, StrongNameKey
     }
 
     private readonly Dictionary<string, Wrapper> wrappers = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, Assembly> loaded = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What the project says of each library it refers to itself.</summary>
+    private readonly Dictionary<Guid, ComReference> asked = [];
     private readonly List<string> read = [];
+
+    /// <summary>Whether the library being wrapped has its types embedded, as then has one it names that the project doesn't.</summary>
+    private bool embedding;
 
     /// <summary>Wraps each library, one that can't be said as MSBuild reads a warning, and tells the list <paramref name="made"/>
     /// what was read and what came of it where every one could.</summary>
     public void Make(IReadOnlyList<ComReference> references, string project, string made)
     {
         Directory.CreateDirectory(folder);
+        AppDomain.CurrentDomain.ReflectionOnlyAssemblyResolve += (_, wanted) => Read(wanted.Name);
+        Dictionary<ComReference, ITypeLib> libraries = [];
         bool whole = true;
-        // An ActiveX control's wrapper stands on its library's.
-        foreach (ComReference reference in references.OrderBy(r => r.IsActiveX ? 1 : 0))
+        foreach (ComReference reference in references)
         {
-            try
+            whole &= Try(reference, project, () => libraries[reference] = Read(reference));
+        }
+        foreach (KeyValuePair<ComReference, ITypeLib> each in libraries.Where(l => !l.Key.IsActiveX))
+        {
+            Guid id = About(each.Value).guid;
+            asked[id] = each.Key;
+            // A control's class derives from no type embedded.
+            each.Key.Embedded &= !libraries.Any(l => l.Key.IsActiveX && About(l.Value).guid == id);
+        }
+        // An ActiveX control's wrapper stands on its library's.
+        foreach (KeyValuePair<ComReference, ITypeLib> each in libraries.OrderBy(l => l.Key.IsActiveX ? 1 : 0))
+        {
+            ComReference reference = each.Key;
+            ITypeLib library = each.Value;
+            whole &= Try(reference, project, () =>
             {
-                ITypeLib library = Read(reference);
-                string wrapped = Wrap(library, reference.AsksMade, reference.Embedded, reference.Copied);
+                embedding = reference is { Embedded: true, IsActiveX: false };
+                Wrap(library);
                 if (reference.IsActiveX)
                 {
                     string controls = Path.Combine(folder, $"AxInterop.{NameOf(library)}.dll");
-                    ActiveX.Wrap(library, controls, key, asked => Path.GetFullPath(asked is ITypeLib other && NameOf(other) != NameOf(library) ? Wrap(other, asksMade: false, embedded: false, copied: null) : wrapped));
-                    wrappers[controls] = new Wrapper(controls, made: true) { Copied = reference.Copied };
+                    ActiveX.Wrap(library, controls, key, other => Path.GetFullPath(other is AssemblyName wrapper ? Path.Combine(folder, wrapper.Name + ".dll") : Wrap((ITypeLib)other).Path));
+                    wrappers[controls] = new Wrapper(controls, null) { Copied = reference.Copied };
                 }
-            }
-            catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException or BadImageFormatException or TypeLoadException or ArgumentException
-                or InvalidOperationException or TargetInvocationException or ReflectionTypeLoadException or NotSupportedException or System.Security.SecurityException)
-            {
-                whole = false;
-                string why = error is COMException { ErrorCode: NotRegistered } ? $"{reference.Name} is a COM component that isn't registered on this machine, so the code has none of its types: the setup that installs it registers it"
-                    : $"{reference.Name}'s COM library can't be used: {Program.Reason(error)}";
-                Console.WriteLine($"{project}: warning PNF0006: {why}");
-            }
+            });
         }
-        File.WriteAllLines(made, [whole ? "whole" : "part", .. read, .. wrappers.Values.Select(w => $"wrapper|{w.Path}|{Written(w.Embedded)}|{Written(w.Copied ?? (w.Made && !w.Embedded))}|{Written(w.Made)}")]);
+        File.WriteAllLines(made, [whole ? "whole" : "part", .. read, .. wrappers.Values.Select(w => $"wrapper|{w.Path}|{Written(w.Embedded)}|{Written(w.Copied ?? !w.Embedded)}")]);
+    }
+
+    /// <summary>Whether what is done for a component could be, said of it where not.</summary>
+    private static bool Try(ComReference reference, string project, Action work)
+    {
+        try
+        {
+            work();
+            return true;
+        }
+        catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException or BadImageFormatException or TypeLoadException or ArgumentException
+            or InvalidOperationException or TargetInvocationException or ReflectionTypeLoadException or NotSupportedException or System.Security.SecurityException)
+        {
+            string why = error is COMException { ErrorCode: NotRegistered } ? $"{reference.Name} is a COM component that isn't registered on this machine, so the code has none of its types: the setup that installs it registers it"
+                : $"{reference.Name}'s COM library can't be used: {Program.Reason(error)}";
+            Console.WriteLine($"{project}: warning PNF0006: {why}");
+            return false;
+        }
+    }
+
+    /// <summary>A library asked for by a name as what reads the wrappers comes on it: one made here, else .NET Framework's own.</summary>
+    private Assembly Read(string name)
+    {
+        string own = Path.Combine(folder, new AssemblyName(name).Name + ".dll");
+        return wrappers.ContainsKey(own) ? Assembly.ReflectionOnlyLoadFrom(own) : Assembly.ReflectionOnlyLoad(name);
     }
 
     private static string Written(bool value) => value ? "true" : "false";
@@ -140,55 +185,40 @@ internal sealed class ComWrappers(string folder, string processor, StrongNameKey
 
     private static int Hex(string number) => int.TryParse(number, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int value) ? value : -1;
 
-    /// <summary>The wrapper of a library, its maker's own where that is registered here and the project didn't ask for one made.</summary>
-    private string Wrap(ITypeLib library, bool asksMade, bool embedded, bool? copied)
+    /// <summary>The wrapper of a library, made the first time it is asked for: by the project, or for a type of another's.</summary>
+    private Wrapper Wrap(ITypeLib library)
     {
         string name = NameOf(library);
-        System.Runtime.InteropServices.ComTypes.TYPELIBATTR about = About(library);
         string path = Path.Combine(folder, $"Interop.{name}.dll");
-        if (!asksMade && Primary(about) is { } primary)
+        if (wrappers.TryGetValue(path, out Wrapper? made))
         {
-            loaded[name] = primary;
-            path = primary.Location;
+            return made;
         }
-        if (!wrappers.TryGetValue(path, out Wrapper? wrapper))
-        {
-            wrapper = wrappers[path] = new Wrapper(path, made: !loaded.ContainsKey(name)) { Embedded = embedded, Copied = copied };
-            if (wrapper.Made)
-            {
-                TypeLibImporterFlags flags = TypeLibImporterFlags.SafeArrayAsSystemArray | TypeLibImporterFlags.TransformDispRetVals
-                    | (processor.ToUpperInvariant() switch { "X86" => TypeLibImporterFlags.ImportAsX86, "AMD64" => TypeLibImporterFlags.ImportAsX64, _ => TypeLibImporterFlags.ImportAsAgnostic });
-                AssemblyBuilder built = new TypeLibConverter().ConvertTypeLibToAssembly(library, path, flags, this, null, key, name, new Version(about.wMajorVerNum, about.wMinorVerNum));
-                loaded[name] = built;
-                File.Delete(path);
-                // It is saved where it was told to be, by its name alone.
-                built.Save(Path.GetFileName(path));
-            }
-        }
-        return path;
+        System.Runtime.InteropServices.ComTypes.TYPELIBATTR about = About(library);
+        ComReference? itself = asked.TryGetValue(about.guid, out ComReference? named) ? named : null;
+        bool embedded = itself?.Embedded ?? embedding;
+        // Code whose types are embedded can name no class of the wrapper's, whose members are most of the work.
+        TypeLibImporterFlags flags = (embedded ? TypeLibImporterFlags.PreventClassMembers : 0) | TypeLibImporterFlags.SafeArrayAsSystemArray | TypeLibImporterFlags.TransformDispRetVals
+            | (processor.ToUpperInvariant() switch { "X86" => TypeLibImporterFlags.ImportAsX86, "AMD64" => TypeLibImporterFlags.ImportAsX64, _ => TypeLibImporterFlags.ImportAsAgnostic });
+        string space = about.guid == Html && itself?.AsksMade != true ? "mshtml" : name;
+        AssemblyBuilder built = new TypeLibConverter().ConvertTypeLibToAssembly(library, path, flags, this, null, key, space, new Version(about.wMajorVerNum, about.wMinorVerNum));
+        File.Delete(path);
+        // It is saved where it was told to be, by its name alone.
+        built.Save(Path.GetFileName(path));
+        return wrappers[path] = new Wrapper(path, built) { Embedded = embedded, Copied = itself?.Copied };
     }
 
-    /// <summary>The wrapper its maker registered for a library, where this machine has it.</summary>
-    private static Assembly? Primary(System.Runtime.InteropServices.ComTypes.TYPELIBATTR about)
-    {
-        if (!new TypeLibConverter().GetPrimaryInteropAssembly(about.guid, about.wMajorVerNum, about.wMinorVerNum, about.lcid, out string name, out string place))
-        {
-            return null;
-        }
-        try
-        {
-            return Assembly.Load(name);
-        }
-        catch (Exception absent) when (absent is IOException or BadImageFormatException)
-        {
-            return Uri.TryCreate(place, UriKind.Absolute, out Uri? file) && file.IsFile && File.Exists(file.LocalPath) ? Assembly.LoadFrom(file.LocalPath) : null;
-        }
-    }
-
+    /// <summary>A library's name in .NET, which its wrapper's types are under: its own unless it says another.</summary>
     private static string NameOf(ITypeLib library)
     {
         library.GetDocumentation(-1, out string name, out _, out _, out _);
-        return name;
+        if (library is not ITypeLib2 says)
+        {
+            return name;
+        }
+        Guid asked = ManagedName;
+        says.GetCustData(ref asked, out object? said);
+        return said is not string { Length: > 0 } other ? name : other.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? other.Substring(0, other.Length - 4) : other;
     }
 
     private static System.Runtime.InteropServices.ComTypes.TYPELIBATTR About(ITypeLib library)
@@ -209,16 +239,7 @@ internal sealed class ComWrappers(string folder, string processor, StrongNameKey
     }
 
     /// <summary>The wrapper of another library this one's types name.</summary>
-    Assembly ITypeLibImporterNotifySink.ResolveRef(object library)
-    {
-        ITypeLib other = (ITypeLib)library;
-        string name = NameOf(other);
-        if (!loaded.ContainsKey(name))
-        {
-            Wrap(other, asksMade: false, embedded: false, copied: null);
-        }
-        return loaded[name];
-    }
+    Assembly ITypeLibImporterNotifySink.ResolveRef(object library) => Wrap((ITypeLib)library).Built!;
 
     private const int RegistersNothing = 2;
 

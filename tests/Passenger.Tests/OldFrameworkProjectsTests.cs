@@ -241,6 +241,12 @@ public sealed class OldFrameworkProjectsTests
             "<COMReference Include=\"AxSHDocVw\"><Guid>{EAB22AC0-30C1-11CF-A7EB-0000C05BAE0B}</Guid><VersionMajor>1</VersionMajor><VersionMinor>1</VersionMinor><Lcid>0</Lcid><WrapperTool>aximp</WrapperTool></COMReference>"));
         TestFolders.Write(folder, "Components/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(new Scripting.FileSystemObject().FolderExists(System.Environment.SystemDirectory)\n"
             + "            + \" \" + typeof(System.Windows.Forms.AxHost).IsAssignableFrom(typeof(AxSHDocVw.AxWebBrowser)));\n    }\n}\n");
+        TestFolders.Write(folder, "Fonts/Fonts.csproj", Project("Fonts", "Exe", ["stdole, Version=7.0.3300.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a", "System", "System.Drawing", "System.Windows.Forms"], "<Compile Include=\"Program.cs\" />",
+            "<COMReference Include=\"AxSystemMonitor\"><Guid>{1B773E42-2509-11CF-942F-008029004347}</Guid><VersionMajor>3</VersionMajor><VersionMinor>7</VersionMinor><Lcid>0</Lcid><WrapperTool>aximp</WrapperTool></COMReference>",
+            "<COMFileReference Include=\"Named.tlb\" />"));
+        File.WriteAllBytes(Path.Combine(folder, "Fonts", "Named.tlb"), Convert.FromBase64String(NamedLibrary));
+        TestFolders.Write(folder, "Fonts/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(typeof(AxSystemMonitor.AxSystemMonitor).GetProperty(\"Font\").PropertyType.FullName\n"
+            + "            + \" \" + typeof(stdole.IFontDisp).Assembly.GetName().Name + \" \" + typeof(Vendor.Interop.Named.Sort).Name);\n    }\n}\n");
         TestFolders.Write(folder, "Flows/Flows.csproj", Project("Flows", "Exe", ["System", "System.Core", "System.Activities", "System.Xaml", "System.Xml", "Microsoft.CSharp"], "<Compile Include=\"Program.cs\" />", "<XamlAppDef Include=\"Said.xaml\" />"));
         TestFolders.Write(folder, "Flows/Program.cs", "using System.Activities;\n\nnamespace Flows\n{\n    public sealed class Says : CodeActivity\n    {\n        public InArgument<string> Text { get; set; }\n\n"
             + "        protected override void Execute(CodeActivityContext context) => System.Console.Write(Text.Get(context));\n    }\n\n    internal static class Program\n    {\n        private static void Main() => WorkflowInvoker.Invoke(new Said());\n    }\n}\n");
@@ -258,6 +264,8 @@ public sealed class OldFrameworkProjectsTests
         {
             Made("Licensed", "PNF0005", "Vendor.Gauge is a licensed component.");
             Made("Components", "PNF0006", "True True");
+            // The wrapper of fonts is made here on a machine that has Visual Studio's too, and one is named as its library says.
+            Made("Fonts", "PNF0006", "System.Drawing.Font Interop.stdole Sort");
             Made("Flows", "PNF0007", "expression 42");
         }
         finally
@@ -402,6 +410,9 @@ public sealed class OldFrameworkProjectsTests
             cancel: TestContext.Current.CancellationToken);
         Assert.True(asked.Output.Contains("\"Microsoft.NETFramework.ReferenceAssemblies\"", StringComparison.Ordinal), $"The project was to be built with what the machine has: {asked.Output}");
     }
+
+    /// <summary>A type library, Named, that says another name in .NET, as Office's do (Vendor.Interop.Named), with an enum, Sort.</summary>
+    private const string NamedLibrary = "TVNGVAIAAQAAAAAACQQAAAAAAABBAAAAAQAAAAAAAAABAAAA/////wAAAAAAAAAAAwAAAA4AAAAAAAAA/////wAAAAAgAAAAgAAAAP////8AAAAAAAAAAEgBAABkAAAA/////w8AAAD/////AAAAAP////8PAAAA/////wAAAAD/////DwAAAP////8AAAAA/////w8AAACsAQAAgAAAAP////8PAAAALAIAAEgAAAD/////DwAAAHQCAAAAAgAA/////w8AAAB0BAAAOAAAAP////8PAAAA/////wAAAAD/////DwAAAP////8AAAAA/////w8AAAD/////AAAAAP////8PAAAArAQAABwAAAD/////DwAAAMgEAAAMAAAA/////w8AAAD/////AAAAAP////8PAAAA/////wAAAAD/////DwAAACAhAADUBAAAAAAAAAAAAAADAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAUAAAAAAAAAP////8AAAAAAAAAAP////8AAAAABAAAAP////8AAAAAAAAAAP////8AAAAAMAAAAP///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////xgAAAD//////////////////////////xAKnntXTgtMnlMLHy08SlX+/////////1nzIQ+Eq+hBmng20RDm0vn//////////xEKnntXTgtMnlMLHy08SlUAAAAA////////////////////////////////////////////////////////////////////////////////////////////////////////////////JAAAAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////FAAAAP///////////////////////////////////////////////////////////////////////////////////////////////wAAAAD///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8FAL+/TmFtZWRXV1cAAAAA/////wQ4rBpTb3J0AAAAAP////8FMJR6Rmlyc3RXV1cIABQAAABWZW5kb3IuSW50ZXJvcC5OYW1lZFdXGAAAAAAAAAD/////FAAAABQAAAADAAOAAAAAAAIANAABAACMAAAAACQAAAAAAAAA";
 
     /// <summary>A PNG of one pixel.</summary>
     private const string Dot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";

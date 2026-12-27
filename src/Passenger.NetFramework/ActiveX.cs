@@ -10,7 +10,8 @@ namespace Passenger.NetFramework;
 internal static class ActiveX
 {
     /// <summary>Writes the controls of <paramref name="library"/> to a library at <paramref name="output"/>;
-    /// <paramref name="wrapperOf"/> says where the wrapper of a COM library its types name lies.</summary>
+    /// <paramref name="wrapperOf"/> says where the wrapper of a COM library its types name lies, asked by the library or by the
+    /// wrapper's own name.</summary>
     public static void Wrap(object library, string output, StrongNameKeyPair? key, Func<object, string> wrapperOf)
     {
         File.Delete(output);
