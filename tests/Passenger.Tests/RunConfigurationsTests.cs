@@ -151,6 +151,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         Flow.StepApart("a copy of a profile that cannot run kept by an earlier Passenger still runs and says it runs without it", () => new RunConfigurationsTests(folders, built), t => t.A_copy_of_a_profile_that_cannot_run_kept_by_an_earlier_Passenger_still_runs_and_says_it_runs_without_it());
         Flow.StepApart("a debugged program and a script have what they name run before and after them a project among it", () => new RunConfigurationsTests(folders, built), t => t.A_debugged_program_and_a_script_have_what_they_name_run_before_and_after_them_a_project_among_it());
         Flow.StepApart("one started while another waits for what runs before it leaves each its steps after", () => new RunConfigurationsTests(folders, built), t => t.One_started_while_another_waits_for_what_runs_before_it_leaves_each_its_steps_after());
+        Flow.StepApart("the persons own follow the files and folders moved and renamed and Undo takes them back", () => new RunConfigurationsTests(folders, built), t => t.The_persons_own_follow_the_files_and_folders_moved_and_renamed_and_Undo_takes_them_back());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
         Flow.StepApart("a compose file and a launch profile that come while the solutions projects stay as they were reach the configurations", () => new RunConfigurationsTests(folders, built), t => t.A_compose_file_and_a_launch_profile_that_come_while_the_solutions_projects_stay_as_they_were_reach_the_configurations());
         Flow.StepApart("a program drawing with a terminal package is generated running in the terminal and the person may turn it off", () => new RunConfigurationsTests(folders, built), t => t.A_program_drawing_with_a_terminal_package_is_generated_running_in_the_terminal_and_the_person_may_turn_it_off());
@@ -445,6 +446,75 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>A script, a Compose file, an env file, a folder a program works in and a project moved or renamed in the
+    /// Explorer are named where they are now by the person's own configurations and their changes to a generated one, which
+    /// one Undo each takes back with the move, and what the folder keeps is as the window has it (#3776).</summary>
+    private void The_persons_own_follow_the_files_and_folders_moved_and_renamed_and_Undo_takes_them_back()
+    {
+        Write("seed.sh", "echo seeded\n");
+        Write("data/rows.csv", "1\n");
+        Write("deploy/compose.yaml", "services: {}\n");
+        Write("deploy/shop.env", "A=1\n");
+        Write("kept/here.txt", "\n");
+        string At(string path) => PathNames.Canonical(Path.Combine(folder, path));
+        MainWindow window = Keeping();
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            RunConfiguration hello = window.Configurations.Single(c => c.Name == "Hello");
+            window.Session.Configurations.Set(
+                [
+                    new() { Name = "Seeds", Kind = RunKind.Shell, ScriptFile = At("seed.sh"), WorkingDirectory = "data" },
+                    new() { Name = "Stack", Kind = RunKind.Compose, ComposeFiles = [At("deploy/compose.yaml")], EnvFiles = [At("deploy/shop.env")] },
+                    new() { Name = "Mine", Project = At("Hello/Hello.csproj"), WorkingDirectory = "../data" },
+                ],
+                [hello with { WorkingDirectory = "../data", Source = hello }], "Mine", window.Session.Projects);
+
+            Put("seed.sh");
+            Assert.Equal((At("kept/seed.sh"), "data"), Script());
+            Put("data");
+            Assert.Equal((At("kept/seed.sh"), "kept/data"), Script());
+            Assert.Equal(["../kept/data", "../kept/data"], [Named("Mine").WorkingDirectory, Named("Hello").WorkingDirectory]);
+            Assert.True(Ui.Await(window.RenameAsync(At("deploy"), "stack"), "the folder's rename") is null, window.Status);
+            Assert.Equal([At("stack/compose.yaml"), At("stack/shop.env")], [.. Named("Stack").ComposeFiles, .. Named("Stack").EnvFiles]);
+            Assert.True(Ui.Await(window.RenameProjectAsync(At("Hello/Hello.csproj"), "World"), "the project's rename") is null, window.Status);
+            Ui.WaitFor(() => window.Listed(Named("Mine")).WhyNot is null, () => $"Mine to run the project by its new name: {window.Listed(Named("Mine")).WhyNot}");
+            Assert.Equal((At("Hello/World.csproj"), "../kept/data", "Mine"), (Named("Mine").Project, Named("Mine").WorkingDirectory, window.Configuration?.Name));
+
+            Undone("Hello/Hello.csproj");
+            Assert.Equal(At("Hello/Hello.csproj"), Named("Mine").Project);
+            Undone("deploy/compose.yaml");
+            Assert.Equal([At("deploy/compose.yaml"), At("deploy/shop.env")], [.. Named("Stack").ComposeFiles, .. Named("Stack").EnvFiles]);
+            Undone("data/rows.csv");
+            Assert.Equal((At("kept/seed.sh"), "data"), Script());
+            Assert.Equal(["../data", "../data"], [Named("Mine").WorkingDirectory, Named("Hello").WorkingDirectory]);
+            window.Close();
+
+            window = Keeping();
+            Assert.Equal((At("kept/seed.sh"), "data"), Script());
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        RunConfiguration Named(string name) => window.Configurations.Single(c => c.Name == name);
+
+        (string, string) Script() => (Named("Seeds").ScriptFile, Named("Seeds").WorkingDirectory);
+
+        void Put(string path) => Assert.True(Ui.Await(window.PutAsync([At(path)], At("kept"), copy: false), $"{path}'s move").Count == 1, window.Status);
+
+        void Undone(string back)
+        {
+            window.ExplorerView.Reveal(At("Hello/Program.cs"));
+            Ui.Settle();
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Path == At("Hello/Program.cs")));
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => File.Exists(At(back)), () => $"Undo to put {back} back ({window.Status})");
+            Ui.Settle();
         }
     }
 

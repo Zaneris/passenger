@@ -131,5 +131,14 @@ public static class ConfigurationEdit
         return mapped;
     }
 
+    /// <summary>An edit's working folder, typed as the person did, mapped in place; one that changes none is left.</summary>
+    public static void MapWorkingFolder(JsonObject edit, Func<string, string> typed)
+    {
+        if (edit["workingDirectory"] is JsonValue value && value.TryGetValue(out string? text))
+        {
+            edit["workingDirectory"] = typed(text);
+        }
+    }
+
     private static JsonObject Node(RunConfiguration configuration) => (JsonObject)JsonSerializer.SerializeToNode(configuration, StateFile.Options)!;
 }

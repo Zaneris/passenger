@@ -1,6 +1,7 @@
 using Passenger.App.CSharp;
 using Passenger.App.Editors;
 using Passenger.App.Explorer;
+using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -355,11 +356,20 @@ public partial class MainWindow
     /// <summary>What names the files moved follows them: the solution's projects and files, the open solution filter's
     /// solution and projects, the solution's launch profiles, every project's paths naming one (an item, a DependentUpon, an
     /// Import or a HintPath, a reference to a project moved), every shared project's items (<see cref="SharedProjects.Follow"/>)
-    /// and every program's directives naming one, each file watched first by the command recording, for its undo. A project
-    /// or program moved is read again at its new path. Null once they follow, else why one could not.</summary>
+    /// and every program's directives naming one, each file watched first by the command recording, for its undo, and the
+    /// person's run configurations. A project or program moved is read again at its new path. Null once they follow, else why one could not.</summary>
     private Words? FollowMoved(IReadOnlyList<(string From, string To)> moved, CommandHistory.Recording? recording)
     {
         string Now(string path) => PathNames.AfterMoves(path, moved);
+        RunConfigurations runs = session.Configurations;
+        foreach (string name in runs.Follow(moved))
+        {
+            recording?.Also(new CommandHistory.Part(LaunchWords.TheRunConfiguration(name), _ => null, redo =>
+            {
+                runs.Follow(redo ? moved : [.. moved.Reverse().Select(m => (m.To, m.From))], name);
+                return Task.FromResult<Words?>(null);
+            }));
+        }
         // A file naming one moved names it, or the folder it was in, by name: those that cannot are never read further.
         bool Names(string path) => Editors.TextOf(path)?.ToString() is { } text
             && moved.Any(m => text.Contains(Path.GetFileName(m.From), StringComparison.OrdinalIgnoreCase));
