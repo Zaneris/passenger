@@ -1381,6 +1381,14 @@
     <value>Checkout</value>
     <comment>A branch's or tag's menu item: it checked out.</comment>
   </data>
+  <data name="CheckoutNamed" xml:space="preserve">
+    <value>Checkout ''{branch}''</value>
+    <comment>A commit's menu item in the Git log: the one branch at it checked out.</comment>
+  </data>
+  <data name="CheckoutBranch" xml:space="preserve">
+    <value>Checkout Branch</value>
+    <comment>A commit's submenu in the Git log, over the names of the branches at it, each checked out by its own.</comment>
+  </data>
   <data name="NewBranchFrom" xml:space="preserve">
     <value>New Branch from ''{branch}''…</value>
     <comment>A branch's or tag's menu item: a branch made from it, named in a popup.</comment>

@@ -1717,6 +1717,16 @@
         <target state="translated" state-qualifier="leveraged-mt">チェックアウト</target>
         <note>A branch's or tag's menu item: it checked out.</note>
       </trans-unit>
+      <trans-unit id="CheckoutNamed">
+        <source>Checkout ''{branch}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{branch}」をチェックアウト</target>
+        <note>A commit's menu item in the Git log: the one branch at it checked out.</note>
+      </trans-unit>
+      <trans-unit id="CheckoutBranch">
+        <source>Checkout Branch</source>
+        <target state="translated" state-qualifier="leveraged-mt">ブランチのチェックアウト</target>
+        <note>A commit's submenu in the Git log, over the names of the branches at it, each checked out by its own.</note>
+      </trans-unit>
       <trans-unit id="NewBranchFrom">
         <source>New Branch from ''{branch}''…</source>
         <target state="translated" state-qualifier="leveraged-mt">「{branch}」から新しいブランチ…</target>

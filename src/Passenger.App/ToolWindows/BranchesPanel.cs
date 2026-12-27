@@ -301,8 +301,7 @@ public sealed class BranchesPanel : DockPanel
         }
         if (!isCurrent)
         {
-            Add(ToolWindowWords.Checkout, () => CheckoutRequested?.Invoke(this, (branch, among)));
-            IdeErrors.Observe(GreyWhenRefusedAsync((MenuItem)items[^1], vcs.WhyNotCheckoutRefAsync(branch, among)));
+            items.Add(CheckoutItem(ToolWindowWords.Checkout, branch, among));
         }
         Add(ToolWindowWords.NewBranchFrom(it), () => NewBranchRequested?.Invoke(this, branch));
         if (branch.Kind != RefKind.Tag)
@@ -366,6 +365,30 @@ public sealed class BranchesPanel : DockPanel
             items.RemoveAt(items.Count - 1);
         }
         return items;
+    }
+
+    /// <summary>The Checkout of a branch or tag, greyed once git is known to refuse it.</summary>
+    private MenuItem CheckoutItem(Words header, BranchInfo branch, IReadOnlyList<BranchInfo> among)
+    {
+        MenuItem item = ListMenus.Item(header, () => CheckoutRequested?.Invoke(this, (branch, among)));
+        IdeErrors.Observe(GreyWhenRefusedAsync(item, vcs.WhyNotCheckoutRefAsync(branch, among)));
+        return item;
+    }
+
+    /// <summary>What a commit's menu checks out by name: each branch at it, local or a remote's, an item where there is one, else a
+    /// submenu of them; none for the branch checked out, nor for a remote's whose Checkout is that one's or another's listed.</summary>
+    public IReadOnlyList<Control> CheckoutsAt(string commit)
+    {
+        IReadOnlyList<BranchInfo> all = Branches;
+        List<BranchInfo> at = [.. all.Where(b => b.Kind == RefKind.Local && b.Hash == commit && !b.IsCurrent)];
+        at.AddRange(all.Where(b => b.Kind == RefKind.Remote && b.Hash == commit
+            && !(VcsController.LocalOf(b, all) is { } local && (local == vcs.Branch || at.Any(l => l.Kind == RefKind.Local && l.Name == local)))).ToList());
+        return at switch
+        {
+            [] => [],
+            [{ } only] => [CheckoutItem(ToolWindowWords.CheckoutNamed(Words.Verbatim(only.Name)), only, all)],
+            _ => [ListMenus.Sub(ToolWindowWords.CheckoutBranch, () => [.. at.Select(b => CheckoutItem(Words.Verbatim(b.Name), b, all))])],
+        };
     }
 
     /// <summary>The menu of a working tree here: open it where Open project in says or in a window of its own, or remove it,

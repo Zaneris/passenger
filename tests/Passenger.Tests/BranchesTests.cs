@@ -91,6 +91,61 @@ public sealed class BranchesTests : IClassFixture<BranchesTests.Template>, IDisp
         Flow.StepApart("a cherry-pick with changes in its way asks to stash them and put them back and an agents is refused naming the files", () => new BranchesTests(template), t => t.A_cherry_pick_with_changes_in_its_way_asks_to_stash_them_and_put_them_back_and_an_agents_is_refused_naming_the_files());
         Flow.StepApart("a rebase and an update with changes in their way ask as a checkout does and carry any others along", () => new BranchesTests(template), t => t.A_rebase_and_an_update_with_changes_in_their_way_ask_as_a_checkout_does_and_carry_any_others_along());
         Flow.StepApart("the branch menu lists each remotes branches searches them with the locals and checks one out tracking it", () => new BranchesTests(template), t => t.The_branch_menu_lists_each_remotes_branches_searches_them_with_the_locals_and_checks_one_out_tracking_it());
+        Flow.StepApart("a commits menu in the log checks out the branches at it", () => new BranchesTests(template), t => t.A_commits_menu_in_the_log_checks_out_the_branches_at_it());
+    }
+
+    /// <summary>A commit's menu in the Git log offers to check out the branch at it, or a submenu of several, a remote's one of
+    /// no local branch among them (#3777): never the branch checked out, nor a remote's whose Checkout is a local one's there;
+    /// Checkout Revision stays. One in another working tree is greyed as in the panel.</summary>
+    private void A_commits_menu_in_the_log_checks_out_the_branches_at_it()
+    {
+        Git("branch", "second", "feature");
+        Git("push", "-q", "origin", "feature:refs/heads/review");
+        string elsewhere = TestFolders.Create("branches-worktree-");
+        Git("worktree", "add", "-q", Path.Combine(elsewhere, "second"), "second");
+        try
+        {
+            MainWindow window = Open();
+            GitLogView log = window.GitLog;
+            ListBox rows = log.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, log.Rows));
+
+            Assert.Equal([ToolWindowWords.CheckoutRevision.Shown], Offered("main"));
+            Assert.Equal([ToolWindowWords.CheckoutNamed("team/login").Shown, ToolWindowWords.CheckoutRevision.Shown], Offered("team/login"));
+            rows.ContextMenu!.Close();
+            Ui.ChooseFromMenu(rows, ToolWindowWords.CheckoutNamed("team/login").Shown);
+            Ui.WaitFor(() => window.Vcs.Branch == "team/login", () => $"team/login checked out from its commit's menu: {window.Status}");
+
+            Assert.Equal([ToolWindowWords.CheckoutBranch.Shown, ToolWindowWords.CheckoutRevision.Shown], Offered("feature"));
+            MenuItem several = Items().Single(i => MenuChoice.NameOf(i) == ToolWindowWords.CheckoutBranch.Shown);
+            several.Open();
+            Ui.Settle();
+            Assert.Equal(["feature", "second", "origin/review"], several.Items.OfType<MenuItem>().Select(i => MenuChoice.NameOf(i)));
+            Ui.WaitFor(() => several.Items.OfType<MenuItem>().Where(i => !i.IsEnabled).Select(i => MenuChoice.NameOf(i)).SequenceEqual(["second"]), "second alone greyed, as another working tree has it");
+            rows.ContextMenu!.Close();
+            Ui.ChooseFromMenu(rows, ToolWindowWords.CheckoutBranch.Shown, "origin/review");
+            Ui.WaitFor(() => window.Vcs.Branch == "review", () => $"origin/review checked out as review from its commit's menu: {window.Status}");
+            Assert.Equal("origin/review", Git("rev-parse", "--abbrev-ref", "review@{upstream}").Trim());
+            window.Close();
+
+            // The checkouts a branch's commit offers, its row chosen and its menu left open.
+            IEnumerable<string?> Offered(string branch)
+            {
+                rows.ContextMenu?.Close();
+                string hash = Git("rev-parse", branch).Trim();
+                Ui.WaitFor(() => log.Rows.Any(r => r.Commit.Hash == hash), $"{branch}'s commit in the log");
+                log.Select(log.Rows.First(r => r.Commit.Hash == hash).Commit);
+                Ui.Settle();
+                rows.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
+                Ui.Settle();
+                return [.. Items().TakeWhile(i => MenuChoice.NameOf(i) != ActionTitles.NewBranch.Shown).Select(i => MenuChoice.NameOf(i)).SkipWhile(h => h != ToolWindowWords.CopyRevisionNumber.Shown).Skip(1)];
+            }
+
+            IEnumerable<MenuItem> Items() => rows.ContextMenu!.Items.OfType<MenuItem>();
+        }
+        finally
+        {
+            TestFolders.Delete(elsewhere);
+        }
     }
 
     /// <summary>The toolbar's branch menu lists a local branch with what it tracks, and each remote's branches in a menu of its
