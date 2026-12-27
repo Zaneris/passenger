@@ -38,6 +38,7 @@ public sealed class ToolbarRowTests : IDisposable
         Flow.Step("the keys go along the row and a press on it leaves them in the editor", () => Holding(systemMenus: false, The_keys_go_along_it_and_a_press_leaves_them_in_the_editor));
         Flow.Step("a part gone from any row for want of room takes what it holds from the keys and from a screen reader until it is back", A_part_gone_takes_what_it_holds_from_the_keys_and_from_a_screen_reader);
         Flow.Step("a part narrowed to nothing is passed over by the keys and a screen reader until it has room", A_part_narrowed_to_nothing_is_passed_over_by_the_keys_and_a_screen_reader_until_it_has_room);
+        Flow.Step("a container's port is never reached unseen however narrow its row", A_containers_port_is_never_reached_unseen_however_narrow_its_row);
         Flow.Step("the persons own choice puts the toolbar back at the title bars ends as it was", () => Holding(systemMenus: false, The_persons_choice_puts_it_back_as_it_was));
     }
 
@@ -302,6 +303,37 @@ public sealed class ToolbarRowTests : IDisposable
                 Assert.True(window.FocusManager?.GetFocusedElement() == next, $"In a row {width} wide, its last part {port.Bounds.Width} wide, Tab from the first came to {(window.FocusManager?.GetFocusedElement() as Button)?.Content}");
                 Assert.Empty(HeardFaults.Of(window, $"A row {width} wide"));
             }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A container's row, its port in a row within its right part's, whose margins outlast it (#3796).</summary>
+    private static void A_containers_port_is_never_reached_unseen_however_narrow_its_row()
+    {
+        Passenger.App.ToolWindows.RunRowView row = new(() => { }, _ => { }, "containerPort");
+        row.Show(new Passenger.App.ToolWindows.RunRow(0, Passenger.Core.Words.Verbatim("database"))
+        {
+            State = Passenger.App.ToolWindows.RunState.Running,
+            Links = [new("5432→5432", new Uri("http://localhost:5432"))],
+            Trailing = Passenger.Core.Words.Verbatim("Up 2 minutes"),
+        });
+        Window window = new() { Width = 200, Height = 100, Content = row };
+        window.Show();
+        try
+        {
+            Button port = row.GetVisualDescendants().OfType<Button>().First(b => b.Name == "containerPort");
+            List<double> widths = [];
+            for (double width = 120; width > 24; width -= 2)
+            {
+                window.Width = width;
+                Ui.Settle();
+                widths.Add(port.Bounds.Width);
+                Assert.Empty(HeardFaults.Of(window, $"A container's row {width} wide, its port {port.Bounds.Width} wide,"));
+            }
+            Assert.True(widths[0] > 0 && widths[^1] <= 0, $"The port was never narrowed to nothing: {string.Join(", ", widths)}");
         }
         finally
         {

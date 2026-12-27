@@ -574,12 +574,10 @@ public sealed class ShrinkingRow : PartsRow
             {
                 x = Math.Max(x, finalSize.Width - EndWidth(i));
             }
-            // One narrowed to nothing is seen by nobody, so the keys and a reader pass it over too.
-            bool nothing = child.IsVisible && widths[i] <= 0;
             // A tab may go whole then open, so stay, in a row of tabs.
-            if (i != cut && (holdsTabs || MarkedGoing(child) || GetStandsInFor(child) is not null || nothing || IsPassedOver(child)))
+            if (i != cut && (holdsTabs || MarkedGoing(child) || GetStandsInFor(child) is not null || IsPassedOver(child)))
             {
-                Show(child, !Gone(i) && !nothing);
+                Show(child, !Gone(i));
             }
             if (holdsTabs)
             {
@@ -594,6 +592,11 @@ public sealed class ShrinkingRow : PartsRow
                 continue;
             }
             child.Arrange(new Rect(x, 0, widths[i], finalSize.Height));
+            // Narrowed to nothing, or to less than its ellipsis takes, it is seen by nobody: the keys and a reader pass it over too.
+            if (child.IsVisible && i != cut && (child.Bounds.Width <= 0 || child.Bounds.Height <= 0))
+            {
+                Show(child, false);
+            }
             x += widths[i] + (child.IsVisible ? Spacing : 0);
         }
         double listerAt = cut >= 0 && lister is not null ? finalSize.Width - lister.DesiredSize.Width : x;
