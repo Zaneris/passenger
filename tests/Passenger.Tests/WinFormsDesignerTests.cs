@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
+using Passenger.App.LiveTree;
 using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.State;
@@ -79,6 +80,8 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Flow.StepApart("a control dragged near another snaps to its edge", () => new WinFormsDesignerTests(app), t => t.A_control_dragged_near_another_snaps_to_its_edge());
         Flow.StepApart("controls chosen by a frame or with shift are lined up made alike spaced and moved together", () => new WinFormsDesignerTests(app),
             t => t.Controls_chosen_by_a_frame_or_with_shift_are_lined_up_made_alike_spaced_and_moved_together());
+        Flow.StepApart("a value and a handler given with several controls chosen are given to each of them and one undo takes them back", () => new WinFormsDesignerTests(app),
+            t => t.A_value_and_a_handler_given_with_several_controls_chosen_are_given_to_each_of_them_and_one_undo_takes_them_back());
         Flow.StepApart("a control of the projects own is in the toolbox as it is written saying it waits for a build and is added once built", () => new WinFormsDesignerTests(app),
             t => t.A_control_of_the_projects_own_is_in_the_toolbox_as_it_is_written_saying_it_waits_for_a_build_and_is_added_once_built());
         Flow.StepApart("several controls are cut copied and pasted as one group in its form and another", () => new WinFormsDesignerTests(app),
@@ -1405,8 +1408,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Asked(AppActions.FormSpaceAcross, "Location", "20,20 148,31 290,45 33,120 10,110");
         Click("two");
         Assert.Equal("three, one, two", Chosen());
-        // What is typed in Properties is the last one's alone, which it says over its rows.
-        Assert.Equal((3, "two"), (window.FormProperties!.Among, pane.Design.Inspected));
+        Assert.Equal(["three", "one", "two"], pane.Design.InspectedTogether);
         Asked(AppActions.FormAlignCenters, "Location", "135,20 127,31 142,45 33,120 10,110");
 
         // An auto-sized label follows its text, whatever size the others are made.
@@ -1458,6 +1460,124 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Compared(pane, file, "FormsTreeApp.Scattered", "two buttons dragged into a panel", unlike);
         Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
         window.Close();
+    }
+
+    /// <summary>With three buttons chosen, two of them alike, Properties lists what they share under how many of what kind they
+    /// are, a value they differ in told from an empty one, to a screen reader too; a font, a part of one, a flag, a colour, its
+    /// reset, a handler and a picture are given to each, written as Windows Forms writes them, one step of Undo each; a label
+    /// chosen with them leaves what both kinds have (#3773).</summary>
+    private void A_value_and_a_handler_given_with_several_controls_chosen_are_given_to_each_of_them_and_one_undo_takes_them_back()
+    {
+        string file = app.PathOf("Shared.Designer.cs");
+        string code = app.PathOf("Shared.cs");
+        File.WriteAllText(file, DesignedForms.Scattered.Replace("Scattered", "Shared", StringComparison.Ordinal)
+            .Replace("two.Location =", "two.Anchor = AnchorStyles.Top | AnchorStyles.Right;\n        two.Font = new Font(\"Consolas\", 12F);\n        two.Location =", StringComparison.Ordinal));
+        File.WriteAllText(code, DesignedForms.Blank("Shared").Code);
+        MainWindow window = app.Open(code, languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        List<string> unlike = [];
+        void Chosen(params string[] fields)
+        {
+            // A press on one of several chosen keeps the rest.
+            pane.Choose(string.Empty);
+            foreach (string field in fields)
+            {
+                DesignedBox box = Component(pane, field);
+                Ui.Click(pane.Frame, new Point(box.X + (box.Width / 2), box.Y + box.Height - 4), field == fields[0] ? RawInputModifiers.None : RawInputModifiers.Shift);
+            }
+            Ui.WaitFor(() => pane.Design.InspectedTogether.SequenceEqual(fields) && window.FormProperties is { Waits: false } listed && listed.Rows.Count > 5,
+                () => $"what {string.Join(", ", fields)} share to be listed, not {string.Join(", ", pane.Design.InspectedTogether)}'s, \"{window.FormProperties?.Said}\"");
+        }
+        // Open in its tab, the form's code is not saved.
+        string Code() => window.EditorArea.TextOf(code)!.ToString();
+        string plain = Code();
+        string[] Lines(string member) => [.. File.ReadAllLines(file).Select(l => l.Trim()).Where(l => new[] { "one", "two", "three", "note" }.Any(c => l.StartsWith($"{c}.{member} ", StringComparison.Ordinal)))];
+        void Given(string what, Action ask, Func<bool> done)
+        {
+            (string before, string codeBefore) = (File.ReadAllText(file), Code());
+            string chosen = string.Join(", ", pane.AllChosen.Select(c => c.Field));
+            ask();
+            Ui.WaitFor(() => done() && !pane.Design.Editing, () => $"{what} to be given to each, where the status bar says {window.Status} and the form says:\n{File.ReadAllText(file)}");
+            Assert.Equal(chosen, string.Join(", ", pane.AllChosen.Select(c => c.Field)));
+            Compared(pane, file, "FormsTreeApp.Shared", what, unlike);
+            pane.Focus();
+            Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+            Ui.WaitFor(() => File.ReadAllText(file) == before && Code() == codeBefore && !pane.Design.Editing, () => $"one Undo to take {what} back, where the status bar says {window.Status}");
+            Ui.WaitFor(() => !window.FormProperties!.Waits && window.FormProperties.Rows.Count > 5, "what they share to be listed again");
+        }
+
+        Chosen("three", "two", "one");
+        FormProperties properties = window.FormProperties!;
+        FormPropertyRow Row(string name) => properties.Rows.FirstOrDefault(r => r.Name == name) ?? throw new Xunit.Sdk.XunitException($"No {name} is listed, but {string.Join(", ", properties.Rows.Select(r => r.Name))}");
+        Assert.Contains(properties.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains(StyleClasses.PaneTitle) && t.Text == FormWords.ControlsOfKind(count: 3, kind: Words.Verbatim("Button")).Shown);
+        Assert.DoesNotContain(properties.Rows, r => r.Naming || r.Name is "TabIndex" or "DataBindings");
+        Assert.Equal((true, true, true, false), (Row("Text").Property!.Differs, Row("Font").Property!.Differs, Row("Anchor").Property!.Differs, Row("FlatStyle").Property!.Differs));
+
+        // A value that differs says so in its place and to a reader, where one that is empty says nothing.
+        ListBox rows = properties.GetVisualDescendants().OfType<ListBox>().First();
+        (string? Value, string? Help) Heard(string name)
+        {
+            properties.Choose(name);
+            Ui.Settle();
+            Control container = rows.ContainerFromItem(Row(name))!;
+            return (container.GetVisualDescendants().OfType<PropertyRow>().First().Value.Text, Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(container).GetHelpText());
+        }
+        (string? Value, string? Help) differs = Heard("Text");
+        (string? Value, string? Help) empty = Heard("AccessibleName");
+        Assert.Equal(FormWords.Differs.Shown, differs.Value);
+        Assert.Contains(FormWords.DiffersTip.Shown, differs.Help);
+        Assert.True(string.IsNullOrEmpty(empty.Value) && empty.Help?.Contains(FormWords.DiffersTip.Shown, StringComparison.Ordinal) != true, $"An empty value reads {empty}");
+
+        Given("a font", () => Type(window, properties, "Font", "Arial, 10pt"), () => Lines("Font").Length == 3 && Lines("Font").All(l => l.EndsWith("new Font(\"Arial\", 10F);", StringComparison.Ordinal)));
+        properties.Toggle(Row("Font"));
+        Given("a font's Bold", () => Pick(properties, "Font.Bold", "True"),
+            () => Lines("Font").Length == 3 && Lines("Font").All(l => l.Contains("FontStyle.Bold", StringComparison.Ordinal) && l.Contains("\"Consolas\", 12F", StringComparison.Ordinal) == l.StartsWith("two.", StringComparison.Ordinal)));
+        ToggleButton[] flags = [.. properties.EditorOf("Anchor")!.GetVisualDescendants().OfType<ToggleButton>().Where(t => t.IsVisible)];
+        Assert.Equal([("Top", true), ("Bottom", false), ("Left", null), ("Right", null)], flags.Select(f => ((string)f.Content!, f.IsChecked)).OrderBy(f => Array.IndexOf(["Top", "Bottom", "Left", "Right"], f.Item1)));
+        Given("the bottom to be anchored", () => Ui.Click(flags.Single(f => f.Content is "Bottom")),
+            () => Lines("Anchor") is { Length: 3 } all && all.All(l => l.Contains("Bottom", StringComparison.Ordinal) && l.Contains("Right", StringComparison.Ordinal) == l.StartsWith("two.", StringComparison.Ordinal)));
+        Given("a colour", () => Type(window, properties, "BackColor", "Red"), () => Lines("BackColor").Length == 3 && Lines("UseVisualStyleBackColor").All(l => l.EndsWith("false;", StringComparison.Ordinal)));
+        Given("the font to be reset", () =>
+        {
+            properties.Choose("Font");
+            Ui.ChooseFromMenu(rows, "Reset");
+        }, () => Lines("Font").Length == 0);
+        string picture = app.PathOf("Shared.png");
+        File.WriteAllBytes(picture, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="));
+        window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([picture]);
+        Given("a picture", () => Ui.Click(properties.EditorOf("Image")!), () => Lines("Image").Length == 3);
+
+        // Entered with nothing typed, a value that differs stays each one's own.
+        string stood = File.ReadAllText(file);
+        properties.Choose("Text");
+        Keyed(rows, properties.Chosen!);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => properties.Typing is { IsFocused: true }, "Enter to open Text to type");
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Assert.Equal(stood, File.ReadAllText(file));
+
+        properties.ShowsEvents = true;
+        Given("a handler", () =>
+        {
+            properties.Choose("Click");
+            Keyed(rows, properties.Chosen!);
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.FocusManager?.GetFocusedElement() is TextBox { IsFocused: true }, "Enter to open Click to type");
+            window.KeyTextInput("Pressed");
+            pane.Focus();
+        }, () => Lines("Click").Length == 3 && Lines("Click").All(l => l.EndsWith("+= Pressed;", StringComparison.Ordinal)) && Code().Split("void Pressed(").Length == 2);
+        Assert.Equal(plain, Code());
+        properties.ShowsEvents = false;
+
+        Chosen("one", "note");
+        Assert.Contains(properties.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains(StyleClasses.PaneTitle) && t.Text == FormWords.ControlsCounted(2).Shown);
+        Assert.Contains(properties.Rows, r => r.Name == "Font");
+        Assert.DoesNotContain(properties.Rows, r => r.Name is "UseVisualStyleBackColor" or "DialogResult");
+        Given("the text of a button and a label", () => Type(window, properties, "Text", "Both"), () => Lines("Text").Count(l => l.EndsWith("= \"Both\";", StringComparison.Ordinal)) == 2);
+        window.Close();
+        Assert.True(unlike.Count == 0, string.Join("\n\n", unlike));
     }
 
     /// <summary>A user control written while the form is designed is in its Toolbox, muted, before any build holds it; added, it
@@ -2189,7 +2309,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
 
     /// <summary>Text typed with the form's keys on it goes to the chosen control's row in the Properties window, Enter writing it as one
     /// step of Undo and giving the form its keys again (#3724): the property chosen there, else its Text; what an input method
-    /// composes once it is whole; and with several chosen, the last one's, whose properties are listed.</summary>
+    /// composes once it is whole; and with several chosen, the property of each (#3773).</summary>
     private void What_is_typed_with_a_control_chosen_on_the_form_is_typed_for_its_property_chosen_in_the_properties_else_its_text()
     {
         string file = app.PathOf("MainForm.Designer.cs");
@@ -2260,7 +2380,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Ui.Settle();
         Assert.True(pane.IsFocused && properties.Typing is null && File.ReadAllText(file) == before, $"Escape left what was typed in the row or the code, the keys in {window.FocusManager?.GetFocusedElement()}");
 
-        // Several chosen: the last one's, whose properties are listed.
+        // Several chosen, of two kinds: each one's.
         Press("NameBox");
         Press("Count", RawInputModifiers.Shift);
         Assert.Equal(["NameBox", "Count"], pane.AllChosen.Select(c => c.Field));
@@ -2268,7 +2388,7 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         Opened("Both");
         Ui.Press(window, "ENTER");
         Written("Count.Text = \"Both\";");
-        Assert.DoesNotContain("NameBox.Text", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.Contains("NameBox.Text = \"Both\";", File.ReadAllText(file), StringComparison.Ordinal);
         Undone();
         window.Close();
     }

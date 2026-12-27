@@ -232,6 +232,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} tamamen okunamadı, bu yüzden tasarımcı ona hiçbir şey yazmıyor</target>
         <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
       </trans-unit>
+      <trans-unit id="KeptByOne">
+        <source>Nothing was changed, because of {control}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{control} nedeniyle hiçbir şey değiştirilmedi: {why}</target>
+        <note>Why a value given to several controls chosen together in a Windows Forms design was given to none of them: one of them doesn't take it; {control} its name, as trackBar2, {why} the reason, a sentence of its own.</note>
+      </trans-unit>
       <trans-unit id="FollowsSetting">
         <source>{property} follows {setting}, so a value given here changes nothing</source>
         <target state="translated" state-qualifier="leveraged-mt">{property}, {setting} ayarına bağlıdır; burada verilen değer hiçbir şeyi değiştirmez</target>

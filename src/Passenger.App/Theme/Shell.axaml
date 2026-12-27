@@ -1646,6 +1646,11 @@
         <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
     </Style>
+    <!-- On for some of what it is of: the band without the mark. -->
+    <Style Selector="ToggleButton.segment:indeterminate /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
+    </Style>
 
     <!-- The one emphasised action on a page: only its colours differ, so it is the size and shape of the buttons beside
          it, deepening under the pointer and further while pressed as they do. -->

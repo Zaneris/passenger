@@ -20,6 +20,12 @@ public sealed record EditedValue(string Name, string Text)
 
     /// <summary>A colour, alpha first; null for any other value.</summary>
     public uint? Argb { get; init; }
+
+    /// <summary>Whether it is several things' that hold different values, its text then none.</summary>
+    public bool Differs { get; init; }
+
+    /// <summary>For flags that differ so, those any of the things holds, and whether every one does.</summary>
+    public IReadOnlyDictionary<string, bool>? Held { get; init; }
 }
 
 /// <summary>The editors that stand in a value's place in its <see cref="PropertyRow"/>, one way in every list that writes values
@@ -44,7 +50,8 @@ public sealed class ValueEditors
     private bool showing;
 
     /// <param name="grid">The row whose value they stand in the place of.</param>
-    /// <param name="set">Asks for the value a choice or a flag gives: its name and its text.</param>
+    /// <param name="set">Asks for the value a choice or a flag gives: its name and its text; of flags that differ, the flag's
+    /// name after the value's ("Anchor.Top"), True or False.</param>
     /// <param name="pick">Opens the colour picker over the swatch pressed, for the value and its colour.</param>
     /// <param name="again">Has the rows show their values again, once a list has settled on another row's.</param>
     public ValueEditors(PropertyRow grid, Action<string, string> set, Action<Control, EditedValue, uint> pick, Action again)
@@ -107,7 +114,8 @@ public sealed class ValueEditors
         if (listed)
         {
             choices.ItemsSource = value!.Choices;
-            choices.SelectedItem = value.Choices!.FirstOrDefault(c => c == value.Text);
+            choices.SelectedItem = value.Differs ? null : value.Choices!.FirstOrDefault(c => c == value.Text);
+            ShownWords.Set(choices, ComboBox.PlaceholderTextProperty, value.Differs ? WinForms.FormWords.Differs : null);
         }
         if (flagged)
         {
@@ -115,8 +123,9 @@ public sealed class ValueEditors
         }
         if (coloured)
         {
-            swatch.Background = new SolidColorBrush(Color.FromUInt32(value!.Argb!.Value));
-            named.Text = value.Text;
+            swatch.Background = value!.Differs ? null : new SolidColorBrush(Color.FromUInt32(value.Argb!.Value));
+            ShownWords.Set(named, TextBlock.TextProperty, value.Differs ? WinForms.FormWords.Differs : Words.Verbatim(value.Text));
+            named.Classes.Set(StyleClasses.Muted, value.Differs);
         }
         (choices.IsVisible, flags.IsVisible, colour.IsVisible) = (listed, flagged, coloured);
         showing = false;
@@ -140,7 +149,14 @@ public sealed class ValueEditors
             ToggleButton made = Segments.Toggle(string.Empty);
             made.IsCheckedChanged += (_, _) =>
             {
-                if (!showing && shown is { Flags: { } all } now && made.Content is string flag)
+                if (!showing && shown is { Held: { } some } differing && made.Content is string one)
+                {
+                    // One only some hold is given the rest first.
+                    bool on = made.IsChecked == true || some.TryGetValue(one, out bool every) && !every;
+                    shown = differing with { Held = new Dictionary<string, bool>(some.Where(f => f.Key != one).Concat(on ? [KeyValuePair.Create(one, true)] : [])) };
+                    set($"{differing.Name}.{one}", on ? "True" : "False");
+                }
+                else if (!showing && shown is { Flags: { } all } now && made.Content is string flag)
                 {
                     HashSet<string> turned = Held(now);
                     turned.Remove("None");
@@ -166,7 +182,7 @@ public sealed class ValueEditors
             if (toggle.IsVisible)
             {
                 toggle.Content = value.Flags[i];
-                toggle.IsChecked = held.Contains(value.Flags[i]);
+                toggle.IsChecked = value.Held is { } some ? some.TryGetValue(value.Flags[i], out bool every) ? every ? true : null : false : held.Contains(value.Flags[i]);
             }
         }
     }

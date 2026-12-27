@@ -120,9 +120,17 @@
     <value>{count, plural, one {# control} other {# controls}}</value>
     <comment>Stands for the names of the components in an Undo name where they are many: Move 7 controls.</comment>
   </data>
-  <data name="OnlyOneOf" xml:space="preserve">
-    <value>Of {count} chosen, only {component}</value>
-    <comment>Over the Properties window's rows while several controls are chosen on a form's design: they are the last chosen one's alone, and so is what is changed there; {component} is its name and type ("button1: Button").</comment>
+  <data name="ControlsOfKind" xml:space="preserve">
+    <value>{count, plural, one {# {kind} control} other {# {kind} controls}}</value>
+    <comment>Over the Properties window's rows while several controls of one kind are chosen on a form's design, what they share listed under it: 6 Button controls; {kind} is their type's name as code writes it. Of several kinds, ControlsCounted stands there.</comment>
+  </data>
+  <data name="Differs" xml:space="preserve">
+    <value>Differs</value>
+    <comment>In the Properties window, in a value's place, muted: the controls chosen together on a form hold different values of that property (Font: Differs), or different handlers of that event. One word where the language has one.</comment>
+  </data>
+  <data name="DiffersTip" xml:space="preserve">
+    <value>The controls chosen differ in this. What you give here is given to all of them.</value>
+    <comment>A tip over a row of the Properties window whose value reads Differs, also said by a screen reader after the property's name.</comment>
   </data>
   <data name="TabOrderHow" xml:space="preserve">
     <value>Click each control in turn, Escape to end</value>

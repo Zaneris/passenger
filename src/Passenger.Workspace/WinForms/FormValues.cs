@@ -77,6 +77,16 @@ public static class FormValues
         Arguments = [.. ((int[])[moment.Year, moment.Month, moment.Day, moment.Hour, moment.Minute, moment.Second, moment.Millisecond]).Select(FormModel.Number)],
     };
 
+    /// <summary>The flags a flags value's text names, in its order.</summary>
+    public static IEnumerable<string> FlagsOf(string text) => text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>A flags value's text with one of its flags turned on or off, the others as they are; None where none is left.</summary>
+    public static string Flagged(DesignProperty property, string flag, bool on)
+    {
+        HashSet<string> held = [.. FlagsOf(property.Text).Where(f => f != flag), .. on ? [flag] : Array.Empty<string>()];
+        return string.Join(", ", (property.Flags ?? []).Where(held.Contains)) is { Length: > 0 } text ? text : "None";
+    }
+
     /// <summary>A value with one of its parts given anew (a Location's X), made whole of its parts as listed: a padding's of
     /// its four sides, its All alone where that is the part given, a font's of its family, size, unit, styles, character set
     /// and writing; a part of a value set in place (<see cref="DesignProperty.Content"/>, a button's FlatAppearance) its own.</summary>
@@ -263,7 +273,7 @@ public static class FormValues
             return null;
         }
         List<string> named = [];
-        foreach (string word in trimmed.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        foreach (string word in FlagsOf(trimmed))
         {
             if (flags.FirstOrDefault(f => string.Equals(f, word, StringComparison.OrdinalIgnoreCase)) is not { } flag)
             {

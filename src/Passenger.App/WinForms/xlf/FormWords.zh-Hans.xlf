@@ -137,10 +137,20 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个控件}}</target>
         <note>Stands for the names of the components in an Undo name where they are many: Move 7 controls.</note>
       </trans-unit>
-      <trans-unit id="OnlyOneOf">
-        <source>Of {count} chosen, only {component}</source>
-        <target state="translated" state-qualifier="leveraged-mt">所选 {count} 个中仅 {component}</target>
-        <note>Over the Properties window's rows while several controls are chosen on a form's design: they are the last chosen one's alone, and so is what is changed there; {component} is its name and type ("button1: Button").</note>
+      <trans-unit id="ControlsOfKind">
+        <source>{count, plural, one {# {kind} control} other {# {kind} controls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个 {kind} 控件}}</target>
+        <note>Over the Properties window's rows while several controls of one kind are chosen on a form's design, what they share listed under it: 6 Button controls; {kind} is their type's name as code writes it. Of several kinds, ControlsCounted stands there.</note>
+      </trans-unit>
+      <trans-unit id="Differs">
+        <source>Differs</source>
+        <target state="translated" state-qualifier="leveraged-mt">不同</target>
+        <note>In the Properties window, in a value's place, muted: the controls chosen together on a form hold different values of that property (Font: Differs), or different handlers of that event. One word where the language has one.</note>
+      </trans-unit>
+      <trans-unit id="DiffersTip">
+        <source>The controls chosen differ in this. What you give here is given to all of them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">所选控件在此项上不同。在此处给出的内容会应用于所有控件。</target>
+        <note>A tip over a row of the Properties window whose value reads Differs, also said by a screen reader after the property's name.</note>
       </trans-unit>
       <trans-unit id="TabOrderHow">
         <source>Click each control in turn, Escape to end</source>

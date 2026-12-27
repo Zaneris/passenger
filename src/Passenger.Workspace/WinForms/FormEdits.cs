@@ -771,7 +771,7 @@ public static partial class FormEdits
     }
 
     /// <summary>The resource manager's local taken out once the statements <paramref name="removed"/> were all that read it.</summary>
-    private static IEnumerable<DesignerChange> Unread(FormModel model, IReadOnlySet<int> removed)
+    public static IEnumerable<DesignerChange> Unread(FormModel model, IReadOnlySet<int> removed)
     {
         for (int i = 0; i < model.Statements.Count; i++)
         {

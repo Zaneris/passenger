@@ -141,6 +141,10 @@ public sealed record FormDesignRequest
     /// <summary>The component whose properties and events to list with the frame or the trial (the root's empty); none for none.</summary>
     public string? Inspect { get; init; }
 
+    /// <summary>The components chosen beside that one, whose properties and events are listed too, and which of them all share
+    /// (<see cref="FormDesignReply.Together"/>).</summary>
+    public IReadOnlyList<string> Beside { get; init; } = [];
+
     /// <summary>The tab pages brought in the design, by their fields, each shown in place of the page its tab control's code chooses.</summary>
     public IReadOnlyList<string> Pages { get; init; } = [];
 
@@ -333,6 +337,15 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
     /// <summary>A picture (an Image, an Icon), given from a file and kept in the form's .resx.</summary>
     public bool Picture { get; init; }
 
+    /// <summary>Whether components chosen together hold different values of it, its text then empty; Passenger's own word, never
+    /// the designer's, as is <see cref="Held"/>.</summary>
+    [JsonIgnore]
+    public bool Differs { get; init; }
+
+    /// <summary>For flags that differ so, those any of the components hold, and whether every one does; none for any other.</summary>
+    [JsonIgnore]
+    public IReadOnlyDictionary<string, bool>? Held { get; init; }
+
     /// <summary>Its value's parts are set in place, each written at its own path (a button's FlatAppearance.BorderSize), as
     /// Windows Forms writes a value it serializes by its content, rather than made again whole.</summary>
     public bool Content { get; init; }
@@ -355,11 +368,34 @@ public sealed record DesignProperty(string Name, string Category, string Type, s
     public string? Kept { get; init; }
 }
 
+/// <summary>A component with its properties and events as listed, which an edit of one of them reads.</summary>
+public sealed record Inspection(string Field, IReadOnlyList<DesignProperty> Properties, IReadOnlyList<DesignEvent> Events)
+{
+    /// <summary>Its events by name in the order Windows Forms writes them hooked; none where it is not known.</summary>
+    public IReadOnlyList<string>? EventOrder { get; init; }
+
+    /// <summary>The components chosen beside it, as listed; none where it is chosen alone.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<Inspection> Beside { get; init; } = [];
+
+    /// <summary>The listing of one of the components chosen, itself or one beside it; null for any other's.</summary>
+    public Inspection? Of(string field) => field == Field ? this : Beside.FirstOrDefault(b => b.Field == field);
+}
+
+/// <summary>What components chosen together have in common: the names of the properties and events every one of them has, of one
+/// type, that can be given to all at once (never a name, a place in the Tab order or a collection, which are one component's),
+/// and those chosen beside the inspected one as listed, their choices and descriptions left out, which the inspected one's say.</summary>
+public sealed record DesignTogether(IReadOnlyList<string> Properties, IReadOnlyList<string> Events, IReadOnlyList<Inspection> Beside);
+
 /// <summary>An event of the component inspected: its name and category, the handler hooked to it (none where none is), and
 /// what it is for.</summary>
 public sealed record DesignEvent(string Name, string Category)
 {
     public string? Handler { get; init; }
+
+    /// <summary>Whether components chosen together have different handlers, or only some of them one; Passenger's own word.</summary>
+    [JsonIgnore]
+    public bool Differs { get; init; }
 
     public string? Description { get; init; }
 
@@ -540,6 +576,10 @@ public sealed record FormDesignReply
     public IReadOnlyList<DesignProperty>? Properties { get; init; }
 
     public IReadOnlyList<DesignEvent>? Events { get; init; }
+
+    /// <summary>What the inspected component has in common with those chosen beside it (<see cref="FormDesignRequest.Beside"/>);
+    /// none where it is chosen alone.</summary>
+    public DesignTogether? Together { get; init; }
 
     /// <summary>The cultures whose .resx cannot be read whole (empty for the form's own), so that a value written beside what it
     /// holds could lose it; where a trial asked (<see cref="FormDesignRequest.ReadingResources"/>).</summary>

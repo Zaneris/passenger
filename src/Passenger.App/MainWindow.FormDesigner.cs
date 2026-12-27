@@ -266,7 +266,7 @@ public partial class MainWindow
             e.Handled = true;
             ShowDesignMenu(pane);
         };
-        pane.DefaultEventRequested += (_, box) => IdeErrors.Observe(HookAsync(shown, box.Field, box.DefaultEvent!, null));
+        pane.DefaultEventRequested += (_, box) => IdeErrors.Observe(HookAsync(shown, [box.Field], box.DefaultEvent!, null));
         pane.NeedsChanged += (_, _) =>
         {
             if (Editors.ActiveGroup.Side == pane)
@@ -287,11 +287,11 @@ public partial class MainWindow
         return pane;
     }
 
-    /// <summary>A component chosen in a design: its properties listed in the Properties window and its row chosen in the
+    /// <summary>A component chosen in a design: its properties, or what it shares with those chosen beside it, listed in the Properties window and its row chosen in the
     /// Structure window's outline, where the design is the one shown.</summary>
     private void FollowChoice(ShownDesign shown, string field)
     {
-        shown.Design.Inspect(field);
+        shown.Design.Inspect(field, shown.Pane.ChosenBeside);
         if (Editors.ActiveGroup.Side == shown.Pane)
         {
             structure?.ChooseRow(row => DesignOutline.FieldOf(row) == field);
@@ -313,7 +313,7 @@ public partial class MainWindow
             return false;
         }
         pane.Choose(field);
-        shown.Design.Inspect(field);
+        shown.Design.Inspect(field, pane.ChosenBeside);
         ShowProperties(PropertiesOf(shown));
         return true;
     }
@@ -349,18 +349,19 @@ public partial class MainWindow
                 ? Speak(shown, null)
                 : EditDesignAsync(shown, Edit(shown, DesignEditKinds.Reset, property, null)));
             formProperties.UnhookRequested += (_, raised) => DesignShown(shown => EditDesignAsync(shown, Edit(shown, DesignEditKinds.Unhook, raised, null)));
-            formProperties.HookRequested += (_, hook) => DesignShown(shown => HookAsync(shown, shown.Design.Inspected ?? string.Empty, hook.Event, hook.Handler));
+            formProperties.HookRequested += (_, hook) => DesignShown(shown => HookAsync(shown, Inspected(shown), hook.Event, hook.Handler));
             formProperties.Typed = async typed => designs.Values.FirstOrDefault(d => d.Design == typed.Design) is { } of && await WriteTypedAsync(of, typed);
             formProperties.ItemsRequested += (_, items) => DesignShown(shown => EditDesignAsync(shown, Edit(shown, DesignEditKinds.Items, items.Property, items.Lines)));
             formProperties.AddItemRequested += (_, item) => DesignShown(shown => EditDesignAsync(shown, Edit(shown, DesignEditKinds.AddItem, item.Property, null) with { Type = item.Type }));
             formProperties.PictureRequested += (_, property) => DesignShown(shown => PictureAsync(shown, Edit(shown, DesignEditKinds.Picture, property, null)));
         }
-        formProperties.Among = shown.Pane.AllChosen.Count;
         formProperties.Show(shown.Design);
         return formProperties;
 
         static DesignEdit Edit(ShownDesign shown, string kind, string member, string? text) =>
-            new(kind) { Components = [shown.Design.Inspected ?? string.Empty], Member = member, Text = text };
+            new(kind) { Components = Inspected(shown), Member = member, Text = text };
+
+        static IReadOnlyList<string> Inspected(ShownDesign shown) => shown.Design.InspectedTogether is { Count: > 0 } all ? Standing(shown, all) : [string.Empty];
 
         static Task Speak(ShownDesign shown, string? language)
         {
@@ -376,6 +377,10 @@ public partial class MainWindow
             }
         }
     }
+
+    /// <summary>Components chosen together, those the form no longer has left out.</summary>
+    private static IReadOnlyList<string> Standing(ShownDesign shown, IReadOnlyList<string> chosen) =>
+        chosen.Count == 1 ? chosen : [.. chosen.Where(c => c == chosen[^1] || shown.Design.Components.Any(d => d.Field == c))];
 
     /// <summary>What is typed on a form with a component chosen, typed in its property's row of the Properties window, which comes
     /// where it isn't shown; the form has the keys again once it is entered.</summary>
@@ -396,30 +401,36 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>What was typed in a row of Properties or Events written to the component it was typed for, once the edit under
+    /// <summary>What was typed in a row of Properties or Events written to the components it was typed for, once the edit under
     /// way has ended, which would have it refused, why not said. False only where it may be written yet: a value that is none
     /// holds back no save, close or build after it, which would find it no better.</summary>
     private async Task<bool> WriteTypedAsync(ShownDesign shown, FormTyped typed)
     {
+        // Entered over values that differ with nothing typed, which would empty each of them.
+        if (typed.Row.Property is { Differs: true } && typed.Text.Length == 0)
+        {
+            return true;
+        }
         while (shown.Design.Editing)
         {
             await shown.Design.Edited;
         }
         string named = typed.Text.Trim();
+        IReadOnlyList<string> components = Standing(shown, typed.Components);
         if (typed.Row.Naming)
         {
-            return await RenameComponentAsync(shown, typed.Component, named) || typed.Component.Length == 0 || !CSharpNames.Starts(named.FirstOrDefault()) || !named.All(CSharpNames.Continues);
+            return await RenameComponentAsync(shown, components[^1], named) || components[^1].Length == 0 || !CSharpNames.Starts(named.FirstOrDefault()) || !named.All(CSharpNames.Continues);
         }
         if (typed.Row.Event is { } raised)
         {
-            return !(await HookAsync(shown, typed.Component, raised.Name, named.Length == 0 ? null : named, goes: typed.Entered)).MayPass;
+            return !(await HookAsync(shown, components, raised.Name, named.Length == 0 ? null : named, goes: typed.Entered)).MayPass;
         }
-        if (Spoken(typed.Component, typed.Row.Name))
+        if (Spoken(components[^1], typed.Row.Name))
         {
             shown.Design.Speak(typed.Text);
             return true;
         }
-        DesignEdit edit = new(DesignEditKinds.Set) { Components = [typed.Component], Member = typed.Row.Name, Text = typed.Text };
+        DesignEdit edit = new(DesignEditKinds.Set) { Components = components, Member = typed.Row.Name, Text = typed.Text };
         return !(await EditDesignAsync(shown, edit, follows: false)).MayPass;
     }
 
@@ -437,12 +448,12 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A handler hooked to a component's event (the one named, else the one hooked or the designer's name for it),
+    /// <summary>A handler hooked to an event of a component, or of several (the one named, else the one hooked or the designer's name for it),
     /// declared in the form's code where it declares none, all one command of Undo; then gone to in the code, which the
     /// form's file shows, unless it was named by a row being left (<paramref name="goes"/>).</summary>
-    private async Task<DesignEdited> HookAsync(ShownDesign shown, string field, string raised, string? handler, bool goes = true)
+    private async Task<DesignEdited> HookAsync(ShownDesign shown, IReadOnlyList<string> fields, string raised, string? handler, bool goes = true)
     {
-        DesignEdited done = await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Hook) { Components = [field], Member = raised, Text = handler },
+        DesignEdited done = await EditDesignAsync(shown, new DesignEdit(DesignEditKinds.Hook) { Components = fields, Member = raised, Text = handler },
             follows: goes);
         if (goes && done.Refused is null && done.Handler is { } method)
         {

@@ -7,8 +7,8 @@ namespace Passenger.App.WinForms;
 
 /// <summary>Several controls of one holder chosen together: by a frame drawn on their holder's ground, which takes what it
 /// touches, by a click with Shift or the command key held, which adds or takes out one, or all of them at once. The one chosen
-/// last has the handles, and its properties are the ones listed; a line stands round each of the others. They move, size and
-/// are deleted together, one step of Undo.</summary>
+/// last has the handles; a line stands round each of the others. They move, size, are given values and are deleted together,
+/// one step of Undo.</summary>
 public sealed partial class FormDesignPane
 {
     /// <summary>The fields of those chosen beside <see cref="Chosen"/>, in the order they were.</summary>
@@ -16,6 +16,9 @@ public sealed partial class FormDesignPane
 
     /// <summary>The lines round those chosen beside it, made as many as have been needed.</summary>
     private readonly List<Border> besides = [];
+
+    /// <summary>The fields of those chosen beside <see cref="Chosen"/>, drawn yet or not.</summary>
+    public IReadOnlyList<string> ChosenBeside => beside;
 
     /// <summary>Everything chosen, the one chosen last, which the others are measured from, at the end; empty while nothing is.</summary>
     public IReadOnlyList<DesignedBox> AllChosen => Chosen is not { } last ? [] : [.. beside.Select(BoxOf).OfType<DesignedBox>(), last];

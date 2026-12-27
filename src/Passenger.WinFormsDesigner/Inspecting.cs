@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Globalization;
@@ -16,6 +17,33 @@ internal static class Inspecting
     public static List<DesignProperty> Properties(IComponent component, IDesignerHost host, Func<string, bool> written, Func<Type, string> spell) =>
         [.. TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().Where(p => OwnForms.Lists(component.GetType(), p.Name)).OrderBy(p => p.Name, StringComparer.Ordinal)
             .Select(p => Listed(component, component, p, p.Name, host, written, spell, depth: 0, remade: false))];
+
+    /// <summary>What components have in common, the last of them inspected and the rest beside it, each as <paramref name="list"/>
+    /// lists it: as Windows Forms' property grid of several objects shows them, the properties every one has by one name and of
+    /// one type whose attributes let them be merged, collections left out; and so their events.</summary>
+    public static DesignTogether Together(IReadOnlyList<(string Field, IComponent Component)> beside, IComponent inspected, Func<string, IComponent, Inspection> list)
+    {
+        List<IComponent> all = [.. beside.Select(b => b.Component), inspected];
+        return new DesignTogether(Shared(c => TypeDescriptor.GetProperties(c, [BrowsableAttribute.Yes]).Cast<PropertyDescriptor>().Where(p => !typeof(ICollection).IsAssignableFrom(p.PropertyType)), p => p.PropertyType),
+            Shared(c => TypeDescriptor.GetEvents(c, [BrowsableAttribute.Yes]).Cast<EventDescriptor>(), e => e.EventType),
+            [.. beside.Select(b => list(b.Field, b.Component)).Select(l => l with { Properties = [.. l.Properties.Select(Bare)], Events = [.. l.Events.Select(e => e with { Description = null })] })]);
+
+        List<string> Shared<T>(Func<IComponent, IEnumerable<T>> of, Func<T, Type> typed) where T : MemberDescriptor
+        {
+            HashSet<(string, string, Type)>? shared = null;
+            foreach (IComponent component in all)
+            {
+                HashSet<(string, string, Type)> own = [.. of(component).Where(m => m.Attributes[typeof(MergablePropertyAttribute)] is not MergablePropertyAttribute { AllowMerge: false }).Select(m => (m.Name, m.DisplayName, typed(m)))];
+                shared?.IntersectWith(own);
+                shared ??= own;
+            }
+            return [.. shared!.Select(m => m.Item1).Order(StringComparer.Ordinal)];
+        }
+    }
+
+    /// <summary>A property without what the same one of the component inspected says as well.</summary>
+    private static DesignProperty Bare(DesignProperty property) =>
+        property with { Choices = null, Description = null, Adds = null, Parts = property.Parts is { } parts ? [.. parts.Select(Bare)] : null };
 
     /// <summary>A property of a component as the grid lists it, browsable or not, without its parts, as data about its type.</summary>
     public static DesignProperty Described(IComponent component, PropertyDescriptor property, IDesignerHost host, Func<Type, string> spell) =>
@@ -51,7 +79,7 @@ internal static class Inspecting
         bool extended = provider is not null;
         // A collection of components the code fills through another (a tab control's pages, its Controls) still takes them.
         bool edited = content || property.GetEditor(typeof(System.Drawing.Design.UITypeEditor)) is CollectionEditor;
-        (IReadOnlyList<string>? lines, IReadOnlyList<string>? adds) = edited && value is System.Collections.IList items ? Collected(property, items, owner) : (null, null);
+        (IReadOnlyList<string>? lines, IReadOnlyList<string>? adds) = edited && value is IList items ? Collected(property, items, owner) : (null, null);
         lines = content ? lines : null;
         return new DesignProperty(path, property.Category, type.Name, Written(converter, context, value))
         {
@@ -84,7 +112,7 @@ internal static class Inspecting
     /// <summary>What a collection's editor makes of its items: a list of words' lines, or the types of component it adds; a
     /// strip's items those its designers offer where it stands (a menu's, a tool strip's, a status strip's), a grid's columns
     /// each kind of column, as their editors offer them only with a person's dialog open.</summary>
-    private static (IReadOnlyList<string>? Lines, IReadOnlyList<string>? Adds) Collected(PropertyDescriptor property, System.Collections.IList items, object owner)
+    private static (IReadOnlyList<string>? Lines, IReadOnlyList<string>? Adds) Collected(PropertyDescriptor property, IList items, object owner)
     {
         if (items is System.Windows.Forms.ToolStripItemCollection)
         {

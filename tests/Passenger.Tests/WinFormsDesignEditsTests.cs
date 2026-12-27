@@ -516,10 +516,6 @@ public sealed class WinFormsDesignEditsTests : IDisposable
     [AvaloniaFact]
     public void An_edit_a_setting_decides_otherwise_says_so_and_a_number_nobody_changed_stays()
     {
-        static string Form(string fields, string made, string sections, string adds, string dimensions, int width, int height) =>
-            $"namespace App;\n\npartial class Form1\n{{\n    private void InitializeComponent()\n    {{\n{made}        SuspendLayout();\n{sections}        // \n        // Form1\n        // \n"
-            + $"        AutoScaleDimensions = new SizeF({dimensions});\n        AutoScaleMode = AutoScaleMode.Font;\n        ClientSize = new Size({width}, {height});\n{adds}        Name = \"Form1\";\n        ResumeLayout(false);\n    }}\n\n{fields}}}\n";
-        static string Section(string name, string lines) => $"        // \n        // {name}\n        // \n{lines}";
         string scaled = Form("    private Button button1;\n    private Button button2;\n    private Label label1;\n    private ListBox listBox1;\n",
             "        button1 = new Button();\n        button2 = new Button();\n        label1 = new Label();\n        listBox1 = new ListBox();\n",
             Section("button1", "        button1.Dock = DockStyle.Top;\n        button1.Location = new Point(0, 0);\n        button1.Name = \"button1\";\n        button1.Size = new Size(576, 89);\n        button1.TabIndex = 0;\n")
@@ -600,6 +596,54 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         }
     }
 
+    /// <summary>A form as .NET's designer writes one, of its fields, what it makes, its components' sections and what it adds.</summary>
+    private static string Form(string fields, string made, string sections, string adds, string dimensions, int width, int height) =>
+        $"namespace App;\n\npartial class Form1\n{{\n    private void InitializeComponent()\n    {{\n{made}        SuspendLayout();\n{sections}        // \n        // Form1\n        // \n"
+        + $"        AutoScaleDimensions = new SizeF({dimensions});\n        AutoScaleMode = AutoScaleMode.Font;\n        ClientSize = new Size({width}, {height});\n{adds}        Name = \"Form1\";\n        ResumeLayout(false);\n    }}\n\n{fields}}}\n";
+
+    /// <summary>A component's section of its code, under its comment.</summary>
+    private static string Section(string name, string lines) => $"        // \n        // {name}\n        // \n{lines}";
+
+    /// <summary>Two sliders of other ranges, a button and a text box chosen together: a value one of them doesn't take, by its
+    /// type, its range, its dock or having no such property, is refused by that one's name with none of them changed; one all
+    /// take is one edit and one drawing of the form, the parts not given each one's own.</summary>
+    [AvaloniaFact]
+    public void A_value_given_to_several_is_given_to_all_of_them_at_once_or_refused_by_the_one_that_keeps_it()
+    {
+        string form = Form("    private TrackBar low;\n    private TrackBar high;\n    private Button button1;\n    private TextBox textBox1;\n",
+            "        low = new TrackBar();\n        high = new TrackBar();\n        button1 = new Button();\n        textBox1 = new TextBox();\n",
+            Section("low", "        low.Location = new Point(12, 12);\n        low.Maximum = 5;\n        low.Name = \"low\";\n        low.Size = new Size(104, 45);\n        low.TabIndex = 0;\n")
+            + Section("high", "        high.Location = new Point(12, 60);\n        high.Maximum = 50;\n        high.Name = \"high\";\n        high.Size = new Size(120, 45);\n        high.TabIndex = 1;\n")
+            + Section("button1", "        button1.Font = new Font(\"Consolas\", 11F);\n        button1.Location = new Point(12, 120);\n        button1.Name = \"button1\";\n        button1.Size = new Size(75, 23);\n        button1.TabIndex = 2;\n        button1.Text = \"button1\";\n")
+            + Section("textBox1", "        textBox1.Dock = DockStyle.Bottom;\n        textBox1.Location = new Point(0, 277);\n        textBox1.Name = \"textBox1\";\n        textBox1.Size = new Size(400, 23);\n        textBox1.TabIndex = 3;\n"),
+            "        Controls.Add(textBox1);\n        Controls.Add(button1);\n        Controls.Add(high);\n        Controls.Add(low);\n", "7F, 15F", 400, 300);
+        Drawn(form);
+        DesignEdit Set(string member, string text, params string[] components) => new(DesignEditKinds.Set) { Components = components, Member = member, Text = text };
+        void Keeps(string control, Func<Words, bool> why, DesignEdit edit, string told)
+        {
+            Words? refused = Made(edit, told).Refused;
+            Assert.True(refused is not null && refused.English.StartsWith(Refusals.KeptByOne(control: Words.Verbatim(control), why: Words.Verbatim(string.Empty)).English.Trim(), StringComparison.Ordinal) && why(refused),
+                $"{told} was {(refused is null ? "written" : $"refused with: {refused.English}")}");
+        }
+        bool Ends(Words refused, Words why) => refused.English.EndsWith(why.English, StringComparison.Ordinal);
+        Keeps("low", _ => true, Set("Value", "20", "high", "low"), "a value past one slider's range");
+        Keeps("low", r => Ends(r, Refusals.NoValueFor(Words.Verbatim("many"), Words.Verbatim("Value"))), Set("Value", "many", "high", "low"), "a word for two sliders' value");
+        Keeps("low", r => Ends(r, Refusals.HasNoProperty(Words.Verbatim("low"), Words.Verbatim("FlatStyle"))), Set("FlatStyle", "Flat", "low", "button1"), "a button's style given to a slider too");
+        Keeps("textBox1", _ => true, Set("Location", "30, 40", "button1", "textBox1"), "a place given to a docked box too");
+
+        string valued = Edited(Set("Value", "4", "high", "low"), "a value both sliders take");
+        Assert.Equal(["high.Value = 4;", "low.Value = 4;"], Lines(valued, ".Value = ").Select(l => l.Trim()).Order(StringComparer.Ordinal));
+        string bold = Edited(Set("Font.Bold", "True", "button1", "textBox1"), "Bold given to two fonts");
+        Assert.Contains("button1.Font = new Font(\"Consolas\", 11F, FontStyle.Bold);", bold, StringComparison.Ordinal);
+        Assert.Contains("textBox1.Font = new Font(\"Segoe UI\", 9F, FontStyle.Bold);", bold, StringComparison.Ordinal);
+        string wide = Edited(Set("Size.Width", "90", "low", "high", "button1"), "one width given to three");
+        Assert.Contains("low.Size = new Size(90, 45);", wide, StringComparison.Ordinal);
+        Assert.Contains("high.Size = new Size(90, 45);", wide, StringComparison.Ordinal);
+        Assert.Contains("button1.Size = new Size(90, 23);", wide, StringComparison.Ordinal);
+        string local = Edited(Set("GenerateMember", "False", "low", "high"), "two sliders made locals");
+        Assert.DoesNotContain("private TrackBar", local, StringComparison.Ordinal);
+    }
+
     [AvaloniaFact]
     public void Random_edits_of_random_forms_write_only_what_they_changed_and_read_back_as_edited()
     {
@@ -674,8 +718,16 @@ public sealed class WinFormsDesignEditsTests : IDisposable
             ("ListView", "Columns", "ColumnHeader"), ("DataGridView", "Columns", "DataGridViewTextBoxColumn"), ("MenuStrip", "Items", "ToolStripMenuItem"), ("TabControl", "TabPages", "TabPage"),
         ];
         DesignEdit Set(string component, string member, string text) => new(DesignEditKinds.Set) { Components = [component], Member = member, Text = text };
-        return random.Next(16) switch
+        DesignEdit Together(IReadOnlyList<DesignedBox> chosen) => new DesignEdit[]
         {
+            Set(string.Empty, "Text", $"Alike {random.Next(100)}"), Set(string.Empty, "Enabled", "False"), Set(string.Empty, "Font.Bold", "True"), Set(string.Empty, "Font", "Consolas, 11pt"), Set(string.Empty, "BackColor", "Red"),
+            Set(string.Empty, "Anchor.Right", "True"), Set(string.Empty, "Dock", "Top"), Set(string.Empty, "Size.Width", "60"), Set(string.Empty, "Location", "5, 9"), Set(string.Empty, "Locked", "True"),
+            new(DesignEditKinds.Reset) { Member = "Text" }, new(DesignEditKinds.Reset) { Member = "Font" },
+        }[random.Next(12)] with { Components = [.. chosen.Select(c => c.Field)] };
+        return random.Next(18) switch
+        {
+            16 or 17 when controls.Where(FormArranging.Joins).GroupBy(c => c.Parent).Where(g => g.Count() > 1).ToList() is { Count: > 0 } neighbours =>
+                Together([.. One(neighbours).OrderBy(_ => random.Next()).Take(random.Next(2, 5))]),
             0 or 1 => new DesignEdit(DesignEditKinds.Move) { Components = [control.Field], X = random.Next(1, 20), Y = random.Next(-5, 20) },
             2 => new DesignEdit(DesignEditKinds.Resize) { Components = [control.Field], X = (int)control.X, Y = (int)control.Y, Width = (int)control.Width + 11, Height = (int)control.Height + 7 },
             3 or 4 => new DesignEdit(DesignEditKinds.Delete) { Components = [any.Field] },
@@ -744,10 +796,10 @@ public sealed class WinFormsDesignEditsTests : IDisposable
     private (string After, Words? Refused, Drawing Was, Drawing Now) Made(DesignEdit edit, string told)
     {
         Dictionary<string, string> was = new(texts, PathNames.Comparer);
-        if (edit.Kind is DesignEditKinds.Set or DesignEditKinds.Reset or DesignEditKinds.Items or DesignEditKinds.Picture && edit.Components is [var chosen])
+        if (edit.Kind is DesignEditKinds.Set or DesignEditKinds.Reset or DesignEditKinds.Items or DesignEditKinds.Picture && edit.Components is [.., var chosen])
         {
-            // The Properties window lists a component's properties before one is given a value there.
-            design.Inspect(chosen);
+            // The Properties window lists a component's properties, or what several share, before one is given a value there.
+            design.Inspect(chosen, [.. edit.Components.SkipLast(1)]);
             Ui.WaitFor(() => design.Inspected == chosen && design.Properties.Count > 0, () => $"{told}: {chosen}'s properties to be listed, not {design.Status.English}", TimeSpan.FromSeconds(30));
         }
         Drawing before = Now();

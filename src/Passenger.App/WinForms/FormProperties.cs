@@ -47,14 +47,15 @@ public sealed class FormPropertyRow(DesignProperty? property, DesignEvent? raise
     public bool Alike(FormPropertyRow other) => Depth == other.Depth && IsExpanded == other.IsExpanded && Event == other.Event && Same(Property, other.Property);
 
     private static bool Same(DesignProperty? one, DesignProperty? other) => one is null || other is null ? one == other
-        : one with { Choices = null, Flags = null, Parts = null } == other with { Choices = null, Flags = null, Parts = null }
+        : one with { Choices = null, Flags = null, Parts = null, Held = null } == other with { Choices = null, Flags = null, Parts = null, Held = null }
+            && (one.Held ?? new Dictionary<string, bool>()).OrderBy(f => f.Key, StringComparer.Ordinal).SequenceEqual((other.Held ?? new Dictionary<string, bool>()).OrderBy(f => f.Key, StringComparer.Ordinal))
             && (one.Choices ?? []).SequenceEqual(other.Choices ?? []) && (one.Flags ?? []).SequenceEqual(other.Flags ?? [])
-            && (one.Parts ?? []).Select(p => (p.Name, p.Text, p.Set)).SequenceEqual((other.Parts ?? []).Select(p => (p.Name, p.Text, p.Set)));
+            && (one.Parts ?? []).Select(p => (p.Name, p.Text, p.Set, p.Differs)).SequenceEqual((other.Parts ?? []).Select(p => (p.Name, p.Text, p.Set, p.Differs)));
 }
 
-/// <summary>What was typed in a row of a component's Properties or Events: whose it is, whichever is chosen by now, and
-/// whether it was entered, where a row left by a press elsewhere goes to no handler's code.</summary>
-public sealed record FormTyped(FormDesign Design, string Component, FormPropertyRow Row, string Text, bool Entered);
+/// <summary>What was typed in a row of a component's Properties or Events, or of several's: whose it is, whichever is chosen by
+/// now, the one chosen last at the end, and whether it was entered, where a row left by a press elsewhere goes to no handler's code.</summary>
+public sealed record FormTyped(FormDesign Design, IReadOnlyList<string> Components, FormPropertyRow Row, string Text, bool Entered);
 
 /// <summary>The properties or the events of the component chosen in a form's design, in the Properties window, as Windows
 /// Forms' property grid lists them: its name and type over a row for each by name, what the code
@@ -62,7 +63,8 @@ public sealed record FormTyped(FormDesign Design, string Component, FormProperty
 /// in its row (Enter, Enter again or leaving it writing it, Escape not), chosen from its list, turned on and off flag by flag (Anchor), picked as a
 /// colour, a list of words edited a line an item, a collection given an item of a type it takes; Reset in a row's menu puts
 /// it back to its default. An event's row double-clicked hooks a handler, written into the form's code where it declares none, and
-/// goes to it; Enter types one over a list of those that fit; Remove Handler unhooks it. Each change asked of the window as an edit of the design.</summary>
+/// goes to it; Enter types one over a list of those that fit; Remove Handler unhooks it. Of several components chosen, what they
+/// share is listed, a value they differ in said so, and each change is all of theirs. Each asked of the window as an edit of the design.</summary>
 public sealed class FormProperties : DockPanel
 {
     private const string PropertiesKey = "properties";
@@ -84,8 +86,12 @@ public sealed class FormProperties : DockPanel
     /// <summary>The value or handler typed in its row, for the design and component it is typed for.</summary>
     private readonly TypedRow<FormPropertyRow, Designed> typed;
 
-    /// <summary>A design's component whose rows are listed.</summary>
-    private sealed record Designed(FormDesign Design, string Component);
+    /// <summary>A design's components whose rows are listed, the inspected one last.</summary>
+    private sealed record Designed(FormDesign Design, IReadOnlyList<string> Components)
+    {
+        /// <summary>Whether they are those a design lists now.</summary>
+        public bool Listed(FormDesign? now) => now == Design && Components.SequenceEqual(now.InspectedTogether);
+    }
     private bool showing;
 
     /// <summary>The row last chosen among the properties and among the events, how far below the list's top it stood and how far
@@ -102,8 +108,8 @@ public sealed class FormProperties : DockPanel
     {
         this.showPopup = showPopup;
         this.closePopup = closePopup;
-        typed = new TypedRow<FormPropertyRow, Designed>(list, r => r.Name, () => Shown is { Inspected: { } component } design ? new Designed(design, component) : null, () => Refreshed?.Invoke(),
-            async (to, row, text, entered) => Typed is { } write && await write(new FormTyped(to.Design, to.Component, row, text, entered)))
+        typed = new TypedRow<FormPropertyRow, Designed>(list, r => r.Name, () => Shown is { Inspected: not null } design ? new Designed(design, design.InspectedTogether) : null, () => Refreshed?.Invoke(),
+            async (to, row, text, entered) => Typed is { } write && await write(new FormTyped(to.Design, to.Components, row, text, entered)))
         {
             // A handler's or a component's name taken out and nothing typed for it names none.
             TakesNothing = row => row.Property is not null && !row.Naming,
@@ -112,7 +118,7 @@ public sealed class FormProperties : DockPanel
         kinds.Add(EventsKey, FormWords.Events);
         kinds.Choice = PropertiesKey;
         kinds.Chosen += (_, _) => Fill();
-        properties = new PropertyList<FormPropertyRow>(list, r => r.Name, r => r.Property is { Set: false } || r.Event is { Handler: null },
+        properties = new PropertyList<FormPropertyRow>(list, r => r.Name, r => r.Property is { Set: false } || r.Event is { Handler: null, Differs: false },
             r => ListRow.Indent(r.Depth).Left + RowExpander.Column, Acts, shownOf: r => r.Shown, depthOf: r => r.Depth, steady: "AutoCompleteCustomSource")
         {
             // A form is designed: every property it can be given shows until the person hides the defaults.
@@ -153,7 +159,7 @@ public sealed class FormProperties : DockPanel
             More =
             [
                 ListMenus.Item(FormWords.GoToHandler, () => Ask(HookRequested, (chosen.Event!.Name, null))),
-                ListMenus.Item(FormWords.RemoveHandler, () => Ask(UnhookRequested, chosen.Event!.Name), chosen.Event!.Handler is null ? Refusals.NoHandler : null),
+                ListMenus.Item(FormWords.RemoveHandler, () => Ask(UnhookRequested, chosen.Event!.Name), chosen.Event is { Handler: null, Differs: false } ? Refusals.NoHandler : null),
             ],
         };
 
@@ -210,9 +216,6 @@ public sealed class FormProperties : DockPanel
 
     /// <summary>The design shown, and its component inspected; none for none.</summary>
     public FormDesign? Shown { get; private set; }
-
-    /// <summary>How many controls are chosen in the design, of which only the one inspected is listed and changed here.</summary>
-    public int Among { get; set; } = 1;
 
     /// <summary>Whether the rows are the events, rather than the properties.</summary>
     public bool ShowsEvents
@@ -357,22 +360,22 @@ public sealed class FormProperties : DockPanel
         }
     }
 
-    /// <summary>What was typed on the form while the component's rows were yet to come, and where the keys go back to.</summary>
-    private (FormDesign Design, string Component, string Text, Action Back)? ahead;
+    /// <summary>What was typed on the form while the components' rows were yet to come, and where the keys go back to.</summary>
+    private (Designed Whose, string Text, Action Back)? ahead;
 
     /// <summary>Takes what is typed on the form with a component chosen: the property chosen among the properties, where it is one
     /// a text is typed for, else the component's Text, is typed in its row, which Enter writes and Escape lets go of, the keys
     /// going <paramref name="back"/> then. Nothing where the component has no such property.</summary>
     public void Type(string text, Action back)
     {
-        if (typed.More(text) || Shown is not { Inspected: { } component } design)
+        if (typed.More(text) || Shown is not { Inspected: not null } design)
         {
             return;
         }
-        if (Waits || design is { Running: true, Properties.Count: 0, Events.Count: 0 })
+        if (Waits || design is { Running: true, Shared.Count: 0, SharedEvents.Count: 0 })
         {
-            string before = ahead is { } waiting && waiting.Design == design && waiting.Component == component ? waiting.Text : string.Empty;
-            ahead = (design, component, before + text, back);
+            string before = ahead is { } waiting && waiting.Whose.Listed(design) ? waiting.Text : string.Empty;
+            ahead = (new Designed(design, design.InspectedTogether), before + text, back);
             return;
         }
         if (ShowsEvents)
@@ -381,7 +384,7 @@ public sealed class FormProperties : DockPanel
         }
         if (Chosen?.Property is not { } property || !TakesText(property))
         {
-            if (!design.Properties.Any(p => p.Name == "Text" && TakesText(p)))
+            if (!design.Shared.Any(p => p.Name == "Text" && TakesText(p)))
             {
                 return;
             }
@@ -408,13 +411,13 @@ public sealed class FormProperties : DockPanel
     private void Fill()
     {
         // Another component chosen by no press, as an agent or the outline chooses one, leaves the row typed in too.
-        if (typed.For is { } written && written.Component != Shown?.Inspected)
+        if (typed.For is { } written && !written.Listed(Shown))
         {
             typed.Leave();
         }
         FormDesign? design = Shown;
         DesignedBox? box = design?.Inspected is { } field ? design.Components.FirstOrDefault(c => c.Field == field) : null;
-        Words? whose = box is null ? null : Words.Verbatim($"{(box.Field.Length == 0 ? design!.Files.Class[(design.Files.Class.LastIndexOfAny(['.', '+']) + 1)..] : box.Field)}: {box.Type}");
+        Words? whose = box is null ? null : design!.InspectedTogether.Count > 1 ? Counted(design) : Words.Verbatim($"{(box.Field.Length == 0 ? design!.Files.Class[(design.Files.Class.LastIndexOfAny(['.', '+']) + 1)..] : box.Field)}: {box.Type}");
         if (properties.Rows is [var listed, ..])
         {
             string kind = listed.Event is null ? PropertiesKey : EventsKey;
@@ -422,7 +425,7 @@ public sealed class FormProperties : DockPanel
             double at = list.Scroll?.Offset.Y ?? 0;
             last[kind] = Chosen is { } leaving ? (leaving.Name, Below(leaving), at) : before with { At = at };
         }
-        bool reading = design is { Running: true, Inspected: not null, Properties.Count: 0, Events.Count: 0 };
+        bool reading = design is { Running: true, Inspected: not null, Shared.Count: 0, SharedEvents.Count: 0 };
         if (reading && !saysReading && properties.Rows is [var shownStill, ..] && shownStill.Event is not null == ShowsEvents)
         {
             Wait();
@@ -432,15 +435,15 @@ public sealed class FormProperties : DockPanel
         slow.Stop();
         Waits = false;
         list.IsHitTestVisible = true;
-        properties.Title(whose is null || Among < 2 ? whose : FormWords.OnlyOneOf(count: Numbers.Words(Among), component: whose));
+        properties.Title(whose);
         List<FormPropertyRow> now = [];
         if (design is not null && ShowsEvents)
         {
-            now.AddRange(design.Events.Select(e => new FormPropertyRow(null, e, 0, false)));
+            now.AddRange(design.SharedEvents.Select(e => new FormPropertyRow(null, e, 0, false)));
         }
         else if (design is not null)
         {
-            Add(design.Properties.OrderBy(p => p.Parenthesized ? 0 : 1), 0);
+            Add(design.Shared.OrderBy(p => p.Parenthesized ? 0 : 1), 0);
         }
         // A design whose designer does not run (elsewhere than Windows) says why itself, once, in its own place.
         Words? instead = design is null ? Refusals.NoComponentChosen
@@ -456,10 +459,10 @@ public sealed class FormProperties : DockPanel
             typed.Lose();
             ChooseAgain();
         }
-        if (ahead is var (whom, of, begun, back) && !reading)
+        if (ahead is var (whom, begun, back) && !reading)
         {
             ahead = null;
-            if (whom == design && of == design.Inspected)
+            if (whom.Listed(design))
             {
                 Type(begun, back);
             }
@@ -478,6 +481,13 @@ public sealed class FormProperties : DockPanel
                 }
             }
         }
+    }
+
+    /// <summary>How many components a design lists together and of what kind, where all are of one: "6 Button controls".</summary>
+    private static Words Counted(FormDesign design)
+    {
+        List<DesignedBox> all = [.. design.InspectedTogether.Select(f => design.Components.FirstOrDefault(c => c.Field == f)).OfType<DesignedBox>()];
+        return all.Select(c => c.Type).Distinct().ToList() is [var kind] ? FormWords.ControlsOfKind(count: all.Count, kind: Words.Verbatim(kind)) : FormWords.ControlsCounted(all.Count);
     }
 
     /// <summary>The rows in sight left there, title and all, until the inspected component's come or have taken long.</summary>
@@ -607,11 +617,14 @@ public sealed class FormProperties : DockPanel
             chevron.IsOpen = row.IsExpanded;
             grid.Named.Margin = ListRow.Indent(row.Depth);
             grid.Label.Text = row.Shown;
-            grid.Label.Classes.Set(StyleClasses.Strong, row.Property?.Set == true || row.Event?.Handler is not null);
+            grid.Label.Classes.Set(StyleClasses.Strong, row.Property?.Set == true || row.Event is { Handler: not null } or { Differs: true });
             string text = row.Property?.Text ?? row.Event?.Handler ?? string.Empty;
-            grid.Value.Text = text;
+            bool differs = row.Property is { Differs: true } || row.Event is { Differs: true };
+            ShownWords.Set(grid.Value, TextBlock.TextProperty, differs ? FormWords.Differs : Words.Verbatim(text));
+            ShownWords.Set(grid.Box, TextBox.PlaceholderTextProperty, differs ? FormWords.Differs : null);
+            ShownWords.Set(grid, ToolTip.TipProperty, differs ? FormWords.DiffersTip : null);
             // An event with no handler says how one is made, where one that has it says what kind of event it is.
-            Words? made = row.Event is { Handler: null } unhooked && Shown is { } design ? FormWords.DoubleClickFor(Words.Verbatim(design.UsualHandler(unhooked))) : null;
+            Words? made = row.Event is { Handler: null, Differs: false } unhooked && Shown is { } design ? FormWords.DoubleClickFor(Words.Verbatim(design.UsualHandler(unhooked))) : null;
             ShownWords.Set(grid.Label, ToolTip.TipProperty, (row.Property?.Description ?? row.Event?.Description) is { } described ? Words.Verbatim(described) : null);
             ShownWords.Set(grid.Value, ToolTip.TipProperty, text.Length > 0 ? Words.Verbatim(text) : null);
             ShownWords.Set(grid.Source, TextBlock.TextProperty, row.Property is { Drawn: { } drawn } ? FormWords.DrawnAt(Words.Verbatim(drawn))
@@ -619,7 +632,7 @@ public sealed class FormProperties : DockPanel
             ShownWords.Set(grid.Source, ToolTip.TipProperty, made is not null ? made : row.Property is not { Drawn: not null } sized ? null : sized.DrawnByLayout ? FormWords.DrawnByLayout : FormWords.DrawnByScale);
             bool opened = typed.Name == row.Name;
             bool edited = editors.Show(!opened && row.Property is { ReadOnly: false } given
-                ? new EditedValue(given.Name, given.Text) { Choices = given.Exclusive ? given.Choices : null, Flags = given.Flags, Argb = given.Argb } : null);
+                ? new EditedValue(given.Name, given.Text) { Choices = given.Exclusive ? given.Choices : null, Flags = given.Flags, Argb = given.Argb, Differs = given.Differs, Held = given.Held } : null);
             bool lined = !opened && row.Property is { Lines: not null };
             items.IsVisible = lined;
             bool adding = !opened && row.Property is { Adds.Count: > 0 };
@@ -657,7 +670,7 @@ public sealed class FormProperties : DockPanel
             typed.ShowBox(grid, row, text, opened && !handling);
             grid.Value.IsVisible = !opened && !edited && !lined && !adding && !pictured;
             grid.SplitFor(editor: opened || edited || lined || adding || pictured);
-            grid.Value.Classes.Set(StyleClasses.Muted, row.Property is { ReadOnly: true });
+            grid.Value.Classes.Set(StyleClasses.Muted, row.Property is { ReadOnly: true } || differs);
             showing = false;
         }
     }
@@ -669,12 +682,12 @@ public sealed class FormProperties : DockPanel
     private void EditItems(Control from, DesignProperty property, IReadOnlyList<string> lines)
     {
         ItemsPopup popup = new(property.Name, lines);
-        string? whose = Shown?.Inspected;
+        IReadOnlyList<string>? whose = Shown?.InspectedTogether;
         popup.Chosen += (_, given) =>
         {
             EditingItems = null;
             closePopup();
-            if (given is not null && Shown?.Inspected == whose)
+            if (given is not null && whose is not null && Shown?.InspectedTogether.SequenceEqual(whose) == true)
             {
                 Ask(ItemsRequested, (property.Name, given));
             }
@@ -696,11 +709,11 @@ public sealed class FormProperties : DockPanel
     {
         Argb start = new((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
         ColourPicker picker = new(start);
-        string? whose = Shown?.Inspected;
+        IReadOnlyList<string>? whose = Shown?.InspectedTogether;
         picker.Chosen += (_, chosen) =>
         {
             closePopup();
-            if (chosen is { } taken && Shown?.Inspected == whose)
+            if (chosen is { } taken && whose is not null && Shown?.InspectedTogether.SequenceEqual(whose) == true)
             {
                 string text = taken.A == 255
                     ? string.Create(CultureInfo.InvariantCulture, $"{taken.R}{Separator} {taken.G}{Separator} {taken.B}")

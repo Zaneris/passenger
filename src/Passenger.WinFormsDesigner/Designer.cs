@@ -186,7 +186,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
         {
             LaidOut(root);
             Blamed(root);
-            return new FormDesignReply
+            return Listing(new FormDesignReply
             {
                 Kind = PreviewKinds.Frame, Sequence = request.Sequence, Components = Components.Boxes(host, root, origin, bar), Scale = ScaleOf(root, request), Notes = notes, Passed = passed,
                 Making = request.Making is { } kind && types.Named(kind) is { } making ? Made(request, making)
@@ -195,15 +195,12 @@ internal sealed class Designer(Assembly? project) : IDisposable
                 Unmade = unmade,
                 Localized = request.Localizing is { } kinds ? Localized(request, kinds) : null,
                 Misread = request.ReadingResources ? [.. request.Cultures.Keys.Prepend(string.Empty).Where(resources.Misread)] : null,
-                Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
-                Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
-                EventOrder = inspected is null ? null : Inspecting.EventOrder(inspected),
-            };
+            });
         }
         (byte[] png, List<DesignedBox> boxes) = Drawn(host, root, bar, origin);
         Menus.Open opened = Menus.Opened(inspected, root, origin, request.TypeHere);
         Blamed(root);
-        return new FormDesignReply
+        return Listing(new FormDesignReply
         {
             Kind = PreviewKinds.Frame,
             Sequence = request.Sequence,
@@ -217,13 +214,32 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Over = opened.Over,
             Names = Taken(request, based),
             Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
-            Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
-            Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
-            EventOrder = inspected is null ? null : Inspecting.EventOrder(inspected),
             Written = asked?.Lines,
             WrittenFields = asked?.Fields,
             WrittenResources = asked?.Resources,
-        };
+        });
+
+        // The component inspected as listed, and what those chosen beside it share with it.
+        FormDesignReply Listing(FormDesignReply reply)
+        {
+            if (inspected is null)
+            {
+                return reply;
+            }
+            Inspection listed = Listed(request.Inspect!, inspected);
+            List<(string, IComponent)> beside = [.. request.Beside.Select(b => (Field: b, Component: Components.Find(host, root, b))).Where(b => b.Component is not null).Select(b => (b.Field, b.Component!))];
+            return reply with
+            {
+                Properties = listed.Properties, Events = listed.Events, EventOrder = listed.EventOrder,
+                Together = beside.Count == 0 ? null : Inspecting.Together(beside, inspected, Listed),
+            };
+        }
+
+        Inspection Listed(string field, IComponent component) =>
+            new(field, Inspecting.Properties(component, host, member => Written(request, resources, field, member), spell), Inspecting.Events(component, events, spell, types.Spelled, request.Nullable))
+            {
+                EventOrder = Inspecting.EventOrder(component),
+            };
 
         void Blamed(object other)
         {
