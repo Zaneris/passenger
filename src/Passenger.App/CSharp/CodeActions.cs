@@ -865,8 +865,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         if (toolkit.Uses.Count > 0)
         {
-            edit = TypeRename.With(edit, [.. toolkit.Uses.GroupBy(u => u.Path, PathNames.Comparer).Select(file => (file.Key, (IReadOnlyList<LspTextEdit>)[.. file.Select(u =>
-                new LspTextEdit(new LspRange(new LspPosition(u.At.Line, u.At.Character), new LspPosition(u.End.Line, u.End.Character)), u.Name))]))]);
+            edit = TypeRename.With(edit, PlacedOf(toolkit));
         }
         // A Windows Forms component's field: the Name its designer code sets and its section's comment, which no rename of the field reaches.
         if (symbol is not null && DesignedRenames(definitions, old, own) is { Count: > 0 } designed)
@@ -913,6 +912,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         return new RefactorOutcome(said, null, [.. changed, .. applied.Moved.Select(m => new RefactoredFile(m.From, RefactoredChange.Moved, [], m.To))], dropped) { Unmoved = applied.Unmoved };
     }
+
+    /// <summary>The edits of the uses of what the MVVM Toolkit makes of a field or method renamed, by file.</summary>
+    internal static IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> PlacedOf(ToolkitFound toolkit) =>
+        [.. toolkit.Uses.GroupBy(u => u.Path, PathNames.Comparer).Select(file => (file.Key, (IReadOnlyList<LspTextEdit>)[.. file.Select(u =>
+            new LspTextEdit(new LspRange(new LspPosition(u.At.Line, u.At.Character), new LspPosition(u.End.Line, u.End.Character)), u.Name))]))];
 
     /// <summary>What a type's rename to <paramref name="name"/> takes along, Rename's and a code action's alike: the
     /// <c>x:Class</c> naming it, where the edit does not change it already; its files named after it when
@@ -1429,25 +1433,42 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// what it makes, moves or deletes followed as a refactoring's are (<see cref="AssistContext.ChangeFilesAsync"/>), once
     /// its files have landed: the files it changed and moved and those it left, with that it is done when the status bar said
     /// it was waiting for one, or that a file could not follow its type, or why not, each said as <paramref name="what"/>. A
-    /// type it renames takes its XAML (<see cref="XamlAssist.TypeRenameAsync"/>) and its files along, as Rename's does.</summary>
+    /// type or member it renames takes its XAML along, and a type its files, as Rename's do.</summary>
     internal async Task<RefactorOutcome> ApplyEditAsync(System.Text.Json.JsonElement edit, Asked? asked, Words title, Words what)
     {
         List<(string From, string To)> moves = [];
-        foreach ((TypeRename.Named type, string name) in await TypeRename.RenamedByAsync(context.Editors, edit, asked))
+        TypeRename.Renames renames = await TypeRename.RenamedByAsync(context.Editors, edit, asked);
+        List<(string Path, IReadOnlyList<LspTextEdit> Edits)> following = [];
+        try
         {
-            try
+            foreach ((TypeRename.Named type, string name) in renames.Types)
             {
                 (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> inXaml, Words? unnamed) = await context.Languages.Xaml.TypeRenameAsync(type, name, asked);
                 if (unnamed is not null)
                 {
                     return RefactorOutcome.Refused(Refusals.NotApplied(what, unnamed));
                 }
-                edit = TypeRename.With(edit, inXaml);
+                following.AddRange(inXaml);
             }
-            catch (LanguageServerFailed failed)
+            (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> ofMembers, Words? unfollowing) = await context.Languages.Xaml.MembersRenameAsync(renames.Members, asked);
+            if (unfollowing is not null)
             {
-                return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
+                return RefactorOutcome.Refused(Refusals.NotApplied(what, unfollowing));
             }
+            following.AddRange(ofMembers);
+        }
+        catch (LanguageServerFailed failed)
+        {
+            return RefactorOutcome.Refused(Refusals.NotApplied(what, failed.Why));
+        }
+        if (following.Count > 0)
+        {
+            // A use two of the names reach is changed once.
+            edit = TypeRename.With(edit, [.. following.GroupBy(f => f.Path, PathNames.Comparer)
+                .Select(f => (f.Key, (IReadOnlyList<LspTextEdit>)[.. f.SelectMany(e => e.Edits).DistinctBy(e => e.Range)]))]);
+        }
+        foreach ((TypeRename.Named type, string name) in renames.Types)
+        {
             TakenAlong along = await TakenAlongAsync(type, name, RenameSettings.RenameFiles, edit, asked);
             edit = along.Edit;
             moves.AddRange(along.Moves.Where(m => !moves.Any(n => PathNames.Same(n.From, m.From))));

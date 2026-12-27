@@ -898,10 +898,64 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return ([], null);
         }
-        // Another project may declare a type of the same name.
-        Roslyn.Extension.NamedSymbol? symbol = (await session.SymbolsNamedAsync(id, 100)).Symbols
-            .FirstOrDefault(s => s.Path is { } path && csharp.ProjectsUsing(path) is [{ } holder, ..] && holder == project);
-        return await CodeRenameAsync(symbol, name, asked, patience);
+        return await CodeRenameAsync((await NamedInAsync(session, csharp, project, id)).FirstOrDefault(), name, asked, patience);
+    }
+
+    /// <summary>The symbols of a name a project declares, as another may declare one of the same name.</summary>
+    private static async Task<IReadOnlyList<Roslyn.Extension.NamedSymbol>> NamedInAsync(RoslynSession session, CSharpService csharp, string project, string name) =>
+        [.. (await session.SymbolsNamedAsync(name, 1000)).Symbols.Where(s => s.Path is { } path && csharp.ProjectsUsing(path) is [{ } holder, ..] && holder == project)];
+
+    /// <summary>What follows members a code action's edit renames: their uses in XAML (<see cref="CodeRenameAsync(Roslyn.Extension.NamedSymbol?, string, Asked?, Patience?)"/>)
+    /// and, in C#, those of what the MVVM Toolkit makes of one, asked before the C# changes. Passed over is a name that is no
+    /// one member's: where its type, in any of its parts, goes on declaring the old one (an overload left as it was) or
+    /// declared the new one before.</summary>
+    internal async Task<(IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> Files, Words? Problem)> MembersRenameAsync(IReadOnlyList<TypeRename.Member> members, Asked? asked)
+    {
+        List<(string Path, IReadOnlyList<LspTextEdit> Edits)> files = [];
+        if (context.CSharp is not { Session: { IsLoaded: true } session } csharp || context.Xaml?.Invoke() is not { } xaml)
+        {
+            return (files, null);
+        }
+        foreach (IGrouping<(string Holder, string Old), TypeRename.Member> renamed in members.GroupBy(m => (m.Holder, m.Old)))
+        {
+            TypeRename.Member member = renamed.First();
+            if (renamed.Any(m => m.Name != member.Name) || csharp.ProjectsUsing(member.Path) is not [{ } project, ..] projects || !await xaml.HoldsXamlAsync(projects))
+            {
+                continue;
+            }
+            HashSet<(string, int, int)> places = [.. renamed.Select(m => (m.Path, At: Now(m))).Select(m => (PathNames.Canonical(m.Path), m.At.Line, m.At.Character))];
+            bool IsRenamed(Roslyn.Extension.NamedSymbol named) => named is { Path: { } path, At: { } at } && places.Contains((PathNames.Canonical(path), at.Line, at.Character));
+            IReadOnlyList<Roslyn.Extension.NamedSymbol> old = await NamedInAsync(session, csharp, project, $"{renamed.Key.Holder}.{renamed.Key.Old}");
+            if (old.FirstOrDefault(IsRenamed) is not { } symbol || old.Any(s => s.Container == symbol.Container && !IsRenamed(s))
+                || (await NamedInAsync(session, csharp, project, $"{renamed.Key.Holder}.{member.Name}")).Any(s => s.Container == symbol.Container))
+            {
+                continue;
+            }
+            (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> uses, Words? problem) = await CodeRenameAsync(symbol, member.Name, asked);
+            Roslyn.Extension.ToolkitFound made = problem is null && member.Marked ? await ToolkitRenamesAsync(session, csharp, member.Path, Now(member), member.Name) : Roslyn.Extension.ToolkitFound.None;
+            if ((problem ?? made.Problem?.Said) is { } unfollowed)
+            {
+                return ([], unfollowed);
+            }
+            files.AddRange(uses);
+            files.AddRange(CodeActions.PlacedOf(made));
+        }
+        return (files, null);
+
+        // In an open file, where what was typed since the edit was asked for has taken it.
+        LspPosition Now(TypeRename.Member member) => context.Editors.Find(member.Path) is { } open && asked?.Trackers.GetValueOrDefault(open) is { } since
+            ? ServerLines.Of(open.Text.Snapshot).PositionOf(since.MapOffset(member.Offset)) : member.At;
+    }
+
+    /// <summary>What the MVVM Toolkit makes of a field or method declared at a place of a file, open or not, as it is renamed.</summary>
+    private async Task<Roslyn.Extension.ToolkitFound> ToolkitRenamesAsync(RoslynSession session, CSharpService csharp, string path, LspPosition at, string name)
+    {
+        if (context.Editors.Find(path) is { } open && csharp.For(open)?.Lsp is { } attached)
+        {
+            return await attached.ToolkitRenamesAsync(attached.OffsetOf(at), name);
+        }
+        using LspDocument shown = session.Open(path, new TextDocument(context.Editors.TextOf(path)?.ToString() ?? string.Empty));
+        return await shown.ToolkitRenamesAsync(shown.OffsetOf(at), name);
     }
 
     /// <summary>The edits MAUI expressions take as a symbol they read, declared as <paramref name="old"/>, is renamed to

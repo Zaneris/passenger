@@ -36,6 +36,14 @@ public static class TypeRename
         public string? Id { get; init; }
     }
 
+    /// <summary>A type's member an edit gives another name: its file, its name's place there in the server's lines and as an
+    /// offset, in the text the edit was made for, the type holding it, with its namespaces and no type parameters, its two
+    /// names, and whether an attribute marks it, as one the MVVM Toolkit makes a property or a command of is.</summary>
+    public sealed record Member(string Path, LspPosition At, int Offset, string Holder, string Old, string Name, bool Marked);
+
+    /// <summary>The types an edit renames, each with its new name, and the members.</summary>
+    public sealed record Renames(IReadOnlyList<(Named Type, string Name)> Types, IReadOnlyList<Member> Members);
+
     /// <summary>What a type's rename takes along of the markup its class is made with: the files moved with it, and the
     /// XAML file whose <c>x:Class</c> names it.</summary>
     public sealed record Markup(IReadOnlyList<(string From, string To)> Moves, string? ClassFile);
@@ -383,12 +391,12 @@ public static class TypeRename
         return new Applied(files, made, unmoved);
     }
 
-    /// <summary>The types an edit renames, whatever made it, each named as <see cref="NamedAsync"/> names one (its files
-    /// those named after it whose declarations the edit renames) with its new name: a C# file's type declarations before and
-    /// after the edit, in order, one whose name alone changed renamed, none in a file whose declarations it adds, takes or
-    /// changes the kind of, nor one taking a name the file declared before (two moved past each other). Each file as the
-    /// edit was made for it, parsed off the window's thread; one it changes in more than one step is passed over.</summary>
-    public static async Task<IReadOnlyList<(Named Type, string Name)>> RenamedByAsync(EditorArea editors, JsonElement edit, Asked? asked)
+    /// <summary>The types and members an edit renames, each type as <see cref="NamedAsync"/> names one, its files those whose
+    /// declarations the edit renames: a C# file's type declarations before and after the edit, in order, one whose name
+    /// alone changed renamed, none in a file whose declarations it adds, takes or changes the kind of, nor one taking a
+    /// name the file declared before (two moved past each other); and a type's members told the same way
+    /// (<see cref="MembersRenamed"/>). A file it changes in more than one step is passed over.</summary>
+    public static async Task<Renames> RenamedByAsync(EditorArea editors, JsonElement edit, Asked? asked)
     {
         Func<string, TextSnapshot?> answered = WorkspaceEdits.Answered(editors, asked);
         List<(string Path, TextSnapshot? Open, IReadOnlyList<LspTextEdit> Edits, CSharpParseOptions Options)> files = [];
@@ -398,16 +406,17 @@ public static class TypeRename
             bool open = editors.Find(file.Key) is not null || asked?.Trackers.Keys.Any(d => d.Path == file.Key) == true;
             files.Add((file.Key, open ? answered(file.Key) : null, file.First().Edits, editors.ParseOptions(file.Key)));
         }
-        return files.Count == 0 ? [] : await BackgroundWork.Run(() => RenamedIn(files));
+        return files.Count == 0 ? new Renames([], []) : await BackgroundWork.Run(() => RenamedIn(files));
     }
 
-    /// <summary>The types renamed in files read before an edit (an open one's text given) and after it, a type whose
-    /// parts take two new names renaming none, and one declared whole more than once taking no file along.</summary>
-    private static List<(Named Type, string Name)> RenamedIn(IReadOnlyList<(string Path, TextSnapshot? Open, IReadOnlyList<LspTextEdit> Edits, CSharpParseOptions Options)> files)
+    /// <summary>The types and members renamed in files read before an edit (an open one's text given) and after it, a type
+    /// whose parts take two new names renaming none, and one declared whole more than once taking no file along.</summary>
+    private static Renames RenamedIn(IReadOnlyList<(string Path, TextSnapshot? Open, IReadOnlyList<LspTextEdit> Edits, CSharpParseOptions Options)> files)
     {
         Dictionary<string, (Named Type, string? Name)> renamed = new(StringComparer.Ordinal);
         Dictionary<string, int> declarations = new(StringComparer.Ordinal);
         HashSet<string> whole = new(StringComparer.Ordinal);
+        List<Member> members = [];
         foreach ((string path, TextSnapshot? open, IReadOnlyList<LspTextEdit> edits, CSharpParseOptions options) in files)
         {
             if ((open ?? EditorArea.Read(path)) is not { } snapshot)
@@ -416,10 +425,10 @@ public static class TypeRename
             }
             string text = snapshot.ToString();
             List<SyntaxNode> before = TypeDeclarations(CSharpParsing.Parse(text, options).GetRoot());
-            // Only an edit reaching a type's name renames it: a file whose edits reach none is not parsed again.
+            // Only an edit reaching a type's or a member's name renames it: a file whose edits reach none is not parsed again.
             ServerLines lines = ServerLines.Of(snapshot);
             List<TextRange> reached = [.. edits.Select(e => TextRange.FromBounds(lines.OffsetOf(e.Range.Start), lines.OffsetOf(e.Range.End)))];
-            if (!before.Any(d => Identifier(d)!.Value.Span is var name && reached.Any(r => r.Start <= name.End && r.End >= name.Start)))
+            if (!before.SelectMany(d => MembersOf(d).Select(m => m.Name).Prepend(Identifier(d)!.Value)).Any(name => reached.Any(r => r.Start <= name.Span.End && r.End >= name.SpanStart)))
             {
                 continue;
             }
@@ -431,6 +440,7 @@ public static class TypeRename
             HashSet<string> had = [.. before.Select(Qualified)];
             foreach ((SyntaxNode was, SyntaxNode now) in before.Zip(after))
             {
+                members.AddRange(MembersRenamed(path, lines, was, now));
                 string old = Identifier(was)!.Value.ValueText;
                 string name = Identifier(now)!.Value.ValueText;
                 if (old == name || had.Contains(Qualified(now)))
@@ -453,9 +463,41 @@ public static class TypeRename
             }
         }
         // A type declared whole more than once has no parts: no file is another's, so none is moved.
-        return [.. renamed.Where(r => r.Value.Name is not null).Select(r => declarations[r.Key] > 1 && whole.Contains(r.Key)
-            ? (r.Value.Type with { Files = [], Apart = true }, r.Value.Name!) : (r.Value.Type, r.Value.Name!))];
+        return new Renames([.. renamed.Where(r => r.Value.Name is not null).Select(r => declarations[r.Key] > 1 && whole.Contains(r.Key)
+            ? (r.Value.Type with { Files = [], Apart = true }, r.Value.Name!) : (r.Value.Type, r.Value.Name!))], members);
     }
+
+    /// <summary>The members of a type's declaration whose names alone an edit changed, its members before and after it in
+    /// their order, but one taking a name another had (two trading places); none where it adds, takes or changes the kind
+    /// of any.</summary>
+    private static IEnumerable<Member> MembersRenamed(string path, ServerLines lines, SyntaxNode was, SyntaxNode now)
+    {
+        List<(SyntaxToken Name, SyntaxNode Declaration)> before = [.. MembersOf(was)];
+        List<(SyntaxToken Name, SyntaxNode Declaration)> after = [.. MembersOf(now)];
+        if (before.Count != after.Count || before.Zip(after).Any(m => m.First.Declaration.RawKind != m.Second.Declaration.RawKind))
+        {
+            return [];
+        }
+        string holder = string.Join('.', Qualified(was).Split('.').Select(part => part.Split('`')[0]));
+        return before.Zip(after).Where(m => !before.Any(b => b.Name.ValueText == m.Second.Name.ValueText)).Select(m => new Member(path, lines.PositionOf(m.First.Name.SpanStart),
+            m.First.Name.SpanStart, holder, m.First.Name.ValueText, m.Second.Name.ValueText, m.First.Declaration is MemberDeclarationSyntax { AttributeLists.Count: > 0 }));
+    }
+
+    /// <summary>The names a type's declaration gives its properties, methods, fields and events, an enum its members, each
+    /// with what declares it; one implementing an interface's member by the interface's name is not among them.</summary>
+    private static IEnumerable<(SyntaxToken Name, SyntaxNode Declaration)> MembersOf(SyntaxNode type) => type switch
+    {
+        EnumDeclarationSyntax values => values.Members.Select(m => (m.Identifier, (SyntaxNode)m)),
+        TypeDeclarationSyntax { Members: var members } => members.SelectMany(member => member switch
+        {
+            PropertyDeclarationSyntax { ExplicitInterfaceSpecifier: null } property => [(property.Identifier, property)],
+            MethodDeclarationSyntax { ExplicitInterfaceSpecifier: null } method => [(method.Identifier, method)],
+            EventDeclarationSyntax { ExplicitInterfaceSpecifier: null } raised => [(raised.Identifier, raised)],
+            BaseFieldDeclarationSyntax fields => fields.Declaration.Variables.Select(v => (v.Identifier, (SyntaxNode)fields)),
+            _ => Enumerable.Empty<(SyntaxToken, SyntaxNode)>(),
+        }),
+        _ => [],
+    };
 
     /// <summary>A C# file's type and delegate declarations, nested ones too, in their order.</summary>
     private static List<SyntaxNode> TypeDeclarations(SyntaxNode root) =>
