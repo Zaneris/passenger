@@ -251,7 +251,8 @@ internal static partial class AotCalls
 
             void Take(int node)
             {
-                if (!near[node] || IsThere(node))
+                // The person's other methods answer for what they bring, and for what comes only with them.
+                if (!near[node] || IsThere(node) || graph.Kinds[node].HasFlag(AotGraph.Node.Own) && !nodes.Contains(node))
                 {
                     return;
                 }
@@ -260,11 +261,7 @@ internal static partial class AotCalls
                 {
                     found.Add(node);
                 }
-                // The person's other methods answer for what they bring.
-                if (!graph.Kinds[node].HasFlag(AotGraph.Node.Own) || nodes.Contains(node))
-                {
-                    next.Push(node);
-                }
+                next.Push(node);
             }
 
             bool IsThere(int node) => rounds[node] == mark || rounds[node] == Always;

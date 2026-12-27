@@ -47,6 +47,10 @@ internal sealed class AotSites
     /// <summary>What a method calls and names, by its key, in its code's order.</summary>
     public IReadOnlyList<Named> In(ulong method) => byMethod.GetValueOrDefault(method) ?? [];
 
+    /// <summary>Adds what a method calls; an overload shares its method's key, as the compiler's graph tells them apart by a
+    /// number alone.</summary>
+    internal void Add(ulong method, IReadOnlyList<Named> calls) => byMethod[method] = [.. byMethod.GetValueOrDefault(method) ?? [], .. calls];
+
     private void Read(string assembly)
     {
         using FileStream file = new(assembly, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -92,8 +96,7 @@ internal sealed class AotSites
                 }
                 if (named.Count > 0)
                 {
-                    // An overload shares its method's key, and the compiler's graph tells them apart by a number alone.
-                    byMethod[own] = [.. byMethod.GetValueOrDefault(own) ?? [], .. named];
+                    Add(own, named);
                 }
             }
         }

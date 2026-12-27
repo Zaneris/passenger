@@ -60,6 +60,28 @@ public sealed class AotFindingsTests
         Assert.Null(await Read(graph[..graph.IndexOf("</Links>", StringComparison.Ordinal)]));
     }
 
+    /// <summary>The program's start calls Main, which calls M, as Read does; M has what is bad in the program, with something of
+    /// the start's own. Other calls N, and what is worse comes only with both M and N, so it is at no line.</summary>
+    [Fact]
+    public async Task A_finding_stands_at_every_call_that_brings_it_alone_and_what_takes_two_methods_calls_at_none()
+    {
+        string[] nodes = ["Start", "App_Program___Main__", "Kit_Kit_C__M", "Kit_Kit_C__Bad", "App_Later__Read", "Kit_Kit_C__N", "(m, n)", "Kit_Kit_C__Worse", "App_Later__Other", "(m, start)"];
+        (int From, int To, string Why)[] links = [(0, 1, "root"), (1, 2, "call"), (2, 9, "Primary"), (0, 9, "Secondary"), (9, 3, "call"), (4, 2, "call"), (8, 5, "call"), (2, 6, "Primary"), (5, 6, "Secondary"), (6, 7, "call")];
+        string graph = string.Concat(nodes.Select((n, i) => $"<Node Id=\"{i}\" Label=\"{n}\" />\n")) + string.Concat(links.Select(l => $"<Link Source=\"{l.From}\" Target=\"{l.To}\" Reason=\"{l.Why}\" />\n")) + "</Links>\n";
+        AotGraph read = (await AotGraph.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(graph)), [new("/app/App.dll", null, Own: true), new("/packages/kit/Kit.dll", "Kit", Own: false)], static () => { },
+            TestContext.Current.CancellationToken))!;
+        AotSites sites = new();
+        AotSite Site(int line, string called) => new("/app/Program.cs", line, 1, line, 9, called);
+        void Calls(string type, string method, int line, string called) => sites.Add(AotNames.OfMember(type, method), [new AotSites.Named(Site(line, called), AotNames.OfMember("Kit.C", called), null)]);
+        Calls("Program", "<Main>$", 1, "M");
+        Calls("Later", "Read", 5, "M");
+        Calls("Later", "Other", 9, "N");
+        (IReadOnlyList<AotCall> calls, IReadOnlyList<AotUnplaced> unplaced) = AotCalls.Of([new AotFinding("IL3050", "Kit.C.Bad()", "bad", null, 0), new AotFinding("IL2026", "Kit.C.Worse()", "worse", null, 0)], read, sites,
+            TestContext.Current.CancellationToken);
+        Assert.Equal([(Site(1, "M"), "Kit", 0), (Site(5, "M"), "Kit", 0)], calls.Select(c => (c.Site, c.From, Assert.Single(c.Findings))));
+        Assert.Equal(("Kit", 1), (Assert.Single(unplaced).From, Assert.Single(unplaced[0].Findings)));
+    }
+
     [Fact]
     public void An_entry_goes_with_its_statement_and_says_it_was_edited_only_where_it_was() => Cases.Each<(string Holds, string Now, (int, int, bool)? Moved)>(
     [
