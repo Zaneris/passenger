@@ -44,6 +44,8 @@ public sealed class WebApplicationTests
                 Listens(window, () => window.RunAsync(), "Run of the web application with HTTPS");
                 Assert.Equal("the shop started, 64", Asked(shop, "Default.aspx"));
                 Task<string> asked = Waiting.Apart(() => AskAsync(secure, "Default.aspx", secure: true));
+                // It fails where HTTPS doesn't answer, which the console then says.
+                UnawaitedWork.Dismiss(asked);
                 Ui.WaitFor(() => asked.IsCompleted, "HTTPS to answer or not");
                 Assert.Equal(!asked.IsCompletedSuccessfully, Console(window).Contains(LaunchWords.HttpsUnanswered($"{secure}").Shown, StringComparison.Ordinal));
                 if (asked.IsCompletedSuccessfully)
