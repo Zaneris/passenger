@@ -17,6 +17,11 @@ public static class NetFrameworkBuilds
         (MSBuildNames.AfterCommonTargets, "Passenger.NetFramework.targets", "PASSENGER_AFTER_COMMON_TARGETS"),
     ];
 
+    /// <summary>The variable, "true", by which the builds dotnet watch makes read what Passenger mends for them
+    /// (Passenger.Watched.targets), projects of the SDK's too.</summary>
+    [IdentifierHome]
+    public const string Watched = "PASSENGER_WATCHED";
+
     /// <summary>Where the files lie, beside the app.</summary>
     public static string Folder { get; } = Path.Combine(AppContext.BaseDirectory, MSBuildNames.NetFrameworkFolder);
 

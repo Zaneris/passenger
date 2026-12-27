@@ -484,6 +484,10 @@
     <value>Hot Reload: dotnet watch could not apply the changes: the code does not compile</value>
     <comment>dotnet watch could not apply the saved edits: they do not compile.</comment>
   </data>
+  <data name="WatchGeneratorFailed" xml:space="preserve">
+    <value>Hot Reload: dotnet watch could not apply the changes: a source generator failed, as the Run window says</value>
+    <comment>dotnet watch could not apply the saved edits: a source generator of the project's (Razor's, say) failed on them; its error is in the Run window.</comment>
+  </data>
   <data name="TheGame" xml:space="preserve">
     <value>the game</value>
     <comment>A game named no other way, in a sentence of its scripts saved.</comment>

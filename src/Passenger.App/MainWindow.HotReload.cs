@@ -277,6 +277,8 @@ public partial class MainWindow
         ("Attempted to invoke a deleted method implementation", DebuggingWords.WatchDeletedMethodCalled, HotReloadResult.RestartNeeded),
         ("Restarting application", DebuggingWords.WatchRestarting, HotReloadResult.RestartNeeded),
         ("Unable to apply changes due to compilation errors", DebuggingWords.WatchDoesNotCompile, HotReloadResult.Errors),
+        // The compiler's word for a source generator that failed, after which dotnet watch finds no change to apply.
+        ("warning CS8785:", DebuggingWords.WatchGeneratorFailed, HotReloadResult.Errors),
     ];
 
     /// <summary>The variable that gives <see cref="WatchSaysLater"/> in milliseconds.</summary>
@@ -288,6 +290,9 @@ public partial class MainWindow
     /// bar follows on whatever the answer. 10 s, or what <see cref="WatchSaysLaterVariable"/> gives; a value there that
     /// is no whole number of milliseconds above 0 is fatal.</summary>
     internal static TimeSpan WatchSaysLater => EnvironmentValues.Milliseconds(WatchSaysLaterVariable, TimeSpan.FromSeconds(10));
+
+    /// <summary>How soon after finding nothing to apply dotnet watch has said that a source generator failed.</summary>
+    private static readonly TimeSpan GeneratorSaidWithin = TimeSpan.FromSeconds(0.5);
 
     /// <summary>Ends following what dotnet watch says of the last save made for it; null when none is followed.</summary>
     private Action? unfollowWatch;
@@ -338,7 +343,7 @@ public partial class MainWindow
             Say(words, meant.Result == HotReloadResult.Errors ? StatusPlace.Window(Dock, ToolWindowIds.Run) : null);
             last = new HotReloadOutcome(meant.Result, words);
             said.TrySetResult();
-            if (meant.Result != HotReloadResult.Applied)
+            if (meant.Result is not (HotReloadResult.Applied or HotReloadResult.NothingToApply))
             {
                 settled.TrySetResult();
             }
@@ -365,7 +370,8 @@ public partial class MainWindow
         };
         if (await Task.WhenAny(said.Task, Task.Delay(TimeSpan.FromSeconds(30))) == said.Task && later > TimeSpan.Zero)
         {
-            await Task.WhenAny(settled.Task, Task.Delay(later));
+            // Nothing to apply is said just before why, where a source generator failed.
+            await Task.WhenAny(settled.Task, Task.Delay(last is { Result: HotReloadResult.NothingToApply } && later > GeneratorSaidWithin ? GeneratorSaidWithin : later));
         }
         return last;
     }

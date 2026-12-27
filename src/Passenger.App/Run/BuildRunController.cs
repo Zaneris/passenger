@@ -1616,6 +1616,7 @@ public sealed partial class BuildRunController
                 ? new Dictionary<string, string>(launched.Environment)
                 {
                     ["DOTNET_WATCH_SUPPRESS_EMOJIS"] = "1", ["DOTNET_WATCH_RESTART_ON_RUDE_EDIT"] = "true", ["DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER"] = "1",
+                    [NetFrameworkBuilds.Watched] = "true",
                 }
                 : new Dictionary<string, string>(launched.Environment);
             if (watched && launched.LimitsHooks)

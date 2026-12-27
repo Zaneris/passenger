@@ -592,6 +592,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Hot Reload: dotnet watch ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਨਹੀਂ ਕਰ ਸਕਿਆ: ਕੋਡ ਕੰਪਾਈਲ ਨਹੀਂ ਹੁੰਦਾ</target>
         <note>dotnet watch could not apply the saved edits: they do not compile.</note>
       </trans-unit>
+      <trans-unit id="WatchGeneratorFailed">
+        <source>Hot Reload: dotnet watch could not apply the changes: a source generator failed, as the Run window says</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: dotnet watch ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਨਹੀਂ ਕਰ ਸਕਿਆ: ਇੱਕ ਸੋਰਸ ਜਨਰੇਟਰ ਅਸਫਲ ਰਿਹਾ, ਜਿਵੇਂ ਕਿ ਰਨ ਵਿੰਡੋ ਦੱਸਦੀ ਹੈ</target>
+        <note>dotnet watch could not apply the saved edits: a source generator of the project's (Razor's, say) failed on them; its error is in the Run window.</note>
+      </trans-unit>
       <trans-unit id="TheGame">
         <source>the game</source>
         <target state="translated" state-qualifier="leveraged-mt">ਗੇਮ</target>

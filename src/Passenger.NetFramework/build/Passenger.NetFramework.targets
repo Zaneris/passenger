@@ -6,6 +6,7 @@
   <Import Project="$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.After.Microsoft.Common.targets"
           Condition="'$(PASSENGER_AFTER_COMMON_TARGETS)' == '' And Exists('$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.After.Microsoft.Common.targets')" />
   <Import Project="$(PassengerAfterOfProject)" Condition="'$(PassengerAfterOfProject)' != '' And Exists('$(PassengerAfterOfProject)')" />
+  <Import Project="$(MSBuildThisFileDirectory)Passenger.Watched.targets" Condition="'$(PASSENGER_WATCHED)' == 'true'" />
 
   <PropertyGroup>
     <PassengerNetFramework Condition="'$(UsingMicrosoftNETSdk)' != 'true' And '$(TargetFrameworkIdentifier)' == '.NETFramework'

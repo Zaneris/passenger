@@ -592,6 +592,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Rechargement à chaud : dotnet watch n’a pas pu appliquer les modifications : le code ne se compile pas</target>
         <note>dotnet watch could not apply the saved edits: they do not compile.</note>
       </trans-unit>
+      <trans-unit id="WatchGeneratorFailed">
+        <source>Hot Reload: dotnet watch could not apply the changes: a source generator failed, as the Run window says</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rechargement à chaud : dotnet watch n’a pas pu appliquer les modifications : un générateur de source a échoué, comme le montre la fenêtre Exécution</target>
+        <note>dotnet watch could not apply the saved edits: a source generator of the project's (Razor's, say) failed on them; its error is in the Run window.</note>
+      </trans-unit>
       <trans-unit id="TheGame">
         <source>the game</source>
         <target state="translated" state-qualifier="leveraged-mt">le jeu</target>

@@ -592,6 +592,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Çalışırken Yeniden Yükleme: dotnet watch değişiklikleri uygulayamadı: kod derlenmiyor</target>
         <note>dotnet watch could not apply the saved edits: they do not compile.</note>
       </trans-unit>
+      <trans-unit id="WatchGeneratorFailed">
+        <source>Hot Reload: dotnet watch could not apply the changes: a source generator failed, as the Run window says</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışırken Yeniden Yükleme: dotnet watch değişiklikleri uygulayamadı: bir kaynak oluşturucu başarısız oldu, ayrıntılar Çalıştır penceresinde</target>
+        <note>dotnet watch could not apply the saved edits: a source generator of the project's (Razor's, say) failed on them; its error is in the Run window.</note>
+      </trans-unit>
       <trans-unit id="TheGame">
         <source>the game</source>
         <target state="translated" state-qualifier="leveraged-mt">oyun</target>
