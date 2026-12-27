@@ -18,7 +18,8 @@ namespace Passenger.App.WinForms;
 /// a drag moves it (into the container it is dropped on), a handle's drag resizes it, each asked of the window as an edit
 /// (<see cref="EditRequested"/>), its outline drawn meanwhile; a double click hooks its default event. With the keys, Tab
 /// and Shift+Tab go from component to component and Escape to the one holding it, the arrows move it a unit and Shift with
-/// them sizes it. Several of one holder are chosen together (FormDesignPane.Several.cs).</summary>
+/// them sizes it; anything else typed goes to its property (FormDesignPane.Typing.cs). Several of one holder are chosen
+/// together (FormDesignPane.Several.cs).</summary>
 public sealed partial class FormDesignPane : DockPanel
 {
     /// <summary>How far the outline stands outside the box it outlines.</summary>
@@ -82,7 +83,8 @@ public sealed partial class FormDesignPane : DockPanel
         outline = new ElementOutline();
         ghost = new Border { BorderThickness = new Thickness(Hairlines.Width), IsVisible = false, IsHitTestVisible = false };
         ghost.Bind(Border.BorderBrushProperty, ghost.GetResourceObservable(TokenKeys.Accent));
-        marks = new Canvas { IsHitTestVisible = false, Children = { outline, ghost } };
+        marks = new Canvas { IsHitTestVisible = false, Children = { outline, ghost, composing } };
+        HearTyping();
         for (int i = 0; i < handles.Length; i++)
         {
             Border handle = new() { Width = HandleSize, Height = HandleSize, BorderThickness = new Thickness(Hairlines.Width), IsVisible = false };
@@ -528,6 +530,7 @@ public sealed partial class FormDesignPane : DockPanel
     {
         ShowStrips();
         ShowBeside(0, 0);
+        ShowComposed();
         foreach (ToggleButton toggle in tray.Children.OfType<ToggleButton>())
         {
             toggle.IsChecked = Chosen is { } held && toggle.Tag as string == held.Field;

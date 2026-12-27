@@ -240,6 +240,13 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         return Narrow();
     }
 
+    /// <summary>Every row shown, nothing filtered by.</summary>
+    public void ShowAll()
+    {
+        TypedText.Set(filter, string.Empty);
+        ShowsDefaults = true;
+    }
+
     /// <summary>The rows handed in, narrowed as the filter and the Defaults toggle say.</summary>
     private bool Narrow()
     {

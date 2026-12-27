@@ -357,6 +357,50 @@ public sealed class FormProperties : DockPanel
         }
     }
 
+    /// <summary>What was typed on the form while the component's rows were yet to come, and where the keys go back to.</summary>
+    private (FormDesign Design, string Component, string Text, Action Back)? ahead;
+
+    /// <summary>Takes what is typed on the form with a component chosen: the property chosen among the properties, where it is one
+    /// a text is typed for, else the component's Text, is typed in its row, which Enter writes and Escape lets go of, the keys
+    /// going <paramref name="back"/> then. Nothing where the component has no such property.</summary>
+    public void Type(string text, Action back)
+    {
+        if (typed.More(text) || Shown is not { Inspected: { } component } design)
+        {
+            return;
+        }
+        if (Waits || design is { Running: true, Properties.Count: 0, Events.Count: 0 })
+        {
+            string before = ahead is { } waiting && waiting.Design == design && waiting.Component == component ? waiting.Text : string.Empty;
+            ahead = (design, component, before + text, back);
+            return;
+        }
+        if (ShowsEvents)
+        {
+            ShowsEvents = false;
+        }
+        if (Chosen?.Property is not { } property || !TakesText(property))
+        {
+            if (!design.Properties.Any(p => p.Name == "Text" && TakesText(p)))
+            {
+                return;
+            }
+            if (Rows.All(r => r.Name != "Text"))
+            {
+                properties.ShowAll();
+            }
+            Choose("Text");
+        }
+        if (Chosen is { } row)
+        {
+            list.ScrollIntoView(row);
+            list.UpdateLayout();
+            typed.Open(row, text, back);
+        }
+
+        static bool TakesText(DesignProperty of) => of is { ReadOnly: false, Lines: null, Picture: false } and not { Adds.Count: > 0 };
+    }
+
     /// <summary>What is typed in a row written now, as by a press elsewhere, for what is asked next to find it in the code:
     /// false where some of it may be written yet, each reason said; null where nothing waits to be written.</summary>
     public Task<bool>? TakeTyped() => typed.Take();
@@ -411,6 +455,14 @@ public sealed class FormProperties : DockPanel
         {
             typed.Lose();
             ChooseAgain();
+        }
+        if (ahead is var (whom, of, begun, back) && !reading)
+        {
+            ahead = null;
+            if (whom == design && of == design.Inspected)
+            {
+                Type(begun, back);
+            }
         }
 
         void Add(IEnumerable<DesignProperty> given, int depth)

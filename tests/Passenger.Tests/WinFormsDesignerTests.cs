@@ -71,6 +71,8 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
             t => t.What_is_typed_on_the_form_and_not_entered_is_in_the_code_a_save_a_build_and_a_close_leave());
         Flow.StepApart("a value typed in the properties and left is written to the control it was typed for", () => new WinFormsDesignerTests(app),
             t => t.A_value_typed_in_the_properties_and_left_is_written_to_the_control_it_was_typed_for());
+        Flow.StepApart("what is typed with a control chosen on the form is typed for its property chosen in the properties else its text", () => new WinFormsDesignerTests(app),
+            t => t.What_is_typed_with_a_control_chosen_on_the_form_is_typed_for_its_property_chosen_in_the_properties_else_its_text());
         Flow.StepApart("a tab page chosen in the outline is shown and takes a button", () => new WinFormsDesignerTests(app), t => t.A_tab_page_chosen_in_the_outline_is_shown_and_takes_a_button());
         Flow.StepApart("a picture chosen for a picture box goes into a resx made for the form and a timers place in the tray goes there too", () => new WinFormsDesignerTests(app),
             t => t.A_picture_chosen_for_a_picture_box_goes_into_a_resx_made_for_the_form_and_a_timers_place_in_the_tray_goes_there_too());
@@ -2182,6 +2184,92 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
             () => $"the Timer's Enabled to be written, where the status bar says {window.Status}");
         Ui.WaitFor(() => window.StructureView.Rows.Any(r => r is { Name: "timer1", Depth: 1 }),
             () => $"the Structure window to outline the Timer under the form, not [{string.Join(", ", window.StructureView.Rows.Select(r => $"{r.Name}@{r.Depth}"))}]");
+        window.Close();
+    }
+
+    /// <summary>Text typed with the form's keys on it goes to the chosen control's row in the Properties window, Enter writing it as one
+    /// step of Undo and giving the form its keys again (#3724): the property chosen there, else its Text; what an input method
+    /// composes once it is whole; and with several chosen, the last one's, whose properties are listed.</summary>
+    private void What_is_typed_with_a_control_chosen_on_the_form_is_typed_for_its_property_chosen_in_the_properties_else_its_text()
+    {
+        string file = app.PathOf("MainForm.Designer.cs");
+        string before = File.ReadAllText(file);
+        MainWindow window = app.Open(app.PathOf("MainForm.cs"), languageServer: false);
+        FormDesignPane pane = Drawn(window);
+        void Press(string component, RawInputModifiers with = RawInputModifiers.None)
+        {
+            Ui.WaitFor(() => !pane.Design.Editing, "the design to be done with the edit before");
+            DesignedBox box = Component(pane, component);
+            Point at = pane.Frame.TranslatePoint(new Point(box.X + 5, box.Y + 5), window)!.Value;
+            window.MouseDown(at, MouseButton.Left, with);
+            window.MouseUp(at, MouseButton.Left, with);
+        }
+        void Opened(string text) => Ui.WaitFor(() => window.FormProperties?.Typing is { IsFocused: true } box && box.Text == text,
+            () => $"\"{text}\" typed in its row, not \"{window.FormProperties?.Typing?.Text}\", {window.FormProperties?.Chosen?.Name ?? "no row"} chosen and the keys in {window.FocusManager?.GetFocusedElement()}");
+        void Written(string line)
+        {
+            Ui.WaitFor(() => File.ReadAllText(file).Contains(line, StringComparison.Ordinal) && !pane.Design.Editing, () => $"\"{line}\" to be written, where the status bar says {window.Status}");
+            Assert.True(pane.IsFocused, $"The keys are in {window.FocusManager?.GetFocusedElement()} once the value was entered, not on the form");
+        }
+        void Undone()
+        {
+            Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+            Ui.WaitFor(() => File.ReadAllText(file) == before && !pane.Design.Editing, () => $"one Undo to take back what was typed, where the status bar says {window.Status}");
+        }
+
+        // Typed at once, before the control's properties are listed, in a window that isn't shown.
+        window.DockHost.Close(ToolWindowIds.Properties);
+        Press("Count");
+        window.KeyTextInput("S");
+        window.KeyTextInput("a");
+        Opened("Sa");
+        window.KeyTextInput("ve all");
+        Ui.Press(window, "ENTER");
+        Written("Count.Text = \"Save all\";");
+        FormProperties properties = window.FormProperties!;
+
+        // The keys that arrange the control are the form's still.
+        Ui.Press(window, "RIGHT");
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("Count.Location = new Point(13, 36);", StringComparison.Ordinal) && !pane.Design.Editing, () => $"the arrow to move the button, where the status bar says {window.Status}");
+        Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
+        Ui.WaitFor(() => File.ReadAllText(file).Contains("Count.Location = new Point(12, 36);", StringComparison.Ordinal) && !pane.Design.Editing, "the move taken back");
+        Undone();
+
+        // The property chosen in the list, for the next control too.
+        properties.Choose("TabIndex");
+        Press("NameBox");
+        window.KeyTextInput("7");
+        Opened("7");
+        Ui.Press(window, "ENTER");
+        Written("NameBox.TabIndex = 7;");
+        Undone();
+
+        // Composed by an input method: shown at the control meanwhile, in the row once whole; and let go of by Escape.
+        Press("Count");
+        Ui.WaitFor(() => pane.Design.Inspected == "Count" && properties.Rows.Any(r => r.Name == "Text"), "Count's properties to be listed");
+        properties.Choose("Text");
+        Avalonia.Input.TextInput.TextInputMethodClientRequestedEventArgs asked = new() { RoutedEvent = InputElement.TextInputMethodClientRequestedEvent };
+        pane.RaiseEvent(asked);
+        Avalonia.Input.TextInput.TextInputMethodClient client = asked.Client ?? throw new Xunit.Sdk.XunitException("The form takes no input method's text");
+        client.SetPreeditText("にほん");
+        Assert.Equal(("にほん", null), (pane.Composing, properties.Typing?.Text));
+        window.KeyTextInput("日本");
+        Assert.Null(pane.Composing);
+        Opened("日本");
+        Ui.Press(window, "ESCAPE");
+        Ui.Settle();
+        Assert.True(pane.IsFocused && properties.Typing is null && File.ReadAllText(file) == before, $"Escape left what was typed in the row or the code, the keys in {window.FocusManager?.GetFocusedElement()}");
+
+        // Several chosen: the last one's, whose properties are listed.
+        Press("NameBox");
+        Press("Count", RawInputModifiers.Shift);
+        Assert.Equal(["NameBox", "Count"], pane.AllChosen.Select(c => c.Field));
+        window.KeyTextInput("Both");
+        Opened("Both");
+        Ui.Press(window, "ENTER");
+        Written("Count.Text = \"Both\";");
+        Assert.DoesNotContain("NameBox.Text", File.ReadAllText(file), StringComparison.Ordinal);
+        Undone();
         window.Close();
     }
 

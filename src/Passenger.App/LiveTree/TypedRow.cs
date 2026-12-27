@@ -23,6 +23,12 @@ public sealed class TypedRow<TRow, TFor>(ListBox list, Func<TRow, string> nameOf
     private readonly Queue<(TFor For, TRow Row, string Text, bool Entered)> ahead = [];
     private Task<bool> writing = Task.FromResult(true);
 
+    /// <summary>What was typed elsewhere for the row being opened, which its field begins with; null once it has.</summary>
+    private string? begun;
+
+    /// <summary>Gives the keys back where the typing began; null for the list.</summary>
+    private Action? back;
+
     /// <summary>The name of the row whose value is typed; null while none is.</summary>
     public string? Name { get; private set; }
 
@@ -35,15 +41,36 @@ public sealed class TypedRow<TRow, TFor>(ListBox list, Func<TRow, string> nameOf
     /// <summary>Told as what is typed is let go of by Escape; nothing by default.</summary>
     public Action? LetGo { get; init; }
 
-    /// <summary>Opens a row's value to be typed, the one typed before it left.</summary>
-    public void Open(TRow row)
+    /// <summary>Opens a row's value to be typed, the one typed before it left; where <paramref name="typed"/> was typed elsewhere,
+    /// it begins with that, and the keys go <paramref name="back"/> there once it is entered or let go of.</summary>
+    public void Open(TRow row, string? typed = null, Action? back = null)
     {
         if (Name != nameOf(row))
         {
             Leave();
         }
-        Name = nameOf(row);
+        (Name, begun, this.back) = (nameOf(row), typed, back);
         refresh();
+    }
+
+    /// <summary>More typed elsewhere for the row it began: where its field has yet to take the keys, what that begins with, else at
+    /// its end. False where none was begun so.</summary>
+    public bool More(string text)
+    {
+        if (Name is null || back is null)
+        {
+            return false;
+        }
+        if (held is { Field: TextBox box })
+        {
+            box.Text += text;
+            box.CaretIndex = box.Text.Length;
+        }
+        else
+        {
+            begun += text;
+        }
+        return true;
     }
 
     /// <summary>What a row is given is typed in the field that took the keys: a container the list keeps for later may hold a row
@@ -144,7 +171,14 @@ public sealed class TypedRow<TRow, TFor>(ListBox list, Func<TRow, string> nameOf
                 LetGo?.Invoke();
                 Stop();
             }
-            ListKeys.Hold(list);
+            if (back is { } began)
+            {
+                began();
+            }
+            else
+            {
+                ListKeys.Hold(list);
+            }
         };
         box.LostFocus += (_, _) => LeaveOnceLeft(box);
     }
@@ -162,7 +196,16 @@ public sealed class TypedRow<TRow, TFor>(ListBox list, Func<TRow, string> nameOf
             {
                 if (box.Focus())
                 {
-                    box.SelectAll();
+                    if (begun is { } start)
+                    {
+                        box.Text = start;
+                        box.CaretIndex = start.Length;
+                        begun = null;
+                    }
+                    else
+                    {
+                        box.SelectAll();
+                    }
                     Hold(row, box, was, () => box.Text);
                 }
             });

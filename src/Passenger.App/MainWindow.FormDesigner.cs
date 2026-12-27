@@ -250,6 +250,7 @@ public partial class MainWindow
                 : pane.AllChosen is { Count: > 1 } all ? FormWords.ChosenTogether(count: all.Count, last: Words.Verbatim(chosen.Field)) : Said(chosen), Urgency.Polite, pane);
             FollowChoice(shown, chosen.Field);
         };
+        pane.TextTyped += (_, text) => TypeOnForm(shown, text);
         pane.EditRequested += (_, edit) => IdeErrors.Observe(EditDesignAsync(shown, edit));
         pane.Typed = async (edit, keeps) => (await EditDesignAsync(shown, edit, keeps: keeps)).Refused is null;
         pane.KindsRequested += (_, from) =>
@@ -373,6 +374,25 @@ public partial class MainWindow
             {
                 IdeErrors.Observe(act(now));
             }
+        }
+    }
+
+    /// <summary>What is typed on a form with a component chosen, typed in its property's row of the Properties window, which comes
+    /// where it isn't shown; the form has the keys again once it is entered.</summary>
+    private void TypeOnForm(ShownDesign shown, string text)
+    {
+        if (Dock[ToolWindowIds.Properties] is { IsShown: false })
+        {
+            Dock.ShowBehind(ToolWindowIds.Properties);
+        }
+        FormProperties properties = PropertiesOf(shown);
+        ShowProperties(properties);
+        UpdateLayout();
+        properties.Type(text, () => shown.Pane.Focus());
+        // Afloat, its window has the keys while it is typed in.
+        if (TopLevel.GetTopLevel(properties) is Window apart && apart != this)
+        {
+            apart.Activate();
         }
     }
 
