@@ -3524,6 +3524,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<DotnetProcess> named = processId is int id and not 0 ? [.. running.Where(p => p.Id == id)]
             : program is { Length: > 0 } name ? [.. running.Where(p => p.Program.Equals(name, StringComparison.OrdinalIgnoreCase) || p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))]
             : throw new ArgumentException("Name the program to attach to by its processId, or by its program's name");
+        if (named.Count == 0 && container is null && processId is int asked && DotnetProcesses.WhyKept(asked) is { } kept)
+        {
+            throw new RefusedException(Refusals.Unattached(DotnetProcesses.ProcessNumbered(asked.ToString(CultureInfo.InvariantCulture)), kept));
+        }
         DotnetProcess chosen = named switch
         {
             [{ } only] => only,

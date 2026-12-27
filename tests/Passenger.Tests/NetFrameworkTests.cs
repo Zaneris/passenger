@@ -413,6 +413,29 @@ public sealed class NetFrameworkTests
             Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "Wpf48"), "the programs' configurations");
             Flow.Step("a Windows Forms app built for x86 stops as its window loads", () => AppStops(window, "Forms48", 32));
             Flow.Step("a WPF app for any processor, preferring 32 bits, stops as its window loads", () => AppStops(window, "Wpf48", 32));
+            Flow.Step("a 32-bit app that runs already is listed for Attach to Process, attached to and let go of", () =>
+            {
+                Assert.True(window.SelectConfiguration("Forms48"));
+                Ui.Launched(window, window.RunAsync(), "Run of the 32-bit Windows Forms app", TimeSpan.FromMinutes(2));
+                int id = Assert.IsType<int>(window.Runner.ProcessId);
+                DotnetProcess? listed = null;
+                Ui.WaitFor(() => (listed = Ui.Await(window.AttachableAsync(), "the programs to attach to").FirstOrDefault(p => p.Id == id)) is not null, "the 32-bit app to be listed for Attach to Process");
+                Assert.Null(listed!.WhyNot);
+                Assert.Null(Ui.Await(window.AttachAsync(listed), "the debugger to attach to the 32-bit app", TimeSpan.FromMinutes(2))?.English);
+                Ui.Run(window, AppActions.Pause);
+                Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused, () => $"the 32-bit app to pause: {window.Debugger.Output()}");
+                Ui.Await(window.Debugger.DetachAsync(), "the debugger to let the 32-bit app go");
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => !window.Runner.IsRunning, "the 32-bit app to end at Stop");
+            });
+            Flow.Step("a process Windows keeps from Passenger is said to need an administrator, never to be no .NET program", () =>
+            {
+                // The system's own, which Windows gives to nobody.
+                const int system = 4;
+                Task<DebugSnapshot> asked = new PassengerTools(window).DebugAttach(system);
+                Ui.WaitFor(() => asked.IsCompleted, "an agent's attach to the system's own process to be answered");
+                Assert.Equal(Refusals.Unattached(DotnetProcesses.ProcessNumbered("4"), DotnetProcesses.NeedsAdministrator).English, asked.Exception?.GetBaseException().Message);
+            });
             Flow.Step("a test of a project built for x86 stops in VSTest's 32-bit host, and passes once resumed", () => TestStops(window, 32));
         }
         finally

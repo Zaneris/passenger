@@ -23,10 +23,20 @@ public static partial class FrameworkRuntimes
     public static string? Of(string program) => Text((char[]? into, ref uint length) => MetaHost().TryGetVersionFromFile(program, into, ref length));
 
     /// <summary>The version of .NET Framework's runtime a process runs, its newest where it runs several; null for none, or
-    /// a process Windows does not let be read.</summary>
-    public static string? In(SafeProcessHandle process)
+    /// a process Windows does not let be read. The metahost of a 64-bit process lists none of a 32-bit one's, whose loaded
+    /// libraries say it instead (<see cref="Loaded"/>).</summary>
+    public static string? In(Process process)
     {
-        if (MetaHost().TryEnumerateLoadedRuntimes(process.DangerousGetHandle(), out IEnumUnknown? loaded) < 0 || loaded is null)
+        using SafeProcessHandle opened = Kernel32.OpenProcess(Kernel32.ProcessQueryInformation | Kernel32.ProcessVmRead, false, (uint)process.Id);
+        if (opened.IsInvalid)
+        {
+            return null;
+        }
+        if (Environment.Is64BitProcess && Kernel32.ProcessorOf(opened) is Architecture.X86)
+        {
+            return Loaded(process);
+        }
+        if (MetaHost().TryEnumerateLoadedRuntimes(opened.DangerousGetHandle(), out IEnumUnknown? loaded) < 0 || loaded is null)
         {
             return null;
         }
@@ -40,6 +50,29 @@ public static partial class FrameworkRuntimes
             }
         }
         return newest;
+    }
+
+    /// <summary>The version of .NET Framework's runtime among a process's libraries, by the folder Windows keeps it in
+    /// (<c>Microsoft.NET\Framework\v4.0.30319\clr.dll</c>); null where it has none, or has gone.</summary>
+    private static string? Loaded(Process process)
+    {
+        try
+        {
+            return process.Modules.Cast<ProcessModule>().Select(m => VersionOf(m.FileName)).OfType<string>().Max(StringComparer.Ordinal);
+        }
+        catch (Exception gone) when (gone is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The runtime's version a library's path names, where it is the runtime's own (clr.dll, mscorwks.dll before
+    /// 4); null for any other's.</summary>
+    internal static string? VersionOf(string library)
+    {
+        string[] parts = library.Split('\\');
+        return parts is [.., { } named, _, { } version, { } file] && named.Equals("Microsoft.NET", StringComparison.OrdinalIgnoreCase) && version.StartsWith('v')
+            && (file.Equals("clr.dll", StringComparison.OrdinalIgnoreCase) || file.Equals("mscorwks.dll", StringComparison.OrdinalIgnoreCase)) ? version : null;
     }
 
     /// <summary>An interface of a runtime's own, by the class and interface asked of it, its one reference the caller's.</summary>

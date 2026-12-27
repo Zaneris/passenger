@@ -175,7 +175,8 @@ public static partial class DotnetProcesses
 
     /// <summary>Every .NET Framework program a debugger can attach to now, as <see cref="List"/> gives .NET's: each process
     /// that runs a runtime of its (<see cref="FrameworkRuntimes.In"/>), but this one and those Windows does not let be read
-    /// (another user's, an elevated one's). None off Windows.</summary>
+    /// (another user's, an elevated one's), of which IIS's are listed all the same, saying why none attaches
+    /// (<see cref="WhyKept"/>). None off Windows.</summary>
     public static IReadOnlyList<DotnetProcess> OnNetFramework()
     {
         if (!OperatingSystem.IsWindows())
@@ -188,14 +189,36 @@ public static partial class DotnetProcesses
             using (each)
             {
                 int id = each.Id;
-                using SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.ProcessQueryInformation | Kernel32.ProcessVmRead, false, (uint)id);
-                if (id != Environment.ProcessId && !process.IsInvalid && FrameworkRuntimes.In(process) is { } version && Read(id, null) is { } program)
+                if (id == Environment.ProcessId)
+                {
+                    continue;
+                }
+                if (FrameworkRuntimes.In(each) is { } version && Read(id, null) is { } program)
                 {
                     found.Add(program with { FrameworkVersion = version });
+                }
+                else if (each.ProcessName.Equals(IisWorker, StringComparison.OrdinalIgnoreCase) && WhyKept(id) is { } kept)
+                {
+                    found.Add(new DotnetProcess(id, IisWorker + ".exe", string.Empty, string.Empty, false) { WhyNot = kept });
                 }
             }
         }
         return [.. found.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.Id)];
+    }
+
+    /// <summary>The process IIS runs a site in, as an account of the site's own.</summary>
+    private const string IisWorker = "w3wp";
+
+    /// <summary>Why Windows keeps a process that runs from this one, where it does: it runs as another account, or with an
+    /// administrator's rights. Null where this one may read it, it has gone, and off Windows.</summary>
+    public static Words? WhyKept(int id)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+        using SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.ProcessQueryInformation | Kernel32.ProcessVmRead, false, (uint)id);
+        return process.IsInvalid && Marshal.GetLastPInvokeError() == Kernel32.AccessDenied ? NeedsAdministrator : null;
     }
 
     /// <summary>The program with this process id, when it is one a debugger can attach to.</summary>

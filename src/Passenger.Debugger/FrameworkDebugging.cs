@@ -33,7 +33,7 @@ internal static class FrameworkDebugging
         Deadline until = Deadline.In(LoadLimit);
         while (true)
         {
-            if (FrameworkRuntimes.In(process.SafeHandle) is { } running)
+            if (FrameworkRuntimes.In(process) is { } running)
             {
                 return DebuggedRuntime.NetFramework(running);
             }

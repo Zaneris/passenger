@@ -27,6 +27,11 @@
         <target state="translated" state-qualifier="leveraged-mt">процесс {id}</target>
         <note>A process named by its number alone, where its program could not be read.</note>
       </trans-unit>
+      <trans-unit id="NeedsAdministrator">
+        <source>it runs as another account or with an administrator's rights, so Passenger attaches to it only when started as an administrator</source>
+        <target state="translated" state-qualifier="leveraged-mt">он запущен от имени другой учётной записи или с правами администратора, поэтому Passenger подключится к нему, только если сам запущен от имени администратора</target>
+        <note>Why the debugger can't attach to a program Windows keeps from Passenger (a site in IIS), said after "Cannot attach to w3wp:" and in the tip of its row in Attach to Process.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

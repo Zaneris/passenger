@@ -32,4 +32,8 @@
     <value>process {id}</value>
     <comment>A process named by its number alone, where its program could not be read.</comment>
   </data>
+  <data name="NeedsAdministrator" xml:space="preserve">
+    <value>it runs as another account or with an administrator's rights, so Passenger attaches to it only when started as an administrator</value>
+    <comment>Why the debugger can't attach to a program Windows keeps from Passenger (a site in IIS), said after "Cannot attach to w3wp:" and in the tip of its row in Attach to Process.</comment>
+  </data>
 </root>
