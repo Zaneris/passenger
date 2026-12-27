@@ -81,6 +81,29 @@ public sealed class MissingNativesTests : IDisposable
                 Ui.Run(window, Passenger.Editor.EditorActions.Undo);
                 Assert.Equal(before, window.EditorArea.Active!.Text.Snapshot.ToString());
             });
+            Flow.Step("Publish's button moves the package, and one that met an error leaves Publish usable", () =>
+            {
+                window.Perform(AppActions.SaveAll);
+                Ui.Settle();
+                Ui.Await(Restore.RunAsync(app), "App restored as it was");
+                PublishDialog dialog = window.ShowPublish(app) ?? throw new InvalidOperationException($"Publish did not open: {window.Status}");
+                Ui.WaitFor(() => !dialog.IsReading, "the Publish dialog to read App");
+                dialog.Runtime = Here;
+                Ui.WaitFor(() => Moves(dialog) is { IsEnabled: true }, $"the button that moves {Nest}");
+                Func<Working?, CancellationToken, Task<Words?>>? saves = window.NuGet.Packages.SaveFirst;
+                int errors = IdeErrors.Errors.Count;
+                window.NuGet.Packages.SaveFirst = (_, _) => throw new InvalidOperationException("The disk is gone");
+                Ui.Click(Moves(dialog)!, settle: false);
+                Ui.WaitFor(() => IdeErrors.Errors.Count > errors, "the move to meet its error");
+                window.NuGet.Packages.SaveFirst = saves;
+                IdeErrors.Clear();
+                Ui.WaitFor(() => Moves(dialog) is { IsEnabled: true } && Publishes(dialog).IsEnabled, "Publish and the move offered again after an error");
+                Ui.Click(Moves(dialog)!, settle: false);
+                Ui.WaitFor(() => File.ReadAllText(app).Contains("Version=\"1.2.0\"", StringComparison.Ordinal) && !dialog.Natives.IsVisible && Publishes(dialog).IsEnabled,
+                    () => $"App moved to 1.2.0, nothing left to say of it: {dialog.Problem}\n{File.ReadAllText(app)}");
+                dialog.Close();
+                Ui.Settle();
+            });
             Flow.Step("a package brought in by another is referenced at that version", () =>
             {
                 Fix(window, kept, Keeper);
@@ -125,6 +148,11 @@ public sealed class MissingNativesTests : IDisposable
 
     private static Problem? Row(MainWindow window, string project) =>
         window.BottomPanel.Problems.ToolsetProblems.SingleOrDefault(p => p.Project == project && p.Message.Contains(Nest, StringComparison.Ordinal));
+
+    /// <summary>The button in Publish that moves the package, where it offers one.</summary>
+    private static Button? Moves(PublishDialog dialog) => dialog.Natives.GetLogicalDescendants().OfType<Button>().SingleOrDefault();
+
+    private static Button Publishes(PublishDialog dialog) => dialog.GetLogicalDescendants().OfType<Button>().Single(b => b.IsDefault);
 
     private static string Console(MainWindow window) => window.BottomPanel.Run.Document.Snapshot.ToString();
 

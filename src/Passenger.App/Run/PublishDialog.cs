@@ -145,11 +145,11 @@ public sealed class PublishDialog : IdeWindow
         fields.Children.Add(Row(LaunchWords.DeploymentLabel, deploymentBox));
         fields.Children.Add(Row(LaunchWords.TargetRuntimeLabel, runtimeBox));
         natives = new MissingNativesNote(project, packages);
-        natives.Moving += (_, outcome) =>
+        natives.Moving += (_, move) =>
         {
-            moving = outcome is null;
+            moving = move.UnderWay;
             Enable();
-            Say(outcome is null || outcome.Done ? null : outcome.Failure(PackagesWords.ChangeFailed(outcome.Name)) ?? PackagesWords.ChangeFailed(outcome.Name));
+            Say(move.Ended is not { Done: false } failed ? null : failed.Failure(PackagesWords.ChangeFailed(failed.Name)) ?? PackagesWords.ChangeFailed(failed.Name));
         };
         Grid nativesRow = FormRows.Of(null, natives);
         nativesRow[!IsVisibleProperty] = natives[!IsVisibleProperty];

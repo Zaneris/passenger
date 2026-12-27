@@ -27,8 +27,8 @@ public sealed class MissingNativesNote : StackPanel
         IsVisible = false;
     }
 
-    /// <summary>A package is being moved, or was: how it went once it has, null as it begins.</summary>
-    public event EventHandler<PackageOutcome?>? Moving;
+    /// <summary>A package is being moved, or no longer is, however that ended: with how it went, null where it met an error.</summary>
+    public event EventHandler<(bool UnderWay, PackageOutcome? Ended)>? Moving;
 
     /// <summary>The packages said now.</summary>
     public IReadOnlyList<ProjectMissingNative> Missing => missing;
@@ -91,12 +91,21 @@ public sealed class MissingNativesNote : StackPanel
         {
             ToolButtons.Grey(move, Refusals.PackageChangeUnderWay);
         }
-        Moving?.Invoke(this, null);
-        PackageOutcome outcome = await packages.MoveToNativeAsync(one, newer);
-        if (asked is { } last)
+        Moving?.Invoke(this, (true, null));
+        PackageOutcome? ended = null;
+        try
         {
-            await LookAsync(last.Runtimes.Split(';', StringSplitOptions.RemoveEmptyEntries), last.Framework);
+            ended = await packages.MoveToNativeAsync(one, newer);
+            if (asked is { } last)
+            {
+                await LookAsync(last.Runtimes.Split(';', StringSplitOptions.RemoveEmptyEntries), last.Framework);
+            }
         }
-        Moving?.Invoke(this, outcome);
+        finally
+        {
+            // The buttons made again, greyed no more, whatever became of the move.
+            Show();
+            Moving?.Invoke(this, (false, ended));
+        }
     }
 }
