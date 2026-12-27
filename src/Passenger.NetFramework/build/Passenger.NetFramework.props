@@ -6,11 +6,10 @@
           Condition="'$(PASSENGER_AFTER_COMMON_PROPS)' == '' And Exists('$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.After.Microsoft.Common.props')" />
 
   <!-- An F# project of the format from before the SDK imports F#'s targets from Visual Studio's folder: by FSharpTargetsPath
-       in the newer template, by the folder itself in the older one, where v0's lead to the SDK's own. -->
+       in the newer template, by the folder itself in the older one, where v0's lead to the SDK's own on every machine. -->
   <PropertyGroup Condition="'$(UsingMicrosoftNETSdk)' != 'true' And '$(MSBuildProjectExtension)' == '.fsproj'">
     <FSharpTargetsPath Condition="'$(FSharpTargetsPath)' == ''">$(MSBuildToolsPath)\FSharp\Microsoft.FSharp.Targets</FSharpTargetsPath>
-    <PassengerExtensionsPath Condition="!Exists('$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\FSharp\Microsoft.FSharp.Targets')">$(MSBuildThisFileDirectory)extensions</PassengerExtensionsPath>
-    <VisualStudioVersion Condition="'$(PassengerExtensionsPath)' != ''">0</VisualStudioVersion>
-    <MSBuildExtensionsPath32 Condition="'$(PassengerExtensionsPath)' != ''">$(PassengerExtensionsPath)</MSBuildExtensionsPath32>
+    <VisualStudioVersion>0</VisualStudioVersion>
+    <MSBuildExtensionsPath32>$(MSBuildThisFileDirectory)extensions</MSBuildExtensionsPath32>
   </PropertyGroup>
 </Project>

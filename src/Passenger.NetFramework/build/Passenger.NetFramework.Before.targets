@@ -6,8 +6,9 @@
           Condition="'$(PASSENGER_BEFORE_COMMON_TARGETS)' == '' And Exists('$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.Before.Microsoft.Common.targets')" />
 
   <PropertyGroup Condition="'$(UsingMicrosoftNETSdk)' != 'true'">
-    <!-- A web project's last import, where nothing brings Visual Studio's web targets: a build needs none of them. -->
-    <VSToolsPath Condition="!Exists('$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets')">$(MSBuildThisFileDirectory)extensions\Microsoft\VisualStudio\v0</VSToolsPath>
+    <!-- A web project's last import is Passenger's on every machine, as a build needs nothing of Visual Studio's web targets,
+         unless the project or a package of its own names a folder that isn't Visual Studio's. -->
+    <VSToolsPath Condition="'$(VSToolsPath)' == '' Or $(VSToolsPath.StartsWith('$(MSBuildExtensionsPath32)')) Or $(VSToolsPath.Contains('Microsoft Visual Studio'))">$(MSBuildThisFileDirectory)extensions\Microsoft\VisualStudio\v0</VSToolsPath>
     <!-- What the project names there for itself is read by the file put in its place. -->
     <PassengerAfterOfProject Condition="!$(CustomAfterMicrosoftCommonTargets.EndsWith('Passenger.NetFramework.targets'))">$(CustomAfterMicrosoftCommonTargets)</PassengerAfterOfProject>
     <CustomAfterMicrosoftCommonTargets>$(MSBuildThisFileDirectory)Passenger.NetFramework.targets</CustomAfterMicrosoftCommonTargets>
