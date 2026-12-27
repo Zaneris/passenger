@@ -559,6 +559,25 @@ public sealed partial class ToolsRulesTests
             + $"where tools/supported-versions.json says the tests run Aspire {string.Join(" and ", SupportedVersions.Aspire.Tested)}: move them together");
     }
 
+    /// <summary>A release restores the app and all it is built with for one system, from the lock files alone: a project of
+    /// Passenger's whose lock file lacks that system ends it (NU1004), one that runs on Windows alone too.</summary>
+    [Fact]
+    public void Every_project_of_Passengers_is_locked_for_each_system_it_is_published_for()
+    {
+        string root = Debuggees.Root;
+        string systems = System.Xml.Linq.XDocument.Load(Path.Combine(root, "Directory.Build.props")).Descendants("RuntimeIdentifiers").First().Value;
+        List<string> lacking = [];
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "packages.lock.json", SearchOption.AllDirectories))
+        {
+            using System.Text.Json.JsonDocument locked = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+            string[] targets = [.. JsonMembers.Properties(locked.RootElement, "dependencies").Select(t => t.Name)];
+            lacking.AddRange(targets.Where(t => !t.Contains('/')).SelectMany(t => systems.Split(';').Select(s => $"{t}/{s}")).Except(targets)
+                .Select(t => $"{Path.GetRelativePath(root, file)}: {t}"));
+        }
+        Assert.True(lacking.Count == 0, "A release's publish ends at a lock file that lacks its system: have the project's RuntimeIdentifiers add to "
+            + $"Directory.Build.props' ($(RuntimeIdentifiers);win-x86) and restore it:\n{string.Join('\n', lacking)}");
+    }
+
     /// <summary>Linux's install.sh looks for a .NET SDK where Passenger does (dotnetup's folder, Dotnet.LinuxFolders,
     /// then the home's install script folder), so it never says none is there where Passenger finds one, and names no .NET version of its
     /// own: tools/package-linux.sh writes tools/supported-versions.json's least in for it.</summary>

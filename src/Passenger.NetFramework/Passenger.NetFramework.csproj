@@ -8,7 +8,7 @@
     <TargetFramework>net462</TargetFramework>
     <!-- What the SDK gives such a program by itself on Windows alone: said on every system, or the lock file a Mac writes
          fails the locked restore there (NU1004). -->
-    <RuntimeIdentifiers>win-x86</RuntimeIdentifiers>
+    <RuntimeIdentifiers>$(RuntimeIdentifiers);win-x86</RuntimeIdentifiers>
     <RootNamespace>Passenger.NetFramework</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Prefer32Bit>false</Prefer32Bit>

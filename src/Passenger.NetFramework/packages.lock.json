@@ -23,6 +23,14 @@
         "contentHash": "IzAV30z22ESCeQfxP29oVf4qEo8fBGXLXSU6oacv/9Iqe6PzgHDKCaWfwMBak7bSJQM0F5boXWoZS+kChztRIQ=="
       }
     },
+    ".NETFramework,Version=v4.6.2/linux-arm64": {},
+    ".NETFramework,Version=v4.6.2/linux-musl-arm64": {},
+    ".NETFramework,Version=v4.6.2/linux-musl-x64": {},
+    ".NETFramework,Version=v4.6.2/linux-x64": {},
+    ".NETFramework,Version=v4.6.2/osx-arm64": {},
+    ".NETFramework,Version=v4.6.2/osx-x64": {},
+    ".NETFramework,Version=v4.6.2/win-arm64": {},
+    ".NETFramework,Version=v4.6.2/win-x64": {},
     ".NETFramework,Version=v4.6.2/win-x86": {}
   }
 }
