@@ -226,6 +226,17 @@ public sealed class ProjectModels
         sdk = null;
     }
 
+    /// <summary>Has these projects evaluated again at the next round, however what they read stands: what they look for came
+    /// where no project's files are (a packages folder's). What is shown of each stands until then.</summary>
+    public void EvaluateAgain(IEnumerable<string> projects)
+    {
+        UiThread.Check();
+        foreach (string path in projects)
+        {
+            under.Remove(path);
+        }
+    }
+
     /// <summary>Lets the folder go: what is still being evaluated for it is dropped as it lands.</summary>
     public void Close()
     {

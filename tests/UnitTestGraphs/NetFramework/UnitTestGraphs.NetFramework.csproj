@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
     <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
+    <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
     <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies.net462" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
     <PackageDownload Include="Microsoft.TestPlatform.ObjectModel" Version="[$(NetFrameworkTestObjectModelVersion)]" />
     <PackageDownload Include="System.Buffers" Version="[$(NetFrameworkBuffersVersion)];[$(NetFrameworkPicturesBuffersVersion)]" />

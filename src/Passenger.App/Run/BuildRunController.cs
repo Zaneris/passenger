@@ -524,6 +524,8 @@ public sealed partial class BuildRunController
             return;
         }
         string? sdk = null;
+        Words? unrestored = null;
+        IReadOnlyList<string>? asked = together?.Projects ?? lastProjects;
         try
         {
             await session.ProjectsAsWrittenAsync(said =>
@@ -538,6 +540,7 @@ public sealed partial class BuildRunController
                 await JoinAsync();
             }
             sdk = await SdkOfAsync(folder, stopping);
+            unrestored = await session.PackagesFolders.BringAsync(asked, said => work?.Say(said), stopping);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
@@ -550,6 +553,10 @@ public sealed partial class BuildRunController
         else if (session.IsEnded)
         {
             FinishBuild(new BuildOutcome(BuildStatus.NotStarted, Refusals.NoFolderTo("build")));
+        }
+        else if (unrestored is not null)
+        {
+            FinishBuild(new BuildOutcome(BuildStatus.NotStarted, unrestored));
         }
         else
         {

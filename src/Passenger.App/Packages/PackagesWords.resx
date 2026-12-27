@@ -432,4 +432,8 @@
     <value>Remove Unreferenced Packages</value>
     <comment>The title of the question that removes the packages nothing references from Directory.Packages.props.</comment>
   </data>
+  <data name="RestoringPackagesConfig" xml:space="preserve">
+    <value>Restoring the packages in packages.config…</value>
+    <comment>What the status bar says while a build waits for the packages an older .NET Framework project lists.</comment>
+  </data>
 </root>

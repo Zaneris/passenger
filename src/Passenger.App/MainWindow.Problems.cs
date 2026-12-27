@@ -177,8 +177,8 @@ public partial class MainWindow
     /// <summary>Problems' Toolset, Environment: each project's load warnings and errors, under the project, the file its
     /// words name (else its project file) the place to go to and the advisory or page its message names the link; what a
     /// project's build lacks to reach its Godot folder, which nothing else says; and the analyzer projects built older than
-    /// their sources (<see cref="StaleAnalyzerProblems"/>); the packages with no native library for this system; and a .NET
-    /// Framework older than is supported.</summary>
+    /// their sources (<see cref="StaleAnalyzerProblems"/>); the packages with no native library for this system; a .NET Framework
+    /// older than is supported; and what packages.config's restore couldn't bring.</summary>
     private void ShowProjectProblems()
     {
         ShowUncheckedProblems();
@@ -192,7 +192,7 @@ public partial class MainWindow
             .. Projects.Select(p => (p.Path, Message: p.GodotLayoutProblem)).Where(p => p.Message is not null)
                 .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)) { Unplaced = true }),
             .. UnsupportedFrameworkProblems(),
-            .. StaleAnalyzerProblems(), .. MissingNativeProblems()]);
+            .. StaleAnalyzerProblems(), .. MissingNativeProblems(), .. PackagesFolderProblems()]);
     }
 
     /// <summary>Problems' Toolset rows of the projects built for a .NET Framework older than is supported, for information alone.</summary>

@@ -1,0 +1,305 @@
+using System.Diagnostics;
+using Avalonia.Headless.XUnit;
+using Passenger.App;
+using Passenger.App.Debugging;
+using Passenger.App.Editors;
+using Passenger.App.Run;
+using Passenger.App.Workspace;
+using Passenger.Core;
+using Passenger.Packages;
+using Passenger.Workspace;
+
+namespace Passenger.Tests;
+
+/// <summary>.NET Framework projects in the format from before the SDK, opened, built and on Windows run as they are, with no
+/// Visual Studio: their files unchanged, the reference assemblies and packages.config's packages restored, what can't be
+/// built said, and a project of the SDK none the wiser.</summary>
+[AboutMacOS("builds .NET Framework's older projects off Windows, as on macOS")]
+public sealed class OldFrameworkProjectsTests
+{
+    private const string Legacy = "xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\"";
+
+    /// <summary>A console program with a library of 4.7.2, a Visual Basic program, a WPF app, a web project and NUnit's tests by
+    /// packages.config build as one solution on every system, the editor reading them with no error once restored.</summary>
+    [AvaloniaFact]
+    public void An_older_solution_is_read_and_built_as_it_is_and_on_windows_its_program_is_debugged()
+    {
+        string folder = Solution();
+        Dictionary<string, string> before = Projects(folder);
+        MainWindow window = Ui.OpenFolder(Path.Combine(folder, "Old.sln"), languageServer: true);
+        try
+        {
+            Flow.Step("packages.config's package is laid in the solution's packages folder as NuGet lays it, without what the cache keeps beside it", () =>
+            {
+                string laid = Path.Combine(folder, "packages", $"NUnit.{TestPackages.NUnit}");
+                Ui.WaitFor(() => Directory.Exists(laid), () => $"the package in {laid}: {string.Join(" | ", window.BottomPanel.Problems.ToolsetProblems.Select(p => p.Message))}", TimeSpan.FromMinutes(3));
+                Assert.True(File.Exists(Path.Combine(laid, "lib", "net462", "nunit.framework.dll")), "The package's library isn't where the project's hint path leads");
+                Assert.Equal([$"NUnit.{TestPackages.NUnit}.nupkg"], Directory.EnumerateFiles(laid, "*.nupkg*").Select(f => Path.GetFileName(f)!));
+            });
+            Flow.Step("the editor finds .NET Framework's types and the package's, and no error", () =>
+            {
+                foreach (string file in (string[])["App/Program.cs", "Checks/Tests.cs"])
+                {
+                    window.OpenFile(Path.Combine(folder, file));
+                    OpenDocument document = window.EditorArea.Active!;
+                    // The unused local's warning comes only of code checked with its types.
+                    Ui.WaitFor(() => window.CSharpService is { IsReady: true } service && service.For(document)?.Diagnostics is { } said
+                        && said.Any(d => d.Code?.ToString() == "CS0219") && said.All(d => d.Severity != Passenger.Lsp.DiagnosticSeverity.Error),
+                        () => $"{file} checked with no error: {string.Join(" | ", window.CSharpService?.For(document)?.Diagnostics.Select(d => d.Message) ?? [])}", TimeSpan.FromMinutes(4));
+                }
+            });
+            Flow.Step("the solution builds, each project where it always did, and no file of a restore's where Visual Studio looks", () =>
+            {
+                BuildOutcome built = Ui.Await(window.BuildAsync(), "the older solution's build", TimeSpan.FromMinutes(5));
+                Assert.True(built.Succeeded, $"The older solution did not build: {built.Message.English}\n{string.Join("\n", built.Output)}");
+                foreach (string made in (string[])["App/bin/Debug/App.exe", "App/bin/Debug/Lib.dll", "Basic/bin/Debug/Basic.exe", "Desk/bin/Debug/Desk.exe", "Web/bin/Web.dll", "Checks/bin/Debug/nunit.framework.dll"])
+                {
+                    Assert.True(File.Exists(Path.Combine(folder, made)), $"The build made no {made}");
+                }
+                Assert.DoesNotContain(Directory.EnumerateFiles(folder, "project.assets.json", SearchOption.AllDirectories), f => Path.GetFileName(Path.GetDirectoryName(f)) != "passenger");
+                Assert.Equal(before, Projects(folder));
+            });
+            if (OperatingSystem.IsWindows())
+            {
+                Flow.Step("its program runs, and stops in the library at a breakpoint", () =>
+                {
+                    Assert.True(window.SelectConfiguration("App"));
+                    Ui.Launched(window, window.RunAsync(), "Run of the older program", TimeSpan.FromMinutes(2));
+                    Ui.WaitFor(() => !window.Runner.IsRunning, "the older program to end");
+                    Assert.Contains("old words", window.BottomPanel.Run.Document.Snapshot.ToString(), StringComparison.Ordinal);
+                    string path = Path.Combine(folder, "Lib", "Said.cs");
+                    window.Debugger.Breakpoints.Toggle(path, Array.FindIndex(File.ReadAllLines(path), l => l.Contains("return said", StringComparison.Ordinal)));
+                    Ui.Launched(window, window.DebugAsync(), "Debug of the older program", TimeSpan.FromMinutes(3));
+                    Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused, () => $"the older program to stop: {window.Debugger.Output()}", TimeSpan.FromMinutes(2));
+                    Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Name == "said" && r.Value == "\"old words\""), "the local the library's method made");
+                    Ui.Run(window, AppActions.Stop);
+                    Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end at Stop");
+                });
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A form's picture is there as the app runs on Windows, written as .NET Framework itself writes it: no library
+    /// comes beside the app. Elsewhere the build says why it can't, in place of an app that ends as it starts.</summary>
+    [AvaloniaFact]
+    public void A_picture_in_a_resource_file_is_in_the_app_on_windows_and_refused_elsewhere()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-forms-"));
+        TestFolders.Write(folder, "Form/Form.csproj", Project("Form", "WinExe", ["System", "System.Drawing", "System.Windows.Forms"],
+            "<Compile Include=\"Program.cs\" />", "<EmbeddedResource Include=\"Pictures.resx\" />", "<EmbeddedResource Include=\"Properties\\licenses.licx\" />"));
+        TestFolders.Write(folder, "Form/Properties/licenses.licx", "");
+        TestFolders.Write(folder, "Form/Pictures.resx", $"""
+            <?xml version="1.0" encoding="utf-8"?>
+            <root>
+              <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+              <resheader name="version"><value>2.0</value></resheader>
+              <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+              <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+              <assembly alias="System.Drawing" name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" />
+              <data name="Dot" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64"><value>{Dot}</value></data>
+              <data name="Place" type="System.Drawing.Point, System.Drawing"><value>3, 4</value></data>
+            </root>
+
+            """);
+        TestFolders.Write(folder, "Form/Program.cs", """
+            using System;
+            using System.Drawing;
+            using System.Resources;
+
+            internal static class Program
+            {
+                private static void Main()
+                {
+                    ResourceManager pictures = new ResourceManager("Form.Pictures", typeof(Program).Assembly);
+                    Console.WriteLine("a dot of " + ((Bitmap)pictures.GetObject("Dot")).Width + " at " + ((Point)pictures.GetObject("Place")).Y);
+                }
+            }
+
+            """);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            BuildOutcome built = Ui.Await(window.BuildAsync(), "the build of an app with a picture", TimeSpan.FromMinutes(4));
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Equal(["PNF0002"], built.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => p.Code));
+                return;
+            }
+            Assert.True(built.Succeeded, $"The app with a picture did not build: {built.Message.English}\n{string.Join("\n", built.Output)}");
+            Assert.Equal(["Form.exe"], Directory.EnumerateFiles(Path.Combine(folder, "Form", "bin", "Debug"), "*.*").Select(f => Path.GetFileName(f)!).Where(f => f.EndsWith(".exe", StringComparison.Ordinal) || f.EndsWith(".dll", StringComparison.Ordinal)));
+            Assert.True(window.SelectConfiguration("Form"));
+            Ui.Launched(window, window.RunAsync(), "Run of the app with a picture", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => !window.Runner.IsRunning, "the app with a picture to end");
+            Assert.Contains("a dot of 1 at 4", window.BottomPanel.Run.Document.Snapshot.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>What isn't built is said: an Entity Framework model, reference assemblies no source has, with no download's
+    /// address, and packages.config's package no source has. A .NET Framework older than is supported is told once.</summary>
+    [AvaloniaFact]
+    public void What_an_older_project_lacks_is_said_and_an_unsupported_framework_is_told()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-lacks-"));
+        TestFolders.Write(folder, "Model/Model.csproj", Project("Model", "Library", ["System"], "<Compile Include=\"Code.cs\" />", "<EntityDeploy Include=\"Shop.edmx\" />"));
+        TestFolders.Write(folder, "Model/Code.cs", "public class Code { }\n");
+        TestFolders.Write(folder, "Model/Shop.edmx", "<edmx:Edmx Version=\"3.0\" xmlns:edmx=\"http://schemas.microsoft.com/ado/2009/11/edmx\" />\n");
+        TestFolders.Write(folder, "Older/Older.csproj", Project("Older", "Library", ["System"], "<Compile Include=\"Code.cs\" />").Replace("v4.8", "v4.5.2", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Older/Code.cs", "public class Code { }\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Worded is not null && p.Project == "Older"), "the older framework told in Problems");
+            Problem told = Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Older");
+            Assert.Equal((ProblemSeverity.Message, ProjectWords.NetFrameworkUnsupported("Older", "4.5.2", SupportedVersions.NetFramework.Least).English), (told.Severity, told.Message));
+            Assert.DoesNotContain(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Model");
+
+            BuildOutcome model = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Model", "Model.csproj")], TestContext.Current.CancellationToken), "the build of a project with a model", TimeSpan.FromMinutes(3));
+            Assert.Equal(["PNF0003"], model.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => p.Code));
+
+            BuildOutcome older = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Older", "Older.csproj")], TestContext.Current.CancellationToken), "the build of a project whose reference assemblies nobody has", TimeSpan.FromMinutes(3));
+            Problem lacks = Assert.Single(older.Problems, p => p.Severity == ProblemSeverity.Error);
+            Assert.True(lacks.Message.Contains("Microsoft.NETFramework.ReferenceAssemblies.net452", StringComparison.Ordinal) && Problem.LinkIn(lacks.Message) is null,
+                $"What is missing isn't named by its package alone: {lacks.Code} {lacks.Message}");
+
+            string list = TestFolders.Write(folder, "Model/packages.config", "<packages>\n  <package id=\"Passenger.Nowhere\" version=\"1.0.0\" targetFramework=\"net48\" />\n</packages>\n");
+            BuildOutcome unbrought = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Model", "Model.csproj")], TestContext.Current.CancellationToken), "the build of a project whose package nobody has", TimeSpan.FromMinutes(3));
+            Assert.Equal(BuildStatus.NotStarted, unbrought.Status);
+            Ui.WaitFor(() => window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Path == list && p.Severity == ProblemSeverity.Error && p.Message == unbrought.Message.English),
+                "packages.config's failed restore listed in Problems, where its file is");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A project of the SDK evaluates the same with what older projects are given as without it, but for the names of
+    /// the files themselves; and an older project that names a file of its own there has it read beside Passenger's, and gets
+    /// the reference assemblies from its own feed.</summary>
+    [Fact]
+    public async Task A_project_of_the_sdk_sees_no_difference_and_a_projects_own_file_is_read_too()
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        string folder = PathNames.Canonical(TestFolders.Create("old-beside-"));
+        TestFolders.Write(folder, "New/New.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFrameworks>net48;{TestProjects.Framework}</TargetFrameworks>\n  </PropertyGroup>\n  <Target Name=\"Nothing\" />\n</Project>\n");
+        TestFolders.Write(folder, "New/Code.cs", "public class Code { }\n");
+        string sdk = Path.Combine(folder, "New", "New.csproj");
+        foreach (string framework in (string[])["net48", TestProjects.Framework])
+        {
+            string[] given = await Evaluated(sdk, framework, bare: false);
+            string[] bare = await Evaluated(sdk, framework, bare: true);
+            Assert.True(bare.Length > 300, $"MSBuild wrote only {bare.Length} lines of what it evaluated");
+            Assert.Equal(bare, given);
+        }
+
+        TestFolders.Write(folder, "Own/Own.csproj", Project("Own", "Library", ["System"], "<Compile Include=\"Code.cs\" />"));
+        TestFolders.Write(folder, "Own/Code.cs", "public class Code { }\n");
+        TestFolders.Write(folder, "Own/Directory.Build.props", "<Project><PropertyGroup><CustomAfterMicrosoftCommonTargets>$(MSBuildThisFileDirectory)own.targets</CustomAfterMicrosoftCommonTargets></PropertyGroup></Project>\n");
+        TestFolders.Write(folder, "Own/own.targets", "<Project><PropertyGroup><OwnRead>yes</OwnRead></PropertyGroup></Project>\n");
+        ChildResult said = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["msbuild", Path.Combine(folder, "Own", "Own.csproj"), "-getProperty:OwnRead,PassengerNetFramework"], folder), limit: Restore.Limit, cancel: cancel);
+        using System.Text.Json.JsonDocument answered = System.Text.Json.JsonDocument.Parse(said.Output);
+        Assert.Equal(("yes", "true"), (JsonMembers.Text(JsonMembers.Value(answered.RootElement, "Properties"), "OwnRead"), JsonMembers.Text(JsonMembers.Value(answered.RootElement, "Properties"), "PassengerNetFramework")));
+
+        // Into a package folder that holds nothing yet, as on a person's machine: the run's own would hide a download never asked for.
+        string id = "microsoft.netframework.referenceassemblies.net48";
+        string cached = Assert.Single(Directory.EnumerateFiles(Path.Combine(TestRun.Packages, id), "*.nupkg", SearchOption.AllDirectories));
+        Directory.CreateDirectory(Path.Combine(folder, "Own", "feed"));
+        File.Copy(cached, Path.Combine(folder, "Own", "feed", Path.GetFileName(cached)));
+        TestFolders.Write(folder, "Own/nuget.config", "<configuration>\n  <packageSources><clear /><add key=\"here\" value=\"feed\" /></packageSources>\n  <config><add key=\"globalPackagesFolder\" value=\"own\" /></config>\n</configuration>\n");
+        ChildResult built = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", Path.Combine(folder, "Own", "Own.csproj"), "-nologo"], Path.Combine(folder, "Own")), limit: Restore.Limit, cancel: cancel);
+        Assert.True(built.Succeeded && Directory.Exists(Path.Combine(folder, "Own", "own", id)), $"The reference assemblies did not come from the project's own feed:\n{built.Output}");
+
+        async Task<string[]> Evaluated(string project, string framework, bool bare)
+        {
+            ProcessStartInfo start = ChildProcesses.DotnetCommand(["msbuild", project, "-nologo", "-v:diag", "-t:Nothing", $"-p:TargetFramework={framework}"], folder);
+            string[] names = [MSBuildNames.AfterCommonProps, MSBuildNames.BeforeCommonTargets, MSBuildNames.AfterCommonTargets];
+            Assert.All(names, n => Assert.True(File.Exists(start.Environment[n]) && File.GetLastWriteTimeUtc(start.Environment[n]!).Year == 2000,
+                $"{n} names no file, or one written since the projects it is given to were built, which would build them all again"));
+            foreach (string name in bare ? names : [])
+            {
+                start.Environment.Remove(name);
+            }
+            ChildResult ran = await ChildProcesses.RunAsync(start, limit: Restore.Limit, cancel: cancel);
+            Assert.True(ran.Succeeded, ran.Output);
+            // Each line of a state as it stands, between the time-stamped ones that begin it and the project.
+            return [.. ran.Output.ReplaceLineEndings("\n").Split('\n').SkipWhile(l => !l.EndsWith(">Initial Properties:", StringComparison.Ordinal)).Skip(1)
+                .TakeWhile(l => !l.Contains(">Project \"", StringComparison.Ordinal)).Select(l => l.Trim())
+                .Where(l => !l.EndsWith(">Initial Items:", StringComparison.Ordinal) && !names.Any(n => l.StartsWith($"{n} = ", StringComparison.Ordinal)))];
+        }
+    }
+
+    /// <summary>A PNG of one pixel.</summary>
+    private const string Dot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+    private static Dictionary<string, string> Projects(string folder) =>
+        Directory.EnumerateFiles(folder, "*.*proj", SearchOption.AllDirectories).Where(f => !f.Contains($"{Path.DirectorySeparatorChar}packages{Path.DirectorySeparatorChar}", StringComparison.Ordinal)).ToDictionary(f => f, File.ReadAllText);
+
+    private static string Solution()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-"));
+        string[] desktop = ["System", "System.Core", "System.Xaml", "WindowsBase", "PresentationCore", "PresentationFramework"];
+        TestFolders.Write(folder, "Lib/Lib.csproj", Project("Lib", "Library", ["System"], "<Compile Include=\"Said.cs\" />").Replace("v4.8", "v4.7.2", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Lib/Said.cs", "namespace Lib\n{\n    public static class Said\n    {\n        public static string Words()\n        {\n            string said = \"old \" + \"words\";\n            return said;\n        }\n    }\n}\n");
+        TestFolders.Write(folder, "App/App.csproj", Project("App", "Exe", ["System", "System.Configuration"], "<Compile Include=\"Program.cs\" />", "<ProjectReference Include=\"..\\Lib\\Lib.csproj\"><Name>Lib</Name></ProjectReference>"));
+        TestFolders.Write(folder, "App/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        int idle = 0;\n        System.Console.WriteLine(Lib.Said.Words() + System.Configuration.ConfigurationManager.AppSettings[\"none\"]);\n    }\n}\n");
+        TestFolders.Write(folder, "Basic/Basic.vbproj", Project("Basic", "Exe", ["System"], "<Compile Include=\"Module1.vb\" />", "<Import Include=\"System\" />").Replace("CSharp.targets", "VisualBasic.targets", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Basic/Module1.vb", "Module Module1\n    Sub Main()\n        Console.WriteLine(\"basic\")\n    End Sub\nEnd Module\n");
+        TestFolders.Write(folder, "Desk/Desk.csproj", Project("Desk", "WinExe", desktop, "<ApplicationDefinition Include=\"App.xaml\" />", "<Page Include=\"Main.xaml\" />", "<Compile Include=\"Main.xaml.cs\" />"));
+        TestFolders.Write(folder, "Desk/App.xaml", "<Application x:Class=\"Desk.App\" xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" StartupUri=\"Main.xaml\" />\n");
+        TestFolders.Write(folder, "Desk/Main.xaml", "<Window x:Class=\"Desk.Main\" xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">\n    <Button x:Name=\"Go\" />\n</Window>\n");
+        TestFolders.Write(folder, "Desk/Main.xaml.cs", "namespace Desk\n{\n    public partial class Main : System.Windows.Window\n    {\n        public Main()\n        {\n            InitializeComponent();\n            Go.Content = \"went\";\n        }\n    }\n}\n");
+        TestFolders.Write(folder, "Web/Web.csproj", Project("Web", "Library", ["System", "System.Web"], "<Compile Include=\"Page.cs\" />", "<Content Include=\"Web.config\" />").Replace("bin\\Debug\\", "bin\\", StringComparison.Ordinal)
+            .Replace("</Project>", "  <PropertyGroup>\n    <VSToolsPath Condition=\"'$(VSToolsPath)' == ''\">$(MSBuildExtensionsPath32)\\Microsoft\\VisualStudio\\v$(VisualStudioVersion)</VSToolsPath>\n  </PropertyGroup>\n"
+                + "  <Import Project=\"$(VSToolsPath)\\WebApplications\\Microsoft.WebApplication.targets\" Condition=\"'$(VSToolsPath)' != ''\" />\n</Project>", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Web/Web.config", "<configuration />\n");
+        TestFolders.Write(folder, "Web/Page.cs", "public class Page : System.Web.UI.Page\n{\n}\n");
+        TestFolders.Write(folder, "Checks/Checks.csproj", Project("Checks", "Library", ["System"], "<Compile Include=\"Tests.cs\" />", "<None Include=\"packages.config\" />",
+            $"<Reference Include=\"nunit.framework\"><HintPath>..\\packages\\NUnit.{TestPackages.NUnit}\\lib\\net462\\nunit.framework.dll</HintPath></Reference>"));
+        TestFolders.Write(folder, "Checks/packages.config", $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<packages>\n  <package id=\"NUnit\" version=\"{TestPackages.NUnit}\" targetFramework=\"net48\" />\n</packages>\n");
+        TestFolders.Write(folder, "Checks/Tests.cs", "using NUnit.Framework;\n\npublic class Tests\n{\n    [Test]\n    public void Adds()\n    {\n        int idle = 0;\n        Assert.That(1 + 1, Is.EqualTo(2));\n    }\n}\n");
+        (string Name, string Extension)[] projects = [("Lib", "csproj"), ("App", "csproj"), ("Basic", "vbproj"), ("Desk", "csproj"), ("Web", "csproj"), ("Checks", "csproj")];
+        string[] ids = [.. projects.Select((_, i) => $"{{0E7A1D55-1111-4222-8333-44445555660{i}}}")];
+        TestFolders.Write(folder, "Old.sln", "\nMicrosoft Visual Studio Solution File, Format Version 12.00\n"
+            + string.Concat(projects.Select((p, i) => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p.Name}\", \"{p.Name}\\{p.Name}.{p.Extension}\", \"{ids[i]}\"\nEndProject\n"))
+            + "Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n\t\tDebug|Any CPU = Debug|Any CPU\n\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n"
+            + string.Concat(ids.Select(id => $"\t\t{id}.Debug|Any CPU.ActiveCfg = Debug|Any CPU\n\t\t{id}.Debug|Any CPU.Build.0 = Debug|Any CPU\n")) + "\tEndGlobalSection\nEndGlobal\n");
+        return folder;
+    }
+
+    /// <summary>A project file as Visual Studio wrote it for .NET Framework 4.8.</summary>
+    private static string Project(string name, string output, string[] references, params string[] items) => $"""
+        <?xml version="1.0" encoding="utf-8"?>
+        <Project ToolsVersion="15.0" DefaultTargets="Build" {Legacy}>
+          <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+          <PropertyGroup>
+            <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+            <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+            <OutputType>{output}</OutputType>
+            <RootNamespace>{name}</RootNamespace>
+            <AssemblyName>{name}</AssemblyName>
+            <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+          </PropertyGroup>
+          <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+            <DebugSymbols>true</DebugSymbols>
+            <DebugType>full</DebugType>
+            <OutputPath>bin\Debug\</OutputPath>
+          </PropertyGroup>
+          <ItemGroup>
+            {string.Concat(references.Select(r => $"<Reference Include=\"{r}\" />"))}
+          </ItemGroup>
+          <ItemGroup>
+            {string.Join("\n    ", items)}
+          </ItemGroup>
+          <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+        </Project>
+
+        """;
+}

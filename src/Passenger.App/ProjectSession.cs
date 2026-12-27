@@ -297,6 +297,7 @@ public sealed class ProjectSession : IAsyncDisposable
             UnityProject = () => Workspace?.Unity,
         };
         MissingNatives = new MissingNatives(() => Projects, Packages);
+        PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
         MSBuild = new MSBuild.MSBuildService(() => Folder, () => Workspace)
@@ -1262,6 +1263,9 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The packages of the folder's programs with no native library for the system they run on here.</summary>
     public MissingNatives MissingNatives { get; }
+
+    /// <summary>The restores of what the projects' packages.config list, as the projects are read and before each build.</summary>
+    public PackagesFolderRestores PackagesFolders { get; }
 
     /// <summary>Done once the folder's single-file AppHosts have been read from its first walk.</summary>
     public Task AspireFilesRead => Folder is null ? Task.CompletedTask : AspireFiles.Read;
@@ -2559,6 +2563,7 @@ public sealed class ProjectSession : IAsyncDisposable
         ProjectsEvaluated?.Invoke(this, new EvaluatedProjects([.. landed.Select(p => p.Second)], tests, packages));
         StaleAnalyzers.LookAgain();
         MissingNatives.LookAgain();
+        PackagesFolders.LookAgain();
         if (Workspace.Solution is null)
         {
             // With no solution, what the folder builds as is what its projects declare.

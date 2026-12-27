@@ -527,6 +527,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Retirer les packages non référencés</target>
         <note>The title of the question that removes the packages nothing references from Directory.Packages.props.</note>
       </trans-unit>
+      <trans-unit id="RestoringPackagesConfig">
+        <source>Restoring the packages in packages.config…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Restauration des packages de packages.config…</target>
+        <note>What the status bar says while a build waits for the packages an older .NET Framework project lists.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

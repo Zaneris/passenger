@@ -208,6 +208,15 @@ public partial class MainWindow
         next.MSBuild.MarksChanged();
     });
 
+    private void BindPackagesFolders(ProjectSession next) => next.PackagesFolders.Changed += (_, _) => WhileBound(next, ShowProjectProblems);
+
+    /// <summary>Problems' Toolset rows of packages.config: what its restore couldn't bring, and a script nothing here runs.</summary>
+    private IEnumerable<Problem> PackagesFolderProblems() => session.PackagesFolders.Now.Select(said => new Problem(said.Failed ? ProblemSeverity.Error : ProblemSeverity.Message, said.Said.English, null,
+        said.List, new Text.TextPosition(0, 0), Path.GetFileNameWithoutExtension(said.Project))
+    {
+        Worded = said.Said, Unplaced = true,
+    });
+
     /// <summary>Problems' Toolset rows of the packages with no native library for this system, each where its project's file
     /// names it or what brings it in, whose Show Fixes moves it to the version that has one.</summary>
     private IEnumerable<Problem> MissingNativeProblems() => session.MissingNatives.Now.Select(shown => new Problem(ProblemSeverity.Warning, shown.Said.English, null,

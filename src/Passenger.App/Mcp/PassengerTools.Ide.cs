@@ -665,7 +665,7 @@ public sealed partial class PassengerTools
             }
         }
         // Toolset lists the analyzer projects built older than their sources, and the packages with no native library here, as last looked at.
-        await Task.WhenAll(Session.StaleAnalyzers.Looked, Session.MissingNatives.Looked).WaitAsync(cancel);
+        await Task.WhenAll(Session.StaleAnalyzers.Looked, Session.MissingNatives.Looked, Session.PackagesFolders.Looked).WaitAsync(cancel);
         ToolWindows.ProblemsModel view = window.BottomPanel.Problems;
         List<Finding> toolset = Asked(view.ToolsetProblems.Where(p => Within(p.Path, p.Project)).Select(Found));
         List<Finding> build = Asked(view.Problems.Where(p => Within(p.Path, p.Project)).Select(Found));

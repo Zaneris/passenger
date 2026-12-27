@@ -202,6 +202,21 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} escreveu algo que não é uma mensagem do protocolo de plug-ins do NuGet antes de responder a {method}</target>
         <note>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </note>
       </trans-unit>
+      <trans-unit id="PackagesUnrestored">
+        <source>The packages in packages.config couldn't be restored into {folder}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não foi possível restaurar em {folder} os pacotes de packages.config: {why}</target>
+        <note>A row of Problems, and why a build didn't start; {folder} is the packages folder's name; {why} NuGet's own error, as it wrote it, or PackageNotInCache.</note>
+      </trans-unit>
+      <trans-unit id="PackageNotInCache">
+        <source>{package} {version} isn't in NuGet's cache ({folder})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} não está no cache do NuGet ({folder})</target>
+        <note>Why packages.config's packages couldn't be restored, after a colon; {package} and {version} name the package, {folder} is the cache's path.</note>
+      </trans-unit>
+      <trans-unit id="ScriptNotRun">
+        <source>{package} has a script for Visual Studio's Package Manager Console (init.ps1), which Passenger doesn't run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} tem um script para o Console do Gerenciador de Pacotes do Visual Studio (init.ps1), que o Passenger não executa</target>
+        <note>A row of Problems once a package of packages.config was restored; {package} is its name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -172,4 +172,16 @@
     <value>{name} wrote what is no message of NuGet's plugin protocol before it answered {method}</value>
     <comment>Why NuGet's credential provider failed a request, a sentence said where a feed's sign-in failed; {name} the provider's name; {method} the plugin protocol's request, as written. </comment>
   </data>
+  <data name="PackagesUnrestored" xml:space="preserve">
+    <value>The packages in packages.config couldn't be restored into {folder}: {why}</value>
+    <comment>A row of Problems, and why a build didn't start; {folder} is the packages folder's name; {why} NuGet's own error, as it wrote it, or PackageNotInCache.</comment>
+  </data>
+  <data name="PackageNotInCache" xml:space="preserve">
+    <value>{package} {version} isn't in NuGet's cache ({folder})</value>
+    <comment>Why packages.config's packages couldn't be restored, after a colon; {package} and {version} name the package, {folder} is the cache's path.</comment>
+  </data>
+  <data name="ScriptNotRun" xml:space="preserve">
+    <value>{package} has a script for Visual Studio's Package Manager Console (init.ps1), which Passenger doesn't run</value>
+    <comment>A row of Problems once a package of packages.config was restored; {package} is its name.</comment>
+  </data>
 </root>
