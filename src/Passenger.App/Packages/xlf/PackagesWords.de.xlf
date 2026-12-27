@@ -488,9 +488,9 @@
         <note>As AotUnstated, at the reference that brings the packages in: {by} that package or project, {packages} one or more packages' ids listed, {count} how many; {way} aot for native AOT, trimmed otherwise.</note>
       </trans-unit>
       <trans-unit id="AotBrought">
-        <source>{call} brings in code of {package} that may fail once published with native AOT: the compiler has {count, plural, one {a warning} other {# warnings}} there ({codes}), such as in {member}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{call} bringt Code von {package} ein, der nach dem Veröffentlichen mit Native AOT fehlschlagen kann: Der Compiler hat dort {count, plural, one {eine Warnung} other {# Warnungen}} ({codes}), etwa in {member}</target>
-        <note>A warning at a call in C# code, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: the call has code of a package in the program that the compiler warns of. {call} the name of the method or type called, as code writes it; {package} the package's id; {count} how many warnings; {codes} their codes listed (IL2026, IL3050); {member} the full name of the first member warned of, as code writes it.</note>
+        <source>{call} brings in code of {package} that may fail once published with native AOT: the compiler has {count, plural, one {a warning} other {# warnings}} there, such as in {member}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} bringt Code von {package} ein, der nach dem Veröffentlichen mit Native AOT fehlschlagen kann: Der Compiler hat dort {count, plural, one {eine Warnung} other {# Warnungen}}, etwa in {member}</target>
+        <note>A warning at a call in C# code, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: the call has code of a package in the program that the compiler warns of. {call} the name of the method or type called, as code writes it; {package} the package's id; {count} how many warnings; {member} the full name of the first member warned of, as code writes it.</note>
       </trans-unit>
       <trans-unit id="AotBeforeEdit">
         <source>{said} (as last built, before this was edited)</source>

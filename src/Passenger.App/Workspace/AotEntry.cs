@@ -81,7 +81,6 @@ public sealed record AotEntry(LspRange At, (int First, int Last) Lines, string? 
     private static Words Brought(AotProgram program, AotCall call)
     {
         AotFinding first = program.Findings[call.Findings[0]];
-        return PackagesWords.AotBrought(call: Words.Code(call.Site.Called), package: Words.Verbatim(call.From), count: call.Findings.Count,
-            codes: Plural.Listed(Words.Names([.. call.Findings.Select(f => program.Findings[f].Code).Distinct().Order(StringComparer.Ordinal)])), member: Words.Code(first.Member ?? first.Code));
+        return PackagesWords.AotBrought(call: Words.Code(call.Site.Called), package: Words.Verbatim(call.From), count: call.Findings.Count, member: Words.Code(first.Member ?? first.Code));
     }
 }
