@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Debugging;
@@ -220,8 +222,9 @@ public sealed class OldFrameworkProjectsTests
         }
     }
 
-    /// <summary>What isn't built is said: an Entity Framework model, reference assemblies no source has, with no download's
-    /// address, and packages.config's package no source has. A .NET Framework older than is supported is told once.</summary>
+    /// <summary>What isn't built is said: an Entity Framework model without all its parts, which is built in whole, reference
+    /// assemblies no source has, with no download's address, and packages.config's package no source has. A .NET Framework
+    /// older than is supported is told once.</summary>
     [AvaloniaFact]
     public void What_an_older_project_lacks_is_said_and_an_unsupported_framework_is_told()
     {
@@ -246,6 +249,10 @@ public sealed class OldFrameworkProjectsTests
 
             BuildOutcome model = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Model", "Model.csproj")], TestContext.Current.CancellationToken), "the build of a project with a model", TimeSpan.FromMinutes(3));
             Assert.Equal(["PNF0003"], model.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => p.Code));
+            TestFolders.Write(folder, "Model/Shop.edmx", Model);
+            model = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Model", "Model.csproj")], TestContext.Current.CancellationToken), "the build of a project with a whole model", TimeSpan.FromMinutes(3));
+            Assert.True(model.Succeeded, $"A whole Entity Framework model did not build: {string.Join("\n", model.Problems.Select(p => p.Message))}");
+            Assert.Equal(["Shop.csdl", "Shop.msl", "Shop.ssdl"], Resources(Path.Combine(folder, "Model", "bin", "Debug", "Model.dll")));
 
             BuildOutcome older = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Older", "Older.csproj")], TestContext.Current.CancellationToken), "the build of a project whose reference assemblies nobody has", TimeSpan.FromMinutes(3));
             if (MachineHas("v4.5.2"))
@@ -371,6 +378,26 @@ public sealed class OldFrameworkProjectsTests
             + string.Concat(ids.Select(id => $"\t\t{id}.Debug|Any CPU.ActiveCfg = Debug|Any CPU\n\t\t{id}.Debug|Any CPU.Build.0 = Debug|Any CPU\n")) + "\tEndGlobalSection\nEndGlobal\n");
         return folder;
     }
+
+    /// <summary>The names of the resources built into an assembly, sorted.</summary>
+    private static string[] Resources(string assembly)
+    {
+        using PEReader image = new(File.OpenRead(assembly));
+        MetadataReader reader = image.GetMetadataReader();
+        return [.. reader.ManifestResources.Select(r => reader.GetString(reader.GetManifestResource(r).Name)).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>An Entity Framework model with nothing in its three parts.</summary>
+    private const string Model = """
+        <edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+          <edmx:Runtime>
+            <edmx:StorageModels><Schema Namespace="M.Store" Alias="Self" Provider="System.Data.SqlClient" ProviderManifestToken="2008" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl"><EntityContainer Name="S" /></Schema></edmx:StorageModels>
+            <edmx:ConceptualModels><Schema Namespace="M" Alias="Self" xmlns="http://schemas.microsoft.com/ado/2009/11/edm"><EntityContainer Name="C" /></Schema></edmx:ConceptualModels>
+            <edmx:Mappings><Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs"><EntityContainerMapping StorageEntityContainer="S" CdmEntityContainer="C" /></Mapping></edmx:Mappings>
+          </edmx:Runtime>
+        </edmx:Edmx>
+
+        """;
 
     /// <summary>A project file as Visual Studio wrote it for .NET Framework 4.8.</summary>
     private static string Project(string name, string output, string[] references, params string[] items) => $"""

@@ -13,6 +13,9 @@
       And ('$(MSBuildProjectExtension)' == '.csproj' Or '$(MSBuildProjectExtension)' == '.vbproj' Or '$(MSBuildProjectExtension)' == '.fsproj')">true</PassengerNetFramework>
   </PropertyGroup>
 
+  <Import Project="$(MSBuildThisFileDirectory)Passenger.VisualStudio.targets" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'
+    And ('$(MSBuildProjectExtension)' == '.csproj' Or '$(MSBuildProjectExtension)' == '.vbproj' Or '$(MSBuildProjectExtension)' == '.fsproj')" />
+
   <!-- WPF's targets as the SDK has them, whose compiler is told of mscorlib like any reference below. -->
   <Import Project="$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets"
           Condition="'$(PassengerNetFramework)' == 'true' And '$(_PresentationBuildTasksAssembly)' == '' And Exists('$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets')" />
@@ -160,11 +163,5 @@
       <EmbeddedResource Include="@(_PassengerResx)" />
       <FileWrites Include="@(_PassengerResx->'%(OutputResource)');$(IntermediateOutputPath)passenger.resources.txt" />
     </ItemGroup>
-  </Target>
-
-  <!-- A model that nothing builds into the program would be missing only as it runs. Entity Framework's own package builds it
-       from 6.3 on. -->
-  <Target Name="PassengerModels" BeforeTargets="CoreCompile" Condition="'$(PassengerNetFramework)' == 'true' And '$(DesignTimeBuild)' != 'true' And '@(EntityDeploy)' != '' And '$(EntityDeployIntermediateResourcePath)' == ''">
-    <Error Code="PNF0003" File="%(EntityDeploy.FullPath)" Text="%(EntityDeploy.Filename)%(EntityDeploy.Extension) can't be built into $(MSBuildProjectName) yet, and the program would find no model as it runs: the EntityFramework package builds it from version 6.3 on" />
   </Target>
 </Project>

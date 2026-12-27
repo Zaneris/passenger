@@ -1,0 +1,63 @@
+<Project>
+  <!-- What a .NET Framework project of either format takes from Visual Studio's or its tools' part of a build, which .NET's
+       MSBuild has not: read by Passenger.NetFramework.targets. -->
+
+  <!-- An Entity Framework model goes into the program as its three schemas, named as Windows' own targets name them, or is
+       laid beside it where the model says so. Entity Framework's own package builds it from 6.3 on. -->
+  <Target Name="PassengerModels" DependsOnTargets="PassengerModelsNamed;PassengerModelSchemas" BeforeTargets="AssignTargetPaths"
+          Condition="'$(DesignTimeBuild)' != 'true' And '@(EntityDeploy)' != '' And '$(EntityDeployIntermediateResourcePath)' == ''" />
+
+  <Target Name="PassengerModelsNamed">
+    <ItemGroup>
+      <_PassengerModel Include="@(EntityDeploy)">
+        <Below>%(RelativeDir)</Below>
+      </_PassengerModel>
+      <_PassengerModel Condition="'%(_PassengerModel.Link)' != ''">
+        <Below>$([System.Text.RegularExpressions.Regex]::Replace('%(_PassengerModel.Link)', '[^/\\]+$', ''))</Below>
+      </_PassengerModel>
+      <_PassengerModel>
+        <Named>$([System.Text.RegularExpressions.Regex]::Replace('%(_PassengerModel.Below)', '[/\\]', '.'))%(_PassengerModel.Filename)</Named>
+      </_PassengerModel>
+    </ItemGroup>
+  </Target>
+
+  <!-- Each model by itself. -->
+  <Target Name="PassengerModelSchemas" Outputs="%(_PassengerModel.Named)">
+    <PropertyGroup>
+      <_PassengerCsdl /><_PassengerSsdl /><_PassengerMsl /><_PassengerModelTo />
+      <_PassengerModelRuntime>/*[local-name()='Edmx']/*[local-name()='Runtime']</_PassengerModelRuntime>
+    </PropertyGroup>
+    <XmlPeek XmlInputPath="%(_PassengerModel.FullPath)" Query="$(_PassengerModelRuntime)/*[local-name()='ConceptualModels']/*[local-name()='Schema']">
+      <Output TaskParameter="Result" PropertyName="_PassengerCsdl" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="%(_PassengerModel.FullPath)" Query="$(_PassengerModelRuntime)/*[local-name()='StorageModels']/*[local-name()='Schema']">
+      <Output TaskParameter="Result" PropertyName="_PassengerSsdl" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="%(_PassengerModel.FullPath)" Query="$(_PassengerModelRuntime)/*[local-name()='Mappings']/*[local-name()='Mapping']">
+      <Output TaskParameter="Result" PropertyName="_PassengerMsl" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="%(_PassengerModel.FullPath)" Query="//*[local-name()='DesignerProperty'][@Name='MetadataArtifactProcessing']/@Value">
+      <Output TaskParameter="Result" PropertyName="_PassengerModelTo" />
+    </XmlPeek>
+    <Error Code="PNF0003" File="%(_PassengerModel.FullPath)" Condition="'$(_PassengerCsdl)' == '' Or '$(_PassengerSsdl)' == '' Or '$(_PassengerMsl)' == ''"
+           Text="%(_PassengerModel.Filename)%(_PassengerModel.Extension) lacks one of a model's three parts, its conceptual model, its storage model or the mapping between them, and the program couldn't open it" />
+    <PropertyGroup>
+      <_PassengerModelNamed>%(_PassengerModel.Named)</_PassengerModelNamed>
+      <_PassengerSchemas>$(IntermediateOutputPath)edmx\$(_PassengerModelNamed)</_PassengerSchemas>
+      <_PassengerSchemas Condition="'$(_PassengerModelTo)' == 'CopyToOutputDirectory'">$(OutDir)%(_PassengerModel.Below)%(_PassengerModel.Filename)</_PassengerSchemas>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_PassengerSchemas).csdl" Lines="$(_PassengerCsdl)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_PassengerSchemas).ssdl" Lines="$(_PassengerSsdl)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_PassengerSchemas).msl" Lines="$(_PassengerMsl)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <_PassengerSchema Remove="@(_PassengerSchema)" />
+      <_PassengerSchema Include="$(_PassengerSchemas).csdl;$(_PassengerSchemas).ssdl;$(_PassengerSchemas).msl" />
+      <FileWrites Include="@(_PassengerSchema)" />
+      <EmbeddedResource Include="@(_PassengerSchema)" Condition="'$(_PassengerModelTo)' != 'CopyToOutputDirectory'">
+        <Type>Non-Resx</Type>
+        <WithCulture>false</WithCulture>
+        <LogicalName>$(_PassengerModelNamed)%(_PassengerSchema.Extension)</LogicalName>
+      </EmbeddedResource>
+    </ItemGroup>
+  </Target>
+</Project>
