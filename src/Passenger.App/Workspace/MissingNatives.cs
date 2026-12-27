@@ -56,9 +56,10 @@ public sealed class MissingNatives(Func<IReadOnlyList<ProjectModel>> projects, F
 
     protected override async Task<IReadOnlyList<ShownMissingNative>> FindAsync()
     {
-        (ProjectModel Project, string Runtime)[] asked = [.. projects().Select(p => (p, RuntimeOf(p)!)).Where(p => p.Item2 is not null)];
-        (ProjectMissingNative Missing, TextPosition? At)[] found = asked.Length == 0 ? [] : await BackgroundWork.Run(() => asked
-            .SelectMany(p => packages.MissingNatives(p.Project, p.Runtime, framework => p.Project.RunsOnlyOnWindows(framework) is null)).Select(m => (m, Placed(m))).ToArray());
+        IReadOnlyList<ProjectModel> now = projects();
+        // Each project's runtime worked out there too: a look comes with every import written, whatever the solution holds.
+        (ProjectMissingNative Missing, TextPosition? At)[] found = now.Count == 0 ? [] : await BackgroundWork.Run(() => now.SelectMany(project => RuntimeOf(project) is { } runtime
+            ? packages.MissingNatives(project, runtime, framework => project.RunsOnlyOnWindows(framework) is null) : []).Select(m => (m, Placed(m))).ToArray());
         foreach ((ProjectMissingNative missing, _) in found.Where(f => packages.KnownNativeVersion(f.Missing) is null))
         {
             IdeErrors.Observe(AskAsync(missing));
