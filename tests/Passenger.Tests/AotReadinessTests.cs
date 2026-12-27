@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.CSharp;
+using Passenger.App.Packages;
 using Passenger.App.Run;
 using Passenger.App.State;
 using Passenger.App.Workspace;
@@ -110,6 +111,26 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
             Settled(readiness);
             Assert.NotEqual(hash, Of(till).Hash);
         });
+        Flow.Step("with too little memory to lead anything back, each package still has its count, and says the calls are not known", () =>
+        {
+            // More than Books takes to be looked through, and less than with every link of its graph held too.
+            long held = Of(ledger).Held;
+            readiness.Bound = held * 4 / 5;
+            Changed(window, ledger, "Books/Program.cs");
+            AotProgram found = Of(ledger);
+            Assert.True(found is { LedBack: false, Partial: false, Calls.Count: 0, Unplaced: [{ From: Kept, Findings.Count: > 0 }] }, $"held {held} before: {found}");
+            Ui.WaitFor(() => window.Session.UnstatedPackages.Now is [{ Id: Kept, Found: { Count: > 0, LedBack: false } }], "its package's count");
+        });
+        Flow.Step("a look cut short even so says in Problems that it is a part", () =>
+        {
+            readiness.Bound = 30L << 20;
+            Changed(window, ledger, "Books/Program.cs");
+            Assert.True(Of(ledger).Partial);
+            string name = Path.GetFileNameWithoutExtension(ledger);
+            Ui.WaitFor(() => window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Worded == PackagesWords.AotCutShort(project: Words.Verbatim(name), size: Sizes.Words(readiness.Bound), count: Of(ledger).Findings.Count)),
+                () => $"Problems to say so, not [{string.Join("; ", window.BottomPanel.Problems.ToolsetProblems.Select(p => p.Message))}]");
+            readiness.Bound = AotCompiler.Bound;
+        });
         Flow.Step("turned off, nothing is said, and a build has nothing looked through", () =>
         {
             window.ApplySettings(window.Settings with { AnalyzeForAot = false });
@@ -157,6 +178,18 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
         window.Build(kind, then: ended => outcome = ended);
         Ui.PumpUntil(() => outcome is not null, "the build", Restore.Limit);
         Assert.True(outcome!.Succeeded, $"The apps did not build: {string.Join('\n', outcome.Output)}");
+    }
+
+    /// <summary>A program changed, built and looked through.</summary>
+    private void Changed(MainWindow window, string project, string file)
+    {
+        window.OpenFile(At(file));
+        Ui.Settle();
+        window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(0, 0, "// Again.\n")]);
+        string hash = window.Session.AotReadiness.Now.Single(p => PathNames.Same(p.Project, project)).Hash;
+        Built(window, BuildKind.Build);
+        Settled(window.Session.AotReadiness);
+        Assert.NotEqual(hash, window.Session.AotReadiness.Now.Single(p => PathNames.Same(p.Project, project)).Hash);
     }
 
     private static void Settled(AotReadiness readiness) => Ui.PumpUntil(() => readiness.IsSettled, "the apps to be looked through", TimeSpan.FromMinutes(3));

@@ -7,10 +7,12 @@ using Passenger.Core;
 namespace Passenger.Workspace;
 
 /// <summary>What a look through a whole program with the native AOT compiler came to: what it found, the calls of the person's
-/// code that bring it in and what no one call does, the files of those calls with the hash of what was compiled, whether it was cut short by the memory it may take, so more may be there
-/// and no call is told, what it held at most and for how long; or what the compiler said as it failed, its findings then none
-/// of the program's.</summary>
-public sealed record AotLook(IReadOnlyList<AotFinding> Findings, IReadOnlyList<AotCall> Calls, IReadOnlyList<AotUnplaced> Unplaced, IReadOnlyDictionary<string, string> Sources, bool Partial, TimeSpan Took, long Held, string? Problem = null);
+/// code that bring it in and what no one call does, the files of those calls with the hash of what was compiled; whether it
+/// could be led back to calls at all (<paramref name="LedBack"/>) in the memory it may take, and whether even without that it
+/// was cut short, so more may be there (<paramref name="Partial"/>); what it held at most and for how long; or what the
+/// compiler said as it failed, its findings then none of the program's.</summary>
+public sealed record AotLook(IReadOnlyList<AotFinding> Findings, IReadOnlyList<AotCall> Calls, IReadOnlyList<AotUnplaced> Unplaced, IReadOnlyDictionary<string, string> Sources, bool LedBack, bool Partial,
+    TimeSpan Took, long Held, string? Problem = null);
 
 /// <summary>The native AOT compiler run for its analysis alone: it is given what a publish gives it but the detail of each
 /// package's findings and its graph of what asks for what, read from a pipe, ended as soon as that is whole, before it
@@ -42,77 +44,101 @@ public static class AotCompiler
     }
 
     /// <summary>Goes through a program with the compiler, in the project's folder as its arguments' paths are, writing to a
-    /// folder of its own.</summary>
+    /// folder of its own; where what it finds can't be led back in the memory there is, once more without.</summary>
     /// <param name="packageOf">The id of the package a file is of, null for one of none.</param>
-    public static async Task<AotLook> LookAsync(string compiler, IReadOnlyList<string> arguments, string folder, Func<string, string?> packageOf, string own, CancellationToken cancel)
+    /// <param name="last">The last look at the project, which says whether to try leading back at all; null for none.</param>
+    /// <param name="bound">The most memory the compiler and its reader may take together (<see cref="Bound"/>).</param>
+    public static async Task<AotLook> LookAsync(string compiler, IReadOnlyList<string> arguments, string folder, Func<string, string?> packageOf, string own, (bool LedBack, long Held)? last,
+        long bound, CancellationToken cancel)
+    {
+        AotFile[] files = [.. arguments.Where(a => a.Length > 0).Select(AssemblyOf).OfType<string>().Select(a => Path.GetFullPath(a, folder)).Distinct(PathNames.Comparer).Select(f => new AotFile(f, packageOf(f)))];
+        bool leadsBack = last is not { LedBack: false } unled || unled.Held * LeadingBack < bound;
+        AotLook look = await OnceAsync(compiler, arguments, folder, files, own, leadsBack, bound, cancel).ConfigureAwait(false);
+        return leadsBack && look.Partial ? await OnceAsync(compiler, arguments, folder, files, own, leadsBack: false, bound, cancel).ConfigureAwait(false) : look;
+    }
+
+    /// <summary>How many times the memory a look takes that leads nothing back one that does takes, the reader's with it.</summary>
+    private const double LeadingBack = 1.9;
+
+    private static async Task<AotLook> OnceAsync(string compiler, IReadOnlyList<string> arguments, string folder, IReadOnlyList<AotFile> files, string own, bool leadsBack, long bound,
+        CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();
         string given = Path.Combine(own, "look.rsp"), made = Path.Combine(own, Object);
         Forget(made);
-        string[] assembled = [.. arguments.Where(a => a.Length > 0).Select(AssemblyOf).OfType<string>().Select(a => Path.GetFullPath(a, folder)).Distinct(PathNames.Comparer)];
-        AotSites sites = AotSites.Of(assembled.Where(f => packageOf(f) is null));
-        AotAssembly[] assemblies = [.. assembled.Select(f => new AotAssembly(f, packageOf(f) is { } package && !IsDotnetsOwn(package) ? package : null, sites.Assemblies.Contains(f)))];
-        using WrittenPipe pipe = new(own);
-        AtomicFile.Write(given, Encoding.UTF8.GetBytes(string.Join('\n', [.. arguments.Where(a => !IsOutput(a)), $"-o:{made}", "--scan", $"--scandgmllog:{pipe.Path}", "--scanfulllog",
+        using AotReading reader = await AotReading.StartAsync().ConfigureAwait(false);
+        Lower(reader.Process);
+        await reader.AskAsync(new AotAsk(own, files, leadsBack), cancel).ConfigureAwait(false);
+        if (await reader.NextAsync(cancel).ConfigureAwait(false) is not { Pipe: { } pipe, Sources: { } sources })
+        {
+            return new AotLook([], [], [], new Dictionary<string, string>(), leadsBack, false, Stopwatch.GetElapsedTime(began), 0, "its reader ended before it began");
+        }
+        AtomicFile.Write(given, Encoding.UTF8.GetBytes(string.Join('\n', [.. arguments.Where(a => !IsOutput(a)), $"-o:{made}", "--scan", $"--scandgmllog:{pipe}", .. leadsBack ? (string[])["--scanfulllog"] : [],
             $"--parallelism:{Numbers.Said(Math.Max(1, Environment.ProcessorCount / 2))}"]) + "\n"));
         ProcessStartInfo start = ChildProcesses.Command(compiler, [$"@{given}"], folder);
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         start.UseShellExecute = false;
         start.CreateNoWindow = true;
-        // The compiler ends itself at the bound, having said all it found until then.
-        start.Environment["DOTNET_GCHeapHardLimit"] = "0x" + Bound.ToString("X", CultureInfo.InvariantCulture);
+        // The compiler ends itself at the bound, having said all it found until then; the rest is the reader's.
+        start.Environment["DOTNET_GCHeapHardLimit"] = "0x" + (bound - (bound / 8)).ToString("X", CultureInfo.InvariantCulture);
         start.Environment[RuntimeVariables.GcServer] = "0";
         using Process process = ChildProcesses.Start(start);
-        // All it finds is said by the time it begins to write its graph.
-        bool over = false, through = false;
         long held = 0;
         try
         {
             Lower(process);
-            using IDisposable watched = HelperMemory.Watch(process, () => Bound, _ => over = End(process));
             Dictionary<AotFinding, bool> found = [];
             // Its last words but for a finding or a call of its stack: why it failed, where it did.
             string last = "it ended without a word";
             Task heard = ChildProcesses.Hear(process, Take, Take);
+            // All it finds is said by the time it begins to write its graph.
+            bool through = false, whole = false, over = false;
             using CancellationTokenSource gone = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-            Task<AotGraph?> reading = ReadAsync(gone.Token);
-            while (DotnetProcesses.Runs(process) && !reading.IsCompleted)
+            Task reading = ReadAsync();
+            while (!reading.IsCompleted && !over && (DotnetProcesses.Runs(process) || through))
             {
-                held = Math.Max(held, HelperMemory.Of(process.Id) ?? 0);
+                long now = (HelperMemory.Of(process.Id) ?? 0) + (HelperMemory.Of(reader.Process.Id) ?? 0);
+                held = Math.Max(held, now);
+                over = now > bound;
                 await Task.WhenAny(reading, Task.Delay(Looking, cancel)).ConfigureAwait(false);
                 cancel.ThrowIfCancellationRequested();
             }
-            pipe.LetGo();
             End(process);
-            if (!reading.IsCompleted && !through)
+            if (!reading.IsCompleted)
             {
-                // It ended with its end of the pipe never opened.
                 await gone.CancelAsync().ConfigureAwait(false);
             }
-            AotGraph? graph = await reading.ConfigureAwait(false);
-            TimeSpan took = Stopwatch.GetElapsedTime(began);
+            await reading.ConfigureAwait(false);
             await heard.WaitAsync(cancel).ConfigureAwait(false);
-            over |= graph is null && last.Contains("memory", StringComparison.OrdinalIgnoreCase);
+            over |= !whole && (through || last.Contains("memory", StringComparison.OrdinalIgnoreCase));
             AotFinding[] findings = [.. found.Keys];
-            HashSet<string> files = new(PathNames.Comparer);
-            (IReadOnlyList<AotCall> calls, IReadOnlyList<AotUnplaced> unplaced) = graph is null ? ([], []) : AotCalls.Of(findings, graph, sites, cancel);
-            files.UnionWith(calls.Select(c => c.Site.File).Concat(findings.Select(f => f.File).OfType<string>()));
-            return new AotLook(findings, calls, unplaced, sites.Sources.Where(s => files.Contains(s.Key)).ToDictionary(), over, took, held, through || over ? null : last);
+            AotAnswer? answer = null;
+            if (whole)
+            {
+                await reader.AskAsync(new AotAsk(Findings: findings), cancel).ConfigureAwait(false);
+                answer = await reader.NextAsync(cancel).ConfigureAwait(false);
+            }
+            HashSet<string> named = new((answer?.Calls ?? []).Select(c => c.Site.File).Concat(findings.Select(f => f.File).OfType<string>()), PathNames.Comparer);
+            return new AotLook(findings, answer?.Calls ?? [], answer?.Unplaced ?? [], sources.Where(s => named.Contains(s.Key)).ToDictionary(), leadsBack, over || whole && answer is null, Stopwatch.GetElapsedTime(began), held,
+                whole || over ? null : last);
 
-            async Task<AotGraph?> ReadAsync(CancellationToken cancel)
+            async Task ReadAsync()
             {
                 try
                 {
-                    return await AotGraph.ReadAsync(await pipe.OpenedAsync(cancel).ConfigureAwait(false), assemblies, () =>
+                    while (await reader.NextAsync(gone.Token).ConfigureAwait(false) is { } said)
                     {
-                        through = true;
-                        pipe.LetGo();
-                    }, cancel).ConfigureAwait(false);
+                        through |= said.Began;
+                        if (said.Whole is { } all)
+                        {
+                            whole = all;
+                            return;
+                        }
+                    }
                 }
-                catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+                catch (OperationCanceledException) when (gone.IsCancellationRequested)
                 {
-                    return null;
                 }
             }
 
@@ -179,10 +205,6 @@ public static class AotCompiler
     /// <summary>What names a file the compiler writes, or has it say one line a package in place of what it found there.</summary>
     private static bool IsOutput(string argument) => argument.Length == 0
         || ((string[])["-o:", "--exportsfile", "--singlewarn", "--nosinglewarnassembly", "--map", "--mstat", "--dgmllog", "--metadatalog", "--sourcelink", "-g"]).Any(o => argument.StartsWith(o, StringComparison.Ordinal));
-
-    /// <summary>Whether a package carries .NET itself: its runtime, ASP.NET, and what native AOT has in their place.</summary>
-    private static bool IsDotnetsOwn(string package) => package.StartsWith("microsoft.", StringComparison.OrdinalIgnoreCase) && package.Contains(".app.runtime.", StringComparison.OrdinalIgnoreCase)
-        || package.StartsWith("runtime.", StringComparison.OrdinalIgnoreCase) && package.EndsWith(".microsoft.dotnet.ilcompiler", StringComparison.OrdinalIgnoreCase);
 
     private static string? AssemblyOf(string argument) => argument.StartsWith("-r:", StringComparison.Ordinal) ? argument[3..] : argument.StartsWith('-') ? null : argument;
 }

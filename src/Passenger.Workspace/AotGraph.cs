@@ -81,8 +81,9 @@ internal sealed class AotGraph
     public ReadOnlySpan<int> AskedBy(int node) => asked.Nodes.AsSpan(asked.Starts[node], asked.Starts[node + 1] - asked.Starts[node]);
 
     /// <summary>Reads a graph to its end, as the compiler writes it; null for one that ends before its own does.</summary>
-    /// <param name="began">Told as its first lines come.</param>
-    public static async Task<AotGraph?> ReadAsync(Stream stream, IReadOnlyList<AotAssembly> assemblies, Action began, CancellationToken cancel)
+    /// <param name="links">Whether its links are read too; its nodes alone say whose each thing is.</param>
+    /// <param name="read">Told each time some of it has come.</param>
+    public static async Task<AotGraph?> ReadAsync(Stream stream, IReadOnlyList<AotAssembly> assemblies, bool links, Func<Task> read)
     {
         AotGraph graph = new(assemblies);
         byte[] buffer = new byte[1 << 20];
@@ -94,14 +95,14 @@ internal sealed class AotGraph
             {
                 Array.Resize(ref buffer, buffer.Length * 2);
             }
-            int read = await stream.ReadAsync(buffer.AsMemory(held), cancel).ConfigureAwait(false);
-            if (read == 0)
+            int came = await stream.ReadAsync(buffer.AsMemory(held)).ConfigureAwait(false);
+            if (came == 0)
             {
                 break;
             }
-            began();
-            held += read;
-            int taken = graph.Take(buffer.AsSpan(0, held), out whole);
+            await read().ConfigureAwait(false);
+            held += came;
+            int taken = graph.Take(buffer.AsSpan(0, held), links, out whole);
             buffer.AsSpan(taken, held - taken).CopyTo(buffer);
             held -= taken;
         }
@@ -112,8 +113,8 @@ internal sealed class AotGraph
         return whole ? graph : null;
     }
 
-    /// <summary>Takes the whole lines there are; how many bytes they were, and whether the last link was among them.</summary>
-    private int Take(ReadOnlySpan<byte> text, out bool whole)
+    /// <summary>Takes the whole lines there are; how many bytes they were, and whether the last to read was among them.</summary>
+    private int Take(ReadOnlySpan<byte> text, bool links, out bool whole)
     {
         int at = 0;
         whole = false;
@@ -129,7 +130,7 @@ internal sealed class AotGraph
             {
                 TakeLink(line["<Link Source=\""u8.Length..]);
             }
-            whole = line.StartsWith("</Links>"u8);
+            whole = line.StartsWith(links ? "</Links>"u8 : "<Links>"u8);
         }
         return at;
     }

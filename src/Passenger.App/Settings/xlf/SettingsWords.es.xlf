@@ -503,8 +503,8 @@
         <note>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</note>
       </trans-unit>
       <trans-unit id="AnalyzeForAotNote">
-        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. In a large app it takes over a gigabyte of memory for some seconds, and it stops as soon as you build, run, test or debug.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tras una compilación, una app que se publicará con AOT nativo se revisa en segundo plano, con sus paquetes, en busca de lo que no funcionará una vez publicada. No se publica nada. En una app grande ocupa más de un gigabyte de memoria durante unos segundos, y se detiene en cuanto compilas, ejecutas, pruebas o depuras.</target>
+        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. It takes at most a quarter of this machine''s memory, or 2 GB where that is more, and tells less of an app that needs more than that. It stops as soon as you build, run, test or debug.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tras una compilación, una app que se publicará con AOT nativo se revisa en segundo plano, con sus paquetes, en busca de lo que no funcionará una vez publicada. No se publica nada. Ocupa como mucho una cuarta parte de la memoria de este equipo, o 2 GB si eso es más, y dice menos de una app que necesita más. Se detiene en cuanto compilas, ejecutas, pruebas o depuras.</target>
         <note>Settings row note: AnalyzeForAot.</note>
       </trans-unit>
       <trans-unit id="AnalyzeForAotWords">

@@ -503,8 +503,8 @@
         <note>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</note>
       </trans-unit>
       <trans-unit id="AnalyzeForAotNote">
-        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. In a large app it takes over a gigabyte of memory for some seconds, and it stops as soon as you build, run, test or debug.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਬਿਲਡ ਤੋਂ ਬਾਅਦ, ਨੇਟਿਵ AOT ਨਾਲ ਪ੍ਰਕਾਸ਼ਿਤ ਹੋਣ ਵਾਲੀ ਐਪ ਨੂੰ ਉਸ ਦੇ ਪੈਕੇਜਾਂ ਸਮੇਤ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਦੇਖਿਆ ਜਾਂਦਾ ਹੈ ਕਿ ਪ੍ਰਕਾਸ਼ਿਤ ਹੋਣ ’ਤੇ ਕੀ ਕੰਮ ਨਹੀਂ ਕਰੇਗਾ। ਕੁਝ ਵੀ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਹੁੰਦਾ। ਵੱਡੀ ਐਪ ਵਿੱਚ ਇਹ ਕੁਝ ਸਕਿੰਟਾਂ ਲਈ ਇੱਕ ਗੀਗਾਬਾਈਟ ਤੋਂ ਵੱਧ ਮੈਮੋਰੀ ਲੈਂਦਾ ਹੈ, ਅਤੇ ਤੁਹਾਡੇ ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਜਾਂ ਡੀਬੱਗ ਸ਼ੁਰੂ ਕਰਦੇ ਹੀ ਰੁਕ ਜਾਂਦਾ ਹੈ।</target>
+        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. It takes at most a quarter of this machine''s memory, or 2 GB where that is more, and tells less of an app that needs more than that. It stops as soon as you build, run, test or debug.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਿਲਡ ਤੋਂ ਬਾਅਦ, ਨੇਟਿਵ AOT ਨਾਲ ਪ੍ਰਕਾਸ਼ਿਤ ਹੋਣ ਵਾਲੀ ਐਪ ਨੂੰ ਉਸ ਦੇ ਪੈਕੇਜਾਂ ਸਮੇਤ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਦੇਖਿਆ ਜਾਂਦਾ ਹੈ ਕਿ ਪ੍ਰਕਾਸ਼ਿਤ ਹੋਣ ’ਤੇ ਕੀ ਕੰਮ ਨਹੀਂ ਕਰੇਗਾ। ਕੁਝ ਵੀ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਹੁੰਦਾ। ਇਹ ਇਸ ਮਸ਼ੀਨ ਦੀ ਵੱਧ ਤੋਂ ਵੱਧ ਇੱਕ ਚੌਥਾਈ ਮੈਮੋਰੀ ਲੈਂਦਾ ਹੈ, ਜਾਂ 2 GB ਜਿੱਥੇ ਉਹ ਵੱਧ ਹੋਵੇ, ਅਤੇ ਇਸ ਤੋਂ ਵੱਧ ਮੰਗਣ ਵਾਲੀ ਐਪ ਬਾਰੇ ਘੱਟ ਦੱਸਦਾ ਹੈ। ਤੁਹਾਡੇ ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਜਾਂ ਡੀਬੱਗ ਸ਼ੁਰੂ ਕਰਦੇ ਹੀ ਇਹ ਰੁਕ ਜਾਂਦਾ ਹੈ।</target>
         <note>Settings row note: AnalyzeForAot.</note>
       </trans-unit>
       <trans-unit id="AnalyzeForAotWords">

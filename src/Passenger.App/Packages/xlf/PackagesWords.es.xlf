@@ -489,7 +489,7 @@
       </trans-unit>
       <trans-unit id="AotBrought">
         <source>{call} brings in code of {package} that may fail once published with native AOT: the compiler has {count, plural, one {a warning} other {# warnings}} there, such as in {member}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{call} trae código de {package} que puede fallar una vez publicado con Native AOT: el compilador da ahí {count, plural, one {una advertencia} many {# de advertencias} other {# advertencias}}, por ejemplo en {member}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{call} trae código de {package} que puede fallar una vez publicado con AOT nativo: el compilador da ahí {count, plural, one {una advertencia} many {# de advertencias} other {# advertencias}}, por ejemplo en {member}</target>
         <note>A warning at a call in C# code, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: the call has code of a package in the program that the compiler warns of. {call} the name of the method or type called, as code writes it; {package} the package's id; {count} how many warnings; {member} the full name of the first member warned of, as code writes it.</note>
       </trans-unit>
       <trans-unit id="AotBeforeEdit">
@@ -499,13 +499,23 @@
       </trans-unit>
       <trans-unit id="AotFound">
         <source>The native AOT compiler has {count, plural, one {a warning} other {# warnings}} of what this program uses of {package}</source>
-        <target state="translated" state-qualifier="leveraged-mt">El compilador de Native AOT da {count, plural, one {una advertencia} many {# de advertencias} other {# advertencias}} sobre lo que este programa usa de {package}</target>
+        <target state="translated" state-qualifier="leveraged-mt">El compilador de AOT nativo da {count, plural, one {una advertencia} many {# de advertencias} other {# advertencias}} sobre lo que este programa usa de {package}</target>
         <note>At a package's reference in a project file, and on it in the NuGet window, in a project to be published with native AOT, by what .NET's native AOT compiler found in the program as last built: {package} the package's id, {count} how many warnings it has of the package's code.</note>
       </trans-unit>
       <trans-unit id="AotFoundUnplaced">
         <source>{count, plural, one {# of them is at no line of your code, as no one call of yours brings it in} other {# of them are at no line of your code, as no one call of yours brings them in}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# de ellas no está en ninguna línea de su código, ya que ninguna llamada la trae por sí sola} many {# de ellas no están en ninguna línea de su código, ya que ninguna llamada las trae por sí sola} other {# de ellas no están en ninguna línea de su código, ya que ninguna llamada las trae por sí sola}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# de ellas no está en ninguna línea de tu código, ya que ninguna llamada la trae por sí sola} many {# de ellas no están en ninguna línea de tu código, ya que ninguna llamada las trae por sí sola} other {# de ellas no están en ninguna línea de tu código, ya que ninguna llamada las trae por sí sola}}</target>
         <note>Below AotFound, of those of the warnings that can't be shown at a line of the person's code, as it takes several calls together to have them in the program: {count} how many of them.</note>
+      </trans-unit>
+      <trans-unit id="AotFoundNotLedBack">
+        <source>Which of your calls {count, plural, one {brings it in} other {bring them in}} would take more than the {size} of memory this may use to tell</source>
+        <target state="translated" state-qualifier="leveraged-mt">Saber qué llamadas tuyas {count, plural, one {la traen} many {las traen} other {las traen}} ocuparía más de los {size} de memoria que esto puede usar</target>
+        <note>Below AotFound, in place of AotFoundUnplaced, in an app too large for the machine's memory: the warnings are known, but not the lines of code that lead to them. {count} how many warnings; {size} an amount of memory (2 GB).</note>
+      </trans-unit>
+      <trans-unit id="AotCutShort">
+        <source>{project} was checked for native AOT only in part, as the whole takes more than the {size} of memory this may use: there may be more than the {count, plural, one {# warning} other {# warnings}} found</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} solo se revisó en parte para AOT nativo, ya que entero ocupa más de los {size} de memoria que esto puede usar: puede haber más que {count, plural, one {la # advertencia encontrada} many {las # de advertencias encontradas} other {las # advertencias encontradas}}</target>
+        <note>A message in Problems, of an app to be published with native AOT whose check in the background was cut short: {project} the project's name, {size} an amount of memory (2 GB), {count} how many warnings the compiler had said by then.</note>
       </trans-unit>
       <trans-unit id="MoveToNative">
         <source>Move {package} to {version}</source>

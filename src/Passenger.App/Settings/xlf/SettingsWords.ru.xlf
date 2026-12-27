@@ -503,8 +503,8 @@
         <note>Settings row label: AnalyzeForAot, on the Build page. Native AOT is .NET's own name.</note>
       </trans-unit>
       <trans-unit id="AnalyzeForAotNote">
-        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. In a large app it takes over a gigabyte of memory for some seconds, and it stops as soon as you build, run, test or debug.</source>
-        <target state="translated" state-qualifier="leveraged-mt">После сборки приложение, предназначенное для публикации с Native AOT, вместе с его пакетами просматривается в фоне: что не будет работать после публикации. Ничего не публикуется. В большом приложении это на несколько секунд занимает больше гигабайта памяти и прекращается, как только вы начинаете сборку, запуск, тесты или отладку.</target>
+        <source>After a build, an app to be published with native AOT is looked through in the background, its packages too, for what won''t work once published. Nothing is published. It takes at most a quarter of this machine''s memory, or 2 GB where that is more, and tells less of an app that needs more than that. It stops as soon as you build, run, test or debug.</source>
+        <target state="translated" state-qualifier="leveraged-mt">После сборки приложение, предназначенное для публикации с Native AOT, вместе с его пакетами просматривается в фоне: что не будет работать после публикации. Ничего не публикуется. Это занимает не больше четверти памяти этого компьютера, или 2 ГБ, где это больше, и о приложении, которому нужно больше, говорит меньше. Это прекращается, как только вы начинаете сборку, запуск, тесты или отладку.</target>
         <note>Settings row note: AnalyzeForAot.</note>
       </trans-unit>
       <trans-unit id="AnalyzeForAotWords">

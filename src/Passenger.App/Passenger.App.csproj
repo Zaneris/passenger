@@ -261,6 +261,10 @@
          run which lines instruments a run's own copy through it (Testing/TestHitsRun.cs), on Passenger's own runtime. -->
     <ProjectReference Include="../Passenger.CoverageMap/Passenger.CoverageMap.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+    <!-- Built first and carried under aotreader/, never linked: a look through a program for native AOT reads the compiler's
+         graph in it (Passenger.Workspace's AotReading.cs), on Passenger's own runtime. -->
+    <ProjectReference Include="../Passenger.AotReader/Passenger.AotReader.csproj" ReferenceOutputAssembly="false" Private="false"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- Built first and carried under updatehandlers/, never linked: a program debugged with Hot Reload loads it
          (Debugging/UpdateHandlerHook.cs). It is built once for every platform. -->
     <ProjectReference Include="../Passenger.UpdateHandlers/Passenger.UpdateHandlers.csproj" ReferenceOutputAssembly="false" Private="false"
@@ -681,6 +685,24 @@
     </ItemGroup>
   </Target>
 
+  <!-- Native AOT's reader becomes this project's output under aotreader/: its own assembly, .deps.json and runtimeconfig.json,
+       which passenger-helper runs it by, and of what they name only what isn't the same as the app's (TakeAppCopies). -->
+  <Target Name="IncludeAotReader" BeforeTargets="AssignTargetPaths">
+    <MSBuild Projects="../Passenger.AotReader/Passenger.AotReader.csproj" Targets="GetTargetPath"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="AotReaderAssembly" />
+    </MSBuild>
+    <PropertyGroup>
+      <AotReaderFolder>@(AotReaderAssembly->'%(RootDir)%(Directory)')</AotReaderFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <AotReaderFile Include="$(AotReaderFolder)**/*" Exclude="$(AotReaderFolder)*.runtimeconfig.dev.json" />
+      <None Include="@(AotReaderFile)" Link="aotreader/%(AotReaderFile.RecursiveDir)%(AotReaderFile.Filename)%(AotReaderFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" Visible="false" TakesAppCopies="true"
+            AppPath="%(AotReaderFile.RecursiveDir)%(AotReaderFile.Filename)%(AotReaderFile.Extension)" />
+    </ItemGroup>
+  </Target>
+
   <!-- The project host's output becomes this project's output items under host/: the host and MSBuildLocator, the one
        package it carries. -->
   <Target Name="IncludeProjectHost" BeforeTargets="AssignTargetPaths">
@@ -807,7 +829,7 @@
        folder: the helper host gives the helper the app's (AppCopies), as do the previewers' own natives (OwnNatives). The
        paths are matched first and only those files hashed. Not in a design-time build, which copies nothing. -->
   <Target Name="TakeAppCopies" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'"
-          DependsOnTargets="ResolveReferences;IncludeMauiPreview;IncludeDebugAdapter">
+          DependsOnTargets="ResolveReferences;IncludeMauiPreview;IncludeDebugAdapter;IncludeAotReader">
     <ItemGroup>
       <_HelperCopy Include="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" Condition="'%(None.TakesAppCopies)' == 'true'"
                    Key="$([System.String]::Copy('%(None.AppPath)').Replace('\', '/'))" File="%(None.FullPath)" Link="%(None.Link)" />

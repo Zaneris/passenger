@@ -50,7 +50,7 @@ public sealed class AotFindingsTests
             + "  <Link Source=\"2\" Target=\"1\" Reason=\"Primary\" Stroke=\"#00FF00\" />\n  <Link Source=\"3\" Target=\"1\" Reason=\"Secondary\" Stroke=\"#00FF00\" />\n"
             + "  <Link Source=\"1\" Target=\"4\" Reason=\"call\" Stroke=\"#0000FF\" />\n  <Link Source=\"5\" Target=\"6\" Reason=\"impl\" Stroke=\"#0000FF\" />\n</Links>\n</DirectedGraph>\n";
         AotAssembly[] assemblies = [new("/app/App.dll", null, Own: true), new("/packages/kit/Kit.dll", "Kit", Own: false)];
-        async Task<AotGraph?> Read(string text) => await AotGraph.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(text)), assemblies, static () => { }, TestContext.Current.CancellationToken);
+        async Task<AotGraph?> Read(string text) => await AotGraph.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(text)), assemblies, links: true, static () => Task.CompletedTask);
         AotGraph read = (await Read(graph))!;
         Assert.True(read.Kinds[0].HasFlag(AotGraph.Node.Own) && read.Kinds[1].HasFlag(AotGraph.Node.Both) && read.AssemblyOf(4)?.Package == "Kit");
         Assert.Equal([2, 3], read.AskersOf(1).ToArray().Order());
@@ -68,16 +68,14 @@ public sealed class AotFindingsTests
         string[] nodes = ["Start", "App_Program___Main__", "Kit_Kit_C__M", "Kit_Kit_C__Bad", "App_Later__Read", "Kit_Kit_C__N", "(m, n)", "Kit_Kit_C__Worse", "App_Later__Other", "(m, start)"];
         (int From, int To, string Why)[] links = [(0, 1, "root"), (1, 2, "call"), (2, 9, "Primary"), (0, 9, "Secondary"), (9, 3, "call"), (4, 2, "call"), (8, 5, "call"), (2, 6, "Primary"), (5, 6, "Secondary"), (6, 7, "call")];
         string graph = string.Concat(nodes.Select((n, i) => $"<Node Id=\"{i}\" Label=\"{n}\" />\n")) + string.Concat(links.Select(l => $"<Link Source=\"{l.From}\" Target=\"{l.To}\" Reason=\"{l.Why}\" />\n")) + "</Links>\n";
-        AotGraph read = (await AotGraph.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(graph)), [new("/app/App.dll", null, Own: true), new("/packages/kit/Kit.dll", "Kit", Own: false)], static () => { },
-            TestContext.Current.CancellationToken))!;
+        AotGraph read = (await AotGraph.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(graph)), [new("/app/App.dll", null, Own: true), new("/packages/kit/Kit.dll", "Kit", Own: false)], links: true, static () => Task.CompletedTask))!;
         AotSites sites = new();
         AotSite Site(int line, string called) => new("/app/Program.cs", line, 1, line, 9, called);
         void Calls(string type, string method, int line, string called) => sites.Add(AotNames.OfMember(type, method), [new AotSites.Named(Site(line, called), AotNames.OfMember("Kit.C", called), null)]);
         Calls("Program", "<Main>$", 1, "M");
         Calls("Later", "Read", 5, "M");
         Calls("Later", "Other", 9, "N");
-        (IReadOnlyList<AotCall> calls, IReadOnlyList<AotUnplaced> unplaced) = AotCalls.Of([new AotFinding("IL3050", "Kit.C.Bad()", "bad", null, 0), new AotFinding("IL2026", "Kit.C.Worse()", "worse", null, 0)], read, sites,
-            TestContext.Current.CancellationToken);
+        (IReadOnlyList<AotCall> calls, IReadOnlyList<AotUnplaced> unplaced) = AotCalls.Of([new AotFinding("IL3050", "Kit.C.Bad()", "bad", null, 0), new AotFinding("IL2026", "Kit.C.Worse()", "worse", null, 0)], read, sites);
         Assert.Equal([(Site(1, "M"), "Kit", 0), (Site(5, "M"), "Kit", 0)], calls.Select(c => (c.Site, c.From, Assert.Single(c.Findings))));
         Assert.Equal(("Kit", 1), (Assert.Single(unplaced).From, Assert.Single(unplaced[0].Findings)));
     }

@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Passenger.Analyzers/Passenger.Analyzers.csproj" />
     <Project Path="src/Passenger.App/Passenger.App.csproj" />
+    <Project Path="src/Passenger.AotReader/Passenger.AotReader.csproj" />
     <Project Path="src/Passenger.ContainerTools/Passenger.ContainerTools.csproj" />
     <Project Path="src/Passenger.Core/Passenger.Core.csproj" />
     <Project Path="src/Passenger.CoverageMap/Passenger.CoverageMap.csproj" />

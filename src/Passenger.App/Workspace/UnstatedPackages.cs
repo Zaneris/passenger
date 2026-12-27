@@ -13,7 +13,7 @@ public sealed record UnstatedPackage(string Project, string Id, string Version, 
     /// <summary>What a person or an agent is told of it by itself.</summary>
     public Words Said => Found is not { } found ? PackagesWords.AotUnstated(package: Words.Verbatim(Id), way: Way)
         : PackagesWords.AotFound(package: Words.Verbatim(Id), count: found.Count) is var said && found.Unplaced == 0 ? said
-        : Clauses.Below(said, PackagesWords.AotFoundUnplaced(count: found.Unplaced));
+        : Clauses.Below(said, found.LedBack ? PackagesWords.AotFoundUnplaced(count: found.Unplaced) : PackagesWords.AotFoundNotLedBack(count: found.Count, size: Sizes.Words(AotCompiler.Bound)));
 
     private string Way => ForAot ? "aot" : "trimmed";
 
@@ -31,8 +31,9 @@ public sealed record UnstatedPackage(string Project, string Id, string Version, 
         });
 }
 
-/// <summary>How many of a package's warnings the native AOT compiler has in a program, and how many of them no one call brings in.</summary>
-public sealed record AotFound(int Count, int Unplaced);
+/// <summary>How many of a package's warnings the native AOT compiler has in a program, and how many of them no one call brings in,
+/// or all where memory was too short to tell (<paramref name="LedBack"/> false).</summary>
+public sealed record AotFound(int Count, int Unplaced, bool LedBack = true);
 
 /// <summary>The packages of the folder's projects for native AOT, or trimmed, that don't say they work so, by what their
 /// restores wrote and the packages' own assemblies say, and where the native AOT compiler has been through a project's
@@ -70,7 +71,7 @@ public sealed class UnstatedPackages(Func<IReadOnlyList<ProjectModel>> projects,
         Dictionary<string, int> unplaced = program.Unplaced.ToDictionary(u => u.From, u => u.Findings.Count, StringComparer.OrdinalIgnoreCase);
         return program.Calls.Select(c => (c.From, c.Findings)).Concat(program.Unplaced.Select(u => (u.From, u.Findings))).GroupBy(f => f.From, StringComparer.OrdinalIgnoreCase).Select(from =>
             new UnstatedPackage(program.Project, from.Key, known[from.Key].FirstOrDefault()?.Version ?? string.Empty, known[from.Key].FirstOrDefault()?.BroughtBy ?? [], ForAot: true,
-                new AotFound(from.SelectMany(f => f.Findings).Distinct().Count(), unplaced.GetValueOrDefault(from.Key))));
+                new AotFound(from.SelectMany(f => f.Findings).Distinct().Count(), unplaced.GetValueOrDefault(from.Key), program.LedBack)));
     }
 
     protected override bool Same(IReadOnlyList<UnstatedPackage> one, IReadOnlyList<UnstatedPackage> other) => one.Select(Key).SequenceEqual(other.Select(Key));

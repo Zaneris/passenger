@@ -416,6 +416,14 @@
     <value>{count, plural, one {# of them is at no line of your code, as no one call of yours brings it in} other {# of them are at no line of your code, as no one call of yours brings them in}}</value>
     <comment>Below AotFound, of those of the warnings that can't be shown at a line of the person's code, as it takes several calls together to have them in the program: {count} how many of them.</comment>
   </data>
+  <data name="AotFoundNotLedBack" xml:space="preserve">
+    <value>Which of your calls {count, plural, one {brings it in} other {bring them in}} would take more than the {size} of memory this may use to tell</value>
+    <comment>Below AotFound, in place of AotFoundUnplaced, in an app too large for the machine's memory: the warnings are known, but not the lines of code that lead to them. {count} how many warnings; {size} an amount of memory (2 GB).</comment>
+  </data>
+  <data name="AotCutShort" xml:space="preserve">
+    <value>{project} was checked for native AOT only in part, as the whole takes more than the {size} of memory this may use: there may be more than the {count, plural, one {# warning} other {# warnings}} found</value>
+    <comment>A message in Problems, of an app to be published with native AOT whose check in the background was cut short: {project} the project's name, {size} an amount of memory (2 GB), {count} how many warnings the compiler had said by then.</comment>
+  </data>
   <data name="MoveToNative" xml:space="preserve">
     <value>Move {package} to {version}</value>
     <comment>A fix on a package that has no native library for a system, and Publish's button beside that warning: the version of the package to move the project to.</comment>

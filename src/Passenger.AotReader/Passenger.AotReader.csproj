@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reads what .NET's native AOT compiler says of a whole program (Passenger.Workspace's AotReading), in a process of its
+       own that ends with the look: millions of links, held in memory all at once, that would otherwise stay in the IDE's
+       heap and stop its window at a collection. Run on Passenger's own runtime (passenger-helper), carried under aotreader/
+       with nothing the app carries too, which it takes from the app. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Passenger.AotReader</RootNamespace>
+    <RollForward>Major</RollForward>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Passenger.Workspace/Passenger.Workspace.csproj" />
+  </ItemGroup>
+</Project>

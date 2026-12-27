@@ -69,8 +69,8 @@ internal static partial class AotCalls
     }
 
     /// <summary>What each statement brings, one entry for each package or assembly in it, under the call that brings the most of
-    /// it; and what none does. A finding in the person's own code is in neither: its own place says it all.</summary>
-    public static (IReadOnlyList<AotCall> Calls, IReadOnlyList<AotUnplaced> Unplaced) Of(IReadOnlyList<AotFinding> findings, AotGraph graph, AotSites sites, CancellationToken cancel)
+    /// it; and what none does, which is all of it with no <paramref name="sites"/>, the graph's links then unread. A finding in the person's own code is in neither: its own place says it all.</summary>
+    public static (IReadOnlyList<AotCall> Calls, IReadOnlyList<AotUnplaced> Unplaced) Of(IReadOnlyList<AotFinding> findings, AotGraph graph, AotSites? sites)
     {
         Dictionary<ulong, List<int>> nodes = [];
         string?[] members = [.. findings.Select(f => f.Member).Distinct()];
@@ -95,10 +95,10 @@ internal static partial class AotCalls
         ILookup<string, int> byName = Enumerable.Range(0, findings.Count).ToLookup(i => findings[i].Member ?? string.Empty);
         string From(string member) => byMember.GetValueOrDefault(member) is [var node, ..] && graph.AssemblyOf(node) is { } assembly ? assembly.Package ?? assembly.Name : graph.Whose(member);
 
-        Reach reach = new(graph, [.. foundAt.Keys], cancel);
+        Reach reach = new(graph, sites is null ? [] : [.. foundAt.Keys]);
         Dictionary<(AotSite Statement, string Member), string> brought = [];
         Dictionary<(AotSite Statement, string From, string Called), int> most = [];
-        for (int method = 0; method < graph.Keys.Count && reach.Steps < MostSteps; method++)
+        for (int method = 0; sites is not null && method < graph.Keys.Count && reach.Steps < MostSteps; method++)
         {
             if (graph.Kinds[method].HasFlag(AotGraph.Node.Own) && reach.IsNear(method))
             {
@@ -129,7 +129,7 @@ internal static partial class AotCalls
             {
                 yield break;
             }
-            List<(AotSite Site, int[] Asks)> calls = [.. sites.In(graph.Keys[method]).Select(n => (n.Site, Asks: Asked(method, n))).Where(c => c.Asks.Length > 0)];
+            List<(AotSite Site, int[] Asks)> calls = [.. sites!.In(graph.Keys[method]).Select(n => (n.Site, Asks: Asked(method, n))).Where(c => c.Asks.Length > 0)];
             HashSet<string> left = [.. whole];
             foreach ((AotSite site, int[] asks) in calls)
             {
@@ -174,7 +174,6 @@ internal static partial class AotCalls
     private sealed class Reach
     {
         private readonly AotGraph graph;
-        private readonly CancellationToken cancel;
 
         /// <summary>The nodes that may lead to a finding, none but which are ever followed.</summary>
         private readonly bool[] near;
@@ -183,9 +182,9 @@ internal static partial class AotCalls
         private readonly Dictionary<string, IReadOnlyList<int>> known = [];
         private int round;
 
-        public Reach(AotGraph graph, IReadOnlyList<int> sought, CancellationToken cancel)
+        public Reach(AotGraph graph, IReadOnlyList<int> sought)
         {
-            (this.graph, this.cancel) = (graph, cancel);
+            this.graph = graph;
             (near, this.sought, rounds) = (new bool[graph.Keys.Count], new bool[graph.Keys.Count], new int[graph.Keys.Count]);
             Stack<int> next = new(sought);
             foreach (int node in sought)
@@ -222,7 +221,6 @@ internal static partial class AotCalls
             string asked = string.Join(' ', nodes);
             if (!known.TryGetValue(asked, out IReadOnlyList<int>? found))
             {
-                cancel.ThrowIfCancellationRequested();
                 known.Add(asked, found = Follow(nodes, ++round));
             }
             return found;
