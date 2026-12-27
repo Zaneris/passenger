@@ -200,7 +200,7 @@ public sealed class AotFixTests(AotFixTests.Apps apps) : IClassFixture<AotFixTes
     }
 
     /// <summary>A console and a web app of the newest .NET, to be published with native AOT.</summary>
-    public sealed class Apps : SharedProject
+    public class Apps : SharedProject
     {
         public Apps()
             : base("aot-")

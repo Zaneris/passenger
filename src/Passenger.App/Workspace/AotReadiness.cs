@@ -9,8 +9,9 @@ using Passenger.Workspace;
 namespace Passenger.App.Workspace;
 
 /// <summary>What the native AOT compiler found in a project's program as it was last built, whether its memory's bound cut the
-/// look short, and the hash of what it was given (<see cref="AotCompiler.Hash"/>).</summary>
-public sealed record AotProgram(string Project, string Hash, bool Partial, IReadOnlyList<AotFinding> Findings);
+/// look short, the hash of what it was given (<see cref="AotCompiler.Hash"/>), and the calls that bring what was found in
+/// packages.</summary>
+public sealed record AotProgram(string Project, string Hash, bool Partial, IReadOnlyList<AotFinding> Findings, IReadOnlyList<AotCall> Calls, IReadOnlyList<AotUnplaced> Unplaced);
 
 /// <summary>Whether the folder's programs to be published with native AOT work so, as the compiler's own analysis of each
 /// whole program says: looked at in the background after a build that succeeds, with nothing published, restored or
@@ -211,12 +212,12 @@ public sealed class AotReadiness
         }
         string[] arguments = await File.ReadAllLinesAsync(written, cancel).ConfigureAwait(false);
         string at = Path.GetDirectoryName(project.Path)!, hash = AotCompiler.Hash(arguments, at, PackageFolders.All, own);
-        if (Kept(kept) is { } known && known.Hash == hash && PathNames.Same(known.Project, project.Path))
+        if (Kept(kept) is { Calls: not null, Unplaced: not null } known && known.Hash == hash && PathNames.Same(known.Project, project.Path))
         {
             IdeErrors.Write($"{project.Name} is the program last looked through for native AOT, {Numbers.Said(known.Findings.Count)} findings in it");
             return known;
         }
-        AotLook look = await AotCompiler.LookAsync(compiler, arguments, at, own, cancel).ConfigureAwait(false);
+        AotLook look = await AotCompiler.LookAsync(compiler, arguments, at, PackageFolders.IdOf, own, cancel).ConfigureAwait(false);
         if (look.Problem is { } problem)
         {
             IdeErrors.Write($"{project.Name} could not be looked through for native AOT: {problem}");
@@ -224,7 +225,7 @@ public sealed class AotReadiness
         }
         IdeErrors.Write($"{project.Name} was looked through for native AOT in {Durations.Said(look.Took)}, holding {Sizes.Said(look.Held)} at most: {Numbers.Said(look.Findings.Count)} findings"
             + (look.Partial ? ", a part of them, as it was cut short by the memory it may take" : string.Empty));
-        AotProgram program = new(project.Path, hash, look.Partial, look.Findings);
+        AotProgram program = new(project.Path, hash, look.Partial, look.Findings, look.Calls, look.Unplaced);
         Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
         AtomicFile.Write(kept, JsonSerializer.SerializeToUtf8Bytes(program));
         return program;

@@ -70,6 +70,10 @@ public static partial class Libc
     [LibraryImport("libc", EntryPoint = "sem_unlink", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     public static partial int UnlinkSemaphore(string name);
 
+    /// <summary>mkfifo: a named pipe made at a path, its rights <paramref name="mode"/>'s; 0, or -1.</summary>
+    [LibraryImport("libc", EntryPoint = "mkfifo", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int MakePipe(string path, uint mode);
+
     /// <summary>open's O_RDONLY: the file opened for reading.</summary>
     public const int ReadOnly = 0;
 

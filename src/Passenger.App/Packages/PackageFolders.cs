@@ -51,6 +51,9 @@ public static class PackageFolders
     /// 1.0.0"), or as its folders do where that cannot be read; null for a file of no package folder.</summary>
     public static string? PackageOf(string path) => Said(PackageFolder(path, orItself: false));
 
+    /// <summary><see cref="PackageOf"/> by its id alone.</summary>
+    public static string? IdOf(string path) => PackageOf(path)?.Split(' ')[0];
+
     /// <summary>The folder of the package version a file (a canonical path) is part of, with that id's and version's folder
     /// names; null for a file of no package folder.</summary>
     public static (string Folder, string Id, string Version)? VersionOf(string path) => PackageFolder(path, orItself: false);
