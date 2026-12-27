@@ -50,6 +50,13 @@ public static class IisExpress
         else
         {
             arguments = [.. Arguments(ConfigurationIn(HomeOf(app, stateFolder)), app.Name)];
+            if (app.SecurePort is { } secure && PortCertificates.BoundTo(secure) == false)
+            {
+                // Its setup gives ports 44300 to 44399 a certificate, and not on every machine.
+                bool itsOwn = app.Serving.Secure;
+                app = app with { Serving = app.Serving with { Secure = false } };
+                notes.Add(itsOwn ? LaunchWords.HttpsUncertifiedOpensHttp(port: Numbered(secure), address: app.Address.AbsoluteUri) : LaunchWords.HttpsUncertified(Numbered(secure)));
+            }
         }
         int leading = arguments.Count;
         // They are IIS Express's own, of which Passenger's host knows none.
@@ -59,10 +66,6 @@ public static class IisExpress
         if (bits != 0 && app.Serving.Bits is { } asked && asked != bits)
         {
             notes.Add(LaunchWords.IisExpressOfOtherBits(name: configuration.Name, asked: Numbered(asked), bits: Numbered(bits)));
-        }
-        if (app.SecurePort is { } secure && secure is < WebServing.FirstSecurePort or > WebServing.LastSecurePort)
-        {
-            notes.Add(LaunchWords.IisExpressPortUncertified(port: Numbered(secure), first: Numbered(WebServing.FirstSecurePort), last: Numbered(WebServing.LastSecurePort)));
         }
         return new LaunchPlan
         {

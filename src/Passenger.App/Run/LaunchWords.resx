@@ -3076,9 +3076,13 @@
     <value>{name} asks for the {asked}-bit IIS Express, and only the {bits}-bit one is installed: it runs in that.</value>
     <comment>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</comment>
   </data>
-  <data name="IisExpressPortUncertified" xml:space="preserve">
-    <value>HTTPS doesn't answer at port {port}: IIS Express has a certificate for ports {first} to {last} alone.</value>
+  <data name="HttpsUncertified" xml:space="preserve">
+    <value>HTTPS doesn't answer at port {port}: Windows has no certificate bound to it.</value>
     <comment>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</comment>
+  </data>
+  <data name="HttpsUncertifiedOpensHttp" xml:space="preserve">
+    <value>HTTPS doesn't answer at port {port}: Windows has no certificate bound to it. The app is at {address} instead.</value>
+    <comment>Said in the console as an ASP.NET app starts whose own address is an HTTPS one; {address} is its HTTP address, which the browser opens.</comment>
   </data>
   <data name="WebSiteKind" xml:space="preserve">
     <value>ASP.NET Web Site</value>

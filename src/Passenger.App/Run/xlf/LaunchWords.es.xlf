@@ -3832,10 +3832,15 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} pide IIS Express de {asked} bits y solo está instalado el de {bits} bits: se ejecuta en ese.</target>
         <note>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</note>
       </trans-unit>
-      <trans-unit id="IisExpressPortUncertified">
-        <source>HTTPS doesn't answer at port {port}: IIS Express has a certificate for ports {first} to {last} alone.</source>
-        <target state="translated" state-qualifier="leveraged-mt">HTTPS no responde en el puerto {port}: IIS Express solo tiene un certificado para los puertos {first} a {last}.</target>
+      <trans-unit id="HttpsUncertified">
+        <source>HTTPS doesn't answer at port {port}: Windows has no certificate bound to it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTTPS no responde en el puerto {port}: Windows no tiene ningún certificado vinculado a él.</target>
         <note>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</note>
+      </trans-unit>
+      <trans-unit id="HttpsUncertifiedOpensHttp">
+        <source>HTTPS doesn't answer at port {port}: Windows has no certificate bound to it. The app is at {address} instead.</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTTPS no responde en el puerto {port}: Windows no tiene ningún certificado vinculado a él. La aplicación está en {address}.</target>
+        <note>Said in the console as an ASP.NET app starts whose own address is an HTTPS one; {address} is its HTTP address, which the browser opens.</note>
       </trans-unit>
       <trans-unit id="WebSiteKind">
         <source>ASP.NET Web Site</source>

@@ -16,9 +16,6 @@ public sealed record WebServing
     /// <summary>The kind a solution lists a web site of no project file by.</summary>
     public const string SiteKind = "{E24C65DC-7377-472B-9ABA-BC803B73C61A}";
 
-    /// <summary>The ports whose addresses IIS Express's own setup gives its certificate, so HTTPS answers there alone.</summary>
-    public const int FirstSecurePort = 44300, LastSecurePort = 44399;
-
     /// <summary>The port it is served on over HTTP; null where its settings name none.</summary>
     public int? Port { get; init; }
 
