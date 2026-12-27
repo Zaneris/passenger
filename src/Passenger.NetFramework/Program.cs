@@ -10,7 +10,7 @@ namespace Passenger.NetFramework;
 /// (<see cref="WebHost"/>), or writes the .resx files a build names as the .resources .NET Framework reads, by its own types:
 /// the pictures, fonts and other objects in them, and the project's libraries', as its designer saved them; or takes its
 /// controls' licences (<see cref="Licenses"/>), wraps the COM libraries it refers to (<see cref="ComWrappers"/>) or makes its
-/// workflows' classes (<see cref="Workflows"/>). For what a build asks it is given a file of lines, each a word for what it
+/// workflows' classes (<see cref="Workflows"/>), or finds what its machine has installed (<see cref="InstalledLibraries"/>). For what a build asks it is given a file of lines, each a word for what it
 /// asks and what it is asked of, apart by "|", and says what fails as MSBuild reads an error.</summary>
 internal static class Program
 {
@@ -21,6 +21,8 @@ internal static class Program
     private const string Com = "com";
     private const string Wrapped = "wrappers";
     private const string Workflow = "workflows";
+    private const string Installed = "installed";
+    private const string Named = "named";
 
     private static int Main(string[] arguments)
     {
@@ -75,6 +77,11 @@ internal static class Program
         if (lines.FirstOrDefault(l => l.Length == 7 && l[0] == Workflow) is { } asked)
         {
             failed += Workflows.Make(asked[1], asked[2], asked[3], Said(asked[4]) == true, lines, $"{asked[5]}|{asked[6]}") ? 0 : 1;
+        }
+        // installed|VERSION OF .NET FRAMEWORK|LIST, and named|LIBRARY for each asked for.
+        if (lines.FirstOrDefault(l => l.Length == 3 && l[0] == Installed) is { } looked)
+        {
+            InstalledLibraries.Find(lines.Where(l => l.Length == 2 && l[0] == Named).Select(l => l[1]), new Version(looked[1]), looked[2]);
         }
         return failed == 0 ? 0 : 1;
     }

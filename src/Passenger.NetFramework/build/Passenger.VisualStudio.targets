@@ -65,6 +65,70 @@
     </ItemGroup>
   </Target>
 
+  <!-- A library named with no path of the project's own, and none of .NET Framework's, is looked for where its maker's setup
+       registered it on Windows, or in the assembly cache, as Visual Studio's build does and .NET's MSBuild doesn't. One that
+       comes only with Visual Studio is refused on every machine, whether it is there or not. -->
+  <Target Name="PassengerInstalled" BeforeTargets="ResolveAssemblyReferences" DependsOnTargets="PassengerHelped;GetReferenceAssemblyPaths;PassengerNamedWrappers" Condition="'@(Reference)' != ''">
+    <PropertyGroup>
+      <_PassengerInstalledList>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)passenger.installed'))</_PassengerInstalledList>
+      <_PassengerReferenceFolder>$([System.String]::Copy('$(_TargetFrameworkDirectories)').Split(';')[0])</_PassengerReferenceFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PassengerPathless Include="@(Reference)">
+        <Hint>%(Reference.HintPath)</Hint>
+        <Simple>$([System.String]::Copy('%(Identity)').Split(',')[0].Trim())</Simple>
+      </_PassengerPathless>
+      <_PassengerPathless Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_PassengerPathless.Hint)', '(?i)Primary Interop Assemblies|Microsoft Visual Studio|\\assembly\\GAC'))">
+        <Hint></Hint>
+      </_PassengerPathless>
+      <_PassengerPathless Remove="@(_PassengerPathless)" Condition="'%(_PassengerPathless.Hint)' != '' And Exists('%(_PassengerPathless.Hint)')" />
+      <_PassengerPathless Remove="@(_PassengerPathless)" Condition="Exists('$(_PassengerReferenceFolder)%(_PassengerPathless.Simple).dll') Or Exists('$(_PassengerReferenceFolder)Facades\%(_PassengerPathless.Simple).dll') Or Exists('%(_PassengerPathless.Identity)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_PassengerInstalledList).txt" Overwrite="true" Encoding="UTF-8" Condition="'@(_PassengerPathless)' != '' And $([MSBuild]::IsOSPlatform('Windows'))"
+                      Lines="installed|$(TargetFrameworkVersion.TrimStart('vV'))|$(_PassengerInstalledList);@(_PassengerPathless->'named|%(Identity)')" />
+    <Exec Command="&quot;$(PassengerHelper)&quot; &quot;$(_PassengerInstalledList).txt&quot;" StandardOutputImportance="low" Condition="'@(_PassengerPathless)' != '' And $([MSBuild]::IsOSPlatform('Windows'))" />
+    <ReadLinesFromFile File="$(_PassengerInstalledList)" Condition="'@(_PassengerPathless)' != '' And Exists('$(_PassengerInstalledList)')">
+      <Output TaskParameter="Lines" ItemName="_PassengerLine" />
+    </ReadLinesFromFile>
+    <!-- found|NAME|FILE, cached|NAME|FILE and visualstudio|NAME, apart by "*"; a name of Visual Studio's own nothing has is
+         refused alike. -->
+    <PropertyGroup>
+      <_PassengerPlaces>*@(_PassengerLine, '*')*</_PassengerPlaces>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PassengerPathless>
+        <Asked>$([System.Text.RegularExpressions.Regex]::Escape('%(Identity)'))</Asked>
+      </_PassengerPathless>
+      <_PassengerPathless>
+        <Kind>$([System.Text.RegularExpressions.Regex]::Match('$(_PassengerPlaces)', '\*(\w+)\|%(_PassengerPathless.Asked)[|*]').Groups[1].Value)</Kind>
+        <Place>$([System.Text.RegularExpressions.Regex]::Match('$(_PassengerPlaces)', '\*\w+\|%(_PassengerPathless.Asked)\|([^*]*)').Groups[1].Value)</Place>
+      </_PassengerPathless>
+      <!-- A path that leads nowhere yet is a package's still to come, never Visual Studio's to refuse. -->
+      <_PassengerPathless Condition="'%(_PassengerPathless.Kind)' == 'visualstudio' And '%(_PassengerPathless.Hint)' != ''">
+        <Kind></Kind>
+      </_PassengerPathless>
+      <_PassengerPathless Condition="'%(_PassengerPathless.Kind)' == '' And '%(_PassengerPathless.Hint)' == '' And $([System.Text.RegularExpressions.Regex]::IsMatch('%(_PassengerPathless.Simple)', '(?i)^(Microsoft\.VisualStudio\..*|Microsoft\.MSXML|EnvDTE\d*a?|VSLangProj\d*|VsWebSite\.Interop\d*|Extensibility)$'))">
+        <Kind>visualstudio</Kind>
+      </_PassengerPathless>
+      <!-- One of the assembly cache's is there for the program too, and isn't copied beside it unless the project says so. -->
+      <_PassengerPathless Condition="'%(_PassengerPathless.Kind)' == 'cached' And '%(_PassengerPathless.Private)' == ''">
+        <Private>false</Private>
+      </_PassengerPathless>
+      <_PassengerTheirs Include="@(_PassengerPathless)" Condition="'%(_PassengerPathless.Kind)' == 'visualstudio'" />
+      <_PassengerFound Include="@(_PassengerPathless)" Condition="'%(_PassengerPathless.Place)' != ''">
+        <HintPath>%(_PassengerPathless.Place)</HintPath>
+      </_PassengerFound>
+      <Reference Remove="@(_PassengerTheirs);@(_PassengerFound)" />
+      <Reference Include="@(_PassengerFound)" />
+      <FileWrites Include="$(_PassengerInstalledList);$(_PassengerInstalledList).txt" Condition="'@(_PassengerPathless)' != ''" />
+    </ItemGroup>
+    <PropertyGroup Condition="'@(_PassengerTheirs)' != ''">
+      <_PassengerTheirsSaid>$(MSBuildProjectName) refers to @(_PassengerTheirs, '; '), which comes only with Visual Studio, so the project would build on some machines alone: take it from a NuGet package, or keep a copy with the project and refer to that by its path</_PassengerTheirsSaid>
+    </PropertyGroup>
+    <Error Code="PNF0010" File="$(MSBuildProjectFullPath)" Text="$(_PassengerTheirsSaid)" Condition="'@(_PassengerTheirs)' != '' And '$(DesignTimeBuild)' != 'true'" />
+    <Warning Code="PNF0010" File="$(MSBuildProjectFullPath)" Text="$(_PassengerTheirsSaid)" Condition="'@(_PassengerTheirs)' != '' And '$(DesignTimeBuild)' == 'true'" />
+  </Target>
+
   <!-- In place of MSBuild's target of the name, whose task .NET's MSBuild has not: the .NET types of the COM libraries the
        project refers to, wrapped by Passenger's program on Windows, for the editor too. What it made stands while the project
        asks the same and each library's file and its place in the registry are as they were read. -->

@@ -247,6 +247,8 @@ public sealed class OldFrameworkProjectsTests
         File.WriteAllBytes(Path.Combine(folder, "Fonts", "Named.tlb"), Convert.FromBase64String(NamedLibrary));
         TestFolders.Write(folder, "Fonts/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(typeof(AxSystemMonitor.AxSystemMonitor).GetProperty(\"Font\").PropertyType.FullName\n"
             + "            + \" \" + typeof(stdole.IFontDisp).Assembly.GetName().Name + \" \" + typeof(Vendor.Interop.Named.Sort).Name);\n    }\n}\n");
+        TestFolders.Write(folder, "Cached/Cached.csproj", Project("Cached", "Exe", ["System", "System.Management.Automation"], "<Compile Include=\"Program.cs\" />"));
+        TestFolders.Write(folder, "Cached/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(typeof(System.Management.Automation.PSObject).Name);\n    }\n}\n");
         TestFolders.Write(folder, "Flows/Flows.csproj", Project("Flows", "Exe", ["System", "System.Core", "System.Activities", "System.Xaml", "System.Xml", "Microsoft.CSharp"], "<Compile Include=\"Program.cs\" />", "<XamlAppDef Include=\"Said.xaml\" />"));
         TestFolders.Write(folder, "Flows/Program.cs", "using System.Activities;\n\nnamespace Flows\n{\n    public sealed class Says : CodeActivity\n    {\n        public InArgument<string> Text { get; set; }\n\n"
             + "        protected override void Execute(CodeActivityContext context) => System.Console.Write(Text.Get(context));\n    }\n\n    internal static class Program\n    {\n        private static void Main() => WorkflowInvoker.Invoke(new Said());\n    }\n}\n");
@@ -267,6 +269,8 @@ public sealed class OldFrameworkProjectsTests
             // The wrapper of fonts is made here on a machine that has Visual Studio's too, and one is named as its library says.
             Made("Fonts", "PNF0006", "System.Drawing.Font Interop.stdole Sort");
             Made("Flows", "PNF0007", "expression 42");
+            // Windows' own library of its assembly cache, which no package brings, is found there.
+            Made("Cached", "CS0234", "PSObject");
         }
         finally
         {
@@ -309,6 +313,11 @@ public sealed class OldFrameworkProjectsTests
             .Replace("<OutputType>", "<ProjectTypeGuids>{14822709-B5A1-4724-98CA-57A101D1B079};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids><OutputType>", StringComparison.Ordinal)
             .Replace("</Project>", "<Import Project=\"$(MSBuildToolsPath)\\Workflow.Targets\" /></Project>", StringComparison.Ordinal));
         TestFolders.Write(folder, "Three/Code.cs", "public class Code { }\n");
+        // One names what Visual Studio alone puts on a machine, the other a package's library of such a name, not restored yet.
+        TestFolders.Write(folder, "Shell/Shell.csproj", Project("Shell", "Library", ["System", "envdte80, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a"], "<Compile Include=\"Code.cs\" />"));
+        TestFolders.Write(folder, "Shell/Code.cs", "public class Code { }\n");
+        TestFolders.Write(folder, "Later/Later.csproj", Project("Later", "Library", ["System"], "<Compile Include=\"Code.cs\" />", "<Reference Include=\"Microsoft.VisualStudio.Later\"><HintPath>..\\packages\\Later.1.0.0\\lib\\Later.dll</HintPath></Reference>"));
+        TestFolders.Write(folder, "Later/Code.cs", "public class Code { }\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
@@ -322,6 +331,11 @@ public sealed class OldFrameworkProjectsTests
             Assert.Equal((ProblemSeverity.Error, workflows), Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Three") is var three ? (three.Severity, three.Message) : default);
             BuildOutcome unbuilt = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Three", "Three.csproj")], TestContext.Current.CancellationToken), "the build of a project of Workflow 3", TimeSpan.FromMinutes(3));
             Assert.Equal([workflows], unbuilt.Problems.Select(p => p.Message));
+
+            BuildOutcome shell = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Shell", "Shell.csproj")], TestContext.Current.CancellationToken), "the build of a project that names Visual Studio's own library", TimeSpan.FromMinutes(3));
+            Assert.Equal(["PNF0010"], shell.Problems.Select(p => p.Code));
+            BuildOutcome later = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Later", "Later.csproj")], TestContext.Current.CancellationToken), "the build of a project whose package isn't there yet", TimeSpan.FromMinutes(3));
+            Assert.DoesNotContain(later.Problems, p => p.Code == "PNF0010");
 
             BuildOutcome model = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Model", "Model.csproj")], TestContext.Current.CancellationToken), "the build of a project with a model", TimeSpan.FromMinutes(3));
             Assert.Equal(["PNF0003"], model.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => p.Code));

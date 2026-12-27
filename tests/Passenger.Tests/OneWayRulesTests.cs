@@ -25,6 +25,7 @@ public sealed class OneWayRulesTests
     private static readonly Dictionary<string, string> Read = new(StringComparer.Ordinal)
     {
         ["src/Passenger.Workspace/Conversion/ClassicProject.cs"] = "tells the imports of Visual Studio's targets a project being upgraded has",
+        ["src/Passenger.NetFramework/InstalledLibraries.cs"] = "tells what Visual Studio put among a machine's installed libraries, to leave it out",
         ["src/Passenger.NetFramework/build/Passenger.VisualStudio.targets"] = "tells a hint path that leads to Visual Studio's folders, whose file is never asked for",
     };
 
