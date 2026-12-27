@@ -143,12 +143,32 @@ internal sealed class ComWrappers(string folder, string processor, StrongNameKey
     {
         string key = string.Empty;
         string named = reference.File ?? Registered(reference, out key);
-        string path = named.Trim('"');
+        string path = Real(named.Trim('"'), out string seen);
         Marshal.ThrowExceptionForHR(LoadTypeLibEx(path, RegistersNothing, out ITypeLib library));
         // The number of one description among a file's own may follow the file's name.
-        string file = File.Exists(path) ? path : Path.GetDirectoryName(path) ?? path;
-        read.Add($"library|{file}|{File.GetLastWriteTimeUtc(file).Ticks.ToString(CultureInfo.InvariantCulture)}|{key}|{named}");
+        bool whole = File.Exists(path);
+        string file = whole ? path : Path.GetDirectoryName(path) ?? path;
+        read.Add($"library|{(whole ? seen : Path.GetDirectoryName(seen) ?? seen)}|{File.GetLastWriteTimeUtc(file).Ticks.ToString(CultureInfo.InvariantCulture)}|{key}|{named}");
         return library;
+    }
+
+    /// <summary>The file this program is given at a path, and that file as the build's 64-bit MSBuild names it: Windows gives a
+    /// 32-bit program its 32-bit system folder in place of the other, unsaid, and the other by a name of its own.</summary>
+    private static string Real(string path, out string seen)
+    {
+        seen = path;
+        string system = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32") + Path.DirectorySeparatorChar;
+        if (Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem || !path.StartsWith(system, StringComparison.OrdinalIgnoreCase))
+        {
+            return path;
+        }
+        string below = path.Substring(system.Length);
+        string own = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SystemX86), below);
+        if (File.Exists(own) || File.Exists(Path.GetDirectoryName(own)))
+        {
+            return seen = own;
+        }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Sysnative", below);
     }
 
     /// <summary>Where a library is registered: the version asked for or the next of the same major one, in this program's bits or
