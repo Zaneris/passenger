@@ -120,6 +120,9 @@ public sealed class PackageManager
     /// before the command's run returns.</summary>
     public event EventHandler<Words>? Line;
 
+    /// <summary>Says a line of a change Passenger makes itself, as a command's.</summary>
+    public void Say(Words line) => Line?.Invoke(this, line);
+
     /// <summary>Adds a package at a version, or moves it to that version when the project has it: in locked mode, which
     /// dotnet add package's own restore keeps to, written without it, then restored.</summary>
     public Task<bool> InstallAsync(string project, string id, string version, LockUse locks) =>

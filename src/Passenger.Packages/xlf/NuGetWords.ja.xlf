@@ -217,6 +217,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{package} には Visual Studio のパッケージ マネージャー コンソール用のスクリプト (init.ps1) がありますが、Passenger は実行しません</target>
         <note>A row of Problems once a package of packages.config was restored; {package} is its name.</note>
       </trans-unit>
+      <trans-unit id="ClassicConflict">
+        <source>{package} {version} needs {needed} {range}, and the project would have {held}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} には {needed} {range} が必要ですが、プロジェクトでは {held} になります</target>
+        <note>Why a package can't go into a project with a packages.config, a clause: {package} and {needed} are packages' names, {version} and {held} versions, {range} the versions wanted, as "2.0.0 or later".</note>
+      </trans-unit>
+      <trans-unit id="ClassicUnresolved">
+        <source>no versions of the packages in packages.config fit {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">packages.config のパッケージに {package} と合うバージョンがありません</target>
+        <note>Why a package can't go into a project with a packages.config, a clause; {package} is its name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

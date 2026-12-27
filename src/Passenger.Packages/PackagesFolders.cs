@@ -93,14 +93,33 @@ public static partial class PackagesFolders
     }
 
     /// <summary>A package's folder in the packages folder, its version as the list writes it, which the project's hint paths name.</summary>
-    internal static string NameOf(ClassicPackage package) => $"{package.Id}.{package.Version}";
+    internal static string NameOf(ClassicPackage package) => ClassicPackageEdits.FolderOf(package);
+
+    /// <summary>A file of the packages folder where it is, or, before its package is laid out there, in the person's package cache.</summary>
+    public static string FileOf(string file, string packages, string cache)
+    {
+        if (File.Exists(file) || PathNames.Relative(file, packages) is not { } below || below.Split('/', 2) is not [string folder, string rest])
+        {
+            return file;
+        }
+        // The version begins at the first part that is a number: "Some.Package.1.2.3".
+        string[] parts = folder.Split('.');
+        for (int at = 1; at < parts.Length; at++)
+        {
+            if (char.IsAsciiDigit(parts[at][0]) && Cached(cache, new ClassicPackage(string.Join('.', parts[..at]), string.Join('.', parts[at..]), false)) is { } cached)
+            {
+                return Path.Combine(cached, rest.Replace('/', Path.DirectorySeparatorChar));
+            }
+        }
+        return file;
+    }
 
     private static bool IsThere(string folder, ClassicPackage package) =>
         Path.Combine(folder, NameOf(package)) is { } at && Directory.Exists(at) && Directory.EnumerateFileSystemEntries(at).Any();
 
     /// <summary>The packages folder of a project: the one its nuget.config names (repositoryPath), else the solution's, else the
     /// one its own references lead to, else the one beside its folder.</summary>
-    internal static string FolderOf(string project, IReadOnlyList<ClassicPackage> listed, string? solution)
+    public static string FolderOf(string project, IReadOnlyList<ClassicPackage> listed, string? solution)
     {
         string own = Path.GetDirectoryName(project)!;
         try

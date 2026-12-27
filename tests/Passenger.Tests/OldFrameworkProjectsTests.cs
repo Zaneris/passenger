@@ -481,7 +481,7 @@ public sealed class OldFrameworkProjectsTests
         """;
 
     /// <summary>A project file as Visual Studio wrote it for .NET Framework 4.8.</summary>
-    private static string Project(string name, string output, string[] references, params string[] items) => $"""
+    internal static string Project(string name, string output, string[] references, params string[] items) => $"""
         <?xml version="1.0" encoding="utf-8"?>
         <Project ToolsVersion="15.0" DefaultTargets="Build" {Legacy}>
           <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />

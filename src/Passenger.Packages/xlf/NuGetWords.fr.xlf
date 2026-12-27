@@ -217,6 +217,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{package} a un script pour la console du Gestionnaire de package de Visual Studio (init.ps1), que Passenger n’exécute pas</target>
         <note>A row of Problems once a package of packages.config was restored; {package} is its name.</note>
       </trans-unit>
+      <trans-unit id="ClassicConflict">
+        <source>{package} {version} needs {needed} {range}, and the project would have {held}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{package} {version} a besoin de {needed} {range}, et le projet aurait {held}</target>
+        <note>Why a package can't go into a project with a packages.config, a clause: {package} and {needed} are packages' names, {version} and {held} versions, {range} the versions wanted, as "2.0.0 or later".</note>
+      </trans-unit>
+      <trans-unit id="ClassicUnresolved">
+        <source>no versions of the packages in packages.config fit {package}</source>
+        <target state="translated" state-qualifier="leveraged-mt">aucune version des packages de packages.config ne convient à {package}</target>
+        <note>Why a package can't go into a project with a packages.config, a clause; {package} is its name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

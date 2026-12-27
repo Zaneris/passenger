@@ -480,4 +480,12 @@
     <value>Restoring the packages in packages.config…</value>
     <comment>What the status bar says while a build waits for the packages an older .NET Framework project lists.</comment>
   </data>
+  <data name="NeededBy" xml:space="preserve">
+    <value>{packages} needs {id}</value>
+    <comment>Why a package can't be taken out of a project with a packages.config, a clause: {packages} names the package or packages in the list that need it, {id} the package.</comment>
+  </data>
+  <data name="LeftOutOfProject" xml:space="preserve">
+    <value>{packages} would also add files to the project or run a script in Visual Studio, which Passenger leaves out</value>
+    <comment>Said after a package went into a project with a packages.config, a clause: {packages} names the package or packages.</comment>
+  </data>
 </root>

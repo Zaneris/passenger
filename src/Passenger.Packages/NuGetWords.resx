@@ -184,4 +184,12 @@
     <value>{package} has a script for Visual Studio's Package Manager Console (init.ps1), which Passenger doesn't run</value>
     <comment>A row of Problems once a package of packages.config was restored; {package} is its name.</comment>
   </data>
+  <data name="ClassicConflict" xml:space="preserve">
+    <value>{package} {version} needs {needed} {range}, and the project would have {held}</value>
+    <comment>Why a package can't go into a project with a packages.config, a clause: {package} and {needed} are packages' names, {version} and {held} versions, {range} the versions wanted, as "2.0.0 or later".</comment>
+  </data>
+  <data name="ClassicUnresolved" xml:space="preserve">
+    <value>no versions of the packages in packages.config fit {package}</value>
+    <comment>Why a package can't go into a project with a packages.config, a clause; {package} is its name.</comment>
+  </data>
 </root>

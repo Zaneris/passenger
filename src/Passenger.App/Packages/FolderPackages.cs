@@ -323,9 +323,11 @@ public sealed partial class FolderPackages
         }
     }
 
-    /// <summary>A project's package references, each framework's as evaluated (but those the SDK adds of itself).</summary>
+    /// <summary>A project's package references, each framework's as evaluated (but those the SDK adds of itself), or the packages
+    /// its packages.config lists.</summary>
     internal static IEnumerable<(string Id, InstalledVersion Version)> References(ProjectModel project) =>
-        project.Evaluated is { Dependencies.Count: > 0 } evaluated
+        project.Listed.Count > 0 ? project.Listed.Select(p => (p.Id, new InstalledVersion(null, p.Version)))
+            : project.Evaluated is { Dependencies.Count: > 0 } evaluated
             ? evaluated.Dependencies.SelectMany(d => d.Packages.Where(p => !p.Implicit).Select(p => (p.Name, new InstalledVersion(d.Framework, p.Version))))
             : project.Packages.Select(p => (p.Name, new InstalledVersion(null, p.Version)));
 
@@ -336,10 +338,13 @@ public sealed partial class FolderPackages
     /// <summary>Adds a package to a project at a version, or moves it to that version, a pin kept a pin: the one way a
     /// package goes in (<see cref="ChangeAsync"/>). One the project is pinned to moves by its central version alone, no
     /// reference made (<see cref="MoveCentralAsync"/>), one with a version of its own in the <paramref name="frameworks"/> named
-    /// in those (<see cref="MoveInFrameworksAsync"/>); any other goes in as a reference (<see cref="ReferenceAsync"/>).</summary>
+    /// in those (<see cref="MoveInFrameworksAsync"/>), one of a packages.config into its list (<see cref="ListAsync"/>); any
+    /// other goes in as a reference (<see cref="ReferenceAsync"/>).</summary>
     public Task<PackageOutcome> InstallAsync(ProjectModel project, string id, string version, CommandHistory.Recording? within = null,
         IReadOnlyList<string>? frameworks = null) =>
-        frameworks is { Count: > 0 } && OwnIn(project, id, frameworks) is not null ? MoveInFrameworksAsync(project, [(id, version, frameworks)], within)
+        TakesList(project) ? ListAsync(PackagesWords.Installing(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name)),
+            PackagesWords.Install(Words.Verbatim(id), Words.Verbatim(version), Words.Verbatim(project.Name)), project, within, [(id, version)])
+        : frameworks is { Count: > 0 } && OwnIn(project, id, frameworks) is not null ? MoveInFrameworksAsync(project, [(id, version, frameworks)], within)
         : MayPin(project, id) ? PinnedOrReferencedAsync(project, id, version, within, frameworks) : ReferenceAsync(project, id, version, within, frameworks);
 
     private async Task<PackageOutcome> PinnedOrReferencedAsync(ProjectModel project, string id, string version, CommandHistory.Recording? within, IReadOnlyList<string>? frameworks) =>
@@ -377,6 +382,10 @@ public sealed partial class FolderPackages
         }
         Words stage = PackagesWords.Moving(Moves(packages), Words.Verbatim(project.Name));
         Words name = PackagesWords.Move(Moves(packages), Words.Verbatim(project.Name));
+        if (TakesList(project))
+        {
+            return ListAsync(stage, name, project, within, packages);
+        }
         Func<IReadOnlyList<(string Id, string Version)>> written = () => [.. packages.Select(p => (p.Id, Written(project, p.Id, p.Version)))];
         Func<IReadOnlyList<(string Id, string Version)>, bool, Task<bool>> dotnet = (left, floating) =>
         {
@@ -524,7 +533,14 @@ public sealed partial class FolderPackages
             {
                 foreach ((string path, (FileText had, string text)) in writes.Texts)
                 {
-                    FileText.SaveOver(path, had, text);
+                    if (File.Exists(path))
+                    {
+                        FileText.SaveOver(path, had, text);
+                    }
+                    else
+                    {
+                        FileText.SaveNew(path, text);
+                    }
                 }
                 return null;
             }

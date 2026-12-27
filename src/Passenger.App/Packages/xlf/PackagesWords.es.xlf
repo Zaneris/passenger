@@ -587,6 +587,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Restaurando los paquetes de packages.config…</target>
         <note>What the status bar says while a build waits for the packages an older .NET Framework project lists.</note>
       </trans-unit>
+      <trans-unit id="NeededBy">
+        <source>{packages} needs {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{packages} necesita {id}</target>
+        <note>Why a package can't be taken out of a project with a packages.config, a clause: {packages} names the package or packages in the list that need it, {id} the package.</note>
+      </trans-unit>
+      <trans-unit id="LeftOutOfProject">
+        <source>{packages} would also add files to the project or run a script in Visual Studio, which Passenger leaves out</source>
+        <target state="translated" state-qualifier="leveraged-mt">{packages} también añadiría archivos al proyecto o ejecutaría un script en Visual Studio, lo que Passenger omite</target>
+        <note>Said after a package went into a project with a packages.config, a clause: {packages} names the package or packages.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

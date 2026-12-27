@@ -295,6 +295,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Vcs.LookFirst = paths => LookFirstAsync(Vcs, paths);
         Vcs.Changed += (_, _) => HeldBack.Follow(Vcs);
         Models.Changed += (_, changed) => OnEvaluated(changed);
+        PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
         Packages = new FolderPackages(() => Projects, () => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : Folder)
         {
             Work = setup.Work,
@@ -303,12 +304,13 @@ public sealed class ProjectSession : IAsyncDisposable
             Commands = setup.Editors.Commands,
             History = () => LocalHistory,
             UnityProject = () => Workspace?.Unity,
+            Classic = new ClassicPackagesOf(() => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : null,
+                () => Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"), (project, say) => PackagesFolders.BringAsync([project], say, CancellationToken.None)),
         };
         MissingNatives = new MissingNatives(() => Projects, Packages);
         AotReadiness = new AotReadiness(() => (Folder, Workspace, Projects), setup.StateFolder, () => setup.Settings().AnalyzeForAot);
         UnstatedPackages = new UnstatedPackages(() => Projects, Packages, AotReadiness.Whole);
         AotProblems = new AotProblems(this, setup.Editors);
-        PackagesFolders = new PackagesFolderRestores(this, Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "packagesConfig"));
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
         MSBuild = new MSBuild.MSBuildService(() => Folder, () => Workspace)

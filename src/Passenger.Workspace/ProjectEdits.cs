@@ -407,7 +407,7 @@ public static class ProjectEdits
     });
 
     /// <summary>An item taken out, with the item group it leaves empty and the blank line that set that apart from the next.</summary>
-    private static void RemoveItem(XmlText xml, XElement item)
+    internal static void RemoveItem(XmlText xml, XElement item)
     {
         if (item.Parent is { } group && ProjectItems.IsItemGroup(group) && group.Nodes().All(n => n == item || n is XText { Value: var space } && string.IsNullOrWhiteSpace(space)))
         {
