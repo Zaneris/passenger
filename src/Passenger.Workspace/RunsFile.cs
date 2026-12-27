@@ -97,13 +97,20 @@ public sealed record RunPart(string Project, ProjectLaunchAction? Action, string
 /// in the file (-1 for one made here) and what the file held of it, whose members Passenger does not model are kept.</summary>
 public sealed record RunsFileRun(string Name, IReadOnlyList<RunPart> Parts)
 {
+    /// <summary>The run configurations run before its parts start, by their names, in order.</summary>
+    public IReadOnlyList<string> Before { get; init; } = [];
+
+    /// <summary>The run configurations run once its parts have ended, by their names, in order.</summary>
+    public IReadOnlyList<string> After { get; init; } = [];
+
     public JsonObject? Read { get; init; }
 
     public int Index { get; init; } = -1;
 }
 
 /// <summary>A folder's <c>passenger-runs.json</c> at its top (docs/runs.md): the runs of several parts its team shares that
-/// Visual Studio's <c>.slnLaunch</c> cannot hold, each a <c>name</c> and its <c>parts</c> in the order they start, a part's
+/// Visual Studio's <c>.slnLaunch</c> cannot hold, each a <c>name</c>, its <c>parts</c> in the order they start and the names
+/// of the run configurations run <c>before</c> and <c>after</c> them, a part's
 /// kind by the member naming what it runs (<c>project</c>, <c>script</c> with its <c>package</c>, <c>install</c>,
 /// <c>command</c>, <c>compose</c> with its <c>services</c>), its paths from the folder in forward slashes. Read as JSON with comments, and written back as text where
 /// each run stands (<see cref="JsonText.ItemsInPlace"/>), so a run unchanged keeps its every character.</summary>
@@ -117,6 +124,8 @@ public static class RunsFile
     private const string FormatKey = "passengerRuns";
     private const string RunsKey = "runs";
     private const string PartsKey = "parts";
+    private const string BeforeKey = "before";
+    private const string AfterKey = "after";
 
     /// <summary>The file of a folder's runs at its top, where a Passenger kept it before its .passenger held it.</summary>
     public static string PathIn(string folder) => Path.Combine(folder, FileName);
@@ -180,7 +189,13 @@ public static class RunsFile
                 }
                 List<RunPart> parts = [.. JsonMembers.Items(items[i], PartsKey).Select(p => p.ValueKind == JsonValueKind.Object ? PartOf(p, folder)
                     : new RunPart(string.Empty, ProjectLaunchAction.Start, string.Empty) { Kind = RunPartKind.Command, Unread = "it is no object of a part's members", NoObject = p.Clone() })];
-                runs.Add(new RunsFileRun(name, parts) { Read = JsonObject.Create(items[i].Clone()), Index = i });
+                runs.Add(new RunsFileRun(name, parts)
+                {
+                    Before = JsonMembers.Texts(items[i], BeforeKey),
+                    After = JsonMembers.Texts(items[i], AfterKey),
+                    Read = JsonObject.Create(items[i].Clone()),
+                    Index = i,
+                });
             }
             return (runs, null);
         }
@@ -403,7 +418,19 @@ public static class RunsFile
         JsonObject value = run.Read is { } read ? (JsonObject)read.DeepClone() : [];
         value["name"] = run.Name;
         value[PartsKey] = new JsonArray([.. run.Parts.Select(p => p.NoObject is { } kept ? JsonSerializer.SerializeToNode(kept) : PartValue(p, folder))]);
+        SetNames(value, BeforeKey, run.Before);
+        SetNames(value, AfterKey, run.After);
         return value;
+    }
+
+    /// <summary>A list of names in a run, left as it is written where it gives these already.</summary>
+    private static void SetNames(JsonObject value, string key, IReadOnlyList<string> names)
+    {
+        using JsonDocument now = JsonSerializer.SerializeToDocument(value);
+        if (!JsonMembers.Texts(now.RootElement, key).SequenceEqual(names, StringComparer.Ordinal))
+        {
+            Set(value, key, names.Count == 0 ? null : new JsonArray([.. names.Select(n => (JsonNode)n)]));
+        }
     }
 
     /// <summary>A part's entry: what it was read as, each member Passenger models set as it is now (one at its default left

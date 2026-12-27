@@ -132,13 +132,13 @@ public sealed class RunPane : DockPanel
         }
     }
 
-    /// <summary>A part's tab's words beside its name: where it stands, its exit code once it has ended.</summary>
+    /// <summary>A part's tab's words beside its name: where it stands, its exit code once it has ended, or that it never ran.</summary>
     private static Words StateOf(PartRun part) => part.State switch
     {
         PartState.Waiting => ToolWindowWords.PartWaiting,
         PartState.Starting => ToolWindowWords.PartStarting,
         PartState.Running => ToolWindowWords.PartRunning,
-        _ => part.ExitCode is { } code ? ToolWindowWords.PartEndedWith(code.ToString(System.Globalization.CultureInfo.InvariantCulture)) : ToolWindowWords.PartEnded,
+        _ => part.ExitCode is { } code ? ToolWindowWords.PartEndedWith(code.ToString(System.Globalization.CultureInfo.InvariantCulture)) : part.HasRun ? ToolWindowWords.PartEnded : ToolWindowWords.PartNotStarted,
     };
 
     public OutputView Console { get; }
@@ -168,7 +168,7 @@ public sealed class RunPane : DockPanel
     /// follow the program shown.</summary>
     public void Follow()
     {
-        RunTelemetry? selected = ShownPart is { } part ? part.Telemetry : program;
+        RunTelemetry? selected = ShownPart is { IsMain: false } part ? part.Telemetry : program;
         // The last readings of a program that ended stay until the person leaves them.
         tabs.IsVisible = selected?.Available == true || ShowsTelemetry && selected is not null && selected == Telemetry.Program && Telemetry.Metrics?.HasCharts == true;
         Telemetry.Program = tabs.IsVisible ? selected : null;

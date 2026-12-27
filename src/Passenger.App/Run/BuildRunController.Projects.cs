@@ -52,12 +52,13 @@ public sealed partial class BuildRunController
         using (cancellation.Register(work.Cancel))
         using (BackgroundWork.Scope())
         {
-            Words? refused = await StartProjectsAsync(chosen, debug, hotReload ?? parts.Settings().HotReload, work);
+            Words? refused = await WithStepsAsync(chosen, work, doing, () => StartProjectsAsync(chosen, debug, hotReload ?? parts.Settings().HotReload, work), () => EndLastStartAsync(chosen, debug, work));
             return refused is null ? null : Said(refused);
         }
     }
 
-    private async Task<Words?> StartProjectsAsync(RunConfiguration chosen, bool debug, bool hotReload, Working work)
+    /// <summary>Ends what the last start of a run of several parts runs; null once it has ended, else why another cannot start.</summary>
+    private async Task<Words?> EndLastStartAsync(RunConfiguration chosen, bool debug, Working work)
     {
         if (session.Configurations.WhyNotHere(chosen) is { } why)
         {
@@ -81,6 +82,11 @@ public sealed partial class BuildRunController
                 return Refusals.SolutionClosed;
             }
         }
+        return null;
+    }
+
+    private async Task<Words?> StartProjectsAsync(RunConfiguration chosen, bool debug, bool hotReload, Working work)
+    {
         List<PartStart> starts = [];
         HashSet<string> named = new(StringComparer.Ordinal);
         foreach (RunPart part in chosen.Starts.Where(s => s.Action != ProjectLaunchAction.None))
@@ -207,7 +213,9 @@ public sealed partial class BuildRunController
             }
             if (tabs.Any(t => t is not null))
             {
-                parts.Views.RunWindow.ShowParts(partRuns);
+                // Those run after it stand after its own.
+                PartRun[] after = [.. (starting?.Tabs ?? []).Where(t => t.State == PartState.Waiting)];
+                parts.Views.RunWindow.ShowParts([.. partRuns.Except(after), .. after]);
                 parts.Dock.Come(ToolWindowIds.Run);
             }
             List<string> inTabs = [];
@@ -458,6 +466,7 @@ public sealed partial class BuildRunController
         if (ShownOwnPart() is { } part)
         {
             GiveUp(a => a.Name == part.Run);
+            SayStopped(part.Run);
             part.Stop();
             SayStopping(part);
             return;
@@ -484,6 +493,11 @@ public sealed partial class BuildRunController
     /// it is ended at once.</summary>
     private async Task RerunPartAsync(PartRun part)
     {
+        if (part.IsMain)
+        {
+            await RerunAsync();
+            return;
+        }
         if (awaited.FirstOrDefault(a => a.Part == part && GoesOn(a)) is { } shutting)
         {
             shutting.EndNow();
@@ -499,6 +513,7 @@ public sealed partial class BuildRunController
         PartRun? part = ShownOverConsole();
         string stopped = part?.Run ?? ran;
         GiveUp(a => a.Name == stopped || part is null && a.Start == AppActions.RunProgram && a.Name == session.Configurations.Chosen?.Name);
+        SayStopped(stopped);
         IRunningProgram stopping = part is not null ? part : session.Runner;
         stopping.Stop();
         SayStopping(stopping);
@@ -520,7 +535,7 @@ public sealed partial class BuildRunController
     /// running one stopped first; those of one run (or a game's copies) where <paramref name="run"/> names it.</summary>
     private void EndPartRuns(bool ended, string? run = null)
     {
-        foreach (PartRun part in partRuns.Where(p => (!ended || !p.IsRunning) && (run is null || p.Run == run)).ToList())
+        foreach (PartRun part in partRuns.Where(p => (!ended || !p.IsRunning && !KeptForSteps(p)) && (run is null || p.Run == run)).ToList())
         {
             // One over the Run window's console that ended may be another program's now, which is not its to stop.
             if (part.IsRunning)
@@ -536,7 +551,7 @@ public sealed partial class BuildRunController
     /// <summary>Ends the parts a run of several parts runs in tabs of the Run window, done once each has ended.</summary>
     private Task EndPartRunsAsync(string? run = null, Func<Words>? says = null)
     {
-        List<PartRun> ending = [.. partRuns.Where(p => (run is null || p.Run == run) && p.IsRunning)];
+        List<PartRun> ending = [.. partRuns.Where(p => (run is null || p.Run == run) && p is { IsRunning: true, IsMain: false })];
         foreach (PartRun part in ending)
         {
             part.Stop(says);
@@ -582,7 +597,11 @@ public sealed partial class BuildRunController
             }
             part.Console.Clear();
             Words? refused;
-            if (part.IsContainers)
+            if (part.Step is { } step)
+            {
+                (_, refused) = await StartStepAsync(step.Configuration, part, part.Run, work);
+            }
+            else if (part.IsContainers)
             {
                 refused = await StartContainersPartAsync(part, work, how);
             }

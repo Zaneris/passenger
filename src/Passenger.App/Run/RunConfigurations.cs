@@ -189,7 +189,12 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>Why a configuration cannot launch here among the projects loaded now, as the toolbar's menu greys it; null
     /// when it can.</summary>
-    public Words? WhyNotHere(RunConfiguration configuration) => configuration.WhyNotHere(projects);
+    public Words? WhyNotHere(RunConfiguration configuration) => WhyNotHere(configuration, All);
+
+    /// <summary><see cref="WhyNotHere(RunConfiguration)"/> of one among <paramref name="all"/>, whose names those it runs before
+    /// and after itself are: as Edit Configurations has them.</summary>
+    public Words? WhyNotHere(RunConfiguration configuration, IReadOnlyList<RunConfiguration> all) =>
+        configuration.WhyNotHere(projects) ?? (configuration.HasSteps ? RunSteps.Of(configuration, all, projects).Problem : null);
 
     /// <summary>Why the configuration chosen cannot launch here (<see cref="WhyNotHere"/>), which Run greys with as its start
     /// refuses it, and Debug and Profile where the debugger's own refusal (<see cref="RunConfiguration.NotDebugged"/>) says
@@ -295,6 +300,8 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         Name = run.Name,
         Kind = RunKind.Projects,
         Starts = [.. run.Parts],
+        Before = [.. run.Before],
+        After = [.. run.After],
         Shared = true,
         RunRead = run,
     };
@@ -305,6 +312,8 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     public static RunsFileRun ToRun(RunConfiguration configuration, string? shown) => new(
         configuration.RunRead is { } read && configuration.Name == shown ? read.Name : configuration.Name, [.. configuration.Starts])
     {
+        Before = [.. configuration.Before],
+        After = [.. configuration.After],
         Read = configuration.RunRead?.Read,
         Index = configuration.RunRead?.Index ?? -1,
     };

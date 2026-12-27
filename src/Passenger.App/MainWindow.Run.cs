@@ -673,7 +673,10 @@ public partial class MainWindow
     public Words? WhyNotHere(RunConfiguration configuration) => session.Configurations.WhyNotHere(configuration);
 
     /// <summary>A configuration as every list of them shows it now: the one place that is asked.</summary>
-    public ListedConfiguration Listed(RunConfiguration configuration)
+    public ListedConfiguration Listed(RunConfiguration configuration) => Listed(configuration, Configurations);
+
+    /// <summary><see cref="Listed(RunConfiguration)"/> of one among <paramref name="all"/>, as Edit Configurations has them.</summary>
+    private ListedConfiguration Listed(RunConfiguration configuration, IReadOnlyList<RunConfiguration> all)
     {
         IReadOnlyList<(ToolWindows.DebugTab Tab, int Copy)> debugged = session.Debug.CopiesOf(configuration.Name);
         bool paused = debugged.Count > 0 && debugged.All(copy => copy.Tab.Session?.State == Debugging.DebugState.Paused);
@@ -681,7 +684,7 @@ public partial class MainWindow
             && (PathNames.Same(app.Configuration.Project, configuration.Project)
                 || configuration.LinkedAppHosts.Any(path => PathNames.Same(path, app.Configuration.Project))));
         return new ListedConfiguration(configuration, configuration.Name == session.Configurations.Chosen?.Name,
-            new ConfigurationRuns(Math.Max(running, buildRun.IsRunningConfiguration(configuration.Name) ? 1 : 0), paused), Untrusted() ?? WhyNotHere(configuration));
+            new ConfigurationRuns(Math.Max(running, buildRun.IsRunningConfiguration(configuration.Name) ? 1 : 0), paused), Untrusted() ?? session.Configurations.WhyNotHere(configuration, all));
     }
 
     /// <summary>The toolbar widget names the configuration chosen, greyed with why when it cannot launch here, and says it

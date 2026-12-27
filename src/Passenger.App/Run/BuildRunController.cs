@@ -307,7 +307,7 @@ public sealed partial class BuildRunController
     public bool IsBuilding => building is not null;
 
     /// <summary>Whether a program Run started runs, in the Run window or the terminal, or an AppHost it started.</summary>
-    public bool IsRunning => session.Aspire.IsRunning || RunsInConsole || copyRuns.Any(c => c.Run.IsRunning) || partRuns.Any(p => p.IsRunning);
+    public bool IsRunning => session.Aspire.IsRunning || RunsInConsole || copyRuns.Any(c => c.Run.IsRunning) || partRuns.Any(p => p.IsRunning) || stepsInTerminal.Count > 0;
 
     /// <summary>The copies of a game whose configuration runs in the terminal (<see cref="GameCopies"/>) and the projects a run
     /// of several parts runs there, each in a tab of the Terminal window, by its configuration's name and its place there:
@@ -1241,7 +1241,7 @@ public sealed partial class BuildRunController
     {
         // The console comes back in place of a run of several parts' tabs, those of parts still running kept for Stop.
         EndPartRuns(ended: true);
-        parts.Views.RunWindow.ShowParts([]);
+        parts.Views.RunWindow.ShowParts(starting?.Tabs ?? []);
         if (parts.Views.RunWindow.Dashboard is { Kept: true } kept)
         {
             kept.Dispose();
@@ -1416,16 +1416,16 @@ public sealed partial class BuildRunController
         return built;
     }
 
-    /// <summary>Runs the chosen configuration, with these arguments in place of its own if given: its plan's program started
-    /// after its build, its output and input in the Run window, or in a tab of the Terminal window when the configuration
-    /// uses the terminal; under dotnet watch as Settings' Hot Reload says, or as <paramref name="hotReload"/> does (an agent's
-    /// run, whose headless IDE keeps the default settings). Null once it runs (<see cref="RunEnd"/> is its end), else why it
-    /// could not (a program Profile started has the Run console, say), which the status bar says too.</summary>
-    public async Task<Words?> RunAsync(string? arguments = null, bool? hotReload = null, CancellationToken cancellation = default, string? scene = null) =>
-        session.Configurations.Chosen is { } chosen ? await RunAsync(chosen, arguments, hotReload, cancellation, scene) : Said(session.NothingTo("run"));
+    /// <summary>Runs the chosen configuration, with these arguments in place of its own if given: its plan's program built and
+    /// started in the Run window or, where it uses one, a tab of the Terminal window; under dotnet watch as Settings' Hot
+    /// Reload says, or <paramref name="hotReload"/> (an agent's headless IDE keeps the default settings); without
+    /// <paramref name="steps"/>, what it runs before and after itself left out, as a restart for an edit does. Null once it
+    /// runs (<see cref="RunEnd"/> is its end), else why it could not, which the status bar says too.</summary>
+    public async Task<Words?> RunAsync(string? arguments = null, bool? hotReload = null, CancellationToken cancellation = default, string? scene = null, bool steps = true) =>
+        session.Configurations.Chosen is { } chosen ? await RunAsync(chosen, arguments, hotReload, cancellation, scene, steps) : Said(session.NothingTo("run"));
 
     /// <summary>Run of a configuration, the chosen one's or another's (an exported Unity player's own), as Run starts it.</summary>
-    private async Task<Words?> RunAsync(RunConfiguration chosen, string? arguments, bool? hotReload, CancellationToken cancellation, string? scene)
+    private async Task<Words?> RunAsync(RunConfiguration chosen, string? arguments, bool? hotReload, CancellationToken cancellation, string? scene, bool steps = true)
     {
         if (chosen.IsMultiple)
         {
@@ -1468,16 +1468,14 @@ public sealed partial class BuildRunController
         }
         using (work)
         {
-            return await RunAsync(chosen, arguments, hotReload, sceneOwn, work);
+            return steps ? await WithStepsAsync(chosen, work, "run", () => RunAsync(chosen, arguments, hotReload, sceneOwn, work)) is { } refused ? Said(refused) : null
+                : await EndRunningAsync(chosen, work, "run") is { } left ? Said(left)
+                : await RunAsync(chosen, arguments, hotReload, sceneOwn, work);
         }
     }
 
     private async Task<Words?> RunAsync(RunConfiguration chosen, string? arguments, bool? hotReload, bool sceneOwn, Working work)
     {
-        if (await EndRunningAsync(chosen, work, "run") is { } left)
-        {
-            return Said(left);
-        }
         // What the Run window's last program said it needs is its own: this start is heard afresh where it uses the console.
         HearNeeds(null, chosen.Name, debugged: false);
         if (chosen.IsScript)
@@ -2128,7 +2126,7 @@ public sealed partial class BuildRunController
         {
             run.Stop(says);
         }
-        return Task.WhenAll(ending.Select(r => r.Ended));
+        return Task.WhenAll([.. ending.Select(r => (Task)r.Ended), EndStepsInTerminalAsync(configuration, says)]);
     }
 
     /// <summary>Whether Run runs the Godot game of configuration <paramref name="name"/>, or the copy of one so named, or a
@@ -2171,7 +2169,8 @@ public sealed partial class BuildRunController
             return false;
         }
         parts.Say(LaunchWords.RestartingToApply(name));
-        return await RunAsync(hotReload: true, scene: SceneOf(running)) is null;
+        using RestartHold held = HoldSteps(name);
+        return await RunAsync(hotReload: true, scene: SceneOf(running), steps: false) is null;
     }
 
     /// <summary>The scene the last start of a configuration began in, given it or resolved from the scene open (Run Current
@@ -2380,6 +2379,7 @@ public sealed partial class BuildRunController
     private Task<bool> EndInConsoleAsync(string name)
     {
         Task<int> ended = session.RunProgram.Ended;
+        LeaveStepsOut(name);
         return RestartsAsync(name, AppActions.RunProgram, Stopped, again: IsRunningConfiguration(name));
 
         Task Stopped(Func<Words> says)
@@ -2848,6 +2848,7 @@ public sealed partial class BuildRunController
                     return Said(unsaved);
                 }
                 RunConfiguration configuration = arguments is null ? chosen : chosen with { Arguments = arguments };
+                LeaveStepsOut(chosen.Name);
                 await TakeOverAsync(chosen.Name, work);
                 // A start of the same AppHosts under way (Run's, as Debug begins) ends first.
                 using StartTaken? taken = await TakeStartAsync([configuration.Project, .. configuration.LinkedAppHosts], work);
@@ -2884,6 +2885,10 @@ public sealed partial class BuildRunController
                         return Said(ended);
                     }
                 }
+                if (await RunBeforeAsync(chosen, work, mode switch { RunStart.Debug => "debug", RunStart.Profile => "profile", _ => "run" }) is { } unready)
+                {
+                    return Said(unready);
+                }
                 // Once, before any AppHost starts.
                 HttpsChoice https = await CertificateAsync(chosen.Name, await session.Aspire.ServingHttpsAsync(configuration), Path.GetDirectoryName(configuration.Project)!,
                     ContainerPlans.StateOf(parts.StateFolder(), session.Folder ?? Path.GetDirectoryName(configuration.Project)!), export: false, work);
@@ -2902,6 +2907,7 @@ public sealed partial class BuildRunController
                 string? own = session.Aspire.Apps.LastOrDefault(app => !app.IsTest && PathNames.Same(app.Configuration.Project, configuration.Project))?.Group;
                 AspireAppRun[] started = [.. session.Aspire.Apps.Where(app => !app.IsTest && app.Group == own)];
                 aspireEnd = Ended(started);
+                ProgramStarted(chosen, null);
                 parts.Say(https.OverHttp is { } overHttp ? LaunchWords.WithCaveat(AspireStarted(configuration, mode, started), overHttp) : AspireStarted(configuration, mode, started),
                     StatusPlace.Window(parts.Dock, ToolWindowIds.Aspire));
                 RunningChanged?.Invoke(this, EventArgs.Empty);
@@ -2914,6 +2920,10 @@ public sealed partial class BuildRunController
             catch (Exception error) when (error is LaunchException or IOException or InvalidOperationException or System.Text.Json.JsonException)
             {
                 return Said(RefusedException.Of(error));
+            }
+            finally
+            {
+                NotStartedAfterAll(chosen);
             }
         }
 
@@ -3128,8 +3138,9 @@ public sealed partial class BuildRunController
         {
             return await RestartDebuggedCopyAsync(configuration, arguments, tab, own.Copy);
         }
+        using RestartHold held = HoldSteps(configuration.Name);
         return await RestartsAsync(configuration.Name, AppActions.Debug, says => session.Debug.StopAsync(configuration.Name, says))
-            ? await DebugAsync(configuration, arguments) : StoppedRestarting(configuration.Name);
+            ? await DebugAsync(configuration, arguments, steps: false) : StoppedRestarting(configuration.Name);
     }
 
     /// <summary>One copy of a game debugged beside others restarted alone: its session stopped, the game built again, and the
@@ -3170,7 +3181,7 @@ public sealed partial class BuildRunController
         }
     }
 
-    private async Task<Words?> DebugAsync(RunConfiguration chosen, string? arguments, CancellationToken cancellation = default)
+    private async Task<Words?> DebugAsync(RunConfiguration chosen, string? arguments, CancellationToken cancellation = default, bool steps = true)
     {
         if (chosen.OnlyRuns is { } runs)
         {
@@ -3194,7 +3205,10 @@ public sealed partial class BuildRunController
         }
         using (work)
         {
-            Words? refused = await DebugAsync(chosen, arguments, work);
+            // A container run's start ends its last itself.
+            Func<Task<Words?>>? end = chosen.IsContainer ? () => Task.FromResult<Words?>(null) : null;
+            Words? refused = steps ? await WithStepsAsync(chosen, work, "debug", () => DebugAsync(chosen, arguments, work), end)
+                : await (end?.Invoke() ?? EndRunningAsync(chosen, work, "debug")) ?? await DebugAsync(chosen, arguments, work);
             // What it came to, which an agent's Debug answers: the window says it itself.
             ActionWork.Tell(refused is null, refused ?? LaunchWords.Debugging(chosen.Name));
             return refused;
@@ -3212,10 +3226,6 @@ public sealed partial class BuildRunController
         profileTabs.Remove(chosen.Name);
         HearNeeds(null, chosen.Name, debugged: true);
         using IDisposable held = BackgroundWork.Scope();
-        if (await EndRunningAsync(chosen, work, "debug") is { } left)
-        {
-            return left;
-        }
         // The edits made since its build saved the files, followed for its session (Hot Reload's, its built lines).
         BuiltEdits? edits = null;
         RunDashboard? dashboard = null;
@@ -3894,6 +3904,7 @@ public sealed partial class BuildRunController
     public void Stop()
     {
         stops++;
+        SayStopped();
         parts.Work.Stop();
         IdeErrors.Observe(session.Debug.StopAsync());
         IdeErrors.Observe(StopRest());
@@ -3906,6 +3917,7 @@ public sealed partial class BuildRunController
     public Task StopAllAsync()
     {
         stops++;
+        SayStopped();
         parts.Work.Stop();
         Task debugged = session.Debug.StopAllAsync();
         return Task.WhenAll(debugged, StopRest(), session.EndedOnDevicesAsync());
@@ -3916,7 +3928,7 @@ public sealed partial class BuildRunController
     public IReadOnlyList<(string Name, IRunningProgram Program)> StoppedPrograms =>
     [
         .. session.RunProgram.IsRunning && session.ContainerRun is not { IsStopped: false } ? [(ran, session.RunProgram)] : Array.Empty<(string, IRunningProgram)>(),
-        .. copyRuns.Where(c => c.Run.IsRunning).Select(c => (c.Run.Name, (IRunningProgram)c.Run)),
+        .. copyRuns.Select(c => c.Run).Concat(stepsInTerminal.Select(s => s.Run)).Where(r => r.IsRunning).Select(r => (r.Name, (IRunningProgram)r)),
         .. partRuns.Where(p => p.IsRunning && p.Runner != session.Runner).Select(p => (p.Name, (IRunningProgram)p)),
         .. session.Aspire.Apps.Where(a => a.Runner.IsRunning).Select(a => (a.Name, (IRunningProgram)a.Runner)),
     ];
@@ -3964,6 +3976,7 @@ public sealed partial class BuildRunController
     public bool IsRunningConfiguration(string name) =>
         RunsInConsole && (Containers?.Plan.Name ?? ran) == name
         || copyRuns.Any(c => c.Configuration == name && c.Run.IsRunning)
+        || stepsInTerminal.Any(s => s.Configuration == name)
         || partRuns.Any(p => p.Run == name && p.IsRunning)
         || session.Debug.CopiesOf(name).Any(c => debugged.ContainsKey(c.Tab.Name) || profileTabs.ContainsKey(c.Tab.Name))
         || session.Profiled is { Run.HasExited: false } profiled && profiled.Name == name;

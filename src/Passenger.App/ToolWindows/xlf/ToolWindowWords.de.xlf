@@ -1220,6 +1220,11 @@
         <target state="translated" state-qualifier="leveraged-mt">beendet</target>
         <note>Beside a part's name on its tab in the Run window: it has ended.</note>
       </trans-unit>
+      <trans-unit id="PartNotStarted">
+        <source>not started</source>
+        <target state="translated" state-qualifier="leveraged-mt">nicht gestartet</target>
+        <note>Beside a part's name on its tab in the Run window: the run went no further before its turn came, or it could not start.</note>
+      </trans-unit>
       <trans-unit id="PartEndedWith">
         <source>ended {code}</source>
         <target state="translated" state-qualifier="leveraged-mt">beendet mit {code}</target>

@@ -16,6 +16,10 @@ public sealed partial class BuildRunController
     private Task<(NodePackage? Package, NodeRuntime Node, IReadOnlyList<Words> Needs)> PackageReadAsync(string top, string manifest) =>
         ScriptRuns.ReadAsync(top, manifest, parts.Settings().NodeInterpreter, session.NodeFiles.Packages.FirstOrDefault(p => PathNames.Same(p.Manifest, manifest))?.Root);
 
+    /// <summary>A package's script as its start was worked out: how it starts, its package's folder, what is said of its start,
+    /// and what it runs in words.</summary>
+    private sealed record ScriptStart(System.Diagnostics.ProcessStartInfo Start, string Folder, IReadOnlyList<Words> Notes, Words Running);
+
     /// <summary>Runs a script configuration; null once it runs, else why it could not, said.</summary>
     private async Task<Words?> RunScriptAsync(RunConfiguration chosen, string? arguments, Working work)
     {
@@ -24,30 +28,37 @@ public sealed partial class BuildRunController
         {
             return Said(unsaved);
         }
+        (ScriptStart? script, Words? problem) = await ScriptStartAsync(chosen, arguments, work);
+        return script is null ? Said(problem!) : await RunApartAsync(chosen, script.Start, script.Folder, chosen.Environment, script.Notes, script.Running, work);
+    }
+
+    /// <summary>How a script configuration starts, its package.json read as it is now, or why it cannot.</summary>
+    private async Task<(ScriptStart? Script, Words? Problem)> ScriptStartAsync(RunConfiguration chosen, string? arguments, Working work)
+    {
         work.Say(LaunchWords.ReadingPackage(chosen.Name));
         string top = session.Folder ?? Path.GetDirectoryName(chosen.Project)!;
         (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> notes) = await PackageReadAsync(top, chosen.Project);
         if (work.Stopping.IsCancellationRequested)
         {
-            return Said(StoppedStarting(chosen.Name));
+            return (null, StoppedStarting(chosen.Name));
         }
         if (package is null)
         {
-            return Said(LaunchWords.CannotRun(chosen.Name, LaunchWords.PackageUnread(PathNames.Shown(chosen.Project, session.Folder))));
+            return (null, LaunchWords.CannotRun(chosen.Name, LaunchWords.PackageUnread(PathNames.Shown(chosen.Project, session.Folder))));
         }
         if (!package.Scripts.Any(s => s.Name == chosen.Script))
         {
-            return Said(LaunchWords.CannotRun(chosen.Name, LaunchWords.NoScriptNamed(package.Name, chosen.Script)));
+            return (null, LaunchWords.CannotRun(chosen.Name, LaunchWords.NoScriptNamed(package.Name, chosen.Script)));
         }
         IReadOnlyList<string> extra = CommandLine.Split(arguments ?? chosen.Arguments);
         (System.Diagnostics.ProcessStartInfo? start, Words? problem) = ScriptRuns.Start(package, chosen.Script, extra, node);
         if (start is null)
         {
-            return Said(problem!);
+            return (null, problem);
         }
         Words running = notes.Aggregate(LaunchWords.RunningScript(chosen.Name, ScriptRuns.Said(package, chosen.Script, extra), PathNames.Shown(package.Folder, session.Folder)),
             (said, note) => Clauses.Then(said, note));
-        return await RunApartAsync(chosen, start, package.Folder, chosen.Environment, notes, running, work);
+        return (new ScriptStart(start, package.Folder, notes, running), null);
     }
 
     /// <summary>Runs a shell command; null once it runs, else why it could not, said. The file its commands typed in place are

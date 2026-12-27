@@ -450,10 +450,13 @@ public sealed class ProfilerCommands
         {
             return await LaunchInContainersAsync(profiled, chosen, work);
         }
-        if (await builds.EndRunningAsync(chosen, work, "profile") is { } left)
-        {
-            return left;
-        }
+        return await builds.WithStepsAsync(chosen, work, "profile", () => LaunchAsync(profiled, chosen, arguments, work));
+    }
+
+    /// <summary>Starts a configuration's program under the profiler, what ran of it ended; null once it runs, else why not.</summary>
+    private async Task<Words?> LaunchAsync(ProjectSession profiled, RunConfiguration chosen, string? arguments, Working work)
+    {
+        BuildRunController builds = parts.Builds();
         (LaunchPlan? plan, Words? problem, bool unresolved) = await builds.PrepareAsync(chosen, arguments, work, collects: true, refuses: BuildRunController.OnlyDebugged);
         // A failed build is the Build window's to show, a stop or the folder's end nobody's.
         if (plan is null && !unresolved)

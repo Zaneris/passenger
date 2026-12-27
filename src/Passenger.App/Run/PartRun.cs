@@ -18,8 +18,8 @@ public enum PartState
     Ended,
 }
 
-/// <summary>A part of a run of several parts, or a copy of a game its configuration runs several of (<see cref="Copy"/>), in
-/// a tab of the Run window: its own console, the program running in it (a ProcessRunner of its own, which Stop and Restart
+/// <summary>A part of a run of several parts, or a copy of a game its configuration runs several of (<see cref="Copy"/>), or a
+/// configuration run before or after another (<see cref="Step"/>), in a tab of the Run window: its own console, the program running in it (a ProcessRunner of its own, which Stop and Restart
 /// end and start again), what it runs and where it stands; a Compose part shows the Run window's own console, where its
 /// run's log is followed (<see cref="OfContainers"/>), as a game Run started there does once a copy runs beside it
 /// (<see cref="OfConsole"/>). Its tab's Rerun restarts it alone and its Stop ends it alone; the run's Stop ends every part.
@@ -53,6 +53,11 @@ public sealed class PartRun : INamedRun, IDisposable
     public static PartRun OfConsole(string name, RunPart part, OutputView console, ProcessRunner runner, Func<bool> ours, RunConfiguration project, GameCopy copy) =>
         new(name, copy.Configuration, copy.Place, part, console, runner) { ours = ours, Project = project, Copy = copy };
 
+    /// <summary>The program of a configuration with steps run before or after it, over the Run window's console its own start
+    /// uses, while <paramref name="ours"/> says it is its (<see cref="IsMain"/>): shown among the tabs of its steps.</summary>
+    public static PartRun OfMain(string name, int place, RunPart part, OutputView console, ProcessRunner runner, Func<bool> ours) =>
+        new(name, name, place, part, console, runner) { ours = ours, IsMain = true };
+
     private readonly bool owned;
     private Func<bool> ours = () => true;
     private Action? stopContainers;
@@ -81,6 +86,12 @@ public sealed class PartRun : INamedRun, IDisposable
     /// <summary>For a copy of a game its configuration runs several of, which copy it is; null for a part of a run.</summary>
     public GameCopy? Copy { get; init; }
 
+    /// <summary>Whether it is the tab of a configuration's own program beside its steps', which its own start and Stop run.</summary>
+    public bool IsMain { get; private init; }
+
+    /// <summary>For a configuration run before or after another's program, that step; null for any other.</summary>
+    public RunStep? Step { get; init; }
+
     /// <summary>What its program was last started by; null before, and for one that is no project's.</summary>
     public LaunchPlan? Plan { get; internal set; }
 
@@ -98,6 +109,9 @@ public sealed class PartRun : INamedRun, IDisposable
     public Mcp.AgentConnection? StartedBy { get; set; }
 
     public PartState State { get; private set; } = PartState.Waiting;
+
+    /// <summary>Whether its program has run: one that ended without may never have had its turn.</summary>
+    public bool HasRun { get; private set; }
 
     /// <summary>Where it stands changed, for its tab's words.</summary>
     public event EventHandler? StateChanged;
@@ -160,6 +174,7 @@ public sealed class PartRun : INamedRun, IDisposable
             return;
         }
         State = state;
+        HasRun |= state == PartState.Running;
         if (state == PartState.Ended)
         {
             Console.SetRunning(false);
@@ -176,7 +191,7 @@ public sealed class PartRun : INamedRun, IDisposable
         PartState.Waiting => "waiting",
         PartState.Starting => "starting",
         PartState.Running => "running",
-        _ => exitCode is { } code ? string.Create(CultureInfo.InvariantCulture, $"ended {code}") : "ended",
+        _ => exitCode is { } code ? string.Create(CultureInfo.InvariantCulture, $"ended {code}") : HasRun ? "ended" : "not started",
     };
 
     public void Dispose()

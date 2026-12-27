@@ -184,6 +184,20 @@ public sealed class SolutionLaunchTests : IDisposable
         Assert.Null(SolutionLaunch.Moved("{ \"Name\": \"x\" }", root, root, [(At("Api"), At("Gateway"))]));
     }
 
+    /// <summary>The names of what runs before and after a run are read and written with it, and one that names none is left as
+    /// it was written.</summary>
+    [Fact]
+    public void A_runs_file_holds_what_runs_before_and_after_a_run()
+    {
+        const string Text = "{\n  \"runs\": [\n    { \"name\": \"Web\", \"after\": [\"Clean\"], \"parts\": [ { \"command\": \"serve\" } ] }\n  ]\n}\n";
+        RunsFileRun run = Assert.Single(RunsFile.Parse(Text, root).Runs);
+        Assert.Equal((0, "Clean"), (run.Before.Count, Assert.Single(run.After)));
+        Assert.Equal(Text, RunsFile.Written(Text, [run], root).Text);
+        RunsFileRun changed = Assert.Single(RunsFile.Parse(RunsFile.Written(Text, [run with { Before = ["Migrate", "Seed"], After = [] }], root).Text!, root).Runs);
+        Assert.Equal(["Migrate", "Seed"], changed.Before);
+        Assert.Empty(changed.After);
+    }
+
     /// <summary>A folder's runs as a person writes them: a comment, a step, a script waiting for a line, a project and a
     /// command with its folder and variables, and a member Passenger does not model.</summary>
     private const string Runs = "{\n  // ours\n  \"passengerRuns\": 1,\n  \"runs\": [\n    {\n      \"name\": \"Web\",\n      \"parts\": [\n"

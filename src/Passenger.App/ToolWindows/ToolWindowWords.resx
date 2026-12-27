@@ -984,6 +984,10 @@
     <value>ended</value>
     <comment>Beside a part's name on its tab in the Run window: it has ended.</comment>
   </data>
+  <data name="PartNotStarted" xml:space="preserve">
+    <value>not started</value>
+    <comment>Beside a part's name on its tab in the Run window: the run went no further before its turn came, or it could not start.</comment>
+  </data>
   <data name="PartEndedWith" xml:space="preserve">
     <value>ended {code}</value>
     <comment>Beside a part's name on its tab in the Run window: it has ended with the exit code {code}.</comment>

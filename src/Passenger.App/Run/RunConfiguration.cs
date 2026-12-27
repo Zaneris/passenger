@@ -86,6 +86,22 @@ public sealed record RunConfiguration
     /// the one its script's first line or extension names, else the system's (<see cref="ShellScripts"/>).</summary>
     public string Shell { get; init; } = string.Empty;
 
+    /// <summary>The configurations run before its program starts, by their names, each once the one before it has ended with exit
+    /// code 0 (<see cref="RunSteps"/>).</summary>
+    public List<string> Before { get; init; } = [];
+
+    /// <summary>The configurations run once its program has ended, by their names, one after another.</summary>
+    public List<string> After { get; init; } = [];
+
+    /// <summary>Whether it runs others before or after its program.</summary>
+    [JsonIgnore]
+    public bool HasSteps => Before.Count > 0 || After.Count > 0;
+
+    /// <summary>Whether it runs one program on this machine that may end by itself, as one run before or after another must:
+    /// no containers, AppHost, several parts, nor an engine's or a web server's.</summary>
+    [JsonIgnore]
+    public bool IsOneProgram => !IsContainer && !IsMultiple && !Aspire && !GodotEditor && !PlaysInEditor && !WebSite;
+
     /// <summary>Whether Passenger coordinates this AppHost and its project resources.</summary>
     public bool Aspire { get; init; }
 
@@ -266,8 +282,9 @@ public sealed record RunConfiguration
     public RunsFileRun? RunRead { get; init; }
 
     /// <summary>For a run of several parts, whether Visual Studio's <c>.slnLaunch</c> can hold it, beside a solution: each part
-    /// a .NET project with nothing of its own but its action and launch profile (<see cref="RunPart.FitsSolutionLaunch"/>).</summary>
-    public bool FitsSolutionLaunch(string? solution) => solution is not null && Starts.All(s => s.FitsSolutionLaunch);
+    /// a .NET project with nothing of its own but its action and launch profile (<see cref="RunPart.FitsSolutionLaunch"/>), and
+    /// nothing run before or after them.</summary>
+    public bool FitsSolutionLaunch(string? solution) => solution is not null && !HasSteps && Starts.All(s => s.FitsSolutionLaunch);
 
     /// <summary>Whether it runs containers rather than programs on this machine.</summary>
     [JsonIgnore]
@@ -716,6 +733,8 @@ public sealed record RunConfiguration
         ScriptFile = ScriptFile ?? string.Empty,
         Commands = Commands ?? string.Empty,
         Shell = Shell?.Trim() ?? string.Empty,
+        Before = [.. (Before ?? []).Where(n => !string.IsNullOrWhiteSpace(n))],
+        After = [.. (After ?? []).Where(n => !string.IsNullOrWhiteSpace(n))],
         Arguments = Arguments ?? string.Empty,
         GodotCopies = Math.Clamp(GodotCopies, 1, GameCopies.Most),
         CopyArguments = [.. (CopyArguments ?? []).Select(a => a ?? string.Empty).Take(GameCopies.Most)],
@@ -769,6 +788,8 @@ public sealed record RunConfiguration
     {
         Starts = [.. Starts.Select(s => s with { Environment = new Dictionary<string, string>(s.Environment), ComposeFiles = [.. s.ComposeFiles], Services = [.. s.Services] })],
         Environment = new Dictionary<string, string>(Environment),
+        Before = [.. Before],
+        After = [.. After],
         LinkedAppHosts = [.. LinkedAppHosts],
         ComposeFiles = [.. ComposeFiles],
         EnvFiles = [.. EnvFiles],

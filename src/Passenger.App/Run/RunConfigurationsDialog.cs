@@ -91,17 +91,24 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private bool showing;
 
     /// <summary>A configuration as the window lists it now, asked of each row as the dialog's fields leave it.</summary>
-    private readonly Func<RunConfiguration, ListedConfiguration> listed;
+    private readonly Func<RunConfiguration, IReadOnlyList<RunConfiguration>, ListedConfiguration> listing;
+
+    /// <summary>A configuration as every list shows it, those it runs before and after itself found among the dialog's rows.</summary>
+    private ListedConfiguration Listed(RunConfiguration configuration) => listing(configuration, Rows);
 
     public RunConfigurationsDialog(IReadOnlyList<RunConfiguration> generated, IReadOnlyList<RunConfiguration> own,
         IReadOnlyList<ProjectModel> projects, string? chosen, Action<IReadOnlyList<RunConfiguration>, IReadOnlyList<RunConfiguration>, string?> apply,
-        Func<RunConfiguration, ListedConfiguration> listed, IReadOnlyList<RunConfiguration>? profiles = null, string? solution = null, IReadOnlyList<Words>? unread = null,
+        Func<RunConfiguration, IReadOnlyList<RunConfiguration>, ListedConfiguration> listing, IReadOnlyList<RunConfiguration>? profiles = null, string? solution = null, IReadOnlyList<Words>? unread = null,
         IReadOnlyList<BuildConfiguration>? buildConfigurations = null, BuildConfiguration? folderBuild = null)
     {
         FormRows.Scope(this);
         this.buildConfigurations = buildConfigurations ?? [];
         this.folderBuild = folderBuild;
-        this.listed = listed;
+        this.listing = listing;
+        BeforeSteps.Offered = AfterSteps.Offered = OfferedSteps;
+        (BeforeSteps.AddButton.Name, AfterSteps.AddButton.Name) = ("AddBeforeButton", "AddAfterButton");
+        BeforeSteps.Changed += (_, _) => Edit(c => c with { Before = [.. BeforeSteps.Names] });
+        AfterSteps.Changed += (_, _) => Edit(c => c with { After = [.. AfterSteps.Names] });
         this.generated = [.. generated.Select(Made)];
         mine = [.. own.Select(c => new Entry(c))];
         launches = [.. (profiles ?? []).Select(c => new Entry(c))];
@@ -345,6 +352,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
             (builtRows[2] = Row(LaunchWords.BeforeLaunchLabel, BuildBox, fields: ["buildBeforeLaunch"]), [RunKind.Project]),
             (Row(LaunchWords.PartsLabel, new StackPanel { Spacing = Gaps.Small, Children = { StartsTable, AddPartButton } }, top: true), [RunKind.Projects]),
             (Row(null, SharedBox), [RunKind.Projects]),
+            (Row(LaunchWords.RunBeforeLabel, BeforeSteps, top: true, fields: ["before"]), Enum.GetValues<RunKind>()),
+            (Row(LaunchWords.RunAfterLabel, AfterSteps, top: true, fields: ["after"]), Enum.GetValues<RunKind>()),
         ];
 
         WriteButton = new Button { [ShownWords.ContentProperty] = LaunchWords.WriteToProfileButton, Name = "WriteButton" };
@@ -595,6 +604,16 @@ public sealed class RunConfigurationsDialog : IdeWindow
     /// <summary>A package.json script configuration's script and its package's folder.</summary>
     public TextBlock ScriptText { get; } = new() { VerticalAlignment = VerticalAlignment.Center };
 
+    /// <summary>The configurations run before the chosen one's program starts.</summary>
+    public RunStepsEditor BeforeSteps { get; } = new(LaunchWords.NothingBefore) { Name = "BeforeSteps" };
+
+    /// <summary>The configurations run once the chosen one's program has ended.</summary>
+    public RunStepsEditor AfterSteps { get; } = new(LaunchWords.NothingAfter, LaunchWords.AfterNote) { Name = "AfterSteps" };
+
+    /// <summary>The configurations that may run before or after the chosen one, each with why it can't.</summary>
+    private IReadOnlyList<(string Name, Words? WhyNot)> OfferedSteps() => Chosen is not { } chosen ? []
+        : [.. Rows.Where(r => !RunSteps.Same(r.Name, chosen.Name)).Select(r => (r.Name, RunSteps.Of(chosen with { Before = [r.Name], After = [] }, Rows, projects).Problem))];
+
     /// <summary>What a shell command runs: a script file, or commands typed in place.</summary>
     public ComboBox ShellRunsBox { get; }
 
@@ -792,7 +811,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
     /// <summary>A run of several parts' note and Share's tip, as the run stands.</summary>
     private void ShowNote(RunConfiguration run)
     {
-        ShownWords.Set(note, TextBlock.TextProperty, LaunchNote(run, listed(run).WhyNot));
+        ShownWords.Set(note, TextBlock.TextProperty, LaunchNote(run, Listed(run).WhyNot));
         note.IsVisible = true;
         ShownWords.Set(SharedBox, ToolTip.TipProperty, SharedTip(run));
     }
@@ -961,6 +980,10 @@ public sealed class RunConfigurationsDialog : IdeWindow
             Say(why.Problem);
             list.SelectedItem = why.Row;
             return false;
+        }
+        foreach (Entry each in Entries.Where(e => !RunSteps.Same(e.NamedAs, e.Configuration.Name)).ToList())
+        {
+            Renamed(each);
         }
         Say(null);
         apply([.. mine.Select(e => e.Configuration)], [.. generated.Select(e => e.Configuration with { Source = e.Source })], keepChosen?.Configuration.Name ?? Chosen?.Name);
@@ -1282,9 +1305,13 @@ public sealed class RunConfigurationsDialog : IdeWindow
         }
         bool renamed = after.Name != row.Configuration.Name;
         bool wasChanged = row.IsChanged;
-        bool saysOtherwise = listed(after).Beside?.English != listed(row.Configuration).Beside?.English;
+        bool saysOtherwise = Listed(after).Beside?.English != Listed(row.Configuration).Beside?.English;
         row.Configuration = after;
         written = null;
+        if (renamed)
+        {
+            Renamed(row);
+        }
         if (renamed || row.IsChanged != wasChanged)
         {
             // A rename, or a change from the source, shows in the list as it is typed; the fields hold what they show already.
@@ -1312,6 +1339,23 @@ public sealed class RunConfigurationsDialog : IdeWindow
             ShowNoteOn(after);
         }
         ShowChanges(row);
+    }
+
+    /// <summary>Those that run a configuration before or after themselves name it as it is called now: once no other has the name
+    /// it is typed to, which may be another's on the way.</summary>
+    private void Renamed(Entry renamed)
+    {
+        string name = renamed.Configuration.Name;
+        if (name.Length == 0 || Entries.Any(e => e != renamed && (RunSteps.Same(e.Configuration.Name, name) || RunSteps.Same(e.NamedAs, name))))
+        {
+            return;
+        }
+        List<string> Now(List<string> names) => [.. names.Select(n => RunSteps.Same(n, renamed.NamedAs) ? name : n)];
+        foreach (Entry each in Entries.Where(e => e.Configuration.HasSteps && e.Configuration.Before.Concat(e.Configuration.After).Any(n => RunSteps.Same(n, renamed.NamedAs))))
+        {
+            each.Configuration = each.Configuration with { Before = Now(each.Configuration.Before), After = Now(each.Configuration.After) };
+        }
+        renamed.NamedAs = name;
     }
 
     /// <summary>A launch profile chosen fills the fields with its values; none keeps them.</summary>
@@ -1483,6 +1527,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
             {
                 built.IsVisible = false;
             }
+            BeforeSteps.Set(shown.Before);
+            AfterSteps.Set(shown.After);
             variables.Set(shown.Environment);
             if (shown.IsMultiple)
             {
@@ -1513,7 +1559,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
 
     private void ShowNoteOn(RunConfiguration shown)
     {
-        Words? said = NoteOn(shown, Project(shown), listed(shown).WhyNot);
+        Words? said = NoteOn(shown, Project(shown), Listed(shown).WhyNot);
         ShownWords.Set(note, TextBlock.TextProperty, said);
         note.IsVisible = said is not null;
     }
@@ -1651,7 +1697,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         return line.Showing<Entry>(entry =>
         {
             RunConfiguration row = entry.Configuration;
-            ListedConfiguration now = listed(row);
+            ListedConfiguration now = Listed(row);
             ShownWords.Set(name, TextBlock.TextProperty, now.Shown);
             bool changed = now.WhyNot is null && entry.IsChanged;
             name.Classes.Set(StyleClasses.Muted, now.WhyNot is not null);
@@ -1683,6 +1729,9 @@ public sealed class RunConfigurationsDialog : IdeWindow
         public RunConfiguration Configuration { get; set; } = configuration;
 
         public RunConfiguration? Source { get; set; } = source;
+
+        /// <summary>The name those that run it before or after themselves call it by, its own but while another has that.</summary>
+        public string NamedAs { get; set; } = configuration.Name;
 
         /// <summary>Whether it is a generated one changed from its source.</summary>
         public bool IsChanged => Source is not null && ConfigurationEdit.Between(Source, Configuration) is not null;

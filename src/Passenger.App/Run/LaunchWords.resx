@@ -1772,6 +1772,74 @@
     <value>Environment variables</value>
     <comment>A part's details: its environment variables.</comment>
   </data>
+  <data name="RunBeforeLabel" xml:space="preserve">
+    <value>Run before</value>
+    <comment>Edit Configurations: a row's label: the other configurations run before this one's program starts, in a table.</comment>
+  </data>
+  <data name="RunAfterLabel" xml:space="preserve">
+    <value>Run after</value>
+    <comment>Edit Configurations: a row's label: the other configurations run once this one's program has ended, in a table.</comment>
+  </data>
+  <data name="StepColumn" xml:space="preserve">
+    <value>Configuration</value>
+    <comment>Edit Configurations: the title of the one column of the tables of configurations run before and after this one.</comment>
+  </data>
+  <data name="NothingBefore" xml:space="preserve">
+    <value>Nothing runs before it</value>
+    <comment>Edit Configurations: in place of rows, while no configuration is named to run before this one.</comment>
+  </data>
+  <data name="NothingAfter" xml:space="preserve">
+    <value>Nothing runs after it</value>
+    <comment>Edit Configurations: in place of rows, while no configuration is named to run after this one.</comment>
+  </data>
+  <data name="AfterNote" xml:space="preserve">
+    <value>They run once the program ends, by itself or by Stop. A second Stop, a restart or closing the folder leaves them out.</value>
+    <comment>Edit Configurations: under the table of configurations run after this one: when they run. Stop is the action's name.</comment>
+  </data>
+  <data name="AddStep" xml:space="preserve">
+    <value>Add Configuration</value>
+    <comment>Edit Configurations: the button under the tables of configurations run before and after this one, whose menu lists the folder's configurations.</comment>
+  </data>
+  <data name="RemoveStep" xml:space="preserve">
+    <value>Take out</value>
+    <comment>Edit Configurations: the tip of the × that takes a configuration out of those run before or after this one.</comment>
+  </data>
+  <data name="NoOtherConfigurations" xml:space="preserve">
+    <value>No other configurations</value>
+    <comment>Edit Configurations: in the menu of configurations to run before or after this one, where the folder has no other.</comment>
+  </data>
+  <data name="StepGone" xml:space="preserve">
+    <value>it runs {step} before or after it, which is no longer here</value>
+    <comment>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": a configuration it names to run before or after itself, {step}, is none of the folder's.</comment>
+  </data>
+  <data name="StepsGoRound" xml:space="preserve">
+    <value>it would come to run itself ({round})</value>
+    <comment>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configurations it runs before or after itself come round to it. {round} their names with arrows between them, as Migrate → Seed → Migrate.</comment>
+  </data>
+  <data name="StepNotOneProgram" xml:space="preserve">
+    <value>{step} does not run one program on this machine that ends</value>
+    <comment>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configuration {step}, named to run before or after it, runs containers, an AppHost, several parts, or an engine's editor. Also why {step} is greyed in Edit Configurations' menu.</comment>
+  </data>
+  <data name="RunningStep" xml:space="preserve">
+    <value>{when, select, before {Running {step} before {name}} other {Running {step} after {name}}}</value>
+    <comment>The status bar while a configuration, {step}, runs before or after another's program, {name}; {when} is before or after.</comment>
+  </data>
+  <data name="NotStartedForStep" xml:space="preserve">
+    <value>{name} did not start: {why}</value>
+    <comment>Why a configuration's program did not start, in the Run window's tab of the configuration run before it and in the status bar; {why} what became of that one (StepExited, StepStopped, StepNotStarted).</comment>
+  </data>
+  <data name="StepExited" xml:space="preserve">
+    <value>{when, select, before {{step}, which runs before {of}, ended with exit code {code}} other {{step}, which runs after {of}, ended with exit code {code}}}</value>
+    <comment>What became of a configuration run before or after another's program, {of}; {when} is before or after.</comment>
+  </data>
+  <data name="StepStopped" xml:space="preserve">
+    <value>{when, select, before {{step}, which runs before {of}, was stopped} other {{step}, which runs after {of}, was stopped}}</value>
+    <comment>What became of a configuration run before or after another's program, {of}, which a person stopped; {when} is before or after.</comment>
+  </data>
+  <data name="StepNotStarted" xml:space="preserve">
+    <value>{when, select, before {{step}, which runs before {of}, did not start: {why}} other {{step}, which runs after {of}, did not start: {why}}}</value>
+    <comment>What became of a configuration run before or after another's program, {of}, whose own program could not start; {when} is before or after.</comment>
+  </data>
   <data name="RemovePart" xml:space="preserve">
     <value>Remove Part</value>
     <comment>The button that removes a part from a run of several parts.</comment>

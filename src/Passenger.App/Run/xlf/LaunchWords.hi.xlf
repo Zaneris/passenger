@@ -2202,6 +2202,91 @@
         <target state="translated" state-qualifier="leveraged-mt">एनवायरनमेंट वेरिएबल</target>
         <note>A part's details: its environment variables.</note>
       </trans-unit>
+      <trans-unit id="RunBeforeLabel">
+        <source>Run before</source>
+        <target state="translated" state-qualifier="leveraged-mt">इससे पहले चलाएँ</target>
+        <note>Edit Configurations: a row's label: the other configurations run before this one's program starts, in a table.</note>
+      </trans-unit>
+      <trans-unit id="RunAfterLabel">
+        <source>Run after</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके बाद चलाएँ</target>
+        <note>Edit Configurations: a row's label: the other configurations run once this one's program has ended, in a table.</note>
+      </trans-unit>
+      <trans-unit id="StepColumn">
+        <source>Configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">कॉन्फ़िगरेशन</target>
+        <note>Edit Configurations: the title of the one column of the tables of configurations run before and after this one.</note>
+      </trans-unit>
+      <trans-unit id="NothingBefore">
+        <source>Nothing runs before it</source>
+        <target state="translated" state-qualifier="leveraged-mt">इससे पहले कुछ नहीं चलता</target>
+        <note>Edit Configurations: in place of rows, while no configuration is named to run before this one.</note>
+      </trans-unit>
+      <trans-unit id="NothingAfter">
+        <source>Nothing runs after it</source>
+        <target state="translated" state-qualifier="leveraged-mt">इसके बाद कुछ नहीं चलता</target>
+        <note>Edit Configurations: in place of rows, while no configuration is named to run after this one.</note>
+      </trans-unit>
+      <trans-unit id="AfterNote">
+        <source>They run once the program ends, by itself or by Stop. A second Stop, a restart or closing the folder leaves them out.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ये प्रोग्राम के ख़त्म होने पर चलते हैं, चाहे वह ख़ुद ख़त्म हो या रोकें से। दूसरी बार रोकें, दोबारा शुरू करना या फ़ोल्डर बंद करना इन्हें छोड़ देता है।</target>
+        <note>Edit Configurations: under the table of configurations run after this one: when they run. Stop is the action's name.</note>
+      </trans-unit>
+      <trans-unit id="AddStep">
+        <source>Add Configuration</source>
+        <target state="translated" state-qualifier="leveraged-mt">कॉन्फ़िगरेशन जोड़ें</target>
+        <note>Edit Configurations: the button under the tables of configurations run before and after this one, whose menu lists the folder's configurations.</note>
+      </trans-unit>
+      <trans-unit id="RemoveStep">
+        <source>Take out</source>
+        <target state="translated" state-qualifier="leveraged-mt">हटाएँ</target>
+        <note>Edit Configurations: the tip of the × that takes a configuration out of those run before or after this one.</note>
+      </trans-unit>
+      <trans-unit id="NoOtherConfigurations">
+        <source>No other configurations</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई और कॉन्फ़िगरेशन नहीं</target>
+        <note>Edit Configurations: in the menu of configurations to run before or after this one, where the folder has no other.</note>
+      </trans-unit>
+      <trans-unit id="StepGone">
+        <source>it runs {step} before or after it, which is no longer here</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह अपने से पहले या बाद में {step} चलाता है, जो अब यहाँ नहीं है</target>
+        <note>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": a configuration it names to run before or after itself, {step}, is none of the folder's.</note>
+      </trans-unit>
+      <trans-unit id="StepsGoRound">
+        <source>it would come to run itself ({round})</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह घूमकर ख़ुद को ही चलाने लगेगा ({round})</target>
+        <note>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configurations it runs before or after itself come round to it. {round} their names with arrows between them, as Migrate → Seed → Migrate.</note>
+      </trans-unit>
+      <trans-unit id="StepNotOneProgram">
+        <source>{step} does not run one program on this machine that ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">{step} इस कंप्यूटर पर कोई ऐसा एक प्रोग्राम नहीं चलाता जो ख़त्म होता हो</target>
+        <note>Why a configuration cannot run here, after its name and "cannot run here:" or "cannot run:": the configuration {step}, named to run before or after it, runs containers, an AppHost, several parts, or an engine's editor. Also why {step} is greyed in Edit Configurations' menu.</note>
+      </trans-unit>
+      <trans-unit id="RunningStep">
+        <source>{when, select, before {Running {step} before {name}} other {Running {step} after {name}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {{name} से पहले {step} चल रहा है} other {{name} के बाद {step} चल रहा है}}</target>
+        <note>The status bar while a configuration, {step}, runs before or after another's program, {name}; {when} is before or after.</note>
+      </trans-unit>
+      <trans-unit id="NotStartedForStep">
+        <source>{name} did not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} शुरू नहीं हुआ: {why}</target>
+        <note>Why a configuration's program did not start, in the Run window's tab of the configuration run before it and in the status bar; {why} what became of that one (StepExited, StepStopped, StepNotStarted).</note>
+      </trans-unit>
+      <trans-unit id="StepExited">
+        <source>{when, select, before {{step}, which runs before {of}, ended with exit code {code}} other {{step}, which runs after {of}, ended with exit code {code}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {{of} से पहले चलने वाला {step} एग्ज़िट कोड {code} के साथ ख़त्म हुआ} other {{of} के बाद चलने वाला {step} एग्ज़िट कोड {code} के साथ ख़त्म हुआ}}</target>
+        <note>What became of a configuration run before or after another's program, {of}; {when} is before or after.</note>
+      </trans-unit>
+      <trans-unit id="StepStopped">
+        <source>{when, select, before {{step}, which runs before {of}, was stopped} other {{step}, which runs after {of}, was stopped}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {{of} से पहले चलने वाला {step} रोक दिया गया} other {{of} के बाद चलने वाला {step} रोक दिया गया}}</target>
+        <note>What became of a configuration run before or after another's program, {of}, which a person stopped; {when} is before or after.</note>
+      </trans-unit>
+      <trans-unit id="StepNotStarted">
+        <source>{when, select, before {{step}, which runs before {of}, did not start: {why}} other {{step}, which runs after {of}, did not start: {why}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{when, select, before {{of} से पहले चलने वाला {step} शुरू नहीं हुआ: {why}} other {{of} के बाद चलने वाला {step} शुरू नहीं हुआ: {why}}}</target>
+        <note>What became of a configuration run before or after another's program, {of}, whose own program could not start; {when} is before or after.</note>
+      </trans-unit>
       <trans-unit id="RemovePart">
         <source>Remove Part</source>
         <target state="translated" state-qualifier="leveraged-mt">हिस्सा हटाएँ</target>

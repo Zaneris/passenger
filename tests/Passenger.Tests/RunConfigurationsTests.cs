@@ -149,6 +149,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         Flow.StepApart("a generated configurations logs and traces turned on for an agent are kept with the folder", () => new RunConfigurationsTests(folders, built), t => t.A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder());
         Flow.StepApart("every list of configurations stands in one order and says of each what the others say", () => new RunConfigurationsTests(folders, built), t => t.Every_list_of_configurations_stands_in_one_order_and_says_of_each_what_the_others_say());
         Flow.StepApart("a copy of a profile that cannot run kept by an earlier Passenger still runs and says it runs without it", () => new RunConfigurationsTests(folders, built), t => t.A_copy_of_a_profile_that_cannot_run_kept_by_an_earlier_Passenger_still_runs_and_says_it_runs_without_it());
+        Flow.StepApart("a debugged program and a script have what they name run before and after them a project among it", () => new RunConfigurationsTests(folders, built), t => t.A_debugged_program_and_a_script_have_what_they_name_run_before_and_after_them_a_project_among_it());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
         Flow.StepApart("a compose file and a launch profile that come while the solutions projects stay as they were reach the configurations", () => new RunConfigurationsTests(folders, built), t => t.A_compose_file_and_a_launch_profile_that_come_while_the_solutions_projects_stay_as_they_were_reach_the_configurations());
         Flow.StepApart("a program drawing with a terminal package is generated running in the terminal and the person may turn it off", () => new RunConfigurationsTests(folders, built), t => t.A_program_drawing_with_a_terminal_package_is_generated_running_in_the_terminal_and_the_person_may_turn_it_off());
@@ -370,6 +371,40 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
                 Assert.True(popup.Selected?.Configuration?.Name == "Mine", $"{action} opened on {popup.Selected?.Label}, not the configuration chosen, so Enter runs another");
                 Ui.Press(window, "ESCAPE");
             }
+        }
+    }
+
+    /// <summary>Debug runs what a program names before it starts and after its session has ended, in the Run window's tabs, a
+    /// generated configuration's as any's, kept as its change; and a .NET project is itself run before another, built first,
+    /// its output in its tab (#3776).</summary>
+    private void A_debugged_program_and_a_script_have_what_they_name_run_before_and_after_them_a_project_among_it()
+    {
+        SharedHello();
+        StepRecord record = new(Path.Combine(settings, "ran.txt"));
+        RunConfiguration Marks(string name) => new() { Name = name, Kind = RunKind.Shell, TypedInPlace = true, Commands = record.Writes(name) };
+        string[] Ran() => record.Lines();
+        MainWindow window = Keeping();
+        try
+        {
+            RunConfiguration hello = window.Configurations.Single(c => c.Name == "Hello");
+            window.Session.Configurations.Set([Marks("Before"), Marks("After"), Marks("Report") with { Before = ["Hello"] }],
+                [hello with { Before = ["Before"], After = ["After"], Source = hello }], "Hello", window.Session.Projects);
+            Assert.True(Ui.Await(window.DebugAsync(), "Hello's session to open", TimeSpan.FromMinutes(2)) is null, $"Hello was not debugged: {window.Status}");
+            Ui.WaitFor(() => Ran().Length == 2, () => $"what runs after Hello's session: {string.Join(", ", Ran())}", TimeSpan.FromMinutes(1));
+            Assert.Equal(["Before", "After"], Ran());
+            Ui.WaitFor(() => !window.IsRunning, "After to end");
+
+            Assert.True(window.SelectConfiguration("Report"));
+            Assert.True(Ui.Await(window.RunAsync(), "Report to start", TimeSpan.FromMinutes(2)) is null, $"Report did not start: {window.Status}");
+            Ui.WaitFor(() => Ran() is [.., "Report"], "Report to run");
+            // Hello as a step has its own run around it.
+            Assert.Equal(["Before", "After", "Before", "After", "Report"], Ran());
+            PartRun step = window.RunParts.Single(p => p.Name == "Hello");
+            Assert.True(step.ExitCode == 0 && step.Console.Document.Snapshot.ToString().Contains("[] in ", StringComparison.Ordinal), $"Hello did not run before Report:\n{step.Console.Document.Snapshot}");
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
