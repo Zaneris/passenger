@@ -155,7 +155,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         return true;
     }
 
-    /// <summary>Programs found while the server started, loaded once it has.</summary>
+    /// <summary>Programs found, and projects changed, while the server started, loaded once it has.</summary>
     private readonly List<string> found = [];
 
     /// <summary>Has the server load projects again whose files or imports changed (a Directory.Build.props edited), which
@@ -169,9 +169,15 @@ public sealed partial class CSharpService : IAsyncDisposable
             hold.Reached.TrySetResult();
             projects = [.. projects.Where(p => !PathNames.Same(p, hold.Project))];
         }
+        if (session is null)
+        {
+            // Still starting: it may have been given their builds as they were before.
+            found.AddRange(projects);
+            return;
+        }
         // Before it is sent: the server may ask for the builds its load reads at once.
         DateTime asking = DateTime.UtcNow;
-        Reloading(projects, asking, session?.Reload(projects) ?? 0);
+        Reloading(projects, asking, session.Reload(projects));
     }
 
     /// <summary>Holds back every load again the window asks of the server for a project until <paramref name="until"/> has
@@ -2247,7 +2253,7 @@ public sealed partial class CSharpService : IAsyncDisposable
             }
             if (found.Count > 0)
             {
-                started.Reload([.. found]);
+                started.Reload([.. found.Distinct(PathNames.Comparer)]);
                 found.Clear();
             }
             // One that ended before Exited was listened to (as its start came back to this thread) is replaced as any that ends.

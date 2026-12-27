@@ -72,6 +72,11 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
                 given[project.Path] = (infos, project.Diagnostics);
                 AnalyzerCopies.Building(project.Path, OutputsOf(infos));
             }
+            else
+            {
+                // Named again before its load took what it was given: that is of before what it changed for, so it is asked for.
+                given.TryRemove(project.Path, out _);
+            }
             // A program found in the folder as the server started, before it was told not to look, is this loader's alone.
             if (project.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
                 && services.GetService<ILspMiscellaneousFilesWorkspaceProvider>() is Microsoft.CodeAnalysis.LanguageServer.FileBasedPrograms.FileBasedProgramsProjectSystem own)

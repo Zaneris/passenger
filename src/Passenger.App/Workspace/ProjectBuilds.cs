@@ -378,6 +378,11 @@ public sealed class ProjectBuilds
         try
         {
             built = await Built(path);
+            // One whose packages came as it was built is built again: nothing the server watches says they did.
+            for (int tried = 1; tried < Tries && await BackgroundWork.Run(() => built.Inputs.Any(i => i.Presence && !Stamps.Holds(i))); tried++)
+            {
+                built = await Built(path);
+            }
         }
         finally
         {
@@ -390,6 +395,9 @@ public sealed class ProjectBuilds
         await LetGoneAsync(path, built.Inputs);
         return new FedProject(new ProjectInfoResult(built.Infos.ToString(), null, Said(built.Diagnostics)), await LookAsync(path, built.Inputs, () => Changed(built.Inputs)), AsRead(built.Inputs));
     }
+
+    /// <summary>How often a project's builds are made for one question of the server's while what they looked for comes and goes.</summary>
+    private const int Tries = 3;
 
     /// <summary>The looks under way at what a project's builds read, each with its project and what they read, which a
     /// folder about to go or move under one or among what it read waits for (<see cref="HoldOff"/>).</summary>

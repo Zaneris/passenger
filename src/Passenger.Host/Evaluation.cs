@@ -197,7 +197,7 @@ internal static class Evaluation
                 .Distinct(StringComparer.OrdinalIgnoreCase)],
             FeatureFiles = features,
             Properties = Carried(first, excluded),
-            Inputs = Inputs(file, each, excluded, [.. Before(above, LookedFor(path, first)), .. ConfigsLookedFor(each), .. IncludedHeads(path, items),
+            Inputs = Inputs(file, each, excluded, [.. Before(above, LookedFor(path, first)), .. ConfigsLookedFor(each), .. PackagesLookedFor(each), .. IncludedHeads(path, items),
                 .. definition is null ? [] : new[] { Stamps.File(definition) }]),
             Folders = Folders(path, folders, items.Select(i => i.Path).Concat(features)),
         };
@@ -563,6 +563,23 @@ internal static class Evaluation
             foreach (ProjectItem looked in project.GetItems("PotentialEditorConfigFiles").Concat(project.GetItems("GlobalAnalyzerConfigFiles")))
             {
                 yield return Stamps.Presence(looked.EvaluatedInclude, found.Contains(looked.EvaluatedInclude));
+            }
+        }
+    }
+
+    /// <summary>What an older project (<see cref="UsesSdk"/>) looks for in the packages folder of its packages.config, or wherever
+    /// else its text leads, stamped by whether it was there: the libraries its references' hint paths name and the build files
+    /// it imports where they exist. A restore brings them with every file the project reads as it was.</summary>
+    internal static IEnumerable<Stamp> PackagesLookedFor(IEnumerable<Project> evaluations)
+    {
+        foreach (Project project in evaluations.Where(p => !UsesSdk(p)))
+        {
+            IEnumerable<string> hinted = project.GetItems(MSBuildNames.Reference).Select(r => r.GetMetadataValue(MSBuildNames.HintPath));
+            IEnumerable<string> imported = project.Xml.Imports.Where(i => i.Condition.Contains("Exists", StringComparison.OrdinalIgnoreCase)).Select(i => project.ExpandString(i.Project));
+            foreach (string named in hinted.Concat(imported).Where(n => n.Length > 0 && !n.Contains('*')))
+            {
+                string path = Path.GetFullPath(BuildReads.Separated(named), project.DirectoryPath);
+                yield return Stamps.Presence(path, File.Exists(path));
             }
         }
     }

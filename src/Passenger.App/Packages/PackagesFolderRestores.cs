@@ -18,6 +18,10 @@ public sealed class PackagesFolderRestores(ProjectSession session, string scratc
     /// <summary>One restore at a time, each of what is lacking once the one before it is done.</summary>
     private readonly SemaphoreSlim turn = new(1, 1);
 
+    /// <summary>What a restore as the projects are read is put off for, for a test of projects loaded before their packages
+    /// come: looked again once it has ended; null for nothing.</summary>
+    public static Task? Until { get; set; }
+
     /// <summary>What the last restore that failed was to bring, so projects read again don't ask the feeds for ever.</summary>
     private string? failed;
 
@@ -32,7 +36,21 @@ public sealed class PackagesFolderRestores(ProjectSession session, string scratc
         return found.FirstOrDefault(f => f.Failed && building?.Contains(f.Project, PathNames.Comparer) == true)?.Said;
     }
 
-    protected override Task<IReadOnlyList<PackagesFolderSaid>> FindAsync() => BringAsync(null);
+    protected override Task<IReadOnlyList<PackagesFolderSaid>> FindAsync()
+    {
+        if (Until is not { IsCompleted: false } held)
+        {
+            return BringAsync(null);
+        }
+        IdeErrors.Observe(LookOnceAsync(held));
+        return Task.FromResult(Now);
+    }
+
+    private async Task LookOnceAsync(Task held)
+    {
+        await held.Ended();
+        UiThread.Post(LookAgain);
+    }
 
     private async Task<IReadOnlyList<PackagesFolderSaid>> BringAsync(Action<Words>? say)
     {

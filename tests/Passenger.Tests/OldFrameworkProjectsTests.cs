@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.App.Editors;
+using Passenger.App.Packages;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -17,6 +18,9 @@ namespace Passenger.Tests;
 [AboutMacOS("builds .NET Framework's older projects off Windows, as on macOS")]
 public sealed class OldFrameworkProjectsTests
 {
+    /// <summary>A wait's limit in minutes, or what is left of the running test's time within the run's limit on one.</summary>
+    private static TimeSpan Within(int minutes) => Limits.WithinHang(TimeSpan.FromMinutes(minutes));
+
     private const string Legacy = "xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\"";
 
     /// <summary>A console program with a library of 4.7.2, a Visual Basic program, a WPF app, a web project and NUnit's tests by
@@ -24,15 +28,27 @@ public sealed class OldFrameworkProjectsTests
     [AvaloniaFact]
     public void An_older_solution_is_read_and_built_as_it_is_and_on_windows_its_program_is_debugged()
     {
+        using IDisposable hang = Limits.BeginHang();
         string folder = Solution();
         Dictionary<string, string> before = Projects(folder);
+        // The packages come once the projects have loaded without them, as they do on a machine that loads fast.
+        TaskCompletionSource loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        PackagesFolderRestores.Until = loaded.Task;
         MainWindow window = Ui.OpenFolder(Path.Combine(folder, "Old.sln"), languageServer: true);
         try
         {
+            Flow.Step("a project whose package is still to come is read without it", () =>
+            {
+                window.OpenFile(Path.Combine(folder, "Checks/Tests.cs"));
+                OpenDocument document = window.EditorArea.Active!;
+                Ui.WaitFor(() => window.CSharpService is { IsReady: true } service && service.For(document)?.Diagnostics.Any(d => d.Code?.ToString() == "CS0246") == true,
+                    "the package's types missing in the code that uses them", Within(3));
+                loaded.SetResult();
+            });
             Flow.Step("packages.config's package is laid in the solution's packages folder as NuGet lays it, without what the cache keeps beside it", () =>
             {
                 string laid = Path.Combine(folder, "packages", $"NUnit.{TestPackages.NUnit}");
-                Ui.WaitFor(() => Directory.Exists(laid), () => $"the package in {laid}: {string.Join(" | ", window.BottomPanel.Problems.ToolsetProblems.Select(p => p.Message))}", TimeSpan.FromMinutes(3));
+                Ui.WaitFor(() => Directory.Exists(laid), () => $"the package in {laid}: {string.Join(" | ", window.BottomPanel.Problems.ToolsetProblems.Select(p => p.Message))}", Within(2));
                 Assert.True(File.Exists(Path.Combine(laid, "lib", "net462", "nunit.framework.dll")), "The package's library isn't where the project's hint path leads");
                 Assert.Equal([$"NUnit.{TestPackages.NUnit}.nupkg"], Directory.EnumerateFiles(laid, "*.nupkg*").Select(f => Path.GetFileName(f)!));
             });
@@ -45,12 +61,12 @@ public sealed class OldFrameworkProjectsTests
                     // The unused local's warning comes only of code checked with its types.
                     Ui.WaitFor(() => window.CSharpService is { IsReady: true } service && service.For(document)?.Diagnostics is { } said
                         && said.Any(d => d.Code?.ToString() == "CS0219") && said.All(d => d.Severity != Passenger.Lsp.DiagnosticSeverity.Error),
-                        () => $"{file} checked with no error: {string.Join(" | ", window.CSharpService?.For(document)?.Diagnostics.Select(d => d.Message) ?? [])}", TimeSpan.FromMinutes(4));
+                        () => $"{file} checked with no error: {string.Join(" | ", window.CSharpService?.For(document)?.Diagnostics.Select(d => d.Message) ?? [])}", Within(2));
                 }
             });
             Flow.Step("the solution builds, each project where it always did, and no file of a restore's where Visual Studio looks", () =>
             {
-                BuildOutcome built = Ui.Await(window.BuildAsync(), "the older solution's build", TimeSpan.FromMinutes(5));
+                BuildOutcome built = Ui.Await(window.BuildAsync(), "the older solution's build", Within(5));
                 Assert.True(built.Succeeded, $"The older solution did not build: {built.Message.English}\n{string.Join("\n", built.Output)}");
                 foreach (string made in (string[])["App/bin/Debug/App.exe", "App/bin/Debug/Lib.dll", "Basic/bin/Debug/Basic.exe", "Desk/bin/Debug/Desk.exe", "Web/bin/Web.dll", "Checks/bin/Debug/nunit.framework.dll"])
                 {
@@ -64,13 +80,13 @@ public sealed class OldFrameworkProjectsTests
                 Flow.Step("its program runs, and stops in the library at a breakpoint", () =>
                 {
                     Assert.True(window.SelectConfiguration("App"));
-                    Ui.Launched(window, window.RunAsync(), "Run of the older program", TimeSpan.FromMinutes(2));
+                    Ui.Launched(window, window.RunAsync(), "Run of the older program", Within(2));
                     Ui.WaitFor(() => !window.Runner.IsRunning, "the older program to end");
                     Assert.Contains("old words", window.BottomPanel.Run.Document.Snapshot.ToString(), StringComparison.Ordinal);
                     string path = Path.Combine(folder, "Lib", "Said.cs");
                     window.Debugger.Breakpoints.Toggle(path, Array.FindIndex(File.ReadAllLines(path), l => l.Contains("return said", StringComparison.Ordinal)));
-                    Ui.Launched(window, window.DebugAsync(), "Debug of the older program", TimeSpan.FromMinutes(3));
-                    Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused, () => $"the older program to stop: {window.Debugger.Output()}", TimeSpan.FromMinutes(2));
+                    Ui.Launched(window, window.DebugAsync(), "Debug of the older program", Within(3));
+                    Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused, () => $"the older program to stop: {window.Debugger.Output()}", Within(2));
                     Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(r => r.Name == "said" && r.Value == "\"old words\""), "the local the library's method made");
                     Ui.Run(window, AppActions.Stop);
                     Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end at Stop");
@@ -79,6 +95,8 @@ public sealed class OldFrameworkProjectsTests
         }
         finally
         {
+            PackagesFolderRestores.Until = null;
+            loaded.TrySetResult();
             window.Close();
         }
     }
