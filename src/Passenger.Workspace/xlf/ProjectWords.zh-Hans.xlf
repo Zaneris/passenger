@@ -267,6 +267,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} 的测试需要 {library}，它仅随 Visual Studio 提供。包 {framework} 和 {adapter} 包含相同的类型，并可运行其测试</target>
         <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
       </trans-unit>
+      <trans-unit id="WorkflowsUnbuilt">
+        <source>{project} holds workflows of Workflow 3 (.xoml), which .NET Framework builds only with its own compiler of 2012, all of the project's code with them, so Passenger doesn't build it. Workflows of Workflow 4 (.xaml) are built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 包含 Workflow 3 的工作流 (.xoml)。.NET Framework 只能用其自带的 2012 年编译器连同项目的全部代码一起生成它们，因此 Passenger 不生成该项目。Workflow 4 的工作流 (.xaml) 可以生成</target>
+        <note>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

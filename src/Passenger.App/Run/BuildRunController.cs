@@ -776,9 +776,12 @@ public sealed partial class BuildRunController
         }
     }
 
-    /// <summary>A build's problem with why global.json's SDK does not build its project, where that is what it says.</summary>
+    /// <summary>A build's problem with why global.json's SDK does not build its project, where that is what it says, or as why
+    /// nothing builds its workflows, where what it lacks is their targets.</summary>
     private Problem Chosen(Problem problem) =>
-        problem.Code == Run.SdkChosen.TooOld && parts.SdkChosen?.Invoke() is { } chosen ? chosen.Placed(problem) : problem;
+        problem.Code == Run.SdkChosen.TooOld && parts.SdkChosen?.Invoke() is { } chosen ? chosen.Placed(problem)
+            : problem is { Code: "MSB4019", Path: { } lacking } && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, lacking))?.WorkflowsUnbuilt is { } why
+                ? problem with { Message = why.English, Worded = why } : problem;
 
     /// <summary>A problem's place as the editor counts its file's lines (<see cref="Placed(Problem, Func{string, TextSnapshot?})"/>),
     /// its files' texts read once a build.</summary>

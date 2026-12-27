@@ -267,6 +267,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Die Tests von {project} brauchen {library}, das nur mit Visual Studio kommt. Die Pakete {framework} und {adapter} enthalten dieselben Typen und führen die Tests aus</target>
         <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
       </trans-unit>
+      <trans-unit id="WorkflowsUnbuilt">
+        <source>{project} holds workflows of Workflow 3 (.xoml), which .NET Framework builds only with its own compiler of 2012, all of the project's code with them, so Passenger doesn't build it. Workflows of Workflow 4 (.xaml) are built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} enthält Workflows von Workflow 3 (.xoml), die .NET Framework nur mit seinem eigenen Compiler von 2012 erstellt, zusammen mit dem gesamten Code des Projekts; Passenger erstellt es daher nicht. Workflows von Workflow 4 (.xaml) werden erstellt</target>
+        <note>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

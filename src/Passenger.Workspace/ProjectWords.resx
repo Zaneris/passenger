@@ -224,4 +224,8 @@
     <value>{project}'s tests need {library}, which comes only with Visual Studio. The packages {framework} and {adapter} hold the same types, and run its tests</value>
     <comment>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</comment>
   </data>
+  <data name="WorkflowsUnbuilt" xml:space="preserve">
+    <value>{project} holds workflows of Workflow 3 (.xoml), which .NET Framework builds only with its own compiler of 2012, all of the project's code with them, so Passenger doesn't build it. Workflows of Workflow 4 (.xaml) are built</value>
+    <comment>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</comment>
+  </data>
 </root>

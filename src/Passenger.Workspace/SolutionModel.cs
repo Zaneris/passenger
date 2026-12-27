@@ -399,6 +399,16 @@ public sealed record ProjectModel(
         && project.Evaluated?.Dependencies.Any(d => d.Assemblies.Any(a => a.Path is null && a.Name.Equals(library, StringComparison.OrdinalIgnoreCase))) == true) is { } framework
         ? ProjectWords.TestsOfVisualStudio(project: project.Name, library: framework.VisualStudios!, framework: framework.Packages[^1], adapter: framework.Adapters[0]) : null);
 
+    /// <summary>What is said of a project of Workflow 3, the .xoml of before .NET Framework 4, which nothing here builds; null for
+    /// any other.</summary>
+    public Words? WorkflowsUnbuilt => OldWorkflows.Of(this);
+
+    /// <summary><see cref="WorkflowsUnbuilt"/>, read once for each model, by the kinds its ProjectTypeGuids names: Workflow 3's of
+    /// C# and of Visual Basic.</summary>
+    private static readonly ProjectFact<Words?> OldWorkflows = new(project => project.Property(MSBuildNames.ProjectTypeGuids) is { } kinds
+        && ((string[])["{14822709-B5A1-4724-98CA-57A101D1B079}", "{D59BE175-2ED0-4C54-BE3D-CDAA9F3214C8}"]).Any(kind => kinds.Contains(kind, StringComparison.OrdinalIgnoreCase))
+        ? ProjectWords.WorkflowsUnbuilt(project.Name) : null);
+
     /// <summary>Whether it holds tests VSTest or Microsoft.Testing.Platform runs: it says so (IsTestProject, MSTest.Sdk), or
     /// references a test SDK, an adapter or a Testing Platform test framework.</summary>
     public bool IsTestProject => Tests.Of(this);

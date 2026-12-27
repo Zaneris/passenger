@@ -267,6 +267,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{project} के टेस्ट को {library} चाहिए, जो केवल Visual Studio के साथ आता है। पैकेज {framework} और {adapter} में वही टाइप हैं और वे इसके टेस्ट चलाते हैं</target>
         <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
       </trans-unit>
+      <trans-unit id="WorkflowsUnbuilt">
+        <source>{project} holds workflows of Workflow 3 (.xoml), which .NET Framework builds only with its own compiler of 2012, all of the project's code with them, so Passenger doesn't build it. Workflows of Workflow 4 (.xaml) are built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में Workflow 3 के वर्कफ़्लो (.xoml) हैं, जिन्हें .NET Framework केवल 2012 के अपने कंपाइलर से, प्रोजेक्ट के सारे कोड के साथ बिल्ड करता है, इसलिए Passenger इसे बिल्ड नहीं करता। Workflow 4 के वर्कफ़्लो (.xaml) बिल्ड होते हैं</target>
+        <note>A row of Problems, an error, and what a build says, for an old project of Windows Workflow Foundation 3; {project} is its name. Workflow 3 and Workflow 4 are versions of Windows Workflow Foundation; .xoml and .xaml are their files' extensions.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

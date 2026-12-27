@@ -305,6 +305,10 @@ public sealed class OldFrameworkProjectsTests
         const string studios = "Microsoft.VisualStudio.QualityTools.UnitTestFramework";
         TestFolders.Write(folder, "Studio/Studio.csproj", Project("Studio", "Library", ["System", studios], "<Compile Include=\"Code.cs\" />"));
         TestFolders.Write(folder, "Studio/Code.cs", "public class Code { }\n");
+        TestFolders.Write(folder, "Three/Three.csproj", Project("Three", "Library", ["System"], "<Compile Include=\"Code.cs\" />")
+            .Replace("<OutputType>", "<ProjectTypeGuids>{14822709-B5A1-4724-98CA-57A101D1B079};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids><OutputType>", StringComparison.Ordinal)
+            .Replace("</Project>", "<Import Project=\"$(MSBuildToolsPath)\\Workflow.Targets\" /></Project>", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Three/Code.cs", "public class Code { }\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
@@ -314,6 +318,10 @@ public sealed class OldFrameworkProjectsTests
             Problem told = Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Older");
             Assert.Equal((ProblemSeverity.Message, ProjectWords.NetFrameworkUnsupported("Older", "4.5.2", SupportedVersions.NetFramework.Least).English), (told.Severity, told.Message));
             Assert.DoesNotContain(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Model");
+            string workflows = ProjectWords.WorkflowsUnbuilt("Three").English;
+            Assert.Equal((ProblemSeverity.Error, workflows), Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Three") is var three ? (three.Severity, three.Message) : default);
+            BuildOutcome unbuilt = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Three", "Three.csproj")], TestContext.Current.CancellationToken), "the build of a project of Workflow 3", TimeSpan.FromMinutes(3));
+            Assert.Equal([workflows], unbuilt.Problems.Select(p => p.Message));
 
             BuildOutcome model = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Model", "Model.csproj")], TestContext.Current.CancellationToken), "the build of a project with a model", TimeSpan.FromMinutes(3));
             Assert.Equal(["PNF0003"], model.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => p.Code));
