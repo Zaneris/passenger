@@ -36,29 +36,29 @@ public sealed class WebApplicationTests
                 Ui.WaitFor(() => Console(window).Contains("Default.aspx", StringComparison.Ordinal), () => $"the request to show in the console: {Console(window)}");
             });
             Flow.Step("Stop ends it, and its port is free again", () => Stop(window, shop));
-            Flow.Step("an HTTPS port its settings name answers beside the other where Windows has a certificate for it, else the console says it has none", () =>
+            Flow.Step("an HTTPS port its settings name answers beside the other, or the console says that it doesn't", () =>
             {
-                // IIS Express's setup gives these ports its certificate, on most machines.
+                // IIS Express's setup gives these ports its certificate, which some machines have lost since.
                 int secure = Enumerable.Range(44300, 100).First(PortIsFree);
-                bool certified = Assert.IsType<bool>(PortCertificates.BoundTo(secure));
                 Settings(folder, $"<IISExpressSSLPort>{secure}</IISExpressSSLPort>");
                 Listens(window, () => window.RunAsync(), "Run of the web application with HTTPS");
                 Assert.Equal("the shop started, 64", Asked(shop, "Default.aspx"));
-                Assert.Equal(!certified, Console(window).Contains(LaunchWords.HttpsUncertified($"{secure}").Shown, StringComparison.Ordinal));
-                if (certified)
+                Task<string> asked = Waiting.Apart(() => AskAsync(secure, "Default.aspx", secure: true));
+                Ui.WaitFor(() => asked.IsCompleted, "HTTPS to answer or not");
+                Assert.Equal(!asked.IsCompletedSuccessfully, Console(window).Contains(LaunchWords.HttpsUnanswered($"{secure}").Shown, StringComparison.Ordinal));
+                if (asked.IsCompletedSuccessfully)
                 {
-                    Assert.Equal("the shop started, 64", Ui.Await(AskAsync(secure, "Default.aspx", secure: true), "the answer over HTTPS"));
+                    Assert.Equal("the shop started, 64", Ui.Await(asked, "the answer over HTTPS"));
                 }
                 Stop(window, shop);
             });
             Flow.Step("an app whose own address is an HTTPS one with no certificate opens over HTTP, and the console says so", () =>
             {
                 int bare = WebAddress.FreeLoopbackPort();
-                Assert.False(PortCertificates.BoundTo(bare));
                 Settings(folder, $"<IISUrl>https://localhost:{bare}/</IISUrl><DevelopmentServerPort>{shop}</DevelopmentServerPort>");
                 Listens(window, () => window.RunAsync(), "Run of an app at an HTTPS address");
                 Assert.Equal($"http://localhost:{shop}/", window.Browsed[^1].AbsoluteUri);
-                Assert.Contains(LaunchWords.HttpsUncertifiedOpensHttp(port: $"{bare}", address: $"http://localhost:{shop}/").Shown, Console(window), StringComparison.Ordinal);
+                Assert.Contains(LaunchWords.HttpsUnansweredOpensHttp(port: $"{bare}", address: $"http://localhost:{shop}/").Shown, Console(window), StringComparison.Ordinal);
                 Stop(window, shop);
                 File.Delete(Path.Combine(folder, "Shop", "Shop.csproj.user"));
             });

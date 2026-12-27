@@ -181,9 +181,16 @@ public sealed class OldFrameworkProjectsTests
             Assert.Equal(["PNF0003"], model.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => p.Code));
 
             BuildOutcome older = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Older", "Older.csproj")], TestContext.Current.CancellationToken), "the build of a project whose reference assemblies nobody has", TimeSpan.FromMinutes(3));
-            Problem lacks = Assert.Single(older.Problems, p => p.Severity == ProblemSeverity.Error);
-            Assert.True(lacks.Message.Contains("Microsoft.NETFramework.ReferenceAssemblies.net452", StringComparison.Ordinal) && Problem.LinkIn(lacks.Message) is null,
-                $"What is missing isn't named by its package alone: {lacks.Code} {lacks.Message}");
+            if (MachineHas("v4.5.2"))
+            {
+                Assert.True(older.Succeeded, $"An older framework whose reference assemblies the machine has did not build: {older.Message.English}");
+            }
+            else
+            {
+                Problem lacks = Assert.Single(older.Problems, p => p.Severity == ProblemSeverity.Error);
+                Assert.True(lacks.Message.Contains("Microsoft.NETFramework.ReferenceAssemblies.net452", StringComparison.Ordinal) && Problem.LinkIn(lacks.Message) is null,
+                    $"What is missing isn't named by its package alone: {lacks.Code} {lacks.Message}");
+            }
 
             string list = TestFolders.Write(folder, "Model/packages.config", "<packages>\n  <package id=\"Passenger.Nowhere\" version=\"1.0.0\" targetFramework=\"net48\" />\n</packages>\n");
             BuildOutcome unbrought = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, "Model", "Model.csproj")], TestContext.Current.CancellationToken), "the build of a project whose package nobody has", TimeSpan.FromMinutes(3));
@@ -231,7 +238,10 @@ public sealed class OldFrameworkProjectsTests
         File.Copy(cached, Path.Combine(folder, "Own", "feed", Path.GetFileName(cached)));
         TestFolders.Write(folder, "Own/nuget.config", "<configuration>\n  <packageSources><clear /><add key=\"here\" value=\"feed\" /></packageSources>\n  <config><add key=\"globalPackagesFolder\" value=\"own\" /></config>\n</configuration>\n");
         ChildResult built = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", Path.Combine(folder, "Own", "Own.csproj"), "-nologo"], Path.Combine(folder, "Own")), limit: Restore.Limit, cancel: cancel);
-        Assert.True(built.Succeeded && Directory.Exists(Path.Combine(folder, "Own", "own", id)), $"The reference assemblies did not come from the project's own feed:\n{built.Output}");
+        Assert.True(built.Succeeded, built.Output);
+        // A machine with a targeting pack of Visual Studio's has them already, and nothing is brought there.
+        bool has = MachineHas("v4.8");
+        Assert.True(has != Directory.Exists(Path.Combine(folder, "Own", "own", id)), $"The reference assemblies {(has ? "were restored on a machine that has them" : "did not come from the project's own feed")}:\n{built.Output}");
 
         async Task<string[]> Evaluated(string project, string framework, bool bare)
         {
@@ -251,6 +261,11 @@ public sealed class OldFrameworkProjectsTests
                 .Where(l => !l.EndsWith(">Initial Items:", StringComparison.Ordinal) && !names.Any(n => l.StartsWith($"{n} = ", StringComparison.Ordinal)))];
         }
     }
+
+    /// <summary>Whether this machine has a .NET Framework's reference assemblies itself, as Visual Studio's targeting packs put
+    /// them there: the builds then take those, and restore none.</summary>
+    private static bool MachineHas(string version) => OperatingSystem.IsWindows() && File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+        "Reference Assemblies", "Microsoft", "Framework", FrameworkNames.NetFramework, version, "RedistList", "FrameworkList.xml"));
 
     /// <summary>A PNG of one pixel.</summary>
     private const string Dot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";

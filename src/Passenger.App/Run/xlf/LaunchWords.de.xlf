@@ -3832,14 +3832,14 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} verlangt IIS Express mit {asked} Bit, installiert ist nur das mit {bits} Bit: Es läuft damit.</target>
         <note>Said in the console as an ASP.NET app starts; {asked} and {bits} are 32 or 64.</note>
       </trans-unit>
-      <trans-unit id="HttpsUncertified">
-        <source>HTTPS doesn't answer at port {port}: Windows has no certificate bound to it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">HTTPS antwortet nicht an Port {port}: Windows hat kein Zertifikat daran gebunden.</target>
+      <trans-unit id="HttpsUnanswered">
+        <source>HTTPS doesn't answer at port {port}: Windows has no working certificate for it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTTPS antwortet nicht an Port {port}: Windows hat dafür kein funktionierendes Zertifikat.</target>
         <note>Said in the console as an ASP.NET app starts whose settings name an HTTPS port.</note>
       </trans-unit>
-      <trans-unit id="HttpsUncertifiedOpensHttp">
-        <source>HTTPS doesn't answer at port {port}: Windows has no certificate bound to it. The app is at {address} instead.</source>
-        <target state="translated" state-qualifier="leveraged-mt">HTTPS antwortet nicht an Port {port}: Windows hat kein Zertifikat daran gebunden. Die App ist stattdessen unter {address}.</target>
+      <trans-unit id="HttpsUnansweredOpensHttp">
+        <source>HTTPS doesn't answer at port {port}: Windows has no working certificate for it. The app is at {address} instead.</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTTPS antwortet nicht an Port {port}: Windows hat dafür kein funktionierendes Zertifikat. Die App ist stattdessen unter {address}.</target>
         <note>Said in the console as an ASP.NET app starts whose own address is an HTTPS one; {address} is its HTTP address, which the browser opens.</note>
       </trans-unit>
       <trans-unit id="WebSiteKind">

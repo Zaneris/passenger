@@ -1130,11 +1130,17 @@ public sealed partial class BuildRunController
             }
             plan = built;
         }
-        if (build && plan.Served is not null && await BackgroundWork.Run(() => IisExpress.Ready(plan)) is { } unserved)
+        if (build && plan.Served is not null)
         {
-            await collecting.CancelAsync();
-            await AbandonAsync(told);
-            return (null, Checkpoint(work, chosen.Name) ?? unserved, false);
+            LaunchPlan asked = plan;
+            (LaunchPlan? served, Words? unserved) = await BackgroundWork.Run(() => IisExpress.Ready(asked));
+            if (served is null)
+            {
+                await collecting.CancelAsync();
+                await AbandonAsync(told);
+                return (null, Checkpoint(work, chosen.Name) ?? unserved, false);
+            }
+            plan = served;
         }
         if (build && plan.MacCatalyst is { App: null } && session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, plan.Project!)) is { } catalyst)
         {

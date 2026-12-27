@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
 using System.Runtime.Versioning;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using Passenger.Core;
@@ -50,13 +53,6 @@ public static class IisExpress
         else
         {
             arguments = [.. Arguments(ConfigurationIn(HomeOf(app, stateFolder)), app.Name)];
-            if (app.SecurePort is { } secure && PortCertificates.BoundTo(secure) == false)
-            {
-                // Its setup gives ports 44300 to 44399 a certificate, and not on every machine.
-                bool itsOwn = app.Serving.Secure;
-                app = app with { Serving = app.Serving with { Secure = false } };
-                notes.Add(itsOwn ? LaunchWords.HttpsUncertifiedOpensHttp(port: Numbered(secure), address: app.Address.AbsoluteUri) : LaunchWords.HttpsUncertified(Numbered(secure)));
-            }
         }
         int leading = arguments.Count;
         // They are IIS Express's own, of which Passenger's host knows none.
@@ -90,31 +86,73 @@ public static class IisExpress
 
     private static string Numbered(int number) => number.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Has a plan's app ready to be served: its configuration written, its ports free; else why not, by the port and
-    /// what holds it.</summary>
-    public static Words? Ready(LaunchPlan plan)
+    /// <summary>A plan whose app is ready to be served, its configuration written and its ports free, else why not, by the port
+    /// and what holds it. Where HTTPS doesn't answer at its port the plan says so, and one whose own address that is opens
+    /// at its HTTP one.</summary>
+    public static (LaunchPlan? Plan, Words? Problem) Ready(LaunchPlan plan)
     {
         if (plan.Served is not { } app || !OperatingSystem.IsWindows())
         {
-            return null;
+            return (plan, null);
         }
+        bool answers = true;
         foreach ((bool secure, int port) in ((bool, int)[])[(false, app.Port), .. app.SecurePort is { } own ? [(true, own)] : ((bool, int)[])[]])
         {
             // Windows' HTTP service listens beside a program that has the port on one address alone, and is never asked there.
             if (PortHolders.Of(port) is { } holder and not PortHolders.HttpService)
             {
-                return LaunchWords.CannotRun(plan.Name, LaunchWords.PortTakenBy(port: Numbered(port), program: Named(holder), id: Numbered(holder)));
+                return (null, LaunchWords.CannotRun(plan.Name, LaunchWords.PortTakenBy(port: Numbered(port), program: Named(holder), id: Numbered(holder))));
             }
-            if (AnotherSites(secure, port, app.Serving.Path))
+            if (AnotherSites(secure, port, app.Serving.Path, () => answers = !secure || Greets(port)))
             {
-                return LaunchWords.CannotRun(plan.Name, LaunchWords.PortTakenBySite(Numbered(port)));
+                return (null, LaunchWords.CannotRun(plan.Name, LaunchWords.PortTakenBySite(Numbered(port))));
             }
         }
         if (plan.Arguments[0].StartsWith(ConfigurationSwitch, StringComparison.Ordinal))
         {
             Write(app, plan.Program, Path.GetDirectoryName(plan.Arguments[0][ConfigurationSwitch.Length..])!);
         }
-        return null;
+        if (answers)
+        {
+            return (plan, null);
+        }
+        string silent = Numbered(app.SecurePort!.Value);
+        if (!app.Serving.Secure)
+        {
+            return (plan with { Notes = [.. plan.Notes, LaunchWords.HttpsUnanswered(silent)] }, null);
+        }
+        ServedApp open = app with { Serving = app.Serving with { Secure = false } };
+        // The page its settings give moves with the address; one the person named stands.
+        bool moves = plan.Page == app.Page;
+        return (plan with
+        {
+            Served = open,
+            Page = moves ? open.Page : plan.Page,
+            BrowserUrl = moves && plan.BrowserUrl is not null ? open.Page.AbsoluteUri : plan.BrowserUrl,
+            Notes = [.. plan.Notes, LaunchWords.HttpsUnansweredOpensHttp(port: silent, address: open.Address.AbsoluteUri)],
+        }, null);
+    }
+
+    /// <summary>How long a port has to answer as TLS begins: this machine's own, with no app behind it yet.</summary>
+    private static readonly TimeSpan Greeting = TimeSpan.FromSeconds(5);
+
+    /// <summary>Whether HTTPS answers at a port of Windows' HTTP service: TLS begun, whatever certificate is shown, and let go
+    /// with nothing asked. A certificate bound to the port may be gone from the machine's store, or have lost its key, so
+    /// nothing said of the port stands for this. The service does it itself, for any site listening there.</summary>
+    private static bool Greets(int port)
+    {
+        try
+        {
+            using TcpClient client = new() { ReceiveTimeout = (int)Greeting.TotalMilliseconds, SendTimeout = (int)Greeting.TotalMilliseconds };
+            client.Connect("localhost", port);
+            using SslStream begun = new(client.GetStream());
+            begun.AuthenticateAsClient(new SslClientAuthenticationOptions { TargetHost = "localhost", RemoteCertificateValidationCallback = static (_, _, _, _) => true });
+            return true;
+        }
+        catch (Exception silent) when (silent is IOException or SocketException or AuthenticationException or System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
     }
 
     /// <summary>A process's program by its file's name, or by what Windows lists it as where it won't say its file.</summary>
@@ -153,9 +191,9 @@ public static class IisExpress
     }
 
     /// <summary>Whether an address on this machine is another site's already, for which Windows' HTTP service answers (another IIS
-    /// Express's, IIS's). Asked by taking it for a moment.</summary>
+    /// Express's, IIS's). Asked by taking it for a moment, in which <paramref name="meanwhile"/> runs.</summary>
     [SupportedOSPlatform("windows")]
-    private static bool AnotherSites(bool secure, int port, string path)
+    private static bool AnotherSites(bool secure, int port, string path, Action meanwhile)
     {
         const int alreadyExists = 183, sharingViolation = 32;
         using HttpListener asked = new();
@@ -163,6 +201,7 @@ public static class IisExpress
         try
         {
             asked.Start();
+            meanwhile();
             return false;
         }
         catch (HttpListenerException refused)
