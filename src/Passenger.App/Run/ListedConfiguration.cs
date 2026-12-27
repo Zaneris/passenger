@@ -30,9 +30,24 @@ public sealed record ListedConfiguration(RunConfiguration Configuration, bool Is
     public Words? Tip => WhyNot is { } why ? LaunchWords.CannotRunHere(Configuration.Name, why)
         : Configuration.WithoutProfile is { } without ? LaunchWords.NamedRunsWithoutProfile(Shown, without) : null;
 
-    /// <summary>It as an agent reads it: as shown, then what stands beside it.</summary>
+    /// <summary>What an agent is told of it beside its name, which stays bare as a tool takes it: whether it runs or is paused,
+    /// and what stands beside it; null for one with nothing to say.</summary>
     [VerbatimWords("an agent's answer, English in every language")]
-    public string Said => Beside is { } beside ? $"{Shown.English} ({(WhyNot is null ? string.Empty : "cannot run here: ")}{beside.English})" : Shown.English;
+    public string? State
+    {
+        get
+        {
+            string? now = Runs switch
+            {
+                { Paused: true } => "paused",
+                { Running: > 1 } => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Runs.Running} apps running"),
+                { Running: 1 } => "running",
+                _ => null,
+            };
+            string? beside = Beside is not { } said ? null : WhyNot is null ? said.English : $"cannot run here: {said.English}";
+            return now is null ? beside : beside is null ? now : $"{now}; {beside}";
+        }
+    }
 
     /// <summary>The order every list stands in: those the projects and container files make, the runs of several parts, the
     /// person's own, then the packages' scripts, which are many and seldom chosen.</summary>

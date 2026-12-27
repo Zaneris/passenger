@@ -139,7 +139,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.Workspace, Title = "The workspace", ReadOnly = true), Description(
         "The open folder and solution (or solution filter), its projects (kind, output type, frameworks and the one chosen, unloaded marked; a shared one with sharedBy), run " +
-        "configurations (whether each runs or is paused, or why it can't run here), the chosen one, the build configuration every build takes and the others, whether the folder is trusted, the language server's state, the open files (unsaved marked) and the active " +
+        "configurations (runConfigurationStates: what runs or cannot), the build configuration every build takes and the others, whether the folder is trusted, the language server state, the open files (unsaved marked) and the active " +
         "one with its caret, and the Aspire AppHosts and container run under way, each resource with its state, hold, debug " +
         "session and target. routes adds the web projects' routes, read from their code.")]
     public Task<Workspace> GetWorkspace(bool routes = false, string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -182,8 +182,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         IReadOnlyList<ProjectInfo> projects = answered.Projects;
         IReadOnlyList<RouteInfo> routes = answered.Routes ?? [];
-        int room = Room(answered with { Projects = [], RunConfigurations = [], OpenFiles = [], Routes = answered.Routes is null ? null : [] });
-        int[] needs = [Need(projects), Need(answered.RunConfigurations), Need(answered.OpenFiles), Need(routes)];
+        // Each run configuration with what is said of it, left out together.
+        IReadOnlyDictionary<string, string> states = answered.RunConfigurationStates ?? new Dictionary<string, string>();
+        string[][] configured = [.. answered.RunConfigurations.Select(name => states.TryGetValue(name, out string? state) ? (string[])[name, name, state] : [name])];
+        int room = Room(answered with { Projects = [], RunConfigurations = [], RunConfigurationStates = null, OpenFiles = [], Routes = answered.Routes is null ? null : [] });
+        int[] needs = [Need(projects), Need(configured), Need(answered.OpenFiles), Need(routes)];
         if (needs.Sum() <= room)
         {
             return answered;
@@ -191,7 +194,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         (int whole, int named) = AgentAnswers.Grouped(projects, Size, p => Size(Named(p)), Share(0));
         ProjectInfo[] kept = [.. projects.Take(whole), .. projects.Skip(whole).Take(named).Select(Named)];
         room -= Need(kept);
-        int configurations = Kept(answered.RunConfigurations, 1);
+        int configurations = Kept(configured, 1);
+        Dictionary<string, string> statesKept = configured.Take(configurations).DistinctBy(c => c[0]).Where(c => c.Length > 1).ToDictionary(c => c[0], c => c[^1]);
         int files = Kept(answered.OpenFiles, 2);
         int routesKept = Kept(routes, 3);
         int projectsLeft = projects.Count - kept.Length;
@@ -217,6 +221,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             Projects = kept,
             RunConfigurations = [.. answered.RunConfigurations.Take(configurations)],
+            RunConfigurationStates = statesKept.Count == 0 ? null : statesKept,
             OpenFiles = [.. answered.OpenFiles.Take(files)],
             Routes = answered.Routes is null ? null : [.. routes.Take(routesKept)],
             More = $"{Plural.Listed([.. said.OfType<string>()])}: within, a folder or file, lists the {Plural.Listed([.. cut.OfType<string>()])} there whole",
@@ -5360,6 +5365,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         OpenDocument? active = Editors.Active;
         TextPosition? caret = active is { Diff: { } shown } ? shown.View?.Right.CaretPosition ?? new TextPosition(0, 0)
             : active is null ? null : Editors.CodeEditor.CaretPosition;
+        ListedConfiguration[] listed = [.. session.Configurations.All.Where(c => inside is null || PlacesOf(c).Any(Here)).Select(window.Listed)];
+        Dictionary<string, string> states = listed.DistinctBy(l => l.Configuration.Name).Where(l => l.State is not null).ToDictionary(l => l.Configuration.Name, l => l.State!);
         return new Workspace(
             session.Folder,
             session.Workspace?.Filter?.Path ?? session.Solution?.Path,
@@ -5373,7 +5380,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 Kind = ProjectKinds.Words(ProjectKind.Shared)?.English,
                 SharedBy = [.. ImportersOf(session, p)],
             })],
-            [.. session.Configurations.All.Where(c => inside is null || PlacesOf(c).Any(Here)).Select(c => window.Listed(c).Said)],
+            [.. listed.Select(l => l.Configuration.Name)],
             session.Configurations.Chosen?.Name,
             session.CSharp is not { } csharp ? "none" : !csharp.IsReady ? csharp.StateWithFailed.English : SolutionAwaits(csharp) is { } awaited ? $"waiting for {awaited.English}" : "ready",
             [.. Editors.Documents.Where(d => (d.IsModified || Editors.HasTab(d) || !kept.Keeps(d)) && Here(d.Path)).Select(d => Relative(d.Path) + (d.IsModified ? " (unsaved)" : "")),
@@ -5381,6 +5388,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             active is null ? null : ActiveNamed(active, caret!.Value),
             Session.Debug.Session?.State.ToString().ToLowerInvariant() ?? "not debugging")
         {
+            RunConfigurationStates = states.Count == 0 ? null : states,
             SdkMissing = SdkMissingSaid(session),
             Trust = (session.Folder is null ? null : session.Trusted ? "trusted" : Refusals.Untrusted)?.English,
             MobileNeeds = window.MobileAsking ? Mobile.MobileWords.AskingNeeds.English : window.MobileWant.Said?.English,
@@ -5599,6 +5607,10 @@ public sealed record Workspace(
     string? ActiveFile,
     string Debugger)
 {
+    /// <summary>What is to be said of a run configuration beside its name, by that name: that it runs or is paused, why it
+    /// cannot run here, or that it runs without its launch profile; null with nothing to say of any.</summary>
+    public IReadOnlyDictionary<string, string>? RunConfigurationStates { get; init; }
+
     public IReadOnlyList<AspireOwnedAppInfo> AspireApps { get; init; } = [];
 
     /// <summary>What .NET the machine or the folder lacks (no .NET, a runtime alone, global.json's SDK, an SDK older than a

@@ -402,7 +402,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         {
             Assert.Equal(Name, window.Configuration?.Name);
             ListedConfiguration listed = window.Listed(window.Configuration!);
-            Assert.True(listed.WhyNot is null && listed.Said == $"{Name} ({LaunchWords.RunsWithoutProfile(LaunchWords.IisExpressProfile).English})", $"The copy reads '{listed.Said}'");
+            Assert.True(listed.WhyNot is null && listed.State == LaunchWords.RunsWithoutProfile(LaunchWords.IisExpressProfile).English, $"The copy reads '{listed.State}'");
             Ui.Launched(window, window.RunAsync(), "the copy to start", TimeSpan.FromMinutes(2));
             Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the copy to end");
             string[] lines = [.. window.BottomPanel.Run.Document.Snapshot.ToString().Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0)];
@@ -439,7 +439,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             Assert.Equal(["Hello (running)", "Edit Configurations…"], chooser.Items.OfType<MenuItem>().Select(i => i.Header as string));
             chooser.Close();
-            Assert.Equal("Hello (running)", window.Listed(window.Configuration!).Said);
+            Assert.Equal("running", window.Listed(window.Configuration!).State);
             Ui.Run(window, AppActions.ChooseRunConfiguration);
             Assert.Equal("Hello (running)", Assert.IsType<RunOffersPopup>(window.Popup).Selected?.Label.English);
             Ui.Press(window, "ESCAPE");
