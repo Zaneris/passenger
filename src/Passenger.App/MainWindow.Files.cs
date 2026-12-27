@@ -678,7 +678,7 @@ public partial class MainWindow
             CameOrWent(gone);
         }
         List<Words> said = gone.Count == 0 ? [] : [WindowWords.MovedToTrash(Plural.Listed(Words.Names(gone.Select(Path.GetFileName).OfType<string>())))];
-        if (gone.Count > 0 && (OutOfShared(gone, recording) ?? KeepFolders([], [], gone, recording)) is { } unshared)
+        if (gone.Count > 0 && (OutOfProjects(gone, recording) ?? KeepFolders([], [], gone, recording)) is { } unshared)
         {
             said.Add(unshared);
         }

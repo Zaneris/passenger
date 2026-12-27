@@ -428,7 +428,7 @@ public sealed class NewItemTests : IDisposable
     /// <summary>A project naming each of its C# files (<c>EnableDefaultCompileItems</c> off) is given an item, after those
     /// it has, for a record New Item makes, an interface Add makes, and a form and its designer file pasted in as copies,
     /// the designer file depending on its form as Visual Studio writes it; it compiles each, and one Undo takes back the file
-    /// and its item together. A project taking its files by wildcard is given none.</summary>
+    /// and its item together; deleted, they go from its items. A project taking its files by wildcard is given none.</summary>
     private void A_project_listing_its_files_one_by_one_is_given_an_item_for_what_New_Item_Adds_New_and_a_pasted_copy_make_one_Undo_taking_both_back_and_a_project_taking_its_files_by_wildcard_none()
     {
         string listing = TestProjects.Library("<EnableDefaultCompileItems>false</EnableDefaultCompileItems>").With("  <ItemGroup>\n    <Compile Include=\"Program.cs\" />\n  </ItemGroup>\n");
@@ -473,6 +473,12 @@ public sealed class NewItemTests : IDisposable
             string copied = Path.Combine(into, "Form1.cs");
             Listed(window, old, listing, [copied, Path.Combine(into, "Form1.Designer.cs")],
                 "<Compile Include=\"Form1.cs\" />\n    <Compile Include=\"Form1.Designer.cs\" DependentUpon=\"Form1.cs\" />", "the form pasted with its designer file");
+            string pasted = File.ReadAllText(old);
+            Assert.True(Ui.Await(window.DeleteAsync([copied, Path.Combine(into, "Form1.Designer.cs")]), "the form's delete"), $"The form was not deleted: {window.Status}");
+            Assert.Equal(listing, File.ReadAllText(old));
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Solution));
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.Exists(copied) && File.ReadAllText(old) == pasted, () => $"one Undo to bring the form deleted back with its items: {window.Status}");
             Undone(window, copied);
             Assert.Equal(listing, File.ReadAllText(old));
 
