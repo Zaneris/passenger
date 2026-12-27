@@ -568,7 +568,7 @@ public sealed class ProjectBuilds
         {
             // Named by these changes too: a project missing all along fails at once in the host, holding nothing.
             if (Path.GetDirectoryName(project) is { } place && (named is null || reached!.Contains(place) || above && Above(place).Skip(1).Any(named.Contains))
-                && !Directory.Exists(place))
+                && !RemoteVolume.FolderThere(place, unknown: true))
             {
                 host.End(WorkspaceWords.FolderDeletedUnderBuild(project));
                 return;

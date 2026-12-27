@@ -58,7 +58,7 @@ public sealed partial class EditorArea
         if (looks.Count > 0)
         {
             // The layout is made here and now, with the files there are.
-            Synchronously.Run(() => Task.WhenAll(looks.Values).EndedWithin(ShareFiles.AtOnce));
+            Synchronously.Run(() => Task.WhenAll(looks.Values).EndedWithin(RemoteVolume.AtOnce));
         }
 
         static IEnumerable<KeptTab> Kept(EditorLayout? layout) => layout is null ? [] : [.. layout.Tabs ?? [], .. Kept(layout.First), .. Kept(layout.Second)];

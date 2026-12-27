@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.VisualTree;
 using Passenger.App.CSharp;
+using Passenger.App.Editors;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -128,7 +129,32 @@ public partial class MainWindow
     /// session left first (the person asked first where that stops a program Hot Reload changed), the new one made once
     /// what it ran has ended. Done once open, given up or taken over by a later open. <paramref name="opener"/>, the agent
     /// whose open it is, stays let in; <paramref name="opened"/> runs once the session has begun or been read again.</summary>
-    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null) => OpenFolder(path, opener, opened, asked: false);
+    public Task OpenFolder(string path, Mcp.AgentConnection? opener = null, Action? opened = null) =>
+        RemoteVolume.Of(path) is { } volume ? OpenOnShareAsync(volume, path, opener, opened) : OpenFolder(path, opener, opened, asked: false);
+
+    /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/> of a folder on a share, opened once the share
+    /// says that it is there, at once where it does; the status bar says so where it isn't answering, and nothing opens.</summary>
+    private async Task OpenOnShareAsync(RemoteVolume volume, string path, Mcp.AgentConnection? opener, Action? opened)
+    {
+        Task<bool> answers = volume.AnswersAsync();
+        Synchronously.Run(() => answers.EndedWithin(RemoteVolume.AtOnce));
+        using IDisposable? held = answers.IsCompleted ? null : BackgroundWork.Scope();
+        if (!answers.IsCompleted)
+        {
+            status.Text = EditorWords.WaitingForShare(volume.Name);
+        }
+        if (!await answers)
+        {
+            status.Text = RemoteVolumeWords.NotAnswering(volume.Name);
+            return;
+        }
+        Task open;
+        using (volume.Work())
+        {
+            open = OpenFolder(path, opener, opened, asked: false);
+        }
+        await open;
+    }
 
     /// <summary><see cref="OpenFolder(string, Mcp.AgentConnection?, Action?)"/>, the share of the folder left
     /// <paramref name="asked"/> already whether it is there.</summary>

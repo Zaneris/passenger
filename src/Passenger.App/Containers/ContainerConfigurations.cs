@@ -266,7 +266,9 @@ public static class ContainerConfigurations
 
     /// <summary>A project's Dockerfile: the one its evaluated DockerfileFile names (from the project's folder), else
     /// Dockerfile or Containerfile beside it; null for none.</summary>
-    public static string? Dockerfile(ProjectModel project)
+    public static string? Dockerfile(ProjectModel project) => RemoteVolume.Near(project.Folder, () => DockerfileThere(project), null);
+
+    private static string? DockerfileThere(ProjectModel project)
     {
         if (project.Property(CarriedProperties.DockerfileFile) is { } named)
         {

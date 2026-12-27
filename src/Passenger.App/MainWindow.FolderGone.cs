@@ -343,7 +343,7 @@ public partial class MainWindow
             return null;
         }
         Task<bool> answers = volume.AnswersAsync();
-        Synchronously.Run(() => answers.EndedWithin(ShareFiles.AtOnce));
+        Synchronously.Run(() => answers.EndedWithin(RemoteVolume.AtOnce));
         return answers.IsCompleted ? null : answers;
     }
 

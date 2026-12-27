@@ -1768,6 +1768,34 @@ public sealed class OpenDocument : Observable
         return taken;
     }
 
+    /// <summary>What the file holds on its share, read as this one is and off the window's thread, where that is not what was last
+    /// loaded or saved here; null where it is, or cannot be read now.</summary>
+    public async Task<FileRead?> WrittenOnShareAsync()
+    {
+        string path = Path;
+        bool binary = IsBinary;
+        Encoding? chosen = Chosen;
+        FileRead? read = await BackgroundWork.UnheldThread(() =>
+        {
+            try
+            {
+                return DiskStamp.Of(path) is { } stamp && (binary ? FileText.Bytes(path) : FileText.Load(path, chosen)) is { } file ? new FileRead(path, file, stamp) : (FileRead?)null;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        });
+        return read is { } found && path == Path && found.Text.Text != Text.Saved.ToString() ? read : null;
+    }
+
+    /// <summary><see cref="Reload(bool)"/> from what was read of a file on a share, over unsaved changes too.</summary>
+    public void Reload(FileRead read)
+    {
+        Take(read.Text, same: Text.Snapshot.ToString() == read.Text.Text);
+        ReadAt(read.Stamp);
+    }
+
     /// <summary>Takes the file's text from disk when another program wrote it since the editor last read it (an agent's own
     /// file tools, which write and then ask of it at once), never over unsaved changes, as <see cref="Reload"/> would: its
     /// length and time looked at, and only once they changed the file read and compared, off the UI thread, so an agent's

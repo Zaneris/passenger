@@ -62,6 +62,16 @@ public static partial class PathNames
         {
             return full;
         }
+        return Near is { } near && near(full, Asked) is { } told ? told : Asked(full);
+    }
+
+    /// <summary>What answers for the disk of a path on another machine's volume, given the path made whole and what asks the disk,
+    /// while a folder is open on one (RemoteVolume); null for a path it leaves to the caller, and itself null for none.</summary>
+    public static Func<string, Func<string, string>, string?>? Near { get; set; }
+
+    /// <summary>A whole path as the disk names it.</summary>
+    private static string Asked(string full)
+    {
         for (string? at = full; at is not null; at = Path.GetDirectoryName(at))
         {
             if (Resolved(at) is { } resolved)

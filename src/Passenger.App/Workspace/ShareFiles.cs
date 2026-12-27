@@ -43,17 +43,13 @@ public sealed record ShareFilesState : IStateDocument<ShareFilesState>
 /// waiting for as long as the system tries it.</summary>
 public static class ShareFiles
 {
-    /// <summary>How long the window's thread waits for a share's host before it goes on without: one that is there answers well
-    /// within it, so its files open here and now as any, and no person notices it.</summary>
-    public static readonly TimeSpan AtOnce = TimeSpan.FromMilliseconds(100);
-
     /// <summary>How long a host has to answer before anything says that it is waited for.</summary>
     public static readonly TimeSpan Moment = TimeSpan.FromSeconds(1);
 
     /// <summary>What answers in the hosts' place, for a test of one that is slow or away; null for the hosts themselves.</summary>
     public static Func<string, ShareAnswer>? StandIn { get; set; }
 
-    /// <summary>Whether another machine holds a path's file, outside the folders the IDE works in (<see cref="FoundPaths.IsRemote"/>):
+    /// <summary>Whether another machine holds a path's file (<see cref="FoundPaths.IsRemote"/>):
     /// on a share, or on a drive mapped to one or a share's mount.</summary>
     public static bool Is(string path) => FoundPaths.IsRemote(path);
 

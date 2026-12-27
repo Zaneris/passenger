@@ -199,19 +199,14 @@ public abstract class WatchedTree : IDisposable
         {
             IdeErrors.Write($"{Shown} holds back what it hears: {volume!.Name} isn't answering");
         }
-        if (!volume!.IsAway)
-        {
-            // It came back as this was held.
-            OnBack();
-        }
     }
 
-    /// <summary>The volume is back: what was held back is found as all in it is read again.</summary>
+    /// <summary>The volume is back: its watches may have gone unsaid with it, so all in it is read again.</summary>
     private void OnBack()
     {
         lock (gate)
         {
-            if (!withheld || disposed)
+            if (disposed)
             {
                 return;
             }

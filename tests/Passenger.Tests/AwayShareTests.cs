@@ -41,6 +41,11 @@ public sealed class AwayShareTests : IDisposable
             unanswered?.Wait();
             return !away;
         };
+        ShareFiles.StandIn = path =>
+        {
+            unanswered?.Wait();
+            return away ? ShareAnswer.Unreached : File.Exists(path) ? ShareAnswer.There : ShareAnswer.Gone;
+        };
     }
 
     private string Code => Path.Combine(share, "code");
@@ -55,6 +60,7 @@ public sealed class AwayShareTests : IDisposable
         // Asked once more, so it is asked again by no timer.
         RemoteVolume.Of(share)?.Answers();
         RemoteVolume.StandIn = null;
+        ShareFiles.StandIn = null;
         RemoteVolumes.StandIn = null;
         TestFolders.Delete(share);
         TestFolders.Delete(aside);
@@ -69,6 +75,101 @@ public sealed class AwayShareTests : IDisposable
         Flow.StepApart<AwayShareTests>("a folder deleted while its host was away is gone once it is back", t => t.A_folder_deleted_while_its_host_was_away_is_gone_once_it_is_back());
         Flow.StepApart<AwayShareTests>("the solution closes and another folder opens while the host is away keeping what was typed",
             t => t.The_solution_closes_and_another_folder_opens_while_the_host_is_away_keeping_what_was_typed());
+        Flow.StepApart<AwayShareTests>("the window goes on typing in tabs opening and saving with its thread asking the share nothing",
+            t => t.The_window_goes_on_typing_in_tabs_opening_and_saving_with_its_thread_asking_the_share_nothing());
+        Flow.StepApart<AwayShareTests>("a path taken as written while the host was away is no second file once it is back",
+            t => t.A_path_taken_as_written_while_the_host_was_away_is_no_second_file_once_it_is_back());
+        Flow.StepApart<AwayShareTests>("a folder on a share that does not answer is not opened and opens once it does",
+            t => t.A_folder_on_a_share_that_does_not_answer_is_not_opened_and_opens_once_it_does());
+    }
+
+    /// <summary>The host stops answering with nothing known of it: each question of it waits. The window's thread asks the disk of
+    /// no path of the share itself, and once a question of its went unanswered it waits for no other.</summary>
+    private void The_window_goes_on_typing_in_tabs_opening_and_saving_with_its_thread_asking_the_share_nothing()
+    {
+        MainWindow window = Opened();
+        window.OpenFile(One);
+        window.OpenFile(Two);
+        Ui.Settle();
+        using ManualResetEventSlim answers = new();
+        unanswered = answers;
+        int asked = PathNames.ResolvedOnThisThread;
+        window.EditorArea.CodeEditor.Focus();
+        window.KeyTextInput("// two ");
+        window.EditorArea.Activate(window.EditorArea.Find(One)!);
+        window.EditorArea.CodeEditor.Focus();
+        window.KeyTextInput("// one ");
+        Assert.NotNull(window.OpenFile(Path.Combine(Code, "Lib", "Three.cs")));
+        ExplorerNode row = window.ExplorerView.Rows().Items.OfType<ExplorerNode>().First(n => n.Name == "Lib");
+        window.ExplorerView.Rows().ContainerFromItem(row)!.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
+        window.OpenContextMenu?.Close();
+        window.EditorArea.CodeEditor.RequestContextMenu();
+        window.OpenContextMenu?.Close();
+        window.Perform(AppActions.Save);
+        window.EditorArea.CloseTab(window.EditorArea.ActiveGroup, window.EditorArea.Find(Two)!);
+        Ui.PumpUntil(() => RemoteVolume.Of(Code)!.IsAway, "the share known to be away");
+        window.KeyTextInput("more ");
+        window.Perform(AppActions.Save);
+        Assert.True(PathNames.ResolvedOnThisThread == asked, $"The window's thread asked the disk of {PathNames.ResolvedOnThisThread - asked} paths while the share's host didn't answer");
+        Assert.False(askedOnWindow, "The host was asked on the window's thread");
+        Assert.Contains("// one ", Text(window, One), StringComparison.Ordinal);
+
+        unanswered = null;
+        answers.Set();
+        Back();
+        Ui.WaitFor(() => File.ReadAllText(One) == Text(window, One), "the save asked for meanwhile landing by itself");
+        Assert.Contains("more ", File.ReadAllText(One), StringComparison.Ordinal);
+        Assert.False(window.EditorArea.Find(One)!.IsModified, "The file saved by itself says that it isn't saved");
+        Assert.Null(window.OpenFile(Path.Combine(Code, "Lib", "Three.cs")));
+        window.Close();
+    }
+
+    private void A_path_taken_as_written_while_the_host_was_away_is_no_second_file_once_it_is_back()
+    {
+        // Another way to write the folder: a link to it, or on Windows its name in capitals.
+        string alias = Path.Combine(share, OperatingSystem.IsWindows() ? "CODE" : "alias");
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(alias, Code);
+        }
+        MainWindow window = Opened();
+        window.OpenFile(One);
+        Goes(window);
+        foreach (string name in new[] { "One.cs", "Two.cs" })
+        {
+            window.OpenFile(Path.Combine(alias, "App", name));
+        }
+        Ui.Settle();
+        Assert.Equal([One], window.EditorArea.Documents.Select(d => d.Path));
+        ComesBack();
+        Back();
+        foreach (string name in new[] { "One.cs", "Two.cs", "One.cs" })
+        {
+            Assert.Null(window.OpenFile(Path.Combine(alias, "App", name)));
+        }
+        Ui.Settle();
+        Assert.Equal([One, Two], window.EditorArea.Documents.Select(d => d.Path));
+        Assert.Equal(One, window.EditorArea.Active?.Path);
+        Assert.Equal(Code, window.Folder);
+        window.OpenFolder(alias);
+        Ui.Settle();
+        Assert.Equal(Code, window.Folder);
+        window.Close();
+    }
+
+    private void A_folder_on_a_share_that_does_not_answer_is_not_opened_and_opens_once_it_does()
+    {
+        string here = PathNames.Canonical(TestFolders.Create("away-here-"));
+        MainWindow window = Ui.OpenFolder(here, languageServer: false, autosaves: false);
+        away = true;
+        window.OpenFolder(Code);
+        Ui.WaitFor(() => window.Status == RemoteVolumeWords.NotAnswering(share).Shown, () => $"the share said not to answer: {window.Status}");
+        Assert.Equal(here, window.Folder);
+        away = false;
+        window.OpenFolder(Code);
+        Ui.WaitFor(() => window.Folder == Code && window.WorkspaceModel?.Projects.Count == 2, () => $"the folder on the share open: {window.Folder}, {window.Status}");
+        window.Close();
+        TestFolders.Delete(here);
     }
 
     private void The_solution_its_tabs_and_its_branch_stay_while_the_host_is_away_and_what_changed_meanwhile_is_read_once_it_is_back()
@@ -163,9 +264,9 @@ public sealed class AwayShareTests : IDisposable
         Assert.Equal(typed, Text(window, One));
         Assert.NotNull(window.KeptUnsavedSaid);
         ComesBack();
+        // Nothing asks a share no folder is open on: the save does.
         window.EditorArea.SaveAsked(window.EditorArea.Find(One)!);
-        Ui.Settle();
-        Assert.Equal(typed, File.ReadAllText(One));
+        Ui.WaitFor(() => File.ReadAllText(One) == typed, "what was typed saved where it was");
 
         // A host gone with nothing known of it yet, its question left waiting: the solution closes once it is taken for away.
         window.OpenFolder(Code);
@@ -207,6 +308,9 @@ public sealed class AwayShareTests : IDisposable
         window.FolderWatcher!.Fail(window.FolderWatcher.Top, new DirectoryNotFoundException("The share's host went away"));
         Ui.WaitFor(() => RemoteVolume.Of(Code)!.IsAway, "the share known to be away");
     }
+
+    /// <summary>Waits until the share is known to be back, asked every 10 s.</summary>
+    private void Back() => Ui.WaitFor(() => !RemoteVolume.Of(Code)!.IsAway, "the share known to be back", TimeSpan.FromMinutes(1));
 
     private void ComesBack()
     {

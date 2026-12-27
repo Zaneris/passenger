@@ -535,7 +535,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// cref="IsProgramFile"/>) or one a program references (<c>#:ref</c>). Its head is read, so more than a few are a worker's.</summary>
     public bool IsProgramNow(string path, IReadOnlyList<ProjectModel> projects) =>
         FolderWalk.Enters(Folder, PathNames.Below(Path.GetDirectoryName(path)!, Folder), built: true)
-        && File.Exists(path)
+        && RemoteVolume.FileThere(path)
         && !projects.Any(p => p.IsProgram ? !PathNames.Same(p.Path, path) && p.Holds(path) : PathNames.Within(path, p.Folder))
         && (IsProgramFile(path) || projects.Any(p => p.IsProgram && p.ProjectReferences.Contains(path, PathNames.Comparer)));
 

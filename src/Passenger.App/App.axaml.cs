@@ -81,6 +81,7 @@ public partial class App : Application
         MenuKeys.TakeFrom(this);
         // Whichever dispatcher is the UI thread's when a tracked task ends: a headless session can bring its own.
         BackgroundWork.Install(work => Dispatcher.UIThread.Post(work));
+        RemoteVolume.OnWindow = () => Dispatcher.UIThread.CheckAccess();
         IdeErrors.Install();
         SystemMotion.LookAgain();
         SystemWheel.LookAgain();

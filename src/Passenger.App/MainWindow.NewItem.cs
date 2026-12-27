@@ -92,7 +92,7 @@ public partial class MainWindow
         string code = Path.Combine(full, "Code.cs");
         bool takes = Editors.ParseOptions(code).LanguageVersion >= LanguageVersion.CSharp10;
         // A value's word before any severity (block_scoped:warning).
-        EditorConfig config = EditorConfig.For(code);
+        EditorConfig config = RemoteVolume.Near(code, () => EditorConfig.For(code), EditorConfig.None);
         bool braces = EditorConfig.Word(config["csharp_style_namespace_declarations"])?.Split(':')[0] == "block_scoped";
         bool implicitUsings = ProjectOf(full)?.Property(MSBuildNames.ImplicitUsings) is { } given
             && (given.Equals("enable", StringComparison.OrdinalIgnoreCase) || given.Equals("true", StringComparison.OrdinalIgnoreCase));

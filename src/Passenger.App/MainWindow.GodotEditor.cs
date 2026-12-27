@@ -70,7 +70,7 @@ public partial class MainWindow
     private IReadOnlyList<string> GodotProjectFolders()
     {
         List<string> found = [.. Projects.Select(p => p.GodotFolder).OfType<string>(), .. session.Workspace?.GodotGames ?? []];
-        if (found.Count == 0 && Folder is { } folder && File.Exists(Path.Combine(folder, GodotProject.FileName)))
+        if (found.Count == 0 && Folder is { } folder && RemoteVolume.FileThere(Path.Combine(folder, GodotProject.FileName)))
         {
             found.Add(folder);
         }

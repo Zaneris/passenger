@@ -180,6 +180,12 @@ public partial class MainWindow
         {
             return;
         }
+        if (!RemoteVolume.Reaches(following.Folder!))
+        {
+            // All is read again once the share is back.
+            cameUnfollowed.Clear();
+            return;
+        }
         string[] paths = [.. cameUnfollowed];
         cameUnfollowed.Clear();
         // A folder come empty puts nothing of the project's into a kept folder, as only its files do.

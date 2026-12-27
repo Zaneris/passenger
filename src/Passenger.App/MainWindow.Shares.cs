@@ -76,7 +76,7 @@ public partial class MainWindow
             // Unheld: a host that is away keeps its thread for as long as the system tries it.
             Task<ShareFound> finding = asked.Finding = BackgroundWork.UnheldThread(() => ShareFiles.Find(path));
             // The caller goes on with the file open, as with any other's, where its host is there.
-            Synchronously.Run(() => finding.EndedWithin(ShareFiles.AtOnce));
+            Synchronously.Run(() => finding.EndedWithin(RemoteVolume.AtOnce));
             if (finding.IsCompletedSuccessfully && finding.Result is { Answer: not ShareAnswer.Unreached } found)
             {
                 return Come(asked, found, null);

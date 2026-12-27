@@ -193,7 +193,7 @@ public partial class MainWindow
     private void CheckEngineFor(string? folder)
     {
         string[] names = [.. ComposeFiles.Names, "Dockerfile"];
-        if (folder is null || !names.Any(name => File.Exists(Path.Combine(folder, name))))
+        if (folder is null || !names.Any(name => RemoteVolume.FileThere(Path.Combine(folder, name))))
         {
             return;
         }

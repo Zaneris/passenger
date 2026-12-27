@@ -15,7 +15,9 @@ public static class TeamFiles
 
     /// <summary>The file of a name for a folder: the .passenger's where it holds one, else the folder's top's where that holds
     /// one, else the .passenger's where the folder has one, else the folder's top's.</summary>
-    public static string Of(string folder, string name)
+    public static string Of(string folder, string name) => RemoteVolume.Near(folder, () => Held(folder, name), Path.Join(folder, name));
+
+    private static string Held(string folder, string name)
     {
         string top = Path.Join(folder, name);
         if (Placed(folder, name) is not { } placed || File.Exists(top) && !File.Exists(placed))

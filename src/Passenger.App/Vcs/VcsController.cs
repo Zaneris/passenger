@@ -384,6 +384,11 @@ public sealed class VcsController : IDisposable
                 return;
             }
             foundTrusted = trusted;
+            await LearnAsync(found);
+            if (generation != opened)
+            {
+                return;
+            }
             Take(folder, found);
         }
         catch (OperationCanceledException) when (leaving.IsCancellationRequested)
@@ -939,6 +944,7 @@ public sealed class VcsController : IDisposable
             return false;
         }
         foundTrusted = trusted;
+        await LearnAsync(found);
         if (Holds(found) || found.Tree is null && !await AnsweredAsync(folder) || generation != opened || git != held)
         {
             return false;
@@ -946,6 +952,9 @@ public sealed class VcsController : IDisposable
         Take(folder, found);
         return true;
     }
+
+    /// <summary>Has a working tree on a share learn off the window's thread what it reads of Git's folder once.</summary>
+    private static Task LearnAsync(GitLookup found) => found.Tree is { } tree && RemoteVolume.Of(tree.GitDir) is not null ? BackgroundWork.Run(() => tree.CommonDir) : Task.CompletedTask;
 
     /// <summary>Whether what git and the disk have just said of a folder says anything: a share whose host is away has every
     /// file said gone, and is read again once it is back (<see cref="RemoteVolume"/>).</summary>

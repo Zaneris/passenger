@@ -360,13 +360,18 @@ public partial class MainWindow
     /// else is awaited as a file deleted. With <paramref name="every"/> (changes lost) every open file is looked at so.</summary>
     private void FollowOpenFiles(IReadOnlySet<string> paths, bool every)
     {
+        if (session.Folder is { } folder && !RemoteVolume.Reaches(folder))
+        {
+            // All is read again once the share is back.
+            return;
+        }
         List<string>? come = null;
         foreach (OpenDocument document in Editors.Documents.ToList())
         {
             // A file by any spelling its names take; a folder still there is named too as a file in it changes (Windows').
             bool named = every || paths.Contains(document.Path)
-                || paths.Any(p => PathNames.Same(p, document.Path) || (PathNames.IsUnder(document.Path, p) && !Directory.Exists(p)));
-            if (File.Exists(document.Path))
+                || paths.Any(p => PathNames.Same(p, document.Path) || (PathNames.IsUnder(document.Path, p) && !RemoteVolume.FolderThere(p, unknown: true)));
+            if (RemoteVolume.FileThere(document.Path, unknown: true))
             {
                 if (FollowSpelling(document, paths, every) || named)
                 {
@@ -374,7 +379,7 @@ public partial class MainWindow
                 }
                 continue;
             }
-            come ??= [.. paths.Where(Directory.Exists)];
+            come ??= [.. paths.Where(p => RemoteVolume.FolderThere(p))];
             if (!FollowMove(document, come) && named)
             {
                 AwaitReturn(document);
@@ -401,7 +406,7 @@ public partial class MainWindow
     private bool FollowMove(OpenDocument document, IReadOnlyList<string> come)
     {
         string? moved = null;
-        for (string? folder = Path.GetDirectoryName(document.Path); folder is not null && !Directory.Exists(folder); folder = Path.GetDirectoryName(folder))
+        for (string? folder = Path.GetDirectoryName(document.Path); folder is not null && !RemoteVolume.FolderThere(folder, unknown: true); folder = Path.GetDirectoryName(folder))
         {
             moved = folder;
         }
@@ -418,7 +423,7 @@ public partial class MainWindow
     public void FollowWritten(IEnumerable<string> paths)
     {
         HashSet<string> written = new(paths.Select(PathNames.Canonical), StringComparer.Ordinal);
-        foreach (OpenDocument document in Editors.Documents.Where(d => written.Contains(d.Path) && File.Exists(d.Path)).ToList())
+        foreach (OpenDocument document in Editors.Documents.Where(d => written.Contains(d.Path) && RemoteVolume.FileThere(d.Path)).ToList())
         {
             FollowDisk(document);
         }
@@ -466,6 +471,11 @@ public partial class MainWindow
             document.Reload();
             return;
         }
+        if (ShareFiles.Is(document.Path))
+        {
+            IdeErrors.Observe(FollowShareAsync(document));
+            return;
+        }
         if (!document.ChangedOnDisk())
         {
             return;
@@ -473,6 +483,29 @@ public partial class MainWindow
         if (!document.IsModified)
         {
             document.Reload();
+        }
+        else if (conflicted.Add(document))
+        {
+            IdeErrors.Observe(ResolveConflictAsync(document));
+        }
+    }
+
+    /// <summary><see cref="FollowDisk"/> of a file on a share, read off the window's thread: what it holds is taken where nothing
+    /// was typed or saved here meanwhile.</summary>
+    private async Task FollowShareAsync(OpenDocument document)
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        if (document.Landing is { IsCompleted: false } landing)
+        {
+            await landing.Ended();
+        }
+        if (await document.WrittenOnShareAsync() is not { } read || !Editors.Documents.Contains(document) || document.Landing is { IsCompleted: false })
+        {
+            return;
+        }
+        if (!document.IsModified)
+        {
+            document.Reload(read);
         }
         else if (conflicted.Add(document))
         {
@@ -525,7 +558,14 @@ public partial class MainWindow
             if (fromDisk == true)
             {
                 unsavedTexts!.LetGo([document]);
-                document.Reload(overUnsaved: true);
+                if (!ShareFiles.Is(document.Path))
+                {
+                    document.Reload(overUnsaved: true);
+                }
+                else if (await document.WrittenOnShareAsync() is { } read)
+                {
+                    document.Reload(read);
+                }
             }
             else if (fromDisk == false)
             {

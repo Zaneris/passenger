@@ -131,10 +131,10 @@ public static class FoundPaths
     /// in, as its text says.</summary>
     public static bool IsShares(string path) => !Askable(path) && WhyNotAsked(path) is FoundPathRefusal.Share or FoundPathRefusal.Automounted;
 
-    /// <summary>Whether another machine holds a path's file, outside the folders the IDE works in: a share's, or one on a drive
+    /// <summary>Whether another machine holds a path's file, in the folders the IDE works in or not: a share's, or one on a drive
     /// mapped to a share or a share's mount (<see cref="RemoteVolumes"/>), which text found may name as this machine's own. Its
     /// host, when away, keeps who asks of it waiting for as long as the system tries it.</summary>
-    public static bool IsRemote(string path) => IsShares(path) || RemoteVolumes.Of(path) is not null && !IsReached(path, []);
+    public static bool IsRemote(string path) => IsShares(path) || RemoteVolumes.RootOf(path) is not null;
 
     /// <summary>Why a path is never asked of the disk, as written and once made whole; null for one that may be.</summary>
     public static FoundPathRefusal? WhyNotAsked(string path)

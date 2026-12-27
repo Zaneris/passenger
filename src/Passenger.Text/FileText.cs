@@ -295,11 +295,21 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     public static (FileText Written, Words? Converted) Save(string path, string text, Encoding encoding, bool bom, bool crBreaks = false, bool makeFolder = true,
         bool ownersAlone = false)
     {
+        HoldToShare(path);
         string? unheld = Unheld(encoding, text);
         FileText written = unheld is null ? new FileText(text, encoding, bom, crBreaks) : new FileText(text, new UTF8Encoding(false), false, crBreaks);
         Writing?.Invoke(path);
         Write(path, Encoded(text, written.Encoding, written.HasBom, crBreaks), written.Encoding, makeFolder, ownersAlone);
         return (written, Converted(path, encoding, bom, unheld));
+    }
+
+    /// <summary>Refuses a write on the window's thread to a share that isn't answering, which would keep it waiting.</summary>
+    private static void HoldToShare(string path)
+    {
+        if (!RemoteVolume.Reaches(path))
+        {
+            throw new ShareAwayException(RemoteVolume.Of(path)!.Name);
+        }
     }
 
     /// <summary>Writes a file on a share as <see cref="Save"/> does, all of it off the caller's thread: its host, when away,
@@ -341,6 +351,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// file was there.</summary>
     public static (FileText Written, Words? Converted)? SaveNewOnly(string path, string text)
     {
+        HoldToShare(path);
         if (File.Exists(path) || new FileInfo(path).LinkTarget is not null)
         {
             return null;
@@ -455,6 +466,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
     /// deleted since, a file landed whole, and a copy's bytes made again.</summary>
     public static void Restore(string path, byte[] bytes)
     {
+        HoldToShare(path);
         Writing?.Invoke(path);
         Write(path, bytes, null, makeFolder: true, ownersAlone: false);
     }
@@ -571,7 +583,7 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
             {
                 await earlier.ConfigureAwait(false);
             }
-            (string target, byte[]? before, string? held) = await BackgroundWork.UnheldThread(() =>
+            (string target, byte[]? before, string? held) = await WhileAwayAsync(path, () =>
             {
                 first(IsThere(path) ? FromDisk(path) : null);
                 Writing?.Invoke(path);
@@ -594,6 +606,45 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         finally
         {
             LetGoOfLanding(key);
+        }
+    }
+
+    /// <summary>Does a save's work on a share off the caller's thread. While the share a folder is open from is away the save waits,
+    /// and one the share went under is tried again: each lands by itself once it is back, and fails where the folder is closed first.</summary>
+    private static async Task<T> WhileAwayAsync<T>(string path, Func<T> put)
+    {
+        RemoteVolume? volume = RemoteVolume.Of(path);
+        bool triedThere = false;
+        while (true)
+        {
+            if (volume is { IsAway: true, IsWorkedOn: true })
+            {
+                await volume.WaitBackAsync().ConfigureAwait(false);
+                if (volume.IsAway)
+                {
+                    throw new ShareAwayException(volume.Name);
+                }
+            }
+            try
+            {
+                return await BackgroundWork.UnheldThread(put).ConfigureAwait(false);
+            }
+            catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+            {
+                if (volume is null || !volume.IsWorkedOn)
+                {
+                    throw;
+                }
+                if (await volume.AnswersAsync().ConfigureAwait(false))
+                {
+                    if (triedThere)
+                    {
+                        throw;
+                    }
+                    // It may have been said as the share was away, and heard only now that it is back: asked again of one that answers.
+                    triedThere = true;
+                }
+            }
         }
     }
 

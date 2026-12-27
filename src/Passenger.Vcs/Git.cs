@@ -1090,7 +1090,7 @@ public sealed partial class Git
         string path = System.IO.Path.Combine(GitDir, name);
         try
         {
-            return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+            return RemoteVolume.Near(path, () => File.Exists(path) ? File.ReadAllText(path).Trim() : null, null);
         }
         catch (IOException)
         {
@@ -3363,7 +3363,7 @@ public sealed partial class Git
         GitHold held, string? reaching)
     {
         // A folder gone (deleted under a window, or with it as it closes) starts no git, which could only fail there.
-        if (!Directory.Exists(folder))
+        if (!RemoteVolume.FolderThere(folder, unknown: true))
         {
             return (Gone(folder), default);
         }

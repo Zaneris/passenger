@@ -22,7 +22,7 @@ public sealed partial class EditorArea
     {
         try
         {
-            return File.Exists(path) ? FileText.Load(path)?.Text : null;
+            return RemoteVolume.Reaches(path) && File.Exists(path) ? FileText.Load(path)?.Text : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

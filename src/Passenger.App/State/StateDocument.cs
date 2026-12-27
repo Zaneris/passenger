@@ -212,6 +212,10 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
     /// read, which sets a bad one aside), one not reading said so. Whether the value changed.</summary>
     public bool Reread()
     {
+        if (!RemoteVolume.Reaches(Path))
+        {
+            return false;
+        }
         Load();
         if (!Write())
         {

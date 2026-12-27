@@ -128,6 +128,12 @@ public static class TemplateConstraints
     /// none where none is found or a folder can't be read.</summary>
     public static FoundProject ProjectFor(string folder, Func<string, EvaluatedProject?> evaluated)
     {
+        IReadOnlyList<string> files = RemoteVolume.Near(folder, () => FilesFor(folder), []);
+        return new FoundProject(files, files.Count == 1 ? evaluated(files[0]) : null);
+    }
+
+    private static List<string> FilesFor(string folder)
+    {
         try
         {
             foreach (string at in FoldersUp.From(folder))
@@ -136,7 +142,7 @@ public static class TemplateConstraints
                     .Select(PathNames.Canonical).Order(PathNames.Comparer)];
                 if (files.Count > 0)
                 {
-                    return new FoundProject(files, files.Count == 1 ? evaluated(files[0]) : null);
+                    return files;
                 }
             }
         }
@@ -144,7 +150,7 @@ public static class TemplateConstraints
         {
             // dotnet new finds no project where its search fails.
         }
-        return new FoundProject([], null);
+        return [];
     }
 
     /// <summary>Whether a capability expression holds of a project's capabilities, as dotnet new's CapabilityExpressionEvaluator
