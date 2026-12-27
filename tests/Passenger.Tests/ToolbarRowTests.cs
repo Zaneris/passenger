@@ -37,6 +37,7 @@ public sealed class ToolbarRowTests : IDisposable
         Flow.Step("in the title bar itself where the system has the menus", () => Holding(systemMenus: true, Stands_from_the_left_with_the_rest_behind_More));
         Flow.Step("the keys go along the row and a press on it leaves them in the editor", () => Holding(systemMenus: false, The_keys_go_along_it_and_a_press_leaves_them_in_the_editor));
         Flow.Step("a part gone from any row for want of room takes what it holds from the keys and from a screen reader until it is back", A_part_gone_takes_what_it_holds_from_the_keys_and_from_a_screen_reader);
+        Flow.Step("a part narrowed to nothing is passed over by the keys and a screen reader until it has room", A_part_narrowed_to_nothing_is_passed_over_by_the_keys_and_a_screen_reader_until_it_has_room);
         Flow.Step("the persons own choice puts the toolbar back at the title bars ends as it was", () => Holding(systemMenus: false, The_persons_choice_puts_it_back_as_it_was));
     }
 
@@ -273,6 +274,33 @@ public sealed class ToolbarRowTests : IDisposable
                 Assert.True(window.FocusManager?.GetFocusedElement() == next, $"In a window {width} wide Tab from the row's first button came to {window.FocusManager?.GetFocusedElement()}, not to {(next == more ? "More" : "the filter shown")}");
                 Assert.Empty(HeardFaults.Of(window, $"A row {width} wide"));
                 Assert.True(AccessibilityTests.Walk(ControlAutomationPeer.CreatePeerForElement(window)).OfType<ControlAutomationPeer>().Any(p => p.Owner == next), $"A screen reader never meets {next} in a row {width} wide, which shows it");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A container's port, say, whose row has no room left for it (#3796).</summary>
+    private static void A_part_narrowed_to_nothing_is_passed_over_by_the_keys_and_a_screen_reader_until_it_has_room()
+    {
+        Button name = new() { Width = 80, Content = "Name" };
+        ShrinkingRow.SetKeepsWidth(name, true);
+        Button port = new() { Content = "5432", MinWidth = 0, Padding = default, BorderThickness = default };
+        Button below = new() { Width = 40, Content = "Below" };
+        Window window = new() { Width = 500, Height = 100, Content = new StackPanel { Children = { new ShrinkingRow { Children = { name, port } }, below } } };
+        window.Show();
+        try
+        {
+            foreach ((double width, Control next) in ((double, Control)[])[(500, port), (80, below), (500, port)])
+            {
+                window.Width = width;
+                Ui.Settle();
+                name.Focus(NavigationMethod.Tab);
+                Ui.Press(window, "TAB");
+                Assert.True(window.FocusManager?.GetFocusedElement() == next, $"In a row {width} wide, its last part {port.Bounds.Width} wide, Tab from the first came to {(window.FocusManager?.GetFocusedElement() as Button)?.Content}");
+                Assert.Empty(HeardFaults.Of(window, $"A row {width} wide"));
             }
         }
         finally

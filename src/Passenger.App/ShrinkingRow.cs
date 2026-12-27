@@ -574,10 +574,12 @@ public sealed class ShrinkingRow : PartsRow
             {
                 x = Math.Max(x, finalSize.Width - EndWidth(i));
             }
+            // One narrowed to nothing is seen by nobody, so the keys and a reader pass it over too.
+            bool nothing = child.IsVisible && widths[i] <= 0;
             // A tab may go whole then open, so stay, in a row of tabs.
-            if (i != cut && (holdsTabs || MarkedGoing(child) || GetStandsInFor(child) is not null || IsPassedOver(child)))
+            if (i != cut && (holdsTabs || MarkedGoing(child) || GetStandsInFor(child) is not null || nothing || IsPassedOver(child)))
             {
-                Show(child, !Gone(i));
+                Show(child, !Gone(i) && !nothing);
             }
             if (holdsTabs)
             {
