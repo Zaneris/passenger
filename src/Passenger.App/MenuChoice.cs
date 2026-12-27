@@ -45,8 +45,8 @@ public static class MenuChoice
 
     /// <summary>An item's name followed by <paramref name="detail"/> muted, giving way first where the menu is narrow; for
     /// one <paramref name="gone"/> (a recent one gone from disk) the name muted and giving way, the detail saying so kept
-    /// whole. A screen reader names it by its name alone and hears the detail as its help.</summary>
-    public static MenuItem Detailed(MenuItem item, Words name, Words detail, bool gone = false)
+    /// whole; for one <paramref name="refused"/>, the detail why, the name muted too. A screen reader names it by its name alone and hears the detail as its help.</summary>
+    public static MenuItem Detailed(MenuItem item, Words name, Words detail, bool gone = false, bool refused = false)
     {
         TextBlock named = new() { [ShownWords.TextProperty] = name };
         TextBlock said = new()
@@ -56,9 +56,9 @@ public static class MenuChoice
             Margin = new Avalonia.Thickness(Gaps.Normal, 0, 0, 0),
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
         };
+        named.Classes.Set(StyleClasses.Muted, gone || refused);
         if (gone)
         {
-            named.Classes.Add(StyleClasses.Muted);
             named.TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis;
             ShrinkingRow.SetKeepsWidth(said, true);
         }

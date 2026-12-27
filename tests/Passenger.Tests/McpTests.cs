@@ -3325,6 +3325,7 @@ public sealed class McpRunsAndEditsTests : McpRig, IClassFixture<RestoredFolders
 
         JsonElement inTerminal = await Call(client, McpTools.Run, new() { ["terminal"] = true, ["waitSeconds"] = 5 });
         Assert.True(inTerminal.GetProperty("stillRunning").GetBoolean(), $"The program did not wait for a key in the terminal: {inTerminal}");
+        Assert.Equal(["Sum (running)"], (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray().Select(c => c.GetString()));
         string typed = Text(await Result(client, McpTools.TerminalRun, new() { ["command"] = "q", ["waitSeconds"] = 30 }));
         JsonElement output = await Call(client, McpTools.Output, new() { ["of"] = "run" });
         Assert.True(output.GetString()?.Contains("key q", StringComparison.Ordinal) == true, $"The program in the terminal did not read the key typed there ({typed}): {output}");

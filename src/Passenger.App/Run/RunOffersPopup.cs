@@ -6,20 +6,29 @@ using Passenger.Editor;
 namespace Passenger.App.Run;
 
 /// <summary>One thing Run Anything or a configuration chooser offers: a run configuration, a command line for a Terminal tab
-/// of the open folder, or an action of the window's (Edit Configurations), with what it says beside its name and, for a
-/// configuration that cannot launch here, why.</summary>
+/// of the open folder, or an action of the window's (Edit Configurations), with what it says beside its name.</summary>
 public sealed record RunOffer(Words Label, Words Detail, RunConfiguration? Configuration = null, string? Command = null,
-    [IdentifierOf(typeof(AppActions))] string? Action = null, Words? Refused = null)
+    [IdentifierOf(typeof(AppActions))] string? Action = null)
 {
     /// <summary>Whether it is a command line run before, kept with the folder, which Delete forgets.</summary>
     public bool Recent { get; init; }
+
+    /// <summary>Whether it is the run configuration chosen in the toolbar.</summary>
+    public bool IsChosen { get; init; }
+
+    /// <summary>Whether it cannot run here, which greys it.</summary>
+    public bool IsRefused { get; init; }
+
+    /// <summary>What it says beside its name whole, as its row's tip and to a screen reader; null for nothing more.</summary>
+    public Words? Tip { get; init; }
 }
 
 /// <summary>Run Anything and Choose and Run or Debug: a search box over what can be run, narrowed as every choice popup
 /// narrows (<see cref="Vcs.ChoicePopup.Narrowed"/>); Enter or a double-click takes the one chosen, Shift+Enter takes it the
 /// other way (<see cref="Otherwise"/>), Escape gives up, and Delete, with nothing typed, forgets a command line run before.
-/// Run Anything also offers what is typed as a command line of its own, after what it found. Enter and Shift+Enter are its
-/// own (<see cref="IOwnKeys"/>), so no keymap runs them while it has the keys.</summary>
+/// Run Anything also offers what is typed as a command line of its own, after what it found. With nothing typed the
+/// configuration chosen in the toolbar is the row Enter takes. Enter and Shift+Enter are its own (<see cref="IOwnKeys"/>),
+/// so no keymap runs them while it has the keys.</summary>
 public sealed class RunOffersPopup : SearchPopup<RunOffer>
 {
     private readonly List<RunOffer> choices;
@@ -53,7 +62,7 @@ public sealed class RunOffersPopup : SearchPopup<RunOffer>
         {
             found.Add(new RunOffer(Words.Verbatim(Typed), RunWords.InTerminal, Command: Typed));
         }
-        Show(found, nothing);
+        Show(found, nothing, chosen: Typed.Length > 0 ? 0 : found.FindIndex(c => c.IsChosen));
     }
 
     /// <summary>A command line run before forgotten, the row that came into its place chosen; a configuration or an action
@@ -84,7 +93,7 @@ public sealed class RunOffersPopup : SearchPopup<RunOffer>
 
     protected override bool OwnsKey(KeyEventArgs e) => e.Key == Key.Enter;
 
-    /// <summary>A choice's row: its name, greyed where it cannot run here, and what it says beside that (why not, for
-    /// such a one) at the right, muted.</summary>
-    protected override Control Row() => Vcs.ChoicePopup.RowOf<RunOffer>(c => c.Label, c => c.Detail, c => c.Refused);
+    /// <summary>A choice's row: its name, greyed where it cannot run here, and what it says beside that (why not, for such a
+    /// one) at the right, muted, whole in its tip.</summary>
+    protected override Control Row() => Vcs.ChoicePopup.RowOf<RunOffer>(c => c.Label, c => c.Detail, c => c.Tip, greyed: c => c.IsRefused);
 }

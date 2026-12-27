@@ -2559,8 +2559,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
         Assert.True(stepOver.IsEnabled && ToolTip.GetTip(stepOver) is string tip && !tip.Contains(Refusals.NothingDebugged.Shown, StringComparison.Ordinal),
             $"At the stop, Step Over is {(stepOver.IsEnabled ? "enabled" : "greyed")} saying {ToolTip.GetTip(stepOver) ?? "nothing"}");
         // The toolbar's configuration says its program is paused at the stop, not running.
-        Ui.WaitFor(() => window.Shown(window.Session.Configurations.Chosen!).English == "Sum (paused)",
-            () => $"the toolbar to say Sum is paused, where it says {window.Shown(window.Session.Configurations.Chosen!)}");
+        Ui.WaitFor(() => window.Listed(window.Session.Configurations.Chosen!).Shown.English == "Sum (paused)",
+            () => $"the toolbar to say Sum is paused, where it says {window.Listed(window.Session.Configurations.Chosen!).Shown}");
         Assert.Equal("0", Value(window, "total"));
         Assert.Contains(new LineMark(3, LineMarkKind.ExecutionPoint), editor.LineMarks);
         Assert.Contains(new LineMark(3, LineMarkKind.BreakpointBound), editor.LineMarks);

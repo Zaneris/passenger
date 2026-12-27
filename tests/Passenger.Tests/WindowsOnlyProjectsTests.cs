@@ -110,7 +110,7 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             MenuItem[] items = [.. chooser.Items.OfType<MenuItem>()];
             Assert.Equal([noForms, noGallery], items.Take(2).Select(i => ToolTip.GetTip(i) as string));
-            Assert.True(items.Take(2).All(i => i.Header is StackPanel { Children: [TextBlock { Classes: var named }, TextBlock] } && named.Contains(StyleClasses.Muted)),
+            Assert.True(items.Take(2).All(i => i.Header is ShrinkingRow { Children: [TextBlock { Classes: var named }, TextBlock] } && named.Contains(StyleClasses.Muted)),
                 "A configuration that cannot run here is listed as one that can, not greyed");
             Ui.Click(items[0]);
             chooser.Close();

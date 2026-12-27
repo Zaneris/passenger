@@ -3953,7 +3953,7 @@ public sealed partial class BuildRunController
 
     /// <summary>Whether a run of a configuration is up: Run's program (in the Run window or the terminal) or container run,
     /// while the Run console (or the terminal's tab) has it, a session Debug launched for it, or the program Profile started.
-    /// An AppHost's run is said by its own (<see cref="MainWindow.Shown"/>).</summary>
+    /// An AppHost's run is said by its own (<see cref="MainWindow.Listed"/>).</summary>
     public bool IsRunningConfiguration(string name) =>
         RunsInConsole && (Containers?.Plan.Name ?? ran) == name
         || copyRuns.Any(c => c.Configuration == name && c.Run.IsRunning)

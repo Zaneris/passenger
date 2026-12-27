@@ -86,17 +86,19 @@ public sealed class RunConfigurationsDialog : IdeWindow
     /// <summary>Set while the fields show a configuration, so what they hold then is no edit of it, and while the list is
     /// made again under the fields, which show its chosen row already.</summary>
     private bool showing;
-    private HashSet<string> runningAppHosts = new(Core.PathNames.Comparer);
+
+    /// <summary>A configuration as the window lists it now, asked of each row as the dialog's fields leave it.</summary>
+    private readonly Func<RunConfiguration, ListedConfiguration> listed;
 
     public RunConfigurationsDialog(IReadOnlyList<RunConfiguration> generated, IReadOnlyList<RunConfiguration> own,
         IReadOnlyList<ProjectModel> projects, string? chosen, Action<IReadOnlyList<RunConfiguration>, IReadOnlyList<RunConfiguration>, string?> apply,
-        Func<string, bool>? isRunning = null, IReadOnlyList<RunConfiguration>? profiles = null, string? solution = null, IReadOnlyList<Words>? unread = null,
+        Func<RunConfiguration, ListedConfiguration> listed, IReadOnlyList<RunConfiguration>? profiles = null, string? solution = null, IReadOnlyList<Words>? unread = null,
         IReadOnlyList<BuildConfiguration>? buildConfigurations = null, BuildConfiguration? folderBuild = null)
     {
         FormRows.Scope(this);
         this.buildConfigurations = buildConfigurations ?? [];
         this.folderBuild = folderBuild;
-        IsRunning = isRunning ?? (_ => false);
+        this.listed = listed;
         this.generated = [.. generated.Select(Made)];
         mine = [.. own.Select(c => new Entry(c))];
         launches = [.. (profiles ?? []).Select(c => new Entry(c))];
@@ -132,9 +134,10 @@ public sealed class RunConfigurationsDialog : IdeWindow
         FrameworkBox = new FormDropDown();
         BuildConfigurationBox = new FormDropDown { Name = "BuildConfigurationBox" };
         ShownWords.Set(BuildConfigurationBox, ToolTip.TipProperty, LaunchWords.BuildConfigurationTip);
-        ProfileBox = new FormDropDown();
+        ProfileBox = new FormDropDown { Name = "ProfileBox" };
         SaveAsProfileButton = new Button { Name = "SaveAsProfileButton", IsVisible = false };
         SaveAsProfileButton.Click += (_, _) => SaveAsLaunchProfile();
+        ReusedRows.Use(ProfileBox, ProfileRow);
         ReusedRows.Use(ProjectBox, () =>
         {
             ProjectLabel named = new();
@@ -713,7 +716,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
     /// <summary>A run of several parts' note and Share's tip, as the run stands.</summary>
     private void ShowNote(RunConfiguration run)
     {
-        ShownWords.Set(note, TextBlock.TextProperty, LaunchNote(run, run.WhyNotHere(projects)));
+        ShownWords.Set(note, TextBlock.TextProperty, LaunchNote(run, listed(run).WhyNot));
         note.IsVisible = true;
         ShownWords.Set(SharedBox, ToolTip.TipProperty, SharedTip(run));
     }
@@ -751,25 +754,14 @@ public sealed class RunConfigurationsDialog : IdeWindow
 
     private static List<string> Names(string? typed) => [.. (typed ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
-    /// <summary>Every configuration listed: the generated ones, then the folder's own as they stand in the dialog.</summary>
+    /// <summary>Every configuration listed, as they stand in the dialog, in the order every list of them has.</summary>
     public IReadOnlyList<RunConfiguration> Rows => [.. Entries.Select(e => e.Configuration)];
 
     /// <summary>The configuration chosen in the list, as the fields show it.</summary>
     public RunConfiguration? Chosen => (list.SelectedItem as Entry)?.Configuration;
 
-    public void ShowRunningAppHosts(IEnumerable<string> paths)
-    {
-        runningAppHosts = new HashSet<string>(paths, Core.PathNames.Comparer);
-        showing = true;
-        try
-        {
-            List();
-        }
-        finally
-        {
-            showing = false;
-        }
-    }
+    /// <summary>Each row says again how its configuration is now, as a run of one starts, pauses or ends.</summary>
+    public void ShowRunsAgain() => ReusedRows.ShowAgain(list);
 
     private IReadOnlyList<Entry> Entries => list.ItemsSource as IReadOnlyList<Entry> ?? [];
 
@@ -1148,7 +1140,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         {
             return;
         }
-        Entry copy = new(source.Configuration.Copied() with
+        Entry copy = new(RunConfigurations.Told(source.Configuration.Copied() with
         {
             Name = RunConfiguration.UniqueName(source.Configuration.Name, Rows.Select(r => r.Name)),
             Generated = false,
@@ -1156,7 +1148,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             Origin = null,
             Source = null,
             Launch = null,
-        });
+        }, projects));
         // A launch profile's copy is another launch profile, written beside the solution with the rest.
         List<Entry> into = source.Configuration.IsMultiple ? launches : mine;
         into.Insert(into.IndexOf(source) is >= 0 and var at ? at + 1 : into.Count, copy);
@@ -1185,7 +1177,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private void List()
     {
         object? keep = list.SelectedItem;
-        list.ItemsSource = (Entry[])[.. generated, .. launches, .. mine];
+        list.ItemsSource = ListedConfiguration.Ordered(generated, launches, mine, e => e.Configuration);
         list.SelectedItem = keep;
     }
 
@@ -1202,8 +1194,13 @@ public sealed class RunConfigurationsDialog : IdeWindow
         {
             return;
         }
+        if (!after.Generated)
+        {
+            after = RunConfigurations.Told(after, projects);
+        }
         bool renamed = after.Name != row.Configuration.Name;
         bool wasChanged = row.IsChanged;
+        bool saysOtherwise = listed(after).Beside?.English != listed(row.Configuration).Beside?.English;
         row.Configuration = after;
         written = null;
         if (renamed || row.IsChanged != wasChanged)
@@ -1219,14 +1216,20 @@ public sealed class RunConfigurationsDialog : IdeWindow
                 showing = false;
             }
         }
+        if (saysOtherwise)
+        {
+            ReusedRows.ShowAgain(list);
+        }
         if (reshow)
         {
             ShowChosen();
+            return;
         }
-        else
+        if (saysOtherwise && !after.IsMultiple)
         {
-            ShowChanges(row);
+            ShowNoteOn(after);
         }
+        ShowChanges(row);
     }
 
     /// <summary>A launch profile chosen fills the fields with its values; none keeps them.</summary>
@@ -1318,7 +1321,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
             FrameworkBox.SelectedIndex = shown.Framework.Length == 0 ? 0 : Math.Max(0, frameworks.ToList().IndexOf(shown.Framework) + 1);
             ShowBuildConfigurations(shown);
             IReadOnlyList<LaunchProfile> profiles = project is null ? [] : LaunchProfile.Read(project);
-            ProfileBox.ItemsSource = (object[])[.. DropDown.Choices([LaunchWords.LaunchProfileNone]), .. profiles.Select(p => p.Name)];
+            refusedProfiles = profiles.Where(p => p.Unsupported is not null).DistinctBy(p => p.Name).ToDictionary(p => p.Name, p => p.Unsupported!);
+            ProfileBox.ItemsSource = (object[])[LaunchWords.LaunchProfileNone, .. profiles.Select(p => p.Name)];
             ProfileBox.SelectedIndex = Math.Max(0, profiles.ToList().FindIndex(p => p.Name == shown.LaunchProfile) + 1);
             bool godot = !shown.IsContainer && project?.GodotFolder is not null;
             // An ASP.NET app of .NET Framework, which IIS Express serves from its own folder.
@@ -1392,9 +1396,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
             }
             else
             {
-                Words? said = NoteOn(shown, project, shown.WhyNotHere(projects));
-                ShownWords.Set(note, TextBlock.TextProperty, said);
-                note.IsVisible = said is not null;
+                ShowNoteOn(shown);
             }
             // What makes a generated one the one it is, its link to its source, changes only in a copy.
             Words link = LaunchWords.SourceLink(SourceName(shown));
@@ -1413,6 +1415,34 @@ public sealed class RunConfigurationsDialog : IdeWindow
         ShowChanges(list.SelectedItem as Entry);
         ShowServices();
         ShowAspireServices();
+    }
+
+    private void ShowNoteOn(RunConfiguration shown)
+    {
+        Words? said = NoteOn(shown, Project(shown), listed(shown).WhyNot);
+        ShownWords.Set(note, TextBlock.TextProperty, said);
+        note.IsVisible = said is not null;
+    }
+
+    /// <summary>The project's launch profiles that cannot run here, by their names, each with why.</summary>
+    private Dictionary<string, Words> refusedProfiles = [];
+
+    /// <summary>A launch profile's row: its name, and for one that cannot run here that name greyed as the toolbar's list
+    /// greys its configuration, why beside it and in its tip; it can still be chosen.</summary>
+    private Control ProfileRow()
+    {
+        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
+        TextBlock why = ListRow.BesideText();
+        ShrinkingRow line = new() { Children = { name, why } };
+        return line.Showing<object>(profile =>
+        {
+            Words? refused = profile is string named ? refusedProfiles.GetValueOrDefault(named) : null;
+            ShownWords.Set(name, TextBlock.TextProperty, profile as Words ?? Words.Verbatim((string)profile));
+            name.Classes.Set(StyleClasses.Muted, refused is not null);
+            why.IsVisible = refused is not null;
+            ShownWords.Set(why, TextBlock.TextProperty, refused);
+            ShownWords.Set(line, ToolTip.TipProperty, refused is null ? null : LaunchWords.CannotRunHere((string)profile, refused));
+        });
     }
 
     /// <summary>What the fields cannot say: where a generated one comes from and how a change to it is kept, why it runs in
@@ -1442,6 +1472,10 @@ public sealed class RunConfigurationsDialog : IdeWindow
         if (whyNot is { } why)
         {
             sentences.Add(LaunchWords.CannotRunHereSentence(why));
+        }
+        else if (shown.WithoutProfile is { } without)
+        {
+            sentences.Add(LaunchWords.RunsWithoutProfileSentence(without));
         }
         else if (project is not null && shown.Program.Length == 0 && project.TargetFrameworks.Except(project.RunFrameworks).ToList() is { Count: > 0 } leftOut)
         {
@@ -1511,13 +1545,10 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private ProjectModel? Project(RunConfiguration configuration) =>
         projects.FirstOrDefault(p => Core.PathNames.Same(p.Path, configuration.Project));
 
-    /// <summary>Whether a run of a configuration (by its name) is up, which its row says; given as the rows are made.</summary>
-    private Func<string, bool> IsRunning { get; }
-
-    /// <summary>A list row for whichever configuration the list hands its container: its name ("(running)" after it while a
-    /// run of it is up), greyed when it cannot run here (why in its tip), marked as a changed field's row is when it is a
-    /// generated one changed from its source, and for a generated one where it came from, muted beside it; where it came
-    /// from gives way first, then the name, each to an ellipsis.</summary>
+    /// <summary>A list row for whichever configuration the list hands its container: it as every list shows it
+    /// (<see cref="ListedConfiguration"/>), greyed when it cannot run here (why in its tip), marked as a changed field's row
+    /// is when it is a generated one changed from its source, and for a generated one where it came from, muted beside it,
+    /// for the person's own what stands beside it in every list; that gives way first, then the name, each to an ellipsis.</summary>
     private Control RowView()
     {
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
@@ -1526,27 +1557,20 @@ public sealed class RunConfigurationsDialog : IdeWindow
         return line.Showing<Entry>(entry =>
         {
             RunConfiguration row = entry.Configuration;
-            Words? whyNot = row.WhyNotHere(projects);
-            int running = Math.Max(IsRunning(row.Name) ? 1 : 0, runningAppHosts.Count(path => Core.PathNames.Same(path, row.Project)
-                || row.LinkedAppHosts.Any(linked => Core.PathNames.Same(linked, path))));
-            ShownWords.Set(name, TextBlock.TextProperty, running switch
-            {
-                0 => Words.Verbatim(row.Name),
-                1 => LaunchWords.RunningRow(row.Name),
-                _ => LaunchWords.AppsRunningRow(row.Name, running),
-            });
-            bool changed = whyNot is null && entry.IsChanged;
-            name.Classes.Set(StyleClasses.Muted, whyNot is not null);
+            ListedConfiguration now = listed(row);
+            ShownWords.Set(name, TextBlock.TextProperty, now.Shown);
+            bool changed = now.WhyNot is null && entry.IsChanged;
+            name.Classes.Set(StyleClasses.Muted, now.WhyNot is not null);
             name.Classes.Set(StyleClasses.Changed, changed);
-            ShownWords.Set(line, ToolTip.TipProperty, whyNot is not null ? LaunchWords.CannotRunHere(row.Name, whyNot) : changed ? LaunchWords.ChangedRowTip(row.Name, SourceName(row)) : null);
-            from.IsVisible = row.Generated || row.IsMultiple;
+            ShownWords.Set(line, ToolTip.TipProperty, now.Tip is { } tip ? tip : changed ? LaunchWords.ChangedRowTip(row.Name, SourceName(row)) : null);
+            from.IsVisible = row.Generated || row.IsMultiple || now.Beside is not null;
             ShownWords.Set(from, TextBlock.TextProperty, row.IsMultiple ? KeptIn(row) switch
             {
                 null => LaunchWords.KeptYours,
                 { } file when file.EndsWith(SolutionLaunch.UserExtension, StringComparison.Ordinal) => Words.Verbatim(SolutionLaunch.UserExtension),
                 { } file when file.EndsWith(SolutionLaunch.Extension, StringComparison.Ordinal) => Words.Verbatim(SolutionLaunch.Extension),
                 { } file => Words.Verbatim(file),
-            } : !row.Generated ? null : row.Kind switch
+            } : !row.Generated ? now.Beside : row.Kind switch
             {
                 RunKind.Project when row.Aspire => Words.Verbatim("Aspire"),
                 RunKind.Compose when Containers.ContainerConfigurations.IsComposeProject(row.Project) => Words.Verbatim(row.LaunchProfile.Length > 0 ? LaunchProfile.SettingsFile : ".dcproj"),

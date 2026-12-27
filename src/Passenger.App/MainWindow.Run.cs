@@ -93,7 +93,7 @@ public partial class MainWindow
     {
         RunConfigurations configurations = session.Configurations;
         RunConfigurationsDialog dialog = new([.. configurations.All.Where(c => c.Generated)], [.. configurations.Own.Where(c => !c.IsMultiple)], [.. session.RunProjects.Where(p => p.Exists && (p.GodotFolder is not null || LaunchProfile.Runs(p)))],
-            configurations.Chosen?.Name, (mine, generated, chosen) => configurations.Set(mine, generated, chosen, Projects), buildRun.IsRunningConfiguration,
+            configurations.Chosen?.Name, (mine, generated, chosen) => configurations.Set(mine, generated, chosen, Projects), Listed,
             configurations.Several, configurations.Solution, configurations.ProfileProblems, session.BuildChoices.Offered, session.BuildChoices.Chosen)
         {
             Folder = Folder,
@@ -106,7 +106,6 @@ public partial class MainWindow
             Actions = Actions,
             ReadAspireServices = ReadAspireConfigurationResourcesAsync,
         };
-        dialog.ShowRunningAppHosts(session.Aspire.Apps.Where(app => !app.IsTest && app.Runner.IsRunning).Select(app => app.Configuration.Project));
         RunConfigurationsDialog = dialog;
         dialog.Closed += (_, _) =>
         {
@@ -667,23 +666,16 @@ public partial class MainWindow
     /// the toolbar's menu greys it; null when it can.</summary>
     public Words? WhyNotHere(RunConfiguration configuration) => session.Configurations.WhyNotHere(configuration);
 
-    /// <summary>A configuration's name as the toolbar and Edit Configurations show it: "(running)" after it while a run of it
-    /// is up, "(paused)" while the debugger holds every program of it at a stop.</summary>
-    public Words Shown(RunConfiguration configuration)
+    /// <summary>A configuration as every list of them shows it now: the one place that is asked.</summary>
+    public ListedConfiguration Listed(RunConfiguration configuration)
     {
-        if (session.Debug.CopiesOf(configuration.Name) is { Count: > 0 } debugged && debugged.All(copy => copy.Tab.Session?.State == Debugging.DebugState.Paused))
-        {
-            return LaunchWords.PausedRow(Words.Verbatim(configuration.Name));
-        }
+        IReadOnlyList<(ToolWindows.DebugTab Tab, int Copy)> debugged = session.Debug.CopiesOf(configuration.Name);
+        bool paused = debugged.Count > 0 && debugged.All(copy => copy.Tab.Session?.State == Debugging.DebugState.Paused);
         int running = session.Aspire.Apps.Count(app => !app.IsTest && app.Runner.IsRunning
             && (PathNames.Same(app.Configuration.Project, configuration.Project)
                 || configuration.LinkedAppHosts.Any(path => PathNames.Same(path, app.Configuration.Project))));
-        return running switch
-        {
-            0 when !buildRun.IsRunningConfiguration(configuration.Name) => Words.Verbatim(configuration.Name),
-            0 or 1 => LaunchWords.RunningRow(Words.Verbatim(configuration.Name)),
-            _ => LaunchWords.ConfigurationAppsRunning(Words.Verbatim(configuration.Name), running),
-        };
+        return new ListedConfiguration(configuration, configuration.Name == session.Configurations.Chosen?.Name,
+            new ConfigurationRuns(Math.Max(running, buildRun.IsRunningConfiguration(configuration.Name) ? 1 : 0), paused), WhyNotHere(configuration));
     }
 
     /// <summary>The toolbar widget names the configuration chosen, greyed with why when it cannot launch here, and says it
@@ -691,15 +683,15 @@ public partial class MainWindow
     private void ShowChosenConfiguration(RunConfigurations configurations)
     {
         RunConfiguration? chosen = configurations.Chosen;
-        Words? why = chosen is null ? null : configurations.WhyNotHere(chosen);
-        Words standing = chosen is null ? LaunchWords.NoConfigurations : Shown(chosen);
+        ListedConfiguration? listed = chosen is null ? null : Listed(chosen);
+        Words standing = listed?.Shown ?? LaunchWords.NoConfigurations;
         Words named = chosen is null ? standing : Words.Verbatim(chosen.Name);
         // The name alone, so the buttons beside it stand still as a program starts (#3632); whether it runs, its tip says.
         ShownWords.Set(RunConfigName, TextBlock.TextProperty, named);
-        RunConfigName.Classes.Set(StyleClasses.Muted, why is not null);
+        RunConfigName.Classes.Set(StyleClasses.Muted, listed?.WhyNot is not null);
         RunConfigButton[ShownWords.NameProperty] = chosen is null ? LaunchWords.NoConfigurations : LaunchWords.RunConfigurationNamed(standing);
-        ShownWords.Set(RunConfigButton, ToolTip.TipProperty, why is not null ? LaunchWords.CannotRunHere(chosen!.Name, why)
-            : standing.English != named.English ? standing : LaunchWords.RunConfigurationTip);
+        ShownWords.Set(RunConfigButton, ToolTip.TipProperty, listed?.Tip ?? (standing.English != named.English ? standing : LaunchWords.RunConfigurationTip));
+        RunConfigurationsDialog?.ShowRunsAgain();
         // Of a project's several frameworks, which one a press starts.
         Words? starts = chosen?.StartsOn(session.Projects) is { } framework ? LaunchWords.StartsFramework(chosen.Name, framework) : null;
         ActionTips.About(RunButton, starts);
@@ -718,12 +710,12 @@ public partial class MainWindow
     private void OnRunConfigClicked(object? sender, RoutedEventArgs e)
     {
         ContextMenu menu = new();
-        foreach (RunConfiguration each in Configurations.Where(c => !c.IsScript || !c.Generated))
+        foreach (RunConfiguration each in Configurations.Where(c => !c.IsPackageScript))
         {
             menu.Items.Add(Choice(each));
         }
         // A package's scripts after the rest, each package's under its name where there are several.
-        List<IGrouping<string, RunConfiguration>> scripts = [.. Configurations.Where(c => c is { IsScript: true, Generated: true }).GroupBy(c => c.Project, PathNames.Comparer)];
+        List<IGrouping<string, RunConfiguration>> scripts = [.. Configurations.Where(c => c.IsPackageScript).GroupBy(c => c.Project, PathNames.Comparer)];
         if (scripts.Count > 0 && menu.Items.Count > 0)
         {
             menu.Items.Add(new Separator());
@@ -752,26 +744,15 @@ public partial class MainWindow
 
         MenuItem Choice(RunConfiguration each)
         {
-            string name = each.Name;
-            Words? why = WhyNotHere(each);
-            MenuItem item = MenuChoice.Of(why is null ? Shown(each) : Greyed(name, why), session.Configurations.Chosen?.Name == name, () => SelectConfiguration(name));
-            if (why is not null)
+            ListedConfiguration listed = Listed(each);
+            MenuItem item = MenuChoice.Of(listed.Shown, listed.IsChosen, () => SelectConfiguration(each.Name));
+            if (listed.Beside is { } beside)
             {
-                ShownWords.Set(item, ToolTip.TipProperty, LaunchWords.CannotRunHere(name, why));
+                MenuChoice.Detailed(item, listed.Shown, beside, refused: listed.WhyNot is not null);
+                ShownWords.Set(item, ToolTip.TipProperty, listed.Tip);
             }
             return item;
         }
-
-        static StackPanel Greyed(string name, Words why) => new()
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = Gaps.Normal,
-            Children =
-            {
-                new TextBlock { Text = name, Classes = { StyleClasses.Muted } },
-                new TextBlock { [ShownWords.TextProperty] = why, Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
-            },
-        };
     }
 
 }

@@ -3,6 +3,8 @@
 MSBuild itself is src/Passenger.Host.
 
 - **Build and run.** `LaunchPlan` is the one resolution for Run, Debug, Profile, Hot Reload and a debugged test host.
+  A list of run configurations takes each row from `MainWindow.Listed` (its name, state, why it can't run), in
+  `ListedConfiguration.Ordered`'s order.
   The build configuration and platform are one choice (`BuildConfigurationChoices`): command lines take it through
   `WorkspaceModel.BuildArgumentsFor`/`PublishArgumentsFor`, evaluations through `ProjectModels.Properties`/`Each`,
   never a `-c` written elsewhere; an MSBuild question is `MSBuildQuestions.AskAsync`, never a `-getProperty` of one's

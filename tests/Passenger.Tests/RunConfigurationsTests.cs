@@ -147,6 +147,8 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         Flow.StepApart("the configurations are listed by their projects names each projects together in its own order and the first program the solution lists is chosen", () => new RunConfigurationsTests(folders, built), t => t.The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order_and_the_first_program_the_solution_lists_is_chosen());
         Flow.StepApart("a launch profile runs in the projects RunWorkingDirectory else its output folder told its name and given RunArguments when it names none", () => new RunConfigurationsTests(folders, built), t => t.A_launch_profile_runs_in_the_projects_RunWorkingDirectory_else_its_output_folder_told_its_name_and_given_RunArguments_when_it_names_none());
         Flow.StepApart("a generated configurations logs and traces turned on for an agent are kept with the folder", () => new RunConfigurationsTests(folders, built), t => t.A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder());
+        Flow.StepApart("every list of configurations stands in one order and says of each what the others say", () => new RunConfigurationsTests(folders, built), t => t.Every_list_of_configurations_stands_in_one_order_and_says_of_each_what_the_others_say());
+        Flow.StepApart("a copy of a profile that cannot run kept by an earlier Passenger still runs and says it runs without it", () => new RunConfigurationsTests(folders, built), t => t.A_copy_of_a_profile_that_cannot_run_kept_by_an_earlier_Passenger_still_runs_and_says_it_runs_without_it());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
         Flow.StepApart("a compose file and a launch profile that come while the solutions projects stay as they were reach the configurations", () => new RunConfigurationsTests(folders, built), t => t.A_compose_file_and_a_launch_profile_that_come_while_the_solutions_projects_stay_as_they_were_reach_the_configurations());
         Flow.StepApart("a program drawing with a terminal package is generated running in the terminal and the person may turn it off", () => new RunConfigurationsTests(folders, built), t => t.A_program_drawing_with_a_terminal_package_is_generated_running_in_the_terminal_and_the_person_may_turn_it_off());
@@ -283,8 +285,138 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         }
     }
 
-    /// <summary>While a run of a configuration is up, the toolbar's tip, its chooser and Edit Configurations' row say "(running)"
-    /// after its name, and stop saying it once the run has ended; the toolbar keeps the name alone, and no button on it stands
+    /// <summary>The toolbar's chooser, Choose and Run, Run Anything, Edit Configurations and an agent's list have the same
+    /// configurations in the same order, a package's scripts last, each saying beside its name why it cannot run here;
+    /// Choose and Run opens on the one chosen. A launch profile that cannot run is greyed with why in Edit Configurations'
+    /// list of them; one of the person's own given it is never greyed, and says everywhere that it runs without it and why,
+    /// as the folder opens again too, until it is given another (#3787).</summary>
+    private void Every_list_of_configurations_stands_in_one_order_and_says_of_each_what_the_others_say()
+    {
+        Write("Hello/Properties/launchSettings.json", """
+            { "profiles": {
+                "Bare": { "commandName": "Project" },
+                "Served": { "commandName": "IISExpress" }
+            } }
+            """);
+        Write("package.json", """{ "name": "site", "scripts": { "dev": "node index.js" } }""");
+        MainWindow window = Keeping();
+        try
+        {
+            Ui.WaitFor(() => Names(window).SequenceEqual(["Hello: Bare", "Hello: Served", "site: dev"]), () => $"the profiles and the script: {string.Join(", ", Names(window))}");
+            Assert.True(window.Perform(AppActions.EditConfigurations));
+            RunConfigurationsDialog dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
+            Add(dialog);
+            Type(dialog.NameBox, "Mine");
+            int served = dialog.ProfileBox.Items.IndexOf("Served");
+            dialog.ProfileBox.IsDropDownOpen = true;
+            Ui.Settle();
+            ShrinkingRow profile = (dialog.ProfileBox.ContainerFromIndex(served) ?? throw new Xunit.Sdk.XunitException("Served is no row of the launch profiles"))
+                .GetVisualDescendants().OfType<ShrinkingRow>().First();
+            Assert.True(profile.Children.OfType<TextBlock>().Any(t => t.IsVisible && t.Text == LaunchWords.IisExpressProfile.Shown)
+                && ToolTip.GetTip(profile) is string, "A launch profile that cannot run here is listed in Edit Configurations as if it could");
+            dialog.ProfileBox.IsDropDownOpen = false;
+            dialog.ProfileBox.SelectedIndex = served;
+            Ui.Settle();
+            Assert.Contains(LaunchWords.RunsWithoutProfileSentence(LaunchWords.IisExpressProfile).Shown, dialog.Note, StringComparison.Ordinal);
+            string[] edited = [.. dialog.Rows.Select(r => r.Name)];
+            Ui.Click(dialog.OkButton);
+            Ui.Settle();
+            Same(window, edited);
+            window.Close();
+
+            window = Keeping();
+            Ui.WaitFor(() => Names(window).Length == edited.Length, () => $"the configurations again: {string.Join(", ", Names(window))}");
+            Same(window, edited);
+            Assert.True(window.Perform(AppActions.EditConfigurations));
+            dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
+            Assert.Equal("Mine", dialog.Chosen?.Name);
+            dialog.ProfileBox.SelectedIndex = 0;
+            Ui.Click(dialog.OkButton);
+            Ui.Settle();
+            Assert.True(window.Listed(window.Configuration!).Beside is null, "A configuration given no launch profile still says that it runs without the one before");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static void Same(MainWindow window, string[] edited)
+        {
+            string[] names = ["Hello: Bare", "Hello: Served", "Mine", "site: dev"];
+            string?[] beside = [null, LaunchWords.IisExpressProfile.Shown, LaunchWords.RunsWithoutProfile(LaunchWords.IisExpressProfile).Shown, null];
+            Assert.Equal(names, edited);
+            Assert.Equal(names, Names(window));
+            Assert.Equal(beside, window.Configurations.Select(c => window.Listed(c).Beside?.Shown));
+            Assert.True(window.Configuration?.Name == "Mine" && window.WhyNotHere(window.Configuration) is null, "One of the person's own given a launch profile that cannot run here is greyed, so it no longer runs as it did");
+            Ui.Click(window.FindControl<Button>("RunConfigButton")!);
+            ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
+            MenuItem[] items = [.. chooser.Items.OfType<MenuItem>().SkipLast(1)];
+            TextBlock[][] shown = [.. items.Select(i => i.Header is ShrinkingRow row ? row.Children.OfType<TextBlock>().ToArray() : [])];
+            Assert.Equal(names, items.Select((i, at) => i.Header as string ?? shown[at][0].Text));
+            Assert.Equal(beside, shown.Select(row => row.Length > 1 ? row[1].Text : null));
+            Assert.Equal([false, true, false, false], shown.Select(row => row.Length > 0 && row[0].Classes.Contains(StyleClasses.Muted)));
+            Assert.Equal([false, false, true, false], items.Select(i => i.IsChecked));
+            string?[] tips = [.. items.Select(i => ToolTip.GetTip(i) as string)];
+            chooser.Close();
+            foreach (string action in (string[])[AppActions.ChooseRunConfiguration, AppActions.RunAnything])
+            {
+                Ui.Run(window, action);
+                RunOffersPopup popup = Assert.IsType<RunOffersPopup>(window.Popup);
+                RunOffer[] offers = [.. popup.Rows.Where(r => r.Configuration is not null)];
+                Assert.Equal(names, offers.Select(r => r.Label.English));
+                Assert.Equal(tips, offers.Select(r => r.Tip?.Shown));
+                Assert.True(offers.Zip(beside).All(o => o.Second is null || o.First.Detail.Shown.Contains(o.Second, StringComparison.Ordinal)), $"{action} says nothing beside a configuration of what the toolbar's list says there");
+                Assert.Equal([false, true, false, false], offers.Select(r => r.IsRefused));
+                Assert.True(popup.Selected?.Configuration?.Name == "Mine", $"{action} opened on {popup.Selected?.Label}, not the configuration chosen, so Enter runs another");
+                Ui.Press(window, "ESCAPE");
+            }
+        }
+    }
+
+    /// <summary>A person's copy of a launch profile that cannot run here, as Passenger 0.5.10 kept it, runs its project as it
+    /// did there: it is chosen and not greyed, and its run says first, as its row and an agent's do, that it runs without
+    /// the profile and why.</summary>
+    private void A_copy_of_a_profile_that_cannot_run_kept_by_an_earlier_Passenger_still_runs_and_says_it_runs_without_it()
+    {
+        SharedHello();
+        Write("Hello/Properties/launchSettings.json", """{ "profiles": { "IIS Express": { "commandName": "IISExpress", "environmentVariables": { "GREETING": "Hi" } } } }""");
+        const string Name = "Hello: IIS Express (1)";
+        TestFolders.Write(ProjectState.FolderOf(settings, PathNames.Canonical(folder)), ProjectState.RunConfigurationsFile, $$"""
+            {
+              "version": 3,
+              "configurations": [
+                {
+                  "name": "{{Name}}", "kind": "Project", "project": "Hello/Hello.csproj", "script": "", "aspire": false, "linkedAppHosts": [], "packaged": false,
+                  "framework": "", "launchProfile": "IIS Express", "program": "", "arguments": "again", "environment": { "GREETING": "Hi" }, "workingDirectory": "",
+                  "buildBeforeLaunch": true, "buildConfiguration": "", "console": "Internal", "launchBrowser": false, "browserUrl": "", "browser": "",
+                  "mode": "Fast", "telemetry": false, "starts": [], "shared": true
+                }
+              ],
+              "edits": {},
+              "selected": "{{Name}}",
+              "recentCommands": []
+            }
+            """);
+        MainWindow window = Keeping();
+        try
+        {
+            Assert.Equal(Name, window.Configuration?.Name);
+            ListedConfiguration listed = window.Listed(window.Configuration!);
+            Assert.True(listed.WhyNot is null && listed.Said == $"{Name} ({LaunchWords.RunsWithoutProfile(LaunchWords.IisExpressProfile).English})", $"The copy reads '{listed.Said}'");
+            Ui.Launched(window, window.RunAsync(), "the copy to start", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the copy to end");
+            string[] lines = [.. window.BottomPanel.Run.Document.Snapshot.ToString().Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0)];
+            Assert.Equal(LaunchWords.NamedRunsWithoutProfile(Passenger.Core.Words.Verbatim(Name), LaunchWords.IisExpressProfile).Shown, lines[0]);
+            Assert.True(lines.Any(l => l.StartsWith("Hi [again] in ", StringComparison.Ordinal)), $"The copy did not run its project as it did:\n{string.Join('\n', lines)}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>While a run of a configuration is up, the toolbar's tip, its chooser, Choose and Run and Edit Configurations' row
+    /// say "(running)" after its name, as an agent is told it, and stop saying it once the run has ended; the toolbar keeps the name alone, and no button on it stands
     /// elsewhere than before the run, during it or after (#3632).</summary>
     private void A_configuration_says_it_is_running_in_the_toolbar_its_chooser_and_Edit_Configurations_while_a_run_of_it_is_up()
     {
@@ -306,8 +438,12 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             Ui.Click(chosen);
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             Assert.Equal(["Hello (running)", "Edit Configurations…"], chooser.Items.OfType<MenuItem>().Select(i => i.Header as string));
-            Ui.Click(chooser.Items.OfType<MenuItem>().Last());
             chooser.Close();
+            Assert.Equal("Hello (running)", window.Listed(window.Configuration!).Said);
+            Ui.Run(window, AppActions.ChooseRunConfiguration);
+            Assert.Equal("Hello (running)", Assert.IsType<RunOffersPopup>(window.Popup).Selected?.Label.English);
+            Ui.Press(window, "ESCAPE");
+            Assert.True(window.Perform(AppActions.EditConfigurations));
             RunConfigurationsDialog dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
             Ui.Settle();
             string[] texts = [.. dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];

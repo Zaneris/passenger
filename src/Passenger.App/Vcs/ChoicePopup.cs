@@ -50,8 +50,9 @@ public sealed class ChoicePopup : SearchPopup<Choice>
 
     /// <summary>A choice popup's row: its label, in the code's look where <paramref name="code"/> says, and what it says
     /// beside that at the right, muted; a choice <paramref name="refused"/> gives words for is listed greyed, its row's tip
-    /// saying why, as Find Action lists an action that cannot run.</summary>
-    public static Control RowOf<T>(Func<T, Words> label, Func<T, Words> detail, Func<T, Words?>? refused = null, Func<T, bool>? code = null)
+    /// saying why, as Find Action lists an action that cannot run, or, where <paramref name="greyed"/> tells which are, has
+    /// that tip alone.</summary>
+    public static Control RowOf<T>(Func<T, Words> label, Func<T, Words> detail, Func<T, Words?>? refused = null, Func<T, bool>? code = null, Func<T, bool>? greyed = null)
         where T : class
     {
         TextBlock beside = ListRow.DetailText();
@@ -63,7 +64,7 @@ public sealed class ChoicePopup : SearchPopup<Choice>
             Words? why = refused?.Invoke(choice);
             ShownWords.Set(beside, TextBlock.TextProperty, detail(choice));
             ShownWords.Set(named, TextBlock.TextProperty, label(choice));
-            named.Classes.Set(StyleClasses.Muted, why is not null);
+            named.Classes.Set(StyleClasses.Muted, greyed?.Invoke(choice) ?? why is not null);
             ShownWords.Set(row, ToolTip.TipProperty, why);
             named.Classes.Set(StyleClasses.Code, code?.Invoke(choice) == true);
         });

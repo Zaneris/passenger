@@ -293,7 +293,6 @@ public partial class MainWindow
                 }
                 ShowStop();
                 ShowChosenConfiguration(next.Configurations);
-                RunConfigurationsDialog?.ShowRunningAppHosts(next.Aspire.Apps.Where(app => !app.IsTest && app.Runner.IsRunning).Select(app => app.Configuration.Project));
             }
         };
         UpdateDisplay();

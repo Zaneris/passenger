@@ -16,6 +16,14 @@
     <value>{configuration} cannot run here: {why}</value>
     <comment>A run configuration this machine cannot run, and why.</comment>
   </data>
+  <data name="RunsWithoutProfile" xml:space="preserve">
+    <value>runs without its launch profile: {why}</value>
+    <comment>Beside a person's own run configuration in every list of them: it names a launch profile that cannot run here, so it runs its project without it. {why} says why the profile cannot run.</comment>
+  </data>
+  <data name="NamedRunsWithoutProfile" xml:space="preserve">
+    <value>{name} runs without its launch profile: {why}</value>
+    <comment>The tip of a person's own run configuration that names a launch profile that cannot run here, in every list of them and on the toolbar, and what its run says first; {name} its name, with (running) or (paused) after it while it runs, {why} why the profile cannot run.</comment>
+  </data>
   <data name="CannotRunService" xml:space="preserve">
     <value>{configuration} cannot run {service}: {why}</value>
     <comment>A container run configuration whose service this machine's container engine cannot run, and why.</comment>
@@ -1833,8 +1841,8 @@
     <comment>Why a launch profile cannot run here, after "cannot run here:"; commandName is launchSettings.json's key, kept as written.</comment>
   </data>
   <data name="IisExpressProfile" xml:space="preserve">
-    <value>an IIS Express profile runs under IIS Express on Windows, which Passenger does not start</value>
-    <comment>Why a launch profile cannot run here.</comment>
+    <value>Passenger runs an ASP.NET Core project itself, not under IIS Express</value>
+    <comment>Why a launch profile whose command is IISExpress cannot run here. Passenger starts IIS Express for web projects on .NET Framework alone.</comment>
   </data>
   <data name="IisProfile" xml:space="preserve">
     <value>an IIS profile runs under IIS on Windows, which Passenger does not drive</value>
@@ -2412,6 +2420,10 @@
     <value>It cannot run here: {why}.</value>
     <comment>Edit Configurations: a configuration's note: why it cannot run on this machine.</comment>
   </data>
+  <data name="RunsWithoutProfileSentence" xml:space="preserve">
+    <value>It runs without its launch profile: {why}.</value>
+    <comment>Edit Configurations: a configuration's note: the launch profile it names cannot run here, so it runs its project without it.</comment>
+  </data>
   <data name="Sentences" xml:space="preserve">
     <value>{first} {then}</value>
     <comment>Two sentences one after the other: a configuration's note.</comment>
@@ -2434,15 +2446,15 @@
   </data>
   <data name="RunningRow" xml:space="preserve">
     <value>{name} (running)</value>
-    <comment>Edit Configurations: a configuration's row while a run of it is up.</comment>
+    <comment>A run configuration in every list of them (the toolbar's, Choose and Run, Run Anything, Edit Configurations) while a run of it is up.</comment>
   </data>
   <data name="PausedRow" xml:space="preserve">
     <value>{name} (paused)</value>
-    <comment>The toolbar's run configuration: its name while the debugger holds its program at a stop.</comment>
+    <comment>A run configuration in every list of them while the debugger holds its program at a stop.</comment>
   </data>
   <data name="AppsRunningRow" xml:space="preserve">
     <value>{name} ({count, plural, one {# app running} other {# apps running}})</value>
-    <comment>Edit Configurations: an AppHost's configuration's row while several of the AppHosts it starts run.</comment>
+    <comment>An AppHost's run configuration in every list of them while several of the AppHosts it starts run: {name} its name, {count} how many run.</comment>
   </data>
   <data name="ChangedRowTip" xml:space="preserve">
     <value>{name} is changed here from what its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} gives</value>
@@ -2979,10 +2991,6 @@
   <data name="RestartedFromWindow" xml:space="preserve">
     <value>restarted from its window</value>
     <comment>Why a service of a run is restarted, as its console says after its name: the person restarted it from the Aspire or Containers window.</comment>
-  </data>
-  <data name="ConfigurationAppsRunning" xml:space="preserve">
-    <value>{name} ({count, plural, one {# app running} other {# apps running}})</value>
-    <comment>A run configuration's name on the toolbar while several AppHosts of it run: {name} its name, {count} how many run.</comment>
   </data>
   <data name="RunService" xml:space="preserve">
     <value>Run</value>

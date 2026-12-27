@@ -139,7 +139,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.Workspace, Title = "The workspace", ReadOnly = true), Description(
         "The open folder and solution (or solution filter), its projects (kind, output type, frameworks and the one chosen, unloaded marked; a shared one with sharedBy), run " +
-        "configurations (the chosen one marked), the build configuration every build takes and the others, whether the folder is trusted, the language server's state, the open files (unsaved marked) and the active " +
+        "configurations (whether each runs or is paused, or why it can't run here), the chosen one, the build configuration every build takes and the others, whether the folder is trusted, the language server's state, the open files (unsaved marked) and the active " +
         "one with its caret, and the Aspire AppHosts and container run under way, each resource with its state, hold, debug " +
         "session and target. routes adds the web projects' routes, read from their code.")]
     public Task<Workspace> GetWorkspace(bool routes = false, string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -5373,7 +5373,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 Kind = ProjectKinds.Words(ProjectKind.Shared)?.English,
                 SharedBy = [.. ImportersOf(session, p)],
             })],
-            [.. session.Configurations.All.Where(c => inside is null || PlacesOf(c).Any(Here)).Select(c => c.Name)],
+            [.. session.Configurations.All.Where(c => inside is null || PlacesOf(c).Any(Here)).Select(c => window.Listed(c).Said)],
             session.Configurations.Chosen?.Name,
             session.CSharp is not { } csharp ? "none" : !csharp.IsReady ? csharp.StateWithFailed.English : SolutionAwaits(csharp) is { } awaited ? $"waiting for {awaited.English}" : "ready",
             [.. Editors.Documents.Where(d => (d.IsModified || Editors.HasTab(d) || !kept.Keeps(d)) && Here(d.Path)).Select(d => Relative(d.Path) + (d.IsModified ? " (unsaved)" : "")),

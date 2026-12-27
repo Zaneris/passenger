@@ -260,6 +260,10 @@ public sealed record RunConfiguration
     [JsonIgnore]
     public bool IsScript => Kind == RunKind.Script;
 
+    /// <summary>Whether it is a script a package of the folder's names, made from its package.json.</summary>
+    [JsonIgnore]
+    public bool IsPackageScript => IsScript && Generated;
+
     /// <summary>Whether it is a run of several parts started together.</summary>
     [JsonIgnore]
     public bool IsMultiple => Kind == RunKind.Projects;
@@ -286,6 +290,11 @@ public sealed record RunConfiguration
     /// <summary>Why it cannot launch here (a launch profile of a kind Passenger does not run), or null.</summary>
     [JsonIgnore]
     public Words? Unsupported { get; init; }
+
+    /// <summary>For one of the person's own, why the launch profile it names cannot run here, without which it runs its
+    /// project itself (<see cref="RunConfigurations.Told"/>); null where it can, or where it names none.</summary>
+    [JsonIgnore]
+    public Words? WithoutProfile { get; init; }
 
     /// <summary>Whether it runs a Godot project's game or editor on Godot among these projects (<see cref="GodotLaunch"/>):
     /// one of a project Godot.NET.Sdk builds that names no program of its own, or names Godot as a launch profile does

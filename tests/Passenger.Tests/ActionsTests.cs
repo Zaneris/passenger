@@ -356,8 +356,9 @@ public sealed class ActionsTests : IDisposable
             Passenger.App.Run.RunOffer hosted = anything.Rows.Single(r => r.Label.English.Contains("Hosted", StringComparison.Ordinal));
             Control row = anything.GetVisualDescendants().OfType<ShrinkingRow>().First(r => ReferenceEquals(r.DataContext, hosted));
             string[] shown = [.. row.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
-            Assert.True(hosted.Refused is { } refused && ToolTip.GetTip(row) as string == refused.Shown && !shown.Contains(refused.Shown) && shown.Contains(hosted.Detail.Shown),
-                $"Run Anything shows Hosted, which cannot launch here, as [{string.Join(" | ", shown)}] with the tip '{ToolTip.GetTip(row)}', where its detail shows beside it and why in its tip");
+            Assert.True(hosted is { IsRefused: true, Tip: { } whole } && ToolTip.GetTip(row) as string == whole.Shown
+                && window.Listed(hosted.Configuration!).WhyNot is { } refused && hosted.Detail.English.Contains(refused.English, StringComparison.Ordinal) && shown.Contains(hosted.Detail.Shown),
+                $"Run Anything shows Hosted, which cannot launch here, as [{string.Join(" | ", shown)}] with the tip '{ToolTip.GetTip(row)}', where why shows beside it and whole in its tip");
             Ui.Press(window, "ESCAPE");
         }
         finally

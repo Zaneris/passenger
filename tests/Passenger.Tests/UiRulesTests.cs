@@ -7399,6 +7399,21 @@ public sealed class UiRulesTestsSource
             + string.Join("\n", found));
     }
 
+    /// <summary>A run configuration reads the same in every list of them: its name with whether it runs or is paused, whether it
+    /// is the one chosen, and why it cannot run here come from the window's one maker (ListedConfiguration), and the lists
+    /// stand in its order. The words of its state written elsewhere, a second maker, or the configurations listed by their
+    /// bare names, but in a refusal naming those there are, fail here, naming the line.</summary>
+    [Fact]
+    public void Every_list_of_run_configurations_takes_its_rows_from_the_windows_one_maker()
+    {
+        List<string> made = SourceFiles.Lines(@"\bLaunchWords\.(RunningRow|PausedRow|AppsRunningRow)\b|\bnew ListedConfiguration\(", homes: ["src/Passenger.App/Run/ListedConfiguration.cs"]);
+        Assert.True(made is [string one] && one.StartsWith("src/Passenger.App/MainWindow.Run.cs:", StringComparison.Ordinal),
+            $"A run configuration's state said anywhere but in MainWindow.Listed is a list that reads otherwise than the toolbar's: take Listed's:\n{string.Join('\n', made)}");
+        List<string> bare = [.. SourceFiles.Lines(@"\b[Cc]onfigurations(\.All)?\b[^;]*\.Select\((\w+) => (Words\.Verbatim\()?\2\.Name\)|\bnew RunOffer\(Words\.Verbatim\(\w+\.Name\)", under: ["src/Passenger.App/"])
+            .Where(line => !Regex.IsMatch(line, @"No run configuration|\.WhyNot\(|\bConfigurationNames =>"))];
+        Assert.True(bare.Count == 0, $"A list of run configurations by their names alone says neither which runs nor why one cannot run here: take MainWindow.Listed's rows:\n{string.Join('\n', bare)}");
+    }
+
     /// <summary>A view saying words with no property to hold them (drawn, measured, or a row's) says them again one way as
     /// the language changes, through ShownWords.Follow, which hears of a change made while the view was in no window too: a
     /// tool window's tab not shown, a page of Settings. UiLanguage.Changed is heard only by what lives as long as the app,

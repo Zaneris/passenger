@@ -679,7 +679,7 @@ public sealed partial record LaunchPlan
             Web = WebOf(project, framework, properties, workspace, projects),
             Unseen = headless,
             Notes = underDotnet is null ? ProfilesPassedOver(configuration, project, environment)
-                : [LaunchWords.RunsUnderDotnet(configuration.Name, System.IO.Path.GetFileName(target), underDotnet), .. ProfilesPassedOver(configuration, project, environment)],
+                : [.. ProfilesPassedOver(configuration, project, environment), LaunchWords.RunsUnderDotnet(configuration.Name, System.IO.Path.GetFileName(target), underDotnet)],
             Device = device is { Kind: not Devices.TargetKind.ThisMachine } && configuration.Program.Length == 0 ? new Devices.DeviceLaunch(device, framework ?? project.RunFramework!) : null,
             MacCatalyst = platform == Devices.TargetPlatform.MacCatalyst && configuration.Program.Length == 0
                 ? new Devices.MacCatalystLaunch(framework ?? project.RunFramework!) : null,
@@ -697,9 +697,14 @@ public sealed partial record LaunchPlan
 
     /// <summary>What a run of a project's own program with no launch profile says where the project's profiles are all of
     /// kinds that don't run here (an IIS Express profile alone), as dotnet run warns it applies none: each profile passed
-    /// over and why, and for a web app the environment it runs in, which such a profile would have named.</summary>
+    /// over and why, and for a web app the environment it runs in, which such a profile would have named. One of the person's own
+    /// naming such a profile, whose variables it holds, says that it runs without it.</summary>
     private static List<Words> ProfilesPassedOver(RunConfiguration configuration, ProjectModel project, IReadOnlyDictionary<string, string> environment)
     {
+        if (configuration.WithoutProfile is { } without)
+        {
+            return [LaunchWords.NamedRunsWithoutProfile(Words.Verbatim(configuration.Name), without)];
+        }
         if (configuration.LaunchProfile.Length > 0 || configuration.Program.Length > 0)
         {
             return [];

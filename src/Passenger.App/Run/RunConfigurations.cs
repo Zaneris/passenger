@@ -5,11 +5,12 @@ using Passenger.Workspace;
 
 namespace Passenger.App.Run;
 
-/// <summary>A folder's run configurations: those its projects generate, each with the person's changes put over it, then
-/// its runs of several parts the team keeps (its solution's multi-project launch profiles, read from the files beside it,
-/// <see cref="SolutionLaunch"/>, then the folder's <see cref="RunsFile"/>, the files their store), then the person's own
-/// (kept with the folder's state, their paths relative to the folder there), and the one chosen in the toolbar, which Run,
-/// Debug and Profile launch. A UI-thread object of its <see cref="ProjectSession"/>.</summary>
+/// <summary>A folder's run configurations: those its projects generate, each with the person's changes put over it, its runs
+/// of several parts the team keeps (its solution's multi-project launch profiles, read from the files beside it, <see
+/// cref="SolutionLaunch"/>, then the folder's <see cref="RunsFile"/>, the files their store), and the person's own (kept with
+/// the folder's state, their paths relative to the folder there), in the order every list shows them
+/// (<see cref="ListedConfiguration.Ordered"/>), and the one chosen in the toolbar, which Run, Debug and Profile launch. A
+/// UI-thread object of its <see cref="ProjectSession"/>.</summary>
 public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? workspace = null)
 {
     /// <summary>Where Edit Configurations is in the menus, as a message sends a person to a configuration.</summary>
@@ -68,7 +69,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         }
     }
 
-    /// <summary>Every configuration: the generated ones, then the folder's own.</summary>
+    /// <summary>Every configuration, in the order each list of them shows (<see cref="ListedConfiguration.Ordered"/>).</summary>
     public IReadOnlyList<RunConfiguration> All { get; private set; } = [];
 
     /// <summary>The person's own, in their order.</summary>
@@ -175,6 +176,17 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         return first;
     }
 
+    /// <summary>One of the person's own told why the launch profile it names cannot run here, where it can't: it runs its
+    /// project itself, without it, as it always has; one naming another program than the profile's runs that, and needs no
+    /// telling.</summary>
+    public static RunConfiguration Told(RunConfiguration own, IReadOnlyList<ProjectModel> projects)
+    {
+        Words? why = own is { Kind: RunKind.Project, LaunchProfile.Length: > 0 } && projects.FirstOrDefault(p => PathNames.Same(p.Path, own.Project)) is { } project
+            && LaunchProfile.Read(project).FirstOrDefault(p => p.Name == own.LaunchProfile) is { Unsupported: { } unsupported } profile
+            && (own.Program.Length == 0 || own.Program == RunConfiguration.From(project, profile).Program) ? unsupported : null;
+        return own.WithoutProfile?.English == why?.English ? own : own with { WithoutProfile = why };
+    }
+
     /// <summary>Why a configuration cannot launch here among the projects loaded now, as the toolbar's menu greys it; null
     /// when it can.</summary>
     public Words? WhyNotHere(RunConfiguration configuration) => configuration.WhyNotHere(projects);
@@ -201,7 +213,8 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
             (Profiles, IReadOnlyList<Words> problems) = Solution is { } solution ? Read(solution, generated.Select(g => g.Name).Concat(own.Select(o => o.Name))) : ([], []);
             (FileRuns, Words? fileProblem) = folder is not null ? ReadRuns(folder, generated.Select(g => g.Name).Concat(Profiles.Select(p => p.Name)).Concat(own.Select(o => o.Name))) : ([], null);
             ProfileProblems = fileProblem is null ? problems : [.. problems, fileProblem];
-            All = [.. generated, .. Profiles, .. FileRuns, .. own];
+            own = [.. own.Select(o => Told(o, projects))];
+            All = ListedConfiguration.Ordered(generated, [.. Profiles, .. FileRuns], own, c => c);
         }
         // With none picked, an AppHost's before its services', then the first program the solution lists, as Visual Studio's.
         Chosen = All.FirstOrDefault(c => string.Equals(c.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? All.FirstOrDefault(c => c.Aspire)
