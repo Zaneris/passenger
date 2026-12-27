@@ -471,7 +471,8 @@ internal static class Evaluation
 
     /// <summary>Where imports never change but with their versions, which the imports kept say: the .NET install (the
     /// SDK, its props and targets), the workloads' packs and manifests in the user's own folder where it installs them for
-    /// each user (<see cref="WorkloadFolders"/>), and the NuGet package folders.</summary>
+    /// each user (<see cref="WorkloadFolders"/>), the NuGet package folders, and Passenger's own files that every build of its
+    /// reads (<see cref="MSBuildNames.NetFrameworkFolder"/>), beside the host's folder.</summary>
     internal static HashSet<string> OutsideRoots(Project project)
     {
         HashSet<string> roots = new(PathNames.Comparer);
@@ -480,6 +481,7 @@ internal static class Evaluation
             Add(project.GetPropertyValue(property));
         }
         roots.UnionWith(PackageFolders(project));
+        Add(Path.Combine(Path.GetDirectoryName(typeof(Evaluation).Assembly.Location)!, "..", MSBuildNames.NetFrameworkFolder));
         string root = project.GetPropertyValue("NetCoreRoot");
         if (root.Length > 0 && Path.IsPathFullyQualified(root)
             && WorkloadFolders.Of(root, project.GetPropertyValue("NETCoreSdkVersion"), WorkloadFolders.CliHome(Environment.GetEnvironmentVariable)).UserLocal is { } own)

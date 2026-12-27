@@ -31,6 +31,7 @@ LOADED_BY = {
 ON_WINDOWS = {
     "debugger": "the debugger's host for another processor",
     "wpfpreview": "the previewer of a 32-bit WPF build",
+    "netframework": "a 32-bit .NET Framework",
     "winformsdesigner": "the designer of a 32-bit Windows Forms build",
 }
 # Folders within those whose files are for one processor each.

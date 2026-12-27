@@ -622,6 +622,25 @@ public sealed record ProjectModel(
     /// Framework's left out elsewhere.</summary>
     public IReadOnlyList<string> RunFrameworks => OperatingSystem.IsWindows() ? TargetFrameworks : [.. TargetFrameworks.Where(f => !FrameworkNames.IsNetFramework(f))];
 
+    /// <summary>What is said of a project built for a .NET Framework older than Passenger supports
+    /// (<see cref="SupportedVersions.NetFramework"/>), which builds and runs all the same; null for any other.</summary>
+    public Words? UnsupportedNetFramework
+    {
+        get
+        {
+            // Asked of every project as each batch lands, so nothing is made for one of .NET, whose names hold a dot.
+            for (int i = 0; i < TargetFrameworks.Count; i++)
+            {
+                if (!TargetFrameworks[i].Contains('.', StringComparison.Ordinal) && FrameworkNames.NetFrameworkVersion(TargetFrameworks[i])?.TrimStart('v') is { } version
+                    && Version.TryParse(version, out Version? built) && built < Version.Parse(SupportedVersions.NetFramework.Least))
+                {
+                    return ProjectWords.NetFrameworkUnsupported(project: Name, version: version, least: SupportedVersions.NetFramework.Least);
+                }
+            }
+            return null;
+        }
+    }
+
     /// <summary>The framework its program runs on (<paramref name="framework"/>, else <see cref="RunFramework"/>) where that
     /// is .NET Framework's; null for .NET's, or none.</summary>
     public string? NetFrameworkOf(string? framework = null) =>

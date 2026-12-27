@@ -28,6 +28,7 @@
     <Project Path="src/Passenger.Lsp/Passenger.Lsp.csproj" />
     <Project Path="src/Passenger.Management/Passenger.Management.csproj" />
     <Project Path="src/Passenger.MauiPreview/Passenger.MauiPreview.csproj" />
+    <Project Path="src/Passenger.NetFramework/Passenger.NetFramework.csproj" />
     <Project Path="src/Passenger.Packages/Passenger.Packages.csproj" />
     <Project Path="src/Passenger.Profiler/Passenger.Profiler.csproj" />
     <Project Path="src/Passenger.Roslyn.Extension/Passenger.Roslyn.Extension.csproj" />

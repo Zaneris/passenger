@@ -263,8 +263,8 @@
         <note>Something to look at in a project being converted, at the line of its pre-build or post-build event.</note>
       </trans-unit>
       <trans-unit id="LeftWeb">
-        <source>It''s a web project for IIS, which only Visual Studio builds</source>
-        <target state="translated" state-qualifier="leveraged-mt">यह IIS का वेब प्रोजेक्ट है, जिसे सिर्फ़ Visual Studio बिल्ड करता है</target>
+        <source>It''s a web project for IIS, which .NET''s SDK has no format for</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह IIS का वेब प्रोजेक्ट है, जिसके लिए .NET SDK में कोई फ़ॉर्मेट नहीं है</target>
         <note>Why a project isn't converted.</note>
       </trans-unit>
       <trans-unit id="LeftWpf">

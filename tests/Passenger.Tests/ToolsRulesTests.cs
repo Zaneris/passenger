@@ -328,7 +328,7 @@ public sealed partial class ToolsRulesTests
         string app = TestFolders.Create("processors-");
         byte[] any = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "updatehandlers", "Passenger.UpdateHandlers.dll"));
         foreach (string folder in (string[])["debugger", "debugger/x86", "debugger/x64", "inspector", "inspector/winui/x64", "inspector/winui/arm64", "inspector/winui/x86", "updatehandlers",
-            "testframes", "testhits", "coverage/collector", "wpfpreview", "winformsdesigner"])
+            "testframes", "testhits", "coverage/collector", "netframework", "wpfpreview", "winformsdesigner"])
         {
             File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(app, folder)).FullName, "Carried.dll"), any);
         }
@@ -492,7 +492,7 @@ public sealed partial class ToolsRulesTests
 
     /// <summary>Each supported program's version is written once, in tools/supported-versions.json (#3003): no test, workflow,
     /// site source or the README names one in its notation (<see cref="Notations"/>) but where <see cref="WrittenApart"/> says
-    /// why; the README says the Godot lines tested and the least .NET as the file does, test.yml's runs-on names its Xcode, the
+    /// why; the README says the Godot lines tested and the least .NET and .NET Framework as the file does, test.yml's runs-on names its Xcode, the
     /// carried typescript-language-server's engines ask its least Node.js, and Aspire's pins, which just versions reads where
     /// they stand (Directory.Packages.props, New Project's templates), are its tested releases. So a move is the file's alone.</summary>
     [Fact]
@@ -544,6 +544,8 @@ public sealed partial class ToolsRulesTests
         int said = Regex.Count(readme, Regex.Escape(dotnet));
         Assert.True(said > 0 && said == Regex.Count(readme, @"\.NET\s+\d+\s+or\s+later"),
             $"The README says \"{dotnet}\", the least .NET tools/supported-versions.json says a project may target, {said} times, where each least .NET it names is that, on one line");
+        Assert.True(readme.Contains($".NET Framework {SupportedVersions.NetFramework.Least} and later", StringComparison.Ordinal),
+            $"The README no longer says .NET Framework {SupportedVersions.NetFramework.Least} and later, the least tools/supported-versions.json says a project may be built for");
         Assert.True(File.ReadAllText(Path.Combine(root, ".github", "workflows", "test.yml")).Contains(held[1], StringComparison.Ordinal),
             $"test.yml's mobile shards no longer run on {held[1]}, the Xcode tools/supported-versions.json names for CI");
         using System.Text.Json.JsonDocument locked = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "src", "Passenger.Lsp", "WebServers", "package-lock.json")));

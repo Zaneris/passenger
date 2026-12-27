@@ -31,6 +31,14 @@ public static class MSBuildNames
     public const string SdksPath = "MSBuildSDKsPath";
     public const string LoadMicrosoftTargetsReadOnly = "MSBuildLoadMicrosoftTargetsReadOnly";
 
+    // The files MSBuild's own props and targets read beside their own, wherever a project's build names one.
+    public const string AfterCommonProps = "CustomAfterMicrosoftCommonProps";
+    public const string BeforeCommonTargets = "CustomBeforeMicrosoftCommonTargets";
+    public const string AfterCommonTargets = "CustomAfterMicrosoftCommonTargets";
+
+    /// <summary>The folder beside the app that holds the files a build of .NET Framework's older projects is given by those.</summary>
+    public const string NetFrameworkFolder = "netframework";
+
     /// <summary>"true" lets a project that references a framework the SDK marks Windows-only restore and build off Windows
     /// (NETSDK1100).</summary>
     public const string EnableWindowsTargeting = "EnableWindowsTargeting";

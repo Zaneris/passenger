@@ -268,10 +268,10 @@ public static partial class ChildProcesses
     /// the one the folder's projects take) as the one MSBuild, its SDK resolvers and its tools take for the installation, as
     /// the command line names itself to the builds it runs: the helper's own host is none of the person's. Where there is
     /// none, none is named. What it runs of the person's sends no telemetry they have not asked for
-    /// (<see cref="SendingNoTelemetry(ProcessStartInfo)"/>).</summary>
+    /// (<see cref="SendingNoTelemetry(ProcessStartInfo)"/>), and what it builds takes .NET Framework's files (<see cref="NetFrameworkBuilds"/>).</summary>
     public static ProcessStartInfo NamingDotnet(ProcessStartInfo start, string? folder = null)
     {
-        SendingNoTelemetry(start);
+        NetFrameworkBuilds.Give(SendingNoTelemetry(start));
         try
         {
             start.Environment[RuntimeVariables.HostPath] = Dotnet.Host(folder);
@@ -302,12 +302,12 @@ public static partial class ChildProcesses
     }
 
     /// <summary>A start given the .NET command line's environment (<see cref="DotnetCommand(IEnumerable{string}, string?)"/>),
-    /// sending no telemetry where it runs an <paramref name="sdk"/>.</summary>
+    /// sending no telemetry and given .NET Framework's build files (<see cref="NetFrameworkBuilds"/>) where it runs an <paramref name="sdk"/>.</summary>
     private static ProcessStartInfo AsDotnet(ProcessStartInfo start, bool sdk)
     {
         if (sdk)
         {
-            SendingNoTelemetry(start);
+            NetFrameworkBuilds.Give(SendingNoTelemetry(start));
         }
         start.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en";
         start.Environment["DOTNET_NOLOGO"] = "1";

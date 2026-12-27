@@ -221,7 +221,7 @@
     <comment>Something to look at in a project being converted, at the line of its pre-build or post-build event.</comment>
   </data>
   <data name="LeftWeb" xml:space="preserve">
-    <value>It''s a web project for IIS, which only Visual Studio builds</value>
+    <value>It''s a web project for IIS, which .NET''s SDK has no format for</value>
     <comment>Why a project isn't converted.</comment>
   </data>
   <data name="LeftWpf" xml:space="preserve">

@@ -21,7 +21,9 @@ Each name is the one way for its thing.
   `Stopwatch.GetElapsedTime`, never `DateTime.UtcNow` or `Environment.TickCount64` (WallClockTests); a protocol's
   standard output `StandardOutput.Take`/`Log`/`GiveBack` (StandardOutputRulesTests); the version `Product` (`Named`,
   `ShortCommit`, `Program`); for agents and logs `Durations.Said`, `Sizes.Said`, `Numbers.Said` (PSG0011); a log below
-  the App `PassengerLog`, never `IdeLog`; an MSBuild name `MSBuildNames`, a property switch `PropertySwitch.Of`, never
+  the App `PassengerLog`, never `IdeLog`; an MSBuild name `MSBuildNames`, what a build of .NET
+  Framework's older projects lacks `NetFrameworkBuilds` (the files in src/Passenger.NetFramework/build, which a project
+  of the SDK takes nothing of), a property switch `PropertySwitch.Of`, never
   a `-p:` by hand (PropertySwitchTests); another program's JSON `JsonMembers`, never a bare `TryGetProperty`
   (PSG0008); a compiler-made name `CompilerNames`; a path in a project file `ItemPaths`, its items `ProjectItems`;
   work begun once however many ask `SharedWork`; the command key `CommandKey`, never `OperatingSystem.IsMacOS()` for

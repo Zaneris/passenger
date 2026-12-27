@@ -1,0 +1,169 @@
+<Project>
+  <!-- What Visual Studio's own files add to the build of a .NET Framework project of the format from before the SDK, read by
+       Microsoft.Common.targets through CustomAfterMicrosoftCommonTargets as its last part. A project of the SDK takes none
+       of it. -->
+  <Import Project="$(PASSENGER_AFTER_COMMON_TARGETS)" Condition="'$(PASSENGER_AFTER_COMMON_TARGETS)' != '' And Exists('$(PASSENGER_AFTER_COMMON_TARGETS)')" />
+  <Import Project="$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.After.Microsoft.Common.targets"
+          Condition="'$(PASSENGER_AFTER_COMMON_TARGETS)' == '' And Exists('$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.After.Microsoft.Common.targets')" />
+  <Import Project="$(PassengerAfterOfProject)" Condition="'$(PassengerAfterOfProject)' != '' And Exists('$(PassengerAfterOfProject)')" />
+
+  <PropertyGroup>
+    <PassengerNetFramework Condition="'$(UsingMicrosoftNETSdk)' != 'true' And '$(TargetFrameworkIdentifier)' == '.NETFramework'
+      And ('$(MSBuildProjectExtension)' == '.csproj' Or '$(MSBuildProjectExtension)' == '.vbproj' Or '$(MSBuildProjectExtension)' == '.fsproj')">true</PassengerNetFramework>
+  </PropertyGroup>
+
+  <!-- WPF's targets as the SDK has them, whose compiler is told of mscorlib like any reference below. -->
+  <Import Project="$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets"
+          Condition="'$(PassengerNetFramework)' == 'true' And '$(_PresentationBuildTasksAssembly)' == '' And Exists('$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets')" />
+
+  <!-- The reference assemblies, which the project's own restore brings from its own feeds as a download alone: nothing in its
+       packages, their assets or its lock file names them. Left where the machine has them, or the project says where they
+       are or takes none (Unity's). -->
+  <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true' And '$(TargetFrameworkRootPath)' == '' And '$(NoStdLib)' != 'true' And '$(_TargetFrameworkDirectories)' == ''
+    And !Exists('$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\$(TargetFrameworkVersion)\RedistList\FrameworkList.xml')">
+    <PassengerReferencesFor>net$(TargetFrameworkVersion.TrimStart('vV').Replace('.', ''))</PassengerReferencesFor>
+    <PassengerReferencesPackage>Microsoft.NETFramework.ReferenceAssemblies.$(PassengerReferencesFor)</PassengerReferencesPackage>
+    <PassengerReferencesVersion Condition="'$(PassengerReferencesVersion)' == ''">1.0.3</PassengerReferencesVersion>
+  </PropertyGroup>
+
+  <!-- A project with no PackageReference of its own is restored into a folder of its own in obj/, where neither Visual Studio
+       nor NuGet looks: a file of a restore's beside its packages.config fails their builds. -->
+  <PropertyGroup Condition="'$(PassengerReferencesPackage)' != ''">
+    <RestoreProjectStyle Condition="'$(RestoreProjectStyle)' == ''">PackageReference</RestoreProjectStyle>
+    <PassengerRestores Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)')), '&lt;PackageReference\s'))">true</PassengerRestores>
+    <MSBuildProjectExtensionsPath Condition="'$(MSBuildProjectExtensionsPath)' == ''">$(MSBuildProjectDirectory)\obj\</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PassengerRestores)' == 'true'">
+    <RestoreOutputPath>$(MSBuildProjectExtensionsPath)passenger\</RestoreOutputPath>
+    <ProjectAssetsFile>$(RestoreOutputPath)project.assets.json</ProjectAssetsFile>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <Import Project="$(RestoreOutputPath)$(MSBuildProjectFile).nuget.g.props"
+          Condition="'$(PassengerRestores)' == 'true' And '$(ExcludeRestorePackageImports)' != 'true' And Exists('$(RestoreOutputPath)$(MSBuildProjectFile).nuget.g.props')" />
+  <ItemGroup Condition="'$(PassengerReferencesPackage)' != ''">
+    <PackageDownload Include="$(PassengerReferencesPackage)" Version="[$(PassengerReferencesVersion)]" />
+  </ItemGroup>
+  <!-- NuGet takes a download only for a framework named as a project of the SDK names its own, so this one's is while the
+       restore reads the project. -->
+  <Target Name="PassengerFrameworkNamed" BeforeTargets="_GenerateProjectRestoreGraphPerFramework" Condition="'$(PassengerReferencesPackage)' != '' And '$(TargetFramework)' == ''">
+    <PropertyGroup>
+      <TargetFramework>$(PassengerReferencesFor)</TargetFramework>
+    </PropertyGroup>
+  </Target>
+
+  <PropertyGroup Condition="'$(PassengerReferencesPackage)' != ''">
+    <PassengerReferences>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(PassengerReferencesPackage.ToLowerInvariant())\$(PassengerReferencesVersion)\build\</PassengerReferences>
+    <PassengerReferences Condition="'$(NuGetPackageRoot)' == '' Or !Exists('$(PassengerReferences).NETFramework\$(TargetFrameworkVersion)')"></PassengerReferences>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PassengerReferences)' != ''">
+    <TargetFrameworkRootPath>$(PassengerReferences)</TargetFrameworkRootPath>
+  </PropertyGroup>
+  <!-- mscorlib from among them, as the package's own targets have it, never from the .NET Framework a machine runs, and Visual
+       Basic's own libraries, which its compiler is told a folder for; F#'s finds its own. -->
+  <PropertyGroup Condition="'$(PassengerReferences)' != '' And '$(MSBuildProjectExtension)' == '.csproj'">
+    <EnableFrameworkPathOverride>false</EnableFrameworkPathOverride>
+    <NoStdLib>true</NoStdLib>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PassengerReferences)' != '' And '$(MSBuildProjectExtension)' == '.vbproj'">
+    <FrameworkPathOverride>$(PassengerReferences).NETFramework\$(TargetFrameworkVersion)</FrameworkPathOverride>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PassengerReferences)' != '' And '$(MSBuildProjectExtension)' != '.fsproj'">
+    <Reference Include="mscorlib" />
+  </ItemGroup>
+
+  <!-- Said here in place of MSBuild's own error, which sends its reader to a download. -->
+  <Target Name="PassengerReferencesHeld" BeforeTargets="GetReferenceAssemblyPaths" Condition="'$(PassengerReferencesPackage)' != '' And '$(PassengerReferences)' == ''">
+    <PropertyGroup>
+      <_TargetFrameworkDirectories>$(MSBuildProjectExtensionsPath)passenger\none</_TargetFrameworkDirectories>
+      <_FullFrameworkReferenceAssemblyPaths>$(_TargetFrameworkDirectories)</_FullFrameworkReferenceAssemblyPaths>
+      <PassengerUnreferenced>$(MSBuildProjectName) is built with .NET Framework $(TargetFrameworkVersion.TrimStart('vV'))'s reference assemblies, which no restore has brought yet: they are the package $(PassengerReferencesPackage) $(PassengerReferencesVersion), from the project's own NuGet sources</PassengerUnreferenced>
+    </PropertyGroup>
+    <Error Code="PNF0001" File="$(MSBuildProjectFullPath)" Text="$(PassengerUnreferenced)" Condition="'$(DesignTimeBuild)' != 'true'" />
+    <Warning Code="PNF0001" File="$(MSBuildProjectFullPath)" Text="$(PassengerUnreferenced)" Condition="'$(DesignTimeBuild)' == 'true'" />
+  </Target>
+
+  <!-- The project's own PackageReferences as its restore resolved them, by the SDK's task: Visual Studio's NuGet gives a
+       project of this format its libraries, and the SDK only one of its own. -->
+  <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true' And '$(PassengerRestores)' != 'true'">
+    <ProjectAssetsFile Condition="'$(ProjectAssetsFile)' == ''">$(MSBuildProjectExtensionsPath)project.assets.json</ProjectAssetsFile>
+    <PassengerSdkTasks>$([System.String]::Join(';', $([System.IO.Directory]::GetDirectories('$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk\tools', 'net*.0'))).Split(';')[0])</PassengerSdkTasks>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PassengerSdkTasks)' != ''">
+    <!-- As the restore named it, by its own name where it was given one. -->
+    <PassengerAssetsFor>$(PassengerReferencesFor)</PassengerAssetsFor>
+    <PassengerAssetsFor Condition="'$(PassengerAssetsFor)' == ''">$(TargetFrameworkMoniker)</PassengerAssetsFor>
+  </PropertyGroup>
+  <UsingTask TaskName="Microsoft.NET.Build.Tasks.ResolvePackageAssets" AssemblyFile="$(PassengerSdkTasks)\Microsoft.NET.Build.Tasks.dll" Condition="'$(PassengerSdkTasks)' != ''" />
+  <Target Name="PassengerPackages" BeforeTargets="ResolveAssemblyReferences" Condition="'$(PassengerSdkTasks)' != '' And '@(PackageReference)' != '' And Exists('$(ProjectAssetsFile)')">
+    <ResolvePackageAssets ProjectAssetsFile="$(ProjectAssetsFile)" ProjectAssetsCacheFile="$(IntermediateOutputPath)passenger.assets.cache" ProjectPath="$(MSBuildProjectFullPath)"
+                          ProjectLanguage="$(Language)" TargetFramework="$(PassengerAssetsFor)" DotNetAppHostExecutableNameWithoutExtension="apphost"
+                          DefaultImplicitPackages="none" DisableTransitiveProjectReferences="true" DesignTimeBuild="$(DesignTimeBuild)" ContinueOnError="$(ContinueOnError)" PackageReferences="@(PackageReference)">
+      <Output TaskParameter="CompileTimeAssemblies" ItemName="_PassengerCompiled" />
+      <Output TaskParameter="RuntimeAssemblies" ItemName="_PassengerRun" />
+      <Output TaskParameter="ResourceAssemblies" ItemName="_PassengerSatellite" />
+      <Output TaskParameter="FrameworkAssemblies" ItemName="_PassengerFramework" />
+      <Output TaskParameter="Analyzers" ItemName="Analyzer" />
+    </ResolvePackageAssets>
+    <ItemGroup>
+      <Reference Include="@(_PassengerCompiled)" Private="false" />
+      <Reference Include="@(_PassengerFramework)" />
+      <ReferenceCopyLocalPaths Include="@(_PassengerRun)" />
+      <ReferenceCopyLocalPaths Include="@(_PassengerSatellite)" DestinationSubDirectory="%(_PassengerSatellite.Culture)\" />
+      <FileWrites Include="$(IntermediateOutputPath)passenger.assets.cache" />
+    </ItemGroup>
+  </Target>
+
+  <!-- F#'s compiler as the SDK runs it, where the older targets look for a program of Visual Studio's. -->
+  <PropertyGroup Condition="'$(PassengerNetFramework)' == 'true' And '$(MSBuildProjectExtension)' == '.fsproj' And '$(DOTNET_HOST_PATH)' != ''">
+    <FscToolPath>$([System.IO.Path]::GetDirectoryName('$(DOTNET_HOST_PATH)'))</FscToolPath>
+    <FscToolExe>$([System.IO.Path]::GetFileName('$(DOTNET_HOST_PATH)'))</FscToolExe>
+    <DotnetFscCompilerPath>"$(MSBuildToolsPath)\FSharp\fsc.dll"</DotnetFscCompilerPath>
+  </PropertyGroup>
+
+  <!-- An empty licenses.licx, as Visual Studio leaves one behind, licenses nothing. -->
+  <Target Name="PassengerLicenses" AfterTargets="SplitResourcesByCulture" Condition="'$(PassengerNetFramework)' == 'true' And '@(_LicxFile)' != ''">
+    <ItemGroup>
+      <_LicxFile Remove="@(_LicxFile)" Condition="$([System.IO.File]::ReadAllText('%(FullPath)').Trim()) == ''" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Pictures and other objects in a .resx are written as .NET Framework reads them by its own types, in a program of
+       Passenger's on Windows. The SDK's way adds a library to the app that it can't load without binding redirects. -->
+  <Target Name="PassengerResources" BeforeTargets="CoreResGen" Condition="'$(PassengerNetFramework)' == 'true' And '$(DesignTimeBuild)' != 'true' And '$(GenerateResourceUsePreserializedResources)' != 'true'">
+    <PropertyGroup>
+      <_PassengerObjects>&lt;data\s[^&gt;]*\bmimetype=|&lt;data\s[^&gt;]*\btype="(?!System\.(String|Resources\.ResX(FileRef|NullRef))\b)|&lt;value&gt;[^&lt;;]*;(?!System\.(String|Byte\[\]|IO\.MemoryStream)\b)\s*[\w.]+\s*,</_PassengerObjects>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PassengerResx Include="@(EmbeddedResource)" Condition="'%(EmbeddedResource.Type)' == 'Resx' And '%(EmbeddedResource.GenerateResource)' != 'false' And '%(EmbeddedResource.StronglyTypedClassName)' == ''" />
+      <_PassengerResx>
+        <Objects>$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(FullPath)')), $(_PassengerObjects)))</Objects>
+      </_PassengerResx>
+      <_PassengerResx Remove="@(_PassengerResx)" Condition="'%(_PassengerResx.Objects)' != 'True'" />
+      <_PassengerResx>
+        <OutputResource>$(IntermediateOutputPath)%(_PassengerResx.ManifestResourceName).resources</OutputResource>
+        <GenerateResource>false</GenerateResource>
+      </_PassengerResx>
+      <_PassengerResx>
+        <Written>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '%(_PassengerResx.OutputResource)'))</Written>
+      </_PassengerResx>
+    </ItemGroup>
+    <Error Code="PNF0002" File="@(_PassengerResx->'%(FullPath)')" Condition="'@(_PassengerResx)' != '' And !$([MSBuild]::IsOSPlatform('Windows'))"
+           Text="@(_PassengerResx->'%(Filename)%(Extension)', ', ') holds pictures or other objects, which only .NET Framework itself writes for a program of its own: build $(MSBuildProjectName) on Windows" />
+    <MakeDir Directories="$(IntermediateOutputPath)" Condition="'@(_PassengerResx)' != ''" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)passenger.resources.txt" Overwrite="true" Encoding="UTF-8" Condition="'@(_PassengerResx)' != ''"
+                      Lines="@(ReferencePath->'reference|%(FullPath)');@(_PassengerResx->'resx|%(FullPath)|%(Written)')" />
+    <Exec Command="&quot;$(MSBuildThisFileDirectory)Passenger.NetFramework.exe&quot; &quot;$(IntermediateOutputPath)passenger.resources.txt&quot;" WorkingDirectory="$(MSBuildProjectDirectory)"
+          StandardOutputImportance="low" Condition="'@(_PassengerResx)' != ''" />
+    <ItemGroup Condition="'@(_PassengerResx)' != ''">
+      <EmbeddedResource Remove="@(_PassengerResx)" />
+      <EmbeddedResource Include="@(_PassengerResx)" />
+      <FileWrites Include="@(_PassengerResx->'%(OutputResource)');$(IntermediateOutputPath)passenger.resources.txt" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A model that nothing builds into the program would be missing only as it runs. Entity Framework's own package builds it
+       from 6.3 on. -->
+  <Target Name="PassengerModels" BeforeTargets="CoreCompile" Condition="'$(PassengerNetFramework)' == 'true' And '$(DesignTimeBuild)' != 'true' And '@(EntityDeploy)' != '' And '$(EntityDeployIntermediateResourcePath)' == ''">
+    <Error Code="PNF0003" File="%(EntityDeploy.FullPath)" Text="%(EntityDeploy.Filename)%(EntityDeploy.Extension) can't be built into $(MSBuildProjectName) yet, and the program would find no model as it runs: the EntityFramework package builds it from version 6.3 on" />
+  </Target>
+</Project>

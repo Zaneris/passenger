@@ -257,6 +257,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{projitems} 无法作为 XML 读取：{why}</target>
         <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {why} why, a sentence.</note>
       </trans-unit>
+      <trans-unit id="NetFrameworkUnsupported">
+        <source>{project} is built for .NET Framework {version}, which is no longer supported. Passenger supports {least} and later</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 面向 .NET Framework {version}，该版本已不再受支持。Passenger 支持 {least} 及更高版本</target>
+        <note>A row of Problems, for information alone: the project still builds and runs. {version} and {least} are .NET Framework versions (4.5.2, 4.7).</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

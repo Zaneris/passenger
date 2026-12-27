@@ -1,0 +1,15 @@
+<Project>
+  <!-- Read by Microsoft.Common.targets through CustomBeforeMicrosoftCommonTargets: after the project's properties, before
+       the build's own. -->
+  <Import Project="$(PASSENGER_BEFORE_COMMON_TARGETS)" Condition="'$(PASSENGER_BEFORE_COMMON_TARGETS)' != '' And Exists('$(PASSENGER_BEFORE_COMMON_TARGETS)')" />
+  <Import Project="$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.Before.Microsoft.Common.targets"
+          Condition="'$(PASSENGER_BEFORE_COMMON_TARGETS)' == '' And Exists('$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.Before.Microsoft.Common.targets')" />
+
+  <PropertyGroup Condition="'$(UsingMicrosoftNETSdk)' != 'true'">
+    <!-- A web project's last import, where nothing brings Visual Studio's web targets: a build needs none of them. -->
+    <VSToolsPath Condition="!Exists('$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets')">$(MSBuildThisFileDirectory)extensions\Microsoft\VisualStudio\v0</VSToolsPath>
+    <!-- What the project names there for itself is read by the file put in its place. -->
+    <PassengerAfterOfProject Condition="!$(CustomAfterMicrosoftCommonTargets.EndsWith('Passenger.NetFramework.targets'))">$(CustomAfterMicrosoftCommonTargets)</PassengerAfterOfProject>
+    <CustomAfterMicrosoftCommonTargets>$(MSBuildThisFileDirectory)Passenger.NetFramework.targets</CustomAfterMicrosoftCommonTargets>
+  </PropertyGroup>
+</Project>

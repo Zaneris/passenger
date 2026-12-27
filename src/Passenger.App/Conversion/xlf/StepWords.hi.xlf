@@ -113,9 +113,9 @@
         <note>The status bar once the converted projects failed to build.</note>
       </trans-unit>
       <trans-unit id="ClassicBanner">
-        <source>{count, plural, one {{project} is} other {# projects are}} in the format from before .NET''s SDK, which only Visual Studio builds.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project} .NET SDK से पहले के फ़ॉर्मेट में है} other {# प्रोजेक्ट .NET SDK से पहले के फ़ॉर्मेट में हैं}}, जिसे सिर्फ़ Visual Studio बिल्ड करता है।</target>
-        <note>A banner over the editor on a solution with such projects; a link after it converts them.</note>
+        <source>{count, plural, one {{project} is} other {# projects are}} in the format from before .NET''s SDK, which builds here as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{project} .NET SDK से पहले के फ़ॉर्मेट में है} other {# प्रोजेक्ट .NET SDK से पहले के फ़ॉर्मेट में हैं}}, जो यहाँ जैसा है वैसा ही बिल्ड होता है।</target>
+        <note>A banner over the editor on a solution with such projects, which need no converting; a link after it converts them.</note>
       </trans-unit>
     </body>
   </file>
