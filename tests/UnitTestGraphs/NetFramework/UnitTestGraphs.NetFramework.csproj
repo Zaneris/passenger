@@ -2,7 +2,7 @@
   <!-- What a net48 program, library and test projects of xunit v2 and NUnit 4 beside VSTest's SDK resolve at .NET Framework
        beyond what the other graphs bring: the reference assemblies every .NET Framework target takes, and what the test
        frameworks' adapters and the Testing Platform take there; and what the pictures of a converted project's resources
-       bring (UpgradeFrameworkTests). -->
+       bring (UpgradeFrameworkTests). With them, what older projects' packages.config lists for tests: xunit 1, NUnit 2 and 3. -->
   <ItemGroup>
     <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
     <PackageDownload Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="[$(NetFrameworkReferenceAssembliesVersion)]" />
@@ -21,5 +21,11 @@
     <PackageDownload Include="System.Resources.Extensions" Version="[$(NetFrameworkPicturesVersion)]" />
     <PackageDownload Include="System.Formats.Nrbf" Version="[$(NetFrameworkPicturesVersion)]" />
     <PackageDownload Include="Microsoft.Bcl.HashCode" Version="[$(NetFrameworkPicturesHashCodeVersion)]" />
+    <PackageDownload Include="xunit" Version="[$(XunitOneVersion)]" />
+    <PackageDownload Include="xunit.extensions" Version="[$(XunitOneVersion)]" />
+    <PackageDownload Include="xunit.runner.visualstudio" Version="[$(XunitOneRunnerVersion)]" />
+    <PackageDownload Include="NUnit" Version="[$(NUnitTwoVersion)];[$(NUnitThreeVersion)]" />
+    <PackageDownload Include="NUnitTestAdapter" Version="[$(NUnitTwoAdapterVersion)]" />
+    <PackageDownload Include="NUnit3TestAdapter" Version="[$(NUnitThreeAdapterVersion)]" />
   </ItemGroup>
 </Project>

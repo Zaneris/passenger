@@ -3777,6 +3777,21 @@ public static class TestPackages
 
     public static string NUnitFourAdapter { get; } = AvaloniaApp.Metadata("NUnitFourAdapterVersion");
 
+    /// <summary>xunit 1 (xunit and xunit.extensions) and an adapter that runs it.</summary>
+    public static string XunitOne { get; } = AvaloniaApp.Metadata("XunitOneVersion");
+
+    public static string XunitOneRunner { get; } = AvaloniaApp.Metadata("XunitOneRunnerVersion");
+
+    /// <summary>NUnit 2 and its own adapter.</summary>
+    public static string NUnitTwo { get; } = AvaloniaApp.Metadata("NUnitTwoVersion");
+
+    public static string NUnitTwoAdapter { get; } = AvaloniaApp.Metadata("NUnitTwoAdapterVersion");
+
+    /// <summary>NUnit 3 and the adapter of its day.</summary>
+    public static string NUnitThree { get; } = AvaloniaApp.Metadata("NUnitThreeVersion");
+
+    public static string NUnitThreeAdapter { get; } = AvaloniaApp.Metadata("NUnitThreeAdapterVersion");
+
     /// <summary>MSTest's framework and adapter on its own runner.</summary>
     public static string MSTestRunner { get; } = AvaloniaApp.Metadata("MSTestRunnerVersion");
 

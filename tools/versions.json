@@ -171,6 +171,42 @@
       }
     },
     {
+      "pin": "nuget:xunit (XunitOneVersion)",
+      "why": "xunit 1, as older .NET Framework projects list it, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "1"
+    },
+    {
+      "pin": "nuget:xunit.runner.visualstudio (XunitOneRunnerVersion)",
+      "why": "the xunit adapter's 2.8 line, as older .NET Framework projects of xunit 1 list it, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "2.8"
+    },
+    {
+      "pin": "nuget:NUnit (NUnitTwoVersion)",
+      "why": "NUnit 2.6, as older .NET Framework projects list it, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "2.6"
+    },
+    {
+      "pin": "nuget:NUnitTestAdapter (NUnitTwoAdapterVersion)",
+      "why": "NUnit 2's own adapter, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "2"
+    },
+    {
+      "pin": "nuget:NUnit (NUnitThreeVersion)",
+      "why": "NUnit 3, as older .NET Framework projects list it, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "3"
+    },
+    {
+      "pin": "nuget:NUnit3TestAdapter (NUnitThreeAdapterVersion)",
+      "why": "the adapter's 4.x line, of NUnit 3's day, for OldFrameworkProjectsTests",
+      "reasoned": "2026-12-27",
+      "line": "4"
+    },
+    {
       "pin": "nuget:NUnit (NUnitFourVersion)",
       "why": "NUnit 4.4.0 with adapter 5.2.0 on VSTest, the 5.x adapter's last line",
       "reasoned": "2026-12-12",

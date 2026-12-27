@@ -215,6 +215,12 @@
     <AssemblyMetadata Include="NUnitAdapterVersion" Value="$(NUnitAdapterVersion)" />
     <AssemblyMetadata Include="NUnitFourVersion" Value="$(NUnitFourVersion)" />
     <AssemblyMetadata Include="NUnitFourAdapterVersion" Value="$(NUnitFourAdapterVersion)" />
+    <AssemblyMetadata Include="XunitOneVersion" Value="$(XunitOneVersion)" />
+    <AssemblyMetadata Include="XunitOneRunnerVersion" Value="$(XunitOneRunnerVersion)" />
+    <AssemblyMetadata Include="NUnitTwoVersion" Value="$(NUnitTwoVersion)" />
+    <AssemblyMetadata Include="NUnitTwoAdapterVersion" Value="$(NUnitTwoAdapterVersion)" />
+    <AssemblyMetadata Include="NUnitThreeVersion" Value="$(NUnitThreeVersion)" />
+    <AssemblyMetadata Include="NUnitThreeAdapterVersion" Value="$(NUnitThreeAdapterVersion)" />
     <AssemblyMetadata Include="MSTestRunnerVersion" Value="$(MSTestRunnerVersion)" />
     <AssemblyMetadata Include="XunitAppVersion" Value="$(XunitAppVersion)" />
     <AssemblyMetadata Include="ReqnrollVersion" Value="$(ReqnrollVersion)" />

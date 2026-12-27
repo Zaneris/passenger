@@ -174,21 +174,27 @@ public sealed class OldFrameworkProjectsTests
                 + string.Concat(packages.Select(p => $"  <package id=\"{p.Id}\" version=\"{p.Version}\" targetFramework=\"net48\" />\n")) + "</packages>\n");
             TestFolders.Write(folder, $"{name}/Tests.cs", source);
         }
-        string Library(string package, string version, string at, string library) => $"<Reference Include=\"{library}\"><HintPath>..\\packages\\{package}.{version}\\lib\\{at}\\{library}.dll</HintPath></Reference>";
+        string Library(string package, string version, string at, string library) => $"<Reference Include=\"{library}\"><HintPath>..\\packages\\{package}.{version}\\lib\\{at}{library}.dll</HintPath></Reference>";
         const string nunit = "using NUnit.Framework;\n\npublic class {0}\n{{\n    [Test]\n    public void {0}Adds()\n    {{\n        Assert.That(1 + 1, Is.EqualTo(2));\n    }}\n}}\n";
         (string four, string adapter, string two, string runner, string ms) = (TestPackages.NUnitFour, TestPackages.NUnitFourAdapter, TestPackages.XunitTwo, TestPackages.XunitTwoRunner, TestPackages.MSTestOnVSTest);
-        Tests("Units", string.Format(CultureInfo.InvariantCulture, nunit, "Units"), [("NUnit", four), ("NUnit3TestAdapter", adapter)], Library("NUnit", four, "net462", "nunit.framework"));
-        Tests("Alone", string.Format(CultureInfo.InvariantCulture, nunit, "Alone"), [("NUnit", four)], Library("NUnit", four, "net462", "nunit.framework"));
+        Tests("Units", string.Format(CultureInfo.InvariantCulture, nunit, "Units"), [("NUnit", four), ("NUnit3TestAdapter", adapter)], Library("NUnit", four, "net462\\", "nunit.framework"));
+        Tests("Alone", string.Format(CultureInfo.InvariantCulture, nunit, "Alone"), [("NUnit", four)], Library("NUnit", four, "net462\\", "nunit.framework"));
         Tests("Facts", "using Xunit;\n\npublic class Facts\n{\n    [Fact]\n    public void FactsAdds()\n    {\n        Assert.Equal(2, 1 + 1);\n    }\n}\n",
             [("xunit.abstractions", "2.0.3"), ("xunit.assert", two), ("xunit.extensibility.core", two), ("xunit.extensibility.execution", two), ("xunit.runner.visualstudio", runner), ("xunit", two)],
-            Library("xunit.assert", two, "netstandard1.1", "xunit.assert"), Library("xunit.extensibility.core", two, "netstandard1.1", "xunit.core"),
-            Library("xunit.extensibility.execution", two, "net452", "xunit.execution.desktop"), Library("xunit.abstractions", "2.0.3", "net35", "xunit.abstractions"));
+            Library("xunit.assert", two, "netstandard1.1\\", "xunit.assert"), Library("xunit.extensibility.core", two, "netstandard1.1\\", "xunit.core"),
+            Library("xunit.extensibility.execution", two, "net452\\", "xunit.execution.desktop"), Library("xunit.abstractions", "2.0.3", "net35\\", "xunit.abstractions"));
         string facts = Path.Combine(folder, "Facts", "Facts.csproj");
         File.WriteAllText(facts, File.ReadAllText(facts).Replace("  <Import Project=\"$(MSBuildExtensionsPath)", $"  <Import Project=\"..\\packages\\xunit.runner.visualstudio.{runner}\\build\\net472\\xunit.runner.visualstudio.props\" "
             + $"Condition=\"Exists('..\\packages\\xunit.runner.visualstudio.{runner}\\build\\net472\\xunit.runner.visualstudio.props')\" />\n  <Import Project=\"$(MSBuildExtensionsPath)", StringComparison.Ordinal));
         Tests("Methods", "using Microsoft.VisualStudio.TestTools.UnitTesting;\n\n[TestClass]\npublic class Methods\n{\n    [TestMethod]\n    public void MethodsAdds()\n    {\n        Assert.AreEqual(2, 1 + 1);\n    }\n}\n",
-            [("MSTest.TestAdapter", ms), ("MSTest.TestFramework", ms)], Library("MSTest.TestFramework", ms, "net462", "Microsoft.VisualStudio.TestPlatform.TestFramework"));
-        string[] projects = ["Units", "Alone", "Facts", "Methods"];
+            [("MSTest.TestAdapter", ms), ("MSTest.TestFramework", ms)], Library("MSTest.TestFramework", ms, "net462\\", "Microsoft.VisualStudio.TestPlatform.TestFramework"));
+        (string one, string oneRunner, string second, string third) = (TestPackages.XunitOne, TestPackages.XunitOneRunner, TestPackages.NUnitTwo, TestPackages.NUnitThree);
+        Tests("Early", "using Xunit;\nusing Xunit.Extensions;\n\npublic class Early\n{\n    [Theory]\n    [InlineData(2)]\n    public void EarlyAdds(int sum)\n    {\n        Assert.Equal(sum, 1 + 1);\n    }\n}\n",
+            [("xunit", one), ("xunit.extensions", one), ("xunit.runner.visualstudio", oneRunner)], Library("xunit", one, "net20\\", "xunit"), Library("xunit.extensions", one, "net20\\", "xunit.extensions"));
+        Tests("Second", string.Format(CultureInfo.InvariantCulture, nunit, "Second"), [("NUnit", second), ("NUnitTestAdapter", TestPackages.NUnitTwoAdapter)],
+            Library("NUnit", second, string.Empty, "nunit.framework"));
+        Tests("Third", string.Format(CultureInfo.InvariantCulture, nunit, "Third"), [("NUnit", third), ("NUnit3TestAdapter", TestPackages.NUnitThreeAdapter)], Library("NUnit", third, "net45\\", "nunit.framework"));
+        string[] projects = ["Units", "Alone", "Facts", "Methods", "Early", "Second", "Third"];
         TestFolders.Write(folder, "Tests.sln", "\nMicrosoft Visual Studio Solution File, Format Version 12.00\n"
             + string.Concat(projects.Select((p, i) => $"Project(\"{{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}}\") = \"{p}\", \"{p}\\{p}.csproj\", \"{{0E7A1D55-1111-4222-8333-44445555671{i}}}\"\nEndProject\n"))
             + "Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n\t\tDebug|Any CPU = Debug|Any CPU\n\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n"

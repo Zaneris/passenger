@@ -150,6 +150,15 @@
     <NetFrameworkUnsafeVersion>6.0.0</NetFrameworkUnsafeVersion>
     <NetFrameworkTaskExtensionsVersion>4.5.4</NetFrameworkTaskExtensionsVersion>
     <NetFrameworkValueTupleVersion>4.5.0</NetFrameworkValueTupleVersion>
+    <!-- What older .NET Framework projects' tests are written with, for OldFrameworkProjectsTests (tests/UnitTestGraphs/NetFramework),
+         each framework with an adapter that runs it on .NET Framework 4.8: xunit 1 and the runner's 2.x line, NUnit 2 and its
+         own adapter, NUnit 3 and the adapter's 4.x line. -->
+    <XunitOneVersion>1.9.2</XunitOneVersion>
+    <XunitOneRunnerVersion>2.8.2</XunitOneRunnerVersion>
+    <NUnitTwoVersion>2.6.4</NUnitTwoVersion>
+    <NUnitTwoAdapterVersion>2.3.0</NUnitTwoAdapterVersion>
+    <NUnitThreeVersion>3.14.0</NUnitThreeVersion>
+    <NUnitThreeAdapterVersion>4.6.0</NUnitThreeAdapterVersion>
     <!-- The compiler of .NET 10's first SDK (10.0.100), the oldest whose apps take Passenger.WindowsForms' analyzers. -->
     <OldestSdkRoslynVersion>5.0.0</OldestSdkRoslynVersion>
     <!-- What a project Upgrade .NET Framework Projects wrote resolves for the pictures in its resources, for UpgradeFrameworkTests: the
