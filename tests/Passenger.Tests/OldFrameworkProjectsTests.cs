@@ -33,7 +33,7 @@ public sealed class OldFrameworkProjectsTests
         Dictionary<string, string> before = Projects(folder);
         // The packages come once the projects have loaded without them, as they do on a machine that loads fast.
         TaskCompletionSource loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        PackagesFolderRestores.Until = loaded.Task;
+        using IDisposable late = PackagesFolderRestores.PutOff(loaded.Task);
         MainWindow window = Ui.OpenFolder(Path.Combine(folder, "Old.sln"), languageServer: true);
         try
         {
@@ -95,8 +95,6 @@ public sealed class OldFrameworkProjectsTests
         }
         finally
         {
-            PackagesFolderRestores.Until = null;
-            loaded.TrySetResult();
             window.Close();
         }
     }

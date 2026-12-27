@@ -18,9 +18,21 @@ public sealed class PackagesFolderRestores(ProjectSession session, string scratc
     /// <summary>One restore at a time, each of what is lacking once the one before it is done.</summary>
     private readonly SemaphoreSlim turn = new(1, 1);
 
-    /// <summary>What a restore as the projects are read is put off for, for a test of projects loaded before their packages
-    /// come: looked again once it has ended; null for nothing.</summary>
-    public static Task? Until { get; set; }
+    /// <summary>What a restore as the projects are read is put off for; null for nothing.</summary>
+    private static Task? until;
+
+    /// <summary>Puts every restore made as projects are read off until <paramref name="ended"/> has, for a test of projects
+    /// loaded before their packages come; none any more once disposed, however the test ends.</summary>
+    public static IDisposable PutOff(Task ended)
+    {
+        until = ended;
+        return new PuttingOff();
+    }
+
+    private sealed class PuttingOff : IDisposable
+    {
+        public void Dispose() => until = null;
+    }
 
     /// <summary>What the last restore that failed was to bring, so projects read again don't ask the feeds for ever.</summary>
     private string? failed;
@@ -38,7 +50,7 @@ public sealed class PackagesFolderRestores(ProjectSession session, string scratc
 
     protected override Task<IReadOnlyList<PackagesFolderSaid>> FindAsync()
     {
-        if (Until is not { IsCompleted: false } held)
+        if (until is not { IsCompleted: false } held)
         {
             return BringAsync(null);
         }
