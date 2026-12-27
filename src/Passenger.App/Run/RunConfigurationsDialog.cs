@@ -276,8 +276,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
                 ShowNote(run);
             }
         };
-        AddPartButton = new Button { [ShownWords.ContentProperty] = LaunchWords.AddPart, Name = "AddPartButton", HorizontalAlignment = HorizontalAlignment.Left };
-        AddPartButton.Click += (_, _) => ChoosePart();
+        AddPartButton = EditableTable.Adder(LaunchWords.AddPart, () => ChoosePart());
+        AddPartButton.Name = "AddPartButton";
         TypedText.Hear(DockerfileBox, () => Edit(c => c with { Dockerfile = Full(DockerfileBox.Text) }));
         TypedText.Hear(ContextBox, () => Edit(c => c with { Context = Full(ContextBox.Text) }));
         TypedText.Hear(BuildArgumentsBox, () => Edit(c => c with { BuildArguments = BuildArgumentsBox.Text ?? string.Empty }));

@@ -23,8 +23,7 @@ public sealed class RunStepsEditor : StackPanel
         Spacing = Gaps.Small;
         table = new StepTable();
         table.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
-        AddButton = new Button { [ShownWords.ContentProperty] = LaunchWords.AddStep, HorizontalAlignment = HorizontalAlignment.Left };
-        AddButton.Click += (_, _) => Choose();
+        AddButton = EditableTable.Adder(LaunchWords.AddStep, Choose);
         Children.Add(table);
         if (note is not null)
         {

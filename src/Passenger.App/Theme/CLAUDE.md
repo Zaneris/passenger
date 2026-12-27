@@ -42,7 +42,7 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   (`Lead`, Tab's way through them, as a part docked at the right is made, and met by Tab, before the field); lists `ListKeys` (`Move`, `Act`, `Removes`, `Change`), `LettersTyped`
   (letters typed on a list or menu with no field narrow it), `ListFilter.Over`,
   `ColumnTitles`, a tool window's table `CellGrid.Under` its titles over a `ListedTable` of `TableColumn`s, never a
-  ListBox under titles (`ListsKeptUnderTitles` says why one keeps its own), `EditableTable`, `ListTable`,
+  ListBox under titles (`ListsKeptUnderTitles` says why one keeps its own), `EditableTable` (`Adder`, `Remover`), `ListTable`,
   `DetailsTables`, `MeasuredTree`, `TablePage` in a `GridPlace`; a chart a `ValueChart` on a `ValueScale` (Charts/), a
   pane's charts sharing one `AxisColumn`; a timeline's time `TimeAxis` (`Across`/`Back`, the stretch shown and chosen,
   `KeyOf`, zoom and pan), its lanes `TimeLanes`, heard through `ChartPeer`; `ToolWindow.ExpandAll`/`CollapseAll`;

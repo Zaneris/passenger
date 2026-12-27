@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Passenger.App;
 using Passenger.App.Run;
 using Passenger.App.ToolWindows;
@@ -166,6 +167,8 @@ public sealed class RunStepsTests : IDisposable
             RunConfigurationsDialog dialog = window.ShowRunConfigurations();
             Assert.True(dialog.Choose("Two"));
             Ui.Settle();
+            Assert.All([dialog.AddVariableButton, dialog.AddPartButton, dialog.BeforeSteps.AddButton, dialog.AfterSteps.AddButton],
+                add => Assert.True(add.GetLogicalDescendants().OfType<PathIcon>().Any() && add.GetLogicalDescendants().OfType<TextBlock>().Any(), "An Add button under a table has no plus sign, where another in the same dialog has"));
             Ui.Click(dialog.BeforeSteps.AddButton);
             ContextMenu offered = Assert.IsType<ContextMenu>(dialog.BeforeSteps.AddMenu);
             Assert.Equal([("One", false), ("Three", false)], offered.Items.OfType<MenuItem>().Select(i => ((string)i.Header!, i.IsEnabled)));
