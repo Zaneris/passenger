@@ -17,11 +17,6 @@ public sealed record MauiPreviewRequest : PreviewRequest
 
     public string Idiom { get; init; } = MauiPreviewDevices.Phone;
 
-    /// <summary>Whether AppThemeBinding reads dark or light; null for the theme App.xaml asks for, else the system's.</summary>
-    public bool? Dark { get; init; }
-
-    public bool SystemDark { get; init; }
-
     /// <summary>The C# extension properties the file sets, which MAUI's runtime loader sets none of: the text sent leaves
     /// them out and the previewer sets each through its class.</summary>
     public IReadOnlyList<MauiPreviewExtension>? Extensions { get; init; }

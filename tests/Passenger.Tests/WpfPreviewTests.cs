@@ -19,7 +19,7 @@ namespace Passenger.Tests;
 
 /// <summary>WPF's previewer through the window, on Windows: <see cref="WpfXamlTests"/>' <c>dotnet new wpf</c> app (App.xaml's
 /// merged brushes and heading style, a <c>d:DataContext</c> view model, a button template drawing its background) built and
-/// previewed: the window with App.xaml's resources, an edit followed, broken XAML's error with its line over the last frame,
+/// previewed: the window with App.xaml's resources, in its app's theme or the one chosen, an edit followed, broken XAML's error with its line over the last frame,
 /// a user control at its design size with its design-time data and inside a window, one naming a referenced library's XML
 /// namespace, an element chosen by a click or the caret, content finding the window or page it is drawn in, the project's
 /// code in design mode; elsewhere they skip.</summary>
@@ -54,6 +54,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Flow.StepApart("the caret outlines its element from the first frame, and clicking an element in the preview selects its start tag", () => new WpfPreviewTests(app), t => t.The_caret_outlines_its_element_from_the_first_frame_and_clicking_an_element_in_the_preview_selects_its_start_tag());
         Flow.StepApart("a window previews its controls in design mode, its chrome kept, and the app's run shows them running", () => new WpfPreviewTests(app), t => t.A_window_previews_its_controls_in_design_mode_its_window_chrome_kept_and_the_app_run_shows_them_running());
         Flow.StepApart("a preview shows the tab pressed or holding the caret, and keeps it as the page is edited", () => new WpfPreviewTests(app), t => t.A_preview_shows_the_tab_pressed_or_holding_the_caret_and_keeps_it_as_the_page_is_edited());
+        Flow.StepApart("a page is drawn in the ThemeMode its app or window asks for, light or dark as chosen, and in one look where neither asks", () => new WpfPreviewTests(app), t => t.A_page_is_drawn_in_the_theme_mode_its_app_or_window_asks_for_light_or_dark_as_chosen_and_in_one_look_where_neither_asks());
         Flow.StepApart("a control writing to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () => new WpfPreviewTests(app), t => t.A_control_writing_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
     }
 
@@ -67,6 +68,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Assert.Null(preview.Error);
         Assert.Equal("Live", preview.Status.English);
         XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+        Greyed(pane, XamlWords.ThemeUnasked);
         Color At(Point point) => Ui.Pixel(window, pane.Frame.TranslatePoint(point, window) ?? throw new InvalidOperationException("The preview's frame is not on the window"));
 
         PreviewElement button = ElementOf(preview, editor, "<Button x:Name=\"Go\"");
@@ -334,6 +336,112 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         PreviewPartsFlow.Check(window, document, preview, window.PreviewPaneOf(document)!, window.EditorArea.CodeEditor);
         window.Close();
     }
+
+    /// <summary>An app whose App.xaml asks for dark (#3761): its page is drawn so at first, then light or dark as chosen, the values
+    /// beside it those of the theme drawn; a window's own theme wins, as in the app; and with none asked for the page keeps its
+    /// one look, the chooser greyed saying why.</summary>
+    private void A_page_is_drawn_in_the_theme_mode_its_app_or_window_asks_for_light_or_dark_as_chosen_and_in_one_look_where_neither_asks()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string plain = File.ReadAllText(app.PathOf("App.xaml"));
+        string Asking(string mode) => plain.Replace("<Application ", $"<Application ThemeMode=\"{mode}\" ", StringComparison.Ordinal);
+        app.Write("App.xaml", Asking("Dark"));
+        app.Write("MainWindow.xaml.cs", ModesCodeBehind);
+        string control = app.Write("Plain.xaml", Plain);
+        MainWindow window = app.Open(app.Write("MainWindow.xaml", Themed));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.PlaceAfter(editor, "<TextBlock");
+        XamlPreview preview = Previewed(window, document);
+        Assert.Null(preview.Error);
+        XamlPreviewPane pane = window.PreviewPaneOf(document)!;
+        void Drawn(XamlPreview shown, XamlPreviewPane on, bool dark, string why)
+        {
+            bool Ground(Func<Rect, Point> at) => on.Frame.TranslatePoint(at(new Rect(shown.FrameSize)), window) is { } inside && Ui.Pixel(window, inside).G < 100 == dark;
+            Ui.WaitFor(() => shown.Error is null && Ground(frame => new Point(frame.Center.X, frame.Bottom - 12)) && Ground(frame => new Point(frame.Center.X, 6)),
+                () => $"the page {(dark ? "dark" : "light")}, its title bar too, {why} ({shown.Status} {shown.Error})", TimeSpan.FromMinutes(1));
+        }
+        Drawn(preview, pane, dark: true, "as its app asks for");
+        Assert.True(pane.ThemeChooser is { IsVisible: true, IsEnabled: true, SelectedIndex: 0 }, "The preview of an app that asks for a theme offers none, or doesn't start in the app's own");
+        window.ShowToolWindow(ToolWindowIds.Properties);
+        Ui.Settle();
+        Told(window, "Foreground", "#FFFFFFFF", given: true);
+        foreach ((int chosen, bool dark, string words) in ((int, bool, string)[])[(1, false, "#E4000000"), (2, true, "#FFFFFFFF"), (1, false, "#E4000000")])
+        {
+            pane.ThemeChooser.SelectedIndex = chosen;
+            Drawn(preview, pane, dark, "as chosen");
+            Told(window, "Foreground", words, given: true);
+        }
+        window.DockHost.Close(ToolWindowIds.Properties);
+        Ui.Settle();
+
+        // The window's own holds over the choice, as over its app's.
+        const string Own = " ThemeMode=\"Dark\"";
+        Replace(editor, " Title=\"Themed\"", Own + " Title=\"Themed\"");
+        Drawn(preview, pane, dark: true, "as the window itself asks for");
+        Greyed(pane, XamlWords.ThemeOfPage);
+        Replace(editor, Own, "");
+        Drawn(preview, pane, dark: false, "as chosen again, the window asking for none");
+        Assert.True(pane.ThemeChooser is { IsEnabled: true, SelectedIndex: 1 }, "The choice was lost while the window asked for a theme itself");
+
+        // A control has no window of its own: it is drawn on the theme's ground, in the theme chosen last.
+        window.OpenFile(control);
+        Ui.Settle();
+        OpenDocument beside = window.EditorArea.Active!;
+        if (window.PreviewOf(beside) is null)
+        {
+            Assert.True(window.Perform(AppActions.XamlPreview), $"XAML Preview could not run: {window.Status}");
+        }
+        XamlPreview other = window.PreviewOf(beside)!;
+        Ui.WaitFor(() => other.Frame is not null, () => $"the control's first frame ({other.Status} {other.Error})", TimeSpan.FromSeconds(90));
+        XamlPreviewPane otherPane = window.PreviewPaneOf(beside)!;
+        Assert.Equal(1, otherPane.ThemeChooser.SelectedIndex);
+        Drawn(other, otherPane, dark: false, "as chosen for the page before");
+        otherPane.ThemeChooser.SelectedIndex = 0;
+        Drawn(other, otherPane, dark: true, "as its app asks for");
+
+        // The system's, for an app that asks for that; then an app that asks for none.
+        CodeEditor over = window.EditorArea.CodeEditor;
+        File.WriteAllText(app.PathOf("App.xaml"), Asking("System"));
+        Replace(over, "Text=\"A control\"", "Text=\"A control.\"");
+        Drawn(other, otherPane, dark: Themes.SystemDark == true, "as the system is");
+        File.WriteAllText(app.PathOf("App.xaml"), plain);
+        otherPane.ThemeChooser.SelectedIndex = 2;
+        Replace(over, "Text=\"A control.\"", "Text=\"A control\"");
+        Ui.WaitFor(() => !otherPane.ThemeChooser.IsEnabled, () => $"the chooser greyed for an app that asks for no theme ({other.Status})", TimeSpan.FromMinutes(1));
+        Greyed(otherPane, XamlWords.ThemeUnasked);
+        Drawn(other, otherPane, dark: false, "in its one look, whatever was chosen");
+        window.Close();
+    }
+
+    private static void Greyed(XamlPreviewPane pane, Words why)
+    {
+        Assert.True(pane.ThemeChooser is { IsVisible: true, IsEnabled: false, SelectedIndex: 0 }, "The theme can still be chosen where it changes nothing");
+        Assert.Equal(why.English, ToolButtons.WhyGreyed(pane.ThemeChooser)?.English);
+    }
+
+    /// <summary>A window with room below its words, where its ground shows.</summary>
+    private const string Themed = """
+        <Window x:Class="Gallery.MainWindow"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                Title="Themed" Height="300" Width="400">
+            <StackPanel Margin="12">
+                <TextBlock Text="Orders" />
+                <Button Content="Save" Margin="0,8" />
+                <CheckBox Content="Paid" />
+            </StackPanel>
+        </Window>
+
+        """;
+
+    /// <summary>A user control of the page's kind, with nothing of its own behind its words.</summary>
+    private const string Plain = """
+        <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="300" Height="160">
+            <TextBlock Text="A control" HorizontalAlignment="Left" VerticalAlignment="Center" />
+        </UserControl>
+
+        """;
 
     /// <summary>A user control whose control writes to the previewer's standard output as it is made, by each way there is
     /// (<see cref="LoudCode"/>): the previewer's answers go on unharmed, the control drawn, and what it wrote is in the

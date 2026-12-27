@@ -248,6 +248,18 @@
     <value>App's theme</value>
     <comment>A XAML preview's theme: the one the previewed app asks for itself, else the system's. In a narrow drop-down, beside Light and Dark: keep it short.</comment>
   </data>
+  <data name="ThemeUnasked" xml:space="preserve">
+    <value>The app asks for no ThemeMode, so it has only one look</value>
+    <comment>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon. ThemeMode is WPF's property, never translated.</comment>
+  </data>
+  <data name="ThemeMissing" xml:space="preserve">
+    <value>The app's .NET has no ThemeMode, which WPF has from .NET 9</value>
+    <comment>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon: the app runs on an older .NET. ThemeMode is WPF's property, never translated.</comment>
+  </data>
+  <data name="ThemeOfPage" xml:space="preserve">
+    <value>This window sets its own ThemeMode, which wins over the app's</value>
+    <comment>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon. ThemeMode is WPF's property, never translated.</comment>
+  </data>
   <data name="Light" xml:space="preserve">
     <value>Light</value>
     <comment>A XAML preview's theme: light.</comment>

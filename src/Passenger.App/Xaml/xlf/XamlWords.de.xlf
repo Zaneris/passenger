@@ -297,6 +297,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Design der App</target>
         <note>A XAML preview's theme: the one the previewed app asks for itself, else the system's. In a narrow drop-down, beside Light and Dark: keep it short.</note>
       </trans-unit>
+      <trans-unit id="ThemeUnasked">
+        <source>The app asks for no ThemeMode, so it has only one look</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die App verlangt keinen ThemeMode und hat daher nur ein Aussehen</target>
+        <note>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon. ThemeMode is WPF's property, never translated.</note>
+      </trans-unit>
+      <trans-unit id="ThemeMissing">
+        <source>The app's .NET has no ThemeMode, which WPF has from .NET 9</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das .NET der App hat keinen ThemeMode, den WPF erst ab .NET 9 hat</target>
+        <note>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon: the app runs on an older .NET. ThemeMode is WPF's property, never translated.</note>
+      </trans-unit>
+      <trans-unit id="ThemeOfPage">
+        <source>This window sets its own ThemeMode, which wins over the app's</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dieses Fenster setzt seinen eigenen ThemeMode, der Vorrang vor dem der App hat</target>
+        <note>Why a WPF preview's theme can't be chosen, after the chooser's tip and a colon. ThemeMode is WPF's property, never translated.</note>
+      </trans-unit>
       <trans-unit id="Light">
         <source>Light</source>
         <target state="translated" state-qualifier="leveraged-mt">Hell</target>

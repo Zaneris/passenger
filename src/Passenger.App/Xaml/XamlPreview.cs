@@ -438,6 +438,9 @@ public sealed partial class XamlPreview : Editors.IRestingView, IDisposable
     /// <summary>Whether the file's previewer draws it in the theme given it (<see cref="Dark"/>).</summary>
     public bool TakesThemes => host?.TakesThemes == true;
 
+    /// <summary>Why the file is drawn in one theme whichever is chosen; null where the choice holds.</summary>
+    public Words? WhyOneTheme => host?.WhyOneTheme;
+
     /// <summary>The platform a MAUI preview is drawn for where <see cref="Look"/> chooses none: that of the build drawn.</summary>
     public string BuiltPlatform { get; internal set; } = Passenger.MauiPreview.MauiPreviewDevices.Android;
 
@@ -790,6 +793,9 @@ internal interface IPreviewHost : IDisposable
 
     /// <summary>Whether it draws the file dark or light as asked (<see cref="XamlPreview.Dark"/>).</summary>
     bool TakesThemes => false;
+
+    /// <summary>What <see cref="XamlPreview.WhyOneTheme"/> says.</summary>
+    Words? WhyOneTheme => null;
 
     /// <summary>The theme to draw in changed.</summary>
     void Dress() => Update();

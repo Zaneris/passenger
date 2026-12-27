@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -86,13 +87,13 @@ internal sealed partial class Surface
         return new Surface(window, window, window);
     }
 
-    /// <summary>A page in a window with no frame, no style of the app's (an app's page is in a window of its own class) and
-    /// no navigation: the page's WindowTitle, WindowWidth and WindowHeight go to it as they go to the app's window.</summary>
+    /// <summary>A page in a window with no frame, no style of the app's (an app's page is in a window of its own class) but the
+    /// theme's where one is in force, and no navigation: the page's WindowTitle, WindowWidth and WindowHeight go to it as they go to the app's window.</summary>
     private static Surface OfPage(Page page, LooseXaml loose)
     {
         Window holder = new()
         {
-            Style = Unstyled<Window>(),
+            Style = ThemeModes.Look(null) is null ? Unstyled<Window>() : null,
             WindowStyle = WindowStyle.None,
             ResizeMode = ResizeMode.NoResize,
             Width = Given(page.Width) ?? loose.DesignWidth ?? Unsized.Width,
@@ -102,14 +103,23 @@ internal sealed partial class Surface
         return new Surface(page, holder, holder);
     }
 
-    private static Border OfElement(UIElement element, double width, double height, LooseXaml loose) => new()
+    private static Border OfElement(UIElement element, double width, double height, LooseXaml loose)
     {
-        Style = Unstyled<Border>(),
-        Background = SystemColors.WindowBrush,
-        Width = double.IsNaN(width) && loose.DesignWidth is { } designWidth ? designWidth : double.NaN,
-        Height = double.IsNaN(height) && loose.DesignHeight is { } designHeight ? designHeight : double.NaN,
-        Child = element,
-    };
+        Border ground = new()
+        {
+            Style = Unstyled<Border>(),
+            Background = SystemColors.WindowBrush,
+            Width = double.IsNaN(width) && loose.DesignWidth is { } designWidth ? designWidth : double.NaN,
+            Height = double.IsNaN(height) && loose.DesignHeight is { } designHeight ? designHeight : double.NaN,
+            Child = element,
+        };
+        if (ThemeModes.Look(null) is { } look)
+        {
+            ground.Background = look.Ground;
+            TextElement.SetForeground(ground, look.Words);
+        }
+        return ground;
+    }
 
     /// <summary>Puts what is drawn in a window that is never shown, so it is laid out, styled and loaded as an app's content
     /// is: a window in its own, an element in one of the previewer's. Throws when a window cannot be drawn unshown.</summary>
@@ -213,7 +223,7 @@ internal sealed partial class Surface
         if (caption > 0)
         {
             Top = Math.Max(1, Math.Round(caption * fromDevice.M22 * scale)) / scale;
-            bar = TitleBar(window.Title, client.Width, Top);
+            bar = TitleBar(window.Title, client.Width, Top, ThemeModes.Look(window));
         }
     }
 
@@ -229,9 +239,9 @@ internal sealed partial class Surface
         byte[] pixels = new byte[stride * height];
         if (bar is not null)
         {
-            Copy(bar, width, top, scale, pixels, 0);
+            Copy(bar, width, top, scale, pixels, 0, bar.Background);
         }
-        Copy(Drawn, width, below, scale, pixels, top * stride);
+        Copy(Drawn, width, below, scale, pixels, top * stride, window is { AllowsTransparency: false } ? ThemeModes.Look(window)?.Ground : null);
         BitmapSource plain = BitmapSource.Create(width, height, 96, 96, PixelFormats.Pbgra32, null, pixels, stride);
         PngBitmapEncoder png = new();
         png.Frames.Add(BitmapFrame.Create(plain));
@@ -262,28 +272,39 @@ internal sealed partial class Surface
         }
     }
 
-    private static void Copy(Visual visual, int width, int height, double scale, byte[] pixels, int offset)
+    /// <summary>A visual's pixels, over the <paramref name="ground"/> its window has behind it, if any.</summary>
+    private static void Copy(Visual visual, int width, int height, double scale, byte[] pixels, int offset, Brush? ground)
     {
         if (width < 1 || height < 1)
         {
             return;
         }
         RenderTargetBitmap rendered = new(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        if (ground is not null)
+        {
+            DrawingVisual behind = new();
+            using (DrawingContext drawing = behind.RenderOpen())
+            {
+                drawing.DrawRectangle(ground, null, new Rect(0, 0, width / scale, height / scale));
+            }
+            rendered.Render(behind);
+        }
         rendered.Render(visual);
         rendered.CopyPixels(Int32Rect.Empty, pixels, width * 4, offset);
     }
 
-    /// <summary>A title bar like the system's, laid out alone: it is drawn, never part of what the window holds.</summary>
-    private static Border TitleBar(string? title, double width, double height)
+    /// <summary>A title bar like the system's, in the window's theme where it has one, laid out alone: it is drawn, never part of
+    /// what the window holds.</summary>
+    private static Border TitleBar(string? title, double width, double height, (Brush Ground, Brush Words)? look)
     {
         Border bar = new()
         {
             Width = width,
             Height = height,
             Style = Unstyled<Border>(),
-            Background = SystemColors.ControlLightLightBrush,
+            Background = look?.Ground ?? SystemColors.ControlLightLightBrush,
             BorderBrush = SystemColors.ControlLightBrush,
-            BorderThickness = new Thickness(0, 0, 0, 1),
+            BorderThickness = new Thickness(0, 0, 0, look is null ? 1 : 0),
             Child = new TextBlock
             {
                 Text = title,
@@ -293,7 +314,7 @@ internal sealed partial class Surface
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 FontFamily = SystemFonts.CaptionFontFamily,
                 FontSize = SystemFonts.CaptionFontSize,
-                Foreground = SystemColors.ControlTextBrush,
+                Foreground = look?.Words ?? SystemColors.ControlTextBrush,
             },
         };
         bar.Measure(new Size(width, height));

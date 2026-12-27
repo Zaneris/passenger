@@ -415,8 +415,7 @@ public sealed class XamlPreviewPane : DockPanel, IZoomed, IOwnKeys
             VerticalAlignment = VerticalAlignment.Center,
             ItemsSource = DropDown.Choices(items),
         };
-        ShownWords.Set(chooser, ToolTip.TipProperty, tip);
-        return chooser;
+        return ToolButtons.Tip(chooser, tip);
     }
 
     /// <summary>A chooser's choice, made the preview's unless the chooser is only being shown what it draws.</summary>
@@ -437,6 +436,7 @@ public sealed class XamlPreviewPane : DockPanel, IZoomed, IOwnKeys
         sizes.IsVisible = preview.TakesSizes;
         screens.IsVisible = platforms.IsVisible = preview.TakesLooks;
         themes.IsVisible = preview.TakesThemes;
+        ToolButtons.Grey(themes, preview.WhyOneTheme, XamlWords.ThemeTip);
         addData.IsVisible = preview.Missing is { Add: not null };
         if (preview.Missing is { } missing && addData.IsVisible)
         {
@@ -450,7 +450,7 @@ public sealed class XamlPreviewPane : DockPanel, IZoomed, IOwnKeys
         showingLook = true;
         screens.SelectedIndex = MauiLook.Screens.ToList().IndexOf(look.Screen ?? MauiLook.ScreenFor(platform));
         platforms.SelectedIndex = MauiLook.Platforms.Select(p => p.Platform).ToList().IndexOf(platform);
-        themes.SelectedIndex = preview.Dark switch { null => 0, false => 1, true => 2 };
+        themes.SelectedIndex = preview.WhyOneTheme is not null ? 0 : preview.Dark switch { null => 0, false => 1, true => 2 };
         showingLook = false;
     }
 

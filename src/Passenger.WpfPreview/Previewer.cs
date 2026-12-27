@@ -34,6 +34,11 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
     private int answering;
     private string? applicationText;
     private string? applicationProblem;
+
+    /// <summary>The theme App.xaml asks for, and what its resources were last loaded in: the theme, and the system's while it is
+    /// the system's.</summary>
+    private string askedTheme = ThemeModes.None;
+    private (string Mode, bool? SystemDark) loadedIn = (ThemeModes.None, null);
     private Surface? shown;
 
     /// <summary>A request read: drawn once the application's thread is free, unless a newer one comes first.</summary>
@@ -138,17 +143,7 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
         LetGo();
         try
         {
-            if (request.Application is { } application && application.Xaml != applicationText)
-            {
-                applicationText = application.Xaml;
-                applicationProblem = LoadApplication(application);
-            }
-            else if (request.Application is null && applicationText is not null)
-            {
-                applicationText = null;
-                applicationProblem = null;
-                Application.Current.Resources = new ResourceDictionary();
-            }
+            TakeApplication(request);
             LooseXaml loose = LooseXaml.Read(request.Xaml, schema, localAssembly);
             if (loose.RootNamespace == LooseXaml.Presentation && loose.RootName == "Application")
             {
@@ -194,6 +189,7 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
                 Elements = Boxes(surface, baseUri),
                 Asked = request.Asked,
                 Shown = parts,
+                Theme = ThemeModes.Choice(root, askedTheme),
                 Notes = notes.Count == 0 ? null : notes,
             };
         }
@@ -223,18 +219,49 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
             error => notes.Add(new PreviewNote($"A part of the page was not shown: {Describe(error).Message}")));
     }
 
-    /// <summary>App.xaml's resources as the application's, read as loose XAML from its <c>Application.Resources</c>; what
-    /// kept them from loading, or null.</summary>
-    private string? LoadApplication(PreviewSource application)
+    /// <summary>The application made what the request says of it, where that isn't what it is: App.xaml's text, and the theme it is
+    /// drawn in, its resources loaded again in another, as what they took of a theme once keeps the last one's.</summary>
+    private void TakeApplication(WpfPreviewRequest request)
     {
+        if (request.Application?.Xaml != applicationText)
+        {
+            applicationText = request.Application?.Xaml;
+            applicationProblem = LoadApplication(request.Application, null);
+            askedTheme = ThemeModes.InForce;
+            loadedIn = In(askedTheme);
+        }
+        (string Mode, bool? SystemDark) wanted = In(ThemeModes.Wanted(askedTheme, request.Dark));
+        if (wanted != loadedIn)
+        {
+            applicationProblem = LoadApplication(request.Application, wanted.Mode);
+            loadedIn = wanted;
+        }
+
+        (string Mode, bool? SystemDark) In(string mode) => (mode, mode == ThemeModes.System ? request.SystemDark : null);
+    }
+
+    /// <summary>App.xaml's resources as the application's, read as loose XAML from its <c>Application.Resources</c>, in
+    /// <paramref name="theme"/>, else the one it asks for; what kept them from loading, or null.</summary>
+    private string? LoadApplication(PreviewSource? application, string? theme)
+    {
+        Application.Current.Resources = new ResourceDictionary();
+        string mode = theme ?? ThemeModes.None;
+        ThemeModes.Put(mode);
+        if (application is null)
+        {
+            return null;
+        }
         try
         {
             LooseXaml loose = LooseXaml.Read(application.Xaml, schema, localAssembly);
             XElement root = XDocument.Parse(loose.Text).Root!;
+            // In force before the resources are read, as in the app: they may take the theme's.
+            string asked = theme ?? ThemeModes.AskedBy(root);
+            ThemeModes.Put(asked);
+            mode = asked;
             string property = root.Name.LocalName + ".Resources";
             if (root.Elements().FirstOrDefault(e => e.Name.LocalName == property) is not { } resources)
             {
-                Application.Current.Resources = new ResourceDictionary();
                 return null;
             }
             List<XElement> items = [.. resources.Elements()];
@@ -249,11 +276,17 @@ internal sealed partial class Previewer(Assembly project, TextWriter protocol, P
                 }
             }
             Application.Current.Resources = (ResourceDictionary)Load(dictionary.ToString(SaveOptions.DisableFormatting), application.BaseUri is { } uri ? new Uri(uri) : null);
+            // Resources that hold a theme's dictionary themselves say which, over the application's own.
+            if (theme is not null || ThemeModes.InForce == ThemeModes.None)
+            {
+                ThemeModes.Put(mode);
+            }
             return null;
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             Application.Current.Resources = new ResourceDictionary();
+            ThemeModes.Put(mode);
             // The line WPF names is in the dictionary's text made above (its whitespace gone), never App.xaml's: none is said.
             return $"App.xaml's resources did not load: {Describe(error).Message}";
         }

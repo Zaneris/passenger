@@ -239,8 +239,13 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>The window's scale changed: the file drawn again at it.</summary>
     public void Rescale(double scaling) => Update();
 
-    /// <summary>Whether its requests say the theme to draw in; none but MAUI's does.</summary>
+    /// <summary>Whether it draws the file in the theme its requests say, or says why it draws it in one alone.</summary>
     public virtual bool TakesThemes => false;
+
+    public virtual Words? WhyOneTheme => null;
+
+    /// <summary>What the previewer said of the last frame's theme (<see cref="PreviewThemes"/>); null before one, or of nothing.</summary>
+    protected string? Theme { get; private set; }
 
     /// <summary>Whether it draws another of the project's files from its text; none but MAUI's does.</summary>
     public virtual bool Includes(string path) => false;
@@ -320,6 +325,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
                 }
                 Preview.Frame = frame;
                 Preview.FrameSize = new Size(frame.PixelSize.Width / answer.Scale, frame.PixelSize.Height / answer.Scale);
+                Theme = answer.Theme;
                 Take(sent, answer);
                 untold = sent is not null && answer is { Asked: not null, Values: null } ? (answer.Sequence, sent) : null;
                 // Boxes placed on a text since typed over would land on the wrong elements: the next frame brings them.

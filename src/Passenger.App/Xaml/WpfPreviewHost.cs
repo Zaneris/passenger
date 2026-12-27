@@ -75,6 +75,7 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
     {
         string path = Preview.Document.Document.Path;
         double scale = Preview.Scaling;
+        (bool? dark, bool systemDark) = (Preview.Dark, Preview.SystemDark);
         XamlProject project = Builder.Current;
         PreviewPlace? asked = Asked;
         (IReadOnlyList<PreviewChoice> choices, PreviewPoint? pressed) = Preview.AskedParts(text);
@@ -86,11 +87,25 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
             BaseUri = BaseUri(project, path),
             Application = application is { } app ? new PreviewSource(app.Path, app.Xaml, BaseUri(project, app.Path)) : null,
             Scale = scale,
+            Dark = dark,
+            SystemDark = systemDark,
             Asked = asked,
             Choices = choices.Count > 0 ? choices : null,
             Pressed = pressed,
         }, PeerJson.Options);
     }
+
+    /// <summary>WPF's themes are an app's own to ask for: offered once the previewer said of a frame whether this one's can be
+    /// chosen.</summary>
+    public override bool TakesThemes => Theme is not null;
+
+    public override Words? WhyOneTheme => Theme switch
+    {
+        PreviewThemes.Unasked => XamlWords.ThemeUnasked,
+        PreviewThemes.Missing => XamlWords.ThemeMissing,
+        PreviewThemes.Page => XamlWords.ThemeOfPage,
+        _ => null,
+    };
 
     /// <summary>A file's pack URI in the project's assembly, which relative URIs in it resolve against as in the build: a WPF
     /// project's files all have one.</summary>
