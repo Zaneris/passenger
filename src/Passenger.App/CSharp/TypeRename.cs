@@ -292,7 +292,7 @@ public static class TypeRename
     }
 
     /// <summary>A place's file when it is one inside the folder, never a server's own (metadata, generated source).</summary>
-    private static string? Local(string folder, LspLocation place) =>
+    internal static string? Local(string folder, LspLocation place) =>
         place.Uri.StartsWith("file:", StringComparison.OrdinalIgnoreCase) && DocumentUris.ToPath(place.Uri) is { } path && PathNames.IsUnder(path, folder)
             ? path
             : null;

@@ -387,7 +387,8 @@ public partial class MainWindow
                 markup = named is null ? new([], null) : await TypeRename.MarkupAsync(session.Xaml, named, renamed, renameFiles: true);
                 // A type declared whole again elsewhere (the file a copy of another) is renamed in the file named alone.
                 given = named is { Apart: true } ? TypeRename.Only(given, type.Declaring) : given;
-                CodeActions.Carried carried = component is not null || named is null or { Apart: true } ? CodeActions.Carried.None
+                CodeActions.Carried carried = component is not null ? await assist.Actions.CarriedAsync(component, renamed, asked, patience)
+                    : named is null or { Apart: true } ? CodeActions.Carried.None
                     : await assist.Actions.CarriedAsync(type.Declaring, document!, () => at?.Offset ?? type.Offset, renamed, asked, patience);
                 if (carried.Problem is { } uncarried)
                 {

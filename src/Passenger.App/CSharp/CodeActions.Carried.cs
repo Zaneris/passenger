@@ -10,7 +10,7 @@ namespace Passenger.App.CSharp;
 
 /// <summary>What a C# symbol's rename carries where no rename of its own name reaches: its uses in XAML, a Godot project's
 /// scenes, a Unity project's assets, what a generator makes of it and a Windows Forms designer's own words for it. Every
-/// way of renaming asks <see cref="CarriedAsync"/>, so that each carries the same: Rename, a file's with its type, and a
+/// way of renaming asks <c>CarriedAsync</c>, so that each carries the same: Rename, a file's with its type, and a
 /// code action whose edit renames something (<see cref="CarriedByAsync"/>).</summary>
 internal sealed partial class CodeActions
 {
@@ -69,6 +69,35 @@ internal sealed partial class CodeActions
         ], null);
     }
 
+    /// <summary>What the rename to <paramref name="name"/> of the class Razor makes of a component's file carries, a class C# has no
+    /// declaration of to ask at: its uses in XAML, a BlazorWebView's root component's <c>ComponentType</c>.</summary>
+    internal async Task<Carried> CarriedAsync(TypeRename.Component component, string name, Asked? asked, Patience? patience)
+    {
+        (IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> inXaml, Words? unfollowed) =
+            await context.Languages.Xaml.CodeRenameAsync(component.Symbol, name, asked, patience);
+        return new Carried([.. inXaml.Select(f => new PlacedEdits(f.Path, f.Edits))], unfollowed);
+    }
+
+    /// <summary>What the rename to <paramref name="name"/> of the symbol a Razor file names at an offset (a component's tag, a type or
+    /// member its code uses) carries, asked where the folder's C# declares it, else of the component's file that makes it; none
+    /// for one a Razor file's own code declares.</summary>
+    private async Task<Carried> CarriedFromRazorAsync(LspDocument razor, int offset, string name, Asked asked, Patience? patience)
+    {
+        if (context.CSharp is not { Session: { IsLoaded: true } session } csharp)
+        {
+            return Carried.None;
+        }
+        List<(string Path, LspPosition At)> places = [.. (await razor.DefinitionAsync(offset)).Select(d => (Path: TypeRename.Local(session.Folder, d), d.Range.Start))
+            .Where(d => d.Path is not null).Select(d => (d.Path!, d.Start))];
+        if (places.FirstOrDefault(d => Languages.Language.ForPath(d.Path) == Languages.Language.CSharp) is ({ } path, { } at))
+        {
+            TextSnapshot? text = WorkspaceEdits.Answered(context.Editors, asked)(path);
+            return await CarriedAtAsync(session, csharp, new TypeRename.Declaration(path, at, text is null ? 0 : ServerLines.Of(text).OffsetOf(at)), name, asked, patience);
+        }
+        return places.FirstOrDefault(d => d.At is { Line: 0, Character: 0 }) is ({ } file, _) && await TypeRename.ComponentAsync(session, file) is { } component
+            ? await CarriedAsync(component, name, asked, patience) : Carried.None;
+    }
+
     /// <summary>A component of a Windows Forms class's designer code renamed from <paramref name="old"/> to <paramref name="name"/>,
     /// in the file declaring its field: the string its Name is set to and its section's comment (<see cref="DesignerWriter.Renamed"/>),
     /// placed in the text they were read from; none for any other field.</summary>
@@ -88,7 +117,7 @@ internal sealed partial class CodeActions
         return placed;
     }
 
-    /// <summary>What the types and members a code action's edit renames carry (<see cref="CarriedAsync"/>), asked before the
+    /// <summary>What the types and members a code action's edit renames carry (<c>CarriedAsync</c>), asked before the
     /// edit is made. Passed over is a member's name that is no one member's: where its type, in any of its parts, goes on
     /// declaring the old one (an overload left as it was) or declared the new one before.</summary>
     private async Task<Carried> CarriedByAsync(TypeRename.Renames renames, Asked? asked)
@@ -117,19 +146,28 @@ internal sealed partial class CodeActions
         List<PlacedEdits> carried = [];
         foreach ((TypeRename.Declaration declared, string name) in renamed)
         {
-            LspDocument? attached = context.Editors.Find(declared.Path) is { } open ? csharp.For(open)?.Lsp : null;
-            using LspDocument? shown = attached is null ? session.Open(declared.Path, new TextDocument(context.ReadOpenOrDisk(declared.Path))) : null;
-            LspDocument lsp = attached ?? shown!;
-            Carried one = await CarriedAsync(declared.Path, lsp, () => lsp.OffsetOf(NowAt(declared, asked)), name, asked, patience: null);
-            if ((one.Problem ?? (one.InCode is { Count: > 0 } code ? await WorkspaceEdits.StaleAsync(context.Editors, lsp, TypeRename.With(NoEdit, code), asked?.Since) : null)) is { } problem)
+            Carried one = await CarriedAtAsync(session, csharp, declared, name, asked, patience: null);
+            if (one.Problem is not null)
             {
-                return new Carried([], problem);
+                return one;
             }
             carried.AddRange(one.Edits);
         }
         // A use two of the names reach, or a using two of them need, is written once.
         return new Carried([.. carried.GroupBy(f => f.Path, PathNames.Comparer).Select(f => new PlacedEdits(f.Key,
             [.. f.SelectMany(e => e.Edits).DistinctBy(e => (e.Range, e.NewText))], f.FirstOrDefault(e => e.Read is not null)?.Read))], null);
+    }
+
+    /// <summary>What the rename to <paramref name="name"/> of what a C# file declares at a place carries, the file shown to the server
+    /// for the question where it is not open; or why it cannot, a C# file the server has yet to read among them.</summary>
+    private async Task<Carried> CarriedAtAsync(RoslynSession session, CSharpService csharp, TypeRename.Declaration declared, string name, Asked? asked, Patience? patience)
+    {
+        LspDocument? attached = context.Editors.Find(declared.Path) is { } open ? csharp.For(open)?.Lsp : null;
+        using LspDocument? shown = attached is null ? session.Open(declared.Path, new TextDocument(context.ReadOpenOrDisk(declared.Path))) : null;
+        LspDocument lsp = attached ?? shown!;
+        Carried one = await CarriedAsync(declared.Path, lsp, () => lsp.OffsetOf(NowAt(declared, asked)), name, asked, patience);
+        return one is { Problem: null, InCode: { Count: > 0 } code } && await WorkspaceEdits.StaleAsync(context.Editors, lsp, TypeRename.With(NoEdit, code), asked?.Since) is { } stale
+            ? new Carried([], stale) : one;
     }
 
     /// <summary>Whether a rename of what a C# file declares may carry anything, told without the server: the file is a Godot

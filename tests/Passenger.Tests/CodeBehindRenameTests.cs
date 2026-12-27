@@ -49,6 +49,68 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
     private const string AppCode = "using Avalonia;\nusing Avalonia.Controls;\nusing Avalonia.Markup.Xaml;\n\nnamespace Gallery;\n\npublic partial class App : Application\n{\n"
         + "    public override void Initialize() => AvaloniaXamlLoader.Load(this);\n\n    public static Window Open() => new MainWindow();\n}\n";
 
+    private const string Routes = "<p>Where to?</p>\n";
+
+    private const string PhoneShell = "<Routes />\n<p>@Settings.Caption</p>\n\n@code {\n    private Phone.Settings Settings { get; } = new();\n}\n";
+
+    private const string PhoneSettings = "namespace Phone;\n\npublic class Settings\n{\n    public string Caption { get; set; } = \"Hello\";\n}\n";
+
+    /// <summary>MAUI's page as its Blazor template writes it, over <see cref="WebView"/>.</summary>
+    private const string PhonePage = """
+        <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                     xmlns:phone="clr-namespace:Phone"
+                     xmlns:local="clr-namespace:Phone.Components"
+                     x:Class="Phone.MainPage"
+                     x:DataType="phone:Settings"
+                     Title="{Binding Caption}">
+            <phone:BlazorWebView HostPage="wwwroot/index.html">
+                <phone:BlazorWebView.RootComponents>
+                    <phone:RootComponent Selector="#app" ComponentType="{x:Type local:Routes}" />
+                </phone:BlazorWebView.RootComponents>
+            </phone:BlazorWebView>
+        </ContentPage>
+
+        """;
+
+    private const string DeskWindow = """
+        <Window x:Class="Desk.MainWindow"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:desk="clr-namespace:Desk"
+                xmlns:local="clr-namespace:Desk.Components">
+            <desk:BlazorWebView HostPage="wwwroot/index.html">
+                <desk:BlazorWebView.RootComponents>
+                    <desk:RootComponent Selector="#app" ComponentType="{x:Type local:Routes}" />
+                </desk:BlazorWebView.RootComponents>
+            </desk:BlazorWebView>
+        </Window>
+
+        """;
+
+    /// <summary>What a page writes of the BlazorWebView of a framework's package, which the test projects carry none of, as a
+    /// control of the project's own over <paramref name="control"/>.</summary>
+    private static string WebView(string space, string control) => $$"""
+        using System.Collections.ObjectModel;
+
+        namespace {{space}};
+
+        public class BlazorWebView : {{control}}
+        {
+            public string HostPage { get; set; } = "";
+
+            public ObservableCollection<RootComponent> RootComponents { get; } = [];
+        }
+
+        public class RootComponent
+        {
+            public string Selector { get; set; } = "";
+
+            public Type? ComponentType { get; set; }
+        }
+
+        """;
+
     /// <summary>A Razor component renamed from its code-behind, its file in the solution view, its typeof or its tag:
     /// its .razor file, code-behind and scoped style renamed with it, in the window and for an agent, and one Undo
     /// putting it back.</summary>
@@ -66,6 +128,9 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
             SwitchTo(window, prepared.RazorAloneRename, "Components/Registry.cs");
             Flow.Step("renaming a Razor component with no code-behind from its file, its typeof or its tag renames it whole, and one Undo puts it back",
                 () => Renaming_a_razor_component_with_no_code_behind_from_its_file_its_typeof_or_its_tag_renames_it_whole_and_one_undo_puts_it_back(window, prepared.RazorAloneRename));
+            SwitchTo(window, prepared.HybridRename, "Phone/Components/Shell.razor");
+            Flow.Step("a Razor component a MAUI or a WPF page's BlazorWebView shows takes the page along however its rename begins, as a member does its bindings",
+                () => A_razor_component_a_pages_blazor_web_view_shows_takes_the_page_along_however_its_rename_begins_as_a_member_does_its_bindings(window, prepared.HybridRename));
         }
         finally
         {
@@ -284,6 +349,62 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
         }
     }
 
+    /// <summary>A component with no code-behind that a page names as its BlazorWebView's root (<c>ComponentType="{x:Type
+    /// local:Routes}"</c>), in MAUI and in WPF, renamed from its file in the Solution view, from its tag in another component and
+    /// from its own file by an agent: the page follows each time, one Undo putting it back (#3750). A C# member the page
+    /// binds and a component's code reads, renamed in that code, takes the binding along, and both projects build.</summary>
+    private void A_razor_component_a_pages_blazor_web_view_shows_takes_the_page_along_however_its_rename_begins_as_a_member_does_its_bindings(MainWindow window, string folder)
+    {
+        List<string> asked = AnswerUndo(window);
+        McpClient? client = null;
+        try
+        {
+            client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
+            foreach ((string project, string page, string shown) in (IEnumerable<(string, string, string)>)[("Phone", "MainPage.xaml", PhonePage), ("Desk", "MainWindow.xaml", DeskWindow)])
+            {
+                string components = Path.Combine(folder, project, "Components");
+                string view = Path.Combine(folder, project, page);
+                void Follows(string name, string after) =>
+                    Assert.True(File.ReadAllText(view) == shown.Replace("local:Routes", $"local:{name}", StringComparison.Ordinal) && File.Exists(Path.Combine(components, name + RazorFiles.Component)),
+                        $"{project}'s page did not follow its component renamed {name} {after} ({window.Status}):\n{File.ReadAllText(view)}");
+
+                RenameInSolutionView(window, Path.Combine(components, "Routes.razor"), "Pages", "Routes");
+                Follows("Pages", "with its file in the Solution view");
+                UndoInSolutionView(window, Path.Combine(components, "Pages.razor"));
+                Follows("Routes", "back by Undo in the Solution view");
+
+                window.OpenFile(Path.Combine(components, "Shell.razor"));
+                Ui.Settle();
+                RenameAt(window, "<Rou", "Places", offersFiles: false);
+                Follows("Places", "from its tag");
+                UndoInEditor(window);
+                Follows("Routes", "back by Undo in the editor");
+                window.EditorArea.SaveAll();
+
+                Dictionary<string, object?> file = new() { ["path"] = Path.Combine(project, "Components", "Routes.razor"), ["line"] = 1, ["column"] = 1, ["newName"] = "Ways" };
+                // Allowed until the window closes, the next is asked about no more.
+                string said = Text(project == "Phone" ? Allowed(window, client, McpTools.Rename, file)
+                    : Await(Waiting.Apart(() => Call(client, McpTools.Rename, file)), "the agent's second rename"));
+                Follows("Ways", $"by an agent from its own file ({said})");
+            }
+
+            string phone = Path.Combine(folder, "Phone", "MainPage.xaml");
+            window.OpenFile(Path.Combine(folder, "Phone", "Components", "Shell.razor"));
+            Ui.Settle();
+            RenameAt(window, "Settings.Cap", "Heading", offersFiles: false);
+            Assert.True(File.ReadAllText(phone).Contains("{Binding Heading}", StringComparison.Ordinal),
+                $"The page binding a property did not follow its rename in a component's code ({window.Status}):\n{File.ReadAllText(phone)}");
+            Builds(window, folder, "its components and a property were renamed");
+        }
+        finally
+        {
+            if (client is not null)
+            {
+                Gone(client);
+            }
+        }
+    }
+
     /// <summary>The component named Greeting with no code-behind renamed to <paramref name="name"/> whole: its file and scoped
     /// style moved as they were, the tag and the typeof that use it renamed, and the app building.</summary>
     private static void RenamedWhole(MainWindow window, string folder, string name, string after)
@@ -469,7 +590,7 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
         Assert.True(built.Succeeded, $"The project does not build after {after}:\n{built.Output}{built.Error}");
     }
 
-    /// <summary>All five folders for <see cref="CodeBehindRenameTests"/> written up front and restored in parallel.</summary>
+    /// <summary>All six folders for <see cref="CodeBehindRenameTests"/> written up front and restored in parallel.</summary>
     public sealed class Prepared : IAsyncLifetime
     {
         private readonly List<string> owned = [];
@@ -479,6 +600,9 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
         public string RazorFileRename { get; }
 
         public string RazorAloneRename { get; }
+
+        /// <summary>A MAUI and a WPF project whose page shows a component of its own.</summary>
+        public string HybridRename { get; }
 
         public string XamlRename { get; }
 
@@ -494,6 +618,9 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
 
             RazorAloneRename = Make("razor-alone-rename-");
             WriteRazor(RazorAloneRename, GreetingAlone, withCodeBehind: false, withRegistry: true);
+
+            HybridRename = Make("hybrid-rename-");
+            WriteHybrid(HybridRename);
 
             XamlRename = Make("xaml-rename-");
             WriteXaml(XamlRename, withCard: false);
@@ -551,6 +678,36 @@ public sealed class CodeBehindRenameTests(CodeBehindRenameTests.Prepared prepare
             if (withRegistry)
             {
                 TestFolders.Write(folder, "Components/Registry.cs", Registry);
+            }
+        }
+
+        private static void WriteHybrid(string folder)
+        {
+            const string Blazor = "  <ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n  </ItemGroup>\n";
+            TestFolders.Write(folder, "Hybrid.slnx", "<Solution>\n  <Project Path=\"Phone/Phone.csproj\" />\n  <Project Path=\"Desk/Desk.csproj\" />\n</Solution>\n");
+            TestFolders.Write(folder, "Phone/Phone.csproj", TestProjects.Web("<Nullable>enable</Nullable>", "<ImplicitUsings>enable</ImplicitUsings>")
+                .Replace("Microsoft.NET.Sdk.Web", "Microsoft.NET.Sdk.Razor", StringComparison.Ordinal)
+                // MAUI's packages are for the newest .NET alone.
+                .Replace($"<TargetFramework>{TestProjects.Framework}<", $"<TargetFramework>{WpfApp.Framework}<", StringComparison.Ordinal)
+                .With(Blazor + $"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.Maui.Controls\" Version=\"{AvaloniaApp.Metadata("MauiVersion")}\" />\n  </ItemGroup>\n"));
+            TestFolders.Write(folder, "Phone/WebView.cs", WebView("Phone", "Microsoft.Maui.Controls.ContentView"));
+            TestFolders.Write(folder, "Phone/Settings.cs", PhoneSettings);
+            TestFolders.Write(folder, "Phone/MainPage.xaml", PhonePage);
+            TestFolders.Write(folder, "Phone/MainPage.xaml.cs", "namespace Phone;\n\npublic partial class MainPage : Microsoft.Maui.Controls.ContentPage\n{\n"
+                + "    public MainPage()\n    {\n        InitializeComponent();\n        BindingContext = new Settings();\n    }\n}\n");
+
+            string desk = WpfApp.Project(Directory.CreateDirectory(Path.Combine(folder, "Desk")).FullName, "Desk");
+            File.WriteAllText(desk, File.ReadAllText(desk).Replace("\"Microsoft.NET.Sdk\"", "\"Microsoft.NET.Sdk.Razor\"", StringComparison.Ordinal)
+                .Replace("WinExe", "Library", StringComparison.Ordinal).With(Blazor));
+            TestFolders.Write(folder, "Desk/WebView.cs", WebView("Desk", "System.Windows.Controls.ContentControl"));
+            TestFolders.Write(folder, "Desk/MainWindow.xaml", DeskWindow);
+            TestFolders.Write(folder, "Desk/MainWindow.xaml.cs", "namespace Desk;\n\npublic partial class MainWindow : System.Windows.Window\n{\n"
+                + "    public MainWindow()\n    {\n        InitializeComponent();\n    }\n}\n");
+            foreach ((string project, string shell) in (IEnumerable<(string, string)>)[("Phone", PhoneShell), ("Desk", "<Routes />\n")])
+            {
+                TestFolders.Write(folder, $"{project}/_Imports.razor", $"@using Microsoft.AspNetCore.Components\n@using {project}.Components\n");
+                TestFolders.Write(folder, $"{project}/Components/Routes.razor", Routes);
+                TestFolders.Write(folder, $"{project}/Components/Shell.razor", shell);
             }
         }
 
