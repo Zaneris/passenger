@@ -1084,7 +1084,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Write(solution, "Named.MSTest/NamedRows.cs",
             "using Microsoft.VisualStudio.TestTools.UnitTesting;\n\nnamespace Named.MSTest;\n\n[TestClass]\npublic class NamedRows\n{\n    [TestMethod]\n" +
             "    [DataRow(1, 1, 2, DisplayName = \"small\")]\n    [DataRow(2, 2, 5, DisplayName = \"wrong\")]\n    [DataRow(3, 3, 6)]\n" +
-            "    public void Sums(int a, int b, int sum) => Assert.AreEqual(sum, a + b);\n}\n");
+            "    public void Sums(int a, int b, int sum) => Assert.AreEqual(sum, a + b);\n}\n\n" +
+            // With no [TestClass], which its runner passes over.
+            "public class Unmarked\n{\n    [TestMethod]\n    public void Goes_unfound() { }\n\n    [TestMethod]\n    public void Goes_unfound_too() { }\n}\n");
         Write(solution, "Named.slnx", "<Solution>\n  <Project Path=\"Named.NUnit/Named.NUnit.csproj\" />\n  <Project Path=\"Named.MSTest/Named.MSTest.csproj\" />\n</Solution>\n");
     }
 
@@ -1106,8 +1108,15 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Contains("TwoPlusTwoIsFive: Failed", cases.Details, StringComparison.Ordinal);
         Assert.Contains("wrong: Failed", rows.Details, StringComparison.Ordinal);
         Assert.StartsWith("Tests passed: 3, failed: 2 of 5", window.BottomPanel.Tests.Status, StringComparison.Ordinal);
-        Assert.Equal(["5", "3", "2"], new[] { "All Tests", "Passed Tests", "Failed Tests" }.Select(f => Count(window, f)));
-        Assert.True(window.Tests.Tree.Methods.Count == 2, $"The tree shows methods besides the two Sums: [{string.Join(", ", window.Tests.Tree.Methods.Select(m => m.FullName))}]");
+        Assert.Equal(["7", "3", "2"], new[] { "All Tests", "Passed Tests", "Failed Tests" }.Select(f => Count(window, f)));
+        Assert.True(window.Tests.Tree.Methods.Count == 4, $"The tree shows methods besides the two Sums and the two of no test class: [{string.Join(", ", window.Tests.Tree.Methods.Select(m => m.FullName))}]");
+        // Tests the code declares and the runner passed over are said, where the run asked for them alone.
+        string missed = TestingWords.RunnerMissed(tests: 2, project: "Named.MSTest").English;
+        Assert.Contains(missed, window.Tests.Summary.English, StringComparison.Ordinal);
+        Ui.Await(window.Tests.RunMatchingAsync(solution, m => m.FullName!.StartsWith("Named.NUnit.", StringComparison.Ordinal), _ => TestingWords.NoneOfTheseFound), "the run of NUnit's tests alone", TimeSpan.FromMinutes(3));
+        Assert.DoesNotContain(missed, window.Tests.Summary.English, StringComparison.Ordinal);
+        Words? none = Ui.Await(window.Tests.RunMatchingAsync(solution, m => m.FullName!.Contains(".Unmarked.", StringComparison.Ordinal), why => TestingWords.NoneOfTheseFoundWhy(why!)), "the run of what no runner finds", TimeSpan.FromMinutes(3));
+        Assert.Contains(missed, none?.English, StringComparison.Ordinal);
         window.Close();
     }
 

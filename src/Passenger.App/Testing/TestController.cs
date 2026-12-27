@@ -51,6 +51,9 @@ public sealed class TestController : IAsyncDisposable
     /// <summary>The built assemblies whose tests could not be found when they were last looked for, with why.</summary>
     private IReadOnlyList<UnfoundTests> unfound = [];
 
+    /// <summary>What the runner said of each assembly as it last looked through it, by the assembly's path (<see cref="FoundTests.Said"/>).</summary>
+    private readonly Dictionary<string, LookSaid> looks = new(StringComparer.Ordinal);
+
     /// <summary>Each project's assemblies' tests as last discovered, by project path; a project's list is the same object
     /// until what was found in it changes, so the tree keeps the project as it was.</summary>
     private Dictionary<string, IReadOnlyList<TestSource>> sources = new(StringComparer.Ordinal);
@@ -587,7 +590,7 @@ public sealed class TestController : IAsyncDisposable
             List<TestItem> tests = Chosen(chosen ?? Tree.Methods);
             if (tests.Count == 0)
             {
-                Words? missed = UnfoundIn(chosen);
+                Words? missed = MissedIn(chosen, build);
                 return Came(choice.None?.Invoke(missed) ?? (chosen is null ? (missed is null ? TestingWords.NoTestsToRun : TestingWords.NoTestsToRunWhy(missed))
                     : missed is null ? TestingWords.NoneOfTheseFound : TestingWords.NoneOfTheseFoundWhy(missed)));
             }
@@ -735,7 +738,7 @@ public sealed class TestController : IAsyncDisposable
                 Measured(report, coverage.Unmeasured);
                 tally = Clauses.Then(tally, report.Said);
             }
-            Summary = Counted(UnfoundIn(chosen) is { } unseen ? Clauses.Then(tally, unseen) : tally);
+            Summary = Counted(MissedIn(chosen, build) is { } unseen ? Clauses.Then(tally, unseen) : tally);
             Message?.Invoke(this, Summary);
             if (!summary.Canceled)
             {
@@ -1181,6 +1184,11 @@ public sealed class TestController : IAsyncDisposable
             {
                 discovered[assembly.Path] = (stamps[assembly.Path], byAssembly.GetValueOrDefault((assembly.Project.Path, assembly.Framework)) ?? [],
                     notFound.GetValueOrDefault(assembly.Path));
+                looks.Remove(assembly.Path);
+                if (found.Said.TryGetValue(assembly.Path, out LookSaid? heard))
+                {
+                    looks[assembly.Path] = heard;
+                }
             }
         }
         unfound = [.. unfound.Where(u => !Within(u.Assembly.Project)), .. built.Select(a => discovered[a.Path].Unfound).OfType<UnfoundTests>(), .. elsewhere];
@@ -1223,6 +1231,40 @@ public sealed class TestController : IAsyncDisposable
         return said.Count == 0 ? null : Joined(said.Select(u => Refusals.TestsNotFound(Path.GetFileName(u.Assembly.Path), u.Assembly.Framework, u.Why)));
     }
 
+
+    /// <summary>What a run of these rows (every test for none) went without: the assemblies whose tests could not be found
+    /// (<see cref="UnfoundIn"/>), and the tests the code declares that a runner looking through what was just
+    /// <paramref name="built"/> of it did not find.</summary>
+    private Words? MissedIn(IReadOnlyList<TestNode>? rows, bool built) =>
+        Joined(((Words?[])[UnfoundIn(rows), .. built ? Undiscovered(rows ?? Tree.Methods) : []]).OfType<Words>());
+
+    /// <summary>The tests of these rows a project's code declares and its runner found in none of its assemblies, how many of
+    /// each project, with what the runner said of it. Nothing of a project a target of which was not looked through, as they may
+    /// be that one's; of one whose run settings leave tests out; nor of an explicit test.</summary>
+    private IEnumerable<Words> Undiscovered(IReadOnlyList<TestNode> rows)
+    {
+        ILookup<string, TestNode> declared = rows.SelectMany(Now).SelectMany(r => r.Kind == TestNodeKind.Row ? [r.Parent!] : r.Methods)
+            .Where(m => m is { Items.Count: 0, FromCode.Explicit: false }).Distinct().ToLookup(m => m.FromCode!.Project, StringComparer.Ordinal);
+        foreach (IGrouping<string, TestNode> its in declared)
+        {
+            List<TestAssembly> assemblies = [.. ResolvedOf(its.Key).DistinctBy(a => a.Path)];
+            if (assemblies.Count == 0 || projects().FirstOrDefault(p => p.Path == its.Key) is not { } project || assemblies.Count < project.TargetFrameworks.Count
+                || assemblies.Any(a => !discovered.TryGetValue(a.Path, out (FileStamp? Stamp, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound) known) || known.Unfound is not null
+                    || looks.GetValueOrDefault(a.Path)?.Filtered == true))
+            {
+                continue;
+            }
+            HashSet<string> found = [.. Tree.Methods.Where(m => m.Items.Count > 0 && m.ProjectPath == its.Key).Select(m => m.FullName!)];
+            int missed = its.Select(m => m.FullName!).Distinct(StringComparer.Ordinal).Count(name => !found.Contains(name));
+            if (missed == 0)
+            {
+                continue;
+            }
+            string named = Path.GetFileNameWithoutExtension(its.Key);
+            yield return assemblies.Select(a => looks.GetValueOrDefault(a.Path)?.Complaint is { } said ? UnfoundTests.Of(a, said).Why : null).FirstOrDefault(why => why is not null) is { } because
+                ? TestingWords.RunnerMissedWhy(tests: missed, project: named, why: because) : TestingWords.RunnerMissed(tests: missed, project: named);
+        }
+    }
 
     /// <summary>Clauses said one after the other, apart by semicolons; null for none.</summary>
     private static Words? Joined(IEnumerable<Words> clauses) => clauses.Aggregate((Words?)null, (said, next) => said is null ? next : Clauses.Then(said, next));

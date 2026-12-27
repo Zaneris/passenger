@@ -142,6 +142,7 @@ public sealed class VsTestRunner : ITestRunner
     {
         List<TestCase> found = [];
         List<UnfoundTests> unfound = [];
+        Dictionary<string, LookSaid> said = new(StringComparer.Ordinal);
         List<(TestAssembly Assembly, DotnetFound? Runs, Words? Without)> started = await BackgroundWork.Run(() => assemblies.Select(a => (a, RunsOn(a, out Words? without), without ?? TestAssemblies.WithoutRunner(a))).ToList(), cancel);
         unfound.AddRange(started.Where(s => s.Without is not null).Select(s => new UnfoundTests(s.Assembly, s.Without!)));
         foreach (IGrouping<(string? File, DotnetFound? Runs, string Adapters), TestAssembly> group in started.Where(s => s.Without is null)
@@ -162,28 +163,37 @@ public sealed class VsTestRunner : ITestRunner
                 }
             }
             string settings = await BackgroundWork.Run(() => Settings(null, log, group.Key.File, [], false, runs: group.Key.Runs, adapters: group.Key.Adapters), cancel);
-            (List<TestCase> cases, List<UnfoundTests> missed) = await DiscoverWith([.. group.DistinctBy(a => a.Path, PathNames.Comparer)], settings, log, cancel);
+            (List<TestCase> cases, List<UnfoundTests> missed, IReadOnlyList<string> notable) = await DiscoverWith([.. group.DistinctBy(a => a.Path, PathNames.Comparer)], settings, log, cancel);
             found.AddRange(cases);
             unfound.AddRange(missed);
+            bool filtered = settings.Contains("<TestCaseFilter>", StringComparison.Ordinal);
+            foreach (TestAssembly assembly in group)
+            {
+                string? complaint = notable.FirstOrDefault(line => line.Contains(assembly.Path, StringComparison.OrdinalIgnoreCase));
+                if (filtered || complaint is not null)
+                {
+                    said[assembly.Path] = new LookSaid(filtered, complaint);
+                }
+            }
         }
-        return new FoundTests(await BackgroundWork.Run(() => Tell(assemblies, found)), unfound);
+        return new FoundTests(await BackgroundWork.Run(() => Tell(assemblies, found)), unfound) { Said = said };
     }
 
     /// <summary>The test cases in assemblies, found with these settings in one discovery, and the assemblies whose tests could
     /// not be found. A discovery aborted (a test host that cannot start) ends VSTest's look at every assembly it has yet to
     /// look through, so each it did not look through whole is looked through again alone: one aborted alone is one whose
-    /// tests cannot be found, said with VSTest's words; what the first look said is not said again.</summary>
-    private async Task<(List<TestCase> Found, List<UnfoundTests> Unfound)> DiscoverWith(IReadOnlyList<TestAssembly> assemblies, string settings,
+    /// tests cannot be found, said with VSTest's words; what the first look said is not said again. With every warning and error said.</summary>
+    private async Task<(List<TestCase> Found, List<UnfoundTests> Unfound, IReadOnlyList<string> Notable)> DiscoverWith(IReadOnlyList<TestAssembly> assemblies, string settings,
         Action<Words>? log, CancellationToken cancel)
     {
         Looked all = await LookAsync([.. assemblies.Select(a => a.Path)], settings, log, cancel);
         if (!all.Aborted)
         {
-            return ([.. all.Found], []);
+            return ([.. all.Found], [], all.Notable);
         }
         if (assemblies is [{ } only])
         {
-            return ([.. all.Found], [UnfoundTests.Of(only, all.Said)]);
+            return ([.. all.Found], [UnfoundTests.Of(only, all.Said)], all.Notable);
         }
         HashSet<string> whole = new(all.Whole, PathNames.Comparer);
         HashSet<string> saidOnce = new(all.Notable, StringComparer.Ordinal);
@@ -196,18 +206,20 @@ public sealed class VsTestRunner : ITestRunner
         };
         List<TestCase> found = [.. all.Found.Where(test => whole.Contains(test.Source))];
         List<UnfoundTests> unfound = [];
+        List<string> notable = [.. all.Notable];
         List<TestAssembly> again = [.. assemblies.Where(a => !whole.Contains(a.Path))];
         IdeLog.Write(IdeLog.Tests, $"Discovery aborted: {Plural.Of(again.Count, "assembly", "assemblies")} looked through again, each alone");
         foreach (TestAssembly assembly in again)
         {
             Looked alone = await LookAsync([assembly.Path], settings, saidAgain, cancel);
             found.AddRange(alone.Found);
+            notable.AddRange(alone.Notable);
             if (alone.Aborted)
             {
                 unfound.Add(UnfoundTests.Of(assembly, alone.Said));
             }
         }
-        return (found, unfound);
+        return (found, unfound, notable);
     }
 
     /// <summary>One discovery of assemblies with these settings: what VSTest found and said.</summary>

@@ -949,6 +949,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{list} di {project} elenca {framework} e nessun pacchetto che ne esegua i test: lo fa {adapter}</target>
         <note>Why a project's tests could not be run: {list} is a file's name (packages.config), {framework} a NuGet package and its version (NUnit 2.6.4), {adapter} a NuGet package's name.</note>
       </trans-unit>
+      <trans-unit id="RunnerMissed">
+        <source>{project}'s runner did not find {tests, plural, one {# test} other {# tests}} its code declares</source>
+        <target state="translated" state-qualifier="leveraged-mt">il runner di {project} non ha trovato {tests, plural, one {# test dichiarato} many {# di test dichiarati} other {# test dichiarati}} nel suo codice</target>
+        <note>After a run's tally, or after what found no test: tests a project's code declares that its test framework's runner did not find in what was built, for no reason it gave. {project} is a project's name.</note>
+      </trans-unit>
+      <trans-unit id="RunnerMissedWhy">
+        <source>{project}'s runner did not find {tests, plural, one {# test} other {# tests}} its code declares: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">il runner di {project} non ha trovato {tests, plural, one {# test dichiarato} many {# di test dichiarati} other {# test dichiarati}} nel suo codice: {why}</target>
+        <note>After a run's tally, or after what found no test: tests a project's code declares that its test framework's runner did not find in what was built, and what the runner said, in its own words ({why}). {project} is a project's name.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
