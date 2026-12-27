@@ -124,13 +124,6 @@
     <DotnetFscCompilerPath>"$(MSBuildToolsPath)\FSharp\fsc.dll"</DotnetFscCompilerPath>
   </PropertyGroup>
 
-  <!-- An empty licenses.licx, as Visual Studio leaves one behind, licenses nothing. -->
-  <Target Name="PassengerLicenses" AfterTargets="SplitResourcesByCulture" Condition="'$(PassengerNetFramework)' == 'true' And '@(_LicxFile)' != ''">
-    <ItemGroup>
-      <_LicxFile Remove="@(_LicxFile)" Condition="$([System.IO.File]::ReadAllText('%(FullPath)').Trim()) == ''" />
-    </ItemGroup>
-  </Target>
-
   <!-- Pictures and other objects in a .resx are written as .NET Framework reads them by its own types, in a program of
        Passenger's on Windows. The SDK's way adds a library to the app that it can't load without binding redirects. -->
   <Target Name="PassengerResources" BeforeTargets="CoreResGen" Condition="'$(PassengerNetFramework)' == 'true' And '$(DesignTimeBuild)' != 'true' And '$(GenerateResourceUsePreserializedResources)' != 'true'">

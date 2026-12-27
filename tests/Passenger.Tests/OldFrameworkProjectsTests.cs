@@ -222,6 +222,46 @@ public sealed class OldFrameworkProjectsTests
         }
     }
 
+    /// <summary>What only .NET Framework itself makes of a project is made on Windows, by Passenger's own program, and the project's
+    /// runs with it; anywhere else its build says that it needs Windows.</summary>
+    [AvaloniaFact]
+    public void What_only_net_framework_makes_of_an_older_project_is_built_on_windows_and_needs_it_elsewhere()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("old-kinds-"));
+        TestFolders.Write(folder, "Vendor/Vendor.csproj", Project("Vendor", "Library", ["System"], "<Compile Include=\"Gauge.cs\" />")
+            .Replace("</Project>", "<Target Name=\"Licence\" AfterTargets=\"Build\"><Copy SourceFiles=\"Vendor.Gauge.lic\" DestinationFolder=\"$(OutDir)\" /></Target></Project>", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Vendor/Vendor.Gauge.lic", "Vendor.Gauge is a licensed component.\n");
+        TestFolders.Write(folder, "Vendor/Gauge.cs", "using System.ComponentModel;\n\nnamespace Vendor\n{\n    [LicenseProvider(typeof(LicFileLicenseProvider))]\n    public class Gauge : Component\n    {\n"
+            + "        public readonly License Held;\n\n        public Gauge()\n        {\n            Held = LicenseManager.Validate(typeof(Gauge), this);\n        }\n    }\n}\n");
+        TestFolders.Write(folder, "Licensed/Licensed.csproj", Project("Licensed", "Exe", ["System"], "<Compile Include=\"Program.cs\" />", "<EmbeddedResource Include=\"licenses.licx\" />", "<ProjectReference Include=\"..\\Vendor\\Vendor.csproj\" />"));
+        TestFolders.Write(folder, "Licensed/licenses.licx", "Vendor.Gauge, Vendor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null\n");
+        TestFolders.Write(folder, "Licensed/Program.cs", "internal static class Program\n{\n    private static void Main()\n    {\n        System.Console.Write(new Vendor.Gauge().Held.LicenseKey);\n    }\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Made("Licensed", "PNF0005", "Vendor.Gauge is a licensed component.");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        // Built, a project's program says what it was made with; off Windows the build says why not, by its code.
+        void Made(string project, string needsWindows, string says)
+        {
+            BuildOutcome built = Ui.Await(window.Builds.BuildTestsAsync([Path.Combine(folder, project, project + ".csproj")], TestContext.Current.CancellationToken), $"the build of {project}", TimeSpan.FromMinutes(3));
+            string[] errors = [.. built.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => $"{p.Code} {p.Message}")];
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.StartsWith(needsWindows, Assert.Single(errors), StringComparison.Ordinal);
+                return;
+            }
+            Assert.True(built.Succeeded, $"{project} did not build: {string.Join("\n", errors)}");
+            ChildResult ran = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.Command(Path.Combine(folder, project, "bin", "Debug", project + ".exe"), []), limit: Restore.Limit), $"{project} to run");
+            Assert.Equal((0, says), (ran.ExitCode, ran.Output.Trim()));
+        }
+    }
+
     /// <summary>What isn't built is said: an Entity Framework model without all its parts, which is built in whole, reference
     /// assemblies no source has, with no download's address, and packages.config's package no source has. A .NET Framework
     /// older than is supported is told once.</summary>

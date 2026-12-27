@@ -2,6 +2,37 @@
   <!-- What a .NET Framework project of either format takes from Visual Studio's or its tools' part of a build, which .NET's
        MSBuild has not: read by Passenger.NetFramework.targets. -->
 
+  <!-- Passenger's program for what .NET Framework alone does, in 32 bits for a program of 32. Named as it is used, so a project
+       of the SDK's that asks nothing of this file sees no property of it. -->
+  <Target Name="PassengerHelped">
+    <PropertyGroup>
+      <PassengerHelper>$(MSBuildThisFileDirectory)Passenger.NetFramework.exe</PassengerHelper>
+      <PassengerHelper Condition="'$(PlatformTarget)' == 'x86'">$(MSBuildThisFileDirectory)x86\Passenger.NetFramework.X86.exe</PassengerHelper>
+    </PropertyGroup>
+  </Target>
+
+  <!-- An empty licenses.licx, as Visual Studio leaves one behind, licenses nothing. -->
+  <Target Name="PassengerLicenses" AfterTargets="SplitResourcesByCulture" Condition="'@(_LicxFile)' != ''">
+    <ItemGroup>
+      <_LicxFile Remove="@(_LicxFile)" Condition="$([System.IO.File]::ReadAllText('%(FullPath)').Trim()) == ''" />
+    </ItemGroup>
+  </Target>
+
+  <!-- In place of MSBuild's target of the name, whose task is the Windows SDK's program: the controls' licences, taken by
+       Passenger's on Windows. -->
+  <Target Name="CompileLicxFiles" Condition="'@(_LicxFile)' != ''" DependsOnTargets="$(CompileLicxFilesDependsOn);PassengerHelped"
+          Inputs="$(MSBuildAllProjects);@(_LicxFile);@(ReferencePathWithRefAssemblies);@(ReferenceDependencyPaths)" Outputs="$(IntermediateOutputPath)$(TargetFileName).licenses">
+    <Error Code="PNF0005" File="@(_LicxFile->'%(FullPath)')" Condition="!$([MSBuild]::IsOSPlatform('Windows'))"
+           Text="The controls @(_LicxFile->'%(Filename)%(Extension)', ', ') names give their licences on Windows alone, where .NET Framework makes them: build $(MSBuildProjectName) on Windows" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)passenger.licenses.txt" Overwrite="true" Encoding="UTF-8"
+                      Lines="@(ReferencePath->'reference|%(FullPath)');@(ReferenceDependencyPaths->'reference|%(FullPath)');@(_LicxFile->'licx|%(FullPath)');licenses|$(TargetFileName)|$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)$(TargetFileName).licenses'))" />
+    <Exec Command="&quot;$(PassengerHelper)&quot; &quot;$(IntermediateOutputPath)passenger.licenses.txt&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" StandardOutputImportance="low" />
+    <ItemGroup>
+      <CompiledLicenseFile Include="$(IntermediateOutputPath)$(TargetFileName).licenses" />
+      <FileWrites Include="$(IntermediateOutputPath)$(TargetFileName).licenses;$(IntermediateOutputPath)passenger.licenses.txt" />
+    </ItemGroup>
+  </Target>
+
   <!-- An Entity Framework model goes into the program as its three schemas, named as Windows' own targets name them, or is
        laid beside it where the model says so. Entity Framework's own package builds it from 6.3 on. -->
   <Target Name="PassengerModels" DependsOnTargets="PassengerModelsNamed;PassengerModelSchemas" BeforeTargets="AssignTargetPaths"
