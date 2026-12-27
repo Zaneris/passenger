@@ -29,7 +29,9 @@ public partial class MainWindow
             return view;
         }, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.UnityPackages,
             Serves = ToolWindowServes.UnityProjects,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowUnityPackages,
             Tools = () => unityPackages?.Tabs,
             TabNames = ToolWindows.UnityPackagesView.TabNames,

@@ -35,7 +35,9 @@ public partial class MainWindow
     {
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Terminal, ToolWindowTitles.Terminal, IconKeys.Terminal, MakeTerminal, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Terminal,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowTerminal,
             Tools = () => terminal?.HeaderTools,
             Menus = [new MenuPlace("Tools", 0, 2)],

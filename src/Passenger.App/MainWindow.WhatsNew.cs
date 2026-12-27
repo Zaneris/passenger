@@ -42,7 +42,33 @@ public partial class MainWindow
             status.Text = none;
             return none.English;
         }
-        return OpenFile(Notes.File)?.English;
+        string? refused = OpenFile(Notes.File)?.English;
+        if (refused is null && Editors.Find(Notes.File) is { } shown)
+        {
+            OfferBarNow(shown);
+        }
+        return refused;
+    }
+
+    /// <summary>Over the notes, where the person's bar is still an earlier version's as they arranged it
+    /// (<see cref="Docking.DockHost.KeepsEarlierBar"/>): what this version's is, and a button that lays it, as Restore Default
+    /// Layout does, which is the person's alone.</summary>
+    private void OfferBarNow(Workspace.OpenDocument notes)
+    {
+        if (!Dock.KeepsEarlierBar)
+        {
+            (notes.Notice, notes.NoticeAction) = (null, null);
+            return;
+        }
+        notes.Notice = WindowWords.ShorterBar;
+        notes.NoticeAction = new Workspace.NoticeAction(ActionTitles.RestoreDefaultLayout, () =>
+        {
+            if (!RefusedToAgentsInput(Refusals.LayoutIsThePersons))
+            {
+                Request(AppActions.RestoreDefaultLayout);
+                OfferBarNow(notes);
+            }
+        });
     }
 
     /// <summary>The person's window as it starts (App, never a headless or agent's window): the notes of the version it

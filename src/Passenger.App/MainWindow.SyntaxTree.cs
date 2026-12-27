@@ -16,7 +16,9 @@ public partial class MainWindow
         ToolWindow window = new(ToolWindowIds.SyntaxTree, ToolWindowTitles.SyntaxTree, IconKeys.SyntaxTree,
             () => view = new SyntaxTreeView(SelectSource), ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.SyntaxTree,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = ToolWindowComes.WhenShown,
             Action = AppActions.ShowSyntaxTree,
         };
         Dock.Add(window);

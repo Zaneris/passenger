@@ -50,7 +50,9 @@ public partial class MainWindow
             return view;
         }, Docking.ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.StepLibrary,
             Serves = ToolWindowServes.StepDefinitions,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowStepLibrary,
             Menus = [new MenuPlace("Tools", 0, 10)],
             Chosen = () => stepLibrary?.Chosen,

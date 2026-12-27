@@ -446,6 +446,9 @@ public sealed class Language
     /// none claims it.</summary>
     public static Language? Claiming(string path) => All.FirstOrDefault(language => language.PatternOf(path) is not null);
 
+    /// <summary>Whether a file's name is one of this language's, as <see cref="Claiming"/> reads it.</summary>
+    public bool Claims(string path) => PatternOf(path) is not null;
+
     /// <summary>Whether a file can have no line that begins inside a string with nothing here to read it by: ignore patterns,
     /// and prose by its name, where a file matching no language may be any program's.</summary>
     public bool HoldsNoStrings(string path) => this == Ignore || (this == PlainText && PatternOf(path) is not null);

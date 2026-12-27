@@ -28,9 +28,9 @@ public sealed partial class LanguageServerProjectsTests
         WaitForAbsent(window, program);
         ExplorerNode root = Assert.IsType<ExplorerNode>(window.ExplorerView.Tree.Root);
         // Before any report the window says what shows there, over a link to the action that fills it.
-        window.ShowToolWindow(ToolWindowIds.CodeMetrics);
+        window.ShowCodeQuality(CodeQualityTab.Metrics);
         Ui.Settle();
-        EmptyState empty = Assert.Single(window.DockHost[ToolWindowIds.CodeMetrics].Content.GetVisualDescendants().OfType<EmptyState>(), e => e.IsEffectivelyVisible);
+        EmptyState empty = Assert.Single(window.CodeMetricsWindow.GetVisualDescendants().OfType<EmptyState>(), e => e.IsEffectivelyVisible);
         Assert.True(empty.Text == CodeMetricsWords.MetricsShownHere.Shown && empty.Offered is { } offered && offered.StartsWith(ActionTitles.CalculateCodeMetrics.Shown, StringComparison.Ordinal),
             $"The Code Metrics window before any report says [{empty.Text}] over a link [{empty.Offered}], where it says what it lists over a link to Calculate Code Metrics");
         StopMetrics(window, empty.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible));
@@ -41,10 +41,10 @@ public sealed partial class LanguageServerProjectsTests
         Ui.Await(heard.DoneAsync(default), "the report action to finish");
         Assert.Equal((false, "2 projects analyzed"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
         DockHost dock = window.DockHost;
-        ToolWindow metrics = dock[ToolWindowIds.CodeMetrics];
+        ToolWindow metrics = dock[ToolWindowIds.CodeQuality];
         Assert.Equal(dock[ToolWindowIds.Debug].Anchor, metrics.Anchor);
         Assert.Equal(dock[ToolWindowIds.NuGet].Anchor, metrics.Anchor);
-        Control view = metrics.Content;
+        Control view = window.CodeMetricsWindow;
         ColumnTitles titles = Assert.Single(view.GetVisualDescendants().OfType<ColumnTitles>());
 
         int[] app = MetricValues(view, "App", 0);
@@ -157,7 +157,7 @@ public sealed partial class LanguageServerProjectsTests
     /// row of no one place and Copy Name.</summary>
     private static void Code_metrics_table_takes_every_tables_tips_menus_and_tree_actions(MainWindow window)
     {
-        Control view = window.DockHost[ToolWindowIds.CodeMetrics].Content;
+        Control view = window.CodeMetricsWindow;
         ColumnTitles titles = Assert.Single(view.GetVisualDescendants().OfType<ColumnTitles>());
         CheckMetricsTips(window, titles);
         ColumnTitles unsorted = ColumnTitles.OfNumbers((Words.Verbatim("Type"), 0), (Words.Verbatim("Objects"), 80))

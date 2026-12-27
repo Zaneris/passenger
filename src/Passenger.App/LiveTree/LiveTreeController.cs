@@ -76,7 +76,9 @@ public sealed partial class LiveTreeController
         this.parts = parts;
         window = new ToolWindow(ToolWindowIds.LiveTree, ToolWindowTitles.LiveTree, IconKeys.LiveTree, Make, ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.LiveTree,
             Serves = ToolWindowServes.InspectedApps,
+            Comes = ToolWindowComes.AtFirst,
             Action = AppActions.ShowLiveTree,
         };
         parts.Dock.Add(window);

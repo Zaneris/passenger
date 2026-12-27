@@ -116,7 +116,9 @@ public partial class MainWindow
         AddServiceActions();
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Containers, ToolWindowTitles.Containers, IconKeys.Containers, MakeContainers, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Containers,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WithContainers,
             Action = AppActions.ShowContainers,
             Menus = [new MenuPlace("Tools", 0, 5)],
             Chosen = () => containersView?.Chosen,

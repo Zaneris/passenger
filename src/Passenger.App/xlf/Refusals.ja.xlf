@@ -1897,6 +1897,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">Android SDK に、.NET の android ワークロードがビルドに使うプラットフォーム {package} がありません: SDK の sdkmanager (sdkmanager "{package}") または Android Studio の SDK Manager でインストールしてください</target>
         <note>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</note>
       </trans-unit>
+      <trans-unit id="LayoutIsThePersons">
+        <source>Only the person puts their tool windows back in the default layout from What's New: ask them to</source>
+        <target state="translated" state-qualifier="leveraged-mt">新機能の画面からツール ウィンドウを既定のレイアウトに戻すのはユーザーのみです: ユーザーに依頼してください</target>
+        <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">更新のために Passenger を再起動するのはユーザーのみです (ウィンドウが閉じ、そこで実行中のものが終了します): ステータス バーの更新の通知から行うよう、ユーザーに依頼してください</target>
@@ -2138,9 +2143,9 @@ Git 構成が指定するプログラム
         <note>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</note>
       </trans-unit>
       <trans-unit id="NoCloneChosen">
-        <source>Choose a group of clones in the Clones window</source>
-        <target state="translated" state-qualifier="leveraged-mt">クローン ウィンドウでクローンのグループを選択してください</target>
-        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</note>
+        <source>Choose a group of clones on the Clones tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">[クローン] タブでクローンのグループを選択してください</target>
+        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen on the Clones tab of the window Code Quality.</note>
       </trans-unit>
       <trans-unit id="FirstClone">
         <source>This is the group's first clone</source>

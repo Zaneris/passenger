@@ -285,7 +285,11 @@ public sealed class ProjectSession : IAsyncDisposable
         Debug.Breakpoints.Pins.Changed += (_, _) => State?.Breakpoints.Set(Debug.Breakpoints.Capture());
         Debug.Breakpoints.Pins.Moved += (_, _) => State?.Breakpoints.Set(Debug.Breakpoints.Capture());
         Debug.TabsChanged += (_, _) => OnDebugTabsChanged();
+        Debug.TabsChanged += (_, _) => FollowHolds(projects: false);
+        Debug.StateChanged += (_, _) => FollowHolds(projects: false);
+        Debug.AllEnded += (_, _) => FollowHolds(projects: false);
         Bookmarks.Changed += (_, _) => State?.Bookmarks.Set(Bookmarks.Capture());
+        Bookmarks.Changed += (_, _) => FollowBookmarks();
         // What a Git operation changes in the files is one change set of the folder's Local History, under its name.
         Vcs.Activity = name => LocalHistory?.During(name.Shown);
         Vcs.LookFirst = paths => LookFirstAsync(Vcs, paths);
@@ -448,9 +452,9 @@ public sealed class ProjectSession : IAsyncDisposable
         // And the .editorconfig files Settings says the keys of.
         session.Index.Walked += (_, _) => session.EditorConfigs.Walked();
         session.Index.Changed += (_, change) => session.EditorConfigs.CameAndWent(change.Came, change.Gone);
-        // And the .http and .rest files the Endpoints window sends.
-        session.Index.Walked += (_, _) => IdeErrors.Observe(session.LookForRequestsAsync(session.Index.Files));
-        session.Index.Changed += (_, change) => session.RequestsCameOrWent(change.Came, change.Gone);
+        // And the files a tool window stands for by their names: .http and .rest files, compose files, Dockerfiles.
+        session.Index.Walked += (_, _) => IdeErrors.Observe(session.LookAtFilesAsync(session.Index.Files));
+        session.Index.Changed += (_, change) => session.HeldFilesCameOrWent(change.Came, change.Gone);
         // And the projects, programs and Godot projects come or gone, alone or with their folders, which the folder is read again for.
         session.Index.Changed += (_, change) => session.ProjectsCameOrWent(change.Came, change.Gone);
         session.Index.Build(folder);
@@ -1346,17 +1350,22 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>What the folder holds changed (<see cref="Holds"/>), on the window's thread.</summary>
     public event EventHandler? HoldsChanged;
 
-    /// <summary>Whether the index lists an .http or .rest file, as its last walk and what came and went since say.</summary>
-    private bool holdsRequests;
+    /// <summary>What the files the index lists say (<see cref="FolderHolding.OfFiles"/>), as its last walk and what came and
+    /// went since have it.</summary>
+    private FolderHolds filesHold;
+
+    /// <summary>Whether a line was bookmarked since the folder opened, or was as it opened: taking the last away leaves the
+    /// Bookmarks window where the person has it.</summary>
+    private bool bookmarked;
 
     /// <summary>What the folder's projects and files hold, as last read, before the apps inspected are taken in.</summary>
     private FolderHolds projectsHold;
 
-    /// <summary>Bumped by each look for .http and .rest files, so one overtaken lands nothing.</summary>
-    private int requestLooks;
+    /// <summary>Bumped by each look among the files listed, so one overtaken lands nothing.</summary>
+    private int fileLooks;
 
     /// <summary>What the folder holds, asked again as its projects or its files change (<paramref name="projects"/>), or the
-    /// apps inspected, which alone ask nothing of the projects.</summary>
+    /// apps inspected, the first bookmark or a program debugged, which alone ask nothing of the projects.</summary>
     private void FollowHolds(bool projects)
     {
         if (Folder is null || IsEnded)
@@ -1365,10 +1374,11 @@ public sealed class ProjectSession : IAsyncDisposable
         }
         if (projects)
         {
-            projectsHold = FolderHolding.Of(Projects, Workspace?.GodotGames ?? [], Configurations.SingleFileAppHosts.Count > 0, holdsRequests,
+            projectsHold = FolderHolding.Of(Projects, Workspace?.GodotGames ?? [], Configurations.SingleFileAppHosts.Count > 0, filesHold,
                 EfProjects.ReachedByRestore) | (Workspace?.Unity is null ? FolderHolds.None : FolderHolds.UnityProject);
         }
-        FolderHolds now = projectsHold | (LiveSource is not null || Inspecting.Count > 0 ? FolderHolds.InspectedApp : FolderHolds.None);
+        FolderHolds now = projectsHold | (LiveSource is not null || Inspecting.Count > 0 ? FolderHolds.InspectedApp : FolderHolds.None)
+            | (bookmarked ? FolderHolds.Bookmarks : FolderHolds.None) | (Debug.IsDebugging ? FolderHolds.Debugging : FolderHolds.None);
         if (now != Holds)
         {
             Holds = now;
@@ -1376,30 +1386,41 @@ public sealed class ProjectSession : IAsyncDisposable
         }
     }
 
-    /// <summary>The .http and .rest files looked for among the files a walk listed, off the window's thread.</summary>
-    private async Task LookForRequestsAsync(IReadOnlyList<string> files)
+    /// <summary>What the files a walk listed say, looked for off the window's thread.</summary>
+    private async Task LookAtFilesAsync(IReadOnlyList<string> files)
     {
-        int look = ++requestLooks;
-        bool found = await BackgroundWork.Run(() => files.Any(FolderHolding.IsRequests));
-        if (look == requestLooks)
+        int look = ++fileLooks;
+        FolderHolds found = await BackgroundWork.Run(() => FolderHolding.OfFiles(files));
+        if (look == fileLooks)
         {
-            holdsRequests = found;
+            filesHold = found;
             FollowHolds(projects: true);
         }
     }
 
-    /// <summary>Files come or gone since the walk: one of requests come is enough, one gone asks the files listed again.</summary>
-    private void RequestsCameOrWent(IReadOnlyList<string> came, IReadOnlyList<string> gone)
+    /// <summary>Files come or gone since the walk: the first of a kind come tells at once, and one gone or the first come asks
+    /// the files listed again, as a look under way read them before.</summary>
+    private void HeldFilesCameOrWent(IReadOnlyList<string> came, IReadOnlyList<string> gone)
     {
-        if (came.Any(FolderHolding.IsRequests))
+        FolderHolds first = FolderHolding.OfFiles(came) & ~filesHold;
+        if (first != FolderHolds.None)
         {
-            requestLooks++;
-            holdsRequests = true;
+            filesHold |= first;
             FollowHolds(projects: true);
         }
-        else if (holdsRequests && gone.Any(FolderHolding.IsRequests))
+        if (first != FolderHolds.None || (FolderHolding.OfFiles(gone) & filesHold) != 0)
         {
-            IdeErrors.Observe(LookForRequestsAsync(Index.Files));
+            IdeErrors.Observe(LookAtFilesAsync(Index.Files));
+        }
+    }
+
+    /// <summary>The folder's first bookmark has the Bookmarks window stand while it is open.</summary>
+    private void FollowBookmarks()
+    {
+        if (!bookmarked && Bookmarks.All.Count > 0)
+        {
+            bookmarked = true;
+            FollowHolds(projects: false);
         }
     }
 

@@ -170,7 +170,7 @@ public sealed class WindowArrangementTests : IDisposable
 
             window.ApplySettings(window.Settings with { ToolWindowLook = ToolWindowLook.TitledTabs });
             Ui.Settle();
-            string[] docked = [.. dock.Windows.Where(w => w.Anchor == place && w is { Mode: ToolMode.Docked, Unserved: null }).OrderBy(w => w.Order).Select(w => w.Id)];
+            string[] docked = [.. dock.Windows.Where(w => w.Anchor == place && w is { Mode: ToolMode.Docked, IsOnStripe: true }).OrderBy(w => w.Order).Select(w => w.Id)];
             string[] named = [.. ToolTabs(window).Select(t => (string)t.Tag!).Where(id => dock[id] is { Mode: ToolMode.Docked } tool && tool.Anchor == place)];
             Assert.True(named.SequenceEqual(docked), $"The tabs along the place's foot name {string.Join(", ", named)}, where {string.Join(", ", docked)} dock there");
             Assert.True(ToolTab(window, ToolWindowIds.Build).Classes.Contains(StyleClasses.Active), "Build, open, has no open tab");
@@ -515,6 +515,7 @@ public sealed class WindowArrangementTests : IDisposable
     private void Under_titled_tabs_no_stripe_stands_and_a_window_docked_beside_another_or_opened_again_is_named_by_a_tab_or_its_header()
     {
         MainWindow window = Open();
+        Ui.GiveEveryIcon(window);
         try
         {
             window.ApplySettings(window.Settings with { ToolWindowLook = ToolWindowLook.TitledTabs, ClosedToolWindows = ClosedToolWindows.LeaveStripe });
@@ -566,23 +567,23 @@ public sealed class WindowArrangementTests : IDisposable
             dock.Show(ToolWindowIds.Build);
             window.Width = MainWindow.SmallestWidth;
             Ui.Settle();
-            Button more = window.DockHost.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is "Hidden Tool Windows" && b.FindAncestorOfType<Border>() is { } strip
+            Button more = window.DockHost.GetVisualDescendants().OfType<Button>().First(b => Equals(ToolTip.GetTip(b), DockingWords.MoreToolWindows.Shown) && b.FindAncestorOfType<Border>() is { } strip
                 && strip.Classes.Contains(StyleClasses.ToolTabStrip) && strip.GetVisualDescendants().OfType<Border>().Any(t => Equals(t.Tag, ToolWindowIds.Build)));
-            // Short of room the row fills its width: one tab cut at its end against Hidden Tool Windows, the rest whole or gone.
+            // Short of room the row fills its width: one tab cut at its end against More Tool Windows, the rest whole or gone.
             Border[] cut = [.. FootTabs(window).Where(t => dock[(string)t.Tag!].Anchor == ToolAnchor.BottomLeft && Seen(t) is not null && !Whole(t))];
             Assert.True(cut.Length == 1 && Math.Abs(Placed(window, cut[0]).X + cut[0].Clip!.Bounds.Width - Placed(window, more).X) < 1,
-                $"At {MainWindow.SmallestWidth} wide the bottom's tabs cut are {string.Join(", ", cut.Select(t => $"{t.Tag} at {Placed(window, t)} drawn {t.Clip?.Bounds}"))}, where one is cut at the row's end against Hidden Tool Windows at {Placed(window, more)}");
+                $"At {MainWindow.SmallestWidth} wide the bottom's tabs cut are {string.Join(", ", cut.Select(t => $"{t.Tag} at {Placed(window, t)} drawn {t.Clip?.Bounds}"))}, where one is cut at the row's end against More Tool Windows at {Placed(window, more)}");
             string[] gone = [.. FootTabs(window).Where(t => dock[(string)t.Tag!].Anchor == ToolAnchor.BottomLeft && !Whole(t)).Select(t => dock[(string)t.Tag!].Title.English)];
             Assert.True(gone.Length > 0 && Seen(more) is not null, $"At {MainWindow.SmallestWidth} wide the bottom's tabs all fit, or no button lists those gone ({string.Join(", ", gone)})");
             Avalonia.Automation.Peers.AutomationPeer morePeer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(more);
             Avalonia.Automation.Peers.AutomationPeer tabPeer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(FootTab(window, ToolWindowIds.Build)!);
-            Assert.True(more.Focusable && morePeer.GetName() == "Hidden Tool Windows" && tabPeer.GetName() == "Build"
+            Assert.True(more.Focusable && morePeer.GetName() == DockingWords.MoreToolWindows.Shown && tabPeer.GetName() == "Build"
                 && tabPeer.GetAutomationControlType() == Avalonia.Automation.Peers.AutomationControlType.Button && FootTab(window, ToolWindowIds.Build)!.Focusable,
                 $"The strip's last button takes the keys {more.Focusable}, heard as \"{morePeer.GetName()}\"; Build's tab heard as \"{tabPeer.GetName()}\", a {tabPeer.GetAutomationControlType()}");
             Ui.Click(more);
-            string[] listed = [.. (dock.HiddenTabsMenu?.Items.OfType<MenuItem>() ?? []).Select(i => i.Header as string ?? "")];
-            Assert.True(listed.Order().SequenceEqual(gone.Order()), $"The strip's last button lists {string.Join(", ", listed)}, where {string.Join(", ", gone)} have no room whole");
-            dock.HiddenTabsMenu?.Close();
+            string[] listed = Listed(dock);
+            Assert.True(!gone.Except(listed).Any() && listed.SequenceEqual(Windows(dock)), $"The strip's last button lists {string.Join(", ", listed)}, where {string.Join(", ", gone)} have no room whole and the folder has {string.Join(", ", Windows(dock))}");
+            dock.WindowsMenu?.Close();
         }
         finally
         {
@@ -665,6 +666,7 @@ public sealed class WindowArrangementTests : IDisposable
     private void An_agents_call_for_a_window_whose_place_is_hidden_docks_it_behind_never_over_the_editors_with_the_persons_keys()
     {
         MainWindow window = Open();
+        Ui.GiveEveryIcon(window);
         try
         {
             window.ApplySettings(window.Settings with { ToolWindowLook = ToolWindowLook.TitledTabs });
@@ -692,6 +694,7 @@ public sealed class WindowArrangementTests : IDisposable
     private void Under_Cubicle_an_edge_tab_opens_its_window_on_a_click_or_the_keys_never_as_the_pointer_rests_and_a_tabs_right_click_opens_its_Options()
     {
         MainWindow window = Open();
+        Ui.GiveEveryIcon(window);
         try
         {
             window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
@@ -778,8 +781,8 @@ public sealed class WindowArrangementTests : IDisposable
 
     /// <summary>Cubicle names Explorer and Commit at its right top foot, Problems, Build, Run, Debug, Unit Tests, Terminal and
     /// Find at its one bottom place's, the open tab on its window's ground at the strip's top, the strip the
-    /// frame's, its mark along its foot; the rest closed: one chosen from a right click beside the tabs, which lists the
-    /// side's closed windows, and one opened by its action join their foot, one closed by its × leaves it, and Restore
+    /// frame's, its mark along its foot; the rest closed: one ticked in the list a right click beside the tabs
+    /// opens, and one opened by its action join their foot, one closed by its × leaves it, and Restore
     /// Default Layout names the theme's alone again.</summary>
     private void Under_Cubicle_a_places_foot_lists_the_windows_open_there_each_joining_as_it_opens_and_leaving_on_its_close()
     {
@@ -808,15 +811,14 @@ public sealed class WindowArrangementTests : IDisposable
                 + $"where the window's ground is {Token(window, TokenKeys.Panel)} and the frame's {Token(window, TokenKeys.Frame)}");
 
             Ui.RightClick(strip, new Point(strip.Bounds.Width - 4, strip.Bounds.Height / 2));
-            string[] closed = [.. dock.Windows.Where(w => w is { Anchor: ToolAnchor.RightTop, IsClosed: true, Unserved: null }).OrderBy(w => w.Order).Select(w => w.Title.English)];
-            MenuItem[] listed = [.. (dock.ClosedMenu?.Items.OfType<MenuItem>() ?? []).Take(closed.Length)];
-            Assert.True(closed.Length > 0 && listed.Select(i => i.Header as string).SequenceEqual(closed),
-                $"A right click beside the right place's tabs listed {string.Join(", ", listed.Select(i => i.Header))}, where its closed windows are {string.Join(", ", closed)}");
-            string chosen = dock.Windows.Single(w => w.Anchor == ToolAnchor.RightTop && w.Title.English == (string)listed[0].Header!).Id;
-            Ui.Click(listed[0]);
-            Ui.Settle();
-            Assert.True(dock.IsShown(chosen) && Footed(window, ToolAnchor.RightTop).SequenceEqual([.. named, chosen]),
-                $"{chosen} chosen from the closed windows shows {dock.IsShown(chosen)}, the foot naming {string.Join(", ", Footed(window, ToolAnchor.RightTop))}");
+            string[] ticked = [.. dock.WindowsMenu!.Items.OfType<MenuItem>().Where(i => i.IsChecked).Select(i => MenuChoice.NameOf(i)!)];
+            Assert.True(Listed(dock).SequenceEqual(Windows(dock)) && ticked.Order().SequenceEqual(dock.Windows.Where(w => w.IsOnStripe).Select(w => w.Title.Shown).Order()),
+                $"A right click beside the right place's tabs listed {string.Join(", ", Listed(dock))}, {string.Join(", ", ticked)} ticked, where the folder has {string.Join(", ", Windows(dock))}");
+            string chosen = ToolWindowIds.Database;
+            Ui.Choose(dock.WindowsMenu, dock[chosen].Title.English);
+            Assert.True(!dock.IsShown(chosen) && Footed(window, ToolAnchor.RightTop).SequenceEqual([.. named, chosen]),
+                $"{chosen} ticked beside the tabs shows {dock.IsShown(chosen)}, the foot naming {string.Join(", ", Footed(window, ToolAnchor.RightTop))}");
+            Ui.Click(FootTabOf(window, ToolWindowIds.Explorer, chosen));
 
             Ui.Click(CloseButton(window, dock[chosen].Title.English)!);
             Assert.True(!dock.IsShown(chosen) && Footed(window, ToolAnchor.RightTop).SequenceEqual(named),
@@ -870,7 +872,7 @@ public sealed class WindowArrangementTests : IDisposable
             .Children.OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader)) is { } header && Ground(header) == Token(window, TokenKeys.ToolHeaderActive) && header.GetVisualDescendants().OfType<ChosenMark>().Any(m => m is { IsEffectivelyVisible: true, Side: Dock.Top });
     }
 
-    /// <summary>The windows the foot of a place showing one names, whole or listed by its Hidden Tool Windows, in their order.</summary>
+    /// <summary>The windows the foot of a place showing one names, whole or listed by its More Tool Windows, in their order.</summary>
     private static string[] Footed(MainWindow window, ToolAnchor place) =>
         [.. FootStrip(window, window.DockHost.Windows.Single(w => w is { IsShown: true, Mode: ToolMode.Docked } && w.Anchor == place).Id).GetVisualDescendants().OfType<Border>()
             .Where(t => t.Classes.Contains(StyleClasses.Tab) && t.Tag is string id && window.DockHost[id].Anchor == place).Select(t => (string)t.Tag!)];
@@ -887,9 +889,9 @@ public sealed class WindowArrangementTests : IDisposable
             && b.FindAncestorOfType<DockPanel>() is { } pane && pane.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Classes.Contains(StyleClasses.ToolTitle) && t.Text == title));
 
     /// <summary>Cubicle's right side shows the Explorer with more windows than its foot has room for: the foot fills its
-    /// width, its tabs whole and the next cut at its end against Hidden Tool Windows; choosing each whole tab moves none, and
-    /// one chosen from Hidden Tool Windows comes in, the one chosen before it staying. Auto Hide then names along the right
-    /// edge what the foot had whole and no other, the rest behind the edge's Hidden Tool Windows, and the place docked again
+    /// width, its tabs whole and the next cut at its end against More Tool Windows; choosing each whole tab moves none, and
+    /// one chosen from More Tool Windows comes in, the one chosen before it staying. Auto Hide then names along the right
+    /// edge what the foot had whole and no other, the rest behind the edge's More Tool Windows, and the place docked again
     /// names at its foot what it did.</summary>
     private void Under_Cubicle_a_places_foot_fills_its_width_keeps_its_tabs_in_place_as_one_is_chosen_and_Auto_Hide_names_along_the_edge_what_it_named()
     {
@@ -910,10 +912,10 @@ public sealed class WindowArrangementTests : IDisposable
             (string Id, double X)[] whole = WholeAtFoot(window, ToolWindowIds.Explorer);
             Border strip = FootStrip(window, ToolWindowIds.Explorer);
             Border cut = Assert.Single(strip.GetVisualDescendants().OfType<Border>(), t => t.Classes.Contains(StyleClasses.Tab) && t.Tag is string && Seen(t) is not null && !Whole(t));
-            Button more = strip.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Hidden Tool Windows" && Seen(b) is not null);
+            Button more = strip.GetVisualDescendants().OfType<Button>().Single(b => Equals(ToolTip.GetTip(b), DockingWords.MoreToolWindows.Shown) && Seen(b) is not null);
             double reached = Placed(window, cut).X + (cut.Clip?.Bounds.Width ?? Placed(window, cut).Width);
             Assert.True(whole.Length >= 2 && whole.Length < place.Length && Math.Abs(reached - Placed(window, more).X) < 1,
-                $"Cubicle's right place's foot shows {string.Join(", ", whole.Select(w => w.Id))} whole of {place.Length}, its cut tab {cut.Tag} reaching {reached} where Hidden Tool Windows begins at {Placed(window, more).X}");
+                $"Cubicle's right place's foot shows {string.Join(", ", whole.Select(w => w.Id))} whole of {place.Length}, its cut tab {cut.Tag} reaching {reached} where More Tool Windows begins at {Placed(window, more).X}");
 
             string open = ToolWindowIds.Explorer;
             foreach ((string id, _) in whole)
@@ -926,16 +928,14 @@ public sealed class WindowArrangementTests : IDisposable
             }
             string last = whole[^1].Id;
             Ui.Click(more);
-            string[] listed = [.. (dock.HiddenTabsMenu?.Items.OfType<MenuItem>() ?? []).Select(i => i.Header as string ?? "")];
+            string[] listed = Listed(dock);
             string[] notWhole = [.. place.Except(whole.Select(w => w.Id)).Select(id => dock[id].Title.English)];
-            Assert.True(listed.Order().SequenceEqual(notWhole.Order()), $"Hidden Tool Windows lists {string.Join(", ", listed)}, where {string.Join(", ", notWhole)} are not whole at the foot");
-            MenuItem chosen = dock.HiddenTabsMenu!.Items.OfType<MenuItem>().Last();
-            string brought = place.Single(id => dock[id].Title.English == (string)chosen.Header!);
-            Ui.Click(chosen);
-            Ui.Settle();
+            Assert.True(notWhole.Length > 0 && !notWhole.Except(listed).Any(), $"More Tool Windows lists {string.Join(", ", listed)}, where {string.Join(", ", notWhole)} are not whole at the foot");
+            string brought = place.Last(id => notWhole.Contains(dock[id].Title.English));
+            Ui.Choose(dock.WindowsMenu, dock[brought].Title.English);
             string[] after = [.. WholeAtFoot(window, brought).Select(w => w.Id)];
             Assert.True(dock.IsShown(brought) && after.Contains(brought) && after.Contains(last),
-                $"{brought} chosen from Hidden Tool Windows shown {dock.IsShown(brought)}, the foot's whole tabs {string.Join(", ", after)}, {last}, chosen before it, among them {after.Contains(last)}");
+                $"{brought} chosen from More Tool Windows shown {dock.IsShown(brought)}, the foot's whole tabs {string.Join(", ", after)}, {last}, chosen before it, among them {after.Contains(last)}");
 
             Ui.Click(HideButton(window, dock[brought].Title.English)!);
             Ui.Settle();
@@ -944,10 +944,10 @@ public sealed class WindowArrangementTests : IDisposable
                 $"Auto Hide left {brought} shown {dock.IsShown(brought)}, the right edge naming {string.Join(", ", edged.Select(w => w.Id))} where the foot had {string.Join(", ", after)} whole");
             Button edgeMore = EdgeTabs(window).First(t => Equals(t.Tag, brought)).FindAncestorOfType<Panel>()!.Children.OfType<Button>().Single();
             Ui.Click(edgeMore);
-            string[] edgeListed = [.. (dock.HiddenTabsMenu?.Items.OfType<MenuItem>() ?? []).Select(i => i.Header as string ?? "")];
-            dock.HiddenTabsMenu?.Close();
-            Assert.True(edgeListed.Order().SequenceEqual(place.Except(after).Select(id => dock[id].Title.English).Order()),
-                $"The edge's Hidden Tool Windows lists {string.Join(", ", edgeListed)}, where the rest of the place is {string.Join(", ", place.Except(after))}");
+            string[] edgeListed = Listed(dock);
+            dock.WindowsMenu?.Close();
+            Assert.True(!place.Except(after).Select(id => dock[id].Title.English).Except(edgeListed).Any(),
+                $"The edge's More Tool Windows lists {string.Join(", ", edgeListed)}, where the rest of the place is {string.Join(", ", place.Except(after))}");
 
             Ui.Click(EdgeTab(window, brought)!);
             Ui.Click(dock.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Dock" && b.IsEffectivelyVisible));
@@ -1090,6 +1090,7 @@ public sealed class WindowArrangementTests : IDisposable
             landings.AddRange([new(from, to, none, [to]), new(from, to, none, none, Leaves: true)]);
         }
         MainWindow window = Open();
+        Ui.GiveEveryIcon(window);
         try
         {
             List<string> astray = [];
@@ -1224,9 +1225,7 @@ public sealed class WindowArrangementTests : IDisposable
     }
 
     /// <summary>Passenger's own theme and each it carries chosen in turn, the default layout each lays: every window is
-    /// named but those it closes, and no edge of the frame stands for a window whose place shows one, so the Dependency Map,
-    /// among the editors at first, is closed as Cubicle closes the windows it leaves, or a tab at its place's foot beside
-    /// Build, never a row of its own under the open bottom places.</summary>
+    /// named but those it closes, and no edge of the frame stands for a window whose place shows one.</summary>
     private void Each_carried_themes_default_layout_names_every_window_and_stands_no_edge_for_one_of_an_open_place()
     {
         MainWindow window = Open();
@@ -1238,16 +1237,12 @@ public sealed class WindowArrangementTests : IDisposable
                 window.ApplySettings(window.Settings with { Look = look });
                 Ui.Settle();
                 string theme = look?.Name ?? CarriedThemes.Own;
-                ToolWindow map = dock[ToolWindowIds.DependencyMap];
-                Assert.True(map is { Mode: ToolMode.Editor, IsShown: false }, $"Under {theme} the Dependency Map starts {map.Mode}, shown {map.IsShown}, where it starts among the editors, closed");
                 string[] beside = [.. EdgeTabs(window).Select(t => dock[(string)t.Tag!])
                     .Where(w => dock.Windows.Any(o => o.Anchor == w.Anchor && o is { IsShown: true, Mode: ToolMode.Docked })).Select(w => $"{w.Id} ({w.Anchor})")];
                 string[] unnamed = dock.TitledTabs ? Unnamed(window) : Iconless(window);
                 Assert.True(beside.Length == 0 && unnamed.Length == 0,
                     $"Under {theme}'s default layout the frame's edges name {(beside.Length == 0 ? "no window" : string.Join(", ", beside))} of a place showing a window, "
                     + $"each a row of its own beside that place's tabs, and {(unnamed.Length == 0 ? "none" : string.Join(", ", unnamed))} named by nothing");
-                Assert.True(!dock.TitledTabs || (map.IsClosed ? dock.Default().Windows[ToolWindowIds.DependencyMap].Closed : FootTabs(window).Any(t => Equals(t.Tag, ToolWindowIds.DependencyMap))),
-                    $"Under {theme}'s titled tabs the Dependency Map, closed {map.IsClosed}, is not among its place's tabs at the foot, where Build stands open beside it, nor closed as the theme closes it");
             }
         }
         finally
@@ -1292,6 +1287,13 @@ public sealed class WindowArrangementTests : IDisposable
             window.Close();
         }
     }
+
+    /// <summary>What the open list of the tool windows names, in its order.</summary>
+    private static string[] Listed(DockHost dock) =>
+        [.. (dock.WindowsMenu ?? throw new Xunit.Sdk.XunitException("No list of the tool windows is open")).Items.OfType<MenuItem>().Select(i => MenuChoice.NameOf(i)!)];
+
+    /// <summary>Every window of the open folder by name, as each list of them has it.</summary>
+    private static string[] Windows(DockHost dock) => [.. dock.Windows.Where(w => w.Unserved is null).Select(w => w.Title.Shown).Order(Passenger.Core.Collation.Shown)];
 
     /// <summary>The windows serving the folder, but those named, that do not stand docked in the place a default layout gives
     /// them.</summary>

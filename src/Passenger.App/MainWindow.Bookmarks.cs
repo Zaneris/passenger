@@ -27,7 +27,9 @@ public partial class MainWindow
             return bookmarksView;
         }, Docking.ToolAnchor.LeftBottom)
         {
+            Purpose = ToolWindowPurposes.Bookmarks,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WithBookmarks,
             Action = AppActions.ShowBookmarks,
             Menus = [new MenuPlace("Navigate/Bookmarks", 0, 3)],
         });

@@ -97,15 +97,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Пристыковать</target>
         <note>A tool window's header button and menu item docking it where it was shown over the editors.</note>
       </trans-unit>
-      <trans-unit id="HiddenToolWindows">
-        <source>Hidden Tool Windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">Скрытые окна инструментов</target>
-        <note>The tip of the button listing a place's tabs that have no room.</note>
+      <trans-unit id="MoreAreHere">
+        <source>The other tool windows are in here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Остальные окна инструментов здесь</target>
+        <note>Said once to a person, in the tip of the button More Tool Windows (⋮) at the foot of the tool windows' bar, the first time their window shows a bar without every window's icon; a screen reader hears it too.</note>
       </trans-unit>
       <trans-unit id="MoreToolWindows">
         <source>More Tool Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">Другие окна инструментов</target>
-        <note>The tip of a stripe's button listing the windows it has no room for.</note>
+        <note>The button (⋮) at the end of the tool windows' bar, or of a row of their tabs, that lists every tool window, and its action in Find Action.</note>
       </trans-unit>
       <trans-unit id="MoveTo">
         <source>Move to</source>

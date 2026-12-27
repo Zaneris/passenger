@@ -7,7 +7,7 @@ using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A row of the Clones window: a group of clones, open or not, or one clone under it.</summary>
+/// <summary>A row of the Clones tab: a group of clones, open or not, or one clone under it.</summary>
 public sealed class CloneRow(CloneSet set, ClonePlace? clone) : Observable, ITreeRow
 {
     private bool expanded;
@@ -31,7 +31,7 @@ public sealed class CloneRow(CloneSet set, ClonePlace? clone) : Observable, ITre
     internal List<CloneRow> Below { get; } = [];
 }
 
-/// <summary>The Clones window: the groups of code clones a search found, the most code repeated first, each saying how
+/// <summary>The Clones tab of Code Quality: the groups of code clones a search found, the most code repeated first, each saying how
 /// alike its clones are (exact, or renamed and what share of their tokens is written alike), how many there are and how
 /// many lines each spans, with each clone's file, lines and member under it. A clone is gone to by Enter, F4 or a
 /// double-click, its statements chosen; a group's clones are compared side by side, and Extract Method makes them share one

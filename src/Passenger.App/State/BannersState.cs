@@ -42,6 +42,9 @@ public static class HiddenBanner
     /// <summary>The banner offering to convert a solution's projects of the classic format, by the solution.</summary>
     public const string Classic = "classic";
 
+    /// <summary>The tip that points out More Tool Windows, shown once.</summary>
+    public const string MoreToolWindows = "moreToolWindows";
+
     /// <summary>The banner saying MSBuild reaches no node it starts, by what it says of why, in English.</summary>
     public const string Nodes = "nodes";
 

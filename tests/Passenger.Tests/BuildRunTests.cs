@@ -665,9 +665,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.WaitFor(() => window.Projects is [{ IsEvaluated: true }], "the C# project evaluation");
             Assert.Null(window.OpenFile(first));
             Ui.WaitFor(() => window.EditorArea.Active?.ProjectContext is not null, "the active file's C# project context", Restore.Limit);
-            ToggleButton stripe = window.GetVisualDescendants().OfType<ToggleButton>()
-                .Single(button => button.Tag as string == ToolWindowIds.IlViewer);
-            Ui.Click(stripe);
+            Assert.True(window.Perform(AppActions.ShowIlViewer), "Compiled Code did not open by its action");
             ToolWindow tool = window.DockHost[ToolWindowIds.IlViewer];
             Assert.Equal(ToolAnchor.RightTop, tool.Anchor);
             Ui.WaitFor(() => tool.Content.GetVisualDescendants().OfType<TextBlock>().Any(text =>

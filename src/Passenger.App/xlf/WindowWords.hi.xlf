@@ -2981,6 +2981,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{share} की प्रतीक्षा रोक दी गई</target>
         <note>The status bar as the person gives up the wait for a file on a network share, by Stop or Esc: {share} is the share (\\server\code).</note>
       </trans-unit>
+      <trans-unit id="ShorterBar">
+        <source>Your tool windows stand as you arranged them. By default the bar now has only the icons used all day, and the others come when they are used. Restoring the default layout puts every tool window in its default place, at its default size.</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपकी टूल विंडो वैसी ही हैं जैसी आपने उन्हें लगाया था। डिफ़ॉल्ट रूप से अब बार में केवल वे आइकन हैं जो पूरे दिन काम आते हैं, और बाकी उपयोग होने पर आते हैं। डिफ़ॉल्ट लेआउट पुनर्स्थापित करने पर हर टूल विंडो अपनी डिफ़ॉल्ट जगह और डिफ़ॉल्ट आकार में लौटती है।</target>
+        <note>Over What's New, for a person whose tool windows are as they arranged them in an earlier version, before a link, Restore Default Layout, that lays the new default: what changes with it. The bar is the row of tool window icons down the window's edge.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

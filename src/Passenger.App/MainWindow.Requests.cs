@@ -74,7 +74,9 @@ public partial class MainWindow
         requestLog = new RequestLog(RouteReached);
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Requests, ToolWindowTitles.Requests, IconKeys.Requests, MakeRequests, Docking.ToolAnchor.BottomRight)
         {
+            Purpose = ToolWindowPurposes.Requests,
             Serves = ToolWindowServes.WebApps,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowRequests,
             Menus = [new MenuPlace("Tools", 0, 4)],
             Chosen = () => requestsView?.Chosen,

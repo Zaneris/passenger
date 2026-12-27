@@ -20,6 +20,14 @@ public sealed record DockLayout : IStateDocument<DockLayout>
     /// apart and takes the sizes above.</summary>
     public AreaSizes? Wide { get; init; }
 
+    /// <summary>Whether an earlier version kept it, whose bar had every window's icon from the first
+    /// (<see cref="DockedWindow.Came"/>).</summary>
+    internal bool IsEarlier => Windows.Values.Any(w => w.Came is null);
+
+    /// <summary>Whether the person arranged its bar, or may have: put a window where it stands or took one off by hand, or the
+    /// version that kept it did not say. A window open, or an area sized, arranges none.</summary>
+    internal bool ArrangesBar => Windows.Values.Any(w => (w.PlacedByHand, w.ClosedByHand) != (false, false));
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
     /// <summary>A window placed where this build has no place (a later build's) stays where it was added, one in a mode it
@@ -55,6 +63,10 @@ public sealed record DockedWindow(ToolAnchor Anchor, int Order, bool Shown)
 
     /// <summary>Closed off its stripe, until it is opened again.</summary>
     public bool Closed { get; init; }
+
+    /// <summary>Whether a window that waits for its first use has come to its stripe (<see cref="ToolWindow.Came"/>); null as an
+    /// earlier version kept it, whose windows all stood there until the person closed them.</summary>
+    public bool? Came { get; init; }
 
     /// <summary>Shown once by itself as what it serves first came, never again in this layout.</summary>
     public bool Offered { get; init; }

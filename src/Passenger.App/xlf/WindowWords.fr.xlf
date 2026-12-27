@@ -2981,6 +2981,11 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <target state="translated" state-qualifier="leveraged-mt">L’attente de {share} a été abandonnée</target>
         <note>The status bar as the person gives up the wait for a file on a network share, by Stop or Esc: {share} is the share (\\server\code).</note>
       </trans-unit>
+      <trans-unit id="ShorterBar">
+        <source>Your tool windows stand as you arranged them. By default the bar now has only the icons used all day, and the others come when they are used. Restoring the default layout puts every tool window in its default place, at its default size.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vos fenêtres Outil sont telles que vous les avez disposées. Par défaut, la barre n’a plus que les icônes utilisées toute la journée, et les autres apparaissent quand elles servent. Restaurer la disposition par défaut remet chaque fenêtre Outil à sa place et à sa taille par défaut.</target>
+        <note>Over What's New, for a person whose tool windows are as they arranged them in an earlier version, before a link, Restore Default Layout, that lays the new default: what changes with it. The bar is the row of tool window icons down the window's edge.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

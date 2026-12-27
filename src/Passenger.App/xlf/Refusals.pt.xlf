@@ -1897,6 +1897,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">Falta ao SDK do Android o {package}, a plataforma com base na qual a carga de trabalho android do .NET compila: instale-o com o sdkmanager do SDK (sdkmanager "{package}") ou com o SDK Manager do Android Studio</target>
         <note>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</note>
       </trans-unit>
+      <trans-unit id="LayoutIsThePersons">
+        <source>Only the person puts their tool windows back in the default layout from What's New: ask them to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Somente o usuário volta as próprias janelas de ferramentas ao layout padrão pelas Novidades: peça a ele que faça isso</target>
+        <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Somente o usuário reinicia o Passenger para aplicar a atualização, o que fecha as janelas dele e encerra o que está em execução ali: peça a ele que faça isso, pelo aviso da atualização na barra de status</target>
@@ -2138,9 +2143,9 @@ Os bancos de dados que os arquivos dela indicam</target>
         <note>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</note>
       </trans-unit>
       <trans-unit id="NoCloneChosen">
-        <source>Choose a group of clones in the Clones window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Escolha um grupo de clones na janela Clones</target>
-        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</note>
+        <source>Choose a group of clones on the Clones tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escolha um grupo de clones na guia Clones</target>
+        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen on the Clones tab of the window Code Quality.</note>
       </trans-unit>
       <trans-unit id="FirstClone">
         <source>This is the group's first clone</source>

@@ -1521,6 +1521,10 @@ The databases its files name</value>
     <value>The Android SDK lacks {package}, the platform the .NET android workload builds against: install it with the SDK's sdkmanager (sdkmanager "{package}") or Android Studio's SDK Manager</value>
     <comment>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</comment>
   </data>
+  <data name="LayoutIsThePersons" xml:space="preserve">
+    <value>Only the person puts their tool windows back in the default layout from What's New: ask them to</value>
+    <comment>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</comment>
+  </data>
   <data name="RestartIsThePersons" xml:space="preserve">
     <value>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</value>
     <comment>An agent's Restart to Update, by its ide_action or its input into Passenger's window: the person restarts Passenger, which closes their windows.</comment>
@@ -1714,8 +1718,8 @@ The databases its files name</value>
     <comment>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</comment>
   </data>
   <data name="NoCloneChosen" xml:space="preserve">
-    <value>Choose a group of clones in the Clones window</value>
-    <comment>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</comment>
+    <value>Choose a group of clones on the Clones tab</value>
+    <comment>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen on the Clones tab of the window Code Quality.</comment>
   </data>
   <data name="FirstClone" xml:space="preserve">
     <value>This is the group's first clone</value>

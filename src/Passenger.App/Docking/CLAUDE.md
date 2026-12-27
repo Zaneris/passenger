@@ -3,7 +3,7 @@
 - **Docking.** The tool-window layout is the person's one (`StateStore.Layout`, `MainWindow.KeepDock`), a folder
   keeping none (#2894); a theme's default (`DockHost.UseDefault`) is never laid over a kept layout or what the person
   placed. A kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a
-  window leaves its stripe only through `DockHost.SetOnStripe`, comes by itself only through `DockHost.Offer`, or for
+  window leaves its stripe only through `DockHost.SetOnStripe`, is shown by itself only through `DockHost.Offer`, or for
   what runs `DockHost.Come`, and goes back by `DockHost.Go` (#3686), takes the keys through `ToolWindow.TakeKeys` and
   gives them back as it hides by `DockHost.KeysLeft`; a press of the mouse leaves the keys where they are on every
   button and edge (`PressedKeys`, a control pressed as a button marked `LeavesKeys`); a window asks its split through
@@ -17,3 +17,9 @@
   `DetachedFromVisualTree` shows itself again on attach. A side's two places share its height only through
   `DockShares.Halves`, a view saying what it needs by `IWantsHeight`, the panels' gap between them laid by the same
   `Fit`.
+- **The bar** (#3779) has the icons used all day; the other windows come once used, each declaring what brings it
+  (`ToolWindow.Comes`): shown, begun by the person (`DockHost.Used`), or while the folder holds or runs what it stands
+  for (`FolderHolds`, asked by `DockHost.Serve`), which no layout keeps. Whether one stands is `ToolWindow.IsOnStripe`,
+  never `Unserved` alone, and in the default order none that comes moves one always there (`DockHost.OrderFirst`). Every
+  list of the windows is `ToolWindowRows`'. Windows made one keep their former ids in `ToolWindowIds.Joined`, for kept
+  layouts and themes; what an earlier version's layout becomes is `DockHost.WithBarNow`.

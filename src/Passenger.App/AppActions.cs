@@ -567,6 +567,7 @@ public static class AppActions
     public const string RestartCSharpServer = "app.restartCSharpServer";
     public const string ShowDebug = "app.showDebug";
     public const string ShowCodeMetrics = "app.showCodeMetrics";
+    public const string ShowCodeQuality = "app.showCodeQuality";
     public const string HideToolWindow = "app.hideToolWindow";
     public const string CloseToolWindow = "app.closeToolWindow";
     public const string DockToolWindow = "app.dockToolWindow";
@@ -870,7 +871,7 @@ public static class AppActions
     public const string CreateFake = "app.code.createFake";
     public const string FillArgumentsWithDoubles = "app.code.fillArgumentsWithDoubles";
 
-    // The Dependency Map window at the caret, the Explorer's row or the solution, which Rider's keymaps give no keys.
+    // The Dependency Map at the caret, the Explorer's row or the solution, which Rider's keymaps give no keys.
     public const string ShowDependencyMap = "app.showDependencyMap";
     // Every level the Dependency Map shows read again from the code: no key of Rider's.
     public const string DependencyMapReadAgain = "app.dependencyMap.readAgain";
@@ -1002,6 +1003,7 @@ public static class AppActions
     // The tool windows' frame, and a tree's Expand All and Collapse All in its header: no keys of Rider's there.
     public const string MaximizeToolWindow = "app.window.maximize";
     public const string HideAllToolWindows = "app.window.hideAll";
+    public const string MoreToolWindows = "app.window.more";
 
     // Rider's HideSideWindows, the left and right tool windows hidden and brought back: Ctrl+B (Cmd+B on the Mac) in its VS
     // Code keymaps alone. Its JumpToLastWindow, the tool window that last had the keys given them again: Ctrl+Alt+Backspace

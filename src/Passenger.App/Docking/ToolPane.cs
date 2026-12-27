@@ -52,7 +52,7 @@ internal sealed class ToolPane : DockPanel
     private readonly Border band = new() { Classes = { StyleClasses.ToolFootBand }, [DockProperty] = Dock.Bottom };
 
     /// <summary>At the tabs' end, shown while some have no room: a menu of them.</summary>
-    private readonly Button hiddenTabs;
+    private readonly Button moreWindows;
 
     /// <summary>The header's ×, shown while a window closed leaves its stripe.</summary>
     private readonly Button close;
@@ -185,12 +185,13 @@ internal sealed class ToolPane : DockPanel
         header.PointerMoved += (_, e) => host.Drag.Continue(e);
         header.PointerReleased += (_, e) => host.Drag.End(e);
         Children.Add(header);
-        hiddenTabs = ToolButtons.Of(IconKeys.ChevronDown, DockingWords.HiddenToolWindows, ShowHiddenTabs);
+        moreWindows = ToolButtons.Of(IconKeys.More, DockingWords.MoreToolWindows);
+        moreWindows.Click += (_, _) => host.ListWindows(moreWindows, PlacementMode.TopEdgeAlignedRight, switches: false);
         // Unlike a toolbar's button, it takes the keys: it lists windows to go to, as the tabs beside it do.
-        hiddenTabs.Focusable = true;
-        hiddenTabs.VerticalAlignment = VerticalAlignment.Center;
-        hiddenTabs.Margin = new Thickness(0, 0, Gaps.Small, 0);
-        tabRow = new FittingTabs(hiddenTabs);
+        moreWindows.Focusable = true;
+        moreWindows.VerticalAlignment = VerticalAlignment.Center;
+        moreWindows.Margin = new Thickness(0, 0, Gaps.Small, 0);
+        tabRow = new FittingTabs(moreWindows);
         tabStrip = new Border
         {
             Classes = { StyleClasses.TabStrip, StyleClasses.ToolTabStrip },
@@ -210,7 +211,7 @@ internal sealed class ToolPane : DockPanel
         tabStrip.Styles.Add(TurnedOver(tabStrip));
         tabStrip.SizeChanged += (_, _) => FollowEdge();
         Children.Add(band);
-        // A right click on a tab opens its window's Options; beside the tabs it lists the side's closed windows.
+        // A right click on a tab opens its window's Options; beside the tabs it lists the windows to put in tabs or take out.
         tabStrip.AddHandler(ContextRequestedEvent, (_, e) =>
         {
             if (Window is not { } window)
@@ -224,7 +225,7 @@ internal sealed class ToolPane : DockPanel
             }
             else
             {
-                host.ListClosed(tabStrip, window.Anchor);
+                host.ListWindows(tabStrip, e.TryGetPosition(tabStrip, out Point _) ? PlacementMode.Pointer : PlacementMode.TopEdgeAlignedLeft, switches: true);
             }
         });
         Children.Add(tabStrip);
@@ -550,12 +551,9 @@ internal sealed class ToolPane : DockPanel
         return tab;
     }
 
-    /// <summary>The windows whose tabs have no room in the strip, in its order, which its last button lists.</summary>
-    public IReadOnlyList<ToolWindow> HiddenTabs =>
-        [.. tabRow.Tabs.Where(tabRow.IsGone).Select(tab => tabs.First(t => t.Value == tab).Key)];
-
-    /// <summary>The menu of the tabs out of sight, each opening its window as its tab would.</summary>
-    private void ShowHiddenTabs() => host.ListHidden(hiddenTabs, HiddenTabs, window => host.ShowPressed(window.Id), PlacementMode.TopEdgeAlignedRight);
+    /// <summary>The rows of tabs at its foot, each with the place it names: its own, and that beside it.</summary>
+    public IEnumerable<(FittingTabs Row, ToolAnchor Place)> Rows(ToolAnchor own) =>
+        !tabStrip.IsVisible ? [] : Beside is { } beside ? [(tabRow, own), (beside.Row, beside.Place)] : [(tabRow, own)];
 
     /// <summary>A window's tab, made the first time.</summary>
     private Border TabOf(ToolWindow window)

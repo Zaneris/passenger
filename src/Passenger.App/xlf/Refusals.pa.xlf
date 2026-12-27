@@ -1897,6 +1897,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">Android SDK ਵਿੱਚ {package} ਨਹੀਂ ਹੈ, ਉਹ ਪਲੈਟਫਾਰਮ ਜਿਸ ਲਈ .NET android ਵਰਕਲੋਡ ਬਿਲਡ ਕਰਦਾ ਹੈ: ਇਸ ਨੂੰ SDK ਦੇ sdkmanager (sdkmanager "{package}") ਜਾਂ Android Studio ਦੇ SDK Manager ਨਾਲ ਇੰਸਟਾਲ ਕਰੋ</target>
         <note>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</note>
       </trans-unit>
+      <trans-unit id="LayoutIsThePersons">
+        <source>Only the person puts their tool windows back in the default layout from What's New: ask them to</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ ਕੀ ਹੈ ਤੋਂ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਹੀ ਆਪਣੀਆਂ ਟੂਲ ਵਿੰਡੋਆਂ ਨੂੰ ਡਿਫਾਲਟ ਲੇਆਉਟ ਵਿੱਚ ਵਾਪਸ ਲਿਆਉਂਦਾ ਹੈ: ਉਨ੍ਹਾਂ ਨੂੰ ਕਹੋ</target>
+        <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਵਿਅਕਤੀ ਹੀ Passenger ਨੂੰ ਉਸ ਦੇ ਅੱਪਡੇਟ ਵਿੱਚ ਮੁੜ-ਚਾਲੂ ਕਰਦਾ ਹੈ, ਜੋ ਉਨ੍ਹਾਂ ਦੀਆਂ ਵਿੰਡੋਆਂ ਬੰਦ ਕਰਦਾ ਹੈ ਅਤੇ ਉੱਥੇ ਚੱਲ ਰਿਹਾ ਸਭ ਖ਼ਤਮ ਕਰਦਾ ਹੈ: ਸਟੇਟਸ ਬਾਰ ਵਿੱਚ ਅੱਪਡੇਟ ਦੀ ਸੂਚਨਾ ਨਾਲ ਉਨ੍ਹਾਂ ਨੂੰ ਕਹੋ</target>
@@ -2138,9 +2143,9 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</note>
       </trans-unit>
       <trans-unit id="NoCloneChosen">
-        <source>Choose a group of clones in the Clones window</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕਲੋਨ ਵਿੰਡੋ ਵਿੱਚ ਕਲੋਨਾਂ ਦਾ ਇੱਕ ਸਮੂਹ ਚੁਣੋ</target>
-        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</note>
+        <source>Choose a group of clones on the Clones tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲੋਨ ਟੈਬ ਵਿੱਚ ਕਲੋਨਾਂ ਦਾ ਇੱਕ ਸਮੂਹ ਚੁਣੋ</target>
+        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen on the Clones tab of the window Code Quality.</note>
       </trans-unit>
       <trans-unit id="FirstClone">
         <source>This is the group's first clone</source>

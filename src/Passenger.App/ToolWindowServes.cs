@@ -41,11 +41,20 @@ public enum FolderHolds
 
     /// <summary>A project of XAML pages Passenger previews (Avalonia's, WPF's, WinUI's or .NET MAUI's), an app or a library of views.</summary>
     XamlPages = 512,
+
+    /// <summary>A compose file or a Dockerfile.</summary>
+    ContainerFiles = 1024,
+
+    /// <summary>A line the person bookmarked, now or since the folder was opened.</summary>
+    Bookmarks = 2048,
+
+    /// <summary>A program debugged now.</summary>
+    Debugging = 4096,
 }
 
 /// <summary>What a tool window serves, declared as each is made (<see cref="Docking.ToolWindow.Serves"/>): every folder, or
 /// kinds of project the open folder must hold one of. Such a window shows (its stripe icon, its tab, its place in a layout)
-/// only while the folder holds one, and View | Tool Windows and its action grey it saying why (<see cref="WhyNot"/>); its
+/// only while the folder holds one, no list of the windows names it, and its action greys saying why (<see cref="WhyNot"/>); its
 /// place in a kept or a theme's layout stays meanwhile, so it comes back where it stood.</summary>
 public sealed class ToolWindowServes
 {
@@ -110,12 +119,13 @@ public static class FolderHolding
     private static readonly string[] StepPackages = ["Reqnroll", "SpecFlow"];
 
     /// <summary>What a folder's projects and files hold: its <paramref name="projects"/> as evaluated, the Godot projects of
-    /// GDScript alone its walk found, whether it holds a single-file AppHost and an .http or .rest file, and whether a project's
+    /// GDScript alone its walk found, whether it holds a single-file AppHost, what its <paramref name="files"/> alone say
+    /// (<see cref="OfFiles"/>), and whether a project's
     /// restore holds EF Core though no evaluation names it (<see cref="EfProjects.ReachedByRestore"/>, read off the window's
     /// thread). An app inspected now is the session's to add (<see cref="FolderHolds.InspectedApp"/>).</summary>
-    public static FolderHolds Of(IReadOnlyList<ProjectModel> projects, IReadOnlyList<string> godotGames, bool appHostFiles, bool httpFiles, bool efRestored)
+    public static FolderHolds Of(IReadOnlyList<ProjectModel> projects, IReadOnlyList<string> godotGames, bool appHostFiles, FolderHolds files, bool efRestored)
     {
-        FolderHolds holds = FolderHolds.None;
+        FolderHolds holds = files;
         bool inspected = false;
         foreach (ProjectModel project in projects)
         {
@@ -128,10 +138,6 @@ public static class FolderHolding
         if (appHostFiles)
         {
             holds |= FolderHolds.AppHost;
-        }
-        if (httpFiles)
-        {
-            holds |= FolderHolds.HttpFile;
         }
         if (efRestored)
         {
@@ -182,6 +188,25 @@ public static class FolderHolding
         }
         return holds;
     });
+
+    /// <summary>What files say by their names alone, wherever they are in the folder: an .http or .rest file of requests, a
+    /// compose file or a Dockerfile.</summary>
+    public static FolderHolds OfFiles(IEnumerable<string> files)
+    {
+        const FolderHolds All = FolderHolds.HttpFile | FolderHolds.ContainerFiles;
+        FolderHolds holds = FolderHolds.None;
+        foreach (string file in files)
+        {
+            holds |= IsRequests(file) ? FolderHolds.HttpFile
+                : Containers.ComposeFiles.IsCompose(file) || Languages.Language.Dockerfile.Claims(file) ? FolderHolds.ContainerFiles
+                : FolderHolds.None;
+            if (holds == All)
+            {
+                break;
+            }
+        }
+        return holds;
+    }
 
     /// <summary>Whether a file is one of requests the Endpoints window sends: an .http or a .rest file.</summary>
     public static bool IsRequests(string path) =>

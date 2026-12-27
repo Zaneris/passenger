@@ -6839,8 +6839,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal((false, "The dependency map shows the solution as its code stands"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
         DependencyMapView map = window.DependencyMapWindow;
         Ui.WaitFor(() => map.Chosen?.Name == "Both(Dial, IGauge)" && !map.IsReading, () => $"the map chosen at Readings.Both, not {map.Chosen?.Name ?? "nothing"} ({map.Said})");
-        Assert.True(window.EditorArea.Active?.Tool?.Window.Id == ToolWindowIds.DependencyMap,
-            $"the map opened among the editors, where {window.EditorArea.Active?.Name} is shown");
+        Assert.True(window.DockHost.IsShown(ToolWindowIds.CodeQuality) && map.IsEffectivelyVisible, "the map is not the tab of Code Quality its action opened");
         Assert.Equal(["Sample project", "  <global namespace> namespace", "    Readings class", "      Both(Dial, IGauge) method"],
             [.. map.Rows.Where(r => r.Node.Name is "Sample" or "<global namespace>" or "Readings" || r.Node.Parent?.Name == "Readings")
                 .Select(r => $"{new string(' ', r.Depth * 2)}{r.Node.Name} {r.Node.Kind}")]);
@@ -6906,7 +6905,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Gauges.cs" && window.EditorArea.CodeEditor.CaretPosition.Line == 5,
             () => $"Enter on Dial's row going to its declaration, not {window.EditorArea.Active?.Name}:{window.EditorArea.CodeEditor.CaretPosition.Line + 1}");
         window.EditorArea.CodeEditor.GoTo(new TextPosition(0, 0));
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.Settle();
         Ui.DoubleClick(map.Picture, map.Picture.Shown(dial)!.Value.Center);
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Gauges.cs" && window.EditorArea.CodeEditor.CaretPosition.Line == 5,
@@ -6916,7 +6915,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         (double width, double height) = (window.Width, window.Height);
         window.Width = MainWindow.SmallestWidth;
         window.Height = MainWindow.SmallestHeight;
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.Settle();
         Rect small = map.Picture.Shown(dial)!.Value;
         Assert.True(new Rect(map.Picture.Bounds.Size).Contains(small.Center), $"Dial stands at {small} in the smallest window's map of {map.Picture.Bounds.Size}");
@@ -6931,7 +6930,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         map.Choose(map.Rows.Single(r => r.Node.Name == "Both(Dial, IGauge)").Node, fromPicture: false);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "any.Read()");
         window.KeyTextInput(" + Area.Of(1, 1)");
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.WaitFor(() => map.EdgeRows.Any(e => e.Words.English == "Uses Area: calls 1"),
             () => $"the map following Both's call of Area.Of, its edges [{string.Join("; ", map.EdgeRows.Select(e => e.Words))}]");
         window.OpenFile(project.PathOf("Gauges.cs"));
@@ -6955,6 +6954,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// moving a place alone; an agent reads it; Rename renames a member at its declaration, its uses and the diagram too.</summary>
     private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move_and_renames_a_member_through_rename(MainWindow window)
     {
+        // Among the editors, as a person gives a large drawing the room.
+        window.DockHost.SetMode(window.DockHost[ToolWindowIds.CodeQuality], Passenger.App.Docking.ToolMode.Editor);
         Open(window, "Figures.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         // Disc made to hold Points, which the diagram shows as a collection's line.
@@ -7130,7 +7131,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "ENTER");
         string renamed = shapesCode.Replace("Sides", "Edges", StringComparison.Ordinal);
         Ui.WaitFor(() => ShapesCode() == renamed, () => $"Shapes.cs with both Sides renamed Edges, not:\n{ShapesCode()}");
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.WaitFor(() => Rows().Count(r => r == "    Edges property · int · public") == 2 && !Rows().Any(r => r.Contains("Sides", StringComparison.Ordinal)) && !map.IsReading,
             () => $"the diagram following the rename, its rows [{string.Join("; ", Rows())}]");
         window.OpenFile(project.PathOf("Shapes.cs"));
@@ -7145,7 +7146,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         {
             window.Confirm = asks;
         }
-        window.ShowToolWindow(ToolWindowIds.DependencyMap);
+        window.ShowCodeQuality(CodeQualityTab.Map);
         Ui.WaitFor(() => Rows().Count(r => r == "    Sides property · int · public") == 2 && !map.IsReading, () => $"the diagram following Undo, its rows [{string.Join("; ", Rows())}]");
         // The row's menu greys a field's refactoring as the keys do, and runs the same Rename, which Escape leaves undone.
         MapRow again = map.Rows.First(r => r.Node.Name == "Sides" && MapDiagram.TypeOf(r.Node).Name == "IShape");
@@ -7846,7 +7847,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.DockHost.Hide(ToolWindowIds.Structure);
         window.DockHost.Hide(ToolWindowIds.Problems);
         window.DockHost.Hide(ToolWindowIds.Run);
-        window.DockHost.Hide(ToolWindowIds.DependencyMap);
+        window.DockHost.Hide(ToolWindowIds.CodeQuality);
+        window.DockHost.SetMode(window.DockHost[ToolWindowIds.CodeQuality], Passenger.App.Docking.ToolMode.Docked);
         List<(string Path, string Text)> dirty = [];
         foreach (OpenDocument open in window.EditorArea.Documents.ToList())
         {

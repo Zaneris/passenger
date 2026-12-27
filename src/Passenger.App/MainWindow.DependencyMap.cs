@@ -10,39 +10,18 @@ using Passenger.Text;
 
 namespace Passenger.App;
 
-/// <summary>Show Dependency Map: the Dependency Map window, opened on the solution's projects, or from the editor on the
+/// <summary>Show Dependency Map: the Code Quality window's tab of it, opened on the solution's projects, or from the editor on the
 /// symbol at the caret (else the declaration around it), from the Explorer on a project or a C# file's first type, each
 /// level read by Passenger's extension in the C# language server as it is opened.</summary>
 public partial class MainWindow
 {
     private DependencyMapView? dependencyMap;
 
-    /// <summary>The Dependency Map tool window, built as it is first shown or asked for.</summary>
-    public DependencyMapView DependencyMapWindow => dependencyMap ?? (DependencyMapView)Dock[ToolWindowIds.DependencyMap].Content;
+    /// <summary>The Dependency Map tab of the Code Quality window, built as it is first shown or asked for.</summary>
+    public DependencyMapView DependencyMapWindow => dependencyMap ?? (DependencyMapView)CodeQuality.PageOf(ToolWindows.CodeQualityTab.Map);
 
     private void AddDependencyMap()
     {
-        Dock.Add(new Docking.ToolWindow(ToolWindowIds.DependencyMap, ToolWindowTitles.DependencyMap, IconKeys.DependencyMap, () =>
-        {
-            dependencyMap = new DependencyMapView();
-            dependencyMap.GoToRequested += (_, node) => GoToMapNode(node);
-            dependencyMap.Failed += (_, why) => Refuse(why);
-            dependencyMap.ActionRequested += (_, action) => Request(action, MapContext());
-            dependencyMap.ActionItem = id => RowMenuItem(id, MapContext);
-            dependencyMap.DiagramChangeRequested += (_, change) =>
-            {
-                if (dependencyMap.Diagram is { } diagram)
-                {
-                    IdeErrors.Observe(ChangeDiagramAsync(diagram, [change]));
-                }
-            };
-            return dependencyMap;
-        }, Docking.ToolAnchor.BottomLeft)
-        {
-            Chosen = () => dependencyMap?.Chosen,
-            Serves = ToolWindowServes.EveryFolder,
-            InEditorAtFirst = true,
-        });
         // The code changing anywhere: an open C# file typed in, the server's projects loaded, C# files written on disk.
         Editors.Opened += (_, document) =>
         {
@@ -74,7 +53,24 @@ public partial class MainWindow
         AddClassDiagram();
     }
 
-    /// <summary>Opens the Dependency Map window on the place a context names: the Explorer's project or C# file, the editor's
+    private DependencyMapView MakeDependencyMap()
+    {
+        DependencyMapView view = dependencyMap = new DependencyMapView();
+        view.GoToRequested += (_, node) => GoToMapNode(node);
+        view.Failed += (_, why) => Refuse(why);
+        view.ActionRequested += (_, action) => Request(action, MapContext());
+        view.ActionItem = id => RowMenuItem(id, MapContext);
+        view.DiagramChangeRequested += (_, change) =>
+        {
+            if (view.Diagram is { } diagram)
+            {
+                IdeErrors.Observe(ChangeDiagramAsync(diagram, [change]));
+            }
+        };
+        return view;
+    }
+
+    /// <summary>Opens the Dependency Map on the place a context names: the Explorer's project or C# file, the editor's
     /// symbol at the caret, else the projects alone, its work held from the first moment through the server's load, which
     /// the window says it waits for, to the map read, Stop ending the wait; null once shown, else why not, refused.</summary>
     public async Task<Words?> ShowDependencyMapAsync(ActionContext context)
@@ -92,7 +88,7 @@ public partial class MainWindow
         {
             return Said(actions.Work.Busy(AppActions.ShowDependencyMap));
         }
-        ShowToolWindow(ToolWindowIds.DependencyMap);
+        ShowCodeQuality(ToolWindows.CodeQualityTab.Map);
         try
         {
             if (!csharp.IsReady)
@@ -231,7 +227,7 @@ public partial class MainWindow
 
     /// <summary>Where the Dependency Map's bars and row menus run their actions: on its chosen node, as with the keys in the
     /// window.</summary>
-    private ActionContext MapContext() => ToolContext(ToolWindowIds.DependencyMap, dependencyMap);
+    private ActionContext MapContext() => ToolContext(ToolWindowIds.CodeQuality, dependencyMap);
 
     /// <summary>Goes to where a node of the map is written: a project's file, else the declaration's name.</summary>
     private void GoToMapNode(MapNode node)

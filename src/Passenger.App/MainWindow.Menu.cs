@@ -454,16 +454,13 @@ public partial class MainWindow
         flyout.ShowAt(MenuButton);
     }
 
-    /// <summary>What a listed submenu holds as it opens where it opened: every tool window the dock has, one serving nothing
-    /// in the open folder greyed with its action's why; the recent solutions, or, while they are not kept, that they aren't,
+    /// <summary>What a listed submenu holds as it opens where it opened: every tool window the open folder has, ticked
+    /// while it is on the bar; the recent solutions, or, while they are not kept, that they aren't,
     /// greyed, saying where they are kept again; the solution windows open; the kinds Add's top makes where the Explorer's
     /// row is; or the frameworks of the project whose row it is.</summary>
     private IReadOnlyList<ListedItem> Listed(string submenu, ActionContext context) => submenu switch
     {
-        MainMenu.ToolWindows => [.. Dock.Windows.OrderBy(w => w.Title.Shown, Collation.Shown).Select(w => new ListedItem(w.Title, () => ShowToolWindow(w.Id))
-        {
-            WhyNot = w.Action is { } shows ? actions!.WhyNot(shows, actions.Context()) : w.Unserved,
-        })],
+        MainMenu.ToolWindows => [.. Docking.ToolWindowRows.Of(Dock).Select(row => new ListedItem(row.Window.Title, row.Choose, row.OnBar) { Ticked = true, Keys = row.Window.Action })],
         MainMenu.RecentSolutions => RecentListedOnce is { } once ? [new ListedItem(Passenger.App.Welcome.WelcomeWords.RecentNotKeptTitle, () => { }) { WhyNot = once }]
             : [.. RecentListed().Select(RecentItem)],
         MainMenu.OpenSolutionWindows => SolutionWindows(),
@@ -472,12 +469,14 @@ public partial class MainWindow
         _ => throw new UnreachableException($"No window lists a submenu called {submenu}"),
     };
 
-    private static NativeMenuItem NativeListed(ListedItem item) => new(NativeWords(item.Title.Shown))
+    private NativeMenuItem NativeListed(ListedItem item) => new(NativeWords(item.Title.Shown))
     {
-        Command = new MenuCommand(item.Run),
+        // Its keys, which the system runs it by too, run its action wherever they are pressed.
+        Command = new MenuCommand(item.Keys is { } keyed ? () => RunFromMenu(keyed) : item.Run),
+        Gesture = item.Keys is { } keys ? actions!.MenuBarGesture(keys) : null,
         IsEnabled = item.WhyNot is null,
         ToolTip = (item.WhyNot ?? item.Tip)?.Shown,
-        ToggleType = item.Checked is null ? MenuItemToggleType.None : MenuItemToggleType.Radio,
+        ToggleType = item.Toggles,
         IsChecked = item.Checked == true,
     };
 
@@ -517,6 +516,14 @@ public partial class MainWindow
 
         /// <summary>What its tip says while it can be chosen: where a recent solution is, its title telling it apart alone.</summary>
         public Words? Tip { get; init; }
+
+        /// <summary>The action that does what choosing it does, whose keys it shows; null for one with none.</summary>
+        public string? Keys { get; init; }
+
+        /// <summary>Whether its check is a tick of its own, not the one in force among several.</summary>
+        public bool Ticked { get; init; }
+
+        public MenuItemToggleType Toggles => Checked is null ? MenuItemToggleType.None : Ticked ? MenuItemToggleType.CheckBox : MenuItemToggleType.Radio;
 
         /// <summary>What follows its title muted: what a .NET Framework target is chosen for.</summary>
         public Words? Detail { get; init; }
@@ -637,17 +644,21 @@ public partial class MainWindow
         return item;
     }
 
-    private static MenuItem FlyoutListed(ListedItem listed)
+    private MenuItem FlyoutListed(ListedItem listed)
     {
         MenuItem item = new()
         {
             [ShownWords.HeaderProperty] = listed.Title,
-            ToggleType = listed.Checked is null ? MenuItemToggleType.None : MenuItemToggleType.Radio,
+            ToggleType = listed.Toggles,
             IsChecked = listed.Checked == true,
         };
         if (listed.Detail is { } detail)
         {
             MenuChoice.Detailed(item, listed.Title, detail);
+        }
+        if (listed.Keys is { } keys)
+        {
+            actions!.ShowKeys(item, keys);
         }
         ToolWindows.ListMenus.Grey(item, listed.WhyNot);
         if (listed is { WhyNot: null, Tip: { } tip })

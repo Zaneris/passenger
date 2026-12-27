@@ -98,7 +98,9 @@ public partial class MainWindow
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Commit, ToolWindowTitles.Commit, IconKeys.Commit, MakeCommit, Docking.ToolAnchor.LeftTop)
         {
             // Outside a repository it offers to create one, as Git does.
+            Purpose = ToolWindowPurposes.Commit,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowCommit,
             ActionTitle = ActionTitles.ShowCommit,
             Tools = () => commitView?.Pages,
@@ -106,7 +108,9 @@ public partial class MainWindow
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Git, ToolWindowTitles.Git, IconKeys.Branch, MakeGit, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Git,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowGit,
             Menus = [new MenuPlace("Git", 3, 1)],
             Tools = () => gitView?.Tabs,

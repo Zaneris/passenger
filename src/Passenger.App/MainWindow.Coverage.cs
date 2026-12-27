@@ -40,7 +40,9 @@ public partial class MainWindow
             return view;
         }, Docking.ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.Coverage,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WhenShown,
             Action = AppActions.ShowCoverage,
             Menus = [new MenuPlace("Tests", 2, 1)],
             ExpandAll = () => CoverageWindow.ExpandAll(),

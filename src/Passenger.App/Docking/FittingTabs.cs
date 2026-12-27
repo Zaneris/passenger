@@ -8,7 +8,7 @@ namespace Passenger.App.Docking;
 /// <summary>A place's titled tabs in a row at its foot, or a column down a side's edge (a row across the foot's), each
 /// whole or not at all but one: all of them where they fit, else those its place has in sight (<see cref="TabsInSight"/>,
 /// shared by its foot and its edge), the open one (<see cref="Kept"/>) among them, and the button it ends with
-/// (<see cref="More"/>), shown only while some are not, lists the rest. At a foot the row fills its width, the next tab
+/// (<see cref="More"/>), shown while some are not or as it stays (<see cref="MoreStays"/>), lists every window. At a foot the row fills its width, the next tab
 /// cut at its end against that button (<see cref="Fills"/>); along an edge it names only what its place had in sight. A
 /// tab gone is laid out past the row's end, which clips it, out of sight.</summary>
 internal sealed class FittingTabs : PartsRow
@@ -20,7 +20,7 @@ internal sealed class FittingTabs : PartsRow
     private Control? kept;
     private Control? cut;
 
-    /// <param name="more">The button listing the tabs not whole.</param>
+    /// <param name="more">The button listing the tool windows.</param>
     /// <param name="down">Whether the tabs run down a side.</param>
     public FittingTabs(Control more, bool down = false)
     {
@@ -30,8 +30,25 @@ internal sealed class FittingTabs : PartsRow
         ClipToBounds = true;
     }
 
-    /// <summary>The button listing the tabs not whole, the row's last child.</summary>
+    /// <summary>The button listing the tool windows, those with no room here among them, the row's last child.</summary>
     public Control More { get; }
+
+    /// <summary>Whether the button stands though every tab fits.</summary>
+    public bool MoreStays
+    {
+        get;
+        set
+        {
+            if (value != field)
+            {
+                field = value;
+                InvalidateMeasure();
+            }
+        }
+    }
+
+    /// <summary>Whether the button shows, as the row was last measured.</summary>
+    public bool HasMore => MoreStays || gone.Count > 0;
 
     /// <summary>Whether the row fills its room, as a place's foot does, bringing tabs out of sight in while they fit and
     /// the next cut at its end; along an edge, false, it names only what its place had in sight.</summary>
@@ -95,18 +112,18 @@ internal sealed class FittingTabs : PartsRow
         gone.Clear();
         List<Control> tabs = [.. Tabs];
         TabsInSight.Fitted fitted = sight.Fit([.. tabs.Select(t => (object)windows[t])], [.. tabs.Select(t => Along(t.DesiredSize))], [.. tabs.Select(t => ShrinkingRow.LeadOf(t, down))],
-            kept is null ? -1 : tabs.IndexOf(kept), Along(availableSize), Along(More.DesiredSize), Fills);
+            kept is null ? -1 : tabs.IndexOf(kept), Along(availableSize) - (MoreStays ? Along(More.DesiredSize) : 0), MoreStays ? 0 : Along(More.DesiredSize), Fills);
         gone.UnionWith(tabs.Where((_, i) => !fitted.Standing[i]));
         cut = fitted.Cut >= 0 ? tabs[fitted.Cut] : null;
         double along = cut is not null ? Along(availableSize)
-            : tabs.Where(t => !gone.Contains(t)).Sum(t => Along(t.DesiredSize)) + (gone.Count > 0 ? Along(More.DesiredSize) : 0);
+            : tabs.Where(t => !gone.Contains(t)).Sum(t => Along(t.DesiredSize)) + (HasMore ? Along(More.DesiredSize) : 0);
         return down ? new Size(across, along) : new Size(along, across);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
         double at = 0;
-        double end = Along(finalSize) - (gone.Count > 0 ? Along(More.DesiredSize) : 0);
+        double end = Along(finalSize) - (HasMore ? Along(More.DesiredSize) : 0);
         foreach (Control tab in Tabs)
         {
             if (tab != cut)
@@ -135,8 +152,8 @@ internal sealed class FittingTabs : PartsRow
             cut.Arrange(Placed(at, Along(cut.DesiredSize), finalSize));
             cut.Clip = new RectangleGeometry(down ? new Rect(0, 0, finalSize.Width, drawn) : new Rect(0, 0, drawn, finalSize.Height));
         }
-        Show(More, gone.Count > 0);
-        More.Arrange(Placed(gone.Count > 0 ? end : Along(finalSize), Along(More.DesiredSize), finalSize));
+        Show(More, HasMore);
+        More.Arrange(Placed(HasMore ? end : Along(finalSize), Along(More.DesiredSize), finalSize));
         sight.Saw([.. Tabs.Select(t => (object)windows[t])], Tabs.Where(t => !gone.Contains(t)).Select(t => (object)windows[t]));
         return finalSize;
     }

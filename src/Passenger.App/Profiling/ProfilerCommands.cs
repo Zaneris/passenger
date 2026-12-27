@@ -97,7 +97,9 @@ public sealed class ProfilerCommands
         this.parts = parts;
         window = new ToolWindow(ToolWindowIds.Profiler, ToolWindowTitles.Profiler, IconKeys.Profile, Make, ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Profiler,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = ToolWindowComes.WithDebugging,
             Action = AppActions.ShowProfiler,
             Tools = () => view?.Pages,
             Menus = [new MenuPlace("Tools", 0, 1)],

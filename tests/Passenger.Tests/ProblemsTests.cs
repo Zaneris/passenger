@@ -2114,7 +2114,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         problems.Filter = ProblemFilter.Default;
         problems.Shown = ProblemsTab.File;
         window.DockHost.Hide(ToolWindowIds.Problems);
-        window.DockHost.Hide(ToolWindowIds.DependencyMap);
+        window.DockHost.Hide(ToolWindowIds.CodeQuality);
         window.Assist.Dismiss(window);
         for (int i = 0; i < 4 && (window.IsPopupOpen || window.Assist.IsCompletionOpen || window.Assist.HoverCard is not null || window.Assist.SignatureCard is not null || window.Assist.Offered.Count > 0); i++)
         {

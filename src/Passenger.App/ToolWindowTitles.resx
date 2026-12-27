@@ -132,6 +132,10 @@
     <value>Compiled Code</value>
     <comment>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The open method's IL and low-level C#.</comment>
   </data>
+  <data name="CodeQuality" xml:space="preserve">
+    <value>Code Quality</value>
+    <comment>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. Its tabs are Clones, Code Metrics and Dependency Map: what is said of the code as a whole.</comment>
+  </data>
   <data name="CodeMetrics" xml:space="preserve">
     <value>Code Metrics</value>
     <comment>The window that reports code metrics for a project or solution.</comment>

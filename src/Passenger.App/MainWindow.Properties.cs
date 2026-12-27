@@ -14,7 +14,9 @@ public partial class MainWindow
     {
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Properties, ToolWindowTitles.Properties, IconKeys.Properties, () => new PropertiesView(), Docking.ToolAnchor.RightBottom)
         {
+            Purpose = ToolWindowPurposes.Properties,
             Serves = ToolWindowServes.Designs,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = A.ShowProperties,
         });
         Docking.ToolWindow shown = Dock[ToolWindowIds.Properties];

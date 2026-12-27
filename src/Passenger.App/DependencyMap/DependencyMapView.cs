@@ -45,7 +45,7 @@ public sealed record MapEdgeRow(MapEdge Edge, bool Out, MapNode Chosen, bool Bro
     }
 }
 
-/// <summary>The Dependency Map window: how the solution's projects depend on each other, and, a level at a time as each is
+/// <summary>The Dependency Map tab of Code Quality: how the solution's projects depend on each other, and, a level at a time as each is
 /// opened, their namespaces, types and members, from the compiler's binding of the code (Passenger's extension). The
 /// picture (<see cref="MapPicture"/>) and the tree beside it show the same nodes, open alike: a screen reader reads the
 /// tree, and under it what the chosen node uses and what uses it. The filter narrows the tree by name, its menu choosing
@@ -275,7 +275,7 @@ public sealed class DependencyMapView : DockPanel
         Words? unread = diagram.Read ? null : await ReadDiagramAsync();
         if (another && Diagram == diagram)
         {
-            UiThread.Post(Picture.Fit);
+            Picture.FitWhenArranged();
         }
         return unread;
     }
@@ -476,15 +476,16 @@ public sealed class DependencyMapView : DockPanel
             }
         }
         Redraw();
+        if (!fitted)
+        {
+            // Whole as it opens, in whatever room its pane has by the time it is laid out.
+            fitted = true;
+            Picture.FitWhenArranged();
+        }
         if (reached is not null)
         {
             Choose(reached, fromPicture: false);
             Picture.Reveal(reached);
-        }
-        else if (!fitted)
-        {
-            fitted = true;
-            UiThread.Post(Picture.Fit);
         }
         return null;
     }

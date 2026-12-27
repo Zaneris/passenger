@@ -2710,23 +2710,45 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
     }
 
     /// <summary>The Debug window that came for a program that writes nothing goes back as it is stopped, by the window's own Stop
-    /// too, which makes it no one's to keep; one the person opened stays (#3686).</summary>
+    /// too, which makes it no one's to keep; one the person opened stays (#3686). Modules and Performance Profiler have their
+    /// icons while it is debugged, moving none of the others', and after it only where the person opened one (#3779).</summary>
     private void A_Debug_window_that_came_by_itself_goes_with_nothing_to_read_and_one_the_person_opened_stays(MainWindow window)
     {
         string file = SelectCase(window, "silent", "Silent.cs");
         window.EditorArea.CodeEditor.GoTo(new TextPosition(LineIn(file, "turns++;"), 0));
         Ui.Run(window, AppActions.ToggleBreakpoint);
         window.DockHost.Hide(ToolWindowIds.Debug);
+        window.DockHost.RestoreDefault();
+        Ui.Settle();
+        string[] before = Icons();
+        Assert.True(Named(before, ToolWindowIds.Run) && Named(before, ToolWindowIds.NuGet) && !Named(before, ToolWindowIds.Modules) && !Named(before, ToolWindowIds.Profiler),
+            $"Before anything is debugged the stripe has {string.Join(", ", before)}");
         Stopped();
+        string[] during = Icons();
+        Assert.True(Named(during, ToolWindowIds.Modules) && Named(during, ToolWindowIds.Profiler) && !before.Except(during).Any(),
+            $"While a program is debugged the stripe has {string.Join(", ", during)}, where it had {string.Join(", ", before)}: Modules or Performance Profiler is missing, or another icon moved");
         Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.Stop));
         WaitDebugging(window, () => !window.Debugger.IsDebugging, "the session to end");
         Ui.WaitFor(() => !window.DockHost.IsShown(ToolWindowIds.Debug), () => $"the Debug window, which came by itself and has nothing to read, to go, its console saying \"{window.BottomPanel.Debug.Console.Document.Snapshot}\"");
+        Ui.WaitFor(() => Icons().SequenceEqual(before), () => $"the stripe as it was once nothing is debugged, where it has {string.Join(", ", Icons())}, not {string.Join(", ", before)}");
         window.DockHost.Show(ToolWindowIds.Debug);
         Stopped();
+        window.DockHost.Show(ToolWindowIds.Modules);
+        window.DockHost.Show(ToolWindowIds.Debug);
         Ui.Run(window, AppActions.Stop);
         WaitDebugging(window, () => !window.Debugger.IsDebugging, "the session to end");
         Ui.Settle();
         Assert.True(window.DockHost.IsShown(ToolWindowIds.Debug), "The Debug window the person opened went as the session ended");
+        string[] after = Icons();
+        Assert.True(Named(after, ToolWindowIds.Modules) && !Named(after, ToolWindowIds.Profiler) && !before.Except(after).Any(),
+            $"Modules, opened while a program was debugged, and Performance Profiler, which came by itself, left the stripe with {string.Join(", ", after)}");
+        window.DockHost.RestoreDefault();
+
+        // The left stripe's icons, each with where it stands.
+        string[] Icons() => [.. window.DockHost.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Where(b => b.Tag is string && b.IsEffectivelyVisible)
+            .Select(b => (Id: (string)b.Tag!, At: Ui.Centre(b, window))).Where(b => b.At.X < 40).OrderBy(b => b.At.Y).Select(b => $"{b.Id} at {b.At.Y:0}")];
+
+        static bool Named(string[] icons, string id) => icons.Any(i => i.StartsWith($"{id} at ", StringComparison.Ordinal));
 
         void Stopped()
         {

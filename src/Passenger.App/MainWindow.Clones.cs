@@ -17,7 +17,7 @@ namespace Passenger.App;
 /// <summary>Code clones in the window: Find Code Clones over the solution, or over what the Explorer's menu is asked of,
 /// and Find Clones of Selection over the statements chosen, each through Passenger's extension in the C# language server
 /// off the window's thread once the server has taken in what was written a moment before, as an agent's clones waits,
-/// one search at a time (asked again, the one under way ends), its stages said; the Clones window listing what they
+/// one search at a time (asked again, the one under way ends), its stages said; the Clones tab listing what they
 /// found, two clones compared side by side, and Extract Method from Clones making a group share one method as one command
 /// of global Undo, its name then typed where the first clone was.</summary>
 public partial class MainWindow
@@ -30,32 +30,11 @@ public partial class MainWindow
     /// <summary>Why each group's clones can't share one method, as the extension said once the group was chosen; null where they can.</summary>
     private readonly ConditionalWeakTable<CloneSet, StrongBox<Words?>> clonesExtracted = [];
 
-    /// <summary>The Clones tool window, built as it is first shown or asked for.</summary>
-    public ClonesView ClonesWindow => clones ?? (ClonesView)Dock[ToolWindowIds.Clones].Content;
+    /// <summary>The Clones tab of the Code Quality window, built as it is first shown or asked for.</summary>
+    public ClonesView ClonesWindow => clones ?? (ClonesView)CodeQuality.PageOf(CodeQualityTab.Clones);
 
     private void AddClones()
     {
-        Dock.Add(new Docking.ToolWindow(ToolWindowIds.Clones, ToolWindowTitles.Clones, IconKeys.Copy, () =>
-        {
-            ClonesView view = new() { WhyNotExtracted = set => clonesExtracted.TryGetValue(set, out StrongBox<Words?>? why) ? why.Value : null };
-            clones = view;
-            view.ActionRequested += (_, action) => Request(action);
-            view.GoToRequested += (_, clone) => GoToClone(clone);
-            view.ChosenChanged += (_, _) =>
-            {
-                if (view.Chosen.Set is { } set && !clonesExtracted.TryGetValue(set, out _))
-                {
-                    IdeErrors.Observe(AskExtractedAsync(set));
-                }
-            };
-            view.Show(clonesFound, Folder);
-            return view;
-        }, Docking.ToolAnchor.BottomLeft)
-        {
-            Serves = ToolWindowServes.EveryFolder,
-            ExpandAll = () => ClonesWindow.ExpandAll(),
-            CollapseAll = () => ClonesWindow.CollapseAll(),
-        });
         actions!.Add(new IdeAction(AppActions.FindClones, ActionTitles.FindClones, ActionGroups.Code, context =>
         {
             (IReadOnlyList<string> within, Words searched) = ClonesScope(context);
@@ -83,6 +62,22 @@ public partial class MainWindow
                 : clonesExtracted.TryGetValue(set, out StrongBox<Words?>? why) && why.Value is { } refused ? refused
                 : set.Clones.Select(c => ReadOnlyFiles.Refused(c.Path, Path.GetFileName(c.Path))).FirstOrDefault(w => w is not null),
         });
+    }
+
+    private ClonesView MakeClones()
+    {
+        ClonesView view = clones = new() { WhyNotExtracted = set => clonesExtracted.TryGetValue(set, out StrongBox<Words?>? why) ? why.Value : null };
+        view.ActionRequested += (_, action) => Request(action);
+        view.GoToRequested += (_, clone) => GoToClone(clone);
+        view.ChosenChanged += (_, _) =>
+        {
+            if (view.Chosen.Set is { } set && !clonesExtracted.TryGetValue(set, out _))
+            {
+                IdeErrors.Observe(AskExtractedAsync(set));
+            }
+        };
+        view.Show(clonesFound, Folder);
+        return view;
     }
 
     /// <summary>A session's folder lists no clones of another's: the window empties, and a search under way ends.</summary>
@@ -200,7 +195,7 @@ public partial class MainWindow
                 return null;
             }
             clonesFound = found;
-            ShowToolWindow(ToolWindowIds.Clones);
+            ShowCodeQuality(CodeQualityTab.Clones);
             ClonesWindow.Show(found, Folder);
             if (found.Problem is null)
             {

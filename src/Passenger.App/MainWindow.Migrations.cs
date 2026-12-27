@@ -57,7 +57,9 @@ public partial class MainWindow
             return view;
         }, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Migrations,
             Serves = ToolWindowServes.EfCore,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = A.ShowMigrations,
             Menus = [new MenuPlace("Tools", 0, 8)],
             Chosen = () => migrationsView?.Chosen,

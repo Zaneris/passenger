@@ -88,7 +88,9 @@ public partial class MainWindow
             return view;
         }, Docking.ToolAnchor.LeftBottom)
         {
+            Purpose = ToolWindowPurposes.Toolbox,
             Serves = ToolWindowServes.FormsProjects,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = A.ShowToolbox,
             ExpandAll = () => ToolboxWindow.ExpandAll(),
             CollapseAll = () => ToolboxWindow.CollapseAll(),

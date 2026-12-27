@@ -2981,6 +2981,11 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
         <target state="translated" state-qualifier="leveraged-mt">L’attesa di {share} è stata interrotta</target>
         <note>The status bar as the person gives up the wait for a file on a network share, by Stop or Esc: {share} is the share (\\server\code).</note>
       </trans-unit>
+      <trans-unit id="ShorterBar">
+        <source>Your tool windows stand as you arranged them. By default the bar now has only the icons used all day, and the others come when they are used. Restoring the default layout puts every tool window in its default place, at its default size.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le finestre degli strumenti sono come le hai disposte. Per impostazione predefinita la barra ha ora solo le icone che si usano tutto il giorno, e le altre compaiono quando vengono usate. Ripristinando il layout predefinito, ogni finestra degli strumenti torna alla posizione e alle dimensioni predefinite.</target>
+        <note>Over What's New, for a person whose tool windows are as they arranged them in an earlier version, before a link, Restore Default Layout, that lays the new default: what changes with it. The bar is the row of tool window icons down the window's edge.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

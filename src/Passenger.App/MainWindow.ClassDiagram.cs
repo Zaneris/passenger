@@ -108,7 +108,10 @@ public partial class MainWindow
 
     /// <summary>Whether a person asks an action in the class diagram the Dependency Map shows: its keys pressed or its menu
     /// opened there. An agent's, which would open the declaration in front, renames and refactors through its own tools.</summary>
-    private bool InDiagram(ActionContext context) => !context.ByAgent && context.ToolWindow?.Id == ToolWindowIds.DependencyMap && dependencyMap?.Diagram is not null;
+    private bool InDiagram(ActionContext context) => !context.ByAgent && InMap(context) && dependencyMap?.Diagram is not null;
+
+    /// <summary>Whether an action is asked where the Dependency Map shows, its tab of the Code Quality window open.</summary>
+    private bool InMap(ActionContext context) => context.ToolWindow?.Id == ToolWindowIds.CodeQuality && codeQuality?.Open == ToolWindows.CodeQualityTab.Map;
 
     /// <summary>Why a refactoring can't act on the class diagram's chosen type or member; null where it can.</summary>
     private Words? WhyNotInDiagram(string id) => session.CSharp is null ? session.WhyNoCSharp
@@ -141,7 +144,7 @@ public partial class MainWindow
     /// diagram shown (a new one where none is) and chosen there. Null once shown, else why not, refused.</summary>
     public async Task<Words?> ShowInClassDiagramAsync(ActionContext context)
     {
-        bool fromMap = context.ToolWindow?.Id == ToolWindowIds.DependencyMap;
+        bool fromMap = InMap(context);
         string? file = fromMap ? null : context.ExplorerRow is { } row ? row.Path : context.File?.Path;
         if (file is not null && ClassDiagramFile.Is(file))
         {
@@ -160,7 +163,7 @@ public partial class MainWindow
                 work.Tell(false, MapWords.NoTypeHere);
                 return Refused(MapWords.NoTypeHere);
             }
-            ShowToolWindow(ToolWindowIds.DependencyMap);
+            ShowCodeQuality(ToolWindows.CodeQualityTab.Map);
             DependencyMapView view = DependencyMapWindow;
             if (view.Diagram is null)
             {
@@ -247,7 +250,7 @@ public partial class MainWindow
         {
             return unread;
         }
-        ShowToolWindow(ToolWindowIds.DependencyMap);
+        ShowCodeQuality(ToolWindows.CodeQualityTab.Map);
         return await DependencyMapWindow.ShowDiagramAsync(diagram, DiagramTypesAsync);
     }
 

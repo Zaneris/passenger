@@ -50,7 +50,9 @@ public partial class MainWindow
             return view;
         }, Docking.ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.Endpoints,
             Serves = ToolWindowServes.WebRequests,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowEndpoints,
             Menus = [new MenuPlace("Tools", 0, 3)],
             Chosen = () => endpoints?.Chosen,

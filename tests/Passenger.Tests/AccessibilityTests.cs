@@ -733,7 +733,11 @@ public sealed class AccessibilityTests : IDisposable
             window.OpenFile("Notes.txt");
             Ui.Settle();
             DockHost dock = window.DockHost;
-            string[] edge = [.. dock.Windows.Where(w => w.Anchor is ToolAnchor.LeftTop or ToolAnchor.LeftBottom && !w.IsShown && !w.IsClosed && w.Mode == ToolMode.Docked
+            // Come once, Bookmarks has its tab on the edge beside Structure's.
+            dock.Show(ToolWindowIds.Bookmarks);
+            dock.Hide(ToolWindowIds.Bookmarks);
+            Ui.Settle();
+            string[] edge = [.. dock.Windows.Where(w => w.Anchor is ToolAnchor.LeftTop or ToolAnchor.LeftBottom && !w.IsShown && w.IsOnStripe && w.Mode == ToolMode.Docked
                 && !(w.Anchor == dock[ToolWindowIds.Explorer].Anchor && dock.IsShown(ToolWindowIds.Explorer))).OrderBy(w => w.Anchor).ThenBy(w => w.Order).Select(w => w.Id)];
             Assert.True(edge.Length >= 2, $"The left edge names {string.Join(", ", edge)}, too few to Tab between");
             List<(string Words, AutomationLiveSetting Live)> heard = Listen(window);

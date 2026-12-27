@@ -1897,6 +1897,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">Android SDK 缺少 {package}，即 .NET android 工作负载生成时所针对的平台：请使用 SDK 的 sdkmanager（sdkmanager "{package}"）或 Android Studio 的 SDK Manager 安装它</target>
         <note>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</note>
       </trans-unit>
+      <trans-unit id="LayoutIsThePersons">
+        <source>Only the person puts their tool windows back in the default layout from What's New: ask them to</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能从“新增功能”中将自己的工具窗口还原为默认布局：请让用户执行此操作</target>
+        <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">只有用户才能重新启动 Passenger 以应用更新，这会关闭用户的窗口并结束其中运行的内容：请让用户通过状态栏中的更新通知进行操作</target>
@@ -2138,9 +2143,9 @@ Godot 的无界面编辑器
         <note>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</note>
       </trans-unit>
       <trans-unit id="NoCloneChosen">
-        <source>Choose a group of clones in the Clones window</source>
-        <target state="translated" state-qualifier="leveraged-mt">请在“克隆”窗口中选择一组克隆</target>
-        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</note>
+        <source>Choose a group of clones on the Clones tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">请在“克隆”选项卡中选择一组克隆</target>
+        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen on the Clones tab of the window Code Quality.</note>
       </trans-unit>
       <trans-unit id="FirstClone">
         <source>This is the group's first clone</source>

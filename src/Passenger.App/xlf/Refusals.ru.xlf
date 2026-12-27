@@ -1897,6 +1897,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">В Android SDK отсутствует {package} — платформа, под которую собирает набор компонентов .NET android: установите её через sdkmanager из SDK (sdkmanager "{package}") или через SDK Manager в Android Studio</target>
         <note>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</note>
       </trans-unit>
+      <trans-unit id="LayoutIsThePersons">
+        <source>Only the person puts their tool windows back in the default layout from What's New: ask them to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Возвращать окна инструментов к расположению по умолчанию из «Что нового» может только пользователь: попросите его об этом</target>
+        <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Перезапускать Passenger для обновления может только пользователь, так как это закроет его окна и завершит всё, что там выполняется: попросите пользователя сделать это через уведомление об обновлении в строке состояния</target>
@@ -2138,9 +2143,9 @@ dotnet format
         <note>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</note>
       </trans-unit>
       <trans-unit id="NoCloneChosen">
-        <source>Choose a group of clones in the Clones window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Выберите группу дубликатов в окне «Дубликаты кода»</target>
-        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</note>
+        <source>Choose a group of clones on the Clones tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выберите группу дубликатов на вкладке «Дубликаты кода»</target>
+        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen on the Clones tab of the window Code Quality.</note>
       </trans-unit>
       <trans-unit id="FirstClone">
         <source>This is the group's first clone</source>

@@ -261,13 +261,20 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// <summary>Open in the layout the IDE starts with (the Explorer), and so after Restore Default Layout.</summary>
     public bool OpenAtFirst { get; init; }
 
-    /// <summary>A tab among the editors in the layout the IDE starts with, and so after Restore Default Layout, where a
-    /// window that needs the room (the Dependency Map) has it; docked at its anchor once the person docks it.</summary>
-    public bool InEditorAtFirst { get; init; }
+    /// <summary>What it is for, in a few words: beside its name in every list of the windows, and under it in its stripe icon's
+    /// tip.</summary>
+    public required Words Purpose { get; init; }
 
     /// <summary>What it serves, declared as it is made: every folder, or kinds of project the open folder must hold one of
     /// for it to show (<see cref="Unserved"/>).</summary>
     public required ToolWindowServes Serves { get; init; }
+
+    /// <summary>What brings it to its stripe, declared as it is made: there from the first, or once first used.</summary>
+    public required ToolWindowComes Comes { get; init; }
+
+    /// <summary>Whether it is there from the first in every folder, so the default layout gives it a place on its stripe that
+    /// no other's coming or going moves.</summary>
+    internal bool IsAlwaysThere => !Comes.Waits && Serves.Kinds == FolderHolds.None;
 
     /// <summary>Why it serves nothing in the open folder (<see cref="ToolWindowServes.WhyNot"/>), which keeps it off the
     /// stripes, its place and its tabs, its action greyed saying so, its place in the layout kept; null while it serves the
@@ -328,9 +335,35 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     internal ToolVisit? Visit { get; set; }
 
     /// <summary>Off its stripe and its place's tabs, closed by its × while the dock takes closed windows off
-    /// (<see cref="DockHost.ClosesOffStripe"/>) or unchecked on its stripe's checklist, until it is opened or checked
-    /// again.</summary>
-    public bool IsClosed { get; internal set; }
+    /// (<see cref="DockHost.ClosesOffStripe"/>) or unticked in More Tool Windows, until it is opened or ticked again; or
+    /// waiting there for its first use (<see cref="Waits"/>).</summary>
+    public bool IsClosed => KeptClosed && !(Waits && Held);
+
+    /// <summary>Whether it is closed in the layout to keep: as <see cref="IsClosed"/>, but for one that stands by itself
+    /// (<see cref="Held"/>), which the layout has waiting.</summary>
+    internal bool KeptClosed
+    {
+        get;
+        set
+        {
+            field = value;
+            Came |= !value;
+        }
+    }
+
+    /// <summary>Whether it has come to its stripe in this layout, so off it now, it was closed by the person and comes back
+    /// only as they show it.</summary>
+    public bool Came { get; internal set; }
+
+    /// <summary>Whether it is off its stripe until its first use (<see cref="Comes"/>).</summary>
+    internal bool Waits => Comes.Waits && KeptClosed && !Came;
+
+    /// <summary>Whether what it stands for by itself is there now (<see cref="ToolWindowComes.Holds"/>).</summary>
+    internal bool Held { get; set; }
+
+    /// <summary>Whether it is on its stripe, or in its place's tabs: serving the open folder and not closed. Its place in the
+    /// layout, open or not, is kept meanwhile.</summary>
+    public bool IsOnStripe => Unserved is null && !IsClosed;
 
     /// <summary>Shown by itself as what it serves first came (<see cref="DockHost.Offer"/>), so in this layout it never
     /// is again, but where it went back by itself too (<see cref="DockHost.Go"/>).</summary>

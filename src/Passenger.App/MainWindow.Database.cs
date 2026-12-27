@@ -48,7 +48,9 @@ public partial class MainWindow
         {
             Action = AppActions.ShowDatabase,
             ActionWords = ["Database"],
+            Purpose = ToolWindowPurposes.Database,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Menus = [new MenuPlace("Tools", 0, 6)],
         };
         Dock.Add(shown);

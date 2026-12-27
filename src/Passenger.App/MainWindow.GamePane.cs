@@ -34,7 +34,9 @@ public partial class MainWindow
     {
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Game, ToolWindowTitles.Game, IconKeys.Preview, () => GamePane, Docking.ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.Game,
             Serves = ToolWindowServes.GodotProjects,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowGame,
         });
         Actions.Add(new IdeAction(AppActions.GameKeys, ActionTitles.GameKeys, ActionGroups.Run, _ =>

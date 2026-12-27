@@ -29,7 +29,9 @@ public partial class MainWindow
             return view;
         }, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.NuGet,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowNuGet,
             Tools = () => nuget?.Tabs,
             TabNames = ToolWindows.NuGetView.TabNames,

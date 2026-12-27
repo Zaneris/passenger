@@ -9,7 +9,7 @@ using Passenger.Roslyn.Extension;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>The Code Metrics window: each project's, namespace's, type's and member's metrics as the language server measured
+/// <summary>The Code Metrics tab of Code Quality: each project's, namespace's, type's and member's metrics as the language server measured
 /// them, the solution's summed up first, sorted by any column and narrowed by the filter's words as Coverage's are
 /// (<see cref="MeasuredTree{TNode}"/>); a row with a place of its own gone to by Enter or a double-click. Its side bar
 /// calculates them again, and before any report its words name the action that fills it.</summary>

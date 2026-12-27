@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="es" original="../ToolWindowPurposes.resx">
+    <body>
+      <trans-unit id="Explorer">
+        <source>Files and projects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Archivos y proyectos</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: the Explorer.</note>
+      </trans-unit>
+      <trans-unit id="Structure">
+        <source>The open file's types and members</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tipos y miembros del archivo abierto</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Structure.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxTree">
+        <source>How the compiler reads the open file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cómo lee el compilador el archivo abierto</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: the Syntax Tree.</note>
+      </trans-unit>
+      <trans-unit id="Bookmarks">
+        <source>Lines marked to come back to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Líneas marcadas para volver a ellas</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Bookmarks.</note>
+      </trans-unit>
+      <trans-unit id="Commit">
+        <source>Changes to review and commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cambios por revisar y confirmar</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Commit, Git's changes; commit is Git's word.</note>
+      </trans-unit>
+      <trans-unit id="Run">
+        <source>What running programs write</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que escriben los programas ejecutados</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Run, the consoles of programs.</note>
+      </trans-unit>
+      <trans-unit id="Debug">
+        <source>Frames, values and breakpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">Marcos de pila, valores y puntos de interrupción</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Debug; frames are the call stack's.</note>
+      </trans-unit>
+      <trans-unit id="Tests">
+        <source>Tests and their results</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pruebas y sus resultados</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Unit Tests.</note>
+      </trans-unit>
+      <trans-unit id="Build">
+        <source>What builds write</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que escriben las compilaciones</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Build, the builds' output.</note>
+      </trans-unit>
+      <trans-unit id="Problems">
+        <source>Errors and warnings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Errores y advertencias</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Problems.</note>
+      </trans-unit>
+      <trans-unit id="Find">
+        <source>Usages and text found</source>
+        <target state="translated" state-qualifier="leveraged-mt">Usos y texto encontrados</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Find, whose results it keeps.</note>
+      </trans-unit>
+      <trans-unit id="Git">
+        <source>Commits and branches</source>
+        <target state="translated" state-qualifier="leveraged-mt">Confirmaciones y ramas</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Git, its log and branches; commits and branches are Git's words.</note>
+      </trans-unit>
+      <trans-unit id="NuGet">
+        <source>Packages and their updates</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paquetes y sus actualizaciones</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: NuGet.</note>
+      </trans-unit>
+      <trans-unit id="UnityPackages">
+        <source>The Unity project's packages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paquetes del proyecto de Unity</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Unity Packages; Unity is a name.</note>
+      </trans-unit>
+      <trans-unit id="Terminal">
+        <source>A shell in the open folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un shell en la carpeta abierta</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: the Terminal; a shell is a command line's program.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistory">
+        <source>Earlier versions of files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Versiones anteriores de los archivos</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Local History.</note>
+      </trans-unit>
+      <trans-unit id="Containers">
+        <source>Containers, images and logs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Contenedores, imágenes y registros</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Containers, of a container engine.</note>
+      </trans-unit>
+      <trans-unit id="Profiler">
+        <source>Where time and memory go</source>
+        <target state="translated" state-qualifier="leveraged-mt">En qué se van el tiempo y la memoria</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: the Performance Profiler.</note>
+      </trans-unit>
+      <trans-unit id="Hierarchy">
+        <source>What calls it and what derives from it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Qué lo llama y qué deriva de él</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Hierarchy, of a method's calls or a type; it is the code asked about.</note>
+      </trans-unit>
+      <trans-unit id="Endpoints">
+        <source>Requests to send to the app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solicitudes para enviar a la aplicación</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Endpoints, whose requests a person sends to the web app.</note>
+      </trans-unit>
+      <trans-unit id="Requests">
+        <source>Requests the running app served</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solicitudes que atendió la aplicación en ejecución</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Requests, heard of a running web app.</note>
+      </trans-unit>
+      <trans-unit id="LiveTree">
+        <source>The running app's controls</source>
+        <target state="translated" state-qualifier="leveraged-mt">Controles de la aplicación en ejecución</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: the Live Visual Tree; controls are the elements of its windows.</note>
+      </trans-unit>
+      <trans-unit id="Game">
+        <source>The running game's picture</source>
+        <target state="translated" state-qualifier="leveraged-mt">La imagen del juego en ejecución</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Game, a Godot game's picture as it runs.</note>
+      </trans-unit>
+      <trans-unit id="Aspire">
+        <source>The app's services and their logs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Servicios de la aplicación y sus registros</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Aspire.</note>
+      </trans-unit>
+      <trans-unit id="Migrations">
+        <source>The database's changes with the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cambios de la base de datos junto con el código</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Migrations, Entity Framework Core's: how the database changes as the code's model does.</note>
+      </trans-unit>
+      <trans-unit id="StepLibrary">
+        <source>Steps the scenarios can use</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pasos que pueden usar los escenarios</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: the Step Library, a BDD project's step definitions; scenarios are Gherkin's.</note>
+      </trans-unit>
+      <trans-unit id="Coverage">
+        <source>The code the tests ran</source>
+        <target state="translated" state-qualifier="leveraged-mt">El código que ejecutaron las pruebas</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Coverage.</note>
+      </trans-unit>
+      <trans-unit id="Modules">
+        <source>Assemblies the program loaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ensamblados que cargó el programa</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Modules, of a debugged program.</note>
+      </trans-unit>
+      <trans-unit id="IlViewer">
+        <source>What the compiler makes of the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que el compilador hace con el código</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Compiled Code, which shows the open method's IL and low-level C#.</note>
+      </trans-unit>
+      <trans-unit id="Database">
+        <source>Connections, tables and queries</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conexiones, tablas y consultas</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: DB Deck, the databases' window.</note>
+      </trans-unit>
+      <trans-unit id="Toolbox">
+        <source>Controls to put on a form</source>
+        <target state="translated" state-qualifier="leveraged-mt">Controles para poner en un formulario</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: the Toolbox of Windows Forms' designer.</note>
+      </trans-unit>
+      <trans-unit id="Properties">
+        <source>What is chosen in a design</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que está elegido en un diseño</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Properties: a form's component, a XAML element, a scene's node.</note>
+      </trans-unit>
+      <trans-unit id="CodeQuality">
+        <source>Clones, metrics and dependencies</source>
+        <target state="translated" state-qualifier="leveraged-mt">Clones, métricas y dependencias</target>
+        <note>What a tool window is for, in a few words muted beside its name in More Tool Windows and under it in its icon's tip: Code Quality, whose tabs are Clones, Code Metrics and Dependency Map.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

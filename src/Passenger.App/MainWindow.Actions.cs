@@ -425,6 +425,7 @@ public partial class MainWindow
             FromTerminal = true,
             WhyNot = _ => Dock.WhyNotMaximized(),
         });
+        actions.Add(new IdeAction(A.MoreToolWindows, Docking.DockingWords.MoreToolWindows, ActionGroups.ToolWindows, _ => Dock.ShowMore()) { FromTerminal = true });
         actions.Add(new IdeAction(A.HideAllToolWindows, ActionTitles.HideAllToolWindows, ActionGroups.ToolWindows, _ => Dock.ToggleHideAll()) { Menus = [new("View", 3, 1)], FromTerminal = true });
         actions.Add(new IdeAction(A.HideToolWindow, ActionTitles.HideToolWindow, ActionGroups.ToolWindows, HideToolWindow) { Menus = [new("View", 3, 2)], FromTerminal = true });
         actions.Add(new IdeAction(A.CloseToolWindow, ActionTitles.CloseToolWindow, ActionGroups.ToolWindows, CloseToolWindow)

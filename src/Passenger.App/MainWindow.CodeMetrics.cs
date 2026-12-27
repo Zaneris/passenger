@@ -11,24 +11,22 @@ public partial class MainWindow
 {
     private CancellationTokenSource? codeMetricsRequest;
 
-    /// <summary>The Code Metrics tool window, built as it is first shown or asked for.</summary>
-    private CodeMetricsView CodeMetricsWindow => (CodeMetricsView)Dock[ToolWindowIds.CodeMetrics].Content;
+    /// <summary>The Code Metrics tab of the Code Quality window, built as it is first shown or asked for.</summary>
+    public Avalonia.Controls.Control CodeMetricsWindow => CodeMetrics;
+
+    private CodeMetricsView CodeMetrics => (CodeMetricsView)CodeQuality.PageOf(CodeQualityTab.Metrics);
 
     private void AddCodeMetrics()
     {
-        Dock.Add(new ToolWindow(ToolWindowIds.CodeMetrics, ToolWindowTitles.CodeMetrics, IconKeys.DocumentText, () =>
+        actions!.Add(new IdeAction(AppActions.ShowCodeMetrics, ToolWindowTitles.CodeMetrics, ActionGroups.ToolWindows, context =>
         {
-            CodeMetricsView view = new(source => NavigateTo(source.Path, new LspPosition(source.At.Line, source.At.Character)));
-            view.ActionRequested += (_, action) => Request(action);
-            return view;
-        }, ToolAnchor.BottomLeft)
-        {
-            Serves = ToolWindowServes.EveryFolder,
-            Action = AppActions.ShowCodeMetrics,
-            ExpandAll = () => CodeMetricsWindow.ExpandAll(),
-            CollapseAll = () => CodeMetricsWindow.CollapseAll(),
-        });
-        actions!.Add(new IdeAction(AppActions.CalculateCodeMetrics, ActionTitles.CalculateCodeMetrics, ActionGroups.Code,
+            ShowCodeQuality(CodeQualityTab.Metrics);
+            if (!context.ByAgent)
+            {
+                Dock.Activate(ToolWindowIds.CodeQuality);
+            }
+        }) { FromTerminal = true });
+        actions.Add(new IdeAction(AppActions.CalculateCodeMetrics, ActionTitles.CalculateCodeMetrics, ActionGroups.Code,
             context => IdeErrors.Observe(CalculateCodeMetricsAsync(context.ExplorerRow)))
         {
             Menus = [new MenuPlace("Code", 5, 2)],
@@ -38,10 +36,17 @@ public partial class MainWindow
         Closed += (_, _) => codeMetricsRequest?.Cancel();
     }
 
+    private CodeMetricsView MakeCodeMetrics()
+    {
+        CodeMetricsView view = new(source => NavigateTo(source.Path, new LspPosition(source.At.Line, source.At.Character)));
+        view.ActionRequested += (_, action) => Request(action);
+        return view;
+    }
+
     private void ResetCodeMetrics()
     {
         codeMetricsRequest?.Cancel();
-        if (Dock[ToolWindowIds.CodeMetrics] is { IsBuilt: true, Content: CodeMetricsView view })
+        if (codeQuality?.Made(CodeQualityTab.Metrics) is CodeMetricsView view)
         {
             view.Clear();
         }
@@ -66,8 +71,8 @@ public partial class MainWindow
 
         using CancellationTokenSource request = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping);
         codeMetricsRequest = request;
-        ShowToolWindow(ToolWindowIds.CodeMetrics);
-        CodeMetricsView view = CodeMetricsWindow;
+        ShowCodeQuality(CodeQualityTab.Metrics);
+        CodeMetricsView view = CodeMetrics;
         view.Say(WindowWords.WaitingToLoadSolution);
         try
         {

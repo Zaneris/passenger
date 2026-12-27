@@ -34,14 +34,17 @@ public static class ToolWindowIds
     public const string Coverage = "coverage";
     public const string Modules = "modules";
     public const string IlViewer = "ilViewer";
-    public const string DependencyMap = "dependencyMap";
-    public const string CodeMetrics = "codeMetrics";
     public const string Database = "database";
-    public const string Clones = "clones";
+    public const string CodeQuality = "codeQuality";
     public const string Toolbox = "toolbox";
     public const string Properties = "properties";
 
     /// <summary>Every id above, which a theme's layout names windows by.</summary>
     public static IReadOnlySet<string> All { get; } = typeof(ToolWindowIds).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
         .Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>The windows an earlier version had that are tabs of another now, by the ids its layouts and themes name them
+    /// by, each with the window that has it: the first of a window's stands for it where several could.</summary>
+    public static IReadOnlyList<(string Former, string Now)> Joined { get; } =
+        [("clones", CodeQuality), ("codeMetrics", CodeQuality), ("dependencyMap", CodeQuality)];
 }

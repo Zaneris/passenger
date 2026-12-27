@@ -104,7 +104,7 @@ public partial class MainWindow : IdeWindow
             AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddUnityPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
             AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddUnity, AddUnityPackage, AddDotnet, AddPassengerCommand, AddTrust, AddRoutes, AddSteps,
             AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddContainers, AddRunMarks,
-            AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
+            AddRunHere, AddPlaces, AddSwitcher, AddHierarchy, AddSyntaxTree, AddCodeQuality, AddClones, AddCodeMetrics, AddDependencyMap, AddIlViewer, AddTestDoubles,
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
             AddBuildConfigurations, AddMobile, AddSolutionAbove, AddFolderGone, AddNodePackages, AddUnsaved, AddMovedPages, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddConventions, AddErrors, AddProjectHostEnds, AddNodes, AddAbout, AddContextHelp,
             AddUpdates, AddWhatsNew, AddAgents, AddDiscord, AddShutdown, AddOwnWindows, AddPreview, AddXamlWorkspace, AddMarkdownPreview,
@@ -981,9 +981,13 @@ public partial class MainWindow : IdeWindow
         Dock.KeysLeft += (_, _) => TakeKeysBack();
         // Each shows only while the open folder holds what it serves, every one added later too.
         Dock.WhyUnserved = window => window.Serves.WhyNot(session.Folder is null ? null : session.Holds);
+        // And one waiting for its first use stands meanwhile for what the folder holds or has running.
+        Dock.Holds = () => session.Holds;
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Explorer, ToolWindowTitles.Explorer, IconKeys.Explorer, Explorer, Docking.ToolAnchor.LeftTop)
         {
+            Purpose = ToolWindowPurposes.Explorer,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.FocusExplorer,
             HeaderTools = Explorer.TakeHeaderTools(),
             Options = ExplorerOptions,
@@ -996,32 +1000,42 @@ public partial class MainWindow : IdeWindow
         // Shown however it is (its action, its stripe button, a layout), it asks for the file shown then itself.
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Structure, ToolWindowTitles.Structure, IconKeys.Structure, MakeStructure, Docking.ToolAnchor.LeftBottom)
         {
+            Purpose = ToolWindowPurposes.Structure,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowStructure,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Run, ToolWindowTitles.Run, IconKeys.RunOutline, Bottom.RunWindow, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Run,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowRun,
             ActionTitle = ActionTitles.ShowRun,
             HeaderTools = Bottom.RunWindow.Pages,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Debug, ToolWindowTitles.Debug, IconKeys.Debug, MakeDebugView, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Debug,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowDebug,
             ActionTitle = ActionTitles.ShowDebug,
             Tools = () => debugView?.HeaderTools,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Modules, ToolWindowTitles.Modules, IconKeys.Modules, MakeModules, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Modules,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WithDebugging,
             Action = AppActions.ShowModules,
             Menus = [new MenuPlace("Run", 1, 19)],
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Aspire, ToolWindowTitles.Aspire, IconKeys.Aspire, MakeAspire, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Aspire,
             Serves = ToolWindowServes.AppHosts,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowAspire,
             ActionTitle = ActionTitles.ShowAspire,
         });
@@ -1032,7 +1046,9 @@ public partial class MainWindow : IdeWindow
         };
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Tests, ToolWindowTitles.Tests, IconKeys.Tests, Bottom.Tests, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Tests,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowTests,
             HeaderTools = Bottom.Tests.Sessions,
             Menus = [new MenuPlace("Tests", 2, 0)],
@@ -1042,13 +1058,17 @@ public partial class MainWindow : IdeWindow
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Build, ToolWindowTitles.Build, IconKeys.Build, Bottom.Build, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Build,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowBuild,
             ActionTitle = ActionTitles.ShowBuild,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Problems, ToolWindowTitles.Problems, IconKeys.Problems, MakeProblemsView, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Problems,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.AtFirst,
             Action = AppActions.ShowProblems,
             ActionTitle = ActionTitles.ShowProblems,
             Tools = () => ProblemsWindow.Tabs,
@@ -1254,10 +1274,45 @@ public partial class MainWindow : IdeWindow
         State.StateStore store = Store();
         if (store.Layout.IsKept)
         {
-            Dock.Apply(store.Layout.Value);
+            Docking.DockLayout kept = store.Layout.Value;
+            bool barNow = kept is { IsEarlier: true, ArrangesBar: false };
+            Dock.Apply(barNow ? Dock.WithBarNow(kept) : kept);
+            if (barNow)
+            {
+                store.Layout.Set(Dock.Capture());
+            }
         }
         laid = Dock.Capture();
         UseThemeLayout();
+    }
+
+    /// <summary>The first time the person's window shows a folder with a bar that leaves windows out, More Tool Windows' own tip
+    /// says that they are there (<see cref="Docking.DockHost.PointOutMore"/>), once for them, and a screen reader hears it;
+    /// never in a window nobody sees.</summary>
+    private void PointOutMoreOnce()
+    {
+        string key = State.HiddenBanner.Key(State.HiddenBanner.MoreToolWindows, string.Empty);
+        if (Unseen || AgentsOwn || !keepsWorkspace || state is not { } store || store.Banners.Value.Hides(key))
+        {
+            return;
+        }
+        if (!IsActive)
+        {
+            Activated -= PointOutAsActivated;
+            Activated += PointOutAsActivated;
+            return;
+        }
+        if (Dock.PointOutMore())
+        {
+            store.Banners.Set(store.Banners.Value with { Hidden = [.. store.Banners.Value.Hidden, key] });
+            announcer.Tell(Docking.DockingWords.MoreAreHere, Urgency.Polite);
+        }
+    }
+
+    private void PointOutAsActivated(object? sender, EventArgs e)
+    {
+        Activated -= PointOutAsActivated;
+        UiThread.Post(PointOutMoreOnce);
     }
 
     /// <summary>The window's change of layout made the person's, which another window takes at its next folder's opening,
@@ -1363,6 +1418,8 @@ public partial class MainWindow : IdeWindow
         OfferAgents();
         ListenForGodotEditors();
         ListenForUnityEditors();
+        // Once the folder's window is laid out.
+        UiThread.Post(PointOutMoreOnce);
     }
 
     /// <summary>The Structure tool window, built as it is first shown or asked for.</summary>

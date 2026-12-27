@@ -88,13 +88,13 @@
     <value>Dock</value>
     <comment>A tool window's header button and menu item docking it where it was shown over the editors.</comment>
   </data>
-  <data name="HiddenToolWindows" xml:space="preserve">
-    <value>Hidden Tool Windows</value>
-    <comment>The tip of the button listing a place's tabs that have no room.</comment>
+  <data name="MoreAreHere" xml:space="preserve">
+    <value>The other tool windows are in here</value>
+    <comment>Said once to a person, in the tip of the button More Tool Windows (⋮) at the foot of the tool windows' bar, the first time their window shows a bar without every window's icon; a screen reader hears it too.</comment>
   </data>
   <data name="MoreToolWindows" xml:space="preserve">
     <value>More Tool Windows</value>
-    <comment>The tip of a stripe's button listing the windows it has no room for.</comment>
+    <comment>The button (⋮) at the end of the tool windows' bar, or of a row of their tabs, that lists every tool window, and its action in Find Action.</comment>
   </data>
   <data name="MoveTo" xml:space="preserve">
     <value>Move to</value>

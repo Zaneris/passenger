@@ -45,7 +45,9 @@ public partial class MainWindow
             return find;
         }, Docking.ToolAnchor.BottomLeft)
         {
+            Purpose = ToolWindowPurposes.Find,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WhenShown,
             Action = AppActions.ShowFind,
             ActionTitle = ActionTitles.ShowFind,
             Tools = () => find?.Tabs,

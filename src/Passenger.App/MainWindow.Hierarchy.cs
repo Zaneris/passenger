@@ -26,7 +26,9 @@ public partial class MainWindow
             return hierarchy;
         }, Docking.ToolAnchor.RightTop)
         {
+            Purpose = ToolWindowPurposes.Hierarchy,
             Serves = ToolWindowServes.EveryFolder,
+            Comes = Docking.ToolWindowComes.WhenShown,
             ExpandAll = () => IdeErrors.Observe(Hierarchy.ExpandAllAsync()),
             CollapseAll = () => Hierarchy.CollapseAll(),
         });

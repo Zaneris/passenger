@@ -2914,6 +2914,16 @@ public static class Ui
     {
         window.DockHost.WhyUnserved = _ => null;
         window.DockHost.Serve();
+        GiveEveryIcon(window);
+    }
+
+    /// <summary>Has every tool window on its stripe, or in its place's tabs, those waiting for their first use too.</summary>
+    public static void GiveEveryIcon(Passenger.App.MainWindow window)
+    {
+        foreach (Passenger.App.Docking.ToolWindow waiting in window.DockHost.Windows.Where(w => w.IsClosed).ToList())
+        {
+            window.DockHost.SetOnStripe(waiting.Id, true);
+        }
         Settle();
     }
 
@@ -3228,6 +3238,9 @@ public static class Ui
             }
             if (i == path.Length - 1)
             {
+                // A menu longer than the window scrolls to its rows.
+                item.BringIntoView();
+                Settle();
                 Click(item, settle: settle);
                 break;
             }

@@ -11,7 +11,7 @@ namespace Passenger.App.Docking;
 /// <summary>Under titled tabs, one edge of the frame (a side's, or the foot's) where the windows of its places that show
 /// none are named (<see cref="HiddenPlace"/>): a side's run down it, the upper place's before the lower's; the foot's run
 /// across, the left place's from its start and the right's to its end (<see cref="TwoPlaces"/>). Each place names there
-/// what its foot had in sight, the rest behind its Hidden Tool Windows.</summary>
+/// what its foot had in sight, the rest behind More Tool Windows.</summary>
 internal sealed class EdgeTabs : Border
 {
     /// <summary>How broad an edge with tabs stands.</summary>
@@ -37,7 +37,7 @@ internal sealed class EdgeTabs : Border
         Classes.Add(StyleClasses.EdgeTabs);
         Classes.Set(StyleClasses.EdgeTabsDown, down);
         IsVisible = false;
-        // A right click on a tab opens its window's Options; beside the tabs it lists the side's closed windows.
+        // A right click on a tab opens its window's Options; beside the tabs it lists the windows to put in tabs or take out.
         AddHandler(ContextRequestedEvent, (_, e) =>
         {
             e.Handled = true;
@@ -47,13 +47,16 @@ internal sealed class EdgeTabs : Border
             }
             else
             {
-                host.ListClosed(this, e.TryGetPosition(this, out Point at) ? AnchorAt(at) : this.first.Place);
+                host.ListWindows(this, e.TryGetPosition(this, out Point _) ? PlacementMode.Pointer : listed, switches: true);
             }
         });
     }
 
     /// <summary>Styled as a Border of its own class (Shell.axaml's edgeTabs), its look the theme's.</summary>
     protected override Type StyleKeyOverride => typeof(Border);
+
+    /// <summary>Its two places' rows of tabs.</summary>
+    public IEnumerable<(FittingTabs Row, ToolAnchor Place)> Rows => [(first.Row, first.Place), (second.Row, second.Place)];
 
     /// <summary>What the edge is told as, entered as one of the window's regions.</summary>
     public Words Said { get; }
@@ -80,7 +83,7 @@ internal sealed class EdgeTabs : Border
 
 /// <summary>The tabs of a place that shows no window, along the frame's edge or at the end of the foot of the place beside
 /// it in its area: those its foot had in sight (<see cref="TabsInSight"/>), the one open over the editors among them, its
-/// own Hidden Tool Windows listing the rest. A click opens a docked window over the editors with the keys
+/// own More Tool Windows listing the rest. A click opens a docked window over the editors with the keys
 /// (<see cref="DockHost.Peek"/>) and closes it again, opens one that floats or stands among the editors where it stands,
 /// and a drag moves it as a titled tab's does. Each takes the keys, Enter or Space opening it, and is a button of its name
 /// to a screen reader, as a stripe icon is.</summary>
@@ -88,30 +91,28 @@ internal sealed class HiddenPlace
 {
     private readonly DockHost host;
     private readonly bool down;
-    private readonly PlacementMode listed;
     private readonly Dictionary<ToolWindow, Border> tabs = [];
 
     /// <param name="down">Whether its tabs run down a side.</param>
-    /// <param name="listed">Where Hidden Tool Windows' menu opens beside its button.</param>
+    /// <param name="listed">Where More Tool Windows' menu opens beside its button.</param>
     public HiddenPlace(DockHost host, ToolAnchor place, bool down, PlacementMode listed)
     {
         this.host = host;
         this.down = down;
-        this.listed = listed;
         Place = place;
-        Button more = ToolButtons.Of(IconKeys.ChevronDown, DockingWords.HiddenToolWindows);
+        Button more = ToolButtons.Of(IconKeys.More, DockingWords.MoreToolWindows);
         // It lists windows to go to, as the tabs beside it do, so it takes the keys as they do.
         more.Focusable = true;
         more.HorizontalAlignment = HorizontalAlignment.Center;
         more.VerticalAlignment = VerticalAlignment.Center;
         Row = new FittingTabs(more, down) { Fills = false, IsVisible = false };
-        more.Click += (_, _) => host.ListHidden(more, [.. Row.Tabs.Where(Row.IsGone).Select(tab => tabs.First(t => t.Value == tab).Key)], host.EdgeTabClicked, this.listed);
+        more.Click += (_, _) => host.ListWindows(more, listed, switches: false);
     }
 
     /// <summary>The place whose windows it names.</summary>
     public ToolAnchor Place { get; }
 
-    /// <summary>Its tabs and their Hidden Tool Windows, in a row or down a column.</summary>
+    /// <summary>Its tabs and their More Tool Windows, in a row or down a column.</summary>
     public FittingTabs Row { get; }
 
     /// <summary>Whether any window has a tab here.</summary>
@@ -166,7 +167,7 @@ internal sealed class HiddenPlace
 /// <summary>Two places' tabs on one line, the first place's from its start and the second's after it, or across to the
 /// line's end where the second place stands there (<see cref="SecondAtEnd"/>): each has the room it wants while both fit,
 /// else half, one wanting less leaving the rest to the other, so neither pushes the other off and each lists what has no
-/// room behind its own Hidden Tool Windows.</summary>
+/// room behind its own More Tool Windows.</summary>
 internal sealed class TwoPlaces : Panel
 {
     private readonly Control first;

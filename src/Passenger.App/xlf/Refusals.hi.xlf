@@ -1897,6 +1897,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">Android SDK में {package} नहीं है, वह प्लेटफ़ॉर्म जिसके लिए .NET android वर्कलोड बिल्ड करता है: इसे SDK के sdkmanager (sdkmanager "{package}") या Android Studio के SDK Manager से इंस्टॉल करें</target>
         <note>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</note>
       </trans-unit>
+      <trans-unit id="LayoutIsThePersons">
+        <source>Only the person puts their tool windows back in the default layout from What's New: ask them to</source>
+        <target state="translated" state-qualifier="leveraged-mt">नया क्या है से केवल व्यक्ति ही अपनी टूल विंडो को डिफ़ॉल्ट लेआउट में लौटाता है: उनसे कहें</target>
+        <note>An agent's input on the link Restore Default Layout over What's New: how the person arranged their tool windows is theirs.</note>
+      </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
         <target state="translated" state-qualifier="leveraged-mt">केवल व्यक्ति ही Passenger को उसके अपडेट में पुनरारंभ करता है, जो उनकी विंडो बंद करता है और वहाँ चल रहा सब खत्म करता है: स्टेटस बार में अपडेट की सूचना से उनसे कहें</target>
@@ -2138,9 +2143,9 @@ Godot का हेडलेस एडिटर
         <note>Mark Object on a row whose value is no object (a number, a bool), which is copied as it goes.</note>
       </trans-unit>
       <trans-unit id="NoCloneChosen">
-        <source>Choose a group of clones in the Clones window</source>
-        <target state="translated" state-qualifier="leveraged-mt">क्लोन विंडो में क्लोन का एक समूह चुनें</target>
-        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</note>
+        <source>Choose a group of clones on the Clones tab</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्लोन टैब में क्लोन का एक समूह चुनें</target>
+        <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen on the Clones tab of the window Code Quality.</note>
       </trans-unit>
       <trans-unit id="FirstClone">
         <source>This is the group's first clone</source>

@@ -1553,13 +1553,13 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         window.Height = MainWindow.SmallestHeight;
         Ui.Settle();
         StripeButtonsFit(window);
-        ToggleButton more = window.DockHost.GetVisualDescendants().OfType<ToggleButton>().First(b => ToolTip.GetTip(b) as string == "More Tool Windows" && b.IsEffectivelyVisible);
+        ToggleButton more = window.DockHost.GetVisualDescendants().OfType<ToggleButton>().First(b => Equals(ToolTip.GetTip(b), Passenger.App.Docking.DockingWords.MoreToolWindows.Shown) && b.IsEffectivelyVisible);
         string[] hidden = [.. window.DockHost.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Tag is string && !b.IsVisible).Select(b => (string)b.Tag!)];
         Assert.NotEmpty(hidden);
         Ui.Click(more);
-        ContextMenu menu = window.GetVisualDescendants().OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen)
-            ?? throw new Xunit.Sdk.XunitException("More opened no menu of the tool windows it holds");
-        Assert.Equal(hidden.Length, menu.Items.Count);
+        ContextMenu menu = window.DockHost.WindowsMenu ?? throw new Xunit.Sdk.XunitException("More opened no menu of the tool windows it holds");
+        string[] listed = [.. menu.Items.OfType<MenuItem>().Select(i => MenuChoice.NameOf(i)!)];
+        Assert.All(hidden, id => Assert.Contains(window.DockHost[id].Title.Shown, listed));
         menu.Close();
         Ui.Settle();
     }

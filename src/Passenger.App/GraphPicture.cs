@@ -156,7 +156,7 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
 
     /// <summary>Fits the graph as it is next arranged, laid out anew: in view whole however large it came out, but no
     /// smaller than <see cref="FitsNoSmallerThan"/>.</summary>
-    protected void FitWhenArranged()
+    public void FitWhenArranged()
     {
         fitting = true;
         InvalidateArrange();

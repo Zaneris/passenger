@@ -858,6 +858,8 @@ public sealed class EditorGroup : DockPanel
         UnsavedText? left = file ? document.LeftUnsaved : null;
         Words[] said = [.. new[] { document.IsReadOnly && file ? document.Origin : null, conflicted ? EditorWords.Conflicted : null,
             left is null ? null : EditorWords.UnsavedHere(Moments.Words(left.Time, MomentParts.InSentence)), document.Notice, document.EncodingWarning }.OfType<Words>()];
+        // What a notice over release notes offers is read whole before it is taken.
+        banner.Wraps = document is { IsReleaseNotes: true, Notice: not null };
         banner.Say(said.Length > 0 ? said.Skip(1).Aggregate(said[0], EditorWords.BannerApart) : null);
         bannerLink.IsVisible = document.NoticeAction is not null;
         ShownWords.Set(bannerLink, ContentControl.ContentProperty, document.NoticeAction?.Text);
