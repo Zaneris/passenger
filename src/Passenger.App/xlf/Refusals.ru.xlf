@@ -822,6 +822,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Конфигурация «{name}» выполняет скрипт из package.json через менеджер пакетов. Выберите «Запустить». В Passenger отладка и профилирование доступны для программ .NET</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="ShellOnlyRuns">
+        <source>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Конфигурация «{name}» выполняет команду оболочки. Выберите «Запустить». В Passenger отладка и профилирование доступны для программ .NET</target>
+        <note>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</note>
+      </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
         <target state="translated" state-qualifier="leveraged-mt">Открытая папка не является проектом Unity и не находится внутри него (рядом с папкой Assets нет ProjectSettings/ProjectVersion.txt)</target>

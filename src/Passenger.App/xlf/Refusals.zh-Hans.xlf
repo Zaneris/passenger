@@ -822,6 +822,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{name} 使用其包管理器运行 package.json 脚本，由“运行”启动：Passenger 调试和探查的是 .NET 程序</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="ShellOnlyRuns">
+        <source>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 运行 Shell 命令，由“运行”启动：Passenger 调试和探查的是 .NET 程序</target>
+        <note>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</note>
+      </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
         <target state="translated" state-qualifier="leveraged-mt">打开的文件夹不是 Unity 项目，也不在任何 Unity 项目中（Assets 文件夹旁没有 ProjectSettings/ProjectVersion.txt）</target>

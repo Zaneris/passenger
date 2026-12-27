@@ -459,7 +459,7 @@ public sealed partial class TerminalSession : IAsyncDisposable
     {
         if (OperatingSystem.IsWindows())
         {
-            string powershell = Programs.OnPath("pwsh.exe") ?? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+            string powershell = ShellScripts.PowerShell;
             // PSReadLine reads no variable for its history, so it is told before the first prompt reads the person's own.
             return string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HISTFILE"))
                 ? (powershell, ["-NoLogo"])

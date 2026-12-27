@@ -380,6 +380,26 @@
     <value>its folder {folder} is gone</value>
     <comment>Why a command part of a run configuration cannot start (CannotStartPart's why): the folder it runs in is gone.</comment>
   </data>
+  <data name="ScriptFileGone" xml:space="preserve">
+    <value>its script {file} is gone</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": {file} the script file's path.</comment>
+  </data>
+  <data name="ShellNotFound" xml:space="preserve">
+    <value>{program}, which runs its script, is not on this machine</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": {program} the shell or interpreter, by its name or path.</comment>
+  </data>
+  <data name="NothingRunsScript" xml:space="preserve">
+    <value>nothing says what runs {file} here: name its shell, or the program on its first line (#!)</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": on Windows, a script whose extension and first line name no program. {file} the script file's path.</comment>
+  </data>
+  <data name="BatchOnWindowsAlone" xml:space="preserve">
+    <value>{file} is a batch file, which runs on Windows alone</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": {file} a .cmd or .bat file's path.</comment>
+  </data>
+  <data name="CmdRunsBatchAlone" xml:space="preserve">
+    <value>cmd runs .cmd and .bat files alone, and {file} is neither</value>
+    <comment>Why a shell command configuration cannot run, after its name and "cannot run:": the shell named for it is Windows' cmd. {file} the script file's path.</comment>
+  </data>
   <data name="ProgramNotFound" xml:space="preserve">
     <value>{program} was not found</value>
     <comment>Why a command part of a run configuration cannot start (CannotStartPart's why): the program it names by a path is not there.</comment>
@@ -1788,6 +1808,10 @@
     <value>it names no script of its package.json to run</value>
     <comment>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</comment>
   </data>
+  <data name="NamesNoShellCommand" xml:space="preserve">
+    <value>it names no script file and no commands to run</value>
+    <comment>Why a shell command configuration cannot run here, after its name and "cannot run here:".</comment>
+  </data>
   <data name="StartsNoPart" xml:space="preserve">
     <value>it starts no part: each is set to None</value>
     <comment>Why a run of several parts cannot start here, after its name and "cannot run here:"; None is the action a part is set to, as its table says it.</comment>
@@ -2220,6 +2244,50 @@
     <value>package.json Script</value>
     <comment>Edit Configurations: a configuration's kind, in its Kind row.</comment>
   </data>
+  <data name="ShellKind" xml:space="preserve">
+    <value>Shell Command</value>
+    <comment>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu: one that runs a shell script, a file or commands typed in place.</comment>
+  </data>
+  <data name="ShellRunsLabel" xml:space="preserve">
+    <value>Runs</value>
+    <comment>Edit Configurations: a shell command's row's label, before its choice of a script file or commands typed here.</comment>
+  </data>
+  <data name="ShellRunsFile" xml:space="preserve">
+    <value>A script file</value>
+    <comment>Edit Configurations: a choice of what a shell command runs.</comment>
+  </data>
+  <data name="ShellRunsTyped" xml:space="preserve">
+    <value>Commands typed here</value>
+    <comment>Edit Configurations: a choice of what a shell command runs: the lines in the Commands box.</comment>
+  </data>
+  <data name="ScriptFileLabel" xml:space="preserve">
+    <value>Script file</value>
+    <comment>Edit Configurations: a shell command's row's label: the script file it runs.</comment>
+  </data>
+  <data name="CommandsLabel" xml:space="preserve">
+    <value>Commands</value>
+    <comment>Edit Configurations: a shell command's row's label: the commands typed in place, a line each.</comment>
+  </data>
+  <data name="CommandsPlaceholder" xml:space="preserve">
+    <value>One command a line, as in a terminal</value>
+    <comment>Edit Configurations: what a shell command's Commands box says while empty.</comment>
+  </data>
+  <data name="ShellLabel" xml:space="preserve">
+    <value>Shell</value>
+    <comment>Edit Configurations: a shell command's row's label: the shell that runs its script.</comment>
+  </data>
+  <data name="ShellOfScript" xml:space="preserve">
+    <value>The one the script names, else {shell}</value>
+    <comment>Edit Configurations: what a shell command's Shell box says while empty, for a script file: the program its first line (#!) or its extension names. {shell} the shell taken where neither does, as sh or powershell.exe.</comment>
+  </data>
+  <data name="ShellArgumentsPlaceholder" xml:space="preserve">
+    <value>Given to the script</value>
+    <comment>Edit Configurations: what a shell command's Program arguments box says while empty.</comment>
+  </data>
+  <data name="ShellDirectoryPlaceholder" xml:space="preserve">
+    <value>The open folder</value>
+    <comment>Edit Configurations: what a shell command's Working directory box says while empty.</comment>
+  </data>
   <data name="SeveralPartsKind" xml:space="preserve">
     <value>Several Parts</value>
     <comment>Edit Configurations: a run of several parts together, as its Kind row and Add New Configuration's menu name it.</comment>
@@ -2303,6 +2371,10 @@
   <data name="NoProjectToRun" xml:space="preserve">
     <value>{name} has no project to run</value>
     <comment>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</comment>
+  </data>
+  <data name="NoShellCommandToRun" xml:space="preserve">
+    <value>{name} has no script file and no commands to run</value>
+    <comment>Why a shell command configuration is refused by Edit Configurations' Apply or OK.</comment>
   </data>
   <data name="LinksUnavailableAppHost" xml:space="preserve">
     <value>{name} links an AppHost that is not available in this solution</value>
@@ -2518,6 +2590,10 @@
   </data>
   <data name="ShareRunsScript" xml:space="preserve">
     <value>{name} runs a package.json script: a launch profile saved here runs a .NET project</value>
+    <comment>Why Save as Launch Profile cannot save a configuration.</comment>
+  </data>
+  <data name="ShareRunsShell" xml:space="preserve">
+    <value>{name} runs a shell command: a launch profile saved here runs a .NET project</value>
     <comment>Why Save as Launch Profile cannot save a configuration.</comment>
   </data>
   <data name="ProjectOfNotLoaded" xml:space="preserve">

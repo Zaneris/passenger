@@ -93,6 +93,9 @@ public static partial class UserTemporary
     /// <summary>The kind of a state's own folder holding what a look through a program for native AOT writes, a process's own each.</summary>
     public const string AotLooks = "aot";
 
+    /// <summary>The kind of a state's own folder holding the commands typed in place in a run configuration, as the files its shell runs, a process's own each.</summary>
+    public const string ShellCommands = "commands";
+
     /// <summary>What begins the kind of a state's own folder holding an installation's dotnet alone, a process's own each.</summary>
     public const string DotnetHosts = "dotnet-";
 
@@ -111,8 +114,8 @@ public static partial class UserTemporary
             : null;
 
     /// <summary>Whether a kind of state's folder holds only what processes made for themselves, each named for its process
-    /// first: the state's own (its sockets, <see cref="SocketFolders"/>), and the language servers', looks for AOT, SDK's and dotnet's.</summary>
-    private static bool ByProcess(string kind) => kind.Length == 0 || kind == LanguageServers || kind == AotLooks || kind == SdkTemporary.Kind || kind.StartsWith(DotnetHosts, StringComparison.Ordinal);
+    /// first: the state's own (its sockets, <see cref="SocketFolders"/>), and the language servers', looks for AOT, shell commands', SDK's and dotnet's.</summary>
+    private static bool ByProcess(string kind) => kind.Length == 0 || kind == LanguageServers || kind == AotLooks || kind == ShellCommands || kind == SdkTemporary.Kind || kind.StartsWith(DotnetHosts, StringComparison.Ordinal);
 
     /// <summary>Takes from <paramref name="within"/> what Passengers no longer running left of every state's folders, killed
     /// with their watchdog or as the machine stopped: in each kind made a process's own at a time (<see cref="ByProcess"/>),

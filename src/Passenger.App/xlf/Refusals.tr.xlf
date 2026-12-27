@@ -822,6 +822,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">{name}, Çalıştır’ın başlattığı paket yöneticisiyle bir package.json betiği çalıştırıyor: Passenger .NET programlarında hata ayıklar ve onların profilini oluşturur</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="ShellOnlyRuns">
+        <source>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, Çalıştır’ın başlattığı bir kabuk komutu çalıştırıyor: Passenger .NET programlarında hata ayıklar ve onların profilini oluşturur</target>
+        <note>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</note>
+      </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
         <target state="translated" state-qualifier="leveraged-mt">Açık klasör bir Unity projesi değil ve bir Unity projesinin içinde de değil (bir Assets klasörünün yanında ProjectSettings/ProjectVersion.txt yok)</target>

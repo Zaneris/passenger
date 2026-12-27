@@ -462,6 +462,31 @@
         <target state="translated" state-qualifier="leveraged-mt">su carpeta {folder} ya no existe</target>
         <note>Why a command part of a run configuration cannot start (CannotStartPart's why): the folder it runs in is gone.</note>
       </trans-unit>
+      <trans-unit id="ScriptFileGone">
+        <source>its script {file} is gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">su script {file} ya no existe</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="ShellNotFound">
+        <source>{program}, which runs its script, is not on this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program}, que ejecuta su script, no está en este equipo</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {program} the shell or interpreter, by its name or path.</note>
+      </trans-unit>
+      <trans-unit id="NothingRunsScript">
+        <source>nothing says what runs {file} here: name its shell, or the program on its first line (#!)</source>
+        <target state="translated" state-qualifier="leveraged-mt">nada indica qué ejecuta {file} aquí: indica su shell, o el programa en su primera línea (#!)</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": on Windows, a script whose extension and first line name no program. {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="BatchOnWindowsAlone">
+        <source>{file} is a batch file, which runs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} es un archivo por lotes, que solo se ejecuta en Windows</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} a .cmd or .bat file's path.</note>
+      </trans-unit>
+      <trans-unit id="CmdRunsBatchAlone">
+        <source>cmd runs .cmd and .bat files alone, and {file} is neither</source>
+        <target state="translated" state-qualifier="leveraged-mt">cmd solo ejecuta archivos .cmd y .bat, y {file} no es ninguno de ellos</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": the shell named for it is Windows' cmd. {file} the script file's path.</note>
+      </trans-unit>
       <trans-unit id="ProgramNotFound">
         <source>{program} was not found</source>
         <target state="translated" state-qualifier="leveraged-mt">No se encontró {program}</target>
@@ -2222,6 +2247,11 @@
         <target state="translated" state-qualifier="leveraged-mt">no designa ningún script de su package.json que ejecutar</target>
         <note>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</note>
       </trans-unit>
+      <trans-unit id="NamesNoShellCommand">
+        <source>it names no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">no designa ningún archivo de script ni comandos que ejecutar</target>
+        <note>Why a shell command configuration cannot run here, after its name and "cannot run here:".</note>
+      </trans-unit>
       <trans-unit id="StartsNoPart">
         <source>it starts no part: each is set to None</source>
         <target state="translated" state-qualifier="leveraged-mt">no inicia ninguna parte: todas están establecidas en Ninguna</target>
@@ -2762,6 +2792,61 @@
         <target state="translated" state-qualifier="leveraged-mt">Script de package.json</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row.</note>
       </trans-unit>
+      <trans-unit id="ShellKind">
+        <source>Shell Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comando de shell</target>
+        <note>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu: one that runs a shell script, a file or commands typed in place.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsLabel">
+        <source>Runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ejecuta</target>
+        <note>Edit Configurations: a shell command's row's label, before its choice of a script file or commands typed here.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsFile">
+        <source>A script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un archivo de script</target>
+        <note>Edit Configurations: a choice of what a shell command runs.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsTyped">
+        <source>Commands typed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comandos escritos aquí</target>
+        <note>Edit Configurations: a choice of what a shell command runs: the lines in the Commands box.</note>
+      </trans-unit>
+      <trans-unit id="ScriptFileLabel">
+        <source>Script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Archivo de script</target>
+        <note>Edit Configurations: a shell command's row's label: the script file it runs.</note>
+      </trans-unit>
+      <trans-unit id="CommandsLabel">
+        <source>Commands</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comandos</target>
+        <note>Edit Configurations: a shell command's row's label: the commands typed in place, a line each.</note>
+      </trans-unit>
+      <trans-unit id="CommandsPlaceholder">
+        <source>One command a line, as in a terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un comando por línea, como en un terminal</target>
+        <note>Edit Configurations: what a shell command's Commands box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellLabel">
+        <source>Shell</source>
+        <target state="translated" state-qualifier="leveraged-mt">Shell</target>
+        <note>Edit Configurations: a shell command's row's label: the shell that runs its script.</note>
+      </trans-unit>
+      <trans-unit id="ShellOfScript">
+        <source>The one the script names, else {shell}</source>
+        <target state="translated" state-qualifier="leveraged-mt">El que indica el script, o si no {shell}</target>
+        <note>Edit Configurations: what a shell command's Shell box says while empty, for a script file: the program its first line (#!) or its extension names. {shell} the shell taken where neither does, as sh or powershell.exe.</note>
+      </trans-unit>
+      <trans-unit id="ShellArgumentsPlaceholder">
+        <source>Given to the script</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se dan al script</target>
+        <note>Edit Configurations: what a shell command's Program arguments box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellDirectoryPlaceholder">
+        <source>The open folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">La carpeta abierta</target>
+        <note>Edit Configurations: what a shell command's Working directory box says while empty.</note>
+      </trans-unit>
       <trans-unit id="SeveralPartsKind">
         <source>Several Parts</source>
         <target state="translated" state-qualifier="leveraged-mt">Varias partes</target>
@@ -2866,6 +2951,11 @@
         <source>{name} has no project to run</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} no tiene ningún proyecto que ejecutar</target>
         <note>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</note>
+      </trans-unit>
+      <trans-unit id="NoShellCommandToRun">
+        <source>{name} has no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} no tiene ningún archivo de script ni comandos que ejecutar</target>
+        <note>Why a shell command configuration is refused by Edit Configurations' Apply or OK.</note>
       </trans-unit>
       <trans-unit id="LinksUnavailableAppHost">
         <source>{name} links an AppHost that is not available in this solution</source>
@@ -3135,6 +3225,11 @@
       <trans-unit id="ShareRunsScript">
         <source>{name} runs a package.json script: a launch profile saved here runs a .NET project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ejecuta un script de package.json: un perfil de inicio guardado aquí ejecuta un proyecto .NET</target>
+        <note>Why Save as Launch Profile cannot save a configuration.</note>
+      </trans-unit>
+      <trans-unit id="ShareRunsShell">
+        <source>{name} runs a shell command: a launch profile saved here runs a .NET project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ejecuta un comando de shell: un perfil de inicio guardado aquí ejecuta un proyecto .NET</target>
         <note>Why Save as Launch Profile cannot save a configuration.</note>
       </trans-unit>
       <trans-unit id="ProjectOfNotLoaded">

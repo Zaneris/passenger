@@ -61,6 +61,9 @@ public sealed class RunConfigurationsDialog : IdeWindow
     /// of GDScript alone has none of.</summary>
     private readonly Control[] builtRows = new Control[3];
 
+    /// <summary>The rows of what a shell command runs: its script file, or its commands typed in place.</summary>
+    private readonly Control[] shellRows = new Control[2];
+
     /// <summary>The rows of how Passenger starts the program, which a game Godot's editor plays takes none of.</summary>
     private readonly Control[] launchRows = new Control[5];
     private readonly CancellationTokenSource aspireLifetime = new();
@@ -157,6 +160,25 @@ public sealed class RunConfigurationsDialog : IdeWindow
         ArgumentsBox = Field(LaunchWords.OwnArgumentsPlaceholder);
         ArgumentsBox.Name = "ArgumentsBox";
         WorkingDirectoryBox = Field(LaunchWords.OwnWorkingDirectoryPlaceholder);
+        ShellRunsBox = new FormDropDown { ItemsSource = DropDown.Choices([LaunchWords.ShellRunsFile, LaunchWords.ShellRunsTyped]), Name = "ShellRunsBox" };
+        ScriptFileBox = Field();
+        ScriptFileBox.Name = "ScriptFileBox";
+        CommandsBox = new TextBox
+        {
+            AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, MinHeight = 120, Classes = { StyleClasses.Code }, Name = "CommandsBox",
+            [ShownWords.PlaceholderTextProperty] = LaunchWords.CommandsPlaceholder,
+        };
+        ShellBox = new FormDropDown { IsEditable = true, Name = "ShellBox" };
+        ShellRunsBox.SelectionChanged += (_, _) => Edit(c => c with { TypedInPlace = ShellRunsBox.SelectedIndex == 1 }, reshow: true);
+        TypedText.Hear(ScriptFileBox, () => Edit(c => c with { ScriptFile = Full(ScriptFileBox.Text) }));
+        TypedText.Hear(CommandsBox, () => Edit(c => c with { Commands = CommandsBox.Text ?? string.Empty }));
+        ShellBox.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ComboBox.TextProperty)
+            {
+                Edit(c => c with { Shell = ShellBox.Text?.Trim() ?? string.Empty });
+            }
+        };
         BuildBox = new CheckBox { [ShownWords.ContentProperty] = LaunchWords.BuildFirst };
         // Its words a TextBlock of their own, which a change from the source marks as a row's label is marked.
         TextBlock consoleWords = new WrappingWords { [ShownWords.TextProperty] = LaunchWords.UseExternalConsole };
@@ -296,8 +318,12 @@ public sealed class RunConfigurationsDialog : IdeWindow
             (builtRows[1] = Row(LaunchWords.LaunchProfileLabel, new WrapPanel { ItemSpacing = Gaps.Normal, LineSpacing = Gaps.Small, Children = { ProfileBox, SaveAsProfileButton } }, top: true), [RunKind.Project]),
             (launchRows[0] = Row(LaunchWords.ExePathLabel, ProgramBox, fields: ["program"]), [RunKind.Project]),
             (Row(LaunchWords.ScriptLabel, ScriptText, fields: ["script"]), [RunKind.Script]),
-            (launchRows[1] = Row(LaunchWords.ProgramArgumentsLabel, ArgumentsBox, fields: ["arguments"]), [RunKind.Project, RunKind.Script]),
-            (launchRows[2] = Row(LaunchWords.WorkingDirectoryLabel, WorkingDirectoryBox, fields: ["workingDirectory"]), [RunKind.Project]),
+            (Row(LaunchWords.ShellRunsLabel, ShellRunsBox), [RunKind.Shell]),
+            (shellRows[0] = Row(LaunchWords.ScriptFileLabel, BrowseRow.Of(ScriptFileBox, PickScriptAsync)), [RunKind.Shell]),
+            (shellRows[1] = Row(LaunchWords.CommandsLabel, CommandsBox, top: true), [RunKind.Shell]),
+            (Row(LaunchWords.ShellLabel, ShellBox), [RunKind.Shell]),
+            (launchRows[1] = Row(LaunchWords.ProgramArgumentsLabel, ArgumentsBox, fields: ["arguments"]), [RunKind.Project, RunKind.Script, RunKind.Shell]),
+            (launchRows[2] = Row(LaunchWords.WorkingDirectoryLabel, WorkingDirectoryBox, fields: ["workingDirectory"]), [RunKind.Project, RunKind.Shell]),
             (Row(LaunchWords.ComposeFilesLabel, ComposeFilesBox, fields: ["composeFiles"]), [RunKind.Compose]),
             (Row(LaunchWords.EnvFilesLabel, EnvFilesBox, fields: ["envFiles"]), [RunKind.Compose]),
             (Row(LaunchWords.ProfilesLabel, ProfilesBox, fields: ["profiles"]), [RunKind.Compose]),
@@ -310,8 +336,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
             (Row(null, KeepBackingBox, marked: keepWords, fields: ["keepBackingServices"]), [RunKind.Compose]),
             (telemetryRow = Row(null, TelemetryBox, marked: telemetryWords, fields: ["telemetry"]), [RunKind.Project, RunKind.Compose, RunKind.Dockerfile, RunKind.SdkContainer]),
             (launchRows[3] = Row(LaunchWords.EnvironmentLabel, variables, top: true, fields: ["environment"]),
-                [RunKind.Project, RunKind.Dockerfile, RunKind.SdkContainer, RunKind.Script]),
-            (launchRows[4] = Row(null, ConsoleBox, marked: consoleWords, fields: ["console"]), [RunKind.Project, RunKind.Script]),
+                [RunKind.Project, RunKind.Dockerfile, RunKind.SdkContainer, RunKind.Script, RunKind.Shell]),
+            (launchRows[4] = Row(null, ConsoleBox, marked: consoleWords, fields: ["console"]), [RunKind.Project, RunKind.Script, RunKind.Shell]),
             (browserRows[0], [RunKind.Project, RunKind.Compose, RunKind.Dockerfile, RunKind.SdkContainer]),
             (browserRows[1], [RunKind.Project, RunKind.Compose, RunKind.Dockerfile, RunKind.SdkContainer]),
             (browserRows[2], [RunKind.Project, RunKind.Compose, RunKind.Dockerfile, RunKind.SdkContainer]),
@@ -569,6 +595,55 @@ public sealed class RunConfigurationsDialog : IdeWindow
     /// <summary>A package.json script configuration's script and its package's folder.</summary>
     public TextBlock ScriptText { get; } = new() { VerticalAlignment = VerticalAlignment.Center };
 
+    /// <summary>What a shell command runs: a script file, or commands typed in place.</summary>
+    public ComboBox ShellRunsBox { get; }
+
+    /// <summary>A shell command's script file (relative to the open folder or full).</summary>
+    public TextBox ScriptFileBox { get; }
+
+    /// <summary>A shell command's commands typed in place, a line each.</summary>
+    public TextBox CommandsBox { get; }
+
+    /// <summary>The shell that runs a shell command's script, those this machine has offered (<see cref="Shells"/>), any other
+    /// typed; empty for the script's own, else the system's.</summary>
+    public ComboBox ShellBox { get; }
+
+    /// <summary>Finds the shells this machine has, asked once a shell command is shown, as a search may start a program.</summary>
+    public Func<Task<IReadOnlyList<string>>>? Shells { get; init; }
+
+    private bool shellsOffered;
+
+    /// <summary>The machine's shells offered in the shell's box, what is typed there kept.</summary>
+    private async Task OfferShellsAsync()
+    {
+        if (shellsOffered || Shells is not { } find)
+        {
+            return;
+        }
+        shellsOffered = true;
+        IReadOnlyList<string> found = await BackgroundWork.Run(find);
+        string? typed = ShellBox.Text;
+        bool was = showing;
+        showing = true;
+        try
+        {
+            ShellBox.ItemsSource = found;
+            ShellBox.Text = typed;
+        }
+        finally
+        {
+            showing = was;
+        }
+    }
+
+    private async Task PickScriptAsync()
+    {
+        if (await Pickers.FileAsync(this, LaunchWords.ScriptFileLabel, Folder) is { } picked)
+        {
+            ScriptFileBox.Text = Shown(Core.PathNames.Canonical(picked));
+        }
+    }
+
     /// <summary>A Compose configuration's files, the base first, separated by ';' (relative to the open folder or full).</summary>
     public TextBox ComposeFilesBox { get; }
 
@@ -701,6 +776,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
         RunKind.Dockerfile => LaunchWords.DockerfileKind,
         RunKind.SdkContainer => LaunchWords.SdkContainerKind,
         RunKind.Script => LaunchWords.ScriptKind,
+        RunKind.Shell => LaunchWords.ShellKind,
         _ => LaunchWords.DotnetProjectKind,
     };
 
@@ -1018,9 +1094,14 @@ public sealed class RunConfigurationsDialog : IdeWindow
             {
                 return (row, LaunchWords.TwoNamed(configuration.Name));
             }
-            if (configuration.Kind == RunKind.Compose ? configuration.ComposeFiles.Count == 0 : configuration.Project.Length == 0)
+            if ((configuration.Kind switch
+                {
+                    RunKind.Compose => configuration.ComposeFiles.Count == 0 ? LaunchWords.NoComposeFileToRun(configuration.Name) : null,
+                    RunKind.Shell => configuration.RunsNoShellCommand ? LaunchWords.NoShellCommandToRun(configuration.Name) : null,
+                    _ => configuration.Project.Length == 0 ? LaunchWords.NoProjectToRun(configuration.Name) : null,
+                }) is { } nothing)
             {
-                return (row, configuration.Kind == RunKind.Compose ? LaunchWords.NoComposeFileToRun(configuration.Name) : LaunchWords.NoProjectToRun(configuration.Name));
+                return (row, nothing);
             }
             if (configuration.LinkedAppHosts.Count > 0 && (configuration.IsContainer || !configuration.Aspire
                 || configuration.LinkedAppHosts.Any(path => Core.PathNames.Same(path, configuration.Project)
@@ -1038,7 +1119,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private void ChooseKind()
     {
         ContextMenu menu = new();
-        foreach (RunKind kind in (ReadOnlySpan<RunKind>)[RunKind.Project, RunKind.Projects, RunKind.Compose, RunKind.Dockerfile, RunKind.SdkContainer])
+        foreach (RunKind kind in (ReadOnlySpan<RunKind>)[RunKind.Project, RunKind.Shell, RunKind.Projects, RunKind.Compose, RunKind.Dockerfile, RunKind.SdkContainer])
         {
             // A run of several parts is kept in the folder, or beside its solution.
             menu.Items.Add(ToolWindows.ListMenus.Item(KindName(kind), () =>
@@ -1120,11 +1201,12 @@ public sealed class RunConfigurationsDialog : IdeWindow
         {
             Name = RunConfiguration.UniqueName(LaunchWords.UnnamedConfiguration.Shown, Rows.Select(r => r.Name)),
             Kind = kind,
-            Project = kind == RunKind.Compose ? string.Empty : projects.FirstOrDefault()?.Path ?? string.Empty,
+            Project = kind is RunKind.Compose or RunKind.Shell ? string.Empty : projects.FirstOrDefault()?.Path ?? string.Empty,
             Aspire = kind == RunKind.Project && projects.FirstOrDefault()?.IsAspireHost == true,
             ComposeFiles = kind == RunKind.Compose ? [.. generated.Select(g => g.Configuration).FirstOrDefault(g => g.Kind == RunKind.Compose)?.ComposeFiles ?? []] : [],
-            LaunchBrowser = kind != RunKind.Project,
-            BrowserUrl = kind != RunKind.Project ? Containers.ContainerConfigurations.ServiceUrl : string.Empty,
+            LaunchBrowser = kind is not (RunKind.Project or RunKind.Shell),
+            BuildBeforeLaunch = kind != RunKind.Shell,
+            BrowserUrl = kind is not (RunKind.Project or RunKind.Shell) ? Containers.ContainerConfigurations.ServiceUrl : string.Empty,
             RunArguments = kind is RunKind.Dockerfile or RunKind.SdkContainer ? "-P" : string.Empty,
         });
         mine.Add(added);
@@ -1333,12 +1415,22 @@ public sealed class RunConfigurationsDialog : IdeWindow
             TypedText.Set(CopyArgumentsBox, string.Join(Environment.NewLine, shown.CopyArguments));
             ShownWords.Set(ProgramBox, TextBox.PlaceholderTextProperty, godot ? GodotProgram(project?.IsScriptGame == true) : served ? LaunchWords.ServedProgramPlaceholder : LaunchWords.OwnProgramPlaceholder);
             ShownWords.Set(ArgumentsBox, TextBox.PlaceholderTextProperty,
-                godot ? LaunchWords.GodotArgumentsPlaceholder : served ? LaunchWords.ServedArgumentsPlaceholder : shown.IsScript ? LaunchWords.ScriptConfigurationArgumentsPlaceholder : LaunchWords.OwnArgumentsPlaceholder);
+                godot ? LaunchWords.GodotArgumentsPlaceholder : served ? LaunchWords.ServedArgumentsPlaceholder : shown.IsShell ? LaunchWords.ShellArgumentsPlaceholder : shown.IsScript ? LaunchWords.ScriptConfigurationArgumentsPlaceholder : LaunchWords.OwnArgumentsPlaceholder);
             ShownWords.Set(ScriptText, TextBlock.TextProperty, shown.IsScript ? LaunchWords.ScriptIn(shown.Script, Shown(Path.GetDirectoryName(shown.Project) ?? shown.Project)) : null);
-            ShownWords.Set(WorkingDirectoryBox, TextBox.PlaceholderTextProperty, godot ? LaunchWords.GodotWorkingDirectoryPlaceholder : LaunchWords.OwnWorkingDirectoryPlaceholder);
+            ShownWords.Set(WorkingDirectoryBox, TextBox.PlaceholderTextProperty, godot ? LaunchWords.GodotWorkingDirectoryPlaceholder : shown.IsShell ? LaunchWords.ShellDirectoryPlaceholder : LaunchWords.OwnWorkingDirectoryPlaceholder);
             TypedText.Set(ProgramBox, shown.Program);
             TypedText.Set(ArgumentsBox, shown.Arguments);
             TypedText.Set(WorkingDirectoryBox, shown.WorkingDirectory);
+            ShellRunsBox.SelectedIndex = shown.TypedInPlace ? 1 : 0;
+            TypedText.Set(ScriptFileBox, Shown(shown.ScriptFile));
+            TypedText.Set(CommandsBox, shown.Commands);
+            Words system = Words.Verbatim(Path.GetFileName(ShellScripts.DefaultShell));
+            ShownWords.Set(ShellBox, ComboBox.PlaceholderTextProperty, shown.TypedInPlace ? system : LaunchWords.ShellOfScript(system));
+            ShellBox.Text = shown.Shell;
+            if (shown.IsShell)
+            {
+                IdeErrors.Observe(OfferShellsAsync());
+            }
             BuildBox.IsChecked = shown.BuildBeforeLaunch;
             ConsoleBox.IsChecked = shown.Console == ConsoleKind.Terminal;
             BrowserBox.IsChecked = shown.LaunchBrowser;
@@ -1366,6 +1458,8 @@ public sealed class RunConfigurationsDialog : IdeWindow
             {
                 row.IsVisible = kinds.Contains(shown.Kind);
             }
+            shellRows[0].IsVisible &= !shown.TypedInPlace;
+            shellRows[1].IsVisible &= shown.TypedInPlace;
             linkedRow.IsVisible = !shown.IsContainer && shown.Aspire;
             aspireRow.IsVisible = !shown.IsContainer && shown.Aspire;
             // An AppHost's run has a dashboard of its own, and a Godot game sends no OpenTelemetry.
@@ -1599,7 +1693,7 @@ public sealed class RunConfigurationsDialog : IdeWindow
     private Control Row(Words? label, Control editor, bool top = false, TextBlock? marked = null, string[]? fields = null)
     {
         Grid row = FormRows.Of(label, editor, out TextBlock name, top);
-        editor.HorizontalAlignment = editor is TextBox or StackPanel or ComposeServicesTable or RunPartsTable ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        editor.HorizontalAlignment = editor is TextBox or BrowseRow or StackPanel or ComposeServicesTable or RunPartsTable ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         if (fields is not null)
         {
             TextBlock shown = marked ?? name;

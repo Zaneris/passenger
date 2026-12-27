@@ -462,6 +462,31 @@
         <target state="translated" state-qualifier="leveraged-mt">klasörü {folder} artık yok</target>
         <note>Why a command part of a run configuration cannot start (CannotStartPart's why): the folder it runs in is gone.</note>
       </trans-unit>
+      <trans-unit id="ScriptFileGone">
+        <source>its script {file} is gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">betiği {file} artık yok</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="ShellNotFound">
+        <source>{program}, which runs its script, is not on this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">betiğini çalıştıran {program} bu bilgisayarda yok</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {program} the shell or interpreter, by its name or path.</note>
+      </trans-unit>
+      <trans-unit id="NothingRunsScript">
+        <source>nothing says what runs {file} here: name its shell, or the program on its first line (#!)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} dosyasını burada neyin çalıştırdığını hiçbir şey söylemiyor: kabuğunu ya da ilk satırında programı (#!) belirt</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": on Windows, a script whose extension and first line name no program. {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="BatchOnWindowsAlone">
+        <source>{file} is a batch file, which runs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} bir toplu iş dosyası ve yalnızca Windows’ta çalışır</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} a .cmd or .bat file's path.</note>
+      </trans-unit>
+      <trans-unit id="CmdRunsBatchAlone">
+        <source>cmd runs .cmd and .bat files alone, and {file} is neither</source>
+        <target state="translated" state-qualifier="leveraged-mt">cmd yalnızca .cmd ve .bat dosyalarını çalıştırır, {file} ise ikisi de değil</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": the shell named for it is Windows' cmd. {file} the script file's path.</note>
+      </trans-unit>
       <trans-unit id="ProgramNotFound">
         <source>{program} was not found</source>
         <target state="translated" state-qualifier="leveraged-mt">{program} bulunamadı</target>
@@ -2222,6 +2247,11 @@
         <target state="translated" state-qualifier="leveraged-mt">package.json dosyasından çalıştırılacak hiçbir betik adlandırmıyor</target>
         <note>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</note>
       </trans-unit>
+      <trans-unit id="NamesNoShellCommand">
+        <source>it names no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">çalıştırılacak bir betik dosyası da komut da adlandırmıyor</target>
+        <note>Why a shell command configuration cannot run here, after its name and "cannot run here:".</note>
+      </trans-unit>
       <trans-unit id="StartsNoPart">
         <source>it starts no part: each is set to None</source>
         <target state="translated" state-qualifier="leveraged-mt">hiçbir bölümü başlatmıyor: her biri Yok olarak ayarlı</target>
@@ -2762,6 +2792,61 @@
         <target state="translated" state-qualifier="leveraged-mt">package.json Betiği</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row.</note>
       </trans-unit>
+      <trans-unit id="ShellKind">
+        <source>Shell Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kabuk Komutu</target>
+        <note>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu: one that runs a shell script, a file or commands typed in place.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsLabel">
+        <source>Runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çalıştırır</target>
+        <note>Edit Configurations: a shell command's row's label, before its choice of a script file or commands typed here.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsFile">
+        <source>A script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir betik dosyası</target>
+        <note>Edit Configurations: a choice of what a shell command runs.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsTyped">
+        <source>Commands typed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Buraya yazılan komutlar</target>
+        <note>Edit Configurations: a choice of what a shell command runs: the lines in the Commands box.</note>
+      </trans-unit>
+      <trans-unit id="ScriptFileLabel">
+        <source>Script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Betik dosyası</target>
+        <note>Edit Configurations: a shell command's row's label: the script file it runs.</note>
+      </trans-unit>
+      <trans-unit id="CommandsLabel">
+        <source>Commands</source>
+        <target state="translated" state-qualifier="leveraged-mt">Komutlar</target>
+        <note>Edit Configurations: a shell command's row's label: the commands typed in place, a line each.</note>
+      </trans-unit>
+      <trans-unit id="CommandsPlaceholder">
+        <source>One command a line, as in a terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">Terminaldeki gibi, her satıra bir komut</target>
+        <note>Edit Configurations: what a shell command's Commands box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellLabel">
+        <source>Shell</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kabuk</target>
+        <note>Edit Configurations: a shell command's row's label: the shell that runs its script.</note>
+      </trans-unit>
+      <trans-unit id="ShellOfScript">
+        <source>The one the script names, else {shell}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Betiğin adlandırdığı, yoksa {shell}</target>
+        <note>Edit Configurations: what a shell command's Shell box says while empty, for a script file: the program its first line (#!) or its extension names. {shell} the shell taken where neither does, as sh or powershell.exe.</note>
+      </trans-unit>
+      <trans-unit id="ShellArgumentsPlaceholder">
+        <source>Given to the script</source>
+        <target state="translated" state-qualifier="leveraged-mt">Betiğe verilir</target>
+        <note>Edit Configurations: what a shell command's Program arguments box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellDirectoryPlaceholder">
+        <source>The open folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Açık klasör</target>
+        <note>Edit Configurations: what a shell command's Working directory box says while empty.</note>
+      </trans-unit>
       <trans-unit id="SeveralPartsKind">
         <source>Several Parts</source>
         <target state="translated" state-qualifier="leveraged-mt">Birkaç Bölüm</target>
@@ -2866,6 +2951,11 @@
         <source>{name} has no project to run</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} yapılandırmasının çalıştıracak projesi yok</target>
         <note>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</note>
+      </trans-unit>
+      <trans-unit id="NoShellCommandToRun">
+        <source>{name} has no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} yapılandırmasının çalıştıracak betik dosyası da komutu da yok</target>
+        <note>Why a shell command configuration is refused by Edit Configurations' Apply or OK.</note>
       </trans-unit>
       <trans-unit id="LinksUnavailableAppHost">
         <source>{name} links an AppHost that is not available in this solution</source>
@@ -3135,6 +3225,11 @@
       <trans-unit id="ShareRunsScript">
         <source>{name} runs a package.json script: a launch profile saved here runs a .NET project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} bir package.json betiği çalıştırıyor: burada kaydedilen bir başlatma profili bir .NET projesi çalıştırır</target>
+        <note>Why Save as Launch Profile cannot save a configuration.</note>
+      </trans-unit>
+      <trans-unit id="ShareRunsShell">
+        <source>{name} runs a shell command: a launch profile saved here runs a .NET project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} bir kabuk komutu çalıştırıyor: burada kaydedilen bir başlatma profili bir .NET projesi çalıştırır</target>
         <note>Why Save as Launch Profile cannot save a configuration.</note>
       </trans-unit>
       <trans-unit id="ProjectOfNotLoaded">

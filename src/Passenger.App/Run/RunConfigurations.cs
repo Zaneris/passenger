@@ -591,11 +591,12 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         secrets.Set(apart);
     }
 
-    /// <summary>A configuration as the store keeps it: its project and every file it names (compose files, env files, a
+    /// <summary>A configuration as the store keeps it: its project and every file it names (a script, compose files, env files, a
     /// Dockerfile, a context, the projects chosen for services) relative to the folder, so a hand edit reads plainly.</summary>
     private RunConfiguration ForStore(RunConfiguration configuration) => folder is null ? configuration : configuration with
     {
         Project = Relative(configuration.Project),
+        ScriptFile = Relative(configuration.ScriptFile),
         LinkedAppHosts = [.. configuration.LinkedAppHosts.Select(Relative)],
         ComposeFiles = [.. configuration.ComposeFiles.Select(Relative)],
         EnvFiles = [.. configuration.EnvFiles.Select(Relative)],
@@ -608,6 +609,7 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     private RunConfiguration FromStore(RunConfiguration configuration) => folder is null ? configuration : configuration with
     {
         Project = Full(configuration.Project),
+        ScriptFile = Full(configuration.ScriptFile),
         LinkedAppHosts = [.. configuration.LinkedAppHosts.Select(Full)],
         ComposeFiles = [.. configuration.ComposeFiles.Select(Full)],
         EnvFiles = [.. configuration.EnvFiles.Select(Full)],

@@ -99,6 +99,8 @@ public partial class MainWindow
             Folder = Folder,
             WriteProfiles = WriteLaunchProfilesAsync,
             Packages = configurations.Packages,
+            // WSL's distributions run no script of this machine's by its path.
+            Shells = async () => [.. (await Passenger.Terminal.InstalledShells.FindAsync()).Where(shell => !Path.GetFileName(CommandLine.Split(shell)[0]).Equals("wsl.exe", StringComparison.OrdinalIgnoreCase))],
             GodotSetting = settings.GodotExecutable,
             BrowserSetting = settings.Browser,
             ReadServices = ReadServices(Projects, Engine),
@@ -311,6 +313,10 @@ public partial class MainWindow
         if (shared.IsScript)
         {
             return LaunchWords.ShareRunsScript(shared.Name);
+        }
+        if (shared.IsShell)
+        {
+            return LaunchWords.ShareRunsShell(shared.Name);
         }
         if (Projects.FirstOrDefault(p => p.Exists && PathNames.Same(p.Path, shared.Project) && LaunchProfile.Runs(p)) is not { } project)
         {
@@ -675,7 +681,7 @@ public partial class MainWindow
             && (PathNames.Same(app.Configuration.Project, configuration.Project)
                 || configuration.LinkedAppHosts.Any(path => PathNames.Same(path, app.Configuration.Project))));
         return new ListedConfiguration(configuration, configuration.Name == session.Configurations.Chosen?.Name,
-            new ConfigurationRuns(Math.Max(running, buildRun.IsRunningConfiguration(configuration.Name) ? 1 : 0), paused), WhyNotHere(configuration));
+            new ConfigurationRuns(Math.Max(running, buildRun.IsRunningConfiguration(configuration.Name) ? 1 : 0), paused), Untrusted() ?? WhyNotHere(configuration));
     }
 
     /// <summary>The toolbar widget names the configuration chosen, greyed with why when it cannot launch here, and says it

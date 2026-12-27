@@ -1867,7 +1867,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
     {
         Ui.Click(dialog.AddButton);
         ContextMenu kinds = Assert.IsType<ContextMenu>(dialog.AddMenu);
-        Assert.Equal([".NET Project", RunConfigurationsDialog.SeveralParts.English, "Docker Compose", "Dockerfile", "SDK Container"], kinds.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
+        Assert.Equal([".NET Project", LaunchWords.ShellKind.English, RunConfigurationsDialog.SeveralParts.English, "Docker Compose", "Dockerfile", "SDK Container"], kinds.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
         Ui.Click(kinds.Items.OfType<MenuItem>().First());
     }
 

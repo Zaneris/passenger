@@ -462,6 +462,31 @@
         <target state="translated" state-qualifier="leveraged-mt">そのフォルダー {folder} がない</target>
         <note>Why a command part of a run configuration cannot start (CannotStartPart's why): the folder it runs in is gone.</note>
       </trans-unit>
+      <trans-unit id="ScriptFileGone">
+        <source>its script {file} is gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">そのスクリプト {file} がない</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="ShellNotFound">
+        <source>{program}, which runs its script, is not on this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリプトを実行する {program} がこのコンピューターにない</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {program} the shell or interpreter, by its name or path.</note>
+      </trans-unit>
+      <trans-unit id="NothingRunsScript">
+        <source>nothing says what runs {file} here: name its shell, or the program on its first line (#!)</source>
+        <target state="translated" state-qualifier="leveraged-mt">ここで {file} を何が実行するかの指定がない: シェルを指定するか、1 行目 (#!) にプログラムを書いてください</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": on Windows, a script whose extension and first line name no program. {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="BatchOnWindowsAlone">
+        <source>{file} is a batch file, which runs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} はバッチ ファイルで、Windows でのみ動作する</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} a .cmd or .bat file's path.</note>
+      </trans-unit>
+      <trans-unit id="CmdRunsBatchAlone">
+        <source>cmd runs .cmd and .bat files alone, and {file} is neither</source>
+        <target state="translated" state-qualifier="leveraged-mt">cmd が実行するのは .cmd と .bat のファイルだけで、{file} はどちらでもない</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": the shell named for it is Windows' cmd. {file} the script file's path.</note>
+      </trans-unit>
       <trans-unit id="ProgramNotFound">
         <source>{program} was not found</source>
         <target state="translated" state-qualifier="leveraged-mt">{program} が見つからなかった</target>
@@ -2222,6 +2247,11 @@
         <target state="translated" state-qualifier="leveraged-mt">実行する package.json のスクリプトを指定していない</target>
         <note>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</note>
       </trans-unit>
+      <trans-unit id="NamesNoShellCommand">
+        <source>it names no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">実行するスクリプト ファイルもコマンドも指定していない</target>
+        <note>Why a shell command configuration cannot run here, after its name and "cannot run here:".</note>
+      </trans-unit>
       <trans-unit id="StartsNoPart">
         <source>it starts no part: each is set to None</source>
         <target state="translated" state-qualifier="leveraged-mt">開始する部分がない: それぞれ [なし] に設定されている</target>
@@ -2762,6 +2792,61 @@
         <target state="translated" state-qualifier="leveraged-mt">package.json スクリプト</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row.</note>
       </trans-unit>
+      <trans-unit id="ShellKind">
+        <source>Shell Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">シェル コマンド</target>
+        <note>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu: one that runs a shell script, a file or commands typed in place.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsLabel">
+        <source>Runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">実行するもの</target>
+        <note>Edit Configurations: a shell command's row's label, before its choice of a script file or commands typed here.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsFile">
+        <source>A script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリプト ファイル</target>
+        <note>Edit Configurations: a choice of what a shell command runs.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsTyped">
+        <source>Commands typed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">ここに入力したコマンド</target>
+        <note>Edit Configurations: a choice of what a shell command runs: the lines in the Commands box.</note>
+      </trans-unit>
+      <trans-unit id="ScriptFileLabel">
+        <source>Script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリプト ファイル</target>
+        <note>Edit Configurations: a shell command's row's label: the script file it runs.</note>
+      </trans-unit>
+      <trans-unit id="CommandsLabel">
+        <source>Commands</source>
+        <target state="translated" state-qualifier="leveraged-mt">コマンド</target>
+        <note>Edit Configurations: a shell command's row's label: the commands typed in place, a line each.</note>
+      </trans-unit>
+      <trans-unit id="CommandsPlaceholder">
+        <source>One command a line, as in a terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">ターミナルと同じく、1 行に 1 コマンド</target>
+        <note>Edit Configurations: what a shell command's Commands box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellLabel">
+        <source>Shell</source>
+        <target state="translated" state-qualifier="leveraged-mt">シェル</target>
+        <note>Edit Configurations: a shell command's row's label: the shell that runs its script.</note>
+      </trans-unit>
+      <trans-unit id="ShellOfScript">
+        <source>The one the script names, else {shell}</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリプトが指定するもの、なければ {shell}</target>
+        <note>Edit Configurations: what a shell command's Shell box says while empty, for a script file: the program its first line (#!) or its extension names. {shell} the shell taken where neither does, as sh or powershell.exe.</note>
+      </trans-unit>
+      <trans-unit id="ShellArgumentsPlaceholder">
+        <source>Given to the script</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリプトに渡されます</target>
+        <note>Edit Configurations: what a shell command's Program arguments box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellDirectoryPlaceholder">
+        <source>The open folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">開いているフォルダー</target>
+        <note>Edit Configurations: what a shell command's Working directory box says while empty.</note>
+      </trans-unit>
       <trans-unit id="SeveralPartsKind">
         <source>Several Parts</source>
         <target state="translated" state-qualifier="leveraged-mt">複数の部分</target>
@@ -2866,6 +2951,11 @@
         <source>{name} has no project to run</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} には実行するプロジェクトがありません</target>
         <note>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</note>
+      </trans-unit>
+      <trans-unit id="NoShellCommandToRun">
+        <source>{name} has no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} には実行するスクリプト ファイルもコマンドもありません</target>
+        <note>Why a shell command configuration is refused by Edit Configurations' Apply or OK.</note>
       </trans-unit>
       <trans-unit id="LinksUnavailableAppHost">
         <source>{name} links an AppHost that is not available in this solution</source>
@@ -3135,6 +3225,11 @@
       <trans-unit id="ShareRunsScript">
         <source>{name} runs a package.json script: a launch profile saved here runs a .NET project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} は package.json のスクリプトを実行します: ここで保存する起動プロファイルは .NET プロジェクトを実行するものです</target>
+        <note>Why Save as Launch Profile cannot save a configuration.</note>
+      </trans-unit>
+      <trans-unit id="ShareRunsShell">
+        <source>{name} runs a shell command: a launch profile saved here runs a .NET project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} はシェル コマンドを実行します: ここで保存する起動プロファイルは .NET プロジェクトを実行するものです</target>
         <note>Why Save as Launch Profile cannot save a configuration.</note>
       </trans-unit>
       <trans-unit id="ProjectOfNotLoaded">

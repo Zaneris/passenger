@@ -822,6 +822,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} executa um script do package.json com o gerenciador de pacotes dele, que Executar inicia: o Passenger depura e cria perfis de programas .NET</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="ShellOnlyRuns">
+        <source>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} executa um comando de shell, que Executar inicia: o Passenger depura e cria perfis de programas .NET</target>
+        <note>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</note>
+      </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
         <target state="translated" state-qualifier="leveraged-mt">A pasta aberta não é um projeto do Unity e não está em nenhum (nenhum ProjectSettings/ProjectVersion.txt ao lado de uma pasta Assets)</target>

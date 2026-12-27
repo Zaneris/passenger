@@ -1484,6 +1484,10 @@ public sealed partial class BuildRunController
         {
             return await RunScriptAsync(chosen, arguments, work);
         }
+        if (chosen.IsShell)
+        {
+            return await RunShellAsync(chosen, arguments, work);
+        }
         if (chosen.IsContainer)
         {
             // With Hot Reload through the debugger in each service: dotnet watch would need the SDK in its image.
@@ -3078,7 +3082,7 @@ public sealed partial class BuildRunController
     /// <summary>Whether Hot Reload reaches the program a configuration runs: one program, the folder's own (not a script's,
     /// nor Godot's editor, which loads its builds itself, nor a Functions app's, which func runs).</summary>
     public bool ReachesHotReload(RunConfiguration chosen) =>
-        !chosen.IsScript && !chosen.GodotEditor && chosen.NamesNoOtherProgram(session.Projects) && !chosen.RunsFunctions(session.Projects)
+        chosen.OnlyRuns is null && !chosen.GodotEditor && chosen.NamesNoOtherProgram(session.Projects) && !chosen.RunsFunctions(session.Projects)
         && chosen.OnlyDebugged(session.Projects) is null;
 
     /// <summary>Resolves and builds the chosen configuration, then launches its plan under the debugger, with these arguments
@@ -3168,9 +3172,9 @@ public sealed partial class BuildRunController
 
     private async Task<Words?> DebugAsync(RunConfiguration chosen, string? arguments, CancellationToken cancellation = default)
     {
-        if (chosen.IsScript)
+        if (chosen.OnlyRuns is { } runs)
         {
-            return Said(Refusals.ScriptOnlyRuns(chosen.Name));
+            return Said(runs);
         }
         if (chosen.IsMultiple)
         {

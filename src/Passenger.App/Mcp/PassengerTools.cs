@@ -5406,10 +5406,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         bool Here(string path) => inside is null || PathNames.Within(path, inside);
     }
 
-    /// <summary>The files a run configuration starts from: its project's (a script's package.json), its Dockerfile, its
+    /// <summary>The files a run configuration starts from: its project's (a script's package.json), its shell script, its Dockerfile, its
     /// Compose files and the projects a multi-project one starts, each canonical as the window holds them.</summary>
     private static IEnumerable<string> PlacesOf(RunConfiguration configuration) =>
-        new[] { configuration.Project, configuration.Dockerfile }.Concat(configuration.ComposeFiles).Concat(configuration.Starts.Select(s => s.Project))
+        new[] { configuration.Project, configuration.ScriptFile, configuration.Dockerfile }.Concat(configuration.ComposeFiles).Concat(configuration.Starts.Select(s => s.Project))
             .Where(place => place.Length > 0);
 
     /// <summary>The projects importing a shared project's items, by name, as last evaluated.</summary>

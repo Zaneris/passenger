@@ -661,6 +661,10 @@ The databases its files name</value>
     <value>{name} runs a package.json script with its package manager, which Run starts: Passenger debugs and profiles .NET programs</value>
     <comment>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</comment>
   </data>
+  <data name="ShellOnlyRuns" xml:space="preserve">
+    <value>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</value>
+    <comment>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</comment>
+  </data>
   <data name="NoUnityProject" xml:space="preserve">
     <value>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</value>
     <comment>A Unity action asked of a folder that is no Unity project.</comment>

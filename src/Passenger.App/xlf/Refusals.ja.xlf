@@ -822,6 +822,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{name} はパッケージ マネージャーで package.json のスクリプトを実行し、それは実行で開始します: Passenger がデバッグとプロファイルを行うのは .NET プログラムです</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="ShellOnlyRuns">
+        <source>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} はシェル コマンドを実行し、それは実行で開始します: Passenger がデバッグとプロファイルを行うのは .NET プログラムです</target>
+        <note>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</note>
+      </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
         <target state="translated" state-qualifier="leveraged-mt">開いているフォルダーは Unity プロジェクトではなく、その中にもありません (Assets フォルダーの横に ProjectSettings/ProjectVersion.txt がありません)</target>

@@ -462,6 +462,31 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦਾ ਫੋਲਡਰ {folder} ਨਹੀਂ ਰਿਹਾ</target>
         <note>Why a command part of a run configuration cannot start (CannotStartPart's why): the folder it runs in is gone.</note>
       </trans-unit>
+      <trans-unit id="ScriptFileGone">
+        <source>its script {file} is gone</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਦੀ ਸਕ੍ਰਿਪਟ {file} ਨਹੀਂ ਰਹੀ</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="ShellNotFound">
+        <source>{program}, which runs its script, is not on this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program}, ਜੋ ਇਸ ਦੀ ਸਕ੍ਰਿਪਟ ਚਲਾਉਂਦਾ ਹੈ, ਇਸ ਕੰਪਿਊਟਰ ’ਤੇ ਨਹੀਂ ਹੈ</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {program} the shell or interpreter, by its name or path.</note>
+      </trans-unit>
+      <trans-unit id="NothingRunsScript">
+        <source>nothing says what runs {file} here: name its shell, or the program on its first line (#!)</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਨਹੀਂ ਦੱਸਦਾ ਕਿ ਇੱਥੇ {file} ਨੂੰ ਕੀ ਚਲਾਉਂਦਾ ਹੈ: ਇਸ ਦੇ ਸ਼ੈੱਲ ਦਾ ਨਾਂ ਦਿਓ, ਜਾਂ ਇਸ ਦੀ ਪਹਿਲੀ ਲਾਈਨ ਵਿੱਚ ਪ੍ਰੋਗਰਾਮ ਦਾ (#!)</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": on Windows, a script whose extension and first line name no program. {file} the script file's path.</note>
+      </trans-unit>
+      <trans-unit id="BatchOnWindowsAlone">
+        <source>{file} is a batch file, which runs on Windows alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਇੱਕ ਬੈਚ ਫਾਈਲ ਹੈ, ਜੋ ਸਿਰਫ਼ Windows ’ਤੇ ਚੱਲਦੀ ਹੈ</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": {file} a .cmd or .bat file's path.</note>
+      </trans-unit>
+      <trans-unit id="CmdRunsBatchAlone">
+        <source>cmd runs .cmd and .bat files alone, and {file} is neither</source>
+        <target state="translated" state-qualifier="leveraged-mt">cmd ਸਿਰਫ਼ .cmd ਅਤੇ .bat ਫਾਈਲਾਂ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ {file} ਇਹਨਾਂ ਵਿੱਚੋਂ ਕੋਈ ਨਹੀਂ ਹੈ</target>
+        <note>Why a shell command configuration cannot run, after its name and "cannot run:": the shell named for it is Windows' cmd. {file} the script file's path.</note>
+      </trans-unit>
       <trans-unit id="ProgramNotFound">
         <source>{program} was not found</source>
         <target state="translated" state-qualifier="leveraged-mt">{program} ਨਹੀਂ ਮਿਲਿਆ</target>
@@ -2222,6 +2247,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਆਪਣੇ package.json ਦੀ ਚਲਾਉਣ ਲਈ ਕਿਸੇ ਸਕ੍ਰਿਪਟ ਦਾ ਨਾਂ ਨਹੀਂ ਦਿੰਦੀ</target>
         <note>Why a package.json script configuration cannot run here, after its name and "cannot run here:".</note>
       </trans-unit>
+      <trans-unit id="NamesNoShellCommand">
+        <source>it names no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਚਲਾਉਣ ਲਈ ਨਾ ਕਿਸੇ ਸਕ੍ਰਿਪਟ ਫਾਈਲ ਦਾ ਨਾਂ ਦਿੰਦੀ ਹੈ, ਨਾ ਕੋਈ ਕਮਾਂਡ</target>
+        <note>Why a shell command configuration cannot run here, after its name and "cannot run here:".</note>
+      </trans-unit>
       <trans-unit id="StartsNoPart">
         <source>it starts no part: each is set to None</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਕੋਈ ਹਿੱਸਾ ਸ਼ੁਰੂ ਨਹੀਂ ਕਰਦਾ: ਹਰ ਇੱਕ ਕੁਝ ਨਹੀਂ 'ਤੇ ਸੈੱਟ ਹੈ</target>
@@ -2762,6 +2792,61 @@
         <target state="translated" state-qualifier="leveraged-mt">package.json ਸਕ੍ਰਿਪਟ</target>
         <note>Edit Configurations: a configuration's kind, in its Kind row.</note>
       </trans-unit>
+      <trans-unit id="ShellKind">
+        <source>Shell Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੈੱਲ ਕਮਾਂਡ</target>
+        <note>Edit Configurations: a configuration's kind, in its Kind row and Add New Configuration's menu: one that runs a shell script, a file or commands typed in place.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsLabel">
+        <source>Runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਲਾਉਂਦਾ ਹੈ</target>
+        <note>Edit Configurations: a shell command's row's label, before its choice of a script file or commands typed here.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsFile">
+        <source>A script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਕ੍ਰਿਪਟ ਫਾਈਲ</target>
+        <note>Edit Configurations: a choice of what a shell command runs.</note>
+      </trans-unit>
+      <trans-unit id="ShellRunsTyped">
+        <source>Commands typed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਲਿਖੀਆਂ ਕਮਾਂਡਾਂ</target>
+        <note>Edit Configurations: a choice of what a shell command runs: the lines in the Commands box.</note>
+      </trans-unit>
+      <trans-unit id="ScriptFileLabel">
+        <source>Script file</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਕ੍ਰਿਪਟ ਫਾਈਲ</target>
+        <note>Edit Configurations: a shell command's row's label: the script file it runs.</note>
+      </trans-unit>
+      <trans-unit id="CommandsLabel">
+        <source>Commands</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਮਾਂਡਾਂ</target>
+        <note>Edit Configurations: a shell command's row's label: the commands typed in place, a line each.</note>
+      </trans-unit>
+      <trans-unit id="CommandsPlaceholder">
+        <source>One command a line, as in a terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਲਾਈਨ ਵਿੱਚ ਇੱਕ ਕਮਾਂਡ, ਜਿਵੇਂ ਟਰਮੀਨਲ ਵਿੱਚ</target>
+        <note>Edit Configurations: what a shell command's Commands box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellLabel">
+        <source>Shell</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ੈੱਲ</target>
+        <note>Edit Configurations: a shell command's row's label: the shell that runs its script.</note>
+      </trans-unit>
+      <trans-unit id="ShellOfScript">
+        <source>The one the script names, else {shell}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਹ ਜਿਸ ਦਾ ਨਾਂ ਸਕ੍ਰਿਪਟ ਦਿੰਦੀ ਹੈ, ਨਹੀਂ ਤਾਂ {shell}</target>
+        <note>Edit Configurations: what a shell command's Shell box says while empty, for a script file: the program its first line (#!) or its extension names. {shell} the shell taken where neither does, as sh or powershell.exe.</note>
+      </trans-unit>
+      <trans-unit id="ShellArgumentsPlaceholder">
+        <source>Given to the script</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਕ੍ਰਿਪਟ ਨੂੰ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ</target>
+        <note>Edit Configurations: what a shell command's Program arguments box says while empty.</note>
+      </trans-unit>
+      <trans-unit id="ShellDirectoryPlaceholder">
+        <source>The open folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹਾ ਫੋਲਡਰ</target>
+        <note>Edit Configurations: what a shell command's Working directory box says while empty.</note>
+      </trans-unit>
       <trans-unit id="SeveralPartsKind">
         <source>Several Parts</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਈ ਹਿੱਸੇ</target>
@@ -2866,6 +2951,11 @@
         <source>{name} has no project to run</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ਕੋਲ ਚਲਾਉਣ ਲਈ ਕੋਈ ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ ਹੈ</target>
         <note>Why a configuration is refused: Edit Configurations' Apply or OK, Save as Launch Profile.</note>
+      </trans-unit>
+      <trans-unit id="NoShellCommandToRun">
+        <source>{name} has no script file and no commands to run</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਕੋਲ ਚਲਾਉਣ ਲਈ ਨਾ ਕੋਈ ਸਕ੍ਰਿਪਟ ਫਾਈਲ ਹੈ, ਨਾ ਕੋਈ ਕਮਾਂਡ</target>
+        <note>Why a shell command configuration is refused by Edit Configurations' Apply or OK.</note>
       </trans-unit>
       <trans-unit id="LinksUnavailableAppHost">
         <source>{name} links an AppHost that is not available in this solution</source>
@@ -3135,6 +3225,11 @@
       <trans-unit id="ShareRunsScript">
         <source>{name} runs a package.json script: a launch profile saved here runs a .NET project</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} package.json ਸਕ੍ਰਿਪਟ ਚਲਾਉਂਦੀ ਹੈ: ਇੱਥੇ ਸੰਭਾਲੀ ਲਾਂਚ ਪ੍ਰੋਫਾਈਲ .NET ਪ੍ਰੋਜੈਕਟ ਚਲਾਉਂਦੀ ਹੈ</target>
+        <note>Why Save as Launch Profile cannot save a configuration.</note>
+      </trans-unit>
+      <trans-unit id="ShareRunsShell">
+        <source>{name} runs a shell command: a launch profile saved here runs a .NET project</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਸ਼ੈੱਲ ਕਮਾਂਡ ਚਲਾਉਂਦੀ ਹੈ: ਇੱਥੇ ਸੰਭਾਲੀ ਲਾਂਚ ਪ੍ਰੋਫਾਈਲ .NET ਪ੍ਰੋਜੈਕਟ ਚਲਾਉਂਦੀ ਹੈ</target>
         <note>Why Save as Launch Profile cannot save a configuration.</note>
       </trans-unit>
       <trans-unit id="ProjectOfNotLoaded">

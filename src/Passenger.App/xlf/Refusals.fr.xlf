@@ -822,6 +822,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} exécute un script package.json avec son gestionnaire de packages, que démarre Exécuter : Passenger débogue et profile les programmes .NET</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="ShellOnlyRuns">
+        <source>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} exécute une commande shell, que démarre Exécuter : Passenger débogue et profile les programmes .NET</target>
+        <note>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</note>
+      </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
         <target state="translated" state-qualifier="leveraged-mt">Le dossier ouvert n’est pas un projet Unity et ne se trouve dans aucun (pas de ProjectSettings/ProjectVersion.txt à côté d’un dossier Assets)</target>

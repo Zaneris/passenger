@@ -22,7 +22,8 @@ public enum ConsoleKind
 /// run by the person's engine from Passenger's own build of its .NET services (<see cref="Containers.ContainerRun"/>); or
 /// a run of several parts on this machine together (<see cref="RunPart"/>), kept in Visual Studio's multi-project launch
 /// profile beside the solution where it can hold them (<see cref="SolutionLaunch"/>), else in the folder's
-/// <see cref="RunsFile"/>; or a Node package's script, run with its package manager (<see cref="NodeProjects"/>).</summary>
+/// <see cref="RunsFile"/>; or a Node package's script, run with its package manager (<see cref="NodeProjects"/>); or a
+/// shell's script, a file or typed in place (<see cref="ShellCommands"/>).</summary>
 public enum RunKind
 {
     Project,
@@ -31,6 +32,7 @@ public enum RunKind
     SdkContainer,
     Projects,
     Script,
+    Shell,
 }
 
 /// <summary>What a Compose configuration does with one .NET service: run it, debug it, or leave it unstarted.</summary>
@@ -68,6 +70,21 @@ public sealed record RunConfiguration
 
     /// <summary>For a Node package's, the script of its package.json it runs.</summary>
     public string Script { get; init; } = string.Empty;
+
+    /// <summary>For a shell command's, the script file it runs: a canonical path in the window, relative to the open folder in
+    /// the store.</summary>
+    public string ScriptFile { get; init; } = string.Empty;
+
+    /// <summary>For a shell command's, the commands typed in place, a line each, which it runs rather than a file where
+    /// <see cref="TypedInPlace"/> says.</summary>
+    public string Commands { get; init; } = string.Empty;
+
+    /// <summary>For a shell command's, whether it runs its commands typed in place rather than its script file.</summary>
+    public bool TypedInPlace { get; init; }
+
+    /// <summary>For a shell command's, the shell that runs it as a command line, by its path or its name on the PATH; empty for
+    /// the one its script's first line or extension names, else the system's (<see cref="ShellScripts"/>).</summary>
+    public string Shell { get; init; } = string.Empty;
 
     /// <summary>Whether Passenger coordinates this AppHost and its project resources.</summary>
     public bool Aspire { get; init; }
@@ -260,6 +277,19 @@ public sealed record RunConfiguration
     [JsonIgnore]
     public bool IsScript => Kind == RunKind.Script;
 
+    /// <summary>Whether it runs a shell's script, which Run alone starts as it does a package's.</summary>
+    [JsonIgnore]
+    public bool IsShell => Kind == RunKind.Shell;
+
+    /// <summary>Whether it is a shell command that names nothing to run.</summary>
+    [JsonIgnore]
+    public bool RunsNoShellCommand => IsShell && string.IsNullOrWhiteSpace(TypedInPlace ? Commands : ScriptFile);
+
+    /// <summary>Why Debug and Profile take no start of it, whatever its projects: it runs a script, a package's or a shell's,
+    /// which Run alone starts; null for any other.</summary>
+    [JsonIgnore]
+    public Words? OnlyRuns => IsScript ? Refusals.ScriptOnlyRuns(Name) : IsShell ? Refusals.ShellOnlyRuns(Name) : null;
+
     /// <summary>Whether it is a script a package of the folder's names, made from its package.json.</summary>
     [JsonIgnore]
     public bool IsPackageScript => IsScript && Generated;
@@ -331,6 +361,7 @@ public sealed record RunConfiguration
     public Words? WhyNotHere(IEnumerable<ProjectModel> projects) => Unsupported
         ?? (IsMultiple ? WhyNotStarted(projects) : null)
         ?? (IsScript && Script.Length == 0 ? LaunchWords.NamesNoScript : null)
+        ?? (RunsNoShellCommand ? LaunchWords.NamesNoShellCommand : null)
         ?? (!IsContainer && Aspire && Path.GetExtension(Project).Equals(".cs", StringComparison.OrdinalIgnoreCase)
             ? AspireAppHosts.SingleFileWhyNot(Project, projects.Select(project => project.Path)) : null)
         ?? (WebSite && Program.Length == 0 && !OperatingSystem.IsWindows() ? ProjectWords.NetFrameworkOnWindowsAlone(SiteFramework) : null)
@@ -682,6 +713,9 @@ public sealed record RunConfiguration
         LaunchProfile = LaunchProfile ?? string.Empty,
         Program = Program ?? string.Empty,
         Script = Script ?? string.Empty,
+        ScriptFile = ScriptFile ?? string.Empty,
+        Commands = Commands ?? string.Empty,
+        Shell = Shell?.Trim() ?? string.Empty,
         Arguments = Arguments ?? string.Empty,
         GodotCopies = Math.Clamp(GodotCopies, 1, GameCopies.Most),
         CopyArguments = [.. (CopyArguments ?? []).Select(a => a ?? string.Empty).Take(GameCopies.Most)],
@@ -785,7 +819,7 @@ public sealed record RunConfigurationsState : IStateDocument<RunConfigurationsSt
     private static void Edited(JsonObject document) => document["edits"] ??= new JsonObject();
 
     /// <summary>One without a name is left out, as is a second of the same name, a project, Dockerfile or SDK container
-    /// configuration without its project, a Compose one without its files and a run of several parts without parts; a kind, console, mode or service action this
+    /// configuration without its project, a Compose one without its files, a shell command naming nothing to run and a run of several parts without parts; a kind, console, mode or service action this
     /// build does not know is the default. A change to a generated one that is no object of fields is left out, as is an
     /// empty command line, one run later and those past the ones kept.</summary>
     public RunConfigurationsState Clamped()
@@ -803,6 +837,7 @@ public sealed record RunConfigurationsState : IStateDocument<RunConfigurationsSt
             {
                 RunKind.Compose => clamped.ComposeFiles.Count == 0,
                 RunKind.Projects => clamped.Starts.Count == 0,
+                RunKind.Shell => clamped.RunsNoShellCommand,
                 _ => string.IsNullOrWhiteSpace(clamped.Project),
             };
             if (empty || !names.Add(clamped.Name))

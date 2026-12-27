@@ -822,6 +822,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{name} ਆਪਣੇ ਪੈਕੇਜ ਮੈਨੇਜਰ ਨਾਲ package.json ਦੀ ਇੱਕ ਸਕ੍ਰਿਪਟ ਚਲਾਉਂਦਾ ਹੈ, ਜਿਸ ਨੂੰ ਰਨ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ: Passenger .NET ਪ੍ਰੋਗਰਾਮ ਡੀਬੱਗ ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰਦਾ ਹੈ</target>
         <note>Debug or Profile asked of a configuration running a Node package's script, which Run alone starts.</note>
       </trans-unit>
+      <trans-unit id="ShellOnlyRuns">
+        <source>{name} runs a shell command, which Run starts: Passenger debugs and profiles .NET programs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਸ਼ੈੱਲ ਕਮਾਂਡ ਚਲਾਉਂਦਾ ਹੈ, ਜਿਸ ਨੂੰ ਰਨ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ: Passenger .NET ਪ੍ਰੋਗਰਾਮ ਡੀਬੱਗ ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰਦਾ ਹੈ</target>
+        <note>Debug or Profile asked of a configuration running a shell script, a file or commands typed in place, which Run alone starts.</note>
+      </trans-unit>
       <trans-unit id="NoUnityProject">
         <source>The open folder is no Unity project and lies in none (no ProjectSettings/ProjectVersion.txt beside an Assets folder)</source>
         <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹਾ ਫੋਲਡਰ ਕੋਈ Unity ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ ਹੈ ਅਤੇ ਕਿਸੇ ਵਿੱਚ ਸਥਿਤ ਵੀ ਨਹੀਂ ਹੈ (ਕਿਸੇ Assets ਫੋਲਡਰ ਦੇ ਨਾਲ ਕੋਈ ProjectSettings/ProjectVersion.txt ਨਹੀਂ)</target>
