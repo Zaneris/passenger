@@ -68,9 +68,13 @@
     <value>Remove the volume {volume} and the data it holds? This cannot be undone.</value>
     <comment>A volume's Remove question.</comment>
   </data>
+  <data name="RemoveImageAsks" xml:space="preserve">
+    <value>Remove the image {image}? If it was built on this machine, only another build brings it back.</value>
+    <comment>An image's Remove question: one pulled from a registry can be pulled again, one built here cannot.</comment>
+  </data>
   <data name="RemoveTitle" xml:space="preserve">
-    <value>{what, select, volume {Remove Volume} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</value>
-    <comment>The title of Remove's question for a volume, a container, a Compose project's service, or a whole Compose project.</comment>
+    <value>{what, select, volume {Remove Volume} image {Remove Image} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</value>
+    <comment>The title of Remove's question for a volume, an image, a container, a Compose project's service, or a whole Compose project.</comment>
   </data>
   <data name="RemoveContainerAsks" xml:space="preserve">
     <value>{running, select, true {Stop and remove the container {container}?} other {Remove the container {container}?}} What was written inside it goes with it. Its volumes stay.</value>
@@ -86,7 +90,7 @@
   </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
-    <comment>Remove's question's answer that removes it: a volume, a container, a Compose project.</comment>
+    <comment>Remove's question's answer that removes it: a volume, an image, a container, a Compose project.</comment>
   </data>
   <data name="NotRemoved" xml:space="preserve">
     <value>Not removed</value>

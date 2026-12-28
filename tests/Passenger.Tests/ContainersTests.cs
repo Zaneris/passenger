@@ -534,7 +534,7 @@ public sealed class ContainersTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
         Flow.StepApart<ContainersTests>("prune asks its question before the window is quiet however late the engine answers", t => t.Prune_asks_its_question_before_the_window_is_quiet_however_late_the_engine_answers());
-        Flow.StepApart<ContainersTests>("remove asks for a container and a compose project and removes nothing cancelled", t => t.Remove_asks_for_a_container_and_a_Compose_project_and_removes_nothing_cancelled());
+        Flow.StepApart<ContainersTests>("delete on a container a compose project or an image asks and removes nothing cancelled", t => t.Delete_on_a_container_a_Compose_project_or_an_image_asks_and_removes_nothing_cancelled());
         Flow.StepApart<ContainersTests>("stats come though the cli says much on its errors and say why the stream ended", t => t.Stats_come_though_the_cli_says_much_on_its_errors_and_say_why_the_stream_ended());
         Flow.StepApart<ContainersTests>("the stats table's number columns only widen while a stream lasts and a new stream starts from the titles", t => t.The_stats_tables_number_columns_only_widen_while_a_stream_lasts_and_a_new_stream_starts_from_the_titles());
         string metricsEngine = TestFolders.Create("ctr-metrics-");
@@ -707,13 +707,16 @@ public sealed class ContainersTests
         }
     }
 
-    /// <summary>Remove asks for a container and for a whole Compose project, naming them, as what was written inside goes with them
-    /// (#3809): cancelled, the engine is asked for nothing; agreed to, it removes them.</summary>
-    private void Remove_asks_for_a_container_and_a_Compose_project_and_removes_nothing_cancelled()
+    /// <summary>Delete, as Remove, asks for a container, a whole Compose project and an image, naming them, as what was written
+    /// inside or built here goes with them (#3809): cancelled, the engine is asked for nothing; agreed to, it removes them. A
+    /// network goes at once.</summary>
+    private void Delete_on_a_container_a_Compose_project_or_an_image_asks_and_removes_nothing_cancelled()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
         string engineFolder = TestFolders.Create("remove-asks-engine-");
-        (string cli, _) = StandInEngine(engineFolder, up: true, compose: true);
+        (string cli, _) = StandInEngine(engineFolder, up: true, compose: true,
+            images: ["""{"CreatedAt":"2026-11-20 10:00:00 -0500 EST","CreatedSince":"3 weeks ago","ID":"5a5d1ma6e001","Repository":"shop-web","Size":"4.27MB","Tag":"latest"}"""],
+            networks: ["""{"CreatedAt":"2026-11-20 10:00:00 -0500 EST","Driver":"bridge","ID":"5a5d0e70001","Name":"shop-net","Scope":"local"}"""]);
         MainWindow window = ContainerRunsTests.Open(TestFolders.Create("remove-asks-"), engine: new ContainerEngine(cli: cli));
         try
         {
@@ -722,13 +725,19 @@ public sealed class ContainersTests
             window.Actions.Work.Changed += (_, change) => removing += change.Work.Id == AppActions.ContainerRemove && change.Ended ? 1 : 0;
             Asks(ContainerRowKind.Container, "solo", ContainerWords.RemoveContainerAsks("false", "solo"));
             Asks(ContainerRowKind.Project, "shop", ContainerWords.RemoveProjectAsks(count: 1, project: "shop", containers: Words.Verbatim("shop-web-1")));
+            Asks(ContainerRowKind.Image, "shop-web:latest", ContainerWords.RemoveImageAsks("shop-web:latest"));
+
+            // A network goes at once: the next run makes it again.
+            Chosen(ContainerRowKind.Network, "shop-net");
+            int taken = removing;
+            Ui.Press(window, "DELETE");
+            Ui.WaitFor(() => removing > taken, "the engine to be told to remove the network");
 
             void Asks(ContainerRowKind kind, string name, Words question)
             {
-                Ui.WaitFor(() => view.Choose(r => r.Kind == kind && r.Label == name), $"{name}'s row");
+                Chosen(kind, name);
                 int before = removing;
-                Assert.True(window.Perform(AppActions.ContainerRemove), $"Remove did not run: {window.Status}");
-                Ui.Settle();
+                Ui.Press(window, "DELETE");
                 Assert.True(window.Asked is { IsVisible: true }, $"{name} was removed with no question asked");
                 ConfirmDialog asked = DialogButtonsTests.Check(window.Asked!);
                 Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == question.Shown);
@@ -739,6 +748,17 @@ public sealed class ContainersTests
                 Ui.Settle();
                 Ui.ClickButton(window.Asked!, ContainerWords.Remove.Shown);
                 Ui.WaitFor(() => removing > before, $"the engine to be told to remove {name}");
+            }
+
+            void Chosen(ContainerRowKind kind, string name)
+            {
+                foreach (ContainerRow group in view.Rows.Where(r => r.Kind == ContainerRowKind.Group && !r.Expanded).ToList())
+                {
+                    view.Toggle(group);
+                }
+                Ui.WaitFor(() => view.Choose(r => r.Kind == kind && r.Label == name), () => $"{name}'s row among {string.Join(", ", view.Rows.Select(r => r.Label))}");
+                ListKeys.Hold(view.GetVisualDescendants().OfType<TreeList>().First());
+                Ui.Settle();
             }
         }
         finally
@@ -2261,11 +2281,11 @@ public sealed class ContainersTests
     /// <summary>A docker of the test's own, up or down as its <c>state</c> file says (held: down, its events kept until the
     /// state changes), each command's first word written to <c>calls</c>: a Linux server at <paramref name="host"/>, with Compose
     /// v2 and buildx only where <paramref name="compose"/>, holding a Compose project "shop"'s web (port 8080) and a stopped
-    /// container whose id begins as web's, its events going on while up, its logs, stats, inspect, images (none by default) and
+    /// container whose id begins as web's, its events going on while up, its logs, stats, inspect, images and networks (none by default) and
     /// more <c>docker ps</c> lines as given, its version a second late where <paramref name="late"/>. The CLI and state file.</summary>
     internal static (string Cli, string State) StandInEngine(string folder, bool up, string host = "unix:///nowhere/docker.sock",
         string logs = "echo 'hello from the stand-in web'", string stats = "exit 1", IReadOnlyList<string>? more = null, bool compose = false, bool late = false,
-        string? inspect = null, IReadOnlyList<string>? images = null)
+        string? inspect = null, IReadOnlyList<string>? images = null, IReadOnlyList<string>? networks = null)
     {
         string state = Path.Combine(folder, "state");
         File.WriteAllText(state, up ? "up" : "down");
@@ -2294,7 +2314,10 @@ public sealed class ContainersTests
             "  images)",
             .. (images ?? []).Select(line => $"    echo '{line}'"),
             "    ;;",
-            "  volume|network) ;;",
+            "  volume) ;;",
+            "  network)",
+            .. (networks ?? []).Select(line => $"    echo '{line}'"),
+            "    ;;",
             $"  logs) {logs} ;;",
             $"  stats) {stats} ;;",
             .. inspect is null ? (string[])[] : [$"  inspect) {inspect} ;;"],

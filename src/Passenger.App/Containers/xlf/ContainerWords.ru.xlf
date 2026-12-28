@@ -72,10 +72,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Удалить том {volume} и хранящиеся в нём данные? Это действие нельзя отменить.</target>
         <note>A volume's Remove question.</note>
       </trans-unit>
+      <trans-unit id="RemoveImageAsks">
+        <source>Remove the image {image}? If it was built on this machine, only another build brings it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить образ {image}? Если он собран на этом компьютере, вернуть его можно только новой сборкой.</target>
+        <note>An image's Remove question: one pulled from a registry can be pulled again, one built here cannot.</note>
+      </trans-unit>
       <trans-unit id="RemoveTitle">
-        <source>{what, select, volume {Remove Volume} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what, select, volume {Удалить том} project {Удаление проекта Compose} service {Удаление службы} other {Удаление контейнера}}</target>
-        <note>The title of Remove's question for a volume, a container, a Compose project's service, or a whole Compose project.</note>
+        <source>{what, select, volume {Remove Volume} image {Remove Image} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, volume {Удалить том} image {Удаление образа} project {Удаление проекта Compose} service {Удаление службы} other {Удаление контейнера}}</target>
+        <note>The title of Remove's question for a volume, an image, a container, a Compose project's service, or a whole Compose project.</note>
       </trans-unit>
       <trans-unit id="RemoveContainerAsks">
         <source>{running, select, true {Stop and remove the container {container}?} other {Remove the container {container}?}} What was written inside it goes with it. Its volumes stay.</source>
@@ -95,7 +100,7 @@
       <trans-unit id="Remove">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">Удалить</target>
-        <note>Remove's question's answer that removes it: a volume, a container, a Compose project.</note>
+        <note>Remove's question's answer that removes it: a volume, an image, a container, a Compose project.</note>
       </trans-unit>
       <trans-unit id="NotRemoved">
         <source>Not removed</source>

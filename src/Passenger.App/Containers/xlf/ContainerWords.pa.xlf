@@ -72,10 +72,15 @@
         <target state="translated" state-qualifier="leveraged-mt">ਵੌਲਿਊਮ {volume} ਅਤੇ ਉਸ ਵਿੱਚ ਰੱਖਿਆ ਡਾਟਾ ਹਟਾਓ? ਇਸ ਨੂੰ ਅਣਕੀਤਾ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ।</target>
         <note>A volume's Remove question.</note>
       </trans-unit>
+      <trans-unit id="RemoveImageAsks">
+        <source>Remove the image {image}? If it was built on this machine, only another build brings it back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਮੇਜ {image} ਹਟਾਓ? ਜੇ ਇਹ ਇਸੇ ਮਸ਼ੀਨ 'ਤੇ ਬਿਲਡ ਕੀਤੀ ਗਈ ਸੀ, ਤਾਂ ਸਿਰਫ਼ ਇੱਕ ਹੋਰ ਬਿਲਡ ਹੀ ਇਸ ਨੂੰ ਵਾਪਸ ਲਿਆਉਂਦਾ ਹੈ।</target>
+        <note>An image's Remove question: one pulled from a registry can be pulled again, one built here cannot.</note>
+      </trans-unit>
       <trans-unit id="RemoveTitle">
-        <source>{what, select, volume {Remove Volume} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what, select, volume {ਵੌਲਿਊਮ ਹਟਾਓ} project {Compose ਪ੍ਰੋਜੈਕਟ ਹਟਾਓ} service {ਸਰਵਿਸ ਹਟਾਓ} other {ਕੰਟੇਨਰ ਹਟਾਓ}}</target>
-        <note>The title of Remove's question for a volume, a container, a Compose project's service, or a whole Compose project.</note>
+        <source>{what, select, volume {Remove Volume} image {Remove Image} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, volume {ਵੌਲਿਊਮ ਹਟਾਓ} image {ਇਮੇਜ ਹਟਾਓ} project {Compose ਪ੍ਰੋਜੈਕਟ ਹਟਾਓ} service {ਸਰਵਿਸ ਹਟਾਓ} other {ਕੰਟੇਨਰ ਹਟਾਓ}}</target>
+        <note>The title of Remove's question for a volume, an image, a container, a Compose project's service, or a whole Compose project.</note>
       </trans-unit>
       <trans-unit id="RemoveContainerAsks">
         <source>{running, select, true {Stop and remove the container {container}?} other {Remove the container {container}?}} What was written inside it goes with it. Its volumes stay.</source>
@@ -95,7 +100,7 @@
       <trans-unit id="Remove">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਟਾਓ</target>
-        <note>Remove's question's answer that removes it: a volume, a container, a Compose project.</note>
+        <note>Remove's question's answer that removes it: a volume, an image, a container, a Compose project.</note>
       </trans-unit>
       <trans-unit id="NotRemoved">
         <source>Not removed</source>

@@ -309,7 +309,7 @@ public sealed class EveryListTests : IDisposable
     {
         Dictionary<string, string> without = new(StringComparer.Ordinal)
         {
-            ["ContainersView.cs"] = "Remove asks of a container but takes an image or a network at once (#3809)", ["RemotesDialog.cs"] = "a remote's is #3808's",
+            ["RemotesDialog.cs"] = "a remote's is #3808's",
             ["MigrationsView.cs"] = "Remove Last Migration takes the last, whichever row is chosen", ["NuGetView.cs"] = "a package is removed from a project, on that project's line",
             ["SettingsDialog.Keymap.cs"] = "an action's shortcuts are removed one by one, from its menu", ["SettingsDialog.cs"] = "a page is not removed",
             ["FormProperties.cs"] = "a handler is removed from an event's own row, whose value Delete edits", ["UnstashPopup.cs"] = "its keys are its own, as a popup's",

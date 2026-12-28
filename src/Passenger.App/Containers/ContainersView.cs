@@ -128,7 +128,7 @@ public sealed class ContainersView : DockPanel, IRunWindow
                 ActionsChanged?.Invoke(this, EventArgs.Empty);
             }
         };
-        RunRows.Toggles<ContainerRow>(list, Toggle);
+        RunRows.Toggles<ContainerRow>(list, Toggle, new ListActs { Remove = () => Request(AppActions.ContainerRemove) });
         // The service actions first (greyed with why where it is no .NET service of the run under way), then the row's own.
         ListMenus.Attach(list, () => Chosen is not { Kind: not ContainerRowKind.Group } ? [] :
         [

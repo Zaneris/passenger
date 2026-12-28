@@ -345,13 +345,15 @@ public partial class MainWindow
         return await ContainerActAsync(AppActions.ContainerRemove, "remove", row);
     }
 
-    /// <summary>What Remove asks of a row first, naming what goes; null for one it removes at once.</summary>
+    /// <summary>What Remove asks of a row first, naming what goes; null for a network, removed at once, as the next run makes
+    /// it again.</summary>
     private static (string? What, Words? Question) RemoveQuestion(ContainerRow row)
     {
         Words containers = FewNames.Of([.. row.Containers.Select(c => c.Name)]);
         return row switch
         {
             { Object: { Kind: "volume" } volume } => ("volume", ContainerWords.RemoveVolumeAsks(volume.Name)),
+            { Object: { Kind: "image" } image } => ("image", ContainerWords.RemoveImageAsks(image.Name)),
             { Kind: ContainerRowKind.Project, Project: { } project } => ("project",
                 ContainerWords.RemoveProjectAsks(count: row.Containers.Count, project: project.Name, containers: containers)),
             { Service: { } service, Project: not null } => ("service",
