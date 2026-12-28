@@ -1148,7 +1148,7 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
         string reading = OperatingSystem.IsWindows() ? "more" : "cat";
         window.KeyTextInput(reading);
         Ui.Press(window, "ENTER");
-        Ui.WaitFor(() => TerminalTests.Screen(persons).Contains(reading, StringComparison.Ordinal), $"{reading} typed in the person's terminal");
+        Ui.WaitFor(() => TerminalRig.Screen(persons).Contains(reading, StringComparison.Ordinal), $"{reading} typed in the person's terminal");
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
         try
         {
@@ -1157,9 +1157,9 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
             string answer = Await(running, "the agent's terminal command").GetString()!;
             Assert.Contains("agent-shell", answer, StringComparison.Ordinal);
             Ui.Settle();
-            Assert.DoesNotContain("agent-shell", TerminalTests.Screen(persons), StringComparison.Ordinal);
+            Assert.DoesNotContain("agent-shell", TerminalRig.Screen(persons), StringComparison.Ordinal);
             Assert.True(window.TerminalPanel.ActiveTab?.Session == persons, $"The agent's command took the person's tab from the front: {window.TerminalPanel.ActiveTab?.Name} is shown");
-            Assert.True(window.TerminalPanel.AgentShell is { } own && own != persons && TerminalTests.Screen(own).Contains("agent-shell", StringComparison.Ordinal),
+            Assert.True(window.TerminalPanel.AgentShell is { } own && own != persons && TerminalRig.Screen(own).Contains("agent-shell", StringComparison.Ordinal),
                 $"The agent's command did not run in the Agent Shell tab: {string.Join(", ", window.TerminalPanel.Tabs.Select(t => t.Name))}");
         }
         finally
@@ -1226,7 +1226,7 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
             Task<JsonElement> first = Waiting.Apart(() => Call(client, McpTools.TerminalRun, new() { ["command"] = "echo agent-one", ["waitSeconds"] = 5 }));
             Press(Question(window, "the question for the agent's terminal command"), McpWords.AllowUntilClose.English);
             WaitFor(() => terminal.AgentShell is not null || first.IsCompleted, "the Agent Shell to start for the agent's first command");
-            Assert.True(terminal.AgentShell is not null, $"The agent's command ran in no Agent Shell, the person's program's screen:\n{TerminalTests.Screen(persons.Session)}");
+            Assert.True(terminal.AgentShell is not null, $"The agent's command ran in no Agent Shell, the person's program's screen:\n{TerminalRig.Screen(persons.Session)}");
             Heard heard = new();
             Task<CallToolResult> second = Waiting.Apart(() => Result(client, McpTools.TerminalRun, new() { ["command"] = "echo agent-two", ["waitSeconds"] = 5 }, heard: heard));
             WaitFor(() => heard.Told.Any(t => t.Message?.Contains("Agent Shell", StringComparison.Ordinal) == true), "the agent's second command to wait for the Agent Shell's start");
@@ -1236,9 +1236,9 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(two.IsError != true && Text(two).Contains("agent-two", StringComparison.Ordinal), $"The agent's second terminal command answered: {Text(two)}");
             Ui.Settle();
             Assert.True(AgentShells(terminal) == 1, $"Two commands as the Agent Shell started left its tabs: {Tabs(terminal)}");
-            Assert.True(TerminalTests.Screen(terminal.AgentShell!).Contains("agent-two", StringComparison.Ordinal), $"The agent's commands did not run in the Agent Shell: {Tabs(terminal)}");
-            Assert.True(persons.IsRunning && !TerminalTests.Screen(persons.Session).Contains("agent-", StringComparison.Ordinal),
-                $"The agent's commands reached the person's program, which reads its input:\n{TerminalTests.Screen(persons.Session)}");
+            Assert.True(TerminalRig.Screen(terminal.AgentShell!).Contains("agent-two", StringComparison.Ordinal), $"The agent's commands did not run in the Agent Shell: {Tabs(terminal)}");
+            Assert.True(persons.IsRunning && !TerminalRig.Screen(persons.Session).Contains("agent-", StringComparison.Ordinal),
+                $"The agent's commands reached the person's program, which reads its input:\n{TerminalRig.Screen(persons.Session)}");
             Assert.Equal("Reading", terminal.ActiveTab?.Name);
 
             Task<JsonElement> exiting = Waiting.Apart(() => Call(client, McpTools.TerminalRun, new() { ["command"] = "exit", ["waitSeconds"] = 1 }));
@@ -1257,15 +1257,15 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
                     Assert.True(AgentShells(terminal) <= 1, $"Agent Shells that could not start left their tabs: {Tabs(terminal)}");
                 }
             }
-            Assert.True(AgentShells(terminal) == 1 && terminal.AgentShell is { IsRunning: false } && TerminalTests.Screen(terminal.AgentShell).Contains("could not start", StringComparison.Ordinal),
+            Assert.True(AgentShells(terminal) == 1 && terminal.AgentShell is { IsRunning: false } && TerminalRig.Screen(terminal.AgentShell).Contains("could not start", StringComparison.Ordinal),
                 $"The Agent Shell that could not start left no tab saying why: {Tabs(terminal)}");
             terminal.Shell = plain;
             string again = Await(Waiting.Apart(() => Call(client, McpTools.TerminalRun, new() { ["command"] = "echo agent-again", ["waitSeconds"] = 5 })), "the agent's command once a shell starts").GetString()!;
             Assert.Contains("agent-again", again, StringComparison.Ordinal);
             Ui.Settle();
             Assert.True(AgentShells(terminal) == 1 && terminal.AgentShell is { IsRunning: true }, $"The Agent Shell started after one that could not left its tabs: {Tabs(terminal)}");
-            Assert.True(persons.IsRunning && !TerminalTests.Screen(persons.Session).Contains("agent-", StringComparison.Ordinal),
-                $"The agent's commands reached the person's program, which reads its input:\n{TerminalTests.Screen(persons.Session)}");
+            Assert.True(persons.IsRunning && !TerminalRig.Screen(persons.Session).Contains("agent-", StringComparison.Ordinal),
+                $"The agent's commands reached the person's program, which reads its input:\n{TerminalRig.Screen(persons.Session)}");
 
             // The agent's own run of the configuration, in place of the person's, takes the agent's line.
             Asked(window, client, McpTools.Run, new() { ["waitSeconds"] = 1 });
@@ -1273,8 +1273,8 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(owns != persons && owns.IsRunning, "The agent's run of the configuration did not start its own program");
             Assert.Contains("agent-own", Await(Waiting.Apart(() => Call(client, McpTools.TerminalRun, new() { ["command"] = "echo agent-own", ["waitSeconds"] = 2 })), "the agent's command to its own program").GetString()!,
                 StringComparison.Ordinal);
-            Assert.True(TerminalTests.Screen(owns.Session).Contains("agent-own", StringComparison.Ordinal) && !TerminalTests.Screen(terminal.AgentShell!).Contains("agent-own", StringComparison.Ordinal),
-                $"The agent's command did not reach the program its own run started:\n{TerminalTests.Screen(owns.Session)}");
+            Assert.True(TerminalRig.Screen(owns.Session).Contains("agent-own", StringComparison.Ordinal) && !TerminalRig.Screen(terminal.AgentShell!).Contains("agent-own", StringComparison.Ordinal),
+                $"The agent's command did not reach the program its own run started:\n{TerminalRig.Screen(owns.Session)}");
         }
         finally
         {

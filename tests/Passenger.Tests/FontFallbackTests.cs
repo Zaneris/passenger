@@ -87,7 +87,7 @@ public sealed class FontFallbackTests
         string folder = TestFolders.Create("emoji-terminal-");
         try
         {
-            (MainWindow window, Passenger.Terminal.TerminalSession shell) = TerminalTests.Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
+            (MainWindow window, Passenger.Terminal.TerminalSession shell) = TerminalRig.Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
             window.KeyTextInput(string.Join(' ', emoji));
             Ui.WaitFor(() => shell.Screen.Lines[shell.Screen.CursorRow].Text().Contains(emoji[^1], StringComparison.Ordinal), "the emoji typed at the prompt");
             Ui.Settle();

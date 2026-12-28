@@ -1592,8 +1592,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             window.KeyTextInput("echo ran-from-anything");
             Assert.True(anything.Rows is [.., { Command: "echo ran-from-anything" }], $"Run Anything offered no command line for what was typed: [{string.Join(", ", anything.Rows.Select(r => r.Label))}]");
             Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => window.TerminalPanel.Active is { } shell && TerminalTests.Screen(shell).Split('\n').Any(l => l.Trim() == "ran-from-anything"),
-                () => $"the command line to run in a Terminal tab: {(window.TerminalPanel.Active is { } shell ? TerminalTests.Screen(shell) : "no tab")}");
+            Ui.WaitFor(() => window.TerminalPanel.Active is { } shell && TerminalRig.Screen(shell).Split('\n').Any(l => l.Trim() == "ran-from-anything"),
+                () => $"the command line to run in a Terminal tab: {(window.TerminalPanel.Active is { } shell ? TerminalRig.Screen(shell) : "no tab")}");
             // A lone Ctrl types nothing in the shell, so its double tap opens Run Anything from the terminal too.
             window.TerminalPanel.FocusView();
             Ui.Settle();
@@ -2650,9 +2650,9 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             }
             catch (TimeoutException waited)
             {
-                throw new TimeoutException($"{waited.Message}. The terminal shows:\n{TerminalTests.Screen(shell)}", waited);
+                throw new TimeoutException($"{waited.Message}. The terminal shows:\n{TerminalRig.Screen(shell)}", waited);
             }
-            Assert.True(Said(shell) == "built-0", $"The build typed in the terminal failed:\n{TerminalTests.Screen(shell)}");
+            Assert.True(Said(shell) == "built-0", $"The build typed in the terminal failed:\n{TerminalRig.Screen(shell)}");
 
             RunConfigurationsDialog dialog = DialogButtonsTests.Check(window.ShowRunConfigurations());
             dialog.BuildBox.IsChecked = false;
@@ -2670,7 +2670,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         }
 
         static string? Said(Passenger.Terminal.TerminalSession shell) =>
-            TerminalTests.Screen(shell).Split('\n').Select(line => line.Trim()).LastOrDefault(line => line is "built-0" or "built-1");
+            TerminalRig.Screen(shell).Split('\n').Select(line => line.Trim()).LastOrDefault(line => line is "built-0" or "built-1");
     }
 
     private void A_build_still_running_when_the_window_closes_ends_with_it()

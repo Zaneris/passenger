@@ -167,7 +167,7 @@ public sealed class SoundCuesTests : IDisposable
         };
         Assert.SkipWhen(program is null || !File.Exists(program), $"{kind} is not installed here");
         List<string>? answered = kind == "pwsh" && !OperatingSystem.IsWindows() ? [] : null;
-        (MainWindow window, TerminalSession shell) = kind == "zsh" ? OpenOwnZsh() : TerminalTests.Open(folder, program!, arguments, answered);
+        (MainWindow window, TerminalSession shell) = kind == "zsh" ? OpenOwnZsh() : TerminalRig.Open(folder, program!, arguments, answered);
         try
         {
             window.ApplySettings(window.Settings with { SoundCues = SoundCuesPlayed.Always });
@@ -234,7 +234,7 @@ public sealed class SoundCuesTests : IDisposable
             OwnEnvironment.Set("ZDOTDIR", own);
             try
             {
-                return TerminalTests.Open(folder, program!, arguments, answered);
+                return TerminalRig.Open(folder, program!, arguments, answered);
             }
             finally
             {
@@ -254,7 +254,7 @@ public sealed class SoundCuesTests : IDisposable
             window.KeyTextInput(command);
         }
         Ui.Press(window, "ENTER");
-        TerminalTests.WaitForScreen(window, shell, s => s.Command is { Entered: false } next && next.Prompt > before && s.CursorColumn > 0,
+        TerminalRig.WaitForScreen(window, shell, s => s.Command is { Entered: false } next && next.Prompt > before && s.CursorColumn > 0,
             $"the shell's next prompt after '{command}'");
         LineEditorReading(window, shell, answered);
         Ui.Settle();
@@ -267,7 +267,7 @@ public sealed class SoundCuesTests : IDisposable
     {
         if (answered is not null)
         {
-            TerminalTests.WaitForScreen(window, shell, s => answered.Contains($"\u001b[{s.CursorRow + 1};{s.CursorColumn + 1}R"),
+            TerminalRig.WaitForScreen(window, shell, s => answered.Contains($"\u001b[{s.CursorRow + 1};{s.CursorColumn + 1}R"),
                 "PowerShell's line editor asking where its line begins, at the prompt's end");
         }
     }

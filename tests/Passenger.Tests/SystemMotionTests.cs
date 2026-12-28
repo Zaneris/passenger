@@ -108,7 +108,7 @@ public sealed class SystemMotionTests
         string folder = TestFolders.Create("motion-");
         try
         {
-            (MainWindow window, TerminalSession shell) = TerminalTests.Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
+            (MainWindow window, TerminalSession shell) = TerminalRig.Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
             window.ApplySettings(window.Settings with { TerminalCursorBlinking = true, TerminalCursorStyle = CursorShape.Block });
             Ui.Settle();
             TerminalView view = window.TerminalPanel.View;
@@ -426,7 +426,7 @@ public sealed class SystemMotionTests
         {
             using IDisposable steady = SystemMotion.StandIn(Steady);
             File.WriteAllText(Path.Combine(folder, "One.cs"), "class One { }\n");
-            (MainWindow window, TerminalSession shell) = TerminalTests.Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
+            (MainWindow window, TerminalSession shell) = TerminalRig.Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
             window.ApplySettings(window.Settings with { TerminalCursorStyle = CursorShape.Bar });
             SettingsDialog dialog = window.ShowSettings();
             dialog.Page = SettingsDialog.EditorPage;

@@ -1663,9 +1663,9 @@ public sealed class SettingsTests : IDisposable
         {
             again.KeepSettings();
             again.Perform(AppActions.NewTerminalSession);
-            Ui.WaitFor(() => again.TerminalPanel.Active is { } shell && TerminalTests.Screen(shell).Contains("could not start", StringComparison.Ordinal),
+            Ui.WaitFor(() => again.TerminalPanel.Active is { } shell && TerminalRig.Screen(shell).Contains("could not start", StringComparison.Ordinal),
                 () => $"the new terminal tab to say why no shell started: {string.Join(", ", again.TerminalPanel.Tabs.Select(t => t.Name))}");
-            string said = TerminalTests.Screen(again.TerminalPanel.Active!);
+            string said = TerminalRig.Screen(again.TerminalPanel.Active!);
             string why = Passenger.App.ToolWindows.ToolWindowWords.ShellUnstarted(Passenger.App.ToolWindows.ToolWindowWords.ShellPathNamesNone(SettingsDialog.PlaceOf(SettingsDialog.TerminalPage, SettingsWords.TerminalShellLabel))).Shown;
             Assert.True(said.Replace("\n", string.Empty, StringComparison.Ordinal).Contains(why, StringComparison.Ordinal),
                 $"The terminal tab met with a shell path naming no program said:\n{said}");
@@ -1698,7 +1698,7 @@ public sealed class SettingsTests : IDisposable
             dialog.Ok();
             Ui.Settle();
             again.Perform(AppActions.NewTerminalSession);
-            Ui.WaitFor(() => again.TerminalPanel.Active is { IsRunning: false } shell && TerminalTests.Screen(shell).Contains("Passenger could not start a shell", StringComparison.Ordinal),
+            Ui.WaitFor(() => again.TerminalPanel.Active is { IsRunning: false } shell && TerminalRig.Screen(shell).Contains("Passenger could not start a shell", StringComparison.Ordinal),
                 () => $"the tab of {missing}, which is not there, to say no shell started; the tabs: {string.Join(", ", again.TerminalPanel.Tabs.Select(t => t.Name))}");
             Ui.Settle();
             Assert.True(again.TerminalPanel.Tabs.Count == 3 && again.TerminalPanel.ActiveTab is { HasEnded: true },

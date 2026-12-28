@@ -1615,7 +1615,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   which leaves the line unrun. With the runner's pwsh 7.6.10, a probe typing at the first marked prompt lost its command
   in 2 of 6 runs, and none of 6 once it waited for the line editor to ask where its line begins (a cursor position
   report at the prompt's end), which the test now waits for at every pwsh prompt on macOS and Linux (1d17e3d7e).
-- `TerminalTests`' `Programs_override_the_configured_cursor_and_reset_restores_it(reset: "\033[0 q")`, CI 44948517766
+- `TerminalRunTests`' `Programs_override_the_configured_cursor_and_reset_restores_it(reset: "\033[0 q")`, CI 44948517766
   (macOS report shard 3): "Assert.NotEqual() Failure: Values are equal … #ff0f131c". **The test waited wrong**, not
   #1849's marks, which /bin/sh is given none of: it read the drawn cursor as soon as the cursor stood at the start of
   the line under the command, where the shell's echo of Enter puts it before sh runs the printf asking for a block, so
@@ -2304,7 +2304,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   again; and the folder of the test before was gone, as a git start there fails on macOS and Linux as a program not
   found, which the window also said as "git is not installed". Git now starts nothing in a folder that is gone and says
   so, and a start's fault is seen as it is thrown (f0015c0f6); the finalizer's path was not made to happen again here.
-- `TerminalTests`' `Enter_with_each_modifier_and_Ctrl_J_reach_a_program_as_it_asked_for_them_in_every_keymap(VSCode)`,
+- `TerminalKeysTests`' `Enter_with_each_modifier_and_Ctrl_J_reach_a_program_as_it_asked_for_them_in_every_keymap(VSCode)`,
   the Ubuntu VM (testing #1551): "Waited 60 s for a command Enter runs once the program has ended", the screen showing
   `echo after` on a row of its own and then `$ after`. **The test waited wrong**: it typed `echo after` once the program
   popped its keyboard flags, which the program does before it puts its terminal modes back (`stty` in a child) and
@@ -3798,7 +3798,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   own session now gets 3 s times `TimeScale` (7.5 s on that runner); the run keeps 3 s, which the tests of getters
   outlasting it are built on (scaling the run's, tried first in 3f2b14c06, failed DebuggerTests' slow Message on every
   system as its 8 s getter then returned within the limit and its abort's wait).
-- `TerminalTests`' `An_address_in_the_terminal_opens_with_a_click_or_cmd_click_and_a_files_path_with_cmd_click(copyOnSelection:
+- `TerminalRunTests`' `An_address_in_the_terminal_opens_with_a_click_or_cmd_click_and_a_files_path_with_cmd_click(copyOnSelection:
   False)`, the Windows VM beside another agent's runs (the SkiaSharp 4 move's checks): "(named, 11, named, 21, True)"
   expected, nothing hovered over `notes.txt:2`. **The test waited wrong.** It pointed at the path's line as soon as the line
   read so, but cmd, through ConPTY, sends the blank line and prompt after a command's output in a frame of their own, late
