@@ -97,6 +97,8 @@ public sealed class KeysPlaceTests : IDisposable
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         window.OpenFile("Notes.txt");
         Ui.Settle();
+        // Find's icon, which comes to the stripe once it is used.
+        Ui.GiveEveryIcon(window);
         Passenger.App.Docking.DockHost dock = window.DockHost;
         List<string> wrong = [];
         foreach (string id in (string[])[ToolWindowIds.Structure, ToolWindowIds.Problems, ToolWindowIds.Find, ToolWindowIds.Tests, ToolWindowIds.Terminal])

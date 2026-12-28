@@ -995,7 +995,6 @@ public sealed partial class DatabaseTests
                 string? before = history.Snapshot().Events.Last(e => e.Kind == Passenger.App.History.HistoryKind.Changed && e.Path == over).Before;
                 string? kept = before is not null && history.Content(before) is { } content ? System.Text.Encoding.UTF8.GetString(content) : null;
                 Assert.True(kept == HeldBefore, $"Local History kept {kept ?? "nothing"} as what products.csv held before the export, not {HeldBefore}");
-                Func<string, string, string, Task<bool>> asks = window.Confirm;
                 window.Confirm = (_, _, _) => Task.FromResult(true);
                 try
                 {
@@ -1007,7 +1006,7 @@ public sealed partial class DatabaseTests
                 }
                 finally
                 {
-                    window.Confirm = asks;
+                    window.Confirm = null!;
                 }
 
                 Sql(folder, "CREATE TABLE Big (Id INTEGER PRIMARY KEY, Name TEXT NOT NULL, Price REAL); WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 1000000) "
@@ -1072,7 +1071,6 @@ public sealed partial class DatabaseTests
                 // Over a CSV larger than Local History keeps: Undo brings the one there back from the Trash, Redo puts it there again.
                 string trash = TestFolders.Create("database-trash-");
                 Trash.Folder = trash;
-                Func<string, string, string, Task<bool>> confirms = window.Confirm;
                 window.Confirm = (_, _, _) => Task.FromResult(true);
                 try
                 {
@@ -1113,7 +1111,7 @@ public sealed partial class DatabaseTests
                 }
                 finally
                 {
-                    window.Confirm = confirms;
+                    window.Confirm = null!;
                     Trash.Folder = null;
                 }
             });
