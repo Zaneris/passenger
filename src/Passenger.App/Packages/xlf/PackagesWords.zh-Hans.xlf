@@ -537,6 +537,26 @@
         <target state="translated" state-qualifier="leveraged-mt">应用的 JSON 选项不认识 {types}，因此使用本机 AOT 发布后，此终结点会以错误响应</target>
         <note>A warning at a web app's endpoint in C# code (app.MapGet), in a project to be published with native AOT, where JSON can only be read and written for types told of beforehand: {types} the types it reads or answers with, listed as code writes them.</note>
       </trans-unit>
+      <trans-unit id="AotLinkerMissing">
+        <source>This app can''t be published with native AOT here: the .NET SDK links it with {programs}, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法在此处使用本机 AOT 发布此应用：.NET SDK 用 {programs} 链接它，而这台计算机上没有该程序</target>
+        <note>Of an app to be published with native AOT, in Problems' Native AOT tab, in the Publish dialog and in the Build window as a publish begins, on Linux: {programs} the program needed, or any of several (clang or gcc).</note>
+      </trans-unit>
+      <trans-unit id="AotStripperMissing">
+        <source>This app can''t be published with native AOT here: the .NET SDK takes the symbols out of it with {programs}, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法在此处使用本机 AOT 发布此应用：.NET SDK 用 {programs} 分离它的符号，而这台计算机上没有该程序</target>
+        <note>As AotLinkerMissing, of the program that takes a finished program's debug symbols out into a file of their own: {programs} its name, or any of several (llvm-objcopy or objcopy).</note>
+      </trans-unit>
+      <trans-unit id="AotXcodeToolsMissing">
+        <source>This app can''t be published with native AOT here: the .NET SDK links it with Xcode''s command line tools, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法在此处使用本机 AOT 发布此应用：.NET SDK 用 Xcode 的命令行工具链接它，而这台计算机上没有这些工具</target>
+        <note>As AotLinkerMissing, on macOS. Xcode is Apple's program.</note>
+      </trans-unit>
+      <trans-unit id="AotVisualStudioToolsMissing">
+        <source>This app can''t be published with native AOT here: the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</source>
+        <target state="translated" state-qualifier="leveraged-mt">无法在此处使用本机 AOT 发布此应用：.NET SDK 用 Visual Studio 的 {processor} C++ 工具链接它，而这台计算机上没有这些工具</target>
+        <note>As AotLinkerMissing, on Windows: {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program.</note>
+      </trans-unit>
       <trans-unit id="AotBeforePublish">
         <source>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</source>
         <target state="translated" state-qualifier="leveraged-mt">对于上次生成的此应用，本机 AOT 编译器给出了 {count, plural, other {# 条警告}}，“问题”窗口在“本机 AOT”下列出了它们</target>

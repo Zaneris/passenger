@@ -53,6 +53,7 @@ MSBuild itself is src/Passenger.Host.
   (`AotReading`, src/Passenger.AotReader), never the IDE's own, whose heap it left hundreds of megabytes larger. What it finds in a package stands at the calls
   that bring it in by the graph's own rules (`AotCalls`: a node of two askers needs both), never by a shortest way or a
   package's name, and what no one call brings at the reference; the text it was found in is the last build's (`AotEntry`). What Problems,
-  Publish and an agent are told of it all is `AotProblems`' one list, an endpoint whose JSON isn't known too
+  Publish and an agent are told of it all is `AotProblems`' one list, what the SDK lacks of the system's to publish (`MissingAotTools`, asked of the SDK's own
+  target, never a search of one's own; macOS's stand-in clang never started) and an endpoint whose JSON isn't known too
   (`JsonEndpoints`, said only where the app's JSON options are all read). Without
   `_IsPublishing`, ASP.NET's assemblies are missing from them, and the compiler then finds nothing without a word.

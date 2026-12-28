@@ -311,6 +311,7 @@ public sealed class ProjectSession : IAsyncDisposable
         MissingNatives = new MissingNatives(() => Projects, Packages);
         AotReadiness = new AotReadiness(() => (Folder, Workspace, Projects), setup.StateFolder, () => setup.Settings().AnalyzeForAot);
         UnstatedPackages = new UnstatedPackages(() => Projects, Packages, AotReadiness.Whole);
+        MissingAotTools = new MissingAotTools(() => (Folder, Workspace, Projects), setup.StateFolder);
         AotProblems = new AotProblems(this, setup.Editors);
         EfProjects = new Migrations.EfProjects(Packages.RestoredSince);
         EfProjects.Landed += (_, _) => FollowHolds(projects: true);
@@ -1342,6 +1343,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>What the native AOT compiler finds in the folder's programs, looked at after each build.</summary>
     public AotReadiness AotReadiness { get; }
 
+    /// <summary>What the folder's apps for native AOT can't be published on this machine for want of.</summary>
+    public MissingAotTools MissingAotTools { get; }
+
     /// <summary>What won't work once published with native AOT, in every file, as Problems lists it.</summary>
     public AotProblems AotProblems { get; }
 
@@ -1350,6 +1354,7 @@ public sealed class ProjectSession : IAsyncDisposable
     {
         MissingNatives.LookAgain();
         UnstatedPackages.LookAgain();
+        MissingAotTools.LookAgain();
     }
 
     /// <summary>The restores of what the projects' packages.config list, as the projects are read and before each build.</summary>

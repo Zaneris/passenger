@@ -76,6 +76,10 @@ public static class HostMethods
     /// <summary><see cref="AotArgumentsParams"/> to <see cref="AotArgumentsAnswer"/>: what the native AOT compiler would be given
     /// for a project as it was last built, as a publish of it writes it, with nothing compiled, published or restored.</summary>
     public const string AotArguments = "aotArguments";
+
+    /// <summary><see cref="AotToolsParams"/> to <see cref="AotToolsAnswer"/>: what the SDK needs of the system to publish a project
+    /// with native AOT and doesn't find, as its own target looks for it.</summary>
+    public const string AotTools = "aotTools";
 }
 
 public static class HostJson
@@ -651,6 +655,28 @@ public sealed record AotArgumentsParams(string Project, IReadOnlyDictionary<stri
 /// <summary>The compiler and the file of its arguments, whose paths are the project's folder's; or why there is none, a package
 /// the project's restore didn't bring among the reasons, as MSBuild words it.</summary>
 public sealed record AotArgumentsAnswer(string? Compiler, string? Arguments, string? Problem);
+
+/// <summary>A project as <see cref="AotArgumentsParams"/> names one, and a folder of ours for what the SDK's target keeps.</summary>
+public sealed record AotToolsParams(string Project, IReadOnlyDictionary<string, string> Properties, string? Framework, string Folder);
+
+/// <summary>What of the system's a publish with native AOT lacks.</summary>
+public enum AotTool
+{
+    /// <summary>The program that links: any of those named.</summary>
+    Linker,
+
+    /// <summary>The program that takes the symbols out: any of those named.</summary>
+    SymbolStripper,
+
+    /// <summary>Apple's developer tools.</summary>
+    XcodeTools,
+
+    /// <summary>Visual Studio's C++ tools for the processor named.</summary>
+    VisualStudioTools,
+}
+
+/// <summary>What is missing and the names that go with it; or <see cref="Problem"/>, why that can't be told; neither where all is here.</summary>
+public sealed record AotToolsAnswer(AotTool? Missing, IReadOnlyList<string> Names, string? Problem);
 
 /// <summary>An item of a project's evaluation: its include as evaluated, the file it names, its metadata and whether the
 /// project's own file wrote it rather than an import.</summary>

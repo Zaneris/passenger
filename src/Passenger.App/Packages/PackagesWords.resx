@@ -440,6 +440,22 @@
     <value>This endpoint answers with an error once published with native AOT, as the app''s JSON options don''t know {types}</value>
     <comment>A warning at a web app's endpoint in C# code (app.MapGet), in a project to be published with native AOT, where JSON can only be read and written for types told of beforehand: {types} the types it reads or answers with, listed as code writes them.</comment>
   </data>
+  <data name="AotLinkerMissing" xml:space="preserve">
+    <value>This app can''t be published with native AOT here: the .NET SDK links it with {programs}, which this machine doesn''t have</value>
+    <comment>Of an app to be published with native AOT, in Problems' Native AOT tab, in the Publish dialog and in the Build window as a publish begins, on Linux: {programs} the program needed, or any of several (clang or gcc).</comment>
+  </data>
+  <data name="AotStripperMissing" xml:space="preserve">
+    <value>This app can''t be published with native AOT here: the .NET SDK takes the symbols out of it with {programs}, which this machine doesn''t have</value>
+    <comment>As AotLinkerMissing, of the program that takes a finished program's debug symbols out into a file of their own: {programs} its name, or any of several (llvm-objcopy or objcopy).</comment>
+  </data>
+  <data name="AotXcodeToolsMissing" xml:space="preserve">
+    <value>This app can''t be published with native AOT here: the .NET SDK links it with Xcode''s command line tools, which this machine doesn''t have</value>
+    <comment>As AotLinkerMissing, on macOS. Xcode is Apple's program.</comment>
+  </data>
+  <data name="AotVisualStudioToolsMissing" xml:space="preserve">
+    <value>This app can''t be published with native AOT here: the .NET SDK links it with Visual Studio''s C++ tools for {processor}, which this machine doesn''t have</value>
+    <comment>As AotLinkerMissing, on Windows: {processor} the processor the app is for (x64, arm64). Visual Studio is Microsoft's program.</comment>
+  </data>
   <data name="AotBeforePublish" xml:space="preserve">
     <value>The native AOT compiler has {count, plural, one {# warning} other {# warnings}} of this app as last built, which Problems lists under Native AOT</value>
     <comment>In the Publish dialog, and in the Build window as a publish begins, of an app to be published with native AOT; nothing is stopped by it. {count} how many warnings. Problems is Passenger's window, Native AOT its tab.</comment>

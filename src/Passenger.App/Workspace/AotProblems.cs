@@ -14,7 +14,7 @@ namespace Passenger.App.Workspace;
 /// <summary>What won't work in the folder's apps once published with native AOT, in every file, open or not: what the compiler
 /// found as they were last built (<see cref="AotReadiness"/>), at the calls that bring it in or at its package's reference, and
 /// the endpoints whose JSON types the app doesn't know, which no compiler tells of. A folder with no such app costs a look at its
-/// projects' properties.</summary>
+/// projects' properties. First of all stands what an app can't be published on this machine for want of.</summary>
 public sealed class AotProblems(ProjectSession session, EditorArea editors) : LookedAgain<Problem>
 {
     /// <summary>Whether any app was looked through, so an empty list says that nothing was found.</summary>
@@ -28,7 +28,7 @@ public sealed class AotProblems(ProjectSession session, EditorArea editors) : Lo
     {
         int endpoints = Endpoints.Count(e => PathNames.Same(e.Project, project));
         AotProgram? program = session.AotReadiness.Now.FirstOrDefault(p => PathNames.Same(p.Project, project));
-        return [.. new[]
+        return [.. session.MissingAotTools.Now.Where(m => PathNames.Same(m.Project, project)).Select(m => m.Said), .. new[]
         {
             program is null || program.Findings.Count == 0 ? null : program.Partial ? CutShort(program) : PackagesWords.AotBeforePublish(count: program.Findings.Count),
             endpoints == 0 ? null : PackagesWords.AotEndpointsBeforePublish(count: endpoints),
@@ -71,7 +71,8 @@ public sealed class AotProblems(ProjectSession session, EditorArea editors) : Lo
         IReadOnlyList<ProjectModel> projects = session.Projects;
         // Which are asked about is worked out there: a look comes with every change of a web project's code.
         Endpoints = await AskAsync(await BackgroundWork.Run(() => projects.Where(HasNoReflection).Select(p => p.Path).ToArray()), null, CancellationToken.None);
-        HasLooked = programs.Count > 0 || Endpoints.Count > 0;
+        IReadOnlyList<MissingAotTool> tools = session.MissingAotTools.Now;
+        HasLooked = programs.Count > 0 || Endpoints.Count > 0 || tools.Count > 0;
         if (!HasLooked)
         {
             return [];
@@ -84,6 +85,7 @@ public sealed class AotProblems(ProjectSession session, EditorArea editors) : Lo
         Func<string, TextSnapshot?> texts = ServerPlaces.Texts(editors);
         return await BackgroundWork.Run<IReadOnlyList<Problem>>(() =>
         [
+            .. tools.Select(t => OfProject(t.Project, t.Said, null)),
             .. programs.Where(p => p.Partial).Select(p => OfProject(p.Project, CutShort(p), null)),
             .. unplaced.Select(p => OfProject(p.Project, p.Said, MSBuildDocument.PlaceOf(p.Project, p.BroughtBy.DefaultIfEmpty(p.Id)))),
             .. endpoints.Select(e => At(e.Path, new LspPosition(e.Start.Line, e.Start.Character), Said(e), null, ProblemSeverity.Warning)),

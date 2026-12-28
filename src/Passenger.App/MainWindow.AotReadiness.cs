@@ -19,6 +19,7 @@ public partial class MainWindow
             next.AotProblems.LookAgain();
         });
         next.UnstatedPackages.Changed += (_, _) => WhileBound(next, next.AotProblems.LookAgain);
+        next.MissingAotTools.Changed += (_, _) => WhileBound(next, next.AotProblems.LookAgain);
         next.AotProblems.Changed += (_, _) => WhileBound(next, () => Bottom.Problems.ShowAot(next.AotProblems.HasLooked ? next.AotProblems.Now : null));
         Bottom.Problems.ShowAot(null);
         buildRun.BuildFinished += (_, built) => WhileBound(next, () =>

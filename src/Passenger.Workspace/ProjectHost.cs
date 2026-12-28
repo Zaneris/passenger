@@ -408,6 +408,17 @@ public sealed class ProjectHost : IAsyncDisposable
     public async Task<AotArgumentsAnswer> AotArgumentsAsync(AotArgumentsParams asked, CancellationToken cancel = default) =>
         await AskAsync<AotArgumentsAnswer>(HostMethods.AotArguments, asked, null, cancel).ConfigureAwait(false) ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerProperties);
 
+    /// <summary>What a publish of a project with native AOT needs of the system and lacks (<see cref="AotToolsParams"/>).</summary>
+    public async Task<AotToolsAnswer> AotToolsAsync(AotToolsParams asked, CancellationToken cancel = default)
+    {
+        if (OperatingSystem.IsMacOS() && !(await ChildProcesses.RunAsync(ChildProcesses.Command("/usr/bin/xcode-select", ["-p"]), cancel: cancel).ConfigureAwait(false)).Succeeded)
+        {
+            // Where macOS has no developer tools its own clang is there to offer them, in a window: the SDK would find it, or start it.
+            return new AotToolsAnswer(AotTool.XcodeTools, [], null);
+        }
+        return await AskAsync<AotToolsAnswer>(HostMethods.AotTools, asked, null, cancel).ConfigureAwait(false) ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerProperties);
+    }
+
     /// <summary>Each project a build of a solution builds under the solution configuration named (else the one a build given
     /// none takes), with the configuration and platform it gives it, and the configurations the solution declares; or why
     /// MSBuild could not read the solution.</summary>

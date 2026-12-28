@@ -73,7 +73,9 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
             Assert.True(!found.Partial && found.Findings.Any(f => f.Code == "IL3050" && f.Line == line && Path.GetFileName(f.File) == "Program.cs"),
                 $"Till's call at line {line} is not among [{string.Join("; ", found.Findings.Select(f => $"{f.Code} {f.File}:{f.Line} {f.Member}"))}]");
             Assert.False(Of(shop).Partial);
-            Assert.Equal(output, Output());
+            Dictionary<string, DateTime> after = Output();
+            Assert.True(output.OrderBy(o => o.Key, StringComparer.Ordinal).SequenceEqual(after.OrderBy(o => o.Key, StringComparer.Ordinal)),
+                $"The looks wrote to the apps' output: {string.Join("; ", after.Except(output).Concat(output.Except(after)).Select(o => o.Key).Distinct())}");
         });
         Flow.Step("what it finds in a package stands at each call that brings it in, at its statement, and at no other", () =>
         {
@@ -165,6 +167,38 @@ public sealed class AotReadinessTests(AotReadinessTests.Apps apps) : IClassFixtu
             Assert.True(readiness.IsSettled && readiness.Now.Count == 0, "A build had an app looked through with the setting off");
         });
         window.ApplySettings(window.Settings with { AnalyzeForAot = true });
+        window.Close();
+    }
+
+    /// <summary>A linker of the project's own choosing, which the SDK looks for as for the system's, stands in for a system without one.</summary>
+    [AvaloniaFact]
+    public void An_app_says_before_anything_is_built_that_the_system_has_no_linker_for_it()
+    {
+        Assert.SkipWhen(AotFixTests.Lacks is not null, $"The SDK looks for no linker here: {AotFixTests.Lacks} is not in the package folder");
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "On Windows the SDK looks for Visual Studio's tools whatever a project says, so none can stand in for them");
+        using IDisposable hang = Limits.BeginHang();
+        const string Absent = "no-such-linker";
+        MainWindow window = apps.Open("Till/Till.csproj", languageServer: false);
+        string till = At("Till/Till.csproj");
+        MissingAotTools tools = window.Session.MissingAotTools;
+        Words said = new MissingAotTool(till, Host.AotTool.Linker, [Absent]).Said;
+        Ui.Await(tools.Looked, "the apps' tools to be looked for", TimeSpan.FromMinutes(1));
+        Assert.DoesNotContain(tools.Now, m => m.Names.Contains(Absent));
+
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        int at = editor.Document.Snapshot.ToString().IndexOf("<PublishAot>", StringComparison.Ordinal);
+        editor.ApplyEdits([new TextEdit(at, 0, $"<CppCompilerAndLinker>{Absent}</CppCompilerAndLinker>")]);
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.WaitFor(() => window.BottomPanel.Problems.AotProblems?.Any(p => p.Worded == said && PathNames.Same(p.Path!, till)) == true,
+            () => $"the missing linker in Problems, not [{string.Join("; ", tools.Now)}]", TimeSpan.FromMinutes(1));
+        PublishDialog dialog = window.ShowPublish(till)!;
+        Assert.Equal([said], dialog.Beforehand);
+        dialog.Close();
+
+        window.OpenFile(till);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.WaitFor(() => !tools.Now.Any(m => m.Names.Contains(Absent)), "nothing said of it once the project names it no more", TimeSpan.FromMinutes(1));
         window.Close();
     }
 
