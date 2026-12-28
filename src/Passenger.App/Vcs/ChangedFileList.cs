@@ -46,6 +46,7 @@ public sealed class ChangedFileList
             return row is FileRow;
         }, new ListActs
         {
+            Copied = row => (row as FileRow)?.Change.Path,
             Source = () =>
             {
                 if (Chosen is { Kind: not ChangeKind.Deleted } shown)

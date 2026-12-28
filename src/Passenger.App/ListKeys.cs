@@ -90,6 +90,56 @@ public static class ListKeys
         }
     }
 
+    /// <summary>Gives every list Copy's key on a row, which copies what the rows chosen name (<see cref="Copied"/>). Added once.</summary>
+    public static void Install() => InputElement.KeyDownEvent.AddClassHandler<ListBox>((list, e) =>
+    {
+        if (WithKeys(e.Source) == list && AppActions.Presses(EditorActions.Copy, e))
+        {
+            Copy(list);
+            e.Handled = true;
+        }
+    });
+
+    /// <summary>The list one of whose rows has the keys, or which has them itself; null where a field, words or an editor of a
+    /// row's own has.</summary>
+    public static ListBox? WithKeys(object? focused) =>
+        focused is Visual inside and not (TextBox or SelectableWords or CodeEditor) ? inside.FindAncestorOfType<ListBox>(includeSelf: true) : null;
+
+    /// <summary>What one of the editor's actions does on a list's chosen rows, however it is asked for: Copy and Select All in
+    /// every list that can, Delete and Backspace as its Remove key (<see cref="ListActs.Remove"/>). Null for one no row takes.</summary>
+    public static Action? Edits(ListBox list, string action) => action switch
+    {
+        EditorActions.Copy => () => Copy(list),
+        EditorActions.SelectAll when list.SelectionMode.HasFlag(SelectionMode.Multiple) => list.SelectAll,
+        EditorActions.Delete or EditorActions.Backspace when given.TryGetValue(list, out ListActs? acts) => acts.Remove,
+        _ => null,
+    };
+
+    /// <summary>Why an action a list's rows take (<see cref="Edits"/>) greys: no row is chosen for it.</summary>
+    public static Words? WhyNotEdits(ListBox list, string action) =>
+        action != EditorActions.SelectAll && list.SelectedIndex < 0 ? Refusals.NoRowChosen : null;
+
+    /// <summary>What Copy writes of a list's chosen rows, a line each in their order: what each names, as the list says
+    /// (<see cref="ListActs.Copied"/>), else the first words its row shows. Null with none chosen.</summary>
+    public static string? Copied(ListBox list)
+    {
+        Func<object, string?>? named = given.TryGetValue(list, out ListActs? acts) ? acts.Copied : null;
+        string[] rows = [.. list.Selection.SelectedIndexes.Where(at => at < list.ItemCount && list.Items[at] is not null)
+            .Select(at => named?.Invoke(list.Items[at]!) ?? Shown(list.ContainerFromIndex(at))).OfType<string>()];
+        return rows.Length == 0 ? null : string.Join(Environment.NewLine, rows);
+    }
+
+    private static string? Shown(Control? row) => row?.GetVisualDescendants().OfType<TextBlock>().Where(words => words.IsEffectivelyVisible)
+        .Select(words => words.Inlines is { Count: > 0 } inlines ? inlines.Text : words.Text).FirstOrDefault(words => !string.IsNullOrWhiteSpace(words));
+
+    private static void Copy(ListBox list)
+    {
+        if (Copied(list) is { } copied)
+        {
+            IdeErrors.Observe(ClipboardText.CopyAsync(list, copied));
+        }
+    }
+
     /// <summary>Enter in a filter acts on the chosen row as the list's Enter does, unless the filter has its own action.</summary>
     public static void EnterFromFilter(ListBox list)
     {
@@ -297,6 +347,10 @@ public sealed record ListActs
 
     /// <summary>Delete, and Backspace (a Mac keyboard's Delete), and the keymap's Delete keys: takes the chosen row out.</summary>
     public Action? Remove { get; init; }
+
+    /// <summary>What Copy writes of a row (a file's path, a commit's hash, a problem's message), null for one the list has no
+    /// words of its own for; a list choosing several rows gives it, as those out of sight show none.</summary>
+    public Func<object, string?>? Copied { get; init; }
 
     /// <summary>Any key, modifiers held or not, before the others: true where it was the list's (Space flipping a row's
     /// box, an action's keys).</summary>

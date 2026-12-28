@@ -594,7 +594,7 @@ public partial class MainWindow : IdeWindow
         }
         if (EditorWithKeys(window, focused) is not { } editor)
         {
-            if (!shifted && (ExplorerTakes(action) || CommitTakes(action, focused) || DiagramTakes(action, focused) || UndoTakenBeside(action, focused)
+            if (!shifted && (ExplorerTakes(action) || CommitTakes(action, focused) || DiagramTakes(action, focused) || UndoTakenBeside(action, focused) || RowsRefuse(action, focused)
                 || (focused as Visual)?.FindAncestorOfType<ReleaseNotesView>(includeSelf: true)?.Move(action) == true))
             {
                 e.Handled = true;
@@ -674,6 +674,17 @@ public partial class MainWindow : IdeWindow
             return true;
         }
         return UndoCommand(action == EditorActions.Redo, null);
+    }
+
+    /// <summary>Cut and Paste pressed on a list's row, which takes neither, say why.</summary>
+    private bool RowsRefuse(string action, object? focused)
+    {
+        if (action is not (EditorActions.Cut or EditorActions.Paste) || ListKeys.WithKeys(focused) is null)
+        {
+            return false;
+        }
+        Request(action);
+        return true;
     }
 
     /// <summary>Escape in one of the IDE's windows with no popup over it: whether it closed a pin's card or the exception

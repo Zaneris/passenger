@@ -34,6 +34,7 @@ public sealed class VariablesList : TreeList
             return true;
         }, new ListActs
         {
+            Copied = row => (row as VariableNode)?.Value,
             // A double click and Enter open what has members and set what has none; a query's SQL opens its text.
             Open = () =>
             {

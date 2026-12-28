@@ -1447,6 +1447,16 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Il repository dei temi di Passenger è sempre un’origine</target>
         <note>Settings | Appearance | Theme sources: why the × of Passenger's own themes repository's row is greyed, after the ×'s name (Remove).</note>
       </trans-unit>
+      <trans-unit id="KeysInWindow">
+        <source>This acts on the code, and the keys are in {window}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Agisce sul codice, ma lo stato attivo della tastiera è in {window}</target>
+        <note>An action on the code at the caret (Cut, Paste, Duplicate Line, Safe Delete) asked for while a tool window ({window}, its title, such as Problems) has the keys, on a row or a field that can't do it: it is refused, and the code stays as it is.</note>
+      </trans-unit>
+      <trans-unit id="KeysNotInCode">
+        <source>This acts on the code, and the keys are elsewhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">Agisce sul codice, ma lo stato attivo della tastiera è altrove</target>
+        <note>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</note>
+      </trans-unit>
       <trans-unit id="NoRowChosen">
         <source>Choose a row first</source>
         <target state="translated" state-qualifier="leveraged-mt">Scegli prima una riga</target>

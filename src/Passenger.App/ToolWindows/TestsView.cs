@@ -108,6 +108,7 @@ public sealed class TestsView : DockPanel
         // A double click and Enter open or close a row with rows under it but a method's, and go to any other.
         TreeKeys.Attach<TestNode>(tree, model.Toggle, GoTo, new ListActs
         {
+            Copied = row => (row as TestNode)?.Said.Shown,
             Remove = TakeOutChosen,
             Open = () =>
             {

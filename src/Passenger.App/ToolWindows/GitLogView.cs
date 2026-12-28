@@ -144,7 +144,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         };
         ReusedRows.Use(list, Row);
         list.SelectionChanged += (_, _) => IdeErrors.Observe(ShowCommitAsync());
-        ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff() });
+        ListKeys.Act(list, new ListActs { Open = () => RequestFileDiff(), Copied = row => (row as GraphRow)?.Commit.Hash });
         ListMenus.Attach(list, () => Selected is not { } commit ? [] :
         [
             .. ActionItem?.Invoke(AppActions.GitLogOtherEnd) is { } follow ? new Control[] { follow, new Separator() } : [],

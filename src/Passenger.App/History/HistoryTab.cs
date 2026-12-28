@@ -95,6 +95,7 @@ public sealed class HistoryTab : DockPanel
                 SelectionMode = SelectionMode.Multiple,
             };
             ReusedRows.Use(fileList, FileRow);
+            ListKeys.Act(fileList, new ListActs { Copied = row => (row as HistoryDifference)?.Path });
             LinesText.Follow(fileList, () => IdeErrors.Observe(CountLinesAsync()));
             fileList.SelectionChanged += (_, _) =>
             {

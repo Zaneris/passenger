@@ -80,7 +80,7 @@ public sealed class ConflictsDialog : IdeWindow
             }
             UpdateButtons();
         };
-        ListKeys.Act(list, new ListActs { Open = () => IdeErrors.Observe(MergeAsync()) });
+        ListKeys.Act(list, new ListActs { Open = () => IdeErrors.Observe(MergeAsync()), Copied = row => (row as ConflictRow)?.Conflict.Path });
         Border table = new()
         {
             Classes = { StyleClasses.Framed },

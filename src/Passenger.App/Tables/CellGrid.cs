@@ -24,7 +24,7 @@ namespace Passenger.App.Tables;
 /// right-click opens on the cell under it (the chosen ones, when it falls among them). A table whose cells may be written
 /// (<see cref="Table.IsEditable"/>) is written in place: a cell opens for writing on Enter, F2, a double-click or a
 /// character typed, and Enter, Tab or a click away writes it.</summary>
-public sealed partial class CellGrid : Control, IOwnKeys
+public sealed partial class CellGrid : Control, IOwnKeys, ITakesEdits
 {
     private const double RowHeight = ListRow.Height;
     private const double Pad = Gaps.Normal;
@@ -536,6 +536,10 @@ public sealed partial class CellGrid : Control, IOwnKeys
         };
         return Containers.ContainerSecrets.InSaid(RowWriter.Written(made, columns, rows));
     }
+
+    bool ITakesEdits.Takes(string action) => action is EditorActions.Copy or EditorActions.SelectAll or EditorActions.Delete or EditorActions.Backspace;
+
+    void ITakesEdits.Execute(string action) => Execute(action);
 
     /// <summary>An editing action sent to the focused table: true when it acts.</summary>
     public bool Execute(string action)

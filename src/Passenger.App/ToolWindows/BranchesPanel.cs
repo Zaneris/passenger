@@ -138,7 +138,7 @@ public sealed class BranchesPanel : DockPanel
             }
             Activate(node);
             return true;
-        }, new ListActs { Keys = Take, Remove = () => Request(DeleteRequested, WhyNotDelete) });
+        }, new ListActs { Copied = row => (row as BranchNode)?.Branch?.Name, Keys = Take, Remove = () => Request(DeleteRequested, WhyNotDelete) });
         // A listing again passes through no choice, which would grey every button for that moment and let go of one pressed.
         list.SelectionChanged += (_, _) =>
         {

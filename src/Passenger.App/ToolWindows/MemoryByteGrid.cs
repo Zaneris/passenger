@@ -17,7 +17,7 @@ namespace Passenger.App.ToolWindows;
 /// <summary>At most one page of hex and text cells, both selecting the same byte: the arrows, Home and End move the choice
 /// within the page, past its edges and with Page Up and Page Down asking the page before or after; the byte chosen is
 /// told a screen reader, and Copy takes the bytes the data inspector reads, or the byte's address from the menu.</summary>
-internal sealed class MemoryByteGrid : ScrollViewer
+internal sealed class MemoryByteGrid : ScrollViewer, ITakesEdits
 {
     private const int RowSize = 16;
     private const int HexStart = 28;
@@ -172,6 +172,10 @@ internal sealed class MemoryByteGrid : ScrollViewer
     }
 
     /// <summary>The bytes the data inspector reads, from the one chosen, in hexadecimal.</summary>
+    bool ITakesEdits.Takes(string action) => action == EditorActions.Copy;
+
+    void ITakesEdits.Execute(string action) => Copy();
+
     private void Copy() => IdeErrors.Observe(ClipboardText.CopyAsync(this,
         string.Join(' ', bytes.Skip(selected).Take(width).Select(value => value.ToString("X2", CultureInfo.InvariantCulture)))));
 

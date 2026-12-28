@@ -1161,6 +1161,14 @@ The databases its files name</value>
     <value>Passenger's own themes repository is always a source</value>
     <comment>Settings | Appearance | Theme sources: why the × of Passenger's own themes repository's row is greyed, after the ×'s name (Remove).</comment>
   </data>
+  <data name="KeysInWindow" xml:space="preserve">
+    <value>This acts on the code, and the keys are in {window}</value>
+    <comment>An action on the code at the caret (Cut, Paste, Duplicate Line, Safe Delete) asked for while a tool window ({window}, its title, such as Problems) has the keys, on a row or a field that can't do it: it is refused, and the code stays as it is.</comment>
+  </data>
+  <data name="KeysNotInCode" xml:space="preserve">
+    <value>This acts on the code, and the keys are elsewhere</value>
+    <comment>As KeysInWindow, with the keys in no tool window: in a dialog, a preview, a button of the toolbar.</comment>
+  </data>
   <data name="NoRowChosen" xml:space="preserve">
     <value>Choose a row first</value>
     <comment>Delete Rows with no row chosen in a table that may change.</comment>

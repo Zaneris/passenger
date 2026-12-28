@@ -54,6 +54,7 @@ public partial class App : Application
         InterfaceScale.Install();
         MenuShadow.Install();
         MenuKeys.Install();
+        ListKeys.Install();
         InputContexts.Install();
         AgentAsks.Install();
         PressedKeys.Install();

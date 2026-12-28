@@ -134,7 +134,13 @@ public partial class MainWindow
     private ActionContext Context()
     {
         TopLevel front = windowKeys.Pressing ?? Editors.InFront?.Window ?? OwnedWindows.LastOrDefault(w => w.IsActive) ?? this;
-        object? focused = front.FocusManager?.GetFocusedElement();
+        // Another window in front with none of its parts holding the keys has them itself.
+        object? focused = front.FocusManager?.GetFocusedElement() ?? (front == this ? null : front);
+        if (focused == MenuButton)
+        {
+            // The menu's button has them only to open it.
+            focused = null;
+        }
         Docking.ToolWindow? tool = focused is Visual visual
             ? Dock.Windows.FirstOrDefault(w => w.IsBuilt && (w.Content == visual || w.Content.IsVisualAncestorOf(visual)))
             : null;
@@ -485,8 +491,8 @@ public partial class MainWindow
         stopped = restarting.Stopping.Register(() => UiThread.Post(() => Follow(null, EventArgs.Empty)));
     }
 
-    /// <summary>The editor's actions, run where the keys are: a text box's own editing there, another editor (a diff's)
-    /// when it has them, the Explorer's Cut, Copy and Paste of files while its rows have them, else the active editor.</summary>
+    /// <summary>The editor's actions, each run on what has the keys (<see cref="Edit"/>): a text box's own editing there,
+    /// another editor's (a diff's), the Explorer's files, a list's rows, the active editor's only where the code has them.</summary>
     private void AddEditing()
     {
         Dictionary<string, MenuPlace[]> menus = new()
@@ -527,11 +533,7 @@ public partial class MainWindow
             actions!.Add(new IdeAction(id, title, ActionGroups.Editor, context => Edit(id, context))
             {
                 InEditor = true,
-                WhyNot = context => ExplorerEdits(id, context) ? WhyNotOnRow(id, context)
-                    : context.Focused is SelectableWords words && WordsEdits.ContainsKey(id) ? WhyNotInWords(words, id)
-                    : context.Shown is null && context.Focused is not (TextBox or CodeEditor) && id is not (E.Undo or E.Redo) ? Refusals.NoFile
-                    : id is E.Undo or E.Redo && TableSteps(context) is { } table ? table.WhyNotStep(id == E.Redo)
-                    : E.IsChange(id) ? ChangeRefused(id, context) ?? (id is E.Undo or E.Redo ? NothingToStep(id == E.Redo, context) : null) : null,
+                WhyNot = context => WhyNotEdited(id, context),
                 TitleIn = id == E.Delete ? context => DeleteTitle(context) ?? title : null,
                 IsChecked = id switch
                 {
@@ -544,21 +546,54 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Why one of the editor's actions greys where the keys are, by what has them: the Explorer's rows, words to copy,
+    /// a list's rows (<see cref="ListKeys.Edits"/>), a field, a table, a form's design, the terminal or another editor each
+    /// take their own, and none of the rest goes on to the code (<see cref="ActionContext.OnCode"/>).</summary>
+    private Words? WhyNotEdited(string id, ActionContext context)
+    {
+        if (ExplorerEdits(id, context))
+        {
+            return WhyNotOnRow(id, context);
+        }
+        if (context.Focused is SelectableWords words && WordsEdits.ContainsKey(id))
+        {
+            return WhyNotInWords(words, id);
+        }
+        if (id is E.Undo or E.Redo)
+        {
+            return TableSteps(context) is { } table ? table.WhyNotStep(id == E.Redo) : ChangeRefused(id, context) ?? NothingToStep(id == E.Redo, context);
+        }
+        if (ListKeys.WithKeys(context.Focused) is { } list)
+        {
+            return ListKeys.Edits(list, id) is null ? context.WhyNotOnCode : ListKeys.WhyNotEdits(list, id);
+        }
+        bool taken = context.Focused switch
+        {
+            CodeEditor => true,
+            Visual inDesign when DesignEdits.Contains(id) && inDesign.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is not null => true,
+            TextBox => TextBoxEdits.ContainsKey(id),
+            ITakesEdits edits => edits.Takes(id),
+            Terminal.TerminalView => !context.ByAgent && actions!.MenuBarGesture(id) is not null,
+            _ => false,
+        };
+        return !taken && context.WhyNotOnCode is { } elsewhere ? elsewhere : E.IsChange(id) ? ChangeRefused(id, context) : null;
+    }
+
     /// <summary>Why an action changing the text greys: the editor it goes to (another with the keys, a diff's side, else the
     /// one showing the file) refuses changes, in that editor's words, or the file shown is read-only; null where it takes
-    /// them, a text box with the keys taking its own unless read-only, and a console those its program's input takes
-    /// (<see cref="ToolWindows.OutputView.TakesEdit"/>).</summary>
-    private static string? ChangeRefused(string action, ActionContext context) =>
-        (context.Focused is TextBox box && TextBoxEdits.ContainsKey(action) ? (box.IsReadOnly ? Refusals.TextReadOnly : null)
+    /// them, a text box with the keys taking its own unless read-only, a tool window and the terminal their own, and a
+    /// console those its program's input takes (<see cref="ToolWindows.OutputView.TakesEdit"/>).</summary>
+    private static Words? ChangeRefused(string action, ActionContext context) =>
+        context.Focused is TextBox box && TextBoxEdits.ContainsKey(action) ? (box.IsReadOnly ? Refusals.TextReadOnly : null)
         : context.Focused is CodeEditor other && other != context.Editor
             ? (other.IsReadOnly && other.FindAncestorOfType<ToolWindows.OutputView>()?.TakesEdit(other, action) != true ? other.ReadOnlyWhy : null)
-        : context.ReadOnlyWhy)?.Shown;
+        : context.StepsFile && context.Focused is not Terminal.TerminalView ? context.ReadOnlyWhy : null;
 
     /// <summary>Why Undo (Redo, given true) greys with nothing to take back where it goes: the text box with the keys, another
     /// editor with them (a diff's side the window's commands too), else those commands and the file shown, where one is. Null
     /// where there is any, one being made or one that can't be taken back now included, which it says itself; and in a
     /// console or a form's design, whose Undo is their own.</summary>
-    private string? NothingToStep(bool redo, ActionContext context)
+    private Words? NothingToStep(bool redo, ActionContext context)
     {
         bool commands = !undoing.IsCompleted || Editors.Commands.IsMaking || (redo ? Editors.Commands.ToRedo(null) : Editors.Commands.ToUndo(null)) is not null;
         bool any = context.Focused switch
@@ -567,16 +602,18 @@ public partial class MainWindow
             CodeEditor other when other != context.Editor => other.FindAncestorOfType<ToolWindows.OutputView>() is not null
                 || Has(other.Document) || (commands && other.FindAncestorOfType<Vcs.DiffView>() is not null),
             Visual inside when inside.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is not null => true,
-            _ => commands || Has(Editors.Active?.Text),
+            _ => commands || context.StepsFile && Has(Editors.Active?.Text),
         };
-        return any ? null : (redo ? Refusals.NothingToRedo : Refusals.NothingToUndo).Shown;
+        return any ? null : redo ? Refusals.NothingToRedo : Refusals.NothingToUndo;
 
         bool Has(TextDocument? text) => text is not null && (redo ? text.CanRedo : text.CanUndo);
     }
 
-    /// <summary>The table whose changes not yet written Undo and Redo step through: the one shown, unless a box of its has the keys.</summary>
-    private static Database.DatabaseTableTab? TableSteps(ActionContext context) => context.Focused is TextBox ? null : context.Shown?.DatabaseTable;
+    /// <summary>The table whose changes not yet written Undo and Redo step through: the one shown, unless a box of its or a tool
+    /// window has the keys.</summary>
+    private static Database.DatabaseTableTab? TableSteps(ActionContext context) => context.Focused is TextBox || !context.StepsFile ? null : context.Shown?.DatabaseTable;
 
+    /// <summary>Runs one of the editor's actions on what has the keys, which <see cref="WhyNotEdited"/> says takes it.</summary>
     private void Edit(string action, ActionContext context)
     {
         if (ExplorerEdits(action, context))
@@ -597,12 +634,17 @@ public partial class MainWindow
             case SelectableWords words when WordsEdits.TryGetValue(action, out Action<SelectableWords>? edit):
                 edit(words);
                 return;
-            case Tables.CellGrid table when table.Execute(action):
+            case ITakesEdits edits when edits.Takes(action):
+                edits.Execute(action);
                 return;
-            case Visual inTree when action == E.Copy && ToolWindows.MeasuredTrees.CopiedFrom(inTree) is { } copied:
-                IdeErrors.Observe(ClipboardText.CopyAsync(this, copied));
+            case Visual inDesign when DesignEdits.Contains(action) && inDesign.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is { } design:
+                DesignTakes(design, action);
                 return;
-            case Visual inDesign when inDesign.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is { } design && DesignTakes(design, action):
+            case Terminal.TerminalView terminal when action is not (E.Undo or E.Redo):
+                if (actions!.MenuBarGesture(action) is { } keys)
+                {
+                    PressIn(terminal, keys);
+                }
                 return;
             case CodeEditor editor when editor != Editors.CodeEditor:
                 if (editor.FindAncestorOfType<ToolWindows.OutputView>()?.EditInput(editor, action) != true)
@@ -611,11 +653,22 @@ public partial class MainWindow
                 }
                 return;
         }
-        if (action is E.Undo or E.Redo && (UndoCommand(action == E.Redo, Editors.Active) || Editors.Active is null))
+        if (action is E.Undo or E.Redo)
         {
-            return;
+            OpenDocument? stepped = context.StepsFile ? Editors.Active : null;
+            if (!UndoCommand(action == E.Redo, stepped) && stepped is not null)
+            {
+                Editors.CodeEditor.TryExecute(action);
+            }
         }
-        Editors.CodeEditor.TryExecute(action);
+        else if (ListKeys.WithKeys(context.Focused) is { } list)
+        {
+            ListKeys.Edits(list, action)?.Invoke();
+        }
+        else if (context.OnCode)
+        {
+            Editors.CodeEditor.TryExecute(action);
+        }
     }
 
     /// <summary>Build, Run and Debug: the solution's or the chosen projects' builds, the run configuration's run, and Edit

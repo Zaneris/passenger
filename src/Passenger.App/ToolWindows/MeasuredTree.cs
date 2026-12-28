@@ -1,11 +1,9 @@
-using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Avalonia.VisualTree;
 using Passenger.App.Tables;
 using Passenger.Core;
 using Passenger.Editor;
@@ -148,15 +146,13 @@ public sealed class MeasuredTree<TNode>
         {
             Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
         });
-        // Copy's keys go on past the window's keymap to the list, as an editor's own action's do.
         TreeKeys.Attach<MeasuredRow<TNode>>(List, Toggle, row => this.look.Open?.Invoke(row) == true,
-            new ListActs { Keys = e => AppActions.Presses(EditorActions.Copy, e) && Chosen is { } chosen && CopyFrom(chosen) });
+            new ListActs { Copied = row => Copied(((MeasuredRow<TNode>)row).Node) });
         ListMenus.Attach(List, () => Chosen is not { } chosen ? [] :
         [
             .. this.look.Menu?.Invoke(chosen) ?? [],
             ListMenus.Keyed(TableWords.Copy, EditorActions.Copy, () => CopyFrom(chosen)),
         ]);
-        MeasuredTrees.Copies.AddOrUpdate(List, () => Chosen is { } chosen ? Copied(chosen) : null);
         // Its rows' words are said in the language in force, which may change while it shows them.
         ShownWords.Follow(List, ListAgain);
     }
@@ -307,11 +303,7 @@ public sealed class MeasuredTree<TNode>
         return row;
     }
 
-    private bool CopyFrom(TNode node)
-    {
-        IdeErrors.Observe(ClipboardText.CopyAsync(List, Copied(node)));
-        return true;
-    }
+    private void CopyFrom(TNode node) => IdeErrors.Observe(ClipboardText.CopyAsync(List, Copied(node)));
 
     /// <summary>A node's cells as Copy writes them: their words between tabs.</summary>
     public string Copied(TNode node) => string.Join('\t', columns.Select(column => column.Text(node)));
@@ -503,15 +495,4 @@ public sealed class MeasuredTree<TNode>
             }
         });
     }
-}
-
-/// <summary>Copy over a measured tree: the chosen row's cells between tabs, for the window's Copy wherever the tree has the keys.</summary>
-public static class MeasuredTrees
-{
-    /// <summary>Each tree's list and what Copy writes of it now, null with no row chosen.</summary>
-    internal static readonly ConditionalWeakTable<TreeList, Func<string?>> Copies = [];
-
-    /// <summary>What Copy writes from the tree the keys are in, or null where they are in none or no row is chosen.</summary>
-    public static string? CopiedFrom(Visual focused) =>
-        focused.FindAncestorOfType<TreeList>(includeSelf: true) is { } list && Copies.TryGetValue(list, out Func<string?>? copied) ? copied() : null;
 }

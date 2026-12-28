@@ -254,6 +254,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
         updateAll.Click += (_, _) => keys.Pressed();
         updateSelected.Click += (_, _) => keys.Pressed();
         ReusedRows.Use(list, Row);
+        ListKeys.Act(list, new ListActs { Copied = row => (row as PackageRow)?.Id });
         ListFilter.Over(search, list);
         list.SelectionChanged += (_, _) =>
         {

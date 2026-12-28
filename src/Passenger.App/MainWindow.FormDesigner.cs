@@ -836,6 +836,13 @@ public partial class MainWindow
             design is null ? VisualBasicNames.IsFile(Editors.ActiveFile?.Path) ? Refusals.NoVisualBasicDesign : Refusals.NoFormDesign : design.WhyNotAdded ?? (design.Running ? design.Status : FormWords.DesignSaysWhy));
     }
 
+    /// <summary>The editor's actions a design with the keys takes (<see cref="DesignTakes"/>).</summary>
+    private static readonly HashSet<string> DesignEdits =
+    [
+        Passenger.Editor.EditorActions.Undo, Passenger.Editor.EditorActions.Redo, Passenger.Editor.EditorActions.Delete, Passenger.Editor.EditorActions.Backspace,
+        Passenger.Editor.EditorActions.SelectAll, Passenger.Editor.EditorActions.Copy, Passenger.Editor.EditorActions.Cut, Passenger.Editor.EditorActions.Paste,
+    ];
+
     /// <summary>The keys a design with the keys takes from the editor's actions: Undo and Redo take back or make again its
     /// file's changes, Delete deletes its chosen component.</summary>
     private bool DesignTakes(FormDesignPane pane, string action)

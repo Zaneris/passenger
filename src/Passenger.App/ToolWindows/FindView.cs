@@ -273,7 +273,7 @@ public sealed class FindView : DockPanel
             }
             GoToRequested?.Invoke(this, usage);
             return true;
-        });
+        }, new ListActs { Copied = row => (row as FindRow)?.Usage?.LineText.Trim() });
         ListMenus.Attach(list, () => Selected is not { Usage: { } chosen } ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen)),

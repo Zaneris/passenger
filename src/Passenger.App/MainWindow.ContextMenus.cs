@@ -39,8 +39,8 @@ public partial class MainWindow
         {
             return;
         }
-        // The items read what can run from where the menu opened, before it takes the keys.
-        ActionContext context = actions!.Context();
+        // The items read what can run in the code, which the menu opened from, whatever has the keys.
+        ActionContext context = ContextAt(editor, null);
         List<Control> items = [];
         void Add(params MenuEntry[] entries) => items.AddRange(entries.Select(entry => FlyoutEntry(entry, context)));
         MenuEntry separator = new(null);

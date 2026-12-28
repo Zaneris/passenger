@@ -295,7 +295,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         Assert.IsAssignableFrom<TextBox>(context.Focused);
         Assert.True(window.Actions.WhyNot(EditorActions.Paste, context)?.Shown is null && window.Actions.WhyNot(EditorActions.Cut, context)?.Shown is null,
             "Paste or Cut greyed in the find bar's field over a read-only file, which takes them itself");
-        Assert.Equal(ReadOnly, window.Actions.WhyNot(EditorActions.Duplicate, context)?.Shown);
+        Assert.Equal(Refusals.KeysNotInCode.Shown, window.Actions.WhyNot(EditorActions.Duplicate, context)?.Shown);
         window.Close();
     }
 

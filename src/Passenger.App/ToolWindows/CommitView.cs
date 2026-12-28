@@ -353,6 +353,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         // A double click and Enter show the diff, F4 the file, Space flips the boxes of the files selected and under them.
         TreeKeys.Attach<ITreeRow>(list, Toggle, acts: new ListActs
         {
+            Copied = row => (row as CommitRow)?.Change.Path,
             Open = OpenChosen,
             Source = () =>
             {

@@ -442,9 +442,9 @@ public partial class MainWindow
     /// has no room for while it shows.</summary>
     private void OnMenuClicked(object? sender, RoutedEventArgs e)
     {
-        ActionContext context = actions!.Context();
+        ActionContext context = barKeysContext ?? actions!.Context();
         MenuFlyout flyout = new();
-        foreach (MenuEntry menu in MainMenu.Build(actions.All).Skip(MainMenuPlace.ShowsBar ? MainMenuPlace.MenusShown : 0))
+        foreach (MenuEntry menu in MainMenu.Build(actions!.All).Skip(MainMenuPlace.ShowsBar ? MainMenuPlace.MenusShown : 0))
         {
             flyout.Items.Add(FlyoutEntry(menu, context));
         }
@@ -678,14 +678,17 @@ public partial class MainWindow
             && (!keys.KeyModifiers.HasFlag(KeyModifiers.Meta) || actions[action] is { InEditor: true }))
         {
             // The terminal takes every key but the IDE's Cmd ones; the menu only caught it on its way there.
-            terminal.RaiseEvent(new KeyEventArgs { RoutedEvent = KeyDownEvent, Key = keys.Key, KeyModifiers = keys.KeyModifiers, Source = terminal });
+            PressIn(terminal, keys);
             return true;
         }
         return Request(action, context);
     }
 
+    private static void PressIn(Terminal.TerminalView terminal, KeyGesture keys) =>
+        terminal.RaiseEvent(new KeyEventArgs { RoutedEvent = KeyDownEvent, Key = keys.Key, KeyModifiers = keys.KeyModifiers, Source = terminal });
+
     /// <summary>The editing actions a text box with the keys (a search field, a dialog's) takes itself, as a native Edit menu
-    /// sends them there; the rest go to the editor shown.</summary>
+    /// sends them there.</summary>
     private static readonly Dictionary<string, Action<TextBox>> TextBoxEdits = new(StringComparer.Ordinal)
     {
         [EditorActions.Undo] = box => box.Undo(),
@@ -705,8 +708,8 @@ public partial class MainWindow
     };
 
     /// <summary>Why words with the keys refuse an action they take (<see cref="WordsEdits"/>): Copy with none selected.</summary>
-    private static string? WhyNotInWords(SelectableWords words, string action) =>
-        (action == EditorActions.Copy && string.IsNullOrEmpty(words.SelectedText) ? Refusals.NothingSelected : null)?.Shown;
+    private static Words? WhyNotInWords(SelectableWords words, string action) =>
+        action == EditorActions.Copy && string.IsNullOrEmpty(words.SelectedText) ? Refusals.NothingSelected : null;
 
     /// <summary>Runs an editing action on a text box, where it takes it (<see cref="TextBoxEdits"/>).</summary>
     private static bool Edit(TextBox box, string action)
