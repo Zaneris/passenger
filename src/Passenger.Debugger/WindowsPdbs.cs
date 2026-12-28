@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.CodeAnalysis.Debugging;
 using Microsoft.DiaSymReader;
+using Passenger.Core;
 using Passenger.Debugger.Interop;
 
 namespace Passenger.Debugger;
@@ -24,9 +25,6 @@ internal static class WindowsPdbs
 
     /// <summary>The symbol reader's class, CorSymReader_SxS.</summary>
     private const string SymbolReader = "0A3976C5-4529-4EF8-B0B0-42EED37082CD";
-
-    /// <summary>The first bytes of a Windows PDB's file, a multi-stream file of pages.</summary>
-    private static ReadOnlySpan<byte> Magic => "Microsoft C/C++ MSF 7.00\r\n\u001aDS\0\0\0"u8;
 
     /// <summary>A Windows PDB's symbols of an image, as a portable PDB of the image's own id; null where it is
     /// another build's, its id not the one the image names. Throws for one that is no Windows PDB, and what its reader refuses.</summary>
@@ -212,7 +210,7 @@ internal static class WindowsPdbs
     internal static Guid? IdOf(ReadOnlySpan<byte> pdb)
     {
         const int PageSizeAt = 32, DirectoryPagesAt = 52, IdAt = 12;
-        if (!pdb.StartsWith(Magic) || pdb.Length < DirectoryPagesAt + sizeof(int))
+        if (!pdb.StartsWith(PortablePdbs.WindowsMagic) || pdb.Length < DirectoryPagesAt + sizeof(int))
         {
             return null;
         }

@@ -183,23 +183,7 @@ public static partial class WorkspaceTrust
 
     /// <summary>Whether a <c>.git</c> file names a git folder, as a worktree's and a submodule's do (<c>gitdir: …</c>);
     /// never opened where it only looks like a file (a FIFO, whose open waits for a writer).</summary>
-    private static bool NamesGitFolder(string file)
-    {
-        if (FileKinds.Of(file) is not (null or FileKind.File))
-        {
-            return false;
-        }
-        try
-        {
-            using FileStream stream = new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            Span<byte> start = stackalloc byte[GitFolderNamed.Length];
-            return stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length && start.SequenceEqual(GitFolderNamed);
-        }
-        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
+    private static bool NamesGitFolder(string file) => FileKinds.Begins(file, GitFolderNamed);
 
     /// <summary>How a <c>.git</c> file begins that names a git folder.</summary>
     private static ReadOnlySpan<byte> GitFolderNamed => "gitdir:"u8;

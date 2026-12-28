@@ -2268,6 +2268,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {До перезапуска в браузере остаётся старый код # файла} few {До перезапуска в браузере остаётся старый код # файлов} many {До перезапуска в браузере остаётся старый код # файлов} other {До перезапуска в браузере остаётся старый код # файла}}</target>
         <note>A line of the tip of Apply Hot Reload Changes' flame, under its name, while a web app's pages run the code of edited files in the browser as it was built: {count} how many files. The flame shows a dot beside it meanwhile.</note>
       </trans-unit>
+      <trans-unit id="HotReloadWindowsPdb">
+        <source>Hot Reload can't take edits to {project}: it was built with symbols in Windows' own format. Set DebugType to portable in it and build again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload не может применить правки в {project}: он собран с символами в собственном формате Windows. Задайте в нём DebugType значение portable и соберите снова</target>
+        <note>Why Hot Reload applied nothing: the edited project's DebugType is full or pdbonly; DebugType and portable are what the project file says.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

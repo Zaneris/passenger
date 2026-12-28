@@ -387,12 +387,28 @@ public sealed class HotReload
         }
     }
 
+    /// <summary>The first edited project whose module was built with a PDB in Windows' own format, by name; null for none. Roslyn
+    /// reads one through a native reader that ends the language server where it fails.</summary>
+    private async Task<string?> WindowsPdbAsync(HotReloadStateResponse state)
+    {
+        string[] waiting = [.. Waiting];
+        ProjectModel[] edited = [.. (reads()?.Projects ?? []).Where(p => waiting.Any(file => PathNames.IsUnder(file, p.Folder)))];
+        (string Project, string Pdb)[] built = [.. edited.SelectMany(project => state.Modules
+            .Where(m => m.Path is not null && Path.GetFileNameWithoutExtension(m.Path).Equals(project.Evaluated?.AssemblyName is { Length: > 0 } named ? named : project.Name, StringComparison.OrdinalIgnoreCase))
+            .Select(m => (project.Name, Path.ChangeExtension(m.Path!, ".pdb"))))];
+        return built.Length == 0 ? null : await BackgroundWork.Run(() => built.FirstOrDefault(b => FoundPaths.Askable(b.Pdb) && FileKinds.Begins(b.Pdb, PortablePdbs.WindowsMagic)).Project);
+    }
+
     private async Task<HotReloadOutcome> ApplyAsync(DebugSession program, HotReloadStateResponse state, int session, RoslynSession roslyn, Stopwatch took,
         IReadOnlyList<HotReloadMarkup>? markup)
     {
         if (state.Capabilities is not { } capabilities)
         {
             return new HotReloadOutcome(HotReloadResult.Failed, state.CapabilitiesUnknown is { } unknown ? unknown.Said : DebuggingWords.RuntimeDidNotSay);
+        }
+        if (await WindowsPdbAsync(state) is { } unread)
+        {
+            return new HotReloadOutcome(HotReloadResult.Failed, DebuggingWords.HotReloadWindowsPdb(unread));
         }
         bool paused = program.State == DebugState.Paused;
         HotReloadEmitted emitted;

@@ -646,7 +646,6 @@ public sealed partial class DebugController : IDisposable
         : Reloaded.Session.Engine == DebugEngine.WebAssembly ? BrowserReload
         : hotReload is null ? (Reloaded.Session.Engine == DebugEngine.GDScript ? ReloadedAsSaved ?? LaunchedWithout
             : Reloaded.Session.Attached ? DebuggingWords.HotReloadNotAttached
-            : Reloaded.Plan is { } started && Run.BuildRunController.OnlyDebugged(started, Reloaded.Name) is { } onlyDebugged ? onlyDebugged
             : LaunchedWithout)
         : hotReload.WhyNot);
 
@@ -1147,24 +1146,26 @@ public sealed partial class DebugController : IDisposable
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? inTerminal = !elsewhere && place is null && plan.Console == Run.ConsoleKind.Terminal && RunInTerminal is { } run
             ? arguments => Run.GodotConsole.RunAsync(plan, arguments, asked => run(plan, asked))
             : null;
-        bool hotReloadOn = plan.OnNetFramework is null && HotReloadOn();
+        bool hotReloadOn = HotReloadOn();
+        // .NET Framework runs no startup hook and has no update handlers: an update's new code is what its methods run next.
+        bool hooks = plan.OnNetFramework is null;
         // A program on this machine debugged with Hot Reload runs its update handlers as each update lands, through Passenger's hook.
         UpdateHandlerHook? hook = null;
-        if (hotReloadOn && !elsewhere && place is null && UpdateHandlerHook.For(plan) is ({ } made, { } hooked))
+        if (hotReloadOn && hooks && !elsewhere && place is null && UpdateHandlerHook.For(plan) is ({ } made, { } hooked))
         {
             (hook, plan) = (made, hooked);
         }
         // Recorded without it, the hook only places the entry each thread starts through, which recording moves.
-        else if (!elsewhere && place is null && RecordsStarts)
+        else if (hooks && !elsewhere && place is null && RecordsStarts)
         {
             plan = plan with { Environment = UpdateHandlerHook.Placing(plan, plan.Environment) };
         }
         // A Godot game runs no startup hook, nor a program built without: the debugger has the hook place that entry as its .NET is first called into.
-        DapFirstCall? firstCall = elsewhere || place is not null ? null
+        DapFirstCall? firstCall = elsewhere || place is not null || !hooks ? null
             : plan.Godot is not null ? hook is not null || RecordsStarts ? Godot.GodotDebugging.ThreadStarts : null
             : hotReloadOn || RecordsStarts ? UpdateHandlerHook.PlacingIn(plan) : null;
         // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
-        (BrowserRefresh? browser, Run.LaunchPlan refreshed, Words? unkept) = hotReloadOn && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
+        (BrowserRefresh? browser, Run.LaunchPlan refreshed, Words? unkept) = hotReloadOn && hooks && !elsewhere && place is null ? await BrowserRefresh.ForAsync(plan) : (null, plan, null);
         return await OpenAsync((built, log, output, starting) => DebugSession.LaunchAsync(refreshed, Breakpoints, OwnOf(refreshed), built, log, output, inTerminal, ColumnOf, hotReloadOn, starting, elsewhere, place,
             adapterHost, JustMyCode, SymbolServers(), firstCall),
             plan.Name, launched: true, inTerminal: inTerminal is not null, hotReloadOn: hotReloadOn, group: copies, tab: tab, app: app, plan: refreshed, edits: edits, hook: hook,

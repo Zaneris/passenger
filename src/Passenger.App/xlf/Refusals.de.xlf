@@ -813,9 +813,9 @@ Die Datenbanken, die seine Dateien nennen</target>
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedAlone">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or change as it runs: those need .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} läuft auf .NET Framework ({framework}), das Passenger erstellt, ausführt, testet und debuggt, aber weder profiliert noch aufzeichnet noch im laufenden Betrieb ändert: Dafür ist .NET nötig</target>
-        <note>Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or look into as it runs: those need .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} läuft auf .NET Framework ({framework}), das Passenger erstellt, ausführt, testet und debuggt, aber weder profiliert noch aufzeichnet noch im laufenden Betrieb untersucht: Dafür ist .NET nötig</target>
+        <note>Profile, recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedOnWindows">
         <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
@@ -3656,6 +3656,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <source>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</source>
         <target state="translated" state-qualifier="leveraged-mt">Nichts nennt die Verbindungszeichenfolge von {context}: Benennen Sie sie in der App.config oder Web.config von {startup}</target>
         <note>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkReloadsDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which takes changes only while it is debugged: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} läuft unter .NET Framework ({framework}), das Änderungen nur beim Debuggen übernimmt: Starten Sie es mit Debuggen</target>
+        <note>Why Apply Hot Reload Changes is greyed for a .NET Framework program that isn't debugged; Debug is the action's name.</note>
       </trans-unit>
     </body>
   </file>

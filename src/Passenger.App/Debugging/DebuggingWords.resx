@@ -1823,4 +1823,8 @@
     <value>{count, plural, one {The browser keeps the old code of # file until a restart} other {The browser keeps the old code of # files until a restart}}</value>
     <comment>A line of the tip of Apply Hot Reload Changes' flame, under its name, while a web app's pages run the code of edited files in the browser as it was built: {count} how many files. The flame shows a dot beside it meanwhile.</comment>
   </data>
+  <data name="HotReloadWindowsPdb" xml:space="preserve">
+    <value>Hot Reload can't take edits to {project}: it was built with symbols in Windows' own format. Set DebugType to portable in it and build again</value>
+    <comment>Why Hot Reload applied nothing: the edited project's DebugType is full or pdbonly; DebugType and portable are what the project file says.</comment>
+  </data>
 </root>

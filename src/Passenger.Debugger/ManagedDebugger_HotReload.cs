@@ -97,6 +97,10 @@ public partial class ManagedDebugger
         {
             return (null, CoreLibNotLoaded);
         }
+        if (Runtime.TakesEdits is { } known)
+        {
+            return (known, null);
+        }
         string? said = coreLib.MetadataReader.ConstantString("System.Reflection.Metadata.MetadataUpdater", "GetCapabilities");
         return said is null
             ? (null, DebuggerWords.CapabilitiesUnsaid)

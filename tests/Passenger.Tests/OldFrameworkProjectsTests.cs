@@ -105,6 +105,58 @@ public sealed class OldFrameworkProjectsTests
         }
     }
 
+    /// <summary>On Windows an older program takes edits as it is debugged (a method's body, then a class of its own), its project
+    /// saying full for its symbols as Visual Studio writes it. A newer project that says it, whose PDB is then in Windows' own
+    /// format, is told why it takes none, the language server living on (Roslyn's native reader ended it).</summary>
+    [AvaloniaFact]
+    public void On_windows_an_older_program_takes_edits_as_it_is_debugged()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs only on Windows");
+        using IDisposable hang = Limits.BeginHang();
+        const string greeter = "public class Greeter\n{\n    public string Say()\n    {\n        return \"one\";\n    }\n}\n";
+        const string program = "internal static class Program\n{\n    private static void Main()\n    {\n        Greeter greeter = new Greeter();\n        while (true)\n        {\n            System.Console.WriteLine(greeter.Say());\n            System.Threading.Thread.Sleep(200);\n        }\n    }\n}\n";
+        foreach ((string name, string project, bool takes) in ((string, string, bool)[])[("Older", Project("Older", "Exe", ["System"], "<Compile Include=\"Program.cs\" />", "<Compile Include=\"Greeter.cs\" />"), true),
+            ("Newer", TestProjects.Console("<DebugType>full</DebugType>"), false)])
+        {
+            string folder = PathNames.Canonical(TestFolders.Create("old-edits-"));
+            TestFolders.Write(folder, $"{name}/{name}.csproj", project);
+            TestFolders.Write(folder, $"{name}/Program.cs", program);
+            string code = TestFolders.Write(folder, $"{name}/Greeter.cs", greeter);
+            MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+            window.OpenFile(code);
+            Assert.True(window.SelectConfiguration(name));
+            Ui.Launched(window, window.DebugAsync(), $"Debug of {name}", Within(3));
+            Says("one");
+            HotReloadOutcome first = Applied("\"one\"", "\"two\"");
+            if (takes)
+            {
+                Assert.True(first.Result == HotReloadResult.Applied, $"The older program took no edit: {first.Said.English}");
+                Says("two");
+                Assert.Equal(HotReloadResult.Applied, Applied("return \"two\";\n    }\n}\n", "return new Third().Say();\n    }\n}\n\npublic class Third\n{\n    public string Say()\n    {\n        return \"three\";\n    }\n}\n").Result);
+                Says("three");
+            }
+            else
+            {
+                Assert.Equal((HotReloadResult.Failed, DebuggingWords.HotReloadWindowsPdb(name).English), (first.Result, first.Said.English));
+                Assert.True(window.CSharpService is { IsReady: true }, "The language server ended over the program's symbols");
+            }
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end at Stop");
+            window.Close();
+
+            void Says(string line) => Ui.WaitFor(() => window.Debugger.Output().ToString().Contains(line, StringComparison.Ordinal), () => $"{name} to say {line}: {window.Debugger.Output()}", Within(2));
+
+            HotReloadOutcome Applied(string old, string typed)
+            {
+                HotReloadOutcome? before = window.Debugger.LastApplied;
+                Typing.Replace(window, old, typed);
+                Ui.Run(window, AppActions.ApplyHotReloadChanges, settle: false);
+                Ui.WaitFor(() => window.Debugger.LastApplied is { } now && now != before, "Hot Reload to say what it applied", Within(2));
+                return window.Debugger.LastApplied!;
+            }
+        }
+    }
+
     /// <summary>A form's picture is there as the app runs on Windows, written as .NET Framework itself writes it: no library
     /// comes beside the app. Elsewhere the build says why it can't, in place of an app that ends as it starts.</summary>
     [AvaloniaFact]

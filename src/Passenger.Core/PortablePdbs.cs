@@ -27,6 +27,10 @@ public static class PortablePdbs
     /// <summary>The signature before an embedded PDB's length and its deflated bytes, "MPDB".</summary>
     private const uint EmbeddedPdbSignature = 0x4244504D;
 
+    /// <summary>The first bytes of a PDB in Windows' own format, a multi-stream file of pages, as DebugType full and pdbonly write
+    /// it on Windows.</summary>
+    public static ReadOnlySpan<byte> WindowsMagic => "Microsoft C/C++ MSF 7.00\r\n\u001aDS\0\0\0"u8;
+
     /// <summary>Each document of the PDB at <paramref name="pdb"/> whose name <paramref name="named"/> takes and whose text it
     /// embeds, by its name as the PDB records it; none where the PDB is not there, is being written, or is no portable one.</summary>
     public static IReadOnlyList<(string Document, string Text)> EmbeddedSources(string pdb, Func<string, bool> named)

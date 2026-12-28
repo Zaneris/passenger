@@ -2268,6 +2268,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {ブラウザーでは再起動まで # 個のファイルが古いコードのままです}}</target>
         <note>A line of the tip of Apply Hot Reload Changes' flame, under its name, while a web app's pages run the code of edited files in the browser as it was built: {count} how many files. The flame shows a dot beside it meanwhile.</note>
       </trans-unit>
+      <trans-unit id="HotReloadWindowsPdb">
+        <source>Hot Reload can't take edits to {project}: it was built with symbols in Windows' own format. Set DebugType to portable in it and build again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload は {project} への編集を適用できません。Windows 独自の形式のシンボルでビルドされています。プロジェクトの DebugType を portable にして、もう一度ビルドしてください</target>
+        <note>Why Hot Reload applied nothing: the edited project's DebugType is full or pdbonly; DebugType and portable are what the project file says.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -388,9 +388,14 @@ public sealed record RunConfiguration
     /// off Windows; null where it does, and for what runs no project's own program.</summary>
     public Words? NotDebugged(IEnumerable<ProjectModel> projects) => NetFramework(projects) is { } framework ? Refusals.NetFrameworkUndebugged(Name, framework) : null;
 
-    /// <summary>Why the debugger's tools beside Debug (Profile, Hot Reload, recording, an app's inspector) take no start of it
+    /// <summary>Why the tools beside Debug (Profile, Run with Hot Reload, recording, an app's inspector) take no start of it
     /// among these projects: its project's program runs on .NET Framework; null where they do.</summary>
     public Words? OnlyDebugged(IEnumerable<ProjectModel> projects) => NetFramework(projects) is { } framework ? Refusals.NetFrameworkUntooled(Name, framework) : null;
+
+    /// <summary>Why Hot Reload takes no edits of its program, as Run starts it: .NET Framework can't be held at its start for the
+    /// debugger, so it takes them only as Debug starts it; null for any other.</summary>
+    public Words? ReloadedDebugged(IEnumerable<ProjectModel> projects) => NetFramework(projects) is { } framework
+        ? Refusals.NetFrameworkUndebugged(Name, framework) ?? Refusals.NetFrameworkReloadsDebugged(name: Name, framework: framework) : null;
 
     /// <summary>The .NET Framework its project's own program runs on; null for one on .NET, and for what runs none.</summary>
     private string? NetFramework(IEnumerable<ProjectModel> projects) => WebSite && Program.Length == 0 ? SiteFramework : OwnProgramOf(projects)?.NetFrameworkOf(Framework);

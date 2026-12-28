@@ -24,8 +24,8 @@ namespace Passenger.Tests;
 [AboutMacOS("refuses running a .NET Framework program and its tests off Windows, as on macOS")]
 public sealed class NetFrameworkTests
 {
-    /// <summary>Profile and Apply Hot Reload Changes grey for the net48 program with one refusal, and Debug off Windows with
-    /// another, which an agent's debug_start answers too; the library offers its net48 beside .NET's, .NET's
+    /// <summary>Profile greys for the net48 program, Apply Hot Reload Changes until it is debugged, and Debug off Windows with
+    /// another refusal, which an agent's debug_start answers too; the library offers its net48 beside .NET's, .NET's
     /// chosen until net48 is.</summary>
     [AvaloniaFact]
     public void A_net_framework_program_greys_what_its_debugger_has_not_and_a_librarys_net48_can_be_chosen()
@@ -36,10 +36,9 @@ public sealed class NetFrameworkTests
         {
             Ui.WaitFor(() => window.SelectConfiguration("Console48"), () => $"the net48 program's configuration, where there are {string.Join(", ", window.Configurations.Select(c => c.Name))}");
             Words refusal = OperatingSystem.IsWindows() ? Refusals.NetFrameworkDebuggedAlone("Console48", "net48") : Refusals.NetFrameworkDebuggedOnWindows("Console48", "net48");
-            foreach (string action in (string[])[AppActions.Profile, AppActions.ApplyHotReloadChanges])
-            {
-                Assert.Equal(refusal.Shown, window.Actions.WhyNot(action, window.Actions.Context())?.Shown);
-            }
+            Assert.Equal(refusal.Shown, window.Actions.WhyNot(AppActions.Profile, window.Actions.Context())?.Shown);
+            Assert.Equal(OperatingSystem.IsWindows() ? Refusals.NetFrameworkReloadsDebugged(name: "Console48", framework: "net48").Shown : refusal.Shown,
+                window.Actions.WhyNot(AppActions.ApplyHotReloadChanges, window.Actions.Context())?.Shown);
             Assert.Equal(OperatingSystem.IsWindows() ? null : refusal.Shown, window.Actions.WhyNot(AppActions.Debug, window.Actions.Context())?.Shown);
             if (!OperatingSystem.IsWindows())
             {
@@ -335,7 +334,6 @@ public sealed class NetFrameworkTests
                 {
                     Assert.Equal(DebuggerWords.RecorderNetFramework.Shown, window.Actions.WhyNot(recorded, window.Actions.Context())?.Shown);
                 }
-                Assert.Equal(Refusals.NetFrameworkDebuggedAlone("Ask48", "net48").Shown, window.Actions.WhyNot(AppActions.ApplyHotReloadChanges, window.Actions.Context())?.Shown);
                 Ui.Run(window, AppActions.StepOver);
                 Ui.WaitFor(() => Row(window, "asked") is { Value: "\"name\"" }, () => $"the local the step made, where Variables shows {Row(window, "asked")?.Value ?? "none"}");
                 Ui.Run(window, AppActions.Resume);

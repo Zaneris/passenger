@@ -81,6 +81,11 @@ internal sealed record DebuggedRuntime
     /// <summary>Why its programs' calls are not recorded; null where they can be.</summary>
     public Words? RecordsNoCalls => IsFramework ? DebuggerWords.RecorderNetFramework : null;
 
+    /// <summary>The edits it takes as it runs where its CoreLib doesn't name them (MetadataUpdater), by .NET's names for them; null
+    /// for .NET's, which does.</summary>
+    public IReadOnlyList<string>? TakesEdits => !IsFramework ? null
+        : ["Baseline", "AddMethodToExistingType", "AddStaticFieldToExistingType", "AddInstanceFieldToExistingType", "NewTypeDefinition"];
+
     /// <summary>Whether what the process is told only once it has announced itself (exceptions outside the user's code) is told
     /// then: a process its debugging interface started itself refuses it before.</summary>
     public bool TellsAtItsStart => IsFramework;

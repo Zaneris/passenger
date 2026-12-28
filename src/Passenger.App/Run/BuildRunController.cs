@@ -3117,8 +3117,7 @@ public sealed partial class BuildRunController
     /// <summary>Why the debugger takes no start of a plan: its program runs on .NET Framework, off Windows; null where it does.</summary>
     internal static Words? NotDebugged(LaunchPlan plan, string name) => plan.OnNetFramework is { } framework ? Refusals.NetFrameworkUndebugged(name, framework) : null;
 
-    /// <summary>Why the debugger's tools beside Debug take no start of a plan (<see cref="RunConfiguration.OnlyDebugged"/>);
-    /// null where they do.</summary>
+    /// <summary>Why the tools beside Debug take no start of a plan (<see cref="RunConfiguration.OnlyDebugged"/>); null where they do.</summary>
     internal static Words? OnlyDebugged(LaunchPlan plan, string name) => plan.OnNetFramework is { } framework ? Refusals.NetFrameworkUntooled(name, framework) : null;
 
     /// <summary>Each configuration Debug launched, by its name, and the arguments it was given, which a restart for Hot

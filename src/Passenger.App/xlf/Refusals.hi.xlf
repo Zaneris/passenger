@@ -813,9 +813,9 @@ Godot का हेडलेस एडिटर
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedAlone">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or change as it runs: those need .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) पर चलता है, जिसे Passenger बिल्ड, रन, टेस्ट और डीबग करता है, पर प्रोफ़ाइल या रिकॉर्ड नहीं करता और चलते समय बदलता नहीं: इनके लिए .NET चाहिए</target>
-        <note>Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or look into as it runs: those need .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) पर चलता है, जिसे Passenger बिल्ड, रन, टेस्ट और डीबग करता है, पर प्रोफ़ाइल या रिकॉर्ड नहीं करता और चलते समय उसके भीतर नहीं देखता: इनके लिए .NET चाहिए</target>
+        <note>Profile, recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedOnWindows">
         <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
@@ -3656,6 +3656,11 @@ Godot का हेडलेस एडिटर
         <source>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</source>
         <target state="translated" state-qualifier="leveraged-mt">{context} की कनेक्शन स्ट्रिंग कहीं नहीं बताई गई: उसे {startup} की App.config या Web.config में नाम दें</target>
         <note>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkReloadsDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which takes changes only while it is debugged: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} .NET Framework ({framework}) पर चलता है, जो बदलाव केवल डीबग होते समय लेता है: इसे डीबग से शुरू करें</target>
+        <note>Why Apply Hot Reload Changes is greyed for a .NET Framework program that isn't debugged; Debug is the action's name.</note>
       </trans-unit>
     </body>
   </file>

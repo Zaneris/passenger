@@ -813,9 +813,9 @@ Godot 的无界面编辑器
         <note>Run or Debug in the Terminal asked for while no program the window's console holds said it needs one.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedAlone">
-        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or change as it runs: those need .NET</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 可以生成、运行、测试和调试它，但不能分析其性能、录制它或在运行时更改它：这些需要 .NET</target>
-        <note>Profile, Hot Reload, recording or an app's inspector asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
+        <source>{name} runs on .NET Framework ({framework}), which Passenger builds, runs, tests and debugs, but does not profile, record or look into as it runs: those need .NET</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，Passenger 可以生成、运行、测试和调试它，但不能分析其性能、录制它或在运行时查看其内部：这些需要 .NET</target>
+        <note>Profile, recording or an app's inspector (the Live Visual Tree) asked of a run configuration, project or program whose target framework ({framework}, as net48) is .NET Framework's.</note>
       </trans-unit>
       <trans-unit id="NetFrameworkDebuggedOnWindows">
         <source>{name} runs on .NET Framework ({framework}), which Passenger compiles here, and runs, tests and debugs on Windows alone</source>
@@ -3656,6 +3656,11 @@ Godot 的无界面编辑器
         <source>Nothing tells {context}'s connection string: name it in {startup}'s App.config or Web.config</source>
         <target state="translated" state-qualifier="leveraged-mt">没有任何地方给出 {context} 的连接字符串：请在 {startup} 的 App.config 或 Web.config 中指定</target>
         <note>An Entity Framework 6 context's database asked for where the startup project's configuration file names no connection it uses.</note>
+      </trans-unit>
+      <trans-unit id="NetFrameworkReloadsDebugged">
+        <source>{name} runs on .NET Framework ({framework}), which takes changes only while it is debugged: start it with Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 在 .NET Framework ({framework}) 上运行，它只在调试时接受更改：请用“调试”启动它</target>
+        <note>Why Apply Hot Reload Changes is greyed for a .NET Framework program that isn't debugged; Debug is the action's name.</note>
       </trans-unit>
     </body>
   </file>

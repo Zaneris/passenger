@@ -16,6 +16,19 @@
   <Import Project="$(MSBuildThisFileDirectory)Passenger.VisualStudio.targets" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'
     And ('$(MSBuildProjectExtension)' == '.csproj' Or '$(MSBuildProjectExtension)' == '.vbproj' Or '$(MSBuildProjectExtension)' == '.fsproj')" />
 
+  <!-- The symbols of full and pdbonly, which are Windows' own format on Windows and portable on every other system: portable on
+       all, as Hot Reload reads no other. A project of NUnit 2's keeps its own, as NUnit 2's adapter finds no test beside a
+       portable PDB. -->
+  <Target Name="PassengerPortableSymbols" BeforeTargets="CoreCompile"
+          Condition="'$(PassengerNetFramework)' == 'true' And ('$(DebugType)' == 'full' Or '$(DebugType)' == 'pdbonly' Or ('$(DebugType)' == '' And '$(DebugSymbols)' == 'true'))">
+    <ItemGroup>
+      <_PassengerNUnit2 Include="@(ReferencePath)" Condition="'%(Filename)' == 'nunit.framework' And $([System.String]::Copy('%(ReferencePath.FusionName)').Contains('Version=2.'))" />
+    </ItemGroup>
+    <PropertyGroup Condition="'@(_PassengerNUnit2)' == ''">
+      <DebugType>portable</DebugType>
+    </PropertyGroup>
+  </Target>
+
   <!-- WPF's targets as the SDK has them, whose compiler is told of mscorlib like any reference below. -->
   <Import Project="$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets"
           Condition="'$(PassengerNetFramework)' == 'true' And '$(_PresentationBuildTasksAssembly)' == '' And Exists('$(MSBuildExtensionsPath)\Sdks\Microsoft.NET.Sdk.WindowsDesktop\targets\Microsoft.WinFX.targets')" />
