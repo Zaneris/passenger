@@ -77,7 +77,7 @@ internal static unsafe partial class DebugRegisters
             }
             try
             {
-                if (SuspendThread(thread) == uint.MaxValue)
+                if (Kernel32.SuspendThread(thread) == uint.MaxValue)
                 {
                     log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Data breakpoints: thread {threadId} could not be suspended: error {Marshal.GetLastPInvokeError()}"));
                     return;
@@ -153,9 +153,6 @@ internal static unsafe partial class DebugRegisters
             *(ulong*)(context + at) = value;
         }
     }
-
-    [LibraryImport("kernel32", SetLastError = true)]
-    private static partial uint SuspendThread(nint thread);
 
     [LibraryImport("kernel32", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -291,6 +291,10 @@ public static partial class Kernel32
     [LibraryImport("kernel32.dll", EntryPoint = "OpenThread", SetLastError = true)]
     public static partial nint OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
 
+    /// <summary>Holds a thread once more than it was held, which times it answers; uint.MaxValue where it could not.</summary>
+    [LibraryImport("kernel32.dll", EntryPoint = "SuspendThread", SetLastError = true)]
+    public static partial uint SuspendThread(nint thread);
+
     [LibraryImport("kernel32.dll", EntryPoint = "ResumeThread", SetLastError = true)]
     public static partial uint ResumeThread(nint thread);
 

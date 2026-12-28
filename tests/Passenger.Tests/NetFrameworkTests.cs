@@ -598,6 +598,8 @@ public sealed class NetFrameworkTests
             {
                 private static void Main()
                 {
+                    // A thread that waits for what a person types is held in that wait.
+                    new Thread(() => Console.ReadLine()) { IsBackground = true }.Start();
                     Stopwatch since = Stopwatch.StartNew();
                     long longest = 0;
                     for (int tick = 1; ; tick++)

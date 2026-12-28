@@ -119,7 +119,7 @@ internal static unsafe partial class NativeStacks
         {
             NativeMemory.Clear(registers, (nuint)context.Size);
             *(uint*)(registers + context.FlagsAt) = context.Flags;
-            if (SuspendThread(thread) == uint.MaxValue)
+            if (Kernel32.SuspendThread(thread) == uint.MaxValue)
             {
                 return null;
             }
@@ -183,9 +183,6 @@ internal static unsafe partial class NativeStacks
         }
         return $"{file}+0x{at - module:x}";
     }
-
-    [LibraryImport("kernel32.dll", EntryPoint = "SuspendThread", SetLastError = true)]
-    private static partial uint SuspendThread(nint thread);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetThreadContext", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.Versioning;
 using Passenger.Core;
 
 namespace Passenger.Profiler;
@@ -116,9 +117,35 @@ internal sealed class HeldSampler : IAsyncDisposable
             return;
         }
         using Process now = Process.GetProcessById(held.Id);
-        if (now.Threads.Cast<ProcessThread>().All(t => t is { ThreadState: System.Diagnostics.ThreadState.Wait, WaitReason: ThreadWaitReason.Suspended }))
+        if (now.Threads.Cast<ProcessThread>().All(IsHeld))
         {
             _ = Kernel32.ResumeProcess(held.SafeHandle);
+        }
+    }
+
+    /// <summary>Whether a thread is held, by how many times it was as it is held once more, or has ended. What Windows says a
+    /// thread waits for doesn't tell: one held as it reads a pipe waits for the pipe all the same.</summary>
+    [SupportedOSPlatform("windows")]
+    private static bool IsHeld(ProcessThread thread)
+    {
+        const uint SuspendResume = 0x2;
+        nint opened = Kernel32.OpenThread(SuspendResume, false, (uint)thread.Id);
+        if (opened == 0)
+        {
+            return true;
+        }
+        try
+        {
+            uint times = Kernel32.SuspendThread(opened);
+            if (times != uint.MaxValue)
+            {
+                _ = Kernel32.ResumeThread(opened);
+            }
+            return times > 0;
+        }
+        finally
+        {
+            Kernel32.CloseHandle(opened);
         }
     }
 
@@ -128,10 +155,12 @@ internal sealed class HeldSampler : IAsyncDisposable
         {
             return;
         }
-        if (DotnetProcesses.Runs(process) && !await ChildProcesses.EndThroughInputAsync(process, TimeSpan.FromSeconds(10)))
+        if (DotnetProcesses.Runs(process))
         {
-            LetGo();
+            await ChildProcesses.EndThroughInputAsync(process, TimeSpan.FromSeconds(10));
         }
+        // Lets the program go where it was killed, and reads its end of the process.
+        await Ended.Ended();
         process.Dispose();
     }
 }
