@@ -46,6 +46,8 @@ public sealed class NavigationTests : IDisposable
     {
         Flow.StepApart<NavigationTests>("Back and Forward step through the files opened from the Explorer, each at its caret", t => t.Back_and_forward_step_through_the_files_opened_from_the_explorer_each_at_its_caret());
         Flow.StepApart<NavigationTests>("Back and Forward step through the files shown by a click on their tabs, each once", t => t.Back_and_forward_step_through_the_files_shown_by_a_click_on_their_tabs_each_once());
+        Flow.StepApart<NavigationTests>("a click far from the caret leaves its place for Back, a near one and the arrows keeping Forward", t => t.A_click_far_from_the_caret_leaves_its_place_for_back_a_near_one_and_the_arrows_keeping_forward());
+        Flow.StepApart<NavigationTests>("a scrollbar's mark, a step of Find and another split leave the place the person was at", t => t.A_scrollbars_mark_a_step_of_find_and_another_split_leave_the_place_the_person_was_at());
         Flow.StepApart<NavigationTests>("the mouse's back and forward buttons step back and forward over the editor and over a tool window", t => t.The_mouses_back_and_forward_buttons_step_back_and_forward_over_the_editor_and_over_a_tool_window());
         Flow.StepApart<NavigationTests>("the toolbar's Back and Forward step as their keys do, each greyed saying why where there is no place its way", t => t.The_toolbars_back_and_forward_step_as_their_keys_do_each_greyed_saying_why_where_there_is_no_place_its_way());
         Flow.StepApart<NavigationTests>("Go to Related File switches between markup and its code-behind both ways", t => t.Go_to_related_file_switches_between_markup_and_its_code_behind_both_ways());
@@ -592,6 +594,119 @@ public sealed class NavigationTests : IDisposable
     }
 
     private void Write(string relative, string text) => TestFolders.Write(folder, relative, text);
+
+    /// <summary>A click more than ten lines from the caret puts the place it left behind (#3820), a drag the place it began away
+    /// from; a nearer click and the arrows leave Forward as it was, and a click with Shift or Alt leaves no place.</summary>
+    private void A_click_far_from_the_caret_leaves_its_place_for_back_a_near_one_and_the_arrows_keeping_forward()
+    {
+        MainWindow window = OpenLong();
+        ClickLine(window, 20);
+        ClickLine(window, 300);
+        ClickLine(window, 600);
+        Step(window, AppActions.Back, "B.cs", 300, "Back after clicks on lines 21, 301 and 601");
+        ClickLine(window, 308);
+        ClickLine(window, 306);
+        Down(window, 1);
+        Step(window, AppActions.Forward, "B.cs", 600, "Forward after a near click and an arrow");
+        Step(window, AppActions.Back, "B.cs", 307, "Back from there");
+        Step(window, AppActions.Back, "B.cs", 20, "Back once more");
+        Step(window, AppActions.Back, "B.cs", 0, "Back to where the file opened");
+        Step(window, AppActions.Back, "A.cs", 0, "Back past the file's places");
+
+        window.OpenFile("B.cs");
+        Ui.Settle();
+        ClickLine(window, 40);
+        Point from = Spot(window, 200);
+        Ui.Drag(window, from, from + new Point(0, 5 * window.EditorArea.CodeEditor.LineHeight));
+        Assert.False(window.EditorArea.CodeEditor.Selections.Primary.IsEmpty, "The drag selected nothing");
+        ClickLine(window, 400, RawInputModifiers.Shift);
+        ClickLine(window, 500, RawInputModifiers.Alt);
+        Step(window, AppActions.Back, "B.cs", 40, "Back after a drag from line 201 and clicks with Shift and Alt");
+        window.Close();
+    }
+
+    /// <summary>A press on a mark of the scrollbar and a step of Find leave places as a far click does, the keys of a query one
+    /// place however many matches they pass; and a click into another split of the file leaves the caret of the split the
+    /// person was in, never that split's own.</summary>
+    private void A_scrollbars_mark_a_step_of_find_and_another_split_leave_the_place_the_person_was_at()
+    {
+        MainWindow window = OpenLong();
+        ClickLine(window, 20);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Assert.True(window.Perform(AppActions.Find));
+        Ui.Settle();
+        // Each key goes on to a match further down: line 101's, 201's, then 401's, before one at 501 and one near it.
+        window.KeyTextInput("n");
+        window.KeyTextInput("e");
+        window.KeyTextInput("w");
+        Ui.Settle();
+        Assert.Equal(400, editor.CaretPosition.Line);
+        Assert.True(window.Perform(AppActions.FindNext));
+        Assert.True(window.Perform(AppActions.FindNext));
+        Ui.Settle();
+        Assert.Equal(505, editor.CaretPosition.Line);
+        Ui.Press(window, "ESCAPE");
+        Step(window, AppActions.Back, "B.cs", 400, "Back after a query typed and two steps of Find");
+        Step(window, AppActions.Back, "B.cs", 20, "Back to before the query's first key");
+
+        editor.SetMarkers([new Marker(new TextRange(editor.Document.Snapshot.GetLineStart(350), 4), MarkerKind.Error, "wrong")]);
+        Ui.Settle();
+        Point mark = editor.TranslatePoint(editor.StripePoint(Assert.Single(editor.StripeMarks, m => m.Kind == StripeMarkKind.Error)), window)!.Value;
+        Ui.Click(window, mark);
+        Assert.Equal(350, editor.CaretPosition.Line);
+        Step(window, AppActions.Back, "B.cs", 20, "Back after a press on the scrollbar's mark");
+
+        Assert.True(window.Perform(AppActions.SplitRight));
+        Ui.Settle();
+        ClickLine(window, 550);
+        EditorGroup left = window.EditorArea.Groups[0];
+        ClickLine(window, 300, group: left);
+        Assert.Same(left, window.EditorArea.ActiveGroup);
+        Step(window, AppActions.Back, "B.cs", 550, "Back after a click into the other split, whose caret was at line 21,");
+        Step(window, AppActions.Forward, "B.cs", 300, "Forward from there");
+
+        EditorGroup right = window.EditorArea.Groups[1];
+        ClickLine(window, 450, group: left);
+        ClickLine(window, 100, group: right);
+        Step(window, AppActions.Back, "B.cs", 450, "Back after a click into the split whose caret was at line 551");
+        Step(window, AppActions.Back, "B.cs", 300, "Back once more, past no place of that split's own,");
+        window.Close();
+    }
+
+    /// <summary>A window on A.cs, then B.cs of 700 lines, its caret at the first, both opened from the Explorer.</summary>
+    private MainWindow OpenLong()
+    {
+        WriteFiles("A.cs");
+        Dictionary<int, string> found = new() { [100] = "n", [200] = "ne", [400] = "newer", [500] = "newer", [505] = "newer" };
+        Write("B.cs", string.Join('\n', Enumerable.Range(0, 700).Select(i => found.TryGetValue(i, out string? word) ? $"byte {word};" : $"byte b{i};")));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        FromExplorer(window, "A.cs");
+        FromExplorer(window, "B.cs");
+        return window;
+    }
+
+    /// <summary>How many clicks were made, each on another row of the view than the last, so no two are a double click.</summary>
+    private int clicks;
+
+    /// <summary>A click on a line of the file shown, scrolled to as a wheel does, the caret staying where it was meanwhile.</summary>
+    private void ClickLine(MainWindow window, int line, RawInputModifiers modifiers = RawInputModifiers.None, EditorGroup? group = null)
+    {
+        CodeEditor editor = (group ?? window.EditorArea.ActiveGroup).Editor;
+        Point at = Spot(window, line, editor);
+        window.MouseDown(at, MouseButton.Left, modifiers);
+        window.MouseUp(at, MouseButton.Left, modifiers);
+        Ui.Settle();
+        Assert.True(modifiers == RawInputModifiers.Alt || editor.CaretPosition.Line == line, $"A click on line {line + 1} put the caret on line {editor.CaretPosition.Line + 1}");
+    }
+
+    private Point Spot(MainWindow window, int line, CodeEditor? editor = null)
+    {
+        editor ??= window.EditorArea.CodeEditor;
+        editor.ScrollTo(new Vector(0, Math.Max(0, (line - 3 - (clicks++ % 6)) * editor.LineHeight)));
+        Ui.Settle();
+        Point at = editor.PointOf(editor.Document.Snapshot.GetOffset(new TextPosition(line, 2))) + new Point(1, editor.LineHeight / 2);
+        return editor.TranslatePoint(at, window) ?? throw new Xunit.Sdk.XunitException("The editor is not laid out in its window");
+    }
 
     /// <summary>Files of ten numbered lines each, none a comment, so none folds.</summary>
     private void WriteFiles(params string[] names)

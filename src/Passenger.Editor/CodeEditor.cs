@@ -850,6 +850,33 @@ public sealed partial class CodeEditor : Control
         RedrawChanged();
     }
 
+    /// <summary>The caret jumped in the file, leaving a place (the offset given) for the host's history of places: by a jump of
+    /// Vim's, or by a click, a scrollbar's mark, a pinned line or a step of Find that took it <see cref="FarLines"/> off.</summary>
+    public event EventHandler<int>? Jumped;
+
+    /// <summary>The most lines apart two places are near: the caret moved no further leaves no place, as an arrow key leaves none.</summary>
+    public const int FarLines = 10;
+
+    /// <summary>Tells of the place the caret has left (<see cref="Jumped"/>) where it now stands far from it; whether it does.</summary>
+    public bool TellLeft(int from)
+    {
+        TextSnapshot text = document.Snapshot;
+        if (Math.Abs(text.GetLineFromOffset(Math.Min(from, text.Length)) - text.GetLineFromOffset(selections.Primary.Caret)) <= FarLines)
+        {
+            return false;
+        }
+        Jumped?.Invoke(this, from);
+        return true;
+    }
+
+    /// <summary>Selects a range a step of Find goes to (<see cref="Select"/>), the place it left told of where that is far.</summary>
+    public void StepTo(TextRange range)
+    {
+        int from = selections.Primary.Caret;
+        Select(range);
+        TellLeft(from);
+    }
+
     /// <summary>Selects a range and scrolls it into view, as finding it does.</summary>
     public void Select(TextRange range)
     {

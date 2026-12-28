@@ -55,6 +55,11 @@ public sealed class Navigator
     private OpenDocument? shownLast;
     private bool editNoted;
 
+    /// <summary>The split worked in, and whether it came to be so by the press or key now handled, before which the person was
+    /// at another's caret, not at its own.</summary>
+    private EditorGroup? shownIn;
+    private bool splitCame;
+
     /// <summary>Whether a navigation or Back and Forward is showing a file, putting behind what it left itself.</summary>
     private bool navigating;
 
@@ -82,6 +87,7 @@ public sealed class Navigator
                     Places.Switched(place);
                 }
             }
+            FollowSplit();
             shownLast = Editors.Active;
         };
         Editors.Opened += (_, document) => document.Text.Changed += (_, _) => NoteEdit(document);
@@ -111,11 +117,35 @@ public sealed class Navigator
         }
     }
 
-    /// <summary>A jump of the caret in the file shown (Vim mode's G, a search, a mark): the place it left goes behind for
-    /// Back where the jump changed the line.</summary>
+    /// <summary>Another split worked in than before: one of the same file leaves the other's caret behind, as a file left for
+    /// another does, where what brought the person here (a click, once it has placed the caret) put them far from it.</summary>
+    private void FollowSplit()
+    {
+        EditorGroup now = Editors.ActiveGroup;
+        if (shownIn == now)
+        {
+            return;
+        }
+        HistoryPlace? left = !navigating && shownIn is { } other && Editors.ActiveFile is { } file && file == shownLast && other.Has(file)
+            ? PlaceOf(file, other.SelectionsOf(file).Primary.Caret) : null;
+        shownIn = now;
+        splitCame = true;
+        UiThread.Post(() =>
+        {
+            splitCame = false;
+            if (left is not null && Here() is { } to && to.SameTab(left) && Math.Abs(to.Line - left.Line) > CodeEditor.FarLines)
+            {
+                Places.Switched(left);
+            }
+        });
+    }
+
+    /// <summary>A jump of the caret in the file shown (<see cref="CodeEditor.Jumped"/>: Vim mode's G, a click far off, a step of
+    /// Find): the place it left goes behind for Back where the jump changed the line, but for the caret of a split the same
+    /// click came to, where the person wasn't.</summary>
     public void Jumped(int from)
     {
-        if (Editors.ActiveFile is { } active && Here() is { } to)
+        if (!splitCame && Editors.ActiveFile is { } active && Here() is { } to)
         {
             HistoryPlace left = PlaceOf(active, from);
             if (left.Line != to.Line)

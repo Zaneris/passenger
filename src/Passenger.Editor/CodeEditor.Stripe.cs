@@ -726,7 +726,9 @@ public sealed partial class CodeEditor
 
         private void GoTo(StripeMark mark)
         {
+            int from = editor.selections.Primary.Caret;
             editor.GoTo(editor.document.Snapshot.GetPosition(editor.OffsetOf(mark)));
+            editor.TellLeft(from);
             editor.Focus();
         }
 

@@ -138,6 +138,10 @@ public partial class FindBar : UserControl
     /// <summary>Whether the search off the UI thread selects the match it lands on: one typed, which stopped on it.</summary>
     private bool jumpApart;
 
+    /// <summary>Where the caret stood in an editor before the query typed took it to a match, where it took it, and whether the
+    /// place left was told of: once, however many matches the keys pass.</summary>
+    private (CodeEditor In, int From, int At, bool Told)? typed;
+
     /// <summary>Whether what a search found is yet to be told (<see cref="TellFound"/>), and whether a table's cells are being
     /// searched off the UI thread, the matches still those of the search before.</summary>
     private bool owed;
@@ -287,6 +291,7 @@ public partial class FindBar : UserControl
         }
         document = null;
         editor = null;
+        typed = null;
         beside?.SetHighlights([], -1);
         beside = null;
         Untell();
@@ -557,6 +562,16 @@ public partial class FindBar : UserControl
         }
     }
 
+    /// <summary>The match the query typed so far finds, selected, the place the caret was at before the first of its keys told of
+    /// once a match is far from there.</summary>
+    private void JumpTyped(CodeEditor shown, TextRange match)
+    {
+        int caret = shown.Selections.Primary.Caret;
+        (CodeEditor In, int From, int At, bool Told) was = typed is { } before && before.In == shown && before.At == caret ? before : (shown, caret, caret, false);
+        shown.Select(match);
+        typed = (shown, was.From, shown.Selections.Primary.Caret, was.Told || shown.TellLeft(was.From));
+    }
+
     /// <summary>Shows what a search of a text found, the match at or after the caret the current one.</summary>
     private void Found(SearchResult found, TextSnapshot text, bool jump)
     {
@@ -569,7 +584,7 @@ public partial class FindBar : UserControl
             current = result.NextFrom(primary.Start);
             if (jump)
             {
-                editor.Select(result.Matches[current]);
+                JumpTyped(editor, result.Matches[current]);
             }
         }
         Show();
@@ -727,7 +742,7 @@ public partial class FindBar : UserControl
         {
             current = (current + 1) % result.Matches.Count;
         }
-        editor.Select(result.Matches[current]);
+        editor.StepTo(result.Matches[current]);
         Show();
         TellStep();
     }
@@ -750,7 +765,7 @@ public partial class FindBar : UserControl
         Selection primary = editor.Selections.Primary;
         if (primary.Start != match.Start || primary.End != match.End)
         {
-            editor.Select(match);
+            editor.StepTo(match);
             return;
         }
         // Found again for the text as it stands (FindNow), so its matches and groups are this text's.

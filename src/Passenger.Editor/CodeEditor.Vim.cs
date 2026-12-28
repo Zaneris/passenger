@@ -93,9 +93,6 @@ public sealed partial class CodeEditor
     /// <summary>Vim mode asks what only the host can do: save, close or open a file, or step through its places.</summary>
     public event EventHandler<VimRequest>? VimAsked;
 
-    /// <summary>A Vim jump left a place (the offset given), for the host's history of places.</summary>
-    public event EventHandler<int>? VimJumped;
-
     /// <summary>A key through Vim mode before any keymap: true when Vim took it, with <paramref name="action"/> (one of
     /// <see cref="EditorActions"/>) for the host to run <paramref name="repeat"/> times as its keymap would, so undo stays
     /// the window's. A modifier pressed alone, every key while an input method composes, and on the command line, in
@@ -371,7 +368,7 @@ public sealed partial class CodeEditor
         }
         if (result.JumpedFrom is { } from)
         {
-            VimJumped?.Invoke(this, from);
+            Jumped?.Invoke(this, from);
         }
         if (result.Replay is { } keys)
         {

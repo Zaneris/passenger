@@ -245,7 +245,7 @@ public sealed partial class CodeEditor
             int at = OffsetAt(point.Position);
             if (!selections.Items.Any(s => !s.IsEmpty && s.Start <= at && at <= s.End))
             {
-                SetSelections(SelectionSet.Single(at), reveal: false);
+                PlaceCaret(at);
             }
             ContextMenuRequested?.Invoke(this, point.Position);
             e.Handled = true;
@@ -369,7 +369,7 @@ public sealed partial class CodeEditor
         }
         else if (clicked is not null)
         {
-            SetSelections(SelectionSet.Single(offset), reveal: false);
+            PlaceCaret(offset);
             ActionRequested?.Invoke(this, clicked);
             drag = default;
             e.Handled = true;
@@ -395,10 +395,26 @@ public sealed partial class CodeEditor
             drag = new Drag(DragMode.Characters, extend ? primary.Anchor : offset, point.Position);
             LeanFor(point.Position, offset);
             nextWrapLeaning = beforeWrap ? [offset] : null;
-            SetSelections(SelectionSet.Single(extend ? new Selection(primary.Anchor, offset) : Selection.At(offset)), reveal: false);
+            if (extend)
+            {
+                SetSelections(SelectionSet.Single(new Selection(primary.Anchor, offset)), reveal: false);
+            }
+            else
+            {
+                PlaceCaret(offset);
+            }
         }
         e.Pointer.Capture(this);
         e.Handled = true;
+    }
+
+    /// <summary>The caret put where a press is, the place it left told of where that is far (<see cref="TellLeft"/>): as the
+    /// press lands, so a drag from there leaves the same place and what it selects leaves none.</summary>
+    private void PlaceCaret(int offset)
+    {
+        int from = selections.Primary.Caret;
+        SetSelections(SelectionSet.Single(offset), reveal: false);
+        TellLeft(from);
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)

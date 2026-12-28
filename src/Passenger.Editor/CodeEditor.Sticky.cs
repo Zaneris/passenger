@@ -188,7 +188,9 @@ public sealed partial class CodeEditor
         Focus();
         CancelChoices();
         LineSpan span = text.GetLine(line);
+        int from = selections.Primary.Caret;
         GoTo(new TextPosition(line, TextNavigation.IndentEnd(text, span) - span.Start));
+        TellLeft(from);
         ScrollTo(new Vector(scroll.X, TopShowing(Rows.RowOf(line), line)));
         HoldClear(span.Start);
     }
