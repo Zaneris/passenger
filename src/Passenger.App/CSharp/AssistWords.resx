@@ -2791,6 +2791,22 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>Surround with &lt;{element}&gt;</value>
     <comment>What one of XAML's Surround With layout templates is: the element it wraps the code in.</comment>
   </data>
+  <data name="SignpostShowCommit" xml:space="preserve">
+    <value>Show Commit in the Git Log</value>
+    <comment>The menu of a signpost naming who changed a declaration most: chooses the newest commit among them in the Git window's log.</comment>
+  </data>
+  <data name="SignpostShowComplexity" xml:space="preserve">
+    <value>Show What Each Line Adds</value>
+    <comment>The menu of a signpost giving a function's cognitive complexity: shows what each of its lines adds, at the line's end.</comment>
+  </data>
+  <data name="SignpostHideComplexity" xml:space="preserve">
+    <value>Hide What Each Line Adds</value>
+    <comment>The menu of a signpost giving a function's cognitive complexity: hides what each of its lines adds, shown at the line's end.</comment>
+  </data>
+  <data name="SignpostSettings" xml:space="preserve">
+    <value>Signpost Settings…</value>
+    <comment>The menu of a signpost: opens the page of Settings that has the signposts' rows.</comment>
+  </data>
   <data name="MacroConstant" xml:space="preserve">
     <value>Constant value</value>
     <comment>A live template macro, as Choose macro lists it: the value given.</comment>

@@ -3165,6 +3165,22 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(((UsagesPopup)window.Assist.AtLine!).Rows is [{ Line: 5 }], $"Show Usages from IShape's signpost lists {((UsagesPopup)window.Assist.AtLine!).Rows.Count} places, where its signpost counts Square's 1 use");
         Ui.Press(window, "ESCAPE");
 
+        // A right-click on a word opens the actions about what it says, on its declaration, and the way to the signposts' settings (#3803).
+        Ui.RightClick(editor, editor.RowAbovePoint(2, 0, 1));
+        Assert.Equal(new TextPosition(2, 8), editor.CaretPosition);
+        Ui.Choose(window.OpenContextMenu, ActionTitles.GoToImplementation.Shown);
+        Ui.WaitFor(() => editor.CaretPosition.Line == 7, () => $"Go to Implementation from the menu of Sides' signpost: the caret is on line {editor.CaretPosition.Line + 1}");
+        Ui.RightClick(editor, editor.RowAbovePoint(0, 0, 0));
+        Ui.Choose(window.OpenContextMenu, ActionTitles.FindUsages.Shown);
+        Ui.WaitFor(() => window.Find.Shown == Passenger.App.CSharp.AssistWords.UsagesOf(Words.Verbatim("IShape")).English, () => $"IShape's usages in the Find window from its signpost's menu, which shows '{window.Find.Shown}'");
+        window.DockHost.Hide(ToolWindowIds.Find);
+        Ui.RightClick(editor, editor.RowAbovePoint(0, 0, 0));
+        Ui.Choose(window.OpenContextMenu, Passenger.App.CSharp.AssistWords.SignpostSettings.Shown);
+        SettingsDialog dialog = Assert.Single(window.OwnedWindows.OfType<SettingsDialog>());
+        Assert.Equal(SettingsDialog.AnalysisPage, dialog.Page);
+        dialog.Close();
+        Ui.Settle();
+
         // A use another program writes into a closed file is counted with nothing typed, and so is its going (#3124).
         string pointPath = project.PathOf("Point.cs");
         string point = File.ReadAllText(pointPath);
@@ -3593,6 +3609,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             ClickScore(3);
             Assert.Empty(Increments());
             Assert.Contains(debuggerValue, editor.LineAnnotations);
+
+            // Its menu shows them and hides them as a click does.
+            Ui.RightClick(editor, editor.RowAbovePoint(3, 0, 0));
+            Ui.Choose(window.OpenContextMenu, Passenger.App.CSharp.AssistWords.SignpostShowComplexity.Shown);
+            Assert.Equal([(6, "+6"), (7, "+2")], Increments());
+            Ui.RightClick(editor, editor.RowAbovePoint(3, 0, 0));
+            Ui.Choose(window.OpenContextMenu, Passenger.App.CSharp.AssistWords.SignpostHideComplexity.Shown);
+            Assert.Empty(Increments());
 
             ClickScore(3);
             ClickScore(10);

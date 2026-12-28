@@ -1110,9 +1110,7 @@ public partial class MainWindow
         // The log is the folder's repository's: a line of another's is said alone.
         if (vcs == session.Vcs)
         {
-            ShowToolWindow(ToolWindowIds.Git);
-            GitWindow.ShowLog();
-            await GitLog.SelectHashAsync(lines[line].Hash);
+            await ShowInLogAsync(lines[line]);
         }
         status.Text = Clauses.Then(Words.Verbatim($"{lines[line].Short} {lines[line].Summary}"), Clauses.Beside(Words.Verbatim(lines[line].Author), Moments.Words(lines[line].Time, MomentParts.Long)));
     }

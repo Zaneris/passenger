@@ -2216,6 +2216,9 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => window.GitLog.Selected?.Hash == first, "the field's newest commit chosen in the log from its signpost");
         Ui.Click(editor, new Point(10, editor.PointOf(editor.Document.Snapshot.GetLineStart(5)).Y + (editor.LineHeight / 2)), settle: false);
         Ui.Landed(() => window.GitLog.Selected?.Hash == twice, "the commit chosen in the log");
+        Ui.RightClick(editor, editor.RowAbovePoint(3, 0, editor.RowsAbove[1].Words.Count - 1));
+        Ui.Choose(window.OpenContextMenu, Passenger.App.CSharp.AssistWords.SignpostShowCommit.Shown);
+        Ui.Landed(() => window.GitLog.Selected?.Hash == first, "the field's newest commit chosen in the log from its signpost's menu");
 
         Func<ActionContext, bool> annotated = window.Actions[AppActions.Annotate]!.IsChecked!;
         Assert.True(annotated(window.Actions.Context()), "Annotate stands unchecked in the menus with its annotations on");

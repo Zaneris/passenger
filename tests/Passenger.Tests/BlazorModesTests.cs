@@ -105,6 +105,10 @@ public sealed class BlazorModesTests(BlazorModesApp app) : IClassFixture<BlazorM
         Ui.Click(editor, editor.RowAbovePoint(0, 0, 0)!.Value);
         Ui.WaitFor(() => window.EditorArea.Active == page && page.Text.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line).StartsWith("@rendermode", StringComparison.Ordinal),
             () => $"a press on the row to go to the mode that sets it, where {window.EditorArea.Active?.Name} is shown");
+        Open(window, BlazorModesApp.Crate);
+        Ui.RightClick(editor, editor.RowAbovePoint(0, 0, 0));
+        Ui.Choose(window.OpenContextMenu, Passenger.App.ToolWindows.ListMenus.GoToSource.Shown);
+        Ui.WaitFor(() => window.EditorArea.Active == page, () => $"the row's menu to go to the mode that sets it, where {window.EditorArea.Active?.Name} is shown");
     }
 
     private void The_browsers_project_is_told_apart_and_offered_what_works_there(MainWindow window)

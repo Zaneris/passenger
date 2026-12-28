@@ -352,8 +352,7 @@ internal sealed class Signposts
         {
             return;
         }
-        bool sameFunction = known.ExpandedComplexity is { } expanded
-            && expanded.Place.Offset == function.Offset && expanded.Name == function.Name;
+        bool sameFunction = IsExpanded(known, function);
         HideComplexity(document, known);
         if (!sameFunction)
         {
@@ -361,6 +360,17 @@ internal sealed class Signposts
             SetComplexityLines(document, function);
         }
     }
+
+    /// <summary>Whether what each line of a function adds to its complexity shows at the lines' ends.</summary>
+    public bool ShowsComplexity(TextDocument text, ComplexityWord word)
+    {
+        UiThread.Check();
+        return editors.Documents.FirstOrDefault(document => document.Text == text) is { } document && kept.TryGetValue(document, out Kept? known)
+            && FunctionOf(known, word) is { } function && IsExpanded(known, function);
+    }
+
+    private static bool IsExpanded(Kept known, FunctionComplexity function) =>
+        known.ExpandedComplexity is { } expanded && expanded.Place.Offset == function.Offset && expanded.Name == function.Name;
 
     private static void SetComplexityLines(OpenDocument document, FunctionComplexity function) =>
         document.ComplexityAnnotations = [.. function.Lines.Select(line => new LineAnnotation(line.Line, string.Create(CultureInfo.InvariantCulture, $"+{line.Points}"), LineAnnotationLook.Muted))];

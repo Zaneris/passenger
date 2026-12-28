@@ -3487,6 +3487,26 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">用 &lt;{element}&gt; 包围</target>
         <note>What one of XAML's Surround With layout templates is: the element it wraps the code in.</note>
       </trans-unit>
+      <trans-unit id="SignpostShowCommit">
+        <source>Show Commit in the Git Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 Git 日志中显示提交</target>
+        <note>The menu of a signpost naming who changed a declaration most: chooses the newest commit among them in the Git window's log.</note>
+      </trans-unit>
+      <trans-unit id="SignpostShowComplexity">
+        <source>Show What Each Line Adds</source>
+        <target state="translated" state-qualifier="leveraged-mt">显示每行增加的分数</target>
+        <note>The menu of a signpost giving a function's cognitive complexity: shows what each of its lines adds, at the line's end.</note>
+      </trans-unit>
+      <trans-unit id="SignpostHideComplexity">
+        <source>Hide What Each Line Adds</source>
+        <target state="translated" state-qualifier="leveraged-mt">隐藏每行增加的分数</target>
+        <note>The menu of a signpost giving a function's cognitive complexity: hides what each of its lines adds, shown at the line's end.</note>
+      </trans-unit>
+      <trans-unit id="SignpostSettings">
+        <source>Signpost Settings…</source>
+        <target state="translated" state-qualifier="leveraged-mt">路标设置…</target>
+        <note>The menu of a signpost: opens the page of Settings that has the signposts' rows.</note>
+      </trans-unit>
       <trans-unit id="MacroConstant">
         <source>Constant value</source>
         <target state="translated" state-qualifier="leveraged-mt">常量值</target>
