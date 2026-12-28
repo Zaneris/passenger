@@ -158,6 +158,7 @@ public partial class ManagedDebugger
             }
             else
             {
+                ProgramTemporary.TakeOf(launchInfo.Env, _logger);
                 RecordFromStart(launchInfo.Env);
                 launch = SuspendedLaunch.Start(program, launchInfo.Arguments, folder, launchInfo.Env, launchInfo.Unseen);
             }

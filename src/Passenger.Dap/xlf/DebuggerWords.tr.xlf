@@ -1768,6 +1768,16 @@
         <target state="translated" state-qualifier="leveraged-mt">İliştirilecek {process} işlemi yok</target>
         <note>Why Attach failed: no process has the id given; {process} the id.</note>
       </trans-unit>
+      <trans-unit id="TemporaryGone">
+        <source>the program's temporary folder, {folder}, isn't there, and its runtime keeps the pipes a debugger reaches it by in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">programın geçici klasörü {folder} yok ve çalışma zamanı, hata ayıklayıcının programa ulaştığı kanalları orada tutar</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's or CouldNotStartProgram's words: {folder} the folder its TMPDIR names.</note>
+      </trans-unit>
+      <trans-unit id="TemporaryUnread">
+        <source>its environment can't be read, so where its runtime keeps the pipes a debugger reaches it by isn't known, and they aren't in the debugger's temporary folder, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ortamı okunamıyor, bu yüzden çalışma zamanının, hata ayıklayıcının programa ulaştığı kanalları nerede tuttuğu bilinmiyor ve bunlar hata ayıklayıcının geçici klasörü {folder} içinde değil</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's words: {folder} the debugger's own temporary folder.</note>
+      </trans-unit>
       <trans-unit id="CouldNotAttach">
         <source>Could not attach to process {process}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{process} işlemine iliştirilemedi: {why}</target>

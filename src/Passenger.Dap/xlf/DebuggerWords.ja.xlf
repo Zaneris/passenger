@@ -1768,6 +1768,16 @@
         <target state="translated" state-qualifier="leveraged-mt">アタッチするプロセス {process} はありません</target>
         <note>Why Attach failed: no process has the id given; {process} the id.</note>
       </trans-unit>
+      <trans-unit id="TemporaryGone">
+        <source>the program's temporary folder, {folder}, isn't there, and its runtime keeps the pipes a debugger reaches it by in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">プログラムの一時フォルダー {folder} がありません。デバッガーがプログラムに接続するためのパイプは、ランタイムがそこに置きます</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's or CouldNotStartProgram's words: {folder} the folder its TMPDIR names.</note>
+      </trans-unit>
+      <trans-unit id="TemporaryUnread">
+        <source>its environment can't be read, so where its runtime keeps the pipes a debugger reaches it by isn't known, and they aren't in the debugger's temporary folder, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">環境を読み取れないため、デバッガーがプログラムに接続するためのパイプをランタイムがどこに置いたかわかりません。デバッガーの一時フォルダー {folder} にはありません</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's words: {folder} the debugger's own temporary folder.</note>
+      </trans-unit>
       <trans-unit id="CouldNotAttach">
         <source>Could not attach to process {process}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">プロセス {process} にアタッチできませんでした: {why}</target>

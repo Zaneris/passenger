@@ -1768,6 +1768,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅਟੈਚ ਕਰਨ ਲਈ ਕੋਈ ਪ੍ਰੋਸੈੱਸ {process} ਨਹੀਂ ਹੈ</target>
         <note>Why Attach failed: no process has the id given; {process} the id.</note>
       </trans-unit>
+      <trans-unit id="TemporaryGone">
+        <source>the program's temporary folder, {folder}, isn't there, and its runtime keeps the pipes a debugger reaches it by in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਦਾ ਅਸਥਾਈ ਫੋਲਡਰ {folder} ਮੌਜੂਦ ਨਹੀਂ ਹੈ, ਅਤੇ ਉਸਦਾ ਰਨਟਾਈਮ ਉਹ ਪਾਈਪ ਉਸੇ ਵਿੱਚ ਰੱਖਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਰਾਹੀਂ ਡੀਬਗਰ ਉਸ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's or CouldNotStartProgram's words: {folder} the folder its TMPDIR names.</note>
+      </trans-unit>
+      <trans-unit id="TemporaryUnread">
+        <source>its environment can't be read, so where its runtime keeps the pipes a debugger reaches it by isn't known, and they aren't in the debugger's temporary folder, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਉਸਦਾ ਐਨਵਾਇਰਨਮੈਂਟ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ, ਇਸ ਲਈ ਪਤਾ ਨਹੀਂ ਕਿ ਉਸਦਾ ਰਨਟਾਈਮ ਉਹ ਪਾਈਪ ਕਿੱਥੇ ਰੱਖਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਰਾਹੀਂ ਡੀਬਗਰ ਉਸ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ, ਅਤੇ ਉਹ ਡੀਬਗਰ ਦੇ ਅਸਥਾਈ ਫੋਲਡਰ {folder} ਵਿੱਚ ਨਹੀਂ ਹਨ</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's words: {folder} the debugger's own temporary folder.</note>
+      </trans-unit>
       <trans-unit id="CouldNotAttach">
         <source>Could not attach to process {process}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਸੈੱਸ {process} ਨਾਲ ਅਟੈਚ ਨਹੀਂ ਹੋ ਸਕਿਆ: {why}</target>

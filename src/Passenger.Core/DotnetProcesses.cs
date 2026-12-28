@@ -323,7 +323,7 @@ public static partial class DotnetProcesses
     private const int PidVersionOffset = 32;
 
     /// <summary>The folder a .NET program's runtime keeps its files in where its environment names none.</summary>
-    internal const string RuntimeTemporary = "/tmp/";
+    public const string RuntimeTemporary = "/tmp/";
 
     /// <summary>The temporary folder process <paramref name="id"/>'s runtime keeps its files in (<see cref="RuntimeFiles"/>), as
     /// the image it runs now names it, its TMPDIR, else <see cref="RuntimeTemporary"/>, with that image; null where its

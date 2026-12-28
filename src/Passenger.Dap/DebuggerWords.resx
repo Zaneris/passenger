@@ -1423,6 +1423,14 @@
     <value>There is no process {process} to attach to</value>
     <comment>Why Attach failed: no process has the id given; {process} the id.</comment>
   </data>
+  <data name="TemporaryGone" xml:space="preserve">
+    <value>the program's temporary folder, {folder}, isn't there, and its runtime keeps the pipes a debugger reaches it by in it</value>
+    <comment>Why a program can't be debugged, after CouldNotAttach's or CouldNotStartProgram's words: {folder} the folder its TMPDIR names.</comment>
+  </data>
+  <data name="TemporaryUnread" xml:space="preserve">
+    <value>its environment can't be read, so where its runtime keeps the pipes a debugger reaches it by isn't known, and they aren't in the debugger's temporary folder, {folder}</value>
+    <comment>Why a program can't be debugged, after CouldNotAttach's words: {folder} the debugger's own temporary folder.</comment>
+  </data>
   <data name="CouldNotAttach" xml:space="preserve">
     <value>Could not attach to process {process}: {why}</value>
     <comment>Why Attach failed; {process} the process's id, {why} the failure.</comment>

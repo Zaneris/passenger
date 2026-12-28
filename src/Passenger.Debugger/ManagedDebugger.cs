@@ -787,10 +787,12 @@ public partial class ManagedDebugger
         {
             throw new DebuggerException(DebuggerWords.NoProcessToAttach(processId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
+        bool found = true;
         try
         {
             _exited.Reset();
             RefuseOtherProcessor(OperatingSystem.IsWindows() ? DotnetProcesses.ProcessorOf(processId) : null);
+            found = ProgramTemporary.TakeOf(processId, _logger);
             if (DotnetProcesses.IsDebugged(processId))
             {
                 throw new DebuggerException(DebuggerWords.DebuggedAlready);
@@ -814,7 +816,8 @@ public partial class ManagedDebugger
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Attaching to process {processId} failed: {error}"));
             // A program held at its start, which the attach never let go, runs on undebugged rather than wait there for good.
             await ReleaseHeldTargetAsync().ConfigureAwait(false);
-            throw new DebuggerException(DebuggerWords.CouldNotAttach(processId.ToString(System.Globalization.CultureInfo.InvariantCulture), DebuggerException.Of(error)), error);
+            Words why = found || error is DebuggerException { InnerException: null } ? DebuggerException.Of(error) : DebuggerWords.TemporaryUnread(Path.GetTempPath());
+            throw new DebuggerException(DebuggerWords.CouldNotAttach(processId.ToString(System.Globalization.CultureInfo.InvariantCulture), why), error);
         }
         if (OperatingSystem.IsWindows() && TryHold(process))
         {

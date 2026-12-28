@@ -1768,6 +1768,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Es gibt keinen Prozess {process}, an den angehängt werden kann</target>
         <note>Why Attach failed: no process has the id given; {process} the id.</note>
       </trans-unit>
+      <trans-unit id="TemporaryGone">
+        <source>the program's temporary folder, {folder}, isn't there, and its runtime keeps the pipes a debugger reaches it by in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der temporäre Ordner des Programms, {folder}, ist nicht vorhanden, und darin legt seine Runtime die Pipes ab, über die ein Debugger es erreicht</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's or CouldNotStartProgram's words: {folder} the folder its TMPDIR names.</note>
+      </trans-unit>
+      <trans-unit id="TemporaryUnread">
+        <source>its environment can't be read, so where its runtime keeps the pipes a debugger reaches it by isn't known, and they aren't in the debugger's temporary folder, {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seine Umgebung kann nicht gelesen werden. Daher ist nicht bekannt, wo seine Runtime die Pipes ablegt, über die ein Debugger es erreicht, und im temporären Ordner des Debuggers, {folder}, sind sie nicht</target>
+        <note>Why a program can't be debugged, after CouldNotAttach's words: {folder} the debugger's own temporary folder.</note>
+      </trans-unit>
       <trans-unit id="CouldNotAttach">
         <source>Could not attach to process {process}: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">An den Prozess {process} konnte nicht angehängt werden: {why}</target>
