@@ -3675,7 +3675,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // From a recorded moment the window shows, a step goes on through the recording, as the Step actions do.
         if (inTime || await ShowsMomentAsync(session, cancel))
         {
-            return await Recalled(debugger => debugger.StepInTimeAsync(step), session, cancel);
+            return await Recalled(debugger => debugger.StepInTimeAsync(step, ofStopped: true), session, cancel);
         }
         return await Resume(step switch
         {

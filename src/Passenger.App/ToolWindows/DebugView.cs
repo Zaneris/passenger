@@ -514,7 +514,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         Children.Add(topBar);
         Children.Add(new Panel { Children = { debugger, consolePane, Memory, telemetry, snapshotsPane } });
         model.ToolsChanged += (_, _) => ShowTools();
-        model.FramesShown += (_, _) => ShowChosen();
+        model.FramesShown += (_, _) =>
+        {
+            ShowChosen();
+            // Another thread chosen changes whether Step Back goes anywhere.
+            ShowStepsInTime();
+        };
         model.TabShown += (_, _) => ShowTab();
         AttachedToVisualTree += (_, _) => model.SeenInWindow(true);
         DetachedFromVisualTree += (_, _) => model.SeenInWindow(false);

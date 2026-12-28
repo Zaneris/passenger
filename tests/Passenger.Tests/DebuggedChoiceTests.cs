@@ -127,6 +127,10 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
         int main = session.StoppedThread!.Value;
 
         int spinner = Choose(window, "Spinner", "Turns.Spin");
+        Button stepBack = window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.StepBack);
+        Assert.True(window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Key == nameof(Refusals.StepBackOfStoppedThread) && !stepBack.IsEnabled,
+            $"With the spinning thread chosen Step Back says {window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown ?? "nothing"}, its button {(stepBack.IsEnabled ? "to press" : "greyed")}, "
+            + "though the recording it goes through is the main thread's");
         Ui.WaitFor(() => editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line >= Line(editor, "long spins = 0;") && m.Line <= Line(editor, "spins++;") + 1),
             () => $"the execution point marked where the chosen thread goes on, not at {string.Join(", ", editor.LineMarks.Select(m => $"{m.Kind} {m.Line + 1}"))}");
         editor.GoTo(new TextPosition(Line(editor, "long spins = 0;"), 0));

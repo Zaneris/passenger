@@ -2282,6 +2282,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">これはライブ停止位置です: ステップ バックでは、その前に記録された時点へ移動します</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
+      <trans-unit id="StepBackOfStoppedThread">
+        <source>Step Back goes through the calls of {thread}, the thread the program stopped on: choose that thread to step back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ステップ バックがたどるのは、プログラムが停止したスレッド {thread} の呼び出しです: 戻るには、そのスレッドを選択してください</target>
+        <note>Step Back asked with another thread chosen in the Debug window than the one stopped. {thread} is the stopped thread's name (Main Thread).</note>
+      </trans-unit>
       <trans-unit id="StepsStoppedThreadAlone">
         <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
         <target state="translated" state-qualifier="leveraged-mt">このプログラムのデバッガーがステップ実行できるのは停止したスレッドのみです: ステップ実行するには、そのスレッドを選択してください</target>

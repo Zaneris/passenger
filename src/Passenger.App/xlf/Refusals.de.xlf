@@ -2282,6 +2282,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Dies ist der aktuelle Halt: Die Schritte zurück führen zu den davor aufgezeichneten Momenten</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
+      <trans-unit id="StepBackOfStoppedThread">
+        <source>Step Back goes through the calls of {thread}, the thread the program stopped on: choose that thread to step back</source>
+        <target state="translated" state-qualifier="leveraged-mt">„Schritt zurück“ geht durch die Aufrufe von {thread}, dem Thread, in dem das Programm angehalten hat: Wähle diesen Thread aus, um zurückzugehen</target>
+        <note>Step Back asked with another thread chosen in the Debug window than the one stopped. {thread} is the stopped thread's name (Main Thread).</note>
+      </trans-unit>
       <trans-unit id="StepsStoppedThreadAlone">
         <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
         <target state="translated" state-qualifier="leveraged-mt">Der Debugger dieses Programms führt Schritte nur in dem Thread aus, in dem es angehalten hat: Wähle diesen Thread aus, um einen Schritt auszuführen</target>

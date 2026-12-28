@@ -455,10 +455,14 @@ public sealed partial class DebugController
     private TimelineResponse? ReadAtStop => timeline is { } read && Session is { } now && read.Session == now && read.Stop == now.Stops ? read.Timeline : null;
 
     /// <summary>Why a step back goes nowhere now (a program started recording nothing has recorded nothing; once the
-    /// timeline is read, nothing it keeps is one the step goes to); null where it goes.</summary>
-    private Words? WhyNotStepBack() => NotPaused() ?? (Session!.RecordsNothing is { } unrecordable ? unrecordable
+    /// timeline is read, nothing it keeps is one the step goes to), or it would go through another thread's calls than the one
+    /// chosen, as the recording it goes through is the stopped thread's, unless that is asked for
+    /// (<paramref name="ofStopped"/>); null where it goes.</summary>
+    private Words? WhyNotStepBack(bool ofStopped = false) => NotPaused() ?? (Session!.RecordsNothing is { } unrecordable ? unrecordable
         : !Session.RecordsFromStart ? Session.StartedUnrecorded
         : !Session.HasRecorded ? Refusals.NothingRecorded
+        : !ofStopped && ThreadChosen is int chosenThread && chosenThread != Session.StoppedThread
+            ? Refusals.StepBackOfStoppedThread(view.Threads.FirstOrDefault(t => t.Id == Session.StoppedThread) is { } recorded ? ThreadNames.Listed(recorded, view.Threads) : ThreadWords.Main)
         : ReadAtStop is { Moments.Count: 0 } && RecordsCalls ? null
         : ReadAtStop is { } read ? Nowhere(read, MomentStep.Back)
         : null);
@@ -505,14 +509,15 @@ public sealed partial class DebugController
     }
 
     /// <summary>Shows where a step through the recording goes from what is shown (from the live stop, back before it): a
-    /// recorded moment as a past stop, its step's frame chosen, or the live stop past the newest; refused, says why.</summary>
-    public Task<Words?> StepInTimeAsync(MomentStep step) => InTurnAsync(() => SteppedInTimeAsync(step));
+    /// recorded moment as a past stop, its step's frame chosen, or the live stop past the newest; refused, says why.
+    /// <paramref name="ofStopped"/> steps the thread stopped back though another is chosen, as an agent's steps do.</summary>
+    public Task<Words?> StepInTimeAsync(MomentStep step, bool ofStopped = false) => InTurnAsync(() => SteppedInTimeAsync(step, ofStopped));
 
     /// <summary>A step through the recording in its turn (<see cref="StepInTimeAsync"/>).</summary>
-    private async Task<Words?> SteppedInTimeAsync(MomentStep step)
+    private async Task<Words?> SteppedInTimeAsync(MomentStep step, bool ofStopped = false)
     {
         UiThread.Check();
-        if ((step == MomentStep.Back ? WhyNotStepBack() : WhyNotStepForward()) is { } why)
+        if ((step == MomentStep.Back ? WhyNotStepBack(ofStopped) : WhyNotStepForward()) is { } why)
         {
             return why;
         }

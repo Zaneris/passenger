@@ -2282,6 +2282,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਲਾਈਵ ਠਹਿਰਾਅ ਹੈ: ਸਟੈੱਪ ਬੈਕ ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਰਿਕਾਰਡ ਕੀਤੇ ਪਲਾਂ ’ਤੇ ਜਾਂਦੇ ਹਨ</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
+      <trans-unit id="StepBackOfStoppedThread">
+        <source>Step Back goes through the calls of {thread}, the thread the program stopped on: choose that thread to step back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਟੈੱਪ ਬੈਕ {thread} ਦੀਆਂ ਕਾਲਾਂ ਵਿੱਚੋਂ ਲੰਘਦਾ ਹੈ, ਉਹ ਥ੍ਰੈੱਡ ਜਿਸ ’ਤੇ ਪ੍ਰੋਗਰਾਮ ਰੁਕਿਆ: ਪਿੱਛੇ ਜਾਣ ਲਈ ਉਹ ਥ੍ਰੈੱਡ ਚੁਣੋ</target>
+        <note>Step Back asked with another thread chosen in the Debug window than the one stopped. {thread} is the stopped thread's name (Main Thread).</note>
+      </trans-unit>
       <trans-unit id="StepsStoppedThreadAlone">
         <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਪ੍ਰੋਗਰਾਮ ਦਾ ਡੀਬੱਗਰ ਸਿਰਫ਼ ਉਸੇ ਥ੍ਰੈੱਡ ਵਿੱਚ ਸਟੈੱਪ ਕਰਦਾ ਹੈ ਜਿਸ ’ਤੇ ਉਹ ਰੁਕਿਆ: ਸਟੈੱਪ ਕਰਨ ਲਈ ਉਹ ਥ੍ਰੈੱਡ ਚੁਣੋ</target>

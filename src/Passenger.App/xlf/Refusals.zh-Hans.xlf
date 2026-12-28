@@ -2282,6 +2282,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">这是当前停止点：各项后退操作会转到之前录制的时刻</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
+      <trans-unit id="StepBackOfStoppedThread">
+        <source>Step Back goes through the calls of {thread}, the thread the program stopped on: choose that thread to step back</source>
+        <target state="translated" state-qualifier="leveraged-mt">“后退一步”会沿程序停止所在的线程 {thread} 的调用后退：请选择该线程以后退</target>
+        <note>Step Back asked with another thread chosen in the Debug window than the one stopped. {thread} is the stopped thread's name (Main Thread).</note>
+      </trans-unit>
       <trans-unit id="StepsStoppedThreadAlone">
         <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
         <target state="translated" state-qualifier="leveraged-mt">此程序的调试器只能单步执行其停止所在的线程：请选择该线程以单步执行</target>

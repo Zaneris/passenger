@@ -2282,6 +2282,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Это текущая остановка: шаги назад переходят к записанным до неё моментам</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
+      <trans-unit id="StepBackOfStoppedThread">
+        <source>Step Back goes through the calls of {thread}, the thread the program stopped on: choose that thread to step back</source>
+        <target state="translated" state-qualifier="leveraged-mt">«Шаг назад» идёт по вызовам потока {thread}, на котором остановилась программа: выберите этот поток, чтобы шагнуть назад</target>
+        <note>Step Back asked with another thread chosen in the Debug window than the one stopped. {thread} is the stopped thread's name (Main Thread).</note>
+      </trans-unit>
       <trans-unit id="StepsStoppedThreadAlone">
         <source>This program's debugger steps only the thread it stopped on: choose that thread to step</source>
         <target state="translated" state-qualifier="leveraged-mt">Отладчик этой программы выполняет шаги только в том потоке, на котором она остановилась: выберите этот поток, чтобы сделать шаг</target>
