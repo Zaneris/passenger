@@ -474,7 +474,15 @@ public sealed class OldFrameworkProjectsTests
             published = Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, profile)), "the publish again", Within(3));
             Assert.True(published.Succeeded && window.SigningQuestion is null, $"With its password kept, the program was not published: {published.Message.English}");
             string file = Path.Combine(folder, "Tool", "Properties", "PublishProfiles", $"{profile}.pubxml");
-            File.WriteAllText(file, File.ReadAllText(file).Replace("own.pfx", string.Empty, StringComparison.Ordinal));
+            // A version whose signing fails, here for its timestamp, leaves what people install from as it was, and says where its files are.
+            string own = File.ReadAllText(file), installed = File.ReadAllText(Path.Combine(landing, "Tool.application"));
+            File.WriteAllText(file, own.Replace("</PropertyGroup>", "<ApplicationVersion>1.0.0.4</ApplicationVersion><ManifestTimestampUrl>http://127.0.0.1:1/</ManifestTimestampUrl></PropertyGroup>", StringComparison.Ordinal));
+            published = Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, profile)), "the publish with no timestamp", Within(3));
+            window.BottomPanel.Build.Flush();
+            Assert.False(published.Succeeded, "A publish whose signing failed was said to have succeeded");
+            Assert.Equal(installed, File.ReadAllText(Path.Combine(landing, "Tool.application")));
+            Assert.Contains(window.Session.Problems, p => p.Message.Contains(Path.Combine(landing, "Application Files", "Tool_1_0_0_4"), StringComparison.Ordinal));
+            File.WriteAllText(file, own.Replace("own.pfx", string.Empty, StringComparison.Ordinal));
             Assert.Equal(LaunchWords.ClickOnceUnsigned(name: "Tool", publish: ActionTitles.Publish).English, Ui.Await(window.Builds.PublishAsync(new PublishRequest(project, profile)), "the publish refused", Within(1)).Message.English);
         }
         finally

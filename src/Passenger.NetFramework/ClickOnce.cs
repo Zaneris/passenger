@@ -47,24 +47,28 @@ internal static class ClickOnce
             }
             Uri? timestamp = signer.Timestamp.Length > 0 ? new Uri(signer.Timestamp) : null;
             string manifest = Path.Combine(folder, application);
-            string published = Path.Combine(folder, Path.GetFileName(deployment));
+            // Made and signed apart, so what people install from stays as it was where either fails.
+            string made = deployment + ".signed";
             SecurityUtilities.SignFile(certificate, timestamp, manifest);
             UpdateManifest update = new()
             {
                 ApplicationManifest = new Microsoft.Build.Utilities.TaskItem(manifest),
                 ApplicationPath = application,
                 InputManifest = new Microsoft.Build.Utilities.TaskItem(deployment),
-                OutputManifest = new Microsoft.Build.Utilities.TaskItem(published),
+                OutputManifest = new Microsoft.Build.Utilities.TaskItem(made),
                 TargetFrameworkVersion = framework,
             };
             update.Execute();
-            SecurityUtilities.SignFile(certificate, timestamp, published);
+            SecurityUtilities.SignFile(certificate, timestamp, made);
+            File.Copy(made, Path.Combine(folder, Path.GetFileName(deployment)), overwrite: true);
+            File.Delete(made);
             return true;
         }
         catch (Exception error) when (error is CryptographicException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or UriFormatException
-            or XmlException or COMException or Win32Exception or SecurityException or TimeoutException)
+            or XmlException or COMException or Win32Exception or SecurityException or TimeoutException or ApplicationException)
         {
             Console.WriteLine($"{project}: error PNF0014: Its ClickOnce manifests are not signed: {Program.Reason(error)}");
+            Console.WriteLine($"{project}: warning PNF0016: What it published is left in {Path.GetDirectoryName(Path.Combine(folder, application))}, unsigned: publish it again before anyone installs this version");
             return false;
         }
     }

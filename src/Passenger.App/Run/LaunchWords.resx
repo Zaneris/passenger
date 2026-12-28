@@ -3301,7 +3301,7 @@
     <comment>Under the publish dialog's Certificate field, a file named in it. Publish is the button's name.</comment>
   </data>
   <data name="CertificateInWindows" xml:space="preserve">
-    <value>The project is signed by your certificate in Windows with the thumbprint {thumbprint}</value>
+    <value>The project names a certificate in Windows by its thumbprint, {thumbprint}. A .pfx file chosen here signs in its place.</value>
     <comment>Under the publish dialog's empty Certificate field, where the project names a certificate in the person's Windows store by its thumbprint.</comment>
   </data>
   <data name="CertificateWanted" xml:space="preserve">

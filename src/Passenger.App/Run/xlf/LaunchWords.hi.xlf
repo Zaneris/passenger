@@ -4113,8 +4113,8 @@
         <note>Under the publish dialog's Certificate field, a file named in it. Publish is the button's name.</note>
       </trans-unit>
       <trans-unit id="CertificateInWindows">
-        <source>The project is signed by your certificate in Windows with the thumbprint {thumbprint}</source>
-        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट पर Windows में मौजूद आपके {thumbprint} थंबप्रिंट वाले प्रमाणपत्र से हस्ताक्षर होता है</target>
+        <source>The project names a certificate in Windows by its thumbprint, {thumbprint}. A .pfx file chosen here signs in its place.</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट Windows में मौजूद एक प्रमाणपत्र को उसके थंबप्रिंट, {thumbprint}, से बताता है। यहाँ चुनी गई .pfx फ़ाइल उसकी जगह हस्ताक्षर करती है।</target>
         <note>Under the publish dialog's empty Certificate field, where the project names a certificate in the person's Windows store by its thumbprint.</note>
       </trans-unit>
       <trans-unit id="CertificateWanted">

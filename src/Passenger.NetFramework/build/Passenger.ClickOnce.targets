@@ -13,7 +13,7 @@
     <Error Code="PNF0013" File="$(MSBuildProjectFullPath)" Condition="!$([MSBuild]::IsOSPlatform('Windows'))"
            Text="ClickOnce is made on Windows: publish $(MSBuildProjectName) there, or to a folder" />
     <Error Code="PNF0013" File="$(MSBuildProjectFullPath)" Condition="'$(SignManifests)' != 'true' Or ('$(ManifestKeyFile)' == '' And '$(ManifestCertificateThumbprint)' == '')"
-           Text="$(MSBuildProjectName) has no certificate to sign its ClickOnce manifests with: set SignManifests to true, and ManifestKeyFile to a certificate's .pfx file or ManifestCertificateThumbprint to the thumbprint of one of yours in Windows" />
+           Text="$(MSBuildProjectName) has no certificate to sign its ClickOnce manifests with: set SignManifests to true and ManifestKeyFile to a certificate's .pfx file" />
     <!-- MSBuild keeps those it made while no file of the project's changed since, so another profile's version would never be in them. -->
     <Delete Files="@(ApplicationManifest);@(DeployManifest)" />
   </Target>
