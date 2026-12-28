@@ -71,8 +71,27 @@ public sealed partial class MigrationsController
     /// <summary>All the migrations, each apart from the next with no transaction round them.</summary>
     public static readonly IReadOnlyList<string> ScriptVerb = ["migrations", "script", MigrationRange.BeforeFirst, "--no-transactions"];
 
+    /// <summary>What the window reads by itself giving way to what is asked now: the SQL's reading stopped and ended, then,
+    /// where <paramref name="listed"/>, the listing under way done. However either ended, as a stop met while it is made
+    /// ready cancels it: what is asked goes on, or says why not. Null where neither is under way, so it holds its work at once.</summary>
+    private Task? GivingWay(bool listed = true) =>
+        scripting is { IsCompleted: false } || listed && running is not null && listing is { IsCompleted: false } ? GivenWayAsync(listed) : null;
+
+    private async Task GivenWayAsync(bool listed)
+    {
+        // Another may begin as the last one ends.
+        while (StopReadingSql() is { } reading)
+        {
+            await reading.Ended();
+        }
+        if (listed && running is not null && listing is { IsCompleted: false } pending)
+        {
+            await pending.Ended();
+        }
+    }
+
     /// <summary>Stops the reading of the SQL under way, which nobody asked for: its end, for what is asked now to wait for;
-    /// null where none is, so what is asked holds its work at once.</summary>
+    /// null where none is.</summary>
     private Task? StopReadingSql()
     {
         if (scripting is not { IsCompleted: false } reading)

@@ -56,14 +56,14 @@ public sealed partial class MigrationsController
     private async Task<TakenOut> TakenOutAsync(ProjectModel project, string context, string id, string name, EfQuestion? unread = null, bool fromElsewhere = false)
     {
         static TakenOut Stays(Words why) => new(why, []);
-        if (StopReadingSql() is { } reading)
+        if (GivingWay(listed: false) is { } given)
         {
-            await reading;
+            await given;
         }
         // The window's own listing goes on first; another command of it may be changing the database.
         if (listing is { IsCompleted: false } under)
         {
-            await under;
+            await under.Ended();
         }
         if (running is { } busy)
         {

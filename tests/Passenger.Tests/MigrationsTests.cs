@@ -27,6 +27,8 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
         fixture.PrepareFull();
         Flow.Step(nameof(Migrations_are_added_applied_rolled_back_and_scripted_against_the_runs_database),
             Migrations_are_added_applied_rolled_back_and_scripted_against_the_runs_database);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(What_is_asked_as_the_window_reads_the_SQL_by_itself_runs), What_is_asked_as_the_window_reads_the_SQL_by_itself_runs);
     }
 
     /// <summary>What an update would lose is asked about first, a failed one says why and how far it came, and where a
@@ -460,6 +462,55 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             window.Close();
         }
     }
+
+    /// <summary>The SQL a chosen migration runs is read by itself and gives way to what the person asks. Asked while that reading
+    /// asked MSBuild where the build is, an update or a roll back ended with it, without a question or a word.</summary>
+    private void What_is_asked_as_the_window_reads_the_SQL_by_itself_runs()
+    {
+        MainWindow window = Ui.OpenFolder(fixture.Full, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null && Rows(window) is [("Initial", true)] && PropertiesAsked().Length == 0, () => $"Initial listed as applied ({Held(window)})", Slow);
+            using EfRuns runs = new(fixture.Full);
+            // Asked at each of the reading's questions to MSBuild in turn, until one goes on past them all.
+            MigrationRow initial = window.Migrations.Migrations.Single();
+            for (int nth = 1; ; nth++)
+            {
+                HashSet<string> asked = [];
+                window.MigrationsView.Choose("Initial");
+                Ui.PumpUntil(() =>
+                {
+                    asked.UnionWith(PropertiesAsked());
+                    return asked.Count >= nth || window.Migrations.SqlOf(initial).Sql is not null;
+                }, $"question {nth} of the reading of Initial's SQL to MSBuild, or the SQL", Slow);
+                if (asked.Count < nth)
+                {
+                    Assert.True(nth > 2, $"The reading of Initial's SQL was seen to ask MSBuild {asked.Count} questions, so an update was asked at {nth - 1} moments of it ({Held(window)})");
+                    break;
+                }
+                Assert.True(window.Perform(AppActions.UpdateDatabase), $"Update Database did not run ({Held(window)})");
+                // With none chosen, no reading begins as the update ends.
+                window.MigrationsView.Choose(string.Empty);
+                Ui.WaitFor(() => window.Migrations.Busy is null && runs.Took("database update"), () => $"dotnet ef to update the database, asked at question {nth} of the reading ({Held(window)})", Slow);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static string[] PropertiesAsked() =>
+            [.. Passenger.Workspace.ProjectHosts.Unanswered().Split('\n').Where(l => l.Contains($": {Passenger.Host.HostMethods.Properties}, ", StringComparison.Ordinal)).Select(l => l[..l.IndexOf(", request ", StringComparison.Ordinal)] + RequestOf(l))];
+
+        // A request by its number, without how long it has waited.
+        static string RequestOf(string line) => new([.. line[(line.IndexOf(", request ", StringComparison.Ordinal) + 10)..].TakeWhile(char.IsAsciiDigit)]);
+    }
+
+    /// <summary>What the Migrations window holds, for a wait's words: what it said, what it runs, its gaps, rows and choice, and
+    /// what the project hosts were asked.</summary>
+    private static string Held(MainWindow window) => $"status: {window.Status}; under way: {window.Migrations.Busy?.Shown}; gaps: {Gaps(window)}; "
+        + $"rows: [{string.Join(", ", Rows(window))}], {window.MigrationsView.Chosen?.Name ?? "none"} chosen; hosts: {Passenger.Workspace.ProjectHosts.Unanswered()}";
 
     /// <summary>A property taken out of the model makes a migration that is chosen in the list, marked with the column it
     /// drops and opened (#3657). Update Database then asks, naming the column and how many rows hold a value in it: Enter
@@ -1597,7 +1648,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
     private static T Asked<T>(MainWindow window, string what, TimeSpan? limit = null)
         where T : Window
     {
-        Ui.WaitFor(() => window.OwnedWindows.OfType<T>().Any(d => d.IsVisible), $"{what} (status: {window.Status}; gaps: {Gaps(window)})", limit);
+        Ui.WaitFor(() => window.OwnedWindows.OfType<T>().Any(d => d.IsVisible), () => $"{what} ({Held(window)})", limit);
         return DialogButtonsTests.Check(window.OwnedWindows.OfType<T>().Single(d => d.IsVisible));
     }
 }
@@ -1652,6 +1703,20 @@ internal sealed class EfRuns : IDisposable
         Assert.True(ef.SequenceEqual(needed.Order(StringComparer.Ordinal)),
             $"{step} ran dotnet ef {ef.Length} times ({string.Join(", ", ef)}) where it needs {string.Join(", ", needed)}: "
             + $"a person waits on each. Everything it started, in order: {string.Join(", ", ran)}");
+    }
+
+    /// <summary>Whether this dotnet ef command was started since the last step, which it then ends.</summary>
+    public bool Took(string verb)
+    {
+        lock (started)
+        {
+            bool ran = started.Contains(verb);
+            if (ran)
+            {
+                started.Clear();
+            }
+            return ran;
+        }
     }
 
     public void Dispose() => Passenger.Core.ChildProcesses.Started -= heard;

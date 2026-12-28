@@ -944,14 +944,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     {
         UiThread.Check();
         ProjectSession session = parts.Session();
-        if (StopReadingSql() is { } reading)
+        if (GivingWay(listed: action != AppActions.MigrationsRefresh) is { } given)
         {
-            await reading;
-        }
-        // A command asked for as the window lists by itself goes on once the listing is done.
-        if (running is not null && action != AppActions.MigrationsRefresh && listing is { IsCompleted: false } pending)
-        {
-            await pending;
+            await given;
         }
         if (WhyConflictsWait is { } conflicted)
         {
@@ -1012,6 +1007,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                 await ReadAsync(setting with { Context = Context }, read, work, contexts: Context is null, list: then.HasFlag(Relist.Listed));
             }
             return End(done);
+        }
+        catch (OperationCanceledException) when (work.IsStopped)
+        {
+            // Stopped while it was made ready, which is said as a stop of its command is.
+            return End(new EfDone(false, MigrationsWords.Stopped));
         }
         finally
         {
@@ -1172,15 +1172,11 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             return (null, Said(new EfDone(false, Refusals.NoEfCore)).Said);
         }
-        if (StopReadingSql() is { } reading)
+        if (GivingWay() is { } given)
         {
-            await reading;
+            await given;
         }
-        // Asked before any listing, the project's contexts are listed first, as dotnet ef names them; asked as one runs, after it.
-        if (running is not null && listing is { IsCompleted: false } pending)
-        {
-            await pending;
-        }
+        // Asked before any listing, the project's contexts are listed first, as dotnet ef names them.
         if (Context is null && Contexts.Count == 0 && running is null && await ListAsync(AppActions.MigrationsRefresh) is { Done: false } unlisted)
         {
             return (null, unlisted.Said);
@@ -1410,14 +1406,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             return Said(new EfDone(false, MigrationsWords.BuildStartupFirst)).Said;
         }
-        if (StopReadingSql() is { } reading)
+        if (GivingWay() is { } given)
         {
-            await reading;
-        }
-        // A fix asked for as the window lists by itself goes on once the listing is done.
-        if (running is not null && listing is { IsCompleted: false } pending)
-        {
-            await pending;
+            await given;
         }
         if (running is { } under)
         {
