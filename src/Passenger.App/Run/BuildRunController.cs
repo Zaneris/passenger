@@ -242,7 +242,15 @@ public sealed partial class BuildRunController
             }
         };
         RunningChanged += (_, _) => FollowConsoleTab();
-        session.ProfiledChanged += (_, _) => FollowConsoleTab();
+        session.ProfiledChanged += (_, _) =>
+        {
+            FollowConsoleTab();
+            // Its Stop is there for Profile's program as for Run's.
+            if (!RunsInConsole)
+            {
+                parts.Views.Run.SetRunning(ProfiledInConsole is not null);
+            }
+        };
         session.Aspire.Chosen = (configuration, service) =>
             chosenDebugged.TryGetValue(configuration, out Dictionary<string, bool>? choices) && choices.TryGetValue(service, out bool debugged) ? debugged : null;
         session.Aspire.Changed += (_, _) =>

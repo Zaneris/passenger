@@ -521,10 +521,16 @@ public sealed partial class BuildRunController
     }
 
     /// <summary>The Run console's own Stop: the part the Run window shows over the console ended alone (a Compose part's
-    /// containers taken down), else what the console runs.</summary>
+    /// containers taken down), else what the console runs, Profile's program too.</summary>
     public void StopConsole()
     {
         PartRun? part = ShownOverConsole();
+        if (part is null && !RunsInConsole && ProfiledInConsole is { } profiled)
+        {
+            SayStopped(profiled.Name);
+            profiled.Kill();
+            return;
+        }
         string stopped = part?.Run ?? ran;
         GiveUp(a => a.Name == stopped || part is null && a.Start == AppActions.RunProgram && a.Name == session.Configurations.Chosen?.Name);
         SayStopped(stopped);
