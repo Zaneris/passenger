@@ -873,7 +873,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string? taken = named is null ? null : $"{named.Shown} ({named.Kind})";
         // A step definition's steps, which no language server knows, beside its C# uses.
         IReadOnlyList<LspLocation> steps = served.Document.Language == Languages.Language.CSharp
-            && await window.Assist.Languages.Gherkin.AgentUsesAsync(served.Document, offset) is (_, { } bound) ? bound : [];
+            ? await window.Assist.Languages.Gherkin.AgentBoundStepsAsync(served.Document, offset) : [];
         // A Unity script's uses its project's scenes, prefabs and assets store, by its .meta's guid, as Find Usages lists them.
         IReadOnlyList<LspLocation> assets = component is null ? await window.Assist.Languages.CSharp.UnityUsesAsync(served.Document, server.Lsp, offset) : [];
         found = [.. found, .. await window.Assist.Languages.Xaml.CodeUsesAsync(named, served.Document.Path), .. DocumentUris.Besides(godot, found), .. steps, .. assets];

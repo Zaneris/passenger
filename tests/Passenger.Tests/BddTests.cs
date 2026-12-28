@@ -183,6 +183,8 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
 
     private void Find_usages_of_a_step_definition_lists_its_steps_and_completion_offers_the_steps_of_a_steps_kind()
     {
+        string called = TestFolders.Write(folder, "Calc.Specs/Again.cs",
+            "namespace Calc.Specs;\n\ninternal static class Again\n{\n    public static void One(StepDefinitions.CalculatorStepDefinitions steps) => steps.GivenTheFirstNumberIs(1);\n}\n");
         MainWindow window = Open(out _);
         try
         {
@@ -210,8 +212,13 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.WaitFor(() => window.Find.Rows.Count(r => r.Usage is not null) >= 2,
                 () => $"the steps GivenTheFirstNumberIs binds in the Find window ({window.Status})");
             Passenger.App.ToolWindows.Usage[] usages = [.. window.Find.Rows.Select(r => r.Usage).OfType<Passenger.App.ToolWindows.Usage>()];
-            Assert.All(usages, u => Assert.Equal(PathNames.Canonical(FeatureFile), u.Path));
-            Assert.Equal(2, usages.Length);
+            Assert.Equal(2, usages.Count(u => u.Path == PathNames.Canonical(FeatureFile)));
+            // The C# that calls it is beside its steps (#3802); on its expression they are alone.
+            Assert.Single(usages, u => u.Path == PathNames.Canonical(called) && u.LineText.Contains("GivenTheFirstNumberIs(1)", StringComparison.Ordinal));
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "[Given(\"the first num");
+            Ui.FindUsagesAtCaret(window);
+            Ui.WaitFor(() => window.Find.Rows.Count(r => r.Usage is not null) == 2, () => $"the steps the expression binds alone in the Find window ({window.Status})");
+            Assert.All(window.Find.Rows.Select(r => r.Usage).OfType<Passenger.App.ToolWindows.Usage>(), u => Assert.Equal(PathNames.Canonical(FeatureFile), u.Path));
         }
         finally
         {

@@ -119,7 +119,8 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
             IReadOnlyList<LspLocation> beside;
             try
             {
-                beside = await context.Languages.UsedBesideServerAsync(shown, lsp, offset, served, stages);
+                beside = [.. await context.Languages.UsedBesideServerAsync(shown, lsp, offset, served, stages),
+                    .. await context.Languages.Gherkin.BoundStepsAsync(shown, waited.MapOffset(asked))];
             }
             finally
             {
