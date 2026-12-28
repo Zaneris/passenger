@@ -652,10 +652,20 @@
         <target state="translated" state-qualifier="leveraged-mt">l’enregistrement n’a pas été terminé</target>
         <note>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</note>
       </trans-unit>
-      <trans-unit id="NoHeapOfFramework">
-        <source>Passenger takes no memory snapshot of a program on .NET Framework: its heap is read through what only .NET's runtime has</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ne prend pas d’instantané mémoire d’un programme sur .NET Framework : son tas se lit par ce que seul le runtime de .NET possède</target>
-        <note>Why Memory Snapshot is greyed or refused.</note>
+      <trans-unit id="SamplerGone">
+        <source>The sampler for .NET Framework, which takes it, has ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’échantillonneur pour .NET Framework, qui le prend, est terminé</target>
+        <note>Why there is no memory snapshot, after "No memory snapshot:": it is the snapshot, taken by the program that also samples the profiled one.</note>
+      </trans-unit>
+      <trans-unit id="HeapReaderGone">
+        <source>What reads the program's memory ended: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ce qui lit la mémoire du programme s’est arrêté : {why}</target>
+        <note>Why there is no memory snapshot, after "No memory snapshot:": what Passenger's reader of it said as it ended, as written, or its exit code.</note>
+      </trans-unit>
+      <trans-unit id="MovesUntold">
+        <source>.NET Framework tells only a trace with an administrator's rights which objects its garbage collector moved, so new, dead and survived objects can't be told apart</source>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Framework n’indique qu’à une trace avec des droits d’administrateur quels objets son ramasse-miettes a déplacés : les objets nouveaux, morts et survivants ne peuvent donc pas être distingués</target>
+        <note>Why two memory snapshots of a .NET Framework program are compared by their types alone: over the comparison, and in the tips of its greyed buttons for new, dead and survived objects.</note>
       </trans-unit>
       <trans-unit id="HeldTooLong">
         <source>a look at the program's threads held it for more than 5 s, so the program was let go and not looked at again</source>

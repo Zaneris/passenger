@@ -579,6 +579,167 @@ public sealed class NetFrameworkTests
         }
     }
 
+    /// <summary>The memory of a program on .NET Framework as it is profiled, a 64-bit one and a 32-bit one: how many objects of its own
+    /// it holds, by their type, and what keeps them; two snapshots compared by type, saying in their place why no object is
+    /// said to be new, dead or survived; the looks at its threads going on round each, none while its memory is taken, the program
+    /// never long still and no dump left. A sampler that ends as it writes one leaves the program running and no dump either.</summary>
+    [AvaloniaFact]
+    public void On_windows_a_net_framework_programs_memory_is_read_and_compared_by_type()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), ".NET Framework runs only on Windows");
+        using IDisposable hang = Limits.BeginHang();
+        string folder = PathNames.Canonical(TestFolders.Create("netfx-heap-"));
+        foreach ((string name, string target) in ((string, string)[])[("Hoard", "AnyCPU"), ("Hoard86", "x86")])
+        {
+            TestFolders.Write(folder, $"{name}/{name}.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net48</TargetFramework>\n"
+                + $"    <PlatformTarget>{target}</PlatformTarget>\n    <Prefer32Bit>false</Prefer32Bit>\n  </PropertyGroup>\n</Project>\n");
+            TestFolders.Write(folder, $"{name}/Program.cs", """
+                using System;
+                using System.Collections.Generic;
+                using System.Diagnostics;
+                using System.Threading;
+
+                internal sealed class Item
+                {
+                    public byte[] Bytes = new byte[100];
+                }
+
+                internal static class Program
+                {
+                    private static readonly List<Item> Hoarded = new List<Item>();
+                    private static long longest;
+
+                    private static void Main()
+                    {
+                        Add(20000);
+                        Thread ticks = new Thread(Tick) { IsBackground = true };
+                        ticks.Start();
+                        Console.WriteLine("holds " + Hoarded.Count);
+                        while (Console.ReadLine() is string line && line != "end")
+                        {
+                            Add(500);
+                            Console.WriteLine("holds " + Hoarded.Count + " longest " + Interlocked.Read(ref longest));
+                        }
+                    }
+
+                    private static void Add(int count)
+                    {
+                        for (int i = 0; i < count; i++)
+                        {
+                            Hoarded.Add(new Item());
+                        }
+                    }
+
+                    private static void Tick()
+                    {
+                        Stopwatch since = Stopwatch.StartNew();
+                        while (true)
+                        {
+                            Thread.Sleep(5);
+                            Interlocked.Exchange(ref longest, Math.Max(longest, since.ElapsedMilliseconds));
+                            since.Restart();
+                        }
+                    }
+                }
+
+                """);
+        }
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            foreach (string name in (string[])["Hoard", "Hoard86"])
+            {
+                Flow.Step($"{name}'s objects are counted and kept by its field, and two snapshots compared by type", () => Compared(name));
+            }
+            Flow.Step("a sampler that ends as it writes the program's memory leaves the program running, and nothing of it on the disk", () =>
+            {
+                ProfilingSession.SamplerFault = "endsdumping";
+                try
+                {
+                    Profiled("Hoard");
+                    Assert.Null(Ui.Await(window.MemorySnapshotAsync(), "the snapshot's answer", TimeSpan.FromMinutes(1)));
+                    Assert.Equal(ProfilingWords.NoMemorySnapshot(ProfilerWords.SamplerGone).Shown, window.Status);
+                    Ui.WaitFor(() => !Directory.EnumerateFiles(ProfilingSession.DumpFolder).Any(dump => dump.Contains($"{Environment.ProcessId}-", StringComparison.Ordinal)), "the dump begun to go while the program runs");
+                    Grown(20500);
+                    Ui.Run(window, AppActions.Stop);
+                    Ui.WaitFor(() => !window.IsRunning && window.Session.Profiled is null, "the program to end at Stop");
+                    NothingLeft();
+                }
+                finally
+                {
+                    ProfilingSession.SamplerFault = null;
+                }
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Profiled(string name)
+        {
+            Ui.WaitFor(() => window.SelectConfiguration(name), $"{name}'s configuration");
+            Ui.Launched(window, window.ProfileAsync(), $"Profile of {name}", TimeSpan.FromMinutes(4));
+            Ui.WaitFor(() => Said().Contains("holds 20000", StringComparison.Ordinal), () => $"{name} to hold its first objects: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+        }
+
+        void Compared(string name)
+        {
+            Profiled(name);
+            MemorySnapshot first = Taken(1);
+            HeapType items = first.Types.FirstOrDefault(t => t.Name == "Item")
+                ?? throw new InvalidOperationException($"No Item among the {first.Objects} objects of {name}: {string.Join(", ", first.Types.Take(12).Select(t => $"{t.Name} {t.Count}"))}");
+            Assert.Equal(20000, items.Count);
+            Assert.Contains(first.ObjectsOf(items).KeyRetentionPaths(), path => path.Root is { Kind: RootKind.StaticReference, Name: "Program.Hoarded" });
+            Grown(20500);
+            MemorySnapshot second = Taken(2);
+            MemoryView memory = window.ProfilerView.MemoryPage;
+            Ui.Await(memory.CompareWithAsync(first), "the comparison");
+            SnapshotComparison compared = memory.Comparison!;
+            TypeDelta grown = compared.Types.Single(t => t.Name == "Item");
+            Assert.True(grown is { ObjectsDelta: 500, BytesDelta: > 0, Followed: false }, $"Item grew by {grown.ObjectsDelta} objects and {grown.BytesDelta} bytes");
+            Assert.Equal(ProfilerWords.MovesUntold.Shown, compared.Unfollowed?.Shown);
+            Assert.All((Words[])[ProfilingWords.OpenNewObjects, ProfilingWords.OpenDeadObjects, ProfilingWords.OpenSurvivedObjects], title =>
+                Assert.False(memory.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, title.Shown)).IsEffectivelyEnabled, $"{title} is offered, though no object is followed"));
+            Assert.All(Enumerable.Range(3, 5).Select(column => memory.DeltasGrid.Table!.Cell(0, column)), cell => Assert.DoesNotContain(cell, char.IsAsciiDigit));
+            Ui.Hold(TimeSpan.FromMilliseconds(500), "the program being sampled after its memory was taken");
+            Ui.TypeToRun(window, "end");
+            Ui.WaitFor(() => window.ProfilerView.Snapshot is { } shown && shown.TracePath.Contains(name, StringComparison.Ordinal), () => $"{name}'s own snapshot at its end: {Ui.Said(window)}", TimeSpan.FromMinutes(1));
+            Snapshot whole = window.ProfilerView.Snapshot!;
+            Assert.Null(whole.CutShort);
+            string[][] told = [.. File.ReadLines(whole.TracePath).Select(l => l.Split('\t'))];
+            (double From, double To)[] looks = Spans("pass"), clones = Spans("cloned");
+            Assert.Equal(2, clones.Length);
+            Assert.All(clones, clone =>
+            {
+                Assert.DoesNotContain(looks, look => look.From < clone.To && clone.From < look.To);
+                Assert.True(looks.Any(l => l.To <= clone.From) && looks.Any(l => l.From >= clone.To), "The looks at the threads did not go on round the memory's taking");
+            });
+            TestContext.Current.TestOutputHelper?.WriteLine($"{name}: {string.Join("; ", clones.Select(c => $"taken in {c.To - c.From:0.0} ms"))}; {first.Phases.Words.English}, {second.Phases.Words.English}; {Said().Split('\n').Last(l => l.StartsWith("holds", StringComparison.Ordinal))}");
+            NothingLeft();
+
+            (double From, double To)[] Spans(string kind) => [.. told.Where(l => l[0] == kind).Select(l => (double.Parse(l[1], CultureInfo.InvariantCulture), double.Parse(l[1], CultureInfo.InvariantCulture) + double.Parse(l[2], CultureInfo.InvariantCulture)))];
+        }
+
+        MemorySnapshot Taken(int number)
+        {
+            MemorySnapshot? taken = Ui.Await(window.MemorySnapshotAsync(), "the memory snapshot", TimeSpan.FromMinutes(2));
+            Assert.True(taken is { Gone: null } && taken.Number == number, $"No memory snapshot {number}: {window.Status}");
+            return taken!;
+        }
+
+        void Grown(int holds)
+        {
+            Ui.TypeToRun(window, "more");
+            Ui.WaitFor(() => Said().Contains($"holds {holds}", StringComparison.Ordinal), () => $"the program to go on and hold {holds}: {Said()}", TimeSpan.FromSeconds(30));
+        }
+
+        void NothingLeft() => Ui.WaitFor(() => !Directory.EnumerateFileSystemEntries(ProfilingSession.DumpFolder, "*", SearchOption.AllDirectories).Any(left => left.Contains($"{Environment.ProcessId}-", StringComparison.Ordinal)),
+            () => $"neither a dump nor anything else left: {string.Join(", ", Directory.EnumerateFileSystemEntries(ProfilingSession.DumpFolder, "*", SearchOption.AllDirectories))}", TimeSpan.FromSeconds(30));
+
+        string Said() => window.BottomPanel.Run.Document.Snapshot.ToString();
+    }
+
     /// <summary>Whatever goes wrong as a program on .NET Framework is profiled, the program is never left held: a sampler ended while it
     /// holds it, or a look that never ends, lets it go on, and its snapshot holds what came before, saying it is cut short. One that
     /// ends at once has a snapshot of nothing, each time. A Windows Forms app, and a program in the terminal, are profiled too.</summary>

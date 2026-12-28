@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -219,7 +220,35 @@ public static partial class UserTemporary
     /// that wrote in it with it; one that cannot be removed stays for the watchdog or the next start.</summary>
     public static void LetGo(string own) => Remove(own);
 
+    /// <summary><see cref="LetGo"/> of a folder a program loaded libraries from, which Windows may hold for a while after that
+    /// program's end: tried again each second until <paramref name="limit"/>, then left to the next start.</summary>
+    public static async Task LetGoOfLoadedAsync(string own, TimeSpan limit)
+    {
+        long from = Stopwatch.GetTimestamp();
+        while (WhyKept(own) is { } why)
+        {
+            if (!OperatingSystem.IsWindows() || Stopwatch.GetElapsedTime(from) > limit)
+            {
+                Say(own, why);
+                return;
+            }
+            await Task.Delay(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+        }
+    }
+
     private static void Remove(string folder)
+    {
+        if (WhyKept(folder) is { } why)
+        {
+            Say(folder, why);
+        }
+    }
+
+    private static void Say(string folder, Exception why) =>
+        PassengerLog.Write($"A temporary folder Passenger no longer needs stays, {folder}: {why.Message}");
+
+    /// <summary>Removes a folder, a file or a link; what the system refused it with, or null once it is gone.</summary>
+    private static Exception? WhyKept(string folder)
     {
         try
         {
@@ -239,8 +268,9 @@ public static partial class UserTemporary
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            PassengerLog.Write($"A temporary folder Passenger no longer needs stays, {folder}: {error.Message}");
+            return error;
         }
+        return null;
     }
 
     /// <summary><paramref name="folder"/> made the user's alone (mode 0700), or an <see cref="IOException"/> saying why not:

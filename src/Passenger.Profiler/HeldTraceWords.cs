@@ -25,13 +25,31 @@ internal static class HeldTraceWords
     /// lay, apart by colons.</summary>
     public const string Pass = "pass";
 
+    /// <summary>Once the program was held for its memory to be taken, between two passes: when, and for how many milliseconds.</summary>
+    public const string Cloned = "cloned";
+
     /// <summary>The last line of a recording that came to its end, and when that was.</summary>
     public const string End = "end";
 
     /// <summary>The last line of one given up, as a look at the program's threads held it too long, and when that was.</summary>
     public const string GivenUp = "givenup";
 
-    /// <summary>What a test has the sampler do while it holds the program: end at once, or never let it go.</summary>
+    /// <summary>What the sampler is asked on its standard input once it samples: the program's heap dumped, to the file named
+    /// after a tab.</summary>
+    public const string Dump = "dump";
+
+    /// <summary>Its answer on its standard output: the dump is whole, or, with why after a tab, there is none.</summary>
+    public const string Dumped = "dumped";
+    public const string Undumped = "undumped";
+
+    /// <summary>How the sampler is run to read a dump instead, named after it, and send its heap (<see cref="HeapWire"/>); and what it
+    /// then ends with where the dump caught the garbage collector at work.</summary>
+    public const string Read = "read";
+    public const int CaughtCollecting = 3;
+
+    /// <summary>What a test has the sampler do while it holds the program: end at once, or never let it go; and to end while it
+    /// writes a dump.</summary>
     public const string Ends = "ends";
     public const string Stays = "stays";
+    public const string EndsDumping = "endsdumping";
 }

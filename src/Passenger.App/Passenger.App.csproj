@@ -857,9 +857,10 @@
     </ItemGroup>
   </Target>
 
-  <!-- What samples a program on .NET Framework, carried under sampler/ by Windows' builds: its own assembly and ClrMD, whole, as
-       the debugger's hosts for other processors run it too and take nothing of the app's. What ClrMD asks symbol servers
-       with is left out: it reads a library beside the program's own runtime. -->
+  <!-- What samples a program on .NET Framework, carried under sampler/ by Windows' builds: its own assembly, the profiler's and
+       ClrMD, whole, as the debugger's hosts for other processors run it too and take nothing of the app's. What ClrMD asks
+       symbol servers with is left out, as it reads a library beside the program's own runtime, but for Azure.Core, which it
+       names in a method every read of a dump calls. -->
   <Target Name="IncludeSampler" BeforeTargets="AssignTargetPaths" Condition="'$(CommandFor)' == 'windows'">
     <MSBuild Projects="../Passenger.Sampler/Passenger.Sampler.csproj" Targets="GetTargetPath"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun" BuildInParallel="$(BuildInParallel)">
@@ -869,7 +870,7 @@
       <SamplerFolder>@(SamplerAssembly->'%(RootDir)%(Directory)')</SamplerFolder>
     </PropertyGroup>
     <ItemGroup>
-      <SamplerFile Include="$(SamplerFolder)Passenger.Sampler.*;$(SamplerFolder)Microsoft.Diagnostics.Runtime.dll" Exclude="$(SamplerFolder)*.runtimeconfig.dev.json" />
+      <SamplerFile Include="$(SamplerFolder)Passenger.Sampler.*;$(SamplerFolder)Passenger.Core.dll;$(SamplerFolder)Passenger.Profiler.dll;$(SamplerFolder)Microsoft.Diagnostics.Runtime.dll;$(SamplerFolder)Azure.Core.dll" Exclude="$(SamplerFolder)*.runtimeconfig.dev.json" />
       <None Include="@(SamplerFile)" Link="sampler/%(SamplerFile.Filename)%(SamplerFile.Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>
   </Target>

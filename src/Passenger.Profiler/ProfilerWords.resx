@@ -532,9 +532,17 @@
     <value>the recording was not finished</value>
     <comment>Why the snapshot of a program on .NET Framework stops short, after a sentence that says it does.</comment>
   </data>
-  <data name="NoHeapOfFramework" xml:space="preserve">
-    <value>Passenger takes no memory snapshot of a program on .NET Framework: its heap is read through what only .NET's runtime has</value>
-    <comment>Why Memory Snapshot is greyed or refused.</comment>
+  <data name="SamplerGone" xml:space="preserve">
+    <value>The sampler for .NET Framework, which takes it, has ended</value>
+    <comment>Why there is no memory snapshot, after "No memory snapshot:": it is the snapshot, taken by the program that also samples the profiled one.</comment>
+  </data>
+  <data name="HeapReaderGone" xml:space="preserve">
+    <value>What reads the program's memory ended: {why}</value>
+    <comment>Why there is no memory snapshot, after "No memory snapshot:": what Passenger's reader of it said as it ended, as written, or its exit code.</comment>
+  </data>
+  <data name="MovesUntold" xml:space="preserve">
+    <value>.NET Framework tells only a trace with an administrator's rights which objects its garbage collector moved, so new, dead and survived objects can't be told apart</value>
+    <comment>Why two memory snapshots of a .NET Framework program are compared by their types alone: over the comparison, and in the tips of its greyed buttons for new, dead and survived objects.</comment>
   </data>
   <data name="HeldTooLong" xml:space="preserve">
     <value>a look at the program's threads held it for more than 5 s, so the program was let go and not looked at again</value>

@@ -8,18 +8,10 @@
     <RootNamespace>Passenger.Sampler</RootNamespace>
     <RollForward>Major</RollForward>
     <UseAppHost>false</UseAppHost>
-    <!-- The Windows calls it shares with the rest of Passenger are generated as unsafe code. -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Diagnostics.Runtime" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- The Windows calls it makes, declared once. -->
-    <Compile Include="../Passenger.Core/Kernel32.cs" Link="Kernel32.cs" />
-    <!-- The words its recording is written in, which Passenger's profiler reads. -->
-    <Compile Include="../Passenger.Profiler/HeldTraceWords.cs" Link="HeldTraceWords.cs" />
+    <!-- The words its recording is written in, and the reading of a heap and its sending, as Passenger's profiler has them. -->
+    <ProjectReference Include="../Passenger.Profiler/Passenger.Profiler.csproj" />
   </ItemGroup>
 </Project>

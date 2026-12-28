@@ -657,9 +657,9 @@ public sealed partial class ProfilingSession : IAsyncDisposable
     /// <summary>Where a memory snapshot's dump lies while it is read, the user's own folder of them.</summary>
     public static string DumpFolder => DumpTool.Folder;
 
-    /// <summary>Why no memory snapshot of the program can be taken whatever is tried: a run of scripts alone has no .NET heap,
-    /// and .NET Framework's is read by none of Passenger's; null where one may be. One whose memory no other program may read is read from its runtime's own heap dump.</summary>
-    public string? WhyNoHeap => !Samples ? NoHeapOfScripts : sampler is not null ? ProfilerWords.NoHeapOfFramework.Shown : null;
+    /// <summary>Why no memory snapshot of the program can be taken whatever is tried: a run of scripts alone has no .NET heap;
+    /// null where one may be. One whose memory no other program may read is read from its runtime's own heap dump.</summary>
+    public string? WhyNoHeap => !Samples ? NoHeapOfScripts : null;
 
     /// <summary>What the program's heap holds now, comparable object by object with the run's earlier ones; the run
     /// goes on. Where only the program's runtime can write it, putting createdump's lines into the program's output, it
@@ -676,7 +676,7 @@ public sealed partial class ProfilingSession : IAsyncDisposable
         }
         if (sampler is not null)
         {
-            throw new ProfilerFailure(ProfilerWords.NoHeapOfFramework);
+            return (heldHeap ??= new HeldHeap(sampler, ProcessId)).TakeAsync(cancellation);
         }
         if (Place is { } place)
         {

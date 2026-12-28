@@ -75,6 +75,9 @@ public sealed partial class Snapshot
                             (threads.TryGetValue(id, out List<HeldStack>? taken) ? taken : threads[id] = []).Add(new HeldStack(at, Number(thread[1]), ulong.Parse(thread[2], NumberStyles.None, CultureInfo.InvariantCulture)));
                         }
                         break;
+                    case HeldTraceWords.Cloned:
+                        held += Milliseconds(fields[2]);
+                        break;
                     case HeldTraceWords.End or HeldTraceWords.GivenUp:
                         givenUp = fields[0] == HeldTraceWords.GivenUp;
                         end = Milliseconds(fields[1]);

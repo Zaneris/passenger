@@ -19,14 +19,25 @@ internal sealed class HeldSampler : IAsyncDisposable
 
     private readonly Process process;
     private readonly string trace;
+
+    /// <summary>The host it runs by where the program is of another processor than Passenger; null for Passenger's own.</summary>
+    private readonly string? host;
     private readonly Task<string> errors;
     private Process? sampled;
     private int disposed;
 
-    private HeldSampler(Process process, string trace)
+    /// <summary>The temporary folder it and what reads its dumps run with, gone with it: ClrMD copies .NET Framework's debugging
+    /// library into the one it is given and leaves it there.</summary>
+    private readonly string temporary;
+
+    private static int made;
+
+    private HeldSampler(Process process, string trace, string? host, string temporary)
     {
+        this.temporary = temporary;
         this.process = process;
         this.trace = trace;
+        this.host = host;
         errors = ChildProcesses.Errors(process).ReadToEndAsync();
     }
 
@@ -43,9 +54,10 @@ internal sealed class HeldSampler : IAsyncDisposable
         HeldSampler? made = null;
         try
         {
+            string temporary = UserTemporary.OfThisProcess(DumpTool.Folder, string.Create(CultureInfo.InvariantCulture, $"-{Interlocked.Increment(ref HeldSampler.made)}"));
             ProcessStartInfo start = ChildProcesses.HelperCommand(Assembly, [Every.ToString(CultureInfo.InvariantCulture), trace, .. ProfilingSession.SamplerFault is { } fault ? (string[])[fault] : []], host: host);
             start.RedirectStandardInput = start.RedirectStandardOutput = start.RedirectStandardError = true;
-            made = new HeldSampler(await ChildProcesses.StartAsync(start), trace);
+            made = new HeldSampler(await ChildProcesses.StartAsync(Given(start, temporary)), trace, host, temporary);
             using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             limit.CancelAfter(Limit);
             if (await ChildProcesses.Output(made.process).ReadLineAsync(limit.Token) is not null)
@@ -72,6 +84,12 @@ internal sealed class HeldSampler : IAsyncDisposable
         }
     }
 
+    private static ProcessStartInfo Given(ProcessStartInfo start, string temporary)
+    {
+        HelperTemporary.Give(start, temporary);
+        return start;
+    }
+
     /// <summary>Samples a program from now, until <see cref="Stop"/> or its end.</summary>
     public async Task SampleAsync(Process program)
     {
@@ -83,6 +101,63 @@ internal sealed class HeldSampler : IAsyncDisposable
     }
 
     public void Stop() => ChildProcesses.CloseInput(process);
+
+    /// <summary>Has the program's heap written to <paramref name="dump"/>, of a copy of the program taken between two looks at its
+    /// threads: a <see cref="ProfilerFailure"/> says why there is none, the sampler's end among it. One at a time; never
+    /// given up midway, as what it writes is deleted only once it has ended.</summary>
+    public async Task DumpAsync(string dump)
+    {
+        string? answer;
+        try
+        {
+            StreamWriter input = ChildProcesses.Input(process);
+            await input.WriteLineAsync($"{HeldTraceWords.Dump}\t{dump}");
+            await input.FlushAsync();
+            answer = await ChildProcesses.Output(process).ReadLineAsync();
+        }
+        catch (Exception gone) when (gone is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            answer = null;
+        }
+        if (answer is null)
+        {
+            // Its output ends before it does, and it has the dump open until then.
+            await Ended.Ended();
+        }
+        if (answer != HeldTraceWords.Dumped)
+        {
+            throw new ProfilerFailure(answer?.Split('\t') is [HeldTraceWords.Undumped, { } why] ? ProfilerWords.NoDumpOfProgram("windows", Words.Verbatim(why)) : ProfilerWords.SamplerGone);
+        }
+    }
+
+    /// <summary>Reads a dump in a process of the program's processor, into which alone .NET Framework's debugging library loads; a
+    /// <see cref="HeapUnreadableException"/> where it caught the garbage collector at work.</summary>
+    public async Task<HeapGraph> ReadAsync(string dump, CancellationToken cancel)
+    {
+        ProcessStartInfo start = ChildProcesses.HelperCommand(Assembly, [HeldTraceWords.Read, dump], host: host);
+        start.RedirectStandardInput = start.RedirectStandardOutput = start.RedirectStandardError = true;
+        using Process reader = await ChildProcesses.StartAsync(Given(start, temporary));
+        Task<string> said = ChildProcesses.Errors(reader).ReadToEndAsync(CancellationToken.None);
+        try
+        {
+            (byte Kind, byte[] Body)? frame = await HeapWire.ReadFrameAsync(ChildProcesses.OutputStream(reader)).WaitAsync(cancel);
+            await reader.WaitForExitAsync(cancel);
+            return frame switch
+            {
+                (HeapWire.Snapshot, { } body) => await BackgroundWork.Unheld(() => HeapWire.ReadSnapshot(body, new KeptSnapshots(), TimeSpan.Zero).Graph!, cancel),
+                (_, { } body) => throw new ProfilerFailure(HeapWire.WordsOf(body) ?? ProfilerWords.HeapReaderGone(ExitCodes.Words(reader.ExitCode))),
+                null when reader.ExitCode == HeldTraceWords.CaughtCollecting => throw new HeapUnreadableException(),
+                null => throw new ProfilerFailure(ProfilerWords.HeapReaderGone((await said).Trim() is { Length: > 0 } why ? Words.Verbatim(why) : ExitCodes.Words(reader.ExitCode))),
+            };
+        }
+        finally
+        {
+            if (DotnetProcesses.Runs(reader))
+            {
+                ChildProcesses.Kill(reader);
+            }
+        }
+    }
 
     /// <summary>What it said on its standard error of why it ended, else the code it ended with.</summary>
     private async Task<Words> WhyAsync()
@@ -162,5 +237,7 @@ internal sealed class HeldSampler : IAsyncDisposable
         // Lets the program go where it was killed, and reads its end of the process.
         await Ended.Ended();
         process.Dispose();
+        // Unheld: what is left of it is the next start's to remove, and nothing waits for it.
+        UnawaitedWork.Observe(BackgroundWork.Unheld(() => UserTemporary.LetGoOfLoadedAsync(temporary, TimeSpan.FromMinutes(1))));
     }
 }

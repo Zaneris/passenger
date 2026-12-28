@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <!-- Which memory snapshots keep their objects, and which dumps a sweep takes, held by its unit tests. -->
+    <InternalsVisibleTo Include="Passenger.Sampler" />
     <InternalsVisibleTo Include="Passenger.UnitTests" />
   </ItemGroup>
 

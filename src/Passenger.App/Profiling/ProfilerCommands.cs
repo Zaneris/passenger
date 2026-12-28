@@ -601,7 +601,7 @@ public sealed class ProfilerCommands
             {
                 run.Input = input;
             }
-            View.Running(chosen.Name, () => running.Elapsed);
+            View.Running(chosen.Name, () => running.Elapsed, heapTip: HeapTip(running));
             Words said = !running.Samples ? FramesAloneSaid(chosen.Name)
                 : inTerminal ? plan!.Notes.Count == 0 ? ProfilingWords.ProfilingInTerminal(chosen.Name) : ProfilingWords.ProfilingInTerminalNoted(chosen.Name, plan.Notes.Aggregate(Clauses.Then))
                 : ProfilingWords.Profiling(chosen.Name);
@@ -774,6 +774,9 @@ public sealed class ProfilerCommands
         ? ProfilingWords.NoServiceProfilerReaches(name, unreached.Select(u => LaunchWords.ServiceNoted(u.Key, u.Value)).Aggregate(Clauses.Then))
         : ProfilingWords.NoServiceToProfile(name);
 
+    /// <summary>What a memory snapshot of a run does to its program and the disk; null where none can be taken.</summary>
+    private static Words? HeapTip(ProfilingSession run) => run.WhyNoHeap is null ? ProfilingWords.MemorySnapshotTip(held: run.OnNetFramework ? "moment" : "whole") : null;
+
     /// <summary>A run handed over to the window: the session's, the profiler window following it, and its snapshot read at its
     /// program's end (or its recording's, in a container) unless Get Snapshot read it first.</summary>
     private void Follow(ProjectSession profiled, ProfilingSession running, string name, bool killable)
@@ -781,7 +784,7 @@ public sealed class ProfilerCommands
         profiled.Profiling = running;
         profilingName = name;
         release = null;
-        View.Running(name, () => running.Elapsed, killable);
+        View.Running(name, () => running.Elapsed, killable, HeapTip(running));
         parts.Dock.Show(ToolWindowIds.Profiler);
         parts.Say(running.Samples ? ProfilingWords.ProfilingFromNow(name) : FramesAloneSaid(name));
         IdeErrors.Observe(running.ExitedAsync().ContinueWith(_ => UiThread.Post(() =>

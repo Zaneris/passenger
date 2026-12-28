@@ -181,7 +181,7 @@ public sealed class MemorySnapshot
     public Words? WhyNotComparable(MemorySnapshot other) => Comparable(other, out _, out _, out _);
 
     /// <summary>Why not comparable, or null with the older's and the newer's objects and how the older's are found in the
-    /// newer, taken together.</summary>
+    /// newer, taken together; the last null where the run compares types alone (<see cref="KeptSnapshots.TypesAlone"/>).</summary>
     private Words? Comparable(MemorySnapshot other, out HeapGraph? before, out HeapGraph? after, out Identity? identity)
     {
         (before, after, identity) = (null, null, null);
@@ -209,6 +209,10 @@ public sealed class MemorySnapshot
             {
                 return newer.gone;
             }
+            if (Run.TypesAlone is not null)
+            {
+                return null;
+            }
             // A container's tools say how the older's objects are found: by one entry for each of them.
             return newer.earlier.TryGetValue(older.Number, out identity) && identity.Later.Length == before.Count ? null
                 : ProfilerWords.ObjectsNotFollowed(older.NameWords, newer.NameWords);
@@ -216,7 +220,7 @@ public sealed class MemorySnapshot
     }
 
     /// <summary>Compares this snapshot with another of the run, the older to the newer, type by type: the new, dead and
-    /// survived objects. Matching every object takes a while on a large heap: call it off the UI thread.</summary>
+    /// survived objects, where the run follows them. Matching every object takes a while on a large heap: call it off the UI thread.</summary>
     public SnapshotComparison CompareWith(MemorySnapshot other)
     {
         if (Comparable(other, out HeapGraph? before, out HeapGraph? after, out Identity? identity) is { } why)
@@ -224,7 +228,7 @@ public sealed class MemorySnapshot
             throw new ProfilerFailure(why);
         }
         (MemorySnapshot older, MemorySnapshot newer) = other.Number < Number ? (other, this) : (this, other);
-        return new SnapshotComparison(older, newer, before!, after!, identity!);
+        return new SnapshotComparison(older, newer, before!, after!, identity);
     }
 }
 

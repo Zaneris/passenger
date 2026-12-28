@@ -444,6 +444,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{new} objets nouveaux, {dead} morts et {survived} survivants de {older} à {newer}</target>
         <note>Two memory snapshots compared: how many objects are new, dead and survived, from the older snapshot to the newer.</note>
       </trans-unit>
+      <trans-unit id="ComparedByType">
+        <source>Compared by type, from {older} to {newer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comparés par type, de {older} à {newer}</target>
+        <note>Over a comparison of two memory snapshots of a .NET Framework program, before a sentence of why its objects are not compared one by one. {older} and {newer} are snapshots, as "Snapshot #1".</note>
+      </trans-unit>
+      <trans-unit id="MemorySnapshotTip">
+        <source>Writes the program's memory to the disk, as much as it holds, reads it and deletes it. {held, select, moment {The program stands still for a moment.} other {The program stands still until it is written, seconds for a large one.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Écrit la mémoire du programme sur le disque, autant qu’il en occupe, la lit et la supprime. {held, select, moment {Le programme s’arrête un instant.} other {Le programme s’arrête jusqu’à ce qu’elle soit écrite, quelques secondes si elle est grande.}}</target>
+        <note>Under the tip of Get Memory Snapshot. held is moment for a program on .NET Framework, of which a copy is written.</note>
+      </trans-unit>
       <trans-unit id="ComparisonInexact">
         <source>{inexact}: some objects may show as dead and new though they survived.</source>
         <target state="translated" state-qualifier="leveraged-mt">{inexact} : certains objets peuvent apparaître comme morts et nouveaux bien qu’ils aient survécu.</target>

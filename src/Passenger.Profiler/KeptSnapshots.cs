@@ -14,6 +14,10 @@ internal sealed class KeptSnapshots(Action<int>? removed = null)
 
     private readonly List<MemorySnapshot> held = [];
 
+    /// <summary>Why the run's snapshots are compared by their types alone, none of their objects followed from one to the next;
+    /// null where they are followed.</summary>
+    public Words? TypesAlone { get; init; }
+
     /// <summary>The numbers of the snapshots that keep their objects now.</summary>
     public IReadOnlyList<int> Held
     {

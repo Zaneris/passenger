@@ -8,6 +8,12 @@ public sealed partial class ProfilingSession
     /// <summary>What samples a program on .NET Framework; null for one its own runtime samples.</summary>
     private HeldSampler? sampler;
 
+    /// <summary>The memory snapshots of such a program, from the first.</summary>
+    private HeldHeap? heldHeap;
+
+    /// <summary>Whether the program runs on .NET Framework, a copy of which its memory snapshots are taken of.</summary>
+    public bool OnNetFramework => sampler is not null;
+
     /// <summary>What a test has that sampler do wrong while it holds the program (<see cref="HeldTraceWords"/>); null always but there.</summary>
     public static string? SamplerFault { get; set; }
 

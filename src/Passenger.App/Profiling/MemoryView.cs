@@ -462,15 +462,18 @@ public sealed class MemoryView : DockPanel
             case ComparisonPage { Comparison: var comparison }:
                 Words compared = ProfilingWords.ComparisonSummary(Core.Numbers.Words(comparison.NewObjects), Core.Numbers.Words(comparison.DeadObjects),
                     Core.Numbers.Words(comparison.SurvivedObjects), comparison.Older.NameWords, comparison.Newer.NameWords);
-                ShownWords.Set(summary, TextBlock.TextProperty, comparison.Inexact is { } inexact ? SharedWords.Sentences(compared, ProfilingWords.ComparisonInexact(inexact)) : compared);
+                ShownWords.Set(summary, TextBlock.TextProperty, comparison.Unfollowed is { } unfollowed
+                    ? SharedWords.Sentences(ProfilingWords.ComparedByType(older: comparison.Older.NameWords, newer: comparison.Newer.NameWords), unfollowed)
+                    : comparison.Inexact is { } inexact ? SharedWords.Sentences(compared, ProfilingWords.ComparisonInexact(inexact)) : compared);
                 ShownWords.Set(deltas, AutomationProperties.NameProperty, comparison.TitleWords);
                 // A comparison lists its types by how many more objects each has, the most first.
                 deltaSort = 0;
                 SortDeltas(1);
                 ChooseFirst(deltas);
-                Action(ProfilingWords.OpenNewObjects, () => OpenDelta(Kind.New));
-                Action(ProfilingWords.OpenDeadObjects, () => OpenDelta(Kind.Dead));
-                Action(ProfilingWords.OpenSurvivedObjects, () => OpenDelta(Kind.Survived));
+                foreach ((Words title, Kind kind) in ((Words, Kind)[])[(ProfilingWords.OpenNewObjects, Kind.New), (ProfilingWords.OpenDeadObjects, Kind.Dead), (ProfilingWords.OpenSurvivedObjects, Kind.Survived)])
+                {
+                    ToolButtons.Grey(Action(title, () => OpenDelta(kind)), comparison.Unfollowed, null);
+                }
                 break;
             case SetPage set:
                 ShownWords.Set(summary, TextBlock.TextProperty, ProfilingWords.SetSummary(set.Set.Count, Sizes.Words(set.Set.Bytes), Sizes.Words(set.Set.RetainedBytes), set.Set.Snapshot.NameWords));
@@ -653,12 +656,15 @@ public sealed class MemoryView : DockPanel
         new(ProfilingWords.TypeColumn, type => type.Name),
         new(ProfilingWords.ObjectsDeltaColumn, type => Signed(type.ObjectsDelta, Core.Numbers.Words).Shown, Number: true, Muted: type => type.ObjectsDelta == 0),
         new(ProfilingWords.BytesDeltaColumn, type => Signed(type.BytesDelta, Sizes.Words).Shown, Number: true, Muted: type => type.BytesDelta == 0),
-        Counted<TypeDelta>(ProfilingWords.NewObjectsColumn, type => type.NewObjects),
-        Sized<TypeDelta>(ProfilingWords.NewBytesColumn, type => type.NewBytes),
-        Counted<TypeDelta>(ProfilingWords.DeadObjectsColumn, type => type.DeadObjects),
-        Sized<TypeDelta>(ProfilingWords.DeadBytesColumn, type => type.DeadBytes),
-        Counted<TypeDelta>(ProfilingWords.SurvivedObjectsColumn, type => type.SurvivedObjects),
+        Followed(Counted<TypeDelta>(ProfilingWords.NewObjectsColumn, type => type.NewObjects)),
+        Followed(Sized<TypeDelta>(ProfilingWords.NewBytesColumn, type => type.NewBytes)),
+        Followed(Counted<TypeDelta>(ProfilingWords.DeadObjectsColumn, type => type.DeadObjects)),
+        Followed(Sized<TypeDelta>(ProfilingWords.DeadBytesColumn, type => type.DeadBytes)),
+        Followed(Counted<TypeDelta>(ProfilingWords.SurvivedObjectsColumn, type => type.SurvivedObjects)),
     ];
+
+    /// <summary>A column of what is known only where the run's objects are followed: a dash where they are not, never a 0.</summary>
+    private static TableColumn<TypeDelta> Followed(TableColumn<TypeDelta> column) => column with { Text = type => type.Followed ? column.Text(type) : ComparisonView.Absent };
 
     /// <summary>An object set's objects: each one's type, its address in the code's face, muted, its own bytes and what it
     /// keeps alive.</summary>

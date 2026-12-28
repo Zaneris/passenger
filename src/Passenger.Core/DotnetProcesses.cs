@@ -602,6 +602,10 @@ public static partial class DotnetProcesses
         return null;
     }
 
+    /// <summary>What a dump of a heap holds on Windows, as createdump.exe has it: MiniDumpWithPrivateReadWriteMemory, DataSegs,
+    /// HandleData, UnloadedModules, FullMemoryInfo, ThreadInfo, TokenInformation.</summary>
+    internal const uint WithHeap = 0x200 | 0x1 | 0x4 | 0x20 | 0x800 | 0x1000 | 0x40000;
+
     /// <summary>Writes a minidump of a Windows process's heap to <paramref name="path"/> as the runtime's createdump.exe
     /// writes one (with its private memory, where the GC heap is), through the system's dbghelp, which holds the
     /// process's threads while it writes: createdump.exe dumps only the process that started it. Throws a
@@ -611,8 +615,6 @@ public static partial class DotnetProcesses
     {
         const uint ProcessQueryInformation = 0x0400;
         const uint ProcessVmRead = 0x0010;
-        // MiniDumpWithPrivateReadWriteMemory, DataSegs, HandleData, UnloadedModules, FullMemoryInfo, ThreadInfo, TokenInformation.
-        const uint WithHeap = 0x200 | 0x1 | 0x4 | 0x20 | 0x800 | 0x1000 | 0x40000;
         using SafeProcessHandle process = Kernel32.OpenProcess(ProcessQueryInformation | ProcessVmRead, false, (uint)id);
         if (process.IsInvalid)
         {

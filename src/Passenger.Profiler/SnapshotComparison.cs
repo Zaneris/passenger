@@ -7,27 +7,32 @@ namespace Passenger.Profiler;
 public sealed record TypeDelta(string Name, int ObjectsDelta, long BytesDelta, int NewObjects, long NewBytes, int DeadObjects, long DeadBytes,
     int SurvivedObjects, long SurvivedBytes)
 {
+    /// <summary>Whether its new, dead and survived objects are known; where they are not, each is 0.</summary>
+    public bool Followed { get; init; } = true;
+
     internal ulong MethodTable { get; init; }
 }
 
 /// <summary>Two snapshots of a run compared object by object: an object of the older is the same object in the newer
 /// when the run's collections moved it there (the GC's own reports of what it moved), so new and dead objects are
-/// those, not a difference in counts. It holds both snapshots' objects for as long as it is kept.</summary>
+/// those, not a difference in counts; in a run whose objects are not followed (<see cref="Unfollowed"/>), by the counts and
+/// bytes of its types alone. It holds both snapshots' objects for as long as it is kept.</summary>
 public sealed class SnapshotComparison
 {
-    private readonly Identity identity;
+    private readonly Identity? identity;
     private readonly bool[] survived;
     private readonly HeapGraph before;
     private readonly HeapGraph after;
 
-    internal SnapshotComparison(MemorySnapshot older, MemorySnapshot newer, HeapGraph before, HeapGraph after, Identity identity)
+    internal SnapshotComparison(MemorySnapshot older, MemorySnapshot newer, HeapGraph before, HeapGraph after, Identity? identity)
     {
         Older = older;
         Newer = newer;
         this.identity = identity;
         this.before = before;
         this.after = after;
-        Inexact = identity.Inexact is { } lost ? FollowLosses.Words(lost) : null;
+        Unfollowed = identity is null ? older.Run.TypesAlone : null;
+        Inexact = identity?.Inexact is { } lost ? FollowLosses.Words(lost) : null;
         survived = new bool[after.Count];
         Dictionary<ulong, Tally> tallies = [];
         for (int i = 0; i < before.Count; i++)
@@ -35,11 +40,11 @@ public sealed class SnapshotComparison
             Tally tally = TallyOf(before, before.Type[i]);
             tally.Older++;
             tally.OlderBytes += before.Size[i];
-            if (identity.Later[i] is var later and >= 0)
+            if (identity?.Later[i] is >= 0 and int later)
             {
                 survived[later] = true;
             }
-            else
+            else if (identity is not null)
             {
                 tally.Dead++;
                 tally.DeadBytes += before.Size[i];
@@ -55,14 +60,14 @@ public sealed class SnapshotComparison
                 tally.Survived++;
                 tally.SurvivedBytes += after.Size[j];
             }
-            else
+            else if (identity is not null)
             {
                 tally.New++;
                 tally.NewBytes += after.Size[j];
             }
         }
         Types = [.. tallies.Values
-            .Select(t => new TypeDelta(t.Name, t.Newer - t.Older, t.NewerBytes - t.OlderBytes, t.New, t.NewBytes, t.Dead, t.DeadBytes, t.Survived, t.SurvivedBytes) { MethodTable = t.MethodTable })
+            .Select(t => new TypeDelta(t.Name, t.Newer - t.Older, t.NewerBytes - t.OlderBytes, t.New, t.NewBytes, t.Dead, t.DeadBytes, t.Survived, t.SurvivedBytes) { MethodTable = t.MethodTable, Followed = identity is not null })
             .OrderByDescending(t => t.ObjectsDelta)
             .ThenByDescending(t => t.BytesDelta)
             .ThenBy(t => t.Name, StringComparer.Ordinal)];
@@ -101,6 +106,9 @@ public sealed class SnapshotComparison
 
     public int SurvivedObjects { get; }
 
+    /// <summary>Why which objects are new, dead or survived isn't known, so types alone are compared; null where it is.</summary>
+    public Words? Unfollowed { get; }
+
     /// <summary>Why some objects may show as dead and new though they lived on (the profiler lost some of the program's
     /// events), or null.</summary>
     public Words? Inexact { get; }
@@ -109,13 +117,17 @@ public sealed class SnapshotComparison
     public ObjectSet NewObjectsOf(TypeDelta type) => Of(Newer, after, type, j => !survived[j], ProfilerWords.NewObjectsOf(Words.Verbatim(type.Name)));
 
     /// <summary>The older snapshot's objects of a type that the newer no longer has.</summary>
-    public ObjectSet DeadObjectsOf(TypeDelta type) => Of(Older, before, type, i => identity.Later[i] < 0, ProfilerWords.DeadObjectsOf(Words.Verbatim(type.Name)));
+    public ObjectSet DeadObjectsOf(TypeDelta type) => Of(Older, before, type, i => identity!.Later[i] < 0, ProfilerWords.DeadObjectsOf(Words.Verbatim(type.Name)));
 
     /// <summary>The newer snapshot's objects of a type that the older had too.</summary>
     public ObjectSet SurvivedObjectsOf(TypeDelta type) => Of(Newer, after, type, j => survived[j], ProfilerWords.SurvivedObjectsOf(Words.Verbatim(type.Name)));
 
-    private static ObjectSet Of(MemorySnapshot snapshot, HeapGraph graph, TypeDelta type, Func<int, bool> chosen, Words title)
+    private ObjectSet Of(MemorySnapshot snapshot, HeapGraph graph, TypeDelta type, Func<int, bool> chosen, Words title)
     {
+        if (Unfollowed is { } why)
+        {
+            throw new ProfilerFailure(why);
+        }
         List<int> found = [];
         for (int i = 0; i < graph.Count; i++)
         {

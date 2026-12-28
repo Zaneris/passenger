@@ -13,6 +13,9 @@ public static class ProgramRuntimes
     /// <summary>Each DAC read through, by its path, loaded once more so it is never unloaded (<see cref="Open"/>).</summary>
     private static readonly ConcurrentDictionary<string, IntPtr> KeptDacs = new(StringComparer.Ordinal);
 
+    /// <summary>.NET Framework's DAC as it lies beside its runtime, where ClrMD names it with its version and processor.</summary>
+    private const string FrameworkDac = "mscordacwks.dll";
+
     /// <summary>The runtime through the DAC beside it, which on macOS and Linux stays loaded for the IDE's life: the DAC
     /// leaves a thread-local destructor behind, which would run from unmapped memory as a thread that used it ends once it
     /// was unloaded.</summary>
@@ -20,7 +23,8 @@ public static class ProgramRuntimes
     {
         OSPlatform platform = OperatingSystem.IsWindows() ? OSPlatform.Windows : OperatingSystem.IsMacOS() ? OSPlatform.OSX : OSPlatform.Linux;
         string? folder = Path.GetDirectoryName(clr.ModuleInfo.FileName);
-        string? dac = string.IsNullOrEmpty(folder) ? null : clr.DebuggingLibraries
+        string? dac = string.IsNullOrEmpty(folder) ? null
+            : clr.Flavor == ClrFlavor.Desktop ? Path.Combine(folder, FrameworkDac) is var beside && File.Exists(beside) ? beside : null : clr.DebuggingLibraries
             .Where(l => l.Kind == DebugLibraryKind.Dac && l.Platform == platform && l.TargetArchitecture == RuntimeInformation.ProcessArchitecture)
             .Select(l => Path.Combine(folder, Path.GetFileName(l.FileName)))
             .FirstOrDefault(File.Exists);

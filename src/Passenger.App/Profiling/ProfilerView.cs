@@ -627,9 +627,11 @@ public sealed class ProfilerView : DockPanel
         ShownWords.Set(status, TextBlock.TextProperty, ProfilingWords.StartingUnder(name));
     }
 
-    /// <summary>A run has begun; one attached to a program Profile did not start has no Kill, the program being another's.</summary>
-    public void Running(string name, Func<TimeSpan> clock, bool killable = true)
+    /// <summary>A run has begun; one attached to a program Profile did not start has no Kill, the program being another's;
+    /// <paramref name="heapTip"/> is said under Get Memory Snapshot's tip.</summary>
+    public void Running(string name, Func<TimeSpan> clock, bool killable = true, Words? heapTip = null)
     {
+        ActionTips.About(heap, heapTip);
         running = name;
         elapsed = clock;
         stop.IsVisible = true;

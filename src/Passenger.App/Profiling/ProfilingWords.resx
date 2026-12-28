@@ -365,6 +365,14 @@
     <value>{new} new, {dead} dead and {survived} survived objects from {older} to {newer}</value>
     <comment>Two memory snapshots compared: how many objects are new, dead and survived, from the older snapshot to the newer.</comment>
   </data>
+  <data name="ComparedByType" xml:space="preserve">
+    <value>Compared by type, from {older} to {newer}</value>
+    <comment>Over a comparison of two memory snapshots of a .NET Framework program, before a sentence of why its objects are not compared one by one. {older} and {newer} are snapshots, as "Snapshot #1".</comment>
+  </data>
+  <data name="MemorySnapshotTip" xml:space="preserve">
+    <value>Writes the program's memory to the disk, as much as it holds, reads it and deletes it. {held, select, moment {The program stands still for a moment.} other {The program stands still until it is written, seconds for a large one.}}</value>
+    <comment>Under the tip of Get Memory Snapshot. held is moment for a program on .NET Framework, of which a copy is written.</comment>
+  </data>
   <data name="ComparisonInexact" xml:space="preserve">
     <value>{inexact}: some objects may show as dead and new though they survived.</value>
     <comment>After a comparison's summary where objects could not be matched exactly: {inexact} says why.</comment>

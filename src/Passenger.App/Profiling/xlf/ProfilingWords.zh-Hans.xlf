@@ -444,6 +444,16 @@
         <target state="translated" state-qualifier="leveraged-mt">从 {older} 到 {newer}：{new} 个新对象、{dead} 个已回收对象和 {survived} 个存活对象</target>
         <note>Two memory snapshots compared: how many objects are new, dead and survived, from the older snapshot to the newer.</note>
       </trans-unit>
+      <trans-unit id="ComparedByType">
+        <source>Compared by type, from {older} to {newer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 {older} 到 {newer}，按类型比较</target>
+        <note>Over a comparison of two memory snapshots of a .NET Framework program, before a sentence of why its objects are not compared one by one. {older} and {newer} are snapshots, as "Snapshot #1".</note>
+      </trans-unit>
+      <trans-unit id="MemorySnapshotTip">
+        <source>Writes the program's memory to the disk, as much as it holds, reads it and deletes it. {held, select, moment {The program stands still for a moment.} other {The program stands still until it is written, seconds for a large one.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将程序的内存写入磁盘，占用多少写多少，读取后删除。 {held, select, moment {程序会停顿片刻。} other {写入完成前程序会停顿，内存较大时需几秒钟。}}</target>
+        <note>Under the tip of Get Memory Snapshot. held is moment for a program on .NET Framework, of which a copy is written.</note>
+      </trans-unit>
       <trans-unit id="ComparisonInexact">
         <source>{inexact}: some objects may show as dead and new though they survived.</source>
         <target state="translated" state-qualifier="leveraged-mt">{inexact}：某些对象虽然存活，但可能显示为已回收对象和新对象。</target>
