@@ -29,7 +29,8 @@ Read before making or changing anything a person sees: the shared pieces, by nam
   `RowMenuItem`, `FilterMenu`, `MenuRows` (a menu's width), `MenuTrimming` (a name in it by `Words.NameIn`, never its
   quotes), `ChoicePopup`; tabs `ToolTabs` (a Strip lays its tabs in `ToolTabs.Row` wherever it stands, a window's
   pages in its header through `ToolWindow.Tools`, never a bar of their own), `Segments`, `TabStrips` (an editor
-  group's file tabs alone); popups `PopupFrame` (`HoldKeys`; a key it takes is the keymap's, `AppActions.Presses`),
+  group's file tabs alone); popups `PopupFrame` (`HoldKeys`; a key it takes is the keymap's, `AppActions.Presses`;
+  its shadow, the room for it and its corners only by their tokens, which `BlurredPopups` lays plain under Hyprland),
   `PopupHost`, `PopupPlacement.Place` (`SpotOn`, `HideBeside`, `OverWindow`; a card beside the list never narrower
   than its code reads, `InfoCard.CodeLinesBroken`), `InfoCard` (its code `CodeLines`, at the code size in force
   through `.code.atCodeSize`, `CodeFonts.SizeKey`; Parameter Info giving way to its signature, `IGivesWayToItsHead`);

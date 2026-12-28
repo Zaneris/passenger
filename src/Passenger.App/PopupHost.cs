@@ -245,7 +245,7 @@ public sealed class PopupHost
     /// parent.</summary>
     private static Thickness MakeRoom(Control popup, ContentControl host)
     {
-        Thickness room = new(32, 24, 32, 40);
+        Thickness room = Application.Current?.FindResource(TokenKeys.PopupShadowRoom) is Thickness said ? said : default;
         if (popup is TemplatedControl framed)
         {
             host.Padding = default;

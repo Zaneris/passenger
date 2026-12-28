@@ -26,6 +26,8 @@
         <!-- The room round a menu's frame its shadow is drawn in (Passenger.PopupShadow's reach), inside the menu's own popup:
              the margin of what the popup holds, by which the popup places the frame where it would stand without it. -->
         <Thickness x:Key="Passenger.MenuShadowRoom">12,12,12,20</Thickness>
+        <!-- The same round a popup over the window (Border.popup), which PopupHost puts there. -->
+        <Thickness x:Key="Passenger.PopupShadowRoom">32,24,32,40</Thickness>
         <!-- The widest the items of every menu stand for a name one of them holds, a context menu's, a menu a widget or a run
              icon opens, the main menu's and a submenu of each: wider only as its other items and their keys need (MenuRows),
              a longer name giving way in it (MenuTrimming). Fluent's own limit, which knows neither, is none. -->

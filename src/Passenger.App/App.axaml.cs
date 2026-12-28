@@ -44,6 +44,7 @@ public partial class App : Application
         Passenger.Editor.CodeFonts.Use(this, Passenger.Editor.CodeEditor.CodeFont);
         WindowFonts.Use(this, WindowFonts.Carried);
         InterfaceScale.Use(this, 1);
+        BlurredPopups.Follow(this, Environment.GetEnvironmentVariable(BlurredPopups.HyprlandVariable));
         Passenger.Editor.Carets.UseBlink(this, CaretBlink.Default);
         Passenger.Editor.Carets.UseWidth(this, Passenger.Editor.Carets.DefaultWidth);
         if (classHandlersAdded)

@@ -56,6 +56,7 @@ public sealed class MenuTests : IDisposable
         Flow.StepApart<MenuTests>("a pointer in a submenus shadow along its edge keeps it open with no close and open again", t => t.A_pointer_in_a_submenus_shadow_along_its_edge_keeps_it_open_with_no_close_and_open_again());
         Flow.StepApart<MenuTests>("a pointer carried from an item across the gap into its submenu keeps it open and reaches its items", t => t.A_pointer_carried_from_an_item_across_the_gap_into_its_submenu_keeps_it_open_and_reaches_its_items());
         Flow.StepApart<MenuTests>("a menus room and shadow stand only in a window the desktop draws see through", t => t.A_menus_room_and_shadow_stand_only_in_a_window_the_desktop_draws_see_through());
+        Flow.StepApart<MenuTests>("under Hyprland every popup is its frame alone with nothing see through round it", t => t.Under_Hyprland_every_popup_is_its_frame_alone_with_nothing_see_through_round_it());
         Flow.StepApart<MenuTests>("the pointer over a menu a submenu or a flyout is the arrow whatever it was opened over", t => t.The_pointer_over_a_menu_a_submenu_or_a_flyout_is_the_arrow_whatever_it_was_opened_over());
     }
 
@@ -734,6 +735,75 @@ public sealed class MenuTests : IDisposable
                     window.Close();
                 }
             }
+        }
+    }
+
+    /// <summary>Hyprland blurs what is behind a window wherever it is see-through (#3818): with its variable set, a menu, a
+    /// submenu, a menu button's list, a tip, a drop-down's list and a popup over the window each fill their popup with a
+    /// square frame and cast no shadow; without it, the theme's room and shadow are back.</summary>
+    private void Under_Hyprland_every_popup_is_its_frame_alone_with_nothing_see_through_round_it()
+    {
+        Application app = Application.Current!;
+        object? room = app.FindResource(TokenKeys.MenuShadowRoom);
+        MainWindow window = OpenOne();
+        Window apart = new() { Width = 400, Height = 300 };
+        try
+        {
+            BlurredPopups.Follow(app, "v0.57.2_1766900000");
+            Ui.Settle();
+            MenuItem item = EditorMenuItem(window, left: false);
+            Fills("the editor's menu", window.OpenContextMenu!);
+            Fills("its submenu", OpenSubmenu(item).Child!);
+            window.OpenContextMenu!.Close();
+            Ui.Settle();
+
+            Assert.True(window.Perform(AppActions.GoToFile));
+            Ui.Settle();
+            Border frame = PopupFrame.FrameOf(window.Popup!)!;
+            Alone("Go to File", frame);
+            Assert.True(frame.Bounds.Size == window.Popup!.Bounds.Size, $"Go to File takes {window.Popup.Bounds.Size} for a frame of {frame.Bounds.Size}");
+            Ui.Press(window, "ESCAPE");
+
+            ComboBox choices = new() { ItemsSource = (string[])["Debug", "Release"] };
+            Button button = new() { Content = "More", Flyout = new MenuFlyout { Items = { new MenuItem { Header = "Rename" } } } };
+            ToolTip.SetTip(button, "Says more");
+            apart.Content = new StackPanel { Children = { choices, button } };
+            apart.Show();
+            Ui.Settle();
+            choices.IsDropDownOpen = true;
+            Ui.Settle();
+            Fills("a drop-down's list", choices.ContainerFromIndex(0)!);
+            choices.IsDropDownOpen = false;
+            button.Flyout.ShowAt(button);
+            Ui.Settle();
+            Fills("a menu button's list", (Visual)((MenuFlyout)button.Flyout).Items.OfType<MenuItem>().Single());
+            button.Flyout.Hide();
+            ToolTip.SetIsOpen(button, true);
+            Ui.Settle();
+            Fills("a tip", apart.GetVisualDescendants().OfType<ToolTip>().Single());
+        }
+        finally
+        {
+            BlurredPopups.Follow(app, null);
+            apart.Close();
+            window.Close();
+        }
+        Assert.Equal(room, app.FindResource(TokenKeys.MenuShadowRoom));
+
+        void Fills(string what, Visual shown)
+        {
+            OverlayPopupHost host = shown.GetSelfAndVisualAncestors().OfType<OverlayPopupHost>().First();
+            Border frame = host.GetVisualDescendants().OfType<Border>().First(b => b.Background is ISolidColorBrush { Color.A: 255 });
+            Alone(what, frame);
+            Rect drawn = Placed(host, frame);
+            Assert.True(Math.Abs(drawn.X) + Math.Abs(drawn.Y) + Math.Abs(drawn.Width - host.Bounds.Width) + Math.Abs(drawn.Height - host.Bounds.Height) < 1,
+                $"{what}'s frame is drawn at {drawn} in a popup of {host.Bounds.Size}, so Hyprland blurs what is left round it");
+        }
+
+        static void Alone(string what, Border frame)
+        {
+            bool shadowed = Enumerable.Range(0, frame.BoxShadow.Count).Any(i => frame.BoxShadow[i].Color.A > 0);
+            Assert.True(!shadowed && frame.CornerRadius == default, $"{what} has {(shadowed ? "a" : "no")} shadow and corners of {frame.CornerRadius}, which Hyprland blurs");
         }
     }
 
