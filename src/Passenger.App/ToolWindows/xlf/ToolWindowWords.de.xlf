@@ -4,107 +4,107 @@
     <body>
       <trans-unit id="HierarchyShownHere">
         <source>The hierarchy of the symbol at the caret shows here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier wird die Hierarchie des Symbols am Cursor angezeigt</target>
+        <target state="translated">Hier wird die Hierarchie des Symbols am Cursor angezeigt</target>
         <note>The Hierarchy window's words while it shows nothing, above links to Call Hierarchy, Type Hierarchy and Inspect This.</note>
       </trans-unit>
       <trans-unit id="LevelUnlisted">
         <source>{direction} of {symbol} could not be listed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{direction} von {symbol} konnten nicht aufgelistet werden: {why}</target>
+        <target state="translated">{direction} von {symbol} konnten nicht aufgelistet werden: {why}</target>
         <note>The status bar when a level of the Hierarchy window could not be listed; {direction} is its toggle's words (Callers, Subtypes), {symbol} the symbol's name, {why} a clause saying why.</note>
       </trans-unit>
       <trans-unit id="CallsOf">
         <source>Calls of {symbol}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufe von {symbol}</target>
+        <target state="translated">Aufrufe von {symbol}</target>
         <note>The Hierarchy window's heading over a symbol's call hierarchy; {symbol} is its name.</note>
       </trans-unit>
       <trans-unit id="HierarchyOf">
         <source>Hierarchy of {symbol}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hierarchie von {symbol}</target>
+        <target state="translated">Hierarchie von {symbol}</target>
         <note>The Hierarchy window's heading over a type's hierarchy; {symbol} is the type's name.</note>
       </trans-unit>
       <trans-unit id="ValueOf">
         <source>Value of {symbol}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wert von {symbol}</target>
+        <target state="translated">Wert von {symbol}</target>
         <note>The Hierarchy window's heading over where a value comes from or goes (Inspect This); {symbol} is the name holding it.</note>
       </trans-unit>
       <trans-unit id="Callers">
         <source>Callers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufer</target>
+        <target state="translated">Aufrufer</target>
         <note>The Hierarchy window's toggle listing what calls the symbol.</note>
       </trans-unit>
       <trans-unit id="Callees">
         <source>Callees</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufgerufene</target>
+        <target state="translated">Aufgerufene</target>
         <note>The Hierarchy window's toggle listing what the symbol calls.</note>
       </trans-unit>
       <trans-unit id="Supertypes">
         <source>Supertypes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Basistypen</target>
+        <target state="translated">Basistypen</target>
         <note>The Hierarchy window's toggle listing a type's base types and interfaces.</note>
       </trans-unit>
       <trans-unit id="Subtypes">
         <source>Subtypes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abgeleitete Typen</target>
+        <target state="translated">Abgeleitete Typen</target>
         <note>The Hierarchy window's toggle listing the types deriving from a type.</note>
       </trans-unit>
       <trans-unit id="Origins">
         <source>Origins</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ursprünge</target>
+        <target state="translated">Ursprünge</target>
         <note>The Hierarchy window's toggle listing where a value comes from.</note>
       </trans-unit>
       <trans-unit id="Destinations">
         <source>Destinations</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ziele</target>
+        <target state="translated">Ziele</target>
         <note>The Hierarchy window's toggle listing where a value goes.</note>
       </trans-unit>
       <trans-unit id="OutlineShownHere">
         <source>The open file's outline shows here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier wird die Struktur der geöffneten Datei angezeigt</target>
+        <target state="translated">Hier wird die Struktur der geöffneten Datei angezeigt</target>
         <note>The Structure window's words while no file is open, above a link to Go to File.</note>
       </trans-unit>
       <trans-unit id="PropertiesShowHere">
         <source>The properties of what is chosen in a design show here: a form's component, the XAML element at the caret, a scene's node in Structure</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier werden die Eigenschaften dessen angezeigt, was in einem Entwurf ausgewählt ist: einer Komponente eines Formulars, des XAML-Elements am Cursor, eines Nodes einer Szene in Struktur</target>
+        <target state="translated">Hier werden die Eigenschaften dessen angezeigt, was in einem Entwurf ausgewählt ist: Komponente eines Formulars, XAML-Element am Cursor oder Node einer Szene in „Struktur“</target>
         <note>The Properties window's words while nothing it shows the properties of is chosen. Structure is the Structure tool window's name.</note>
       </trans-unit>
       <trans-unit id="NothingToOutline">
         <source>{file} has nothing to outline</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} hat keine Struktur</target>
+        <target state="translated">{file} hat keine Struktur</target>
         <note>The Structure window's words over a file with no types, members or parts; {file} is its name.</note>
       </trans-unit>
       <trans-unit id="GodotErrorsOnly">
         <source>Show only Godot's errors and warnings, each once with how many times it came</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur Fehler und Warnungen von Godot anzeigen, jeweils einmal mit der Anzahl ihres Auftretens</target>
+        <target state="translated">Nur Fehler und Warnungen von Godot anzeigen, jede nur einmal und mit ihrer Anzahl</target>
         <note>The tip of a console's toggle, while a Godot game runs, that shows only the game's errors and warnings, each folded once.</note>
       </trans-unit>
       <trans-unit id="SelectAll">
         <source>Select All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alles auswählen</target>
+        <target state="translated">Alles auswählen</target>
         <note>A console's menu item selecting all its text.</note>
       </trans-unit>
       <trans-unit id="CameAgain">
         <source>×{count, number} · last at {last, time, medium}</source>
-        <target state="translated" state-qualifier="leveraged-mt">×{count, number} · zuletzt um {last, time, medium}</target>
+        <target state="translated">×{count, number} · zuletzt um {last, time, medium}</target>
         <note>After the first line of a Godot error or warning that came again in a console: how many times it came, and the time it last came.</note>
       </trans-unit>
       <trans-unit id="FindInLog">
         <source>Find in the log</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Protokoll suchen</target>
+        <target state="translated">Im Protokoll suchen</target>
         <note>The tip of the Find button over a merged log (a Compose project's or an Aspire app's).</note>
       </trans-unit>
       <trans-unit id="More">
         <source>More</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mehr</target>
+        <target state="translated">Mehr</target>
         <note>The tip of the button listing the buttons a tool window's toolbar has no room for: at the foot of its toolbar down its left, or at the end of a row of its tools (the Debug window's steps).</note>
       </trans-unit>
       <trans-unit id="CloseSession">
         <source>Close Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sitzung schließen</target>
+        <target state="translated">Sitzung schließen</target>
         <note>The tip of the close button on a tab of the Terminal or the Debug window.</note>
       </trans-unit>
       <trans-unit id="CouldNotStart">
         <source>Could not start {program}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program} konnte nicht gestartet werden: {why}</target>
+        <target state="translated">{program} konnte nicht gestartet werden: {why}</target>
         <note>What a Terminal tab says when a run configuration's program could not start in it; {program} is the program's file name, {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="TerminalTabCounted">
@@ -114,12 +114,12 @@
       </trans-unit>
       <trans-unit id="AgentShell">
         <source>Agent Shell</source>
-        <target state="translated" state-qualifier="leveraged-mt">Agent-Shell</target>
+        <target state="translated">Agent-Shell</target>
         <note>The name of the Terminal tab an attached agent's commands run in.</note>
       </trans-unit>
       <trans-unit id="ShellUnstarted">
         <source>Passenger could not start a shell: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger konnte keine Shell starten: {why}</target>
+        <target state="translated">Passenger konnte keine Shell starten: {why}</target>
         <note>What a new Terminal tab shows when its shell could not start; {why} is the system's words or Passenger's.</note>
       </trans-unit>
       <trans-unit id="ShellPathNamesNone">
@@ -129,137 +129,137 @@
       </trans-unit>
       <trans-unit id="NoSyntaxSource">
         <source>Open a C# file to see its syntax tree.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffne eine C#-Datei, um ihren Syntaxbaum zu sehen.</target>
+        <target state="translated">Öffne eine C#-Datei, um ihren Syntaxbaum zu sehen.</target>
         <note>The Syntax Tree window's words while no C# file is shown.</note>
       </trans-unit>
       <trans-unit id="ReadingSyntax">
         <source>Reading C# syntax…</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Syntax wird gelesen…</target>
+        <target state="translated">C#-Syntax wird gelesen…</target>
         <note>The Syntax Tree window's words while it reads the shown file's syntax.</note>
       </trans-unit>
       <trans-unit id="PictureGone">
         <source>The picture is gone</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Bild ist nicht mehr vorhanden</target>
+        <target state="translated">Das Bild ist nicht mehr vorhanden</target>
         <note>Under a test's frame in the Unit Tests window when its picture file is no longer there.</note>
       </trans-unit>
       <trans-unit id="FrameTitle">
         <source>{frame} — {test}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{frame} — {test}</target>
+        <target state="translated">{frame} — {test}</target>
         <note>The window showing a test's frame, titled with the frame's name and the test's.</note>
       </trans-unit>
       <trans-unit id="FrameOfTest">
         <source>{frame} ({at, number} of {count, number}) — {test}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{frame} ({at, number} von {count, number}) — {test}</target>
+        <target state="translated">{frame} ({at, number} von {count, number}) — {test}</target>
         <note>The window showing one of a test's frames, titled with the frame's name, which it is of how many, and the test's name.</note>
       </trans-unit>
       <trans-unit id="PictureSize">
         <source>{width} × {height} px</source>
-        <target state="translated" state-qualifier="leveraged-mt">{width} × {height} px</target>
+        <target state="translated">{width} × {height} px</target>
         <note>The size of a test's frame in the window showing it: its width and height in pixels.</note>
       </trans-unit>
       <trans-unit id="FpsOverlay">
         <source>FPS</source>
-        <target state="translated" state-qualifier="leveraged-mt">FPS</target>
+        <target state="translated">FPS</target>
         <note>Avalonia's debug overlay showing frames per second, in the Avalonia Debug Overlays menu.</note>
       </trans-unit>
       <trans-unit id="DirtyRectsOverlay">
         <source>Dirty Rects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neu gezeichnete Rechtecke</target>
+        <target state="translated">Neu gezeichnete Rechtecke</target>
         <note>Avalonia's debug overlay marking the rectangles it draws again, in the Avalonia Debug Overlays menu.</note>
       </trans-unit>
       <trans-unit id="LayoutTimeOverlay">
         <source>Layout Time Graph</source>
-        <target state="translated" state-qualifier="leveraged-mt">Layoutzeit-Diagramm</target>
+        <target state="translated">Layoutzeit-Diagramm</target>
         <note>Avalonia's debug overlay graphing how long each layout takes, in the Avalonia Debug Overlays menu.</note>
       </trans-unit>
       <trans-unit id="RenderTimeOverlay">
         <source>Render Time Graph</source>
-        <target state="translated" state-qualifier="leveraged-mt">Renderzeit-Diagramm</target>
+        <target state="translated">Renderzeit-Diagramm</target>
         <note>Avalonia's debug overlay graphing how long each frame takes to render, in the Avalonia Debug Overlays menu.</note>
       </trans-unit>
       <trans-unit id="CommaApart">
         <source>{first}, {then}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first}, {then}</target>
+        <target state="translated">{first}, {then}</target>
         <note>Names listed apart by commas (the debug overlays an app shows).</note>
       </trans-unit>
       <trans-unit id="FileTab">
         <source>File</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datei</target>
+        <target state="translated">Datei</target>
         <note>Problems' tab listing the current file's problems, while no file is open.</note>
       </trans-unit>
       <trans-unit id="FileTabOf">
         <source>File: {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datei: {file}</target>
+        <target state="translated">Datei: {file}</target>
         <note>Problems' tab listing the current file's problems; {file} is its name.</note>
       </trans-unit>
       <trans-unit id="SolutionTab">
         <source>Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappe</target>
+        <target state="translated">Projektmappe</target>
         <note>Problems' tab listing the whole solution's problems, with solution-wide analysis on.</note>
       </trans-unit>
       <trans-unit id="ToolsetTab">
         <source>Toolset, Environment</source>
-        <target state="translated" state-qualifier="leveraged-mt">Toolset, Umgebung</target>
+        <target state="translated">Toolset, Umgebung</target>
         <note>Problems' tab listing what went wrong loading the projects: the SDK, MSBuild, the machine.</note>
       </trans-unit>
       <trans-unit id="BindingsTab">
         <source>Bindings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bindungen</target>
+        <target state="translated">Bindungen</target>
         <note>Problems' tab listing the failed bindings of an app run or debugged.</note>
       </trans-unit>
       <trans-unit id="HotReloadTab">
         <source>Hot Reload</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload</target>
+        <target state="translated">Hot Reload</target>
         <note>Problems' tab listing what the last Hot Reload could not apply.</note>
       </trans-unit>
       <trans-unit id="ContainersTab">
         <source>Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Container</target>
+        <target state="translated">Container</target>
         <note>Problems' tab listing the container engine's problems and those of its files.</note>
       </trans-unit>
       <trans-unit id="GodotTab">
         <source>Godot</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot</target>
+        <target state="translated">Godot</target>
         <note>Problems' tab listing the errors and warnings a Godot game raised.</note>
       </trans-unit>
       <trans-unit id="BreakpointsTab">
         <source>Breakpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">Haltepunkte</target>
+        <target state="translated">Haltepunkte</target>
         <note>Problems' tab listing the breakpoints a program debugged will not stop at.</note>
       </trans-unit>
       <trans-unit id="InspectionTab">
         <source>Inspection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Prüfung</target>
+        <target state="translated">Prüfung</target>
         <note>Problems' tab listing the places a rule run by name reports.</note>
       </trans-unit>
       <trans-unit id="BuildTab">
         <source>Build</source>
-        <target state="translated" state-qualifier="leveraged-mt">Build</target>
+        <target state="translated">Build</target>
         <note>Problems' tab listing the last build's problems.</note>
       </trans-unit>
       <trans-unit id="TabCounted">
         <source>{tab}  {count, number}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tab}  {count, number}</target>
+        <target state="translated">{tab}  {count, number}</target>
         <note>A Problems tab's words with how many problems it lists (Build  12).</note>
       </trans-unit>
       <trans-unit id="SolutionGroup">
         <source>Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappe</target>
+        <target state="translated">Projektmappe</target>
         <note>In Problems, the group of the problems of no project.</note>
       </trans-unit>
       <trans-unit id="ProblemsCounted">
         <source>{count, plural, one {# problem} other {# problems}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Problem} other {# Probleme}}</target>
+        <target state="translated">{count, plural, one {# Problem} other {# Probleme}}</target>
         <note>How many problems a group of Problems has (a project's, a file's).</note>
       </trans-unit>
       <trans-unit id="NoProblemsInFile">
         <source>No problems in this file</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Probleme in dieser Datei</target>
+        <target state="translated">Keine Probleme in dieser Datei</target>
         <note>Problems' words while the current file has no problems.</note>
       </trans-unit>
       <trans-unit id="FileProjectNotLoaded">
         <source>Nothing checked this file: its project, {project}, did not load, and {toolset} says why</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts hat diese Datei geprüft: Das Projekt {project} wurde nicht geladen, und {toolset} nennt den Grund</target>
+        <target state="translated">Diese Datei wurde nicht geprüft, weil das Projekt {project} nicht geladen wurde. Den Grund findest du unter „{toolset}“</target>
         <note>Problems' File tab's words for a C# file whose project's load failed, so the C# language server checked nothing in it; {project} is the project's name, {toolset} the title of Problems' tab listing what its load met.</note>
       </trans-unit>
       <trans-unit id="LookingForProblems">
@@ -269,42 +269,42 @@
       </trans-unit>
       <trans-unit id="NoProblemsInSolution">
         <source>No problems in the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Probleme in der Projektmappe</target>
+        <target state="translated">Keine Probleme in der Projektmappe</target>
         <note>Problems' words while the solution has no problems.</note>
       </trans-unit>
       <trans-unit id="ProjectsLoadedWell">
         <source>The projects loaded without problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Projekte wurden ohne Probleme geladen</target>
+        <target state="translated">Die Projekte wurden ohne Probleme geladen</target>
         <note>Problems' Toolset tab's words while loading the projects had no problems.</note>
       </trans-unit>
       <trans-unit id="NotFromXaml">
         <source>Not from XAML</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht aus XAML</target>
+        <target state="translated">Nicht aus XAML</target>
         <note>In Problems' Bindings tab, the group of the failed bindings no XAML file declares.</note>
       </trans-unit>
       <trans-unit id="NoFailedBindings">
         <source>No failed bindings: those of an Avalonia, WPF or WinUI app run or debugged here are listed as they fail</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine fehlgeschlagenen Bindungen: Die einer hier ausgeführten oder debuggten Avalonia-, WPF- oder WinUI-App werden aufgeführt, sobald sie fehlschlagen</target>
+        <target state="translated">Keine fehlgeschlagenen Bindungen. Schlägt in einer Avalonia-, WPF- oder WinUI-App, die du hier ausführst oder debuggst, eine Bindung fehl, wird sie hier aufgeführt</target>
         <note>Problems' Bindings tab's words while no binding failed.</note>
       </trans-unit>
       <trans-unit id="HotReloadAppliedAll">
         <source>Hot Reload applied every change</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload hat jede Änderung angewendet</target>
+        <target state="translated">Hot Reload hat alle Änderungen angewendet</target>
         <note>Problems' Hot Reload tab's words while the last Hot Reload left nothing out.</note>
       </trans-unit>
       <trans-unit id="EngineWell">
         <source>The container engine has no problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Container-Engine hat keine Probleme</target>
+        <target state="translated">Die Container-Engine hat keine Probleme</target>
         <note>Problems' Containers tab's words while there are no problems.</note>
       </trans-unit>
       <trans-unit id="GodotRaisedNothing">
         <source>The Godot game has raised no error or warning</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Godot-Spiel hat keinen Fehler und keine Warnung ausgelöst</target>
+        <target state="translated">Das Godot-Spiel hat weder Fehler noch Warnungen gemeldet</target>
         <note>Problems' Godot tab's words while the game raised nothing.</note>
       </trans-unit>
       <trans-unit id="BreakpointsBind">
         <source>Every breakpoint binds, or may yet as its code loads</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jeder Haltepunkt ist gebunden oder kann es noch werden, sobald sein Code geladen wird</target>
+        <target state="translated">Alle Haltepunkte sind gebunden oder können noch gebunden werden, sobald ihr Code geladen ist</target>
         <note>Problems' Breakpoints tab's words while no breakpoint fails to bind.</note>
       </trans-unit>
       <trans-unit id="UpgradeTab">
@@ -334,143 +334,143 @@
       </trans-unit>
       <trans-unit id="RuleReportsNothing">
         <source>The rule reports no place in the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Regel meldet keine Stelle in der Projektmappe</target>
+        <target state="translated">Die Regel hat in der Projektmappe keine Fundstelle</target>
         <note>Problems' Inspection tab's words while the rule run reports nothing.</note>
       </trans-unit>
       <trans-unit id="NoBuildProblems">
         <source>No problems from the last build</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Probleme beim letzten Build</target>
+        <target state="translated">Keine Probleme beim letzten Build</target>
         <note>Problems' Build tab's words while the last build had no problems.</note>
       </trans-unit>
       <trans-unit id="NoProblemsMatch">
         <source>No problems match the filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Probleme entsprechen dem Filter</target>
+        <target state="translated">Kein Problem entspricht dem Filter</target>
         <note>Problems' words while its filter hides every problem of the tab shown.</note>
       </trans-unit>
       <trans-unit id="ShowErrors">
         <source>Show Errors</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fehler anzeigen</target>
+        <target state="translated">Fehler anzeigen</target>
         <note>The tip of Problems' toggle showing or hiding errors.</note>
       </trans-unit>
       <trans-unit id="ShowWarnings">
         <source>Show Warnings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warnungen anzeigen</target>
+        <target state="translated">Warnungen anzeigen</target>
         <note>The tip of Problems' toggle showing or hiding warnings.</note>
       </trans-unit>
       <trans-unit id="ShowMessages">
         <source>Show Messages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Meldungen anzeigen</target>
+        <target state="translated">Meldungen anzeigen</target>
         <note>The tip of Problems' toggle showing or hiding messages.</note>
       </trans-unit>
       <trans-unit id="FilterProblems">
         <source>Filter problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">Probleme filtern</target>
+        <target state="translated">Probleme filtern</target>
         <note>The name of Problems' search field, which filters the problems by their words.</note>
       </trans-unit>
       <trans-unit id="CopyMessage">
         <source>Copy Message</source>
-        <target state="translated" state-qualifier="leveraged-mt">Meldung kopieren</target>
+        <target state="translated">Meldung kopieren</target>
         <note>A Problems row's menu item copying the problem's message.</note>
       </trans-unit>
       <trans-unit id="OpenLink">
         <source>Open Link</source>
-        <target state="translated" state-qualifier="leveraged-mt">Link öffnen</target>
+        <target state="translated">Link öffnen</target>
         <note>A Problems row's menu item opening the page the problem links to.</note>
       </trans-unit>
       <trans-unit id="OpenInBrowser">
         <source>Open {address} in the browser</source>
-        <target state="translated" state-qualifier="leveraged-mt">{address} im Browser öffnen</target>
+        <target state="translated">{address} im Browser öffnen</target>
         <note>The tip of a link in a problem's message; {address} is the page's address.</note>
       </trans-unit>
       <trans-unit id="BookmarksShownHere">
         <source>Bookmarked lines show here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier werden Zeilen mit Lesezeichen angezeigt</target>
+        <target state="translated">Hier werden Zeilen mit Lesezeichen angezeigt</target>
         <note>The Bookmarks window's words while there are none, above a link to Toggle Bookmark.</note>
       </trans-unit>
       <trans-unit id="RemoveBookmark">
         <source>Remove Bookmark</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lesezeichen entfernen</target>
+        <target state="translated">Lesezeichen entfernen</target>
         <note>A bookmark's menu item in the Bookmarks window.</note>
       </trans-unit>
       <trans-unit id="CompareWithFirstClone">
         <source>Compare with First Clone</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit erstem Klon vergleichen</target>
+        <target state="translated">Mit erstem Klon vergleichen</target>
         <note>A clone's menu item in the Clones window, comparing it with its group's first.</note>
       </trans-unit>
       <trans-unit id="ClonesShownHere">
         <source>Code repeated across the solution shows here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier wird der in der Projektmappe wiederholte Code angezeigt</target>
+        <target state="translated">Hier wird Code angezeigt, der in der Projektmappe mehrfach vorkommt</target>
         <note>The Clones window's words before a search, above a link to Find Code Clones.</note>
       </trans-unit>
       <trans-unit id="NoClones">
         <source>No code is repeated there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dort wird kein Code wiederholt</target>
+        <target state="translated">Dort kommt kein Code mehrfach vor</target>
         <note>The Clones window's words when a search found no clones.</note>
       </trans-unit>
       <trans-unit id="ExactClones">
         <source>Exact</source>
-        <target state="translated" state-qualifier="leveraged-mt">Exakt</target>
+        <target state="translated">Exakt</target>
         <note>A group of clones in the Clones window whose code is written alike.</note>
       </trans-unit>
       <trans-unit id="RenamedClones">
         <source>Renamed, {alike, number}% alike</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umbenannt, zu {alike, number} % gleich</target>
+        <target state="translated">Umbenannt, zu {alike, number} % gleich</target>
         <note>A group of clones in the Clones window alike but for names and literals; {alike} is the share of their tokens written alike, a percentage.</note>
       </trans-unit>
       <trans-unit id="ClonesOfLines">
         <source>{clones, plural, one {# clone} other {# clones}} of {lines, plural, one {# line} other {# lines}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{clones, plural, one {# Klon} other {# Klone}} mit {lines, plural, one {# Zeile} other {# Zeilen}}</target>
+        <target state="translated">{clones, plural, one {# Klon} other {# Klone}} mit je {lines, plural, one {# Zeile} other {# Zeilen}}</target>
         <note>After a group of clones in the Clones window: how many clones, each of how many lines.</note>
       </trans-unit>
       <trans-unit id="CloneSetTip">
         <source>{kind}: {clones, plural, one {# clone} other {# clones}}, each {statements, plural, one {# statement} other {# statements}} and {tokens, plural, one {# token} other {# tokens}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind}: {clones, plural, one {# Klon} other {# Klone}}, je {statements, plural, one {# Anweisung} other {# Anweisungen}} und {tokens, plural, one {# Token} other {# Token}}</target>
+        <target state="translated">{kind}: {clones, plural, one {# Klon} other {# Klone}}, je {statements, plural, one {# Anweisung} other {# Anweisungen}} und {tokens, plural, one {# Token} other {# Token}}</target>
         <note>The tip of a group of clones in the Clones window; {kind} is how alike they are (Exact).</note>
       </trans-unit>
       <trans-unit id="FilterCoverage">
         <source>Filter coverage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abdeckung filtern</target>
+        <target state="translated">Abdeckung filtern</target>
         <note>The name of the Coverage window's search field.</note>
       </trans-unit>
       <trans-unit id="NameColumn">
         <source>Name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Name</target>
+        <target state="translated">Name</target>
         <note>The title of a table's column of names (the Coverage window's, the Modules window's).</note>
       </trans-unit>
       <trans-unit id="LinesColumn">
         <source>Lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilen</target>
+        <target state="translated">Zeilen</target>
         <note>The title of the Coverage window's column of the share of lines run.</note>
       </trans-unit>
       <trans-unit id="BranchesColumn">
         <source>Branches</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verzweigungen</target>
+        <target state="translated">Verzweigungen</target>
         <note>The title of the Coverage window's column of the share of branches taken.</note>
       </trans-unit>
       <trans-unit id="NotMeasured">
         <source>not measured: {projects}</source>
-        <target state="translated" state-qualifier="leveraged-mt">nicht gemessen: {projects}</target>
+        <target state="translated">nicht gemessen: {projects}</target>
         <note>The Coverage window's summary goes on to say the projects a run with coverage could not measure, listed as a sentence lists them.</note>
       </trans-unit>
       <trans-unit id="TestedLinesShownHere">
         <source>Which lines and branches the tests ran shows here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier wird angezeigt, welche Zeilen und Verzweigungen die Tests ausgeführt haben</target>
+        <target state="translated">Hier wird angezeigt, welche Zeilen und Verzweigungen die Tests ausgeführt haben</target>
         <note>The Coverage window's words before a run, above a link to Run All Tests with Coverage.</note>
       </trans-unit>
       <trans-unit id="NoOwnCodeMeasured">
         <source>The run measured no code of the folder's own</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Lauf hat keinen eigenen Code des Ordners gemessen</target>
+        <target state="translated">Beim Testlauf wurde kein Code aus dem geöffneten Ordner gemessen</target>
         <note>The Coverage window's words when a run measured only code not the folder's own.</note>
       </trans-unit>
       <trans-unit id="NothingMeasuredFits">
         <source>Nothing measured fits the filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts Gemessenes entspricht dem Filter</target>
+        <target state="translated">Kein Eintrag entspricht dem Filter</target>
         <note>The Coverage and Code Metrics windows' words when the filter hides every row.</note>
       </trans-unit>
       <trans-unit id="CoveredTip">
         <source>{name}
 {lines}, {branches}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}
+        <target state="translated">{name}
 {lines}, {branches}</target>
         <note>The tip of a row of the Coverage window: its full name, then its lines and branches run.</note>
       </trans-unit>
@@ -478,7 +478,7 @@
         <source>{name}
 {place}
 {lines}, {branches}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}
+        <target state="translated">{name}
 {place}
 {lines}, {branches}</target>
         <note>The tip of a row of the Coverage window: its full name, its file and line, then its lines and branches run.</note>
@@ -3346,17 +3346,17 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
       </trans-unit>
       <trans-unit id="ClonesInSolution">
         <source>the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">der Projektmappe</target>
+        <target state="translated">der Projektmappe</target>
         <note>What Find Code Clones searched where it searched the whole solution, as its words and the Clones window say it (Finding code clones in the solution…).</note>
       </trans-unit>
       <trans-unit id="ClonesInChosen">
         <source>the {count, number, integer} chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">den {count, number, integer} ausgewählten Elementen</target>
+        <target state="translated">den {count, number, integer} ausgewählten Elementen</target>
         <note>What Find Code Clones searched where several of the Explorer's rows were chosen (Finding code clones in the 3 chosen…).</note>
       </trans-unit>
       <trans-unit id="ClonesOfSelection">
         <source>the solution for the selection in {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">der Projektmappe für die Auswahl in {file}</target>
+        <target state="translated">der Projektmappe für die Auswahl in {file}</target>
         <note>What Find Clones of Selection searched: the solution, for the statements chosen in a file.</note>
       </trans-unit>
       <trans-unit id="AllFeeds">
