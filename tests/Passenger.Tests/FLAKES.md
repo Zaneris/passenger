@@ -763,7 +763,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   being used by another process". **The test**: its wait for the editor's input action built its failure's words at every
   ask, reading the log Godot's editor holds open for writing with a reader that shared no writes, which Windows refuses;
   it reads the log sharing writes, and builds those words only once the wait has run out (375b06ec0).
-- `BuildRunTests`' `Hot_Reload_and_dotnet_watch_follow_each_save_and_wait_for_a_change_that_builds`, step 1, CI
+- `DotnetWatchRunTests`' `Hot_Reload_and_dotnet_watch_follow_each_save_and_wait_for_a_change_that_builds`, step 1, CI
   47494119961 (Windows report shard 3), at bd51f7654: "Waited 300 s for the Run window's Rerun to run the program under
   dotnet watch again", the Run window showing the program ending on "The process cannot access the file '…program.pid'".
   **The test**: Rerun ran the program again, and its first line's write of its id met the test's poll of that file open
@@ -1394,7 +1394,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   race in the IDE**, the one `Migrations_run_against_the_database_…` met in CI 45016390450 below: that run was of
   f67e06a66, before the Migrations window kept its rows while its gaps stay as they were; the flow passed on the Windows
   VM since (70374013e, #689).
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI 45016390450 (Windows gate shard 1): "Waited 150 s for dotnet watch to start the program again and watch it", the Run
   window showing dotnet watch's restart, its build, "Waiting for changes" and the program run again for the wait's 150 s.
   **Cause not found**: the program run again writes its process id first, and the wait never read an id unlike the one
@@ -1793,7 +1793,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   132 (illegal instruction) 0.8 s after Run without Debugger detached it, as its first request arrived. **Cause not
   found**, not met in 4 arm64 runs; the engine's log is now kept and read from the stopped container (921dd5120, #2050).
 
-- `BuildRunTests`' `With_hot_reload_edits_saved_one_after_another_each_reach_the_program_…`, CI 44763221323 (Windows
+- `DotnetWatchRunTests`' `With_hot_reload_edits_saved_one_after_another_each_reach_the_program_…`, CI 44763221323 (Windows
   report shard 2): "dotnet watch should have applied each of the 4 edits once", its lines holding "dotnet watch : said
   1". **The test read wrong**: dotnet watch writes "dotnet watch : " and its words to stderr in two writes, and the
   program's stdout line came between them in the Run window's text; each save was heard once and applied, and the
@@ -2138,7 +2138,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   holding the activation back until vcs_status's read had begun read an empty file in 4 of 14 runs (13 of 20 with env's
   start slowed 30 ms), and none of 20 with the recording git now writing beside the file and moving it into place
   (`EnvironmentGitAsync`) (afcf8af12, #1738).
-- `BuildRunTests`' `A_build_under_dotnet_tests_environment_ends_and_stopping_a_build_ends_its_steps_wherever_msbuild_ran_them_and_nothing_more_is_written_after`,
+- `BuildEndsTests`' `A_build_under_dotnet_tests_environment_ends_and_stopping_a_build_ends_its_steps_wherever_msbuild_ran_them_and_nothing_more_is_written_after`,
   CI 43716463750 (macOS gate, shard 1 of 2): "After Stop, the build went on writing to its output folder". **A race in
   the IDE.** Stop killed the build's own process group once, and left a step running in a node an earlier build had left
   (where the test's step ran in each of 23 logged runs on the Mac) to MSBuild, whose node, its build gone, ends the step
@@ -2765,7 +2765,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
 
 ## 2026-10-31
 
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI Linux x64, release run 41228013314 (d85c9858), gate (#1062): "Waited 180 s for the status bar to say the changes
   applied; the status bar says \"Hot Reload: no managed code changes to apply\"". A save writes its bytes to a temporary
   file beside its file, flushes them to disk and moves it over the file. dotnet watch gathers what changes for 200 ms
@@ -2898,7 +2898,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   commit). It failed so on the Windows VM 2 of 2 on main; after it, 10 of 10 there and on this Mac, and XamlTests 52 of
   52 there.
 
-- `BuildRunTests`' `A_program_under_dotnet_watch_whose_build_fails_is_said_to_wait_for_a_change_naming_the_error_and_a_change_that_builds_runs_it`,
+- `DotnetWatchRunTests`' `A_program_under_dotnet_watch_whose_build_fails_is_said_to_wait_for_a_change_naming_the_error_and_a_change_that_builds_runs_it`,
   CI Windows x64, run 41154974796 (b628b1f3), report lane (#1051): "Waited 150 s for dotnet watch to build and start the
   program again once a change that builds was saved", the Run window ending "dotnet watch : mended again" and "Waiting for
   changes" on two lines. dotnet watch writes its prefix and its words to standard error in two writes, and the program it
@@ -3022,7 +3022,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   CI Linux and macOS, run 40921064516 (7358d411), report lane: "Item: info --format json … not found". Since #636 the engine
   asks `docker info` once it knows the server's version, and the test's stand-in docker listed the commands it allows
   without it. Neither race: **the test**, which now allows it.
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI Linux, run 40921064516 (7358d411), gate: "dotnet watch did not start the program again, for the signature changed
   while the window was held". Its last step changed the signature of `Say`, which the program's loop calls every 200 ms;
   the program called the deleted body before dotnet watch's restart and ended on the unhandled `HotReloadException`, and
@@ -3313,7 +3313,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   start failed, leaving nothing running (once in four class runs on the Windows VM; a reader polling against a rename
   met 228 to 370 sharing violations in 20 s, none sharing delete). **The test's stand-in** reads the key sharing delete,
   and the wait names the status, AppHosts, consoles, Build window and programs started (a94088da).
-- `BuildRunTests`' `A_build_goes_on_through_the_language_server_starting_again_while_it_runs`, CI Linux, runs
+- `BuildWaitsTests`' `A_build_goes_on_through_the_language_server_starting_again_while_it_runs`, CI Linux, runs
   40204484945 and 40312082824: "the language server's restore left no MSBuild node", its server's load failing with
   "the project host ended". The WPF design-time hold test before it deleted its folder as its window closed while the
   project host every window shares was building it there; MSBuild in the host, its working folder gone, failed as its
@@ -3412,7 +3412,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   already exists", every test of the class failing in its fixture. Its gallery and XamlEditingTests' (new with #476's XAML
   localization) made their WPF apps at once, each finding the pack missing from the run's feed before copying it. Neither
   race in the IDE: **the test**'s check-then-copy, now under a lock (9fdcdcca).
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI Linux, release run 40127831310 (07a817ff): the same "the status bar says \"Hot Reload: dotnet watch applied the
   changes\"" as release run 40088071944 below, with the 3 s the run follows dotnet watch's words doubled (0f450eb7). That
   entry misread the cause: dotnet watch said the restart within a call of the program's after "changes applied", and a
@@ -3445,7 +3445,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   The window lists nothing again: the larger solution's server answers later, so its pauses outlast more 530 ms blinks of
   the caret, each a frame of the editor (20 to 25 KB), the whole gap. Neither race: **the test** counted the blinks; a
   pause's cost is now taken less what its blinks drew, as a blink costs at rest (`Ui.BlinkBytes`, f4051d8b).
-- `BuildRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
+- `HotReloadRunTests`' `With_hot_reload_edits_reach_the_running_program_a_signature_change_restarts_it_and_it_ends_with_the_window`,
   CI Linux, release run 40088071944 (7bb6516d): "Waited 120 s for the status bar to say dotnet watch restarts the program
   … the status bar says \"Hot Reload: dotnet watch applied the changes\"". dotnet watch did restart it, but its words came
   past the 3 s the run follows them after its first (a person's window, 10 s). Neither race: **the test** run's shortened
