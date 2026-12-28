@@ -216,7 +216,7 @@ public partial class MainWindow
 
     /// <summary>The projects Find in Files' Project scope offers, each the Explorer shows a row of: the folder's, the unloaded
     /// by their folders, then those MSBuild loads none of, the solution's shared and Docker Compose projects.</summary>
-    private IReadOnlyList<SearchedProject> SearchedProjects => session.Workspace is not { } workspace ? [] :
+    internal IReadOnlyList<SearchedProject> SearchedProjects => session.Workspace is not { } workspace ? [] :
     [
         .. workspace.Projects.Select(p => new SearchedProject(p, session.Unloaded.Contains(p.Path) ? ProjectCover.Folder : ProjectCover.Whole)),
         .. workspace.Solution?.Projects.Where(p => IsReadAsText(p.Path)).Select(p => new SearchedProject(p, ProjectCover.Whole)) ?? [],

@@ -1417,12 +1417,11 @@ public sealed partial class PassengerTools
     }
 
     /// <summary>The project file an agent names, as a person would (<see cref="NamedProjects.Of"/>), else by its path: one
-    /// of the folder's projects or, with <paramref name="shared"/>, of the solution's shared projects. Every tool taking a
+    /// of the folder's projects or, with <paramref name="searched"/>, of those Find in Files lists. Every tool taking a
     /// project looks it up here, refused naming the choices where the name is none of theirs or several's.</summary>
-    private string NamedProject(string project, bool shared = false)
+    private string NamedProject(string project, bool searched = false)
     {
-        List<(string Path, string Shown)> projects = [.. Session.Projects.Select(p => (p.Path, p.Name)),
-            .. (shared ? Session.Workspace?.SharedProjects ?? [] : []).Select(p => (p, Path.GetFileNameWithoutExtension(p)))];
+        List<(string Path, string Shown)> projects = searched ? [.. window.SearchedProjects.Select(p => (p.Path, p.Model.Name))] : [.. Session.Projects.Select(p => (p.Path, p.Name))];
         IReadOnlyList<string> named = NamedProjects.Of(projects, project);
         if (named.Count == 0)
         {

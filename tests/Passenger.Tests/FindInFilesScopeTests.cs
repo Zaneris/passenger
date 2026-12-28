@@ -213,6 +213,9 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
             $"Replace in Files on the unloaded Lib's row opened on {popup.ScopeKind} {popup.Project}: Replace All there changes a project nobody chose");
         Search(popup, "total");
         Assert.Equal(["Money.cs", "Money.g.cs"], Found(popup));
+        // An agent naming it searches it so too, told what that covers.
+        Passenger.App.Mcp.FindInFilesResult asked = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).FindInFiles("total", project: "Lib"), "an agent's find_in_files in the unloaded Lib");
+        Assert.Equal(["Money.cs", "Money.g.cs"], asked.Matches.Select(m => Path.GetFileName(m.Path)).Order(StringComparer.Ordinal));
         popup.Replacement = "sum";
         popup.RequestReplace();
         Ui.WaitFor(() => File.ReadAllText(Full("Lib/Money.cs")).Contains("sum", StringComparison.Ordinal), () => $"the replacement in Lib: {window.Status}");

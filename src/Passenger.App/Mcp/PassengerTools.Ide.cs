@@ -470,7 +470,7 @@ public sealed partial class PassengerTools
         SearchScope chosen = scope switch
         {
             "solution" => new SearchScope(SearchScopeKind.Solution, null, null, recursive, null, mask),
-            "project" => new SearchScope(SearchScopeKind.Project, NamedProject(project ?? throw new ArgumentException("The project scope names its project"), shared: true), null, recursive, null, mask),
+            "project" => new SearchScope(SearchScopeKind.Project, NamedProject(project ?? throw new ArgumentException("The project scope names its project"), searched: true), null, recursive, null, mask),
             "directory" => new SearchScope(SearchScopeKind.Directory, null, Resolve(directory ?? throw new ArgumentException("The directory scope names its directory")), recursive, null, mask),
             "openFiles" => new SearchScope(SearchScopeKind.Scope, null, null, recursive, MainWindow.OpenFilesScope, mask),
             "currentFile" => new SearchScope(SearchScopeKind.Scope, null, null, recursive, MainWindow.CurrentFileScope, mask),
@@ -482,7 +482,16 @@ public sealed partial class PassengerTools
             string named = project is not null && scope != "project" ? "project" : "directory";
             throw new ArgumentException($"{named} names what the {named} scope searches, not the {scope} scope: give scope {named}, or leave {named} out");
         }
-        return chosen.Problem() is { } problem ? throw new ArgumentException(problem.English) : (query, chosen);
+        if (chosen.Problem() is { } problem)
+        {
+            throw new ArgumentException(problem.English);
+        }
+        if (chosen.Kind == SearchScopeKind.Project && window.SearchedProjects.FirstOrDefault(p => p.Path == chosen.Project) is { Detail: { } covers } partly && AgentCall.Current is { } call)
+        {
+            // What the window's list says beside its name: an unloaded project is searched by its folder.
+            call.LeftOut = $"{partly.Model.Name} is {covers.English}";
+        }
+        return (query, chosen);
     }
 
     // Local History
