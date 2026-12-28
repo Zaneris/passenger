@@ -77,7 +77,14 @@ public partial class ManagedDebugger
         {
             throw new DebuggerException(DebuggerWords.CannotGoOnThere(DebuggerWords.StackGuarded));
         }
+        uint? stood = NativePlace(info.Thread);
         frame.SetIP(ilOffset);
+        if (stood is not null && NativePlace(info.Thread) == stood && !StandsAt(info.Thread, module, ilOffset))
+        {
+            // The runtime answers a move of a thread inside a native call as made, and moves nothing.
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Set Next Statement moved nothing: thread {threadId} still stands at native offset {stood}"));
+            throw new DebuggerException(DebuggerWords.CannotGoOnThere(DebuggerWords.RuntimeCodeAbove));
+        }
         ForgetReturnedValues();
         // Every frame and value of the thread was invalidated by the move: the stop is new, shown where the thread now is.
         _variableManager.ClearAndDisposeHandleValues();
@@ -87,6 +94,14 @@ public partial class ManagedDebugger
         _stoppedShort = null;
         ReportStop(threadId, StopReasons.Goto);
     }
+
+    /// <summary>The native offset a thread's top frame stands at; null where it isn't told.</summary>
+    private uint? NativePlace(ICorDebugThread thread) => TopFrame(thread) is ICorDebugNativeFrame native && native.TryGetIP(out uint offset) is Cor.S_OK ? offset : null;
+
+    /// <summary>Whether a thread's top frame stands in the statement of a module's method that begins at an IL offset.</summary>
+    private bool StandsAt(ICorDebugThread thread, ModuleInfo module, int ilOffset) =>
+        TopFrame(thread) is ICorDebugILFrame at
+        && module.MetadataReader.Points(at.Function.Token, module.MetadataReader.VersionOf(at)).LastOrDefault(point => !point.IsHidden && point.Offset <= at.IP.pnOffset).Offset == ilOffset;
 
     /// <summary>Whether Windows ends the program where a thread is moved that no breakpoint or step of its own holds. With CET's
     /// shadow stacks such a thread, caught by a pause or another thread's stop, goes on in the program itself from the place the

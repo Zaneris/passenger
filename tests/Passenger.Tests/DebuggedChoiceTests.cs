@@ -190,6 +190,16 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
         Choose(window, "Spinner", "Turns.Spin");
         MoveCaught();
         Step("spinning");
+
+        // Inside a native call it makes itself, where the runtime moves nothing and answers as though it had.
+        Choose(window, "Caller", "Turns.Call");
+        int waits = Line(editor, OperatingSystem.IsWindows() ? "Sleep(100_000_000);" : "Wait(100_000);");
+        int? held = session.StoppedThread;
+        last = "Set Next Statement on the thread inside a native call";
+        editor.GoTo(new TextPosition(Line(editor, "int calls = 0;"), 0));
+        Ui.Run(window, AppActions.SetNextStatement);
+        Ui.WaitFor(() => window.Status?.Contains(DebuggerWords.CannotGoOnThere(string.Empty).Shown, StringComparison.Ordinal) == true, () => $"why the thread inside a native call is not moved ({Told()})");
+        Assert.True(session.StoppedThread == held && view.SelectedFrame?.Line == waits + 1, $"The thread inside a native call is shown at line {view.SelectedFrame?.Line}, not its call's, {waits + 1} ({Told()})");
         End(window);
     }
 
@@ -233,8 +243,8 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
 
     private static VariableNode? Row(MainWindow window, string name) => window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Name == name);
 
-    /// <summary>A program calling Twice with two pairs, whose second call alone reaches its sum++, then running two threads
-    /// beside its main one: Worker, asleep most of the time, and Spinner, always in its own code.</summary>
+    /// <summary>A program calling Twice with two pairs, whose second call alone reaches its sum++, then running three threads
+    /// beside its main one: Worker, asleep most of the time, Spinner, always in its own code, and Caller, inside a native call.</summary>
     public sealed class Turning : SharedProject
     {
         public Turning()
@@ -247,7 +257,8 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
                 Turns turns = new();
                 new Thread(turns.Work) { Name = "Worker", IsBackground = true }.Start();
                 new Thread(turns.Spin) { Name = "Spinner", IsBackground = true }.Start();
-                while (turns.Count < 2 || !turns.Spins)
+                new Thread(turns.Call) { Name = "Caller", IsBackground = true }.Start();
+                while (turns.Count < 2 || !turns.Spins || !turns.Calls)
                 {
                     Thread.Sleep(1);
                 }
@@ -276,6 +287,31 @@ public sealed class DebuggedChoiceTests(DebuggedChoiceTests.Turning turning) : I
                 {
                     public volatile int Count;
                     public volatile bool Spins;
+                    public volatile bool Calls;
+
+                    public void Call()
+                    {
+                        int calls = 0;
+                        while (true)
+                        {
+                            calls++;
+                            Calls = true;
+                            if (OperatingSystem.IsWindows())
+                            {
+                                Sleep(100_000_000);
+                            }
+                            else
+                            {
+                                Wait(100_000);
+                            }
+                        }
+                    }
+
+                    [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "sleep")]
+                    private static extern uint Wait(uint seconds);
+
+                    [System.Runtime.InteropServices.DllImport("kernel32")]
+                    private static extern void Sleep(uint milliseconds);
 
                     public void Work()
                     {
