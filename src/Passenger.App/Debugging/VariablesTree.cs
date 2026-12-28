@@ -142,12 +142,17 @@ public sealed class VariableNode(string name, string value, string? type, int re
     /// <summary>The value as its row shows it, on its one line (a query's SQL with each line break as a space), cut past
     /// <see cref="Longest"/>, the type an exception's text begins with as C# writes it; its tooltip shows its lines as they
     /// are (<see cref="Lines"/>).</summary>
-    public string Shown => LineBreaks.Replace(Cut(Failure?.Shown ?? (InVisualBasic ? VisualBasicNames.Value(Led(Value), Type) : Led(Value))), " ");
+    public string Shown => LineBreaks.Replace(Cut(Failure?.Shown ?? Written(Value, Type, InVisualBasic)), " ");
 
-    /// <summary>A value whose text begins with its type's full name and a colon (an exception's, as .NET writes it) begun
-    /// with its short name (<see cref="TypeNames.Short"/>); any other as it is.</summary>
-    private string Led(string value) => Type is { Length: > 0 } full && value.StartsWith($"{full}:", StringComparison.Ordinal) && TypeNames.Short(full) is var type && type != full
-        ? type + value[full.Length..] : value;
+    /// <summary>A value the debugger read as a row, a pin and every other place writes it, whole: one whose text begins with its
+    /// type's full name and a colon (an exception's, as .NET writes it) begun with its short name (<see cref="TypeNames.Short"/>),
+    /// and in Visual Basic's words where its frame's file is one (True, Nothing).</summary>
+    public static string Written(string value, string? type, bool inVisualBasic)
+    {
+        string led = type is { Length: > 0 } full && value.StartsWith($"{full}:", StringComparison.Ordinal) && TypeNames.Short(full) is var named && named != full
+            ? named + value[full.Length..] : value;
+        return inVisualBasic ? VisualBasicNames.Value(led, type) : led;
+    }
 
     /// <summary>The value with its lines, cut past <see cref="Longest"/>: its row's tooltip; for a value that is its type alone
     /// ({Catalog}), the type's full name.</summary>

@@ -67,8 +67,8 @@ public sealed class VisualBasicDebuggingTests
             pins.Pin(file, DebuggerTests.LineIn(file, "Dim take As Action"), "known");
             pins.Pin(file, DebuggerTests.LineIn(file, "Return Not known"), "known");
             List<string> Pinned() => [.. window.EditorArea.Active!.PinnedValues.OrderBy(p => p.Line).Select(p => p.Text.English)];
-            Ui.WaitFor(() => Pinned() is [var line, var holds] && line == InlineValues.Said("known", "false") && holds == InlineValues.Said("known", DebuggingWords.PinOutOfReach).English,
-                () => $"AddLine's known read in its frame and Holds', which no frame runs, in none, where the pins show {string.Join(" | ", Pinned())}");
+            Ui.WaitFor(() => Pinned() is [var line, var holds] && line == InlineValues.Said("known", "False") && holds == InlineValues.Said("known", DebuggingWords.PinOutOfReach).English,
+                () => $"AddLine's known read in its frame and Holds', which no frame runs, in none, as Variables writes it, where the pins show {string.Join(" | ", Pinned())}");
             pins.Clear();
             Assert.Equal("False", DebuggerHoverTests.Hover(window, "known As Boolean").Tree.Rows[0].Shown);
             window.MouseMove(new Avalonia.Point(0, 0), Avalonia.Input.RawInputModifiers.None);

@@ -4493,16 +4493,17 @@ public sealed partial class DebugController : IDisposable
     /// past one's from what it holds.</summary>
     private async Task<(Words Value, bool Failed)> ReadPinAsync(DebugSession session, DapStackFrame at, TakenSnapshot? past, string expression)
     {
+        bool inVisualBasic = VisualBasicNames.IsFile(at.Source?.Path);
         if (at is not LiveFrame live)
         {
             PastValue read = past is null ? default : await ReadPastAsync(past, at, expression);
-            return read.Value is { } value ? (value.ValueWords?.Said ?? Words.Verbatim(value.Value), value.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true)
+            return read.Value is { } value ? (value.ValueWords?.Said ?? Words.Verbatim(VariableNode.Written(value.Value, value.Type, inVisualBasic)), value.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true)
                 : (read.Why ?? DebuggingWords.NotRead, true);
         }
         try
         {
             EvaluateResponse read = await session.EvaluateAsync(expression, live, EvaluateContexts.Watch);
-            return (read.ResultWords?.Said ?? Words.Verbatim(read.Result), read.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true);
+            return (read.ResultWords?.Said ?? Words.Verbatim(VariableNode.Written(read.Result, read.Type, inVisualBasic)), read.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true);
         }
         catch (DapException error)
         {

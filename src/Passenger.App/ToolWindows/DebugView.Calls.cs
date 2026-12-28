@@ -613,7 +613,7 @@ public sealed partial class DebugView
 
     /// <summary>A call's value as its method's language writes it; empty for one not read.</summary>
     private static string ValueIn(DapCall call, string? value) =>
-        value is null ? string.Empty : VisualBasicNames.IsFile(call.Moment.Place.Source?.Path) ? VisualBasicNames.Value(value, null) : value;
+        value is null ? string.Empty : Debugging.VariableNode.Written(value, null, VisualBasicNames.IsFile(call.Moment.Place.Source?.Path));
 
     /// <summary>What a call came to, as its row's result says it.</summary>
     private static Words Result(DapCall call) => call.Ended switch
