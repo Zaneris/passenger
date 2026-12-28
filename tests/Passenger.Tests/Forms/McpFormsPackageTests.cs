@@ -81,7 +81,10 @@ public sealed class McpFormsPackageTests : McpRig
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "App/Program.cs", ["line"] = 20 });
         await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 3600 });
         await Result(client, McpTools.AppClick, new() { ["control"] = "#press" });
-        Assert.Contains("Said", Text(await Call(client, McpTools.DebugState)), StringComparison.Ordinal);
+        // The click may be answered before the program has come to the line.
+        string state = string.Empty;
+        await Waiting.UntilAsync(async () => (state = Text(await Call(client, McpTools.DebugState))).Contains("Said", StringComparison.Ordinal), TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        Assert.True(state.Contains("Said", StringComparison.Ordinal), $"The click did not stop the program in the method it calls: {state}");
         await Call(client, McpTools.Stop);
         Assert.Equal(given, await File.ReadAllTextAsync(project, TestContext.Current.CancellationToken));
     }
