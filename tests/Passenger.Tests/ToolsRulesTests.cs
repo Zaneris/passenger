@@ -328,7 +328,7 @@ public sealed partial class ToolsRulesTests
         string app = TestFolders.Create("processors-");
         byte[] any = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "updatehandlers", "Passenger.UpdateHandlers.dll"));
         foreach (string folder in (string[])["debugger", "debugger/x86", "debugger/x64", "inspector", "inspector/winui/x64", "inspector/winui/arm64", "inspector/winui/x86", "updatehandlers",
-            "testframes", "testhits", "coverage/collector", "netframework", "netframework/x86", "wpfpreview", "winformsdesigner"])
+            "testframes", "testhits", "coverage/collector", "netframework", "netframework/x86", "sampler", "wpfpreview", "wpfpreview/netframework", "inspector/netframework", "winformsdesigner"])
         {
             File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(app, folder)).FullName, "Carried.dll"), any);
         }

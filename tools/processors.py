@@ -30,7 +30,10 @@ LOADED_BY = {
 }
 ON_WINDOWS = {
     "debugger": "the debugger's host for another processor",
+    "sampler": "the profiler of a 32-bit .NET Framework program",
     "wpfpreview": "the previewer of a 32-bit WPF build",
+    "wpfpreview/netframework": "the previewer of a .NET Framework page",
+    "inspector/netframework": "an app on .NET Framework",
     "netframework": "a 32-bit .NET Framework",
     "winformsdesigner": "the designer of a 32-bit Windows Forms build",
 }

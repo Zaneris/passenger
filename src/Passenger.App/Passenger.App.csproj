@@ -270,8 +270,10 @@
          assemblies it takes from the app are. -->
     <ProjectReference Include="../Passenger.AotReader/Passenger.AotReader.csproj" ReferenceOutputAssembly="false" Private="false"
                       GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
+    <!-- Built first and carried under sampler/ on Windows, never linked: the debugger's hosts for other processors run it too, so
+         it is built for none of the systems the app is published for. -->
     <ProjectReference Include="../Passenger.Sampler/Passenger.Sampler.csproj" ReferenceOutputAssembly="false" Private="false"
-                      GlobalPropertiesToRemove="SelfContained;PublishReadyToRun" />
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- Built first and carried under updatehandlers/, never linked: a program debugged with Hot Reload loads it
          (Debugging/UpdateHandlerHook.cs). It is built once for every platform. -->
     <ProjectReference Include="../Passenger.UpdateHandlers/Passenger.UpdateHandlers.csproj" ReferenceOutputAssembly="false" Private="false"
