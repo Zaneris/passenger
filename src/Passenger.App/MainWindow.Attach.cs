@@ -166,6 +166,7 @@ public partial class MainWindow
         Words? refused = await session.Debug.AttachAsync(target.Id, name, hotReload: place is not null && target.HotReload, place: place, work: held, own: own, kept: kept,
             attachedAs: program);
         attachSession = session.Debug.SessionNamed(name);
+        Bottom.Debug.ShowRerun();
         if (refused is not null && target.Note is { } note && place is not null)
         {
             return Run.LaunchWords.WithCaveat(refused, note);

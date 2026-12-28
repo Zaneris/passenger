@@ -658,6 +658,9 @@ public sealed class DebugModel
         ToolsChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Greys Rerun anew (<see cref="RerunWhyNot"/>), as a program just attached to can be attached to again.</summary>
+    public void ShowRerun() => ToolsChanged?.Invoke(this, EventArgs.Empty);
+
     /// <summary>Shows Mute Breakpoints pressed while the breakpoints are muted.</summary>
     public void ShowMuted(bool muted)
     {

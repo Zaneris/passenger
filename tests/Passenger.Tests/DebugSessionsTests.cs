@@ -928,6 +928,16 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             List<string> names = [.. Tabs(window).Select(t => t.Name)];
             Assert.True(names.Count == 2 && programs.All(p => names.Count(n => n.Contains(p.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)) == 1),
                 $"The tabs of processes {programs[0].Id} and {programs[1].Id} are named {string.Join(" and ", names)}, where each names its own process");
+            // Rerun attaches again to the one attached to last, the first; the other Passenger neither started nor can start.
+            foreach (Process program in programs)
+            {
+                (string name, _, _, _, ToggleButton tab, _) = Tabs(window).Single(t => t.Name.Contains(program.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
+                Ui.Click(tab);
+                Button rerun = window.DebugWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.DebugWindowRerun);
+                Words? why = program == programs[0] ? null : Refusals.NothingToRerun(name);
+                Assert.True(Equals(ToolButtons.WhyGreyed(rerun), why) && Equals(window.Actions.WhyNot(AppActions.DebugWindowRerun, window.Actions.Context()), why),
+                    $"With {name} shown, attached to {(why is null ? "last" : "before another")}, Rerun is {(rerun.IsEnabled ? "offered" : $"greyed saying \"{ToolButtons.WhyGreyed(rerun)}\"")}");
+            }
         }
         finally
         {
