@@ -4561,7 +4561,7 @@ public sealed partial class DebugController : IDisposable
         {
             card.AddText(was.Value);
         }
-        card.AddText(DebuggingWords.PinCard(ActionTitles.PinToLine));
+        card.AddText(DebuggingWords.PinCard);
         return true;
     }
 

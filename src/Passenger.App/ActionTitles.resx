@@ -1760,6 +1760,14 @@
     <value>Pin to Line</value>
     <comment>The title of the action app.debug.pinToLine, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="GoToPin" xml:space="preserve">
+    <value>Go to Pinned Value…</value>
+    <comment>The title of the action app.debug.goToPin, as the menus, Find Action and its tips show it: lists the values pinned to lines, to go to one.</comment>
+  </data>
+  <data name="UnpinAll" xml:space="preserve">
+    <value>Unpin All Values</value>
+    <comment>The title of the action app.debug.unpinAll, as the menus, Find Action and its tips show it: takes away every value pinned to a line.</comment>
+  </data>
   <data name="UnpinFromLine" xml:space="preserve">
     <value>Unpin from Line</value>
     <comment>Pin to Line's title on an expression pinned to the caret's line already.</comment>

@@ -497,6 +497,10 @@ The databases its files name</value>
     <value>No run configurations: type a command line to run it in the Terminal</value>
     <comment>Run Anything with nothing typed in a folder with no run configuration.</comment>
   </data>
+  <data name="NothingPinned" xml:space="preserve">
+    <value>No value is pinned to a line</value>
+    <comment>Go to Pinned Value and Unpin All Values with nothing pinned (Pin to Line).</comment>
+  </data>
   <data name="NothingCopied" xml:space="preserve">
     <value>Nothing has been copied yet</value>
     <comment>Paste from History before anything was copied, here or on the clipboard.</comment>

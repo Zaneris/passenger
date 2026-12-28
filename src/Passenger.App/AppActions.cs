@@ -820,8 +820,11 @@ public static class AppActions
     // keymaps take from it; VS Code's give the keys alone, their Alt-click adding a caret.
     public const string QuickEvaluate = "app.debug.quickEvaluate";
 
-    // The expression at the caret pinned after its line, its value read again at each stop, which Rider's keymaps give no keys.
+    // The expression at the caret pinned after its line, its value read again at each stop, the pins listed and all taken away,
+    // which Rider's keymaps give no keys.
     public const string PinToLine = "app.debug.pinToLine";
+    public const string GoToPin = "app.debug.goToPin";
+    public const string UnpinAll = "app.debug.unpinAll";
     public const string ShowContextMenu = "app.contextMenu";
 
     // Unit tests, run where the caret or the Unit Tests window's selection is.

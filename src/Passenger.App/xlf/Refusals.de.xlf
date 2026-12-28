@@ -617,6 +617,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Keine Ausführungskonfigurationen: Gib eine Befehlszeile ein, um sie im Terminal auszuführen</target>
         <note>Run Anything with nothing typed in a folder with no run configuration.</note>
       </trans-unit>
+      <trans-unit id="NothingPinned">
+        <source>No value is pinned to a line</source>
+        <target state="translated" state-qualifier="leveraged-mt">An keine Zeile ist ein Wert angeheftet</target>
+        <note>Go to Pinned Value and Unpin All Values with nothing pinned (Pin to Line).</note>
+      </trans-unit>
       <trans-unit id="NothingCopied">
         <source>Nothing has been copied yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Es wurde noch nichts kopiert</target>

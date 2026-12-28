@@ -2295,6 +2295,28 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
 
             MainWindow second = Keeping(settings);
             Ui.WaitFor(() => Pinned(second) is [(3, "total")], () => $"the pin the folder kept, not {string.Join(" | ", Pinned(second))}");
+            // A pin whose expression its line doesn't spell is listed, gone to and taken away by its line's menu.
+            PinnedValues pins = second.Debugger.Breakpoints.Pins;
+            pins.Pin(program, 3, "total + 1");
+            Assert.True(second.Perform(AppActions.GoToPin), $"Go to Pinned Value did not run: {Ui.Said(second)}");
+            Passenger.App.Vcs.ChoicePopup listed = Assert.IsType<Passenger.App.Vcs.ChoicePopup>(second.Popup);
+            Assert.Equal(["total", "total + 1"], listed.Rows.Select(c => c.Label.English));
+            Ui.Press(second, "DOWN");
+            Ui.Press(second, "ENTER");
+            Ui.WaitFor(() => second.EditorArea.CodeEditor.CaretPosition.Line == 3, () => $"the pin's line gone to, not {second.EditorArea.CodeEditor.CaretPosition}");
+            Ui.ChooseFromEditorMenu(second, DebuggingWords.UnpinNamed("total + 1").English);
+            Assert.Equal([(3, "total")], Pinned(second));
+            pins.Pin(program, 0, "missing");
+            Assert.True(second.Perform(AppActions.UnpinAll), $"Unpin All Values did not run: {Ui.Said(second)}");
+            Assert.Empty(pins.All);
+            Assert.Equal(nameof(Refusals.NothingPinned), second.Actions.WhyNot(AppActions.GoToPin, second.Actions.Context())?.Key);
+            CommandHistory.Command unpinned = second.EditorArea.Commands.ToUndo(null) ?? throw new Xunit.Sdk.XunitException("Unpin All Values left Undo no command");
+            foreach ((bool redo, int left) in ((bool, int)[])[(false, 2), (true, 0), (false, 2)])
+            {
+                Assert.Null(Ui.Await(second.EditorArea.Commands.PutAsync(unpinned, redo, put => put()), redo ? "Redo" : "Undo").Why?.English);
+                Assert.Equal(left, pins.All.Count);
+            }
+            pins.Toggle(program, 0, "missing");
             second.EditorArea.CodeEditor.GoTo(new TextPosition(3, 6));
             Assert.Equal(ActionTitles.UnpinFromLine.English, second.Actions[AppActions.PinToLine]!.TitleWhere(second.Actions.Context()).English);
             Assert.True(second.Perform(AppActions.PinToLine), $"Unpin from Line did not run: {Ui.Said(second)}");

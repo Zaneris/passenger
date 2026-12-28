@@ -617,6 +617,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Aucune configuration d’exécution : saisissez une ligne de commande pour l’exécuter dans le Terminal</target>
         <note>Run Anything with nothing typed in a folder with no run configuration.</note>
       </trans-unit>
+      <trans-unit id="NothingPinned">
+        <source>No value is pinned to a line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune valeur n’est épinglée à une ligne</target>
+        <note>Go to Pinned Value and Unpin All Values with nothing pinned (Pin to Line).</note>
+      </trans-unit>
       <trans-unit id="NothingCopied">
         <source>Nothing has been copied yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Rien n’a encore été copié</target>

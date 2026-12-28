@@ -508,9 +508,17 @@
     <value>Restarting application to apply changes…</value>
     <comment>The status bar while the debugged program restarts for edits Hot Reload could not apply.</comment>
   </data>
+  <data name="SearchPins" xml:space="preserve">
+    <value>Search pinned values</value>
+    <comment>In the empty field of Go to Pinned Value's list.</comment>
+  </data>
+  <data name="UnpinNamed" xml:space="preserve">
+    <value>Unpin ''{expression}''</value>
+    <comment>The editor's menu item on a line a value is pinned to: takes that pin away; {expression} is its code.</comment>
+  </data>
   <data name="PinCard" xml:space="preserve">
-    <value>Pinned to this line: read again at each stop in the method this line is in. {action} with the caret on the expression here again unpins it.</value>
-    <comment>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</comment>
+    <value>Pinned to this line: read again at each stop in the method this line is in. The line's menu unpins it.</value>
+    <comment>A pinned expression's hover card: how it is read, and that the menu a right-click on its line opens takes it away.</comment>
   </data>
   <data name="HeldApply" xml:space="preserve">
     <value>Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on</value>
@@ -1336,6 +1344,10 @@
   <data name="NoBreakpointImported" xml:space="preserve">
     <value>{file} held no breakpoint that is not set already</value>
     <comment>Import Breakpoints added nothing.</comment>
+  </data>
+  <data name="PinsPart" xml:space="preserve">
+    <value>{count, plural, one {# pinned value} other {# pinned values}}</value>
+    <comment>What Undo of Unpin All Values pins again, in the question before it, listed as a file it changes is.</comment>
   </data>
   <data name="BreakpointsPart" xml:space="preserve">
     <value>{count, plural, one {# breakpoint} other {# breakpoints}}</value>

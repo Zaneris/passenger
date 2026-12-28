@@ -75,14 +75,18 @@ public partial class MainWindow
             items.Add(ToolWindows.ListMenus.Item(Testing.TestingWords.RunNamedUntilFailure(name), () => RunTestsAt(test, active.Path, debug: false, untilFailure: true)));
         }
         Add(separator);
-        if (session.Debug.Session is { State: DebugState.Paused })
+        bool paused = session.Debug.Session is { State: DebugState.Paused };
+        PinnedValues pins = session.Debug.Breakpoints.Pins;
+        PinnedValue[] pinned = [.. pins.In(active.Path).Where(p => p.Line == editor.CaretPosition.Line)];
+        if (paused)
         {
-            Add(Item(A.RunToCursor), Item(A.SetNextStatement), Item(A.Evaluate), Item(A.AddToWatches), Item(A.PinToLine), separator);
+            Add(Item(A.RunToCursor), Item(A.SetNextStatement), Item(A.Evaluate), Item(A.AddToWatches), Item(A.PinToLine));
         }
-        else if (session.Debug.Breakpoints.Pins.In(active.Path).Any(p => p.Line == editor.CaretPosition.Line))
+        // A pin is taken away from its line whether or not anything is debugged, one the line's own words don't spell too; the caret's own by the item above.
+        items.AddRange(pinned.Where(pin => !paused || pin.Expression != context.Symbol).Select(pin => ToolWindows.ListMenus.Item(DebuggingWords.UnpinNamed(pin.Expression), () => pins.Remove(pin))));
+        if (paused || pinned.Length > 0)
         {
-            // A pin is taken away from its line whether or not anything is debugged.
-            Add(Item(A.PinToLine), separator);
+            Add(separator);
         }
         Add(Item(A.ToggleBreakpoint));
         Add(separator, Sub("Local History", Item(A.ShowLocalHistory), separator, Item(A.ShowProjectHistory), Item(A.RecentChanges), Item(A.PutLabel)));

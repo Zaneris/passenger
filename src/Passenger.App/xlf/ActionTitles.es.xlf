@@ -2187,6 +2187,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Anclar a la línea</target>
         <note>The title of the action app.debug.pinToLine, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="GoToPin">
+        <source>Go to Pinned Value…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ir a valor anclado…</target>
+        <note>The title of the action app.debug.goToPin, as the menus, Find Action and its tips show it: lists the values pinned to lines, to go to one.</note>
+      </trans-unit>
+      <trans-unit id="UnpinAll">
+        <source>Unpin All Values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Desanclar todos los valores</target>
+        <note>The title of the action app.debug.unpinAll, as the menus, Find Action and its tips show it: takes away every value pinned to a line.</note>
+      </trans-unit>
       <trans-unit id="UnpinFromLine">
         <source>Unpin from Line</source>
         <target state="translated" state-qualifier="leveraged-mt">Desanclar de la línea</target>

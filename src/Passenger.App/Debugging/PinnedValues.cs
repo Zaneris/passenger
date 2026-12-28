@@ -48,6 +48,43 @@ public sealed class PinnedValues : AnchoredMarks<PinnedValue>
         }
     }
 
+    /// <summary>Takes away the pins given, as one command does: those there, their lines still carried with their files' text, for
+    /// <see cref="PutBack"/> or <see cref="LetGo"/>.</summary>
+    public IReadOnlyList<PinnedValue> Take(IReadOnlyList<PinnedValue> given)
+    {
+        List<PinnedValue> taken = [.. given.Where(Marks.Contains)];
+        Marks.RemoveAll(taken.Contains);
+        foreach (string path in taken.Select(p => p.Path).Distinct(StringComparer.Ordinal))
+        {
+            Tell(path);
+        }
+        return taken;
+    }
+
+    /// <summary>Pins again what <see cref="Take"/> took away, each to the line its text went to since; one pinned there since is
+    /// kept, that taken away let go of. The pins put back.</summary>
+    public IReadOnlyList<PinnedValue> PutBack(IReadOnlyList<PinnedValue> taken)
+    {
+        foreach (PinnedValue pin in taken)
+        {
+            pin.At.Follow();
+        }
+        LetGo(taken);
+        List<KeptPin> kept = [.. taken.Select(p => new KeptPin(p.Path, p.Line, p.Expression))];
+        List<KeptPin> missing = [.. kept.Where(k => At(k.Path, k.Line, k.Expression) is null)];
+        Restore(kept);
+        return [.. missing.Select(k => At(k.Path, k.Line, k.Expression)).OfType<PinnedValue>()];
+    }
+
+    /// <summary>No longer carries the lines of pins <see cref="Take"/> took away.</summary>
+    public static void LetGo(IReadOnlyList<PinnedValue> taken)
+    {
+        foreach (PinnedValue pin in taken)
+        {
+            pin.At.Detach();
+        }
+    }
+
     /// <summary>Takes every pin away, as another folder opens: each folder's are its own.</summary>
     public void Clear()
     {

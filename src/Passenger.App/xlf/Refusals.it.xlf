@@ -617,6 +617,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Nessuna configurazione di esecuzione: digita una riga di comando per eseguirla nel Terminale</target>
         <note>Run Anything with nothing typed in a folder with no run configuration.</note>
       </trans-unit>
+      <trans-unit id="NothingPinned">
+        <source>No value is pinned to a line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun valore è bloccato su una riga</target>
+        <note>Go to Pinned Value and Unpin All Values with nothing pinned (Pin to Line).</note>
+      </trans-unit>
       <trans-unit id="NothingCopied">
         <source>Nothing has been copied yet</source>
         <target state="translated" state-qualifier="leveraged-mt">Ancora nulla è stato copiato</target>

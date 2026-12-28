@@ -1523,6 +1523,25 @@ public partial class MainWindow : IdeWindow
         });
     }
 
+    /// <summary>Go to Pinned Value: the folder's pinned values, each expression by its line, in a popup narrowed as words are
+    /// typed; the one chosen's line gone to, where it is unpinned.</summary>
+    public Vcs.ChoicePopup ShowPins()
+    {
+        IReadOnlyList<Debugging.PinnedValue> pins = session.Debug.Breakpoints.Pins.All;
+        IReadOnlyDictionary<string, string> apart = NamesApart.OfEach(pins.Select(p => p.Path), ProjectNameOf);
+        Vcs.ChoicePopup popup = new(TitleOf(AppActions.GoToPin), Debugging.DebuggingWords.SearchPins,
+            [.. pins.OrderBy(p => p.Path, StringComparer.Ordinal).ThenBy(p => p.Line).Select(p => new Vcs.Choice(Words.Verbatim(p.Expression), Navigation.FilePlace.Of(p.Path, p.Line, apart), p, IsCode: true))],
+            Refusals.NothingPinned);
+        popups.Show(popup, chosen =>
+        {
+            if (chosen?.Value is Debugging.PinnedValue pin)
+            {
+                NavigateTo(pin.Path, new TextPosition(pin.Line, 0));
+            }
+        });
+        return popup;
+    }
+
     /// <summary>A menu's quick list, which the action <paramref name="id"/> opens: the actions of the menu titled
     /// <paramref name="menu"/> that can run where it was asked (<see cref="MainMenu.RunnableIn"/>), with their keys, in a
     /// popup narrowed as words are typed; the one chosen runs there.</summary>

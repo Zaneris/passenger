@@ -617,6 +617,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">実行構成はありません: ターミナルで実行するにはコマンド ラインを入力してください</target>
         <note>Run Anything with nothing typed in a folder with no run configuration.</note>
       </trans-unit>
+      <trans-unit id="NothingPinned">
+        <source>No value is pinned to a line</source>
+        <target state="translated" state-qualifier="leveraged-mt">行にピン留めされた値はありません</target>
+        <note>Go to Pinned Value and Unpin All Values with nothing pinned (Pin to Line).</note>
+      </trans-unit>
       <trans-unit id="NothingCopied">
         <source>Nothing has been copied yet</source>
         <target state="translated" state-qualifier="leveraged-mt">まだ何もコピーされていません</target>

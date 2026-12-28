@@ -622,10 +622,20 @@
         <target state="translated" state-qualifier="leveraged-mt">App wird neu gestartet, um Änderungen anzuwenden…</target>
         <note>The status bar while the debugged program restarts for edits Hot Reload could not apply.</note>
       </trans-unit>
+      <trans-unit id="SearchPins">
+        <source>Search pinned values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Angeheftete Werte durchsuchen</target>
+        <note>In the empty field of Go to Pinned Value's list.</note>
+      </trans-unit>
+      <trans-unit id="UnpinNamed">
+        <source>Unpin ''{expression}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">„{expression}“ lösen</target>
+        <note>The editor's menu item on a line a value is pinned to: takes that pin away; {expression} is its code.</note>
+      </trans-unit>
       <trans-unit id="PinCard">
-        <source>Pinned to this line: read again at each stop in the method this line is in. {action} with the caret on the expression here again unpins it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">An diese Zeile angeheftet: wird bei jedem Halt in der Methode dieser Zeile erneut gelesen. Erneutes „{action}“ mit dem Cursor auf dem Ausdruck hier hebt das Anheften auf.</target>
-        <note>A pinned expression's hover card: how it is read, and that its action unpins it; {action} is Pin to Line's title.</note>
+        <source>Pinned to this line: read again at each stop in the method this line is in. The line's menu unpins it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">An diese Zeile angeheftet: wird bei jedem Halt in der Methode dieser Zeile erneut gelesen. Das Menü der Zeile löst den Wert wieder.</target>
+        <note>A pinned expression's hover card: how it is read, and that the menu a right-click on its line opens takes it away.</note>
       </trans-unit>
       <trans-unit id="HeldApply">
         <source>Hot Reload: {name} stopped as it takes the changes: what they came to is said once it goes on</source>
@@ -1658,6 +1668,11 @@
         <source>{file} held no breakpoint that is not set already</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} enthielt keinen Haltepunkt, der nicht bereits festgelegt ist</target>
         <note>Import Breakpoints added nothing.</note>
+      </trans-unit>
+      <trans-unit id="PinsPart">
+        <source>{count, plural, one {# pinned value} other {# pinned values}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# angehefteter Wert} other {# angeheftete Werte}}</target>
+        <note>What Undo of Unpin All Values pins again, in the question before it, listed as a file it changes is.</note>
       </trans-unit>
       <trans-unit id="BreakpointsPart">
         <source>{count, plural, one {# breakpoint} other {# breakpoints}}</source>
