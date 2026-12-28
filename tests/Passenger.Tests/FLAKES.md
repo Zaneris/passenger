@@ -184,7 +184,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   process had failed before it, and 23 rounds of the class on CI's Mac lived. fce794da1, found on the way, mends a
   real fault only the tests' process could die of, held by a step of `RetainedRowsTests` (an editor whose window had
   closed still asked for a frame, which ran in the next test's app), but no crash seen is known to have come of it.
-- `VcsTests`' `Commits_and_branch_switches_made_outside_are_followed_by_the_bars_colours_log_and_branch`, step 6, CI
+- `VcsLogTests`' `Commits_and_branch_switches_made_outside_are_followed_by_the_bars_colours_log_and_branch`, step 6, CI
   51193032695 (Windows report shard 3), at 466e6dce2: "Waited 225 s for its end to be shown". **A race in the IDE**: a
   read took Git's state for known as it stood when it began, before the merge it then showed, so once that was aborted
   the state was as noted and its end was taken for already read (2 rounds in 40 of the same on the Windows VM, none in
@@ -1667,7 +1667,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   shard 2): "A list of many actions listed 423, saying: 1 more action left out: …". **The test read wrong**: it took
   only a plural count of what a cut list left out, and ide_actions, cut one short, said "1 more action". It takes the
   count as written, holding any other to its plural (d3efaefa5, #2070).
-- `VcsTests`' `A_renamed_and_a_moved_files_rows_in_the_Commit_window_name_where_each_came_from`, CI 44940279906 (Linux
+- `VcsMovesTests`' `A_renamed_and_a_moved_files_rows_in_the_Commit_window_name_where_each_came_from`, CI 44940279906 (Linux
   x64, report shard 2): "Expected: ("Store.cs  ← Shop.cs", …) Actual: ("Store.cs  R  ← Shop.cs", …)". **The test was
   written before the design it reads**: #1851 put each changed file's letter beside its name, and the test still read
   the row without it. It now reads the letter (R for a moved file, M for one modified) and its word on the tip and to a
@@ -2647,7 +2647,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   volumes, so the folder was copied beside its place and the copy's own rename was refused in turn, with nothing to wait
   it out; only another volume's refusal is carried now, the rest coming in entry by entry (a09975fa2, held by
   `FolderMovesTests`, #1470).
-- `WelcomeTests`' `Clone_Repository_asks_for_the_login_…` (run 42835557169) and `VcsTests`' `Push_to_a_remote_that_asks_for_a_login_…`
+- `WelcomeTests`' `Clone_Repository_asks_for_the_login_…` (run 42835557169) and `VcsLogTests`' `Push_to_a_remote_that_asks_for_a_login_…`
   (run 42884859818), CI's Windows runner: "The IDE was not quiet within 225 s", git's askpass helper still running with its
   password prompt. **A gap in the IDE**: the IDE read a question to the helper's close of its side of the Unix socket,
   and Windows can leave that close unheard (the socket readable to select, no byte left, its pending read never ending),
