@@ -1401,6 +1401,7 @@ public partial class ManagedDebugger
     public async Task TerminateAsync()
     {
         _logger?.Invoke("Terminate");
+        await HearAttachedEndAsync().ConfigureAwait(false);
         if (Unending() is { } why)
         {
             _logger?.Invoke(why);
@@ -1460,6 +1461,7 @@ public partial class ManagedDebugger
     /// <summary>Lets go of a program attached to, which runs on (stopped first, so no thread is let go amid an event).</summary>
     private async Task LetGoAsync(TimeSpan? within)
     {
+        await HearAttachedEndAsync().ConfigureAwait(false);
         if (HoldsLetGo)
         {
             await HoldUntilEvaluationsEndAsync().ConfigureAwait(false);

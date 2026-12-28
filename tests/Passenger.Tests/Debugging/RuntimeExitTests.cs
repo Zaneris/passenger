@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Passenger.Core;
 using Passenger.Dap;
@@ -33,6 +34,59 @@ public sealed class RuntimeExitTests(ITestOutputHelper output)
         await using DebugSession host = await StartedAsync(["leaving", "waits"], Debuggees.NewestRuntime);
         await host.WaitForEvent<OutputEvent>(written => LeftBy(written.Output) is not null);
         await EndsOfItselfAsync(host);
+    }
+
+    [Fact]
+    public Task A_program_attached_to_that_its_parent_never_collects_has_its_end_told() => Flow.ApartAllAsync(2, () => new RuntimeExitTests(output),
+        ("its end is told, and a detach then answered", t => t.Its_end_is_told_though_its_parent_never_collects_it()),
+        ("a detach at once after its end is answered", t => t.Let_go_of_as_it_ends_the_debugger_answers()));
+
+    private async Task Its_end_is_told_though_its_parent_never_collects_it()
+    {
+        await using Uncollected program = await Uncollected.StartAsync(output);
+        ChildProcesses.Kill(program.Process);
+        await program.Host.WaitForEnd();
+        await EndsOfItselfAsync(program.Host);
+    }
+
+    private async Task Let_go_of_as_it_ends_the_debugger_answers()
+    {
+        await using Uncollected program = await Uncollected.StartAsync(output);
+        ChildProcesses.Kill(program.Process);
+        await EndsOfItselfAsync(program.Host);
+    }
+
+    /// <summary>A program attached to, started by a shell that then becomes a program collecting no child (#3825).</summary>
+    private sealed class Uncollected(DebugSession host, Process process, Process parent) : IAsyncDisposable
+    {
+        public DebugSession Host => host;
+
+        public Process Process => process;
+
+        public static async Task<Uncollected> StartAsync(ITestOutputHelper output)
+        {
+            Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps no ended process for its parent");
+            ProcessStartInfo start = new("/bin/sh", ["-c", "\"$@\" >/dev/null & echo $!; exec sleep 600", "sh", Dotnet.Host(), Debuggees.Program("PassengerCases"), "leaving", "waits"])
+            {
+                RedirectStandardOutput = true,
+            };
+            Process parent = Process.Start(start)!;
+            string? said = await parent.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken);
+            Process program = Process.GetProcessById(int.Parse(said!, CultureInfo.InvariantCulture));
+            DebugSession host = DebugSession.ForAttach(output, program);
+            await host.InitializeAsync();
+            await host.AttachAsync(program.Id);
+            await host.WaitForInitializedEvent();
+            await host.ConfigurationDoneAsync();
+            return new Uncollected(host, program, parent);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await host.DisposeAsync();
+            ChildProcesses.Kill(parent);
+            parent.Dispose();
+        }
     }
 
     private static async Task EndsOfItselfAsync(DebugSession host)

@@ -75,7 +75,7 @@ public sealed class DebugAdapter
         LetEventsGo();
         try
         {
-            using CancellationTokenSource limit = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource limit = new(TimeSpan.FromSeconds(debugger.Unanswering.IsCompleted ? 0.1 : 10));
             IDisposable? held = null;
             try
             {
@@ -332,7 +332,7 @@ public sealed class DebugAdapter
         connection.Handle<DisconnectArguments>(DapCommands.Disconnect, arguments =>
         {
             debugger.Ending();
-            return Leave(() => debugger.DisconnectAsync(arguments.TerminateDebuggee ?? false,
+            return LeaveOrGoneAsync(() => debugger.DisconnectAsync(arguments.TerminateDebuggee ?? false,
                 arguments.LetGoWithin is int within and > 0 ? TimeSpan.FromMilliseconds(within) : null));
         }, then: RequestShutdown);
         connection.Handle<TerminateArguments, TerminateResponse>(DapCommands.Terminate, async arguments =>
@@ -782,6 +782,19 @@ public sealed class DebugAdapter
             await debugger.DrainRuntimeEventQueue();
             await work().ConfigureAwait(false);
         }
+    }
+
+    /// <summary>A disconnect: as <see cref="Leave"/>, but answered too where the program is gone and the engine still waits on it.</summary>
+    private async Task LeaveOrGoneAsync(Func<Task> work)
+    {
+        Task left = Leave(work);
+        if (await Task.WhenAny(left, debugger.Unanswering) != left)
+        {
+            log?.Invoke("Disconnect: answered while the engine waits on a program that is gone");
+            UnawaitedWork.Dismiss(left);
+            return;
+        }
+        await left;
     }
 
     private async Task<T> Locked<T>(Func<Task<T>> work)

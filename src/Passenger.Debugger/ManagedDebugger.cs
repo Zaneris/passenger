@@ -794,6 +794,7 @@ public partial class ManagedDebugger
             {
                 throw new DebuggerException(DebuggerWords.DebuggedAlready);
             }
+            WatchAttachedEnd(processId);
             if (OperatingSystem.IsWindows() && await FrameworkDebugging.AttachableAsync(process, _ending.Token) is { } framework)
             {
                 Runtime = framework;
@@ -2271,7 +2272,7 @@ public partial class ManagedDebugger
             }
             LetGoOfRuntimePipe();
         }
-        else if (_corDebug is not null && !KeepsRuntimeExit && (!failed || _exited.IsSet))
+        else if (_corDebug is not null && !KeepsRuntimeExit && !_exitUnheard && (!failed || _exited.IsSet))
         {
             // One whose debugging failed is never neutered while its process lives, so it goes with the adapter.
             ShutDown(_corDebug);
