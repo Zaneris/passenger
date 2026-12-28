@@ -82,7 +82,8 @@ public sealed record ProjectInputs(
     public IReadOnlyDictionary<string, string> PackageFolders { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The shared frameworks its restore says it references, a profile's own name kept
-    /// (<c>Microsoft.NETCore.App</c>, <c>Microsoft.WindowsDesktop.App.WPF</c>).</summary>
+    /// (<c>Microsoft.NETCore.App</c>, <c>Microsoft.WindowsDesktop.App.WPF</c>), and WPF's or Windows Forms' where its project
+    /// references .NET Framework's assembly of it, as one of the format from before the SDK does.</summary>
     public IReadOnlyList<string> FrameworkReferences { get; init; } = [];
 
     /// <summary>The project a library's own XAML is read for (<see cref="Library"/>), whose restore resolved the library;
@@ -169,6 +170,8 @@ public sealed record ProjectInputs(
             }
             references.AddRange(NetFrameworkAssemblies(read, places));
         }
+        references.AddRange(Elements(project, MSBuildNames.Reference).Select(r => ProjectItems.Value(r, MSBuildNames.HintPath)).OfType<string>()
+            .Select(hint => ProjectItems.PathOf(folder, hint)).OfType<ItemPath>().Where(p => !p.Glob && FoundPaths.Askable(p.Path) && File.Exists(p.Path)).Select(p => p.Path));
         // The project file's own references, should the project not be restored yet.
         foreach (XElement reference in Elements(project, MSBuildNames.ProjectReference))
         {
@@ -212,7 +215,8 @@ public sealed record ProjectInputs(
             PackageFolders = folders,
             TargetPath = evaluation?.TargetPath is { Length: > 0 } built ? built : null,
             Parsing = evaluation?.Parsing,
-            FrameworkReferences = read?.FrameworkReferences ?? [],
+            FrameworkReferences = [.. read?.FrameworkReferences ?? [], .. Elements(project, MSBuildNames.Reference)
+                .Select(r => FrameworkNames.DesktopOf((r.Attribute("Include")?.Value ?? string.Empty).Split(',')[0].Trim())).OfType<string>()],
             ChosenFramework = chosen,
             PreviewFramework = evaluation?.PreviewFramework,
             Made = evaluation?.Made ?? [],

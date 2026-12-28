@@ -1,4 +1,5 @@
 using Passenger.Core;
+using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Projects;
 
 namespace Passenger.UnitTests.Xaml;
@@ -101,8 +102,18 @@ public sealed class ProjectInputsTests : IDisposable
               "project": { "frameworks": { "net48": { "targetAlias": "net48", "downloadDependencies": [ { "name": "Microsoft.NETFramework.ReferenceAssemblies.net48", "version": "[1.0.3, 1.0.3]" } ] } } }
             }
             """);
-        ProjectInputs old = ProjectInputs.Read(Write("Old/Old.csproj", "<Project />"), null, new ProjectEvaluation(older, null, new Dictionary<string, string>()) { TargetFramework = "net48" });
-        Assert.Equal(["PresentationFramework.dll", "System.Runtime.dll"], old.References.Select(Path.GetFileName));
+        Write("Old/packages/Bought.1.0.0/lib/Bought.dll", string.Empty);
+        ProjectInputs old = ProjectInputs.Read(Write("Old/Old.csproj", """
+            <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+              <ItemGroup>
+                <Reference Include="PresentationFramework" />
+                <Reference Include="Bought, Version=1.0.0.0"><HintPath>packages\Bought.1.0.0\lib\Bought.dll</HintPath></Reference>
+                <Reference Include="Gone"><HintPath>packages\Gone.dll</HintPath></Reference>
+              </ItemGroup>
+            </Project>
+            """), null, new ProjectEvaluation(older, null, new Dictionary<string, string>()) { TargetFramework = "net48" });
+        Assert.Equal(["PresentationFramework.dll", "System.Runtime.dll", "Bought.dll"], old.References.Select(Path.GetFileName));
+        Assert.Same(WpfDialect.Instance, XamlProjectBuilder.DialectOf(old));
 
         ProjectInputs dotnet = ProjectInputs.Read(project, null,
             new ProjectEvaluation(assets, null, new Dictionary<string, string>()) { TargetFramework = "net10.0-windows", PreviewFramework = "net10.0-windows" });

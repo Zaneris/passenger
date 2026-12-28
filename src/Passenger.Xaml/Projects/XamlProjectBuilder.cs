@@ -120,7 +120,7 @@ public sealed class XamlProjectBuilder
     /// <summary>The dialect a project's XAML is in, by the framework it references: MAUI's for <c>UseMaui</c> or MAUI's controls
     /// (whose Avalonia handlers bring Avalonia's package, its Windows head the Windows App SDK's), Avalonia's for its package,
     /// WinUI's for the Windows App SDK's WinUI (<c>UseWinUI</c>, said before a restore), WPF's for WPF's shared framework
-    /// (<c>UseWPF</c>, likewise); null for any other.</summary>
+    /// (<c>UseWPF</c>, likewise) or .NET Framework's assembly of it; null for any other.</summary>
     public static XamlDialect? DialectOf(ProjectInputs inputs)
     {
         if (inputs.Uses("Microsoft.Maui.Controls") || string.Equals(inputs.PropertyValue(MSBuildNames.UseMaui), "true", StringComparison.OrdinalIgnoreCase))
