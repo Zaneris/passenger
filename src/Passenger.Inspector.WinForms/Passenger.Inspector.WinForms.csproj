@@ -2,8 +2,7 @@
   <!-- Passenger's inspector inside a Windows Forms app it runs or debugs (the Live Visual Tree, an agent's app tools): the
        runtime loads it as a startup hook (DOTNET_STARTUP_HOOKS) into a run Passenger launches, never into the app as built or
        shipped, and it answers over the socket Passenger names, on the app's UI thread (Protocol.cs). Built on every system
-       (EnableWindowsTargeting), so a change that breaks it fails every build, and carried under inspector/winforms/ only by
-       Passenger's Windows builds, where Windows Forms runs. -->
+       (EnableWindowsTargeting), so a change that breaks it fails every build, and carried under inspector/winforms/ by each. -->
   <PropertyGroup>
     <!-- The oldest .NET a Windows Forms app Passenger runs is on (CoreCLR alone), so it loads into any of them. -->
     <TargetFramework>net8.0-windows</TargetFramework>

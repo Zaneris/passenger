@@ -63,6 +63,10 @@ public static class Wire
     /// <summary><see cref="UnseenVariable"/>'s value where the app runs on a desktop of its own, which nobody sees.</summary>
     public const string UnseenRuns = "runs";
 
+    /// <summary>AppContext's name for what shows the windows of a Windows Forms app off Windows, empty for nobody (App.WindowsData of
+    /// Passenger.WindowsForms, which lies in such an app).</summary>
+    public const string FormsWindowsData = "Passenger.Forms.Windows";
+
     /// <summary>The app's environment: a file the inspector traces its start and its answers to.</summary>
     [IdentifierHome]
     public const string TraceVariable = "PASSENGER_INSPECTOR_TRACE";

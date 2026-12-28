@@ -4,12 +4,17 @@ using Passenger.Inspector;
 /// <summary>The runtime calls this before the app's Main, as DOTNET_STARTUP_HOOKS names this assembly: only in a Windows Forms
 /// app's run Passenger launched, never in the app as shipped. It takes itself and its socket out of the environment (so
 /// nothing the app starts loads it), checks that the app runs Windows Forms, and starts the inspector, which needs no
-/// context of its own: Windows Forms' assemblies are the app's shared framework. Nothing it does can stop the app.</summary>
+/// context of its own: Windows Forms' assemblies are the app's shared framework, or lie beside it on macOS and Linux, where
+/// an app nobody is to see is told so here, before anything of it shows a window. Nothing it does can stop the app.</summary>
 internal static class StartupHook
 {
     public static void Initialize()
     {
         string? socket = Environment.GetEnvironmentVariable(Wire.SocketVariable);
+        if (Environment.GetEnvironmentVariable(Wire.UnseenVariable) is { Length: > 0 })
+        {
+            AppContext.SetData(Wire.FormsWindowsData, string.Empty);
+        }
         Unlist();
         if (socket is not { Length: > 0 })
         {
@@ -42,6 +47,7 @@ internal static class StartupHook
     private static void Unlist()
     {
         OwnEnvironment.Set(Wire.SocketVariable, null);
+        OwnEnvironment.Set(Wire.UnseenVariable, null);
         StartupHooks.TakeOut(typeof(StartupHook).Assembly.Location);
     }
 }

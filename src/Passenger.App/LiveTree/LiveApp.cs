@@ -109,7 +109,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
                     $"System.Reflection.Assembly.LoadFrom({SymbolDisplay.FormatLiteral(inspector, quote: true)}).GetType(\"Passenger.Inspector.NetFramework.Begin\").GetMethod(\"Now\").Invoke(null, null)",
                     [FrameworkRuntime]);
             }
-            if (unseen)
+            if (unseen || plan.Unseen && kind == LiveAppKind.WinForms && !OperatingSystem.IsWindows())
             {
                 environment[Wire.UnseenVariable] = plan.OnOwnDesktop ? Wire.UnseenRuns : Wire.UnseenEnds;
             }
@@ -156,7 +156,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     /// <summary>The WPF app's inspector, which only a Windows build carries.</summary>
     public static string WpfInspectorPath => Path.Combine(AppContext.BaseDirectory, "inspector", "wpf", "Passenger.Inspector.Wpf.dll");
 
-    /// <summary>A Windows Forms app's inspector, which only a Windows build carries.</summary>
+    /// <summary>A Windows Forms app's inspector, on every system the one.</summary>
     public static string WinFormsInspectorPath => Path.Combine(AppContext.BaseDirectory, "inspector", "winforms", "Passenger.Inspector.WinForms.dll");
 
     /// <summary>The inspector of an app of a kind (WPF's or Windows Forms') on .NET Framework, which only a Windows build carries.</summary>
@@ -383,7 +383,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
     /// <summary>The program a plan's start hands a startup hook to, as it runs (<see cref="LaunchPlan.DesktopApp"/>), where it is
     /// one this build of Passenger carries an inspector for: an Avalonia app (<see cref="DesktopPrograms.AvaloniaAssembly"/>
     /// beside it), or, with <paramref name="wpf"/>, on Windows a WPF app (a WindowsDesktop app's assembly that references
-    /// WPF's), else on Windows a WinUI or Windows Forms app; null for any other program, one taking Avalonia.Base alone too,
+    /// WPF's), else on Windows a WinUI app, or a Windows Forms app; null for any other program, one taking Avalonia.Base alone too,
     /// one on .NET Framework, or one its start goes past hooks for.</summary>
     public static (string File, LiveAppKind Kind)? Inspected(LaunchPlan plan, bool wpf = true) =>
         Served(plan, wpf) is { App: { PastHooks: null } app, Kind: var kind } ? (app.File, kind) : null;
@@ -401,7 +401,7 @@ public sealed class LiveApp : ILiveTreeSource, ILiveTexts, IDisposable
         LiveAppKind? kind = DesktopPrograms.BesideAvalonia(started) && File.Exists(InspectorPath) ? LiveAppKind.Avalonia
             : wpf && OperatingSystem.IsWindows() && File.Exists(WpfInspectorPath) && IsWpf(started) ? LiveAppKind.Wpf
             : OperatingSystem.IsWindows() && DesktopPrograms.BesideWinUI(started) && WinUIInspectorPath(plan.Program) is { } winui && File.Exists(winui) ? LiveAppKind.WinUI
-            : OperatingSystem.IsWindows() && File.Exists(WinFormsInspectorPath) && IsWinForms(started) ? LiveAppKind.WinForms
+            : (DesktopPrograms.BesideFormsLayer(started) || OperatingSystem.IsWindows() && IsWinForms(started)) && File.Exists(WinFormsInspectorPath) ? LiveAppKind.WinForms
             : null;
         return kind is { } served ? (app, served) : null;
     }

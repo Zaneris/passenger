@@ -5,7 +5,8 @@ namespace Passenger.App.Run;
 
 /// <summary>Where a desktop app runs that a Passenger nobody sees launches (<see cref="LaunchPlan.Unseen"/>), so no window
 /// of it reaches the person's screen: an Avalonia app on Avalonia's headless platform, which its inspector gives it before
-/// its Main (<see cref="Passenger.Inspector.Wire.UnseenVariable"/>); on Windows every desktop app on a desktop of its own
+/// its Main (<see cref="Passenger.Inspector.Wire.UnseenVariable"/>), and a Windows Forms app off Windows on windows its own
+/// layer keeps in memory, told so the same way; on Windows every desktop app on a desktop of its own
 /// too (<see cref="ChildProcesses.OnDesktopOfItsOwn"/>) but a Windows app package, which Windows starts on the person's;
 /// a Mac Catalyst app opened hidden (<see cref="Devices.MacCatalystApps"/>); elsewhere any other desktop app is refused,
 /// saying why. Which app that is, is read from what the plan starts
@@ -32,7 +33,7 @@ public static class UnseenApps
             return null;
         }
         Words? past = watched ? LaunchWords.WatchStartsUninspected : app.PastHooks;
-        if (app.Called == DesktopPrograms.Avalonia && past is null && File.Exists(LiveApp.InspectorPath))
+        if (past is null && (app.Called == DesktopPrograms.Avalonia && File.Exists(LiveApp.InspectorPath) || DesktopPrograms.BesideFormsLayer(app.File) && File.Exists(LiveApp.WinFormsInspectorPath)))
         {
             return null;
         }
