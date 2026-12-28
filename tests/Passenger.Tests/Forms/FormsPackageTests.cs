@@ -36,6 +36,14 @@ public sealed class FormsPackageTests
         }
         if (OperatingSystem.IsWindows())
         {
+            // Its windows open on the desktop there, so on a runner's alone: started as published, and its tests.
+            if (TestRun.OnRunner)
+            {
+                await DotnetAsync("App", "publish", "-o", Path.Combine(folder, "windows"), "-r", FormsPackage.Machine, "--no-self-contained");
+                ChildResult shown = await ChildProcesses.RunAsync(ChildProcesses.Command(Path.Combine(folder, "windows", "App.exe"), ["no database"]), cancel: TestContext.Current.CancellationToken);
+                Assert.True(shown.ExitCode == 0 && shown.Output.Contains("of the library: True", StringComparison.Ordinal), shown.Output + shown.Error);
+                await TestedAsync();
+            }
             return;
         }
 
@@ -51,7 +59,8 @@ public sealed class FormsPackageTests
         // Published for any system's .NET, and for this one.
         string any = Path.Combine(folder, "any"), given = Path.Combine(folder, "one");
         await DotnetAsync("App", "publish", "-o", any);
-        await DotnetAsync("App", "publish", "-o", given, "-r", FormsPackage.Machine, "--no-self-contained");
+        // For a person who has no .NET. The other flag keeps the SDK from asking for ASP.NET's runtime too, which nothing here uses.
+        await DotnetAsync("App", "publish", "-o", given, "-r", FormsPackage.Machine, "--self-contained", "-p:DisableTransitiveFrameworkReferenceDownloads=true");
         (string one, string started) = OperatingSystem.IsMacOS() ? await BundledAsync(given) : (given, Path.Combine(given, "App"));
         Assert.Equal("3 of the database", (await RunAsync(Path.Combine(any, "App")))[1]);
         Assert.Equal("4 of the database", (await RunAsync(started))[1]);
@@ -101,6 +110,21 @@ public sealed class FormsPackageTests
         MakeVisualBasicApp(version);
         await DotnetAsync("Basic", "build");
         Assert.Equal(["its Startup came", "signed in: True"], await RunAsync(Path.Combine(folder, "Basic", "bin", "Debug", FormsPackage.Framework, "Basic")));
+
+        await TestedAsync();
+    }
+
+    /// <summary>The app's tests by dotnet test, as a person or a workflow runs them, with no display: they reach the package through the app alone. One asks for a thread of one
+    /// apartment, which NUnit skips off Windows.</summary>
+    private async Task TestedAsync()
+    {
+        MakeTests();
+        ProcessStartInfo tests = ChildProcesses.DotnetCommand(["test", Path.Combine(folder, "Tests"), "-nologo", "--logger", "trx;LogFileName=own.trx", "--results-directory", folder], folder);
+        tests.Environment.Remove("DISPLAY");
+        ChildResult tested = await ChildProcesses.RunAsync(tests, cancel: TestContext.Current.CancellationToken);
+        Assert.True(tested.ExitCode == 0, tested.Output + tested.Error);
+        Assert.Equal(["Passed", "Passed"], XDocument.Load(Path.Combine(folder, "own.trx")).Descendants().Where(each => each.Name.LocalName == "UnitTestResult").Select(each => each.Attribute("outcome")?.Value));
+        Assert.DoesNotContain("PWF0002", tested.Output, StringComparison.Ordinal);
     }
 
     /// <summary>An app for a Mac is one a Mac takes whole, by its own word; where its files are, and its program.</summary>
@@ -252,7 +276,7 @@ public sealed class FormsPackageTests
                     First.Shown += (_, _) =>
                     {
                         Console.WriteLine(First.Text);
-                        Console.WriteLine($"{Ask()} of the database");
+                        Console.WriteLine($"{(arguments is ["no database"] ? "none" : Ask())} of the database");
                         using Library.Own own = new();
                         own.Shown += (_, _) => own.BeginInvoke(own.Close);
                         own.ShowDialog(First);
@@ -278,6 +302,53 @@ public sealed class FormsPackageTests
                     shop.Open();
                     using SqlCommand count = new("IF OBJECT_ID('starts') IS NULL CREATE TABLE starts (id int IDENTITY PRIMARY KEY); INSERT INTO starts DEFAULT VALUES; SELECT COUNT(*) FROM starts", shop);
                     return count.ExecuteScalar();
+                }
+            }
+            """);
+    }
+
+    private void MakeTests()
+    {
+        string tests = Path.Combine(folder, "Tests");
+        Directory.CreateDirectory(tests);
+        File.WriteAllText(Path.Combine(tests, "Tests.csproj"), $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>{FormsPackage.Framework}</TargetFramework>
+                <UseWindowsForms>true</UseWindowsForms>
+                <EnableWindowsTargeting>true</EnableWindowsTargeting>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Microsoft.NET.Test.Sdk" Version="{TestPackages.TestSdk}" />
+                <PackageReference Include="NUnit" Version="{TestPackages.NUnit}" />
+                <PackageReference Include="NUnit3TestAdapter" Version="{TestPackages.NUnitAdapter}" />
+                <ProjectReference Include="../App/App.csproj" />
+              </ItemGroup>
+            </Project>
+            """);
+        File.WriteAllText(Path.Combine(tests, "OwnTests.cs"), """
+            using NUnit.Framework;
+
+            public class OwnTests
+            {
+                [Test]
+                public void A_form_is_shown_and_pressed() => Press();
+
+                [Test, Apartment(ApartmentState.STA)]
+                public void One_is_on_a_thread_of_one_apartment() => Press();
+
+                private static void Press()
+                {
+                    int pressed = 0;
+                    using Library.Own form = new() { BackColor = Color.Blue };
+                    using Button button = new();
+                    button.Click += (_, _) => { pressed++; form.Close(); };
+                    form.Controls.Add(button);
+                    form.Shown += (_, _) => form.BeginInvoke(button.PerformClick);
+                    form.ShowDialog();
+                    Assert.That(pressed, Is.EqualTo(1));
                 }
             }
             """);

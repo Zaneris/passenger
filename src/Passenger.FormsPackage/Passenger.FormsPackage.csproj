@@ -5,7 +5,7 @@
   <PropertyGroup>
     <PackageId>Passenger.WindowsForms</PackageId>
     <!-- Its own: the last number for .NET's servicing and what is mended, the middle one for what is new. -->
-    <Version>1.0.0-preview.1</Version>
+    <Version>1.0.0-preview.2</Version>
     <TargetFramework>net10.0</TargetFramework>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>

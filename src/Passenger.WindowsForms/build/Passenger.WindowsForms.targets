@@ -192,7 +192,13 @@
   <!-- The assemblies of the projects it references: each that needs it is taken from its changed copy as the app's files are
        gathered. -->
   <Target Name="EditOthersForOffWindows" AfterTargets="ResolveAssemblyReferences" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(DesignTimeBuild)' != 'true' And ('$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe')">
+    <!-- What stands in for SQL Server is found through a project that has it, an app's tests of the app: it goes in a folder of its own, and is no project's. -->
+    <PropertyGroup>
+      <PassengerFormsServerIn>$([System.IO.Path]::GetFullPath($([System.IO.Path]::GetDirectoryName('$(PassengerFormsSqlServer)'))))</PassengerFormsServerIn>
+    </PropertyGroup>
     <ItemGroup>
+      <PassengerFormsFound Include="@(ReferenceCopyLocalPaths)" Condition="$([MSBuild]::ValueOrDefault('%(FullPath)', '').StartsWith('$(PassengerFormsServerIn)'))" />
+      <ReferenceCopyLocalPaths Remove="@(PassengerFormsFound)" />
       <PassengerFormsOther Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' And '%(Extension)' == '.dll'" />
     </ItemGroup>
     <Exec Condition="'@(PassengerFormsOther)' != ''" Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; answers &quot;$(PassengerFormsAnswers)&quot; $(PassengerFormsNames)others &quot;$(IntermediateOutputPath)off-windows&quot; &quot;$(PassengerFormsHelpers)&quot; @(PassengerFormsOther->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
@@ -214,6 +220,24 @@
     <PassengerFormsMachine Condition="'$(PassengerFormsMachine)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</PassengerFormsMachine>
     <PassengerFormsMachine Condition="'$(PassengerFormsMachine)' == ''">linux-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</PassengerFormsMachine>
   </PropertyGroup>
+
+  <!-- A test project says what it is only once this is read, by its test framework's own files. What runs there is a test host, on no screen, so the forms its tests make are shown to
+       nobody (PassengerWindowsFormsSeen=true shows them): .NET runs the assembly named here before the host's Main. -->
+  <Target Name="KnowTestsOffWindows" BeforeTargets="ProcessFrameworkReferences;PrepareForBuild" Condition="'$(PassengerFormsOffWindows)' == 'true' And '$(PassengerWindowsFormsEdits)' == 'true' And '$(UseWindowsForms)' == 'true' And ('$(IsTestProject)' == 'true' Or '$(IsTestingPlatformApplication)' == 'true') And Exists('$(PassengerFormsLayer)')">
+    <PropertyGroup>
+      <PassengerFormsOwnProgram Condition="'$(OutputType)' == 'WinExe' Or '$(OutputType)' == 'Exe'">true</PassengerFormsOwnProgram>
+      <PassengerFormsOfTests Condition="'$(PassengerFormsOwnProgram)' == 'true'">true</PassengerFormsOfTests>
+    </PropertyGroup>
+    <!-- NUnit runs no test of an assembly the SDK marks as Windows' alone. Without the mark each call of Windows Forms would be warned of, as it isn't on Windows. -->
+    <PropertyGroup Condition="'$(PassengerFormsOfTests)' == 'true'">
+      <GenerateSupportedOSPlatformAttribute>false</GenerateSupportedOSPlatformAttribute>
+      <NoWarn>$(NoWarn);CA1416</NoWarn>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(PassengerFormsOfTests)' == 'true' And '$(PassengerWindowsFormsSeen)' != 'true'">
+      <RuntimeHostConfigurationOption Remove="STARTUP_HOOKS" />
+      <RuntimeHostConfigurationOption Include="STARTUP_HOOKS" Value="Passenger.WindowsForms" />
+    </ItemGroup>
+  </Target>
 
   <!-- PublishSingleFile: .NET lays out what the file holds in a folder of the person's at the first start (DOTNET_BUNDLE_EXTRACT_BASE_DIR), as Windows Forms and what it runs
        over are read from files. That is the SDK's IncludeAllContentForSelfExtract, which it warns of; an app that names it itself has it as the SDK does it. -->
@@ -293,7 +317,7 @@
     <Warning Condition="!Exists('/usr/bin/codesign')" Code="PWF0011" Text="$(PassengerFormsBundle.TrimEnd('/')) isn't sealed, which only a Mac does, so one that downloads it calls it damaged: publish it on a Mac, or run codesign --force --sign - on it there" />
   </Target>
   <Target Name="TellGivenOffWindows" AfterTargets="Publish" Condition="'$(PassengerFormsGiven)' != ''">
-    <Message Importance="high" Text="  $(MSBuildProjectName) -> $([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))$(PassengerFormsBundle)" />
+    <Message Importance="high" Text="  $(MSBuildProjectName) -> $([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))$([MSBuild]::ValueOrDefault('$(PassengerFormsBundle)', '').TrimEnd('/'))" />
     <Message Importance="high" Condition="'$(SelfContained)' != 'true'" Text="  It starts where .NET $([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')) is installed, and nothing tells a person who has none: --self-contained makes one that brings its own" />
   </Target>
 
@@ -307,7 +331,7 @@
       <PassengerFormsWpf Include="@(FrameworkReference);@(TransitiveFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.WindowsDesktop.App.WPF' Or '%(Identity)' == 'Microsoft.WindowsDesktop.App'" />
     </ItemGroup>
     <Error Code="PWF0005" Condition="!Exists('$(PassengerFormsRelease)forms.txt')" Text="$(MSBuildProjectName) is built for $(TargetFramework), and this version of Passenger.WindowsForms runs apps off Windows that are built for one of these: @(PassengerFormsServes, ', ')" />
-    <Error Code="PWF0006" Condition="'$(UseWPF)' == 'true' Or '@(PassengerFormsWpf)' != ''" Text="$(MSBuildProjectName), or a project or package it references, uses WPF beside Windows Forms (UseWPF, ElementHost, WindowsBase). WPF runs on Windows alone, so this app can only be built for Windows: add -r win-x64, or take WPF out of it" />
+    <Error Code="PWF0006" Condition="'$(UseWPF)' == 'true' Or ('@(PassengerFormsWpf)' != '' And '$(PassengerFormsOfTests)' != 'true')" Text="$(MSBuildProjectName), or a project or package it references, uses WPF beside Windows Forms (UseWPF, ElementHost, WindowsBase). WPF runs on Windows alone, so this app can only be built for Windows: add -r win-x64, or take WPF out of it" />
     <Error Code="PWF0008" Condition="!Exists('$(PassengerFormsNatives)$(PassengerFormsMachine)')" Text="$(MSBuildProjectName) is built for $(PassengerFormsMachine), and this version of Passenger.WindowsForms runs apps off Windows on one of these: @(PassengerFormsSystemNames, ', ')" />
   </Target>
 

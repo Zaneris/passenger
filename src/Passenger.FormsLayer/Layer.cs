@@ -17,7 +17,8 @@ public static class Layer
     /// <summary>The type, of its assembly's own namespace, whose Start shows the windows.</summary>
     private const string WindowsType = "Starting";
 
-    /// <summary>Starts it for an app that is its own program, its windows shown by the assembly beside this one, or by another whoever started the app has named.</summary>
+    /// <summary>Starts it for an app that is its own program, its windows shown by the assembly beside this one, or by another whoever started the app has named, none for
+    /// windows nobody sees.</summary>
     public static void Start()
     {
         string own = Path.GetDirectoryName(typeof(Layer).Assembly.Location)!;
@@ -28,7 +29,7 @@ public static class Layer
             Telling.Say($"passenger-forms: this app can't show its windows: {lacking}");
             Environment.Exit(1);
         }
-        Start(own, shown ?? Path.Combine(own, "Passenger.FormsWindows.dll"));
+        Start(own, shown is { Length: 0 } ? null : shown ?? Path.Combine(own, "Passenger.FormsWindows.dll"));
         AssemblyLoadContext.Default.ResolvingUnmanagedDll += (_, library) => Answered(library);
     }
 

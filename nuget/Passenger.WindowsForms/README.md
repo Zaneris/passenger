@@ -7,7 +7,7 @@ Runs a Windows Forms app on macOS and Linux, with its forms, its code and its Wi
   <EnableWindowsTargeting>true</EnableWindowsTargeting>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.1" />
+  <PackageReference Include="Passenger.WindowsForms" Version="1.0.0-preview.2" />
 </ItemGroup>
 ```
 
@@ -18,9 +18,10 @@ Add both to the app's own project, not only to a library it references. Then, on
 - `dotnet publish -r linux-x64` (or `linux-arm64`) makes a folder with an `install.sh`, which puts the app among a person's own on the desktop, and takes it out again with `--uninstall`.
 - `--self-contained` with either makes one for people who have no .NET.
 - `-p:PublishSingleFile=true` makes one file of it. .NET lays out what is in it in a folder of the person's at the first start; the app's own files stay beside it, as on Windows.
+- `dotnet test` runs the app's tests, their forms on no screen, so a machine with no display runs them too.
 - `dotnet publish -r win-x64` makes the Windows app it always was: this package adds nothing to it.
 
-Publish for each system on that system where you can, as a job of GitHub Actions does: only a Mac can seal an app for Macs, and Windows doesn't keep which files are programs. An app others download is best signed by you: Apple's `codesign` and `notarytool` take the `.app` as it is, each `.dylib` in it signed first. `-p:PassengerWindowsFormsBundle=false` leaves the files as they are, for a package of your own.
+Publish for each system on that system where you can: only a Mac can seal an app for Macs. [The guide](https://github.com/Zaneris/passenger/blob/main/docs/windows-forms.md) has a GitHub Actions workflow that builds, tests and publishes for all three, and how to sign an app for Macs.
 
 **This is an early preview**, for trying your app and telling us what doesn't work yet:
 

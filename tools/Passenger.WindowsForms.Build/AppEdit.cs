@@ -103,6 +103,7 @@ public sealed class AppEdit
         AppEdit edit = new(bytes, file, known);
         edit.SwapCalls();
         edit.SwapNews();
+        edit.SwapMark();
         IReadOnlyList<Imports.Import> imports = ImportsOf(path, answers);
         edit.NameWhole(imports);
         int? entry = starts ? edit.AddStart() : null;
@@ -204,6 +205,22 @@ public sealed class AppEdit
             through.Add(helpers.First.Name);
             string shown = Shown(metadata, type);
             made[shown] = made.GetValueOrDefault(shown) + 1;
+        }
+    }
+
+    /// <summary>What NUnit's mark for a thread of one apartment is named, and Passenger.WindowsForms' type of the same shape that asks nothing of NUnit.</summary>
+    private const string TestMark = "NUnit.Framework.ApartmentAttribute", OwnMark = "TestApartmentAttribute";
+
+    /// <summary>Has a test marked with NUnit's [Apartment] carry a mark NUnit passes over: it skips one that asks for an apartment anywhere but on Windows. The name of the type is
+    /// given to ours, so every use of it is.</summary>
+    private void SwapMark()
+    {
+        foreach (TypeReferenceHandle each in metadata.TypeReferences.Where(each => Names.Reference(metadata, each) == TestMark))
+        {
+            int own = AssemblyOf(helpers.First.Name, helpers.First.Version, default);
+            grown.Rewrite(TableIndex.TypeRef, MetadataTokens.GetRowNumber(each), row => row.To(Tables.ResolutionScope, TableIndex.AssemblyRef, own).String(grown.String(OwnMark)).String(grown.String(Helpers.Assembly)));
+            through.Add(helpers.First.Name);
+            made["[Apartment]"] = metadata.CustomAttributes.Count(attribute => Members.TypeOf(metadata, metadata.GetCustomAttribute(attribute)) == TestMark);
         }
     }
 

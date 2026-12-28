@@ -28,8 +28,8 @@ public static class App
     /// <summary>AppContext's name for how what the app gets less of here is told (an <see cref="Action{String}"/>). Set by what runs the app, whose way it is.</summary>
     public const string TellsData = "Passenger.Forms.Tells";
 
-    /// <summary>AppContext's name for the assembly that shows the windows of an app that is its own program (a string, its path), for who starts the app and wants another than
-    /// the one it carries: a startup hook of a test's.</summary>
+    /// <summary>AppContext's name for the assembly that shows the windows of an app that is its own program (a string, its path, empty for windows nobody sees), for who starts
+    /// the app and wants another than the one it carries: a startup hook of a test's, or of the IDE an agent works in.</summary>
     public const string WindowsData = "Passenger.Forms.Windows";
 
     /// <summary>AppContext's name for whether the build put the app in one file by the package's own way (a switch, in the app's runtimeconfig.json).</summary>
@@ -75,6 +75,18 @@ public static class App
         return code;
     }
 
+    /// <summary>Has an app's tests make and use its forms in a program that isn't the app and has no screen to show them on, and on a Mac no main thread to give: nobody sees them, and
+    /// all else of them is as in the app.</summary>
+    internal static void StartUnseen()
+    {
+        AppContext.SetData(WindowsData, AppContext.GetData(WindowsData) ?? string.Empty);
+        MakeFolders();
+        StartLayer();
+        Watch();
+    }
+
+    private static bool isWatched;
+
     /// <summary>The folder beside the app that its build has put in it what it runs over where there is no Windows, and the one in it for what stands for its SQL Server.</summary>
     private const string Folder = "Passenger.WindowsForms", ServerFolder = "sql";
 
@@ -97,10 +109,11 @@ public static class App
     private static void Watch()
     {
         const string Servers = "Passenger.WindowsForms.SqlServer";
-        if (OperatingSystem.IsWindows())
+        if (OperatingSystem.IsWindows() || isWatched)
         {
             return;
         }
+        isWatched = true;
         string own = Path.Combine(AppContext.BaseDirectory, Folder, ServerFolder);
         if (Directory.Exists(own))
         {
