@@ -1157,7 +1157,7 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
             Assert.Contains("agent-shell", answer, StringComparison.Ordinal);
             Ui.Settle();
             Assert.DoesNotContain("agent-shell", TerminalTests.Screen(persons), StringComparison.Ordinal);
-            Assert.Equal("Local", window.TerminalPanel.ActiveTab?.Name);
+            Assert.True(window.TerminalPanel.ActiveTab?.Session == persons, $"The agent's command took the person's tab from the front: {window.TerminalPanel.ActiveTab?.Name} is shown");
             Assert.True(window.TerminalPanel.AgentShell is { } own && own != persons && TerminalTests.Screen(own).Contains("agent-shell", StringComparison.Ordinal),
                 $"The agent's command did not run in the Agent Shell tab: {string.Join(", ", window.TerminalPanel.Tabs.Select(t => t.Name))}");
         }

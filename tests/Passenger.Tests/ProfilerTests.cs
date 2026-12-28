@@ -209,6 +209,8 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         }
         Assert.Equal(snapshot.Samples, view.Flame.Root!.Total);
         Assert.Contains(view.Rows, r => r.Node.Name.StartsWith("Work.Spin", StringComparison.Ordinal));
+        // Read before anything is copied, which the status bar says in its place.
+        string? said = window.Status;
         // Copy writes a call's cells between tabs; the window's Collapse All and Expand All close and open the whole tree.
         MeasuredRow<CallNode> spun = view.Rows.First(r => r.Node.Name.StartsWith("Work.Spin", StringComparison.Ordinal));
         // The window's bottom pane leaves the tree too short to click a row in, so the row is chosen and the tree given the keys.
@@ -270,8 +272,8 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Fixtures>, IDisp
         Assert.False(File.Exists(Path.Combine(kept, "Spinner-earlier-0.nettrace")), "the oldest snapshot was kept past the cap");
         Assert.True(File.Exists(Path.Combine(kept, "Spinner-earlier-1.nettrace")), "a snapshot within the cap was removed");
         // The status names where the snapshot is kept as a person finds it, never by its folder deep in Passenger's state.
-        Assert.True(window.Status?.EndsWith("kept on the Performance Profiler's Snapshots page", StringComparison.Ordinal) == true
-            && !window.Status.Contains(kept, StringComparison.Ordinal), $"The snapshot's status said \"{window.Status}\", naming its folder {kept}");
+        Assert.True(said?.EndsWith("kept on the Performance Profiler's Snapshots page", StringComparison.Ordinal) == true
+            && !said.Contains(kept, StringComparison.Ordinal), $"The snapshot's status said \"{said}\", naming its folder {kept}");
         Assert.Equal(snapshot.TracePath, view.Kept[0].Path);
         Assert.Equal(Snapshots.Kept, view.Kept.Count);
         Assert.Contains(kept, view.KeptSummary, StringComparison.Ordinal);
