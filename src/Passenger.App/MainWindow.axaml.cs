@@ -1491,6 +1491,10 @@ public partial class MainWindow : IdeWindow
         };
         structure.UsagesRequested += (_, row) =>
         {
+            if (FindComponentUsages(row))
+            {
+                return;
+            }
             NavigateTo(row.Path, row.Position);
             Request(AppActions.FindUsages);
         };

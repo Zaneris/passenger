@@ -321,6 +321,31 @@ public partial class MainWindow
         return true;
     }
 
+    /// <summary>Find Usages on a row of the Structure window: where it is a design's component, of the field its designer
+    /// file declares, or of the form's class for the form itself, gone to first as any member's is; false for a row of
+    /// any other outline.</summary>
+    private bool FindComponentUsages(Navigation.SymbolRow row)
+    {
+        if (DesignOutline.FieldOf(row) is not { } field || Editors.Active is not { } document || !designs.TryGetValue(document, out ShownDesign? shown))
+        {
+            return false;
+        }
+        FormFiles files = shown.Design.Files;
+        string declares = field.Length == 0 ? files.Code : files.Designer;
+        string? text = Editors.TextOf(declares)?.ToString();
+        int? at = text is null ? null : field.Length == 0 ? DesignerCode.NameOf(text, files.Class)
+            : DesignerCode.Read(text, files.Class) is { } source && source.Fields.ToList().FindIndex(f => f.Name == field) is >= 0 and int nth ? source.Layout.Fields[nth].Named : null;
+        Words gone = FormWords.DeclaresNoField(Words.Verbatim(Path.GetFileName(declares)), Words.Verbatim(field.Length == 0 ? files.Class : field));
+        if (at is not int named)
+        {
+            Refuse(gone);
+            return true;
+        }
+        NavigateTo(declares, TextSnapshot.From(text!).GetPosition(named));
+        RequestOnShown(AppActions.FindUsages, declares, now => now.ToString() == text, gone);
+        return true;
+    }
+
     /// <summary>The design the active group shows has its chosen component's properties in the Properties window, the first
     /// time one shows, its Toolbox and Properties beside it (<see cref="Docking.DockHost.Offer"/>), and the room it needs to
     /// show the form whole, which the side windows give it down to their least (<see cref="Docking.DockHost.EditorsNeed"/>);

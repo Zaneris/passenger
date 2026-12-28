@@ -2189,6 +2189,13 @@ public sealed partial class WinFormsDesignerTests : IClassFixture<WinFormsDesign
         AddFromToolbox(window, "CheckBox");
         Ui.WaitFor(() => File.ReadAllText(file).Contains("tabPage2.Controls.Add(checkBox1);", StringComparison.Ordinal),
             () => $"a CheckBox added with the tab control chosen to go into the page shown, where the status bar says {window.Status}");
+
+        // Find Usages on its row asks at its field in the designer file, no longer at the file's first line (#3802).
+        Outlined(window, "checkBox1");
+        Ui.ChooseFromRowMenu(outline, outline.ContainerFromItem(outline.SelectedItem!)!, ActionTitles.FindUsages.Shown);
+        Ui.WaitFor(() => window.EditorArea.Active?.Path == PathNames.Canonical(file), () => $"the designer file shown for the CheckBox's field, not {window.EditorArea.Active?.Path}");
+        CodeEditor shown = window.EditorArea.CodeEditor;
+        Assert.EndsWith(" checkBox1;", shown.Document.Snapshot.GetLineText(shown.CaretPosition.Line), StringComparison.Ordinal);
         window.Close();
     }
 

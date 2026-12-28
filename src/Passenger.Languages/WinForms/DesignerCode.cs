@@ -165,6 +165,10 @@ public static partial class DesignerCode
         return null;
     }
 
+    /// <summary>Where a file's text names a class it declares, by its full name; null where it declares none.</summary>
+    public static int? NameOf(string text, string fullName) =>
+        Classes((CompilationUnitSyntax)CSharpParsing.Parse(text).GetRoot()).FirstOrDefault(type => FullName(type) == fullName)?.Identifier.SpanStart;
+
     /// <summary>The methods a file's declarations of a class declare that an event of a return type and parameters (as the
     /// designer lists them, <c>object? sender, EventArgs e</c>) takes for its handler, in their order: each type the event's own
     /// by its short name, or one every handler may take in its place (object, EventArgs).</summary>
