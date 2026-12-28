@@ -622,7 +622,7 @@ public sealed class FindInFilesTests : IDisposable
         Assert.DoesNotContain(Directory.GetFiles(folder, "Tally*.txt"), f => File.ReadAllText(f).Contains("sum", StringComparison.Ordinal));
     }
 
-    /// <summary>Replace All past the list's 1,000 matches finds every match under the window's work, which Stop ends: held,
+    /// <summary>Replace All past the list's 1,000 matches finds every match as background work, which the status bar's Stop ends: held,
     /// the status says it is finding them and Stop is offered; stopped, nothing is asked or replaced and the window is
     /// free, a Replace All asked again replacing every match.</summary>
     private void Replace_all_past_the_lists_thousand_matches_is_stopped_by_Stop_while_it_finds_them_replacing_nothing(SharedScope scope)
@@ -649,14 +649,14 @@ public sealed class FindInFilesTests : IDisposable
             popup.RequestReplace();
             Ui.PumpUntil(() => held.IsCompleted, "Replace All's find of every match to be held");
             Assert.Equal("Finding every match to replace…", window.Status);
-            Assert.True(window.Actions.WhyNot(AppActions.Stop, window.Actions.Context())?.Shown is null, "Stop is not offered while Replace All finds every match");
-            Ui.Run(window, AppActions.Stop, settle: false);
+            Assert.True(window.Actions.WhyNot(AppActions.StopWork, window.Actions.Context())?.Shown is null, "Stop Background Work is not offered while Replace All finds every match");
+            Ui.Run(window, AppActions.StopWork, settle: false);
             Ui.WaitFor(() => window.Status == "Stopped finding every match to replace: nothing was replaced",
                 () => $"Replace All's find to end once stopped; the status says '{window.Status}'");
             Assert.True(asked.Count == 0, $"Replace All stopped while it found every match asked '{string.Join("; ", asked)}'");
             string[] changed = [.. Directory.GetFiles(folder, "Tally*.txt").Where(f => !File.ReadAllText(f).StartsWith("tally 0 of", StringComparison.Ordinal)).Select(Path.GetFileName)!];
             Assert.True(changed.Length == 0, $"Replace All stopped while it found every match replaced in {string.Join(", ", changed)}");
-            Assert.True(window.Actions.WhyNot(AppActions.Stop, window.Actions.Context())?.Shown is not null, "Replace All's find, stopped, left work under way for Stop to end");
+            Assert.True(window.Actions.WhyNot(AppActions.StopWork, window.Actions.Context())?.Shown is not null, "Replace All's find, stopped, left work under way to stop");
 
             popup.RequestReplace();
             Ui.WaitFor(() => window.Status?.StartsWith("Replaced", StringComparison.Ordinal) == true, () => $"Replace All asked again; the status says '{window.Status}'");
