@@ -944,7 +944,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     {
         UiThread.Check();
         ProjectSession session = parts.Session();
-        if (GivingWay(listed: action != AppActions.MigrationsRefresh) is { } given)
+        // Again until nothing is: a build's listing may have waited for the same reading.
+        while (GivingWay(listed: action != AppActions.MigrationsRefresh) is { } given)
         {
             await given;
         }
@@ -1406,7 +1407,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             return Said(new EfDone(false, MigrationsWords.BuildStartupFirst)).Said;
         }
-        if (GivingWay() is { } given)
+        while (GivingWay() is { } given)
         {
             await given;
         }
@@ -1647,16 +1648,24 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         work.Say(MigrationsWords.Building(startup.Name));
         BuildRunController builds = parts.Builds();
         bool covers = project == startup || startup.ProjectReferences.Count > 0 && EfTargets.References(startup, project, parts.Session().Projects);
-        if (!covers)
+        buildsItself = true;
+        try
         {
-            BuildOutcome first = await builds.BuildForAsync(new BuildStep(project.Path, null), work, behind: true);
-            if (!first.Succeeded)
+            if (!covers)
             {
-                return Unbuilt(first);
+                BuildOutcome first = await builds.BuildForAsync(new BuildStep(project.Path, null), work, behind: true);
+                if (!first.Succeeded)
+                {
+                    return Unbuilt(first);
+                }
             }
+            BuildOutcome built = await builds.BuildForAsync(new BuildStep(startup.Path, framework), work, behind: true);
+            return built.Succeeded ? null : Unbuilt(built);
         }
-        BuildOutcome built = await builds.BuildForAsync(new BuildStep(startup.Path, framework), work, behind: true);
-        return built.Succeeded ? null : Unbuilt(built);
+        finally
+        {
+            buildsItself = false;
+        }
     }
 
     /// <summary>A build of the window's own that failed, told in the window with a way to its output, which never comes forward
@@ -1992,11 +2001,44 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             Failure = null;
             Changed?.Invoke(this, EventArgs.Empty);
         }
-        if (built.Succeeded && running is null && Listed && Gaps.All(g => !g.Blocks) && parts.Session().Folder is not null)
+        if (built.Succeeded && !buildsItself)
         {
-            IdeErrors.Observe(ListAsync(AppActions.MigrationsRefresh, build: false, rereads: false));
+            IdeErrors.Observe(ListBuiltAsync());
         }
     }
+
+    /// <summary>Lists what a build left, once what the window was reading by itself as it ended has given way: the SQL's reading,
+    /// or the listing of a build before it, which may have read what this one changed. Builds that end meanwhile share it.</summary>
+    private async Task ListBuiltAsync()
+    {
+        if (listsBuilt)
+        {
+            return;
+        }
+        ProjectSession session = parts.Session();
+        listsBuilt = true;
+        try
+        {
+            while (GivingWay() is { } given)
+            {
+                await given;
+            }
+        }
+        finally
+        {
+            listsBuilt = false;
+        }
+        if (session == parts.Session() && running is null && Listed && Gaps.All(g => !g.Blocks) && session.Folder is not null)
+        {
+            await ListAsync(AppActions.MigrationsRefresh, build: false, rereads: false);
+        }
+    }
+
+    /// <summary>Whether a build's listing waits for what the window reads by itself (<see cref="ListBuiltAsync"/>).</summary>
+    private bool listsBuilt;
+
+    /// <summary>Whether a build under way is a command's own, after which the command reads what it needs.</summary>
+    private bool buildsItself;
 
     /// <summary>The command's restore of the folder's local tools, which every run that found them not restored waits for.</summary>
     private Task<Words?>? toolRestore;

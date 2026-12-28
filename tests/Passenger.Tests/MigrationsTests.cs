@@ -29,6 +29,8 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Migrations_are_added_applied_rolled_back_and_scripted_against_the_runs_database);
         OpenWindows.CloseAll();
         Flow.Step(nameof(What_is_asked_as_the_window_reads_the_SQL_by_itself_runs), What_is_asked_as_the_window_reads_the_SQL_by_itself_runs);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(The_model_is_checked_after_a_build_that_ends_as_the_window_reads_the_SQL_by_itself), The_model_is_checked_after_a_build_that_ends_as_the_window_reads_the_SQL_by_itself);
     }
 
     /// <summary>What an update would lose is asked about first, a failed one says why and how far it came, and where a
@@ -332,7 +334,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
         try
         {
             window.ShowToolWindow(ToolWindowIds.Migrations);
-            Ui.WaitFor(() => window.Migrations.Listed, $"the shop's migrations listed (status: {window.Status}; gaps: {Gaps(window)})", Slow);
+            Ui.WaitFor(() => window.Migrations.Listed, () => $"the shop's migrations listed (status: {window.Status}; gaps: {Gaps(window)})", Slow);
             Assert.True(window.Migrations.Migrations.Count == 0, $"A context with no migration listed {window.Migrations.Migrations.Count}");
             Assert.Equal("ShopContext", window.Migrations.Context);
 
@@ -344,7 +346,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             runs.Ran("Adding the first migration", "migrations add");
 
             Tool(window, AppActions.UpdateDatabase);
-            Ui.WaitFor(() => Rows(window) is [(_, true)], $"Initial applied to the database ({window.Status})", Slow);
+            Ui.WaitFor(() => Rows(window) is [(_, true)], () => $"Initial applied to the database ({window.Status})", Slow);
             window.BottomPanel.Build.Flush();
             string console = window.BottomPanel.Build.Document.Snapshot.ToString();
             Assert.True(programs.ToString().Split('\n').Any(line => EfRun.Split(line).Kind is "info" or "warn"),
@@ -369,7 +371,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Ui.Run(window, AppActions.Build);
             string said = "ShopContext's model has changes no migration covers: Add Migration… makes one";
             Passenger.App.ToolWindows.ProblemsModel problems = window.BottomPanel.Problems;
-            Ui.WaitFor(() => problems.Problems.Any(p => p.Message == said) && window.Migrations.Busy is null, $"the pending model changes in Problems after the build ({window.Status})", Slow);
+            Ui.WaitFor(() => problems.Problems.Any(p => p.Message == said) && window.Migrations.Busy is null, () => $"the pending model changes in Problems after the build ({Held(window)}; the Build window: {BuildSaid(window)})", Slow);
             runs.Ran("Reading the migrations again after a build that changed the model", "dbcontext list", "dbcontext info", "migrations list", "migrations has-pending-model-changes");
             Passenger.App.Run.Problem pending = problems.Problems.Single(p => p.Message == said);
             Assert.Equal(Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Program.cs")), pending.Path);
@@ -382,11 +384,11 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Assert.Equal("Add Migration…", window.Assist.Offered[0]);
             Ui.Press(window, "ENTER");
             Name(window, "AddPrice");
-            Ui.WaitFor(() => window.Migrations.Busy is null && Rows(window) is [(_, true), ("AddPrice", false)], $"AddPrice added and listed ({window.Status})", Slow);
+            Ui.WaitFor(() => window.Migrations.Busy is null && Rows(window) is [(_, true), ("AddPrice", false)], () => $"AddPrice added and listed ({window.Status})", Slow);
             runs.Ran("Adding a migration from Problems", "migrations add");
             Assert.DoesNotContain(problems.Problems, p => p.Message == said);
             Tool(window, AppActions.UpdateDatabase);
-            Ui.WaitFor(() => Rows(window) is [(_, true), (_, true)], $"both applied ({window.Status})", Slow);
+            Ui.WaitFor(() => Rows(window) is [(_, true), (_, true)], () => $"both applied ({window.Status})", Slow);
             runs.Ran("Updating the database after Add Migration", "database update");
 
             ListBox list = window.MigrationsView.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "MigrationsList");
@@ -396,19 +398,19 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Assert.Contains("AddPrice", string.Join(' ', asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
             // A roll back lasts past Undo, so Enter on its question rolls nothing back (#3262).
             Ui.Press(asked, "ENTER");
-            Ui.WaitFor(() => !asked.IsVisible && window.Migrations.Busy is null, $"the roll back's question answered by Enter ({window.Status})");
+            Ui.WaitFor(() => !asked.IsVisible && window.Migrations.Busy is null, () => $"the roll back's question answered by Enter ({window.Status})");
             Assert.True(Rows(window) is [(_, true), (_, true)], $"Enter on the roll back's question left [{string.Join(", ", Rows(window))}], where it rolls nothing back");
             runs.Ran("Answering the roll back's question with Enter");
             Ui.RightClick(Assert.IsType<ListBoxItem>(list.ContainerFromItem(window.Migrations.Migrations.Single(m => m.Name == "Initial"))));
             Ui.Choose(list.ContextMenu, ActionTitles.RollBackToNamed("Initial", 1).Shown);
             Ui.ClickButton(Asked<ConfirmDialog>(window, "the roll back's question, asked again"), "Roll Back");
-            Ui.WaitFor(() => Rows(window) is [(_, true), (_, false)], $"AddPrice rolled back ({window.Status})", Slow);
+            Ui.WaitFor(() => Rows(window) is [(_, true), (_, false)], () => $"AddPrice rolled back ({window.Status})", Slow);
             runs.Ran("Rolling the database back to a listed migration", "database update");
 
             Tool(window, AppActions.ScriptMigrations);
             MigrationScriptDialog script = Asked<MigrationScriptDialog>(window, "Script Migrations' question");
             Ui.ClickButton(script, "Script");
-            Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith(".sql", StringComparison.Ordinal) == true, $"the script open in a tab ({window.Status})", Slow);
+            Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith(".sql", StringComparison.Ordinal) == true, () => $"the script open in a tab ({window.Status})", Slow);
             runs.Ran("Scripting the migrations", "migrations script");
             string sql = window.EditorArea.Active!.Text.Snapshot.ToString();
             Assert.Contains("CREATE TABLE \"Products\"", sql, StringComparison.Ordinal);
@@ -416,7 +418,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
 
             // An applied migration is rolled back and removed in one step, once the person agrees to what rolling back costs (#3186).
             Tool(window, AppActions.UpdateDatabase);
-            Ui.WaitFor(() => Rows(window) is [(_, true), (_, true)], $"AddPrice applied again ({window.Status})", Slow);
+            Ui.WaitFor(() => Rows(window) is [(_, true), (_, true)], () => $"AddPrice applied again ({window.Status})", Slow);
             runs.Ran("Updating the database to AddPrice again", "database update");
 
             // Only what the question was about is rolled back: its list forgotten while it stood (the context chosen again), nothing is.
@@ -505,6 +507,37 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
 
         // A request by its number, without how long it has waited.
         static string RequestOf(string line) => new([.. line[(line.IndexOf(", request ", StringComparison.Ordinal) + 10)..].TakeWhile(char.IsAsciiDigit)]);
+    }
+
+    /// <summary>A migration chosen while a build runs has its SQL read as the build ends, by the window itself. That reading held
+    /// off the look at the build, so Problems never said the model changes it left without a migration.</summary>
+    private void The_model_is_checked_after_a_build_that_ends_as_the_window_reads_the_SQL_by_itself()
+    {
+        MainWindow window = Ui.OpenFolder(fixture.Full, languageServer: false);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Migrations);
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null && Rows(window) is [("Initial", true)], () => $"Initial listed as applied ({Held(window)})", Slow);
+            using EfRuns runs = new(fixture.Full);
+            File.AppendAllText(Path.Combine(fixture.Full, "Program.cs"), "\npublic class BuiltSince { }\n");
+            Assert.True(window.Perform(AppActions.Build), $"Build did not run ({Held(window)})");
+            Ui.PumpUntil(() => window.IsBuilding, "the build to begin", Slow);
+            window.MigrationsView.Choose("Initial");
+            Assert.True(window.IsBuilding && window.Migrations.Busy is null, $"Initial was not chosen while the build ran alone ({Held(window)})");
+            Ui.WaitFor(() => window.Migrations.Busy is null && runs.Took("migrations has-pending-model-changes"), () => $"the model checked after the build ({Held(window)})", Slow);
+            Ui.WaitFor(() => window.Migrations.SqlOf(window.Migrations.Migrations.Single()).Sql is not null, () => $"Initial's SQL read of the build since ({Held(window)})", Slow);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The end of the Build window, where each dotnet ef run says what it met.</summary>
+    private static string BuildSaid(MainWindow window)
+    {
+        window.BottomPanel.Build.Flush();
+        return string.Join('\n', window.BottomPanel.Build.Document.Snapshot.ToString().Split('\n').TakeLast(30));
     }
 
     /// <summary>What the Migrations window holds, for a wait's words: what it said, what it runs, its gaps, rows and choice, and
@@ -1098,7 +1131,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
         {
             window.ShowToolWindow(ToolWindowIds.Migrations);
             string said = "dotnet ef cannot make ShopContext: no host in Shop registers it, and it has no parameterless constructor or design-time factory";
-            Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null, $"why the context cannot be made ({window.Status}; gaps: {Gaps(window)})", Slow);
+            Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null, () => $"why the context cannot be made ({window.Status}; gaps: {Gaps(window)})", Slow);
 
             Ui.ClickButton(window.MigrationsView, "Add a Design-Time Factory for ShopContext");
             string factory = Path.Combine(folder, "ShopContextFactory.cs");
@@ -1113,7 +1146,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
             Assert.True(window.Status?.Contains("reads the connection string Shop", StringComparison.Ordinal) == true, $"Adding the factory said \"{window.Status}\"");
 
             Tool(window, AppActions.MigrationsRefresh);
-            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null, $"the migrations listed through the factory ({window.Status}; gaps: {Gaps(window)})", Slow);
+            Ui.WaitFor(() => window.Migrations.Listed && window.Migrations.Busy is null, () => $"the migrations listed through the factory ({window.Status}; gaps: {Gaps(window)})", Slow);
             Assert.DoesNotContain("cannot make", Gaps(window), StringComparison.Ordinal);
 
             UndoFromExplorer(window, Path.Combine(folder, "Shop.csproj"));
@@ -1625,7 +1658,7 @@ public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<M
     {
         Tool(window, AppActions.AddMigration);
         Name(window, name);
-        Ui.WaitFor(() => window.Migrations.Busy is null && window.Migrations.Migrations.Any(m => m.Name == name), $"{name} added and listed ({window.Status})", Slow);
+        Ui.WaitFor(() => window.Migrations.Busy is null && window.Migrations.Migrations.Any(m => m.Name == name), () => $"{name} added and listed ({window.Status})", Slow);
     }
 
     private static void Name(MainWindow window, string name)
