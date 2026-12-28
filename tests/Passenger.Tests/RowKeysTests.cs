@@ -216,7 +216,9 @@ public sealed class RowKeysTests : IDisposable
     }
 
     /// <summary>On a connection of DB Deck's in each keymap Passenger carries, F2 opens its settings, as its menu shows, and
-    /// Rename the name of the connection, never a rename in the editor.</summary>
+    /// Rename the name of the connection, never a rename in the editor. One found in the folder's files takes the name given it as
+    /// Passenger's own, kept as its other settings are: through a refresh and in a window opened anew, the file untouched, and
+    /// it takes the file's own name again.</summary>
     private void A_connections_keys_and_Rename_are_its_own_in_every_keymap()
     {
         using (SqliteConnection made = new($"Data Source={Path.Combine(folder, "weather.db")};Pooling=False"))
@@ -254,6 +256,21 @@ public sealed class RowKeysTests : IDisposable
                 Assert.True(window.Popup is NamePopup { Text: "weather.db" }, $"Rename in {preset}'s keymap on a connection opened {window.Popup?.ToString() ?? "nothing"}, saying {window.Status}");
                 Ui.Press(window, "ESCAPE");
             }
+            window.ApplySettings(window.Settings with { Keymap = KeymapPreset.VisualStudio });
+            Ui.Settle();
+
+            Choose("weather.db");
+            Named("Rain");
+            Ui.Await(window.Database.RefreshAsync(), "the folder's connections read again");
+            Ui.Settle();
+            Assert.Equal(["Rain"], window.Database.Sources.Select(s => s.Name));
+            Close(window);
+            window = Open(settings);
+            Assert.True(window.Database.Sources.Select(s => s.Name).SequenceEqual(["Rain"]),
+                $"A connection found in the folder's files and named Rain is {string.Join(", ", window.Database.Sources.Select(s => s.Name))} in a window opened anew");
+            Assert.True(File.Exists(Path.Combine(folder, "weather.db")), "Renaming the connection to a database file renamed the file");
+            Choose("Rain");
+            Named("weather.db");
         }
         finally
         {
@@ -265,6 +282,15 @@ public sealed class RowKeysTests : IDisposable
         {
             DatabaseNode row = window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == name);
             Ui.Click(Ui.Row(window.DatabaseExplorer.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree"), row));
+        }
+
+        void Named(string name)
+        {
+            Ui.Run(window, AppActions.Rename);
+            Assert.IsType<NamePopup>(window.Popup).Text = string.Empty;
+            window.KeyTextInput(name);
+            Ui.Press(window, "ENTER");
+            Assert.True(window.DatabaseExplorer.Rows.Any(r => r.Title == name), $"Renamed {name}, the connection reads {string.Join(", ", window.DatabaseExplorer.Rows.Select(r => r.Title))}");
         }
     }
 

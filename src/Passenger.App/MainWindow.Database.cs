@@ -720,7 +720,8 @@ public partial class MainWindow
     }
 
     /// <summary>Rename Database Connection…: the chosen connection named anew in the naming popup every rename of a name in
-    /// place takes, as the connection stands once the name is taken.</summary>
+    /// place takes, as the connection stands once the name is taken; one found in the folder's files takes Passenger's own
+    /// name for it, the files as they were.</summary>
     private Task RenameDatabaseConnectionAsync()
     {
         if (ChosenConnection() is { } source)

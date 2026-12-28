@@ -57,7 +57,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// <summary>The marks of connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
     public Dictionary<string, DatabaseMark> FoundMarks { get; init; } = [];
 
-    /// <summary>The SSL and tunnels given connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
+    /// <summary>The SSL, tunnels and names given connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
     public Dictionary<string, FoundSetting> FoundSettings { get; init; } = [];
 
     /// <summary>The server each connection's cloud sign-in belongs to as an earlier Passenger kept it, by
@@ -177,8 +177,9 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
                 Over = f.Value.Over ?? string.Empty,
                 Tunnel = Usable(f.Value.Tunnel) ? f.Value.Tunnel : null,
                 SignIn = CloudSignIns.Usable(f.Value.SignIn) ? f.Value.SignIn : null,
+                Name = string.IsNullOrWhiteSpace(f.Value.Name) ? null : f.Value.Name,
             }))
-            .Where(f => f.Value.Over.Length > 0 || f.Value.Tunnel is not null || f.Value.SignIn is not null).Take(500).ToDictionary(),
+            .Where(f => f.Value.Over.Length > 0 || f.Value.Tunnel is not null || f.Value.SignIn is not null || f.Value.Name is not null).Take(500).ToDictionary(),
         SignInServers = (SignInServers ?? []).Where(s => s.Key.Length > 0 && s.Value is { Server: not null, Through: not null }).Take(500).ToDictionary(),
         Diagrams = (Diagrams ?? []).Where(d => d.Key.Length > 0 && d.Value is not null).Take(200)
             .ToDictionary(d => d.Key, d => d.Value.Where(s => s.Key.Length > 0 && s.Value is { X: var x, Y: var y } && double.IsFinite(x) && double.IsFinite(y)).Take(1000).ToDictionary()),
@@ -214,8 +215,8 @@ public sealed record LoginServersState : IStateDocument<LoginServersState>
 public sealed record ConsoleUse(string File, string Connection);
 
 /// <summary>A connection the folder's files name given SSL settings of its own (connection string keys laid over its own,
-/// without their secrets), a tunnel and a cloud sign-in.</summary>
-public sealed record FoundSetting(string Over, SshTunnel? Tunnel, CloudSignIn? SignIn = null);
+/// without their secrets), a tunnel, a cloud sign-in and a name in Passenger, null for the files' own.</summary>
+public sealed record FoundSetting(string Over, SshTunnel? Tunnel, CloudSignIn? SignIn = null, string? Name = null);
 
 /// <summary>Where the person left a table's box in a diagram, in the diagram's units.</summary>
 public sealed record DiagramSpot(double X, double Y);

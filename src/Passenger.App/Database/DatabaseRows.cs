@@ -24,6 +24,13 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     /// <summary>Where it was found in English, as what is kept of it is keyed (<see cref="FoundKey"/>); null for one made by hand.</summary>
     public string? Found => FoundWhere?.English;
 
+    /// <summary>The name the folder's files give a found connection the person named anew, by which what is kept of it goes;
+    /// null while it goes by that name.</summary>
+    internal string? NameThere { get; init; }
+
+    /// <summary>The name it was found or made by, whatever the person calls it.</summary>
+    internal string NameFound => NameThere ?? Name;
+
     /// <summary>Its connection string as the files it was found in gave it, with those files; null for one made by hand or a
     /// database file of the folder. One an agent's call wrote there anew an agent connects only once the person has
     /// (<see cref="Mcp.AgentReach.WroteAnew"/>).</summary>
@@ -31,7 +38,7 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
 
     /// <summary>Whether it is the DuckDB in memory that reads the open folder's Parquet and CSV files, named
     /// <see cref="DuckDbFiles.Schema"/> in English, as agents and what is kept name it.</summary>
-    public bool IsFolderFiles => Engine.ReadsFolderFiles && Name == DuckDbFiles.Schema && Found == DatabaseWords.FoundInFolderFiles.English;
+    public bool IsFolderFiles => Engine.ReadsFolderFiles && NameFound == DuckDbFiles.Schema && Found == DatabaseWords.FoundInFolderFiles.English;
 
     /// <summary>Whether it is a database file the open folder holds, found by its header (<see cref="DatabaseFiles"/>), which
     /// gives way to another connection opening the same file.</summary>
@@ -47,7 +54,7 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
 
     /// <summary>Its name as a person reads it: the folder's files' in their words, any other its own, with the database a
     /// console chose, so nothing said of a run names another than it runs in.</summary>
-    public Words Named => IsFolderFiles ? DatabaseWords.FolderFiles : Chosen is { } chosen ? DatabaseWords.ConnectionInDatabase(Name, chosen) : Words.Verbatim(Name);
+    public Words Named => IsFolderFiles && NameThere is null ? DatabaseWords.FolderFiles : Chosen is { } chosen ? DatabaseWords.ConnectionInDatabase(Name, chosen) : Words.Verbatim(Name);
 
     /// <summary>Whether its secret parts are kept in the system's credential store under <see cref="Account"/>, its
     /// connection string holding the rest; a found connection's string is whole.</summary>
@@ -88,7 +95,7 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     internal bool AgreedAnew { get; init; }
 
     /// <summary>What a found connection's mark is kept by, the same each time the folder's files name it.</summary>
-    public string FoundKey => $"{Kind}|{Found}|{Name}";
+    public string FoundKey => $"{Kind}|{Found}|{NameFound}";
 
     /// <summary>What its history is kept by: a found connection's <see cref="FoundKey"/>, one made by hand its id.</summary>
     public string HistoryKey => Found is null ? Account : FoundKey;

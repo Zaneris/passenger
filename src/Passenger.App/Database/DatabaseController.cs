@@ -1076,20 +1076,27 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             FoundMarks = new Dictionary<string, DatabaseMark>(State.FoundMarks.Where(m => !settled.Any(f => f.FoundKey == m.Key))
                 .Concat(settled.Where(f => f.Mark != DatabaseMark.None).Select(f => KeyValuePair.Create(f.FoundKey, f.Mark)))),
             FoundSettings = new Dictionary<string, FoundSetting>(State.FoundSettings.Where(m => !settled.Any(f => f.FoundKey == m.Key))
-                .Concat(settled.Where(f => f.Over.Length > 0 || f.Tunnel is not null || f.SignIn is not null)
-                    .Select(f => KeyValuePair.Create(f.FoundKey, new FoundSetting(f.Over, f.Tunnel, f.SignIn))))),
+                .Concat(settled.Where(f => f.Over.Length > 0 || f.Tunnel is not null || f.SignIn is not null || f.NameThere is not null)
+                    .Select(f => KeyValuePair.Create(f.FoundKey, new FoundSetting(f.Over, f.Tunnel, f.SignIn, f.NameThere is null ? null : f.Name))))),
         }).Clamped());
     }
 
-    /// <summary>A found connection with the mark, SSL and tunnel kept for it.</summary>
-    private DatabaseSource Marked(DatabaseSource source) =>
-        source with
+    /// <summary>A found connection with the mark, SSL, tunnel and name kept for it.</summary>
+    private DatabaseSource Marked(DatabaseSource source)
+    {
+        FoundSetting? laid = State.FoundSettings.GetValueOrDefault(source.FoundKey);
+        return Called(source, laid?.Name) with
         {
             Mark = State.FoundMarks.GetValueOrDefault(source.FoundKey),
-            Over = State.FoundSettings.GetValueOrDefault(source.FoundKey)?.Over ?? string.Empty,
-            Tunnel = State.FoundSettings.GetValueOrDefault(source.FoundKey)?.Tunnel,
-            SignIn = State.FoundSettings.GetValueOrDefault(source.FoundKey)?.SignIn,
+            Over = laid?.Over ?? string.Empty,
+            Tunnel = laid?.Tunnel,
+            SignIn = laid?.SignIn,
         };
+    }
+
+    /// <summary>A found connection by the person's own name for it, or by its files' where that is none or the same.</summary>
+    private static DatabaseSource Called(DatabaseSource source, string? name) =>
+        name is null || name == source.NameFound ? source with { Name = source.NameFound, NameThere = null } : source with { Name = name, NameThere = source.NameFound };
 
     /// <summary>Whether the folder's documents are the window's, its connections and the person's marks among them; false for
     /// one keeping none (an agent's own Passenger).</summary>
@@ -1258,9 +1265,17 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
             replacement = replacement with { Mark = original.Mark };
         }
         SeeMark(original, replacement.Mark);
+        if (original.Found is not null && replacement == original with { Name = replacement.Name })
+        {
+            // Named anew alone, it opens as it did: what it has open and what was read of it stand.
+            found = [.. found.Select(s => s.Id == original.Id ? Called(s, replacement.Name) : s)];
+            Keep();
+            Changed?.Invoke(this, EventArgs.Empty);
+            return;
+        }
         if (original.Found is not null)
         {
-            (DatabaseSource given, bool overLasting) = KeptOver(original with
+            (DatabaseSource given, bool overLasting) = KeptOver(Called(original, replacement.Name) with
             {
                 Mark = replacement.Mark, Over = replacement.Over, Tunnel = replacement.Tunnel, TunnelSecret = replacement.TunnelSecret, SignIn = replacement.SignIn,
             });
@@ -1532,7 +1547,7 @@ public sealed partial class DatabaseController(ActionWork work, Action<Words> sa
         Guid?[] kept = new Guid?[fresh.Length];
         for (int at = 0; at < fresh.Length; at++)
         {
-            if (before.FirstOrDefault(old => old.Name == fresh[at].Name && old.Kind == fresh[at].Kind && old.ConnectionString == fresh[at].ConnectionString) is { } same)
+            if (before.FirstOrDefault(old => old.NameFound == fresh[at].Name && old.Kind == fresh[at].Kind && old.ConnectionString == fresh[at].ConnectionString) is { } same)
             {
                 kept[at] = same.Id;
                 before.Remove(same);
