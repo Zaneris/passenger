@@ -1212,6 +1212,45 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             string[] cut = [.. row.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.TextLayout.TextLines.Any(l => l.HasCollapsed)).Select(t => t.Text ?? string.Empty)];
             Assert.True(cut.Length == 0, $"A row of {what} cuts [{string.Join(" | ", cut)}] short, where a check row's words wrap whole");
         }
+        if (within is Window dialog)
+        {
+            HoldsBoxesInLine(what, dialog);
+        }
+    }
+
+    /// <summary>Each check row's box and its name on one middle line, to a pixel of the screen, at the display scales people
+    /// use; the dialog is left at its own.</summary>
+    private static void HoldsBoxesInLine(string what, Window dialog)
+    {
+        double own = dialog.RenderScaling;
+        try
+        {
+            foreach (double scale in (double[])[1, 1.25, 2])
+            {
+                dialog.SetRenderScaling(scale);
+                Ui.Settle();
+                int held = 0;
+                foreach (ListBoxItem row in dialog.GetVisualDescendants().OfType<ListBoxItem>().Where(r => r.IsEffectivelyVisible))
+                {
+                    if (row.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault() is not { } box)
+                    {
+                        continue;
+                    }
+                    Rect square = Placed(dialog, box.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "NormalRectangle"));
+                    TextBlock name = row.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text));
+                    double words = Placed(dialog, name).Top + (name.TextLayout.TextLines[0].Height / 2);
+                    Assert.True(Math.Abs(square.Center.Y - words) <= 1 / scale,
+                        $"In {what} at {scale:0%}, {name.Text}'s box has its middle at {square.Center.Y:0.##} and its name at {words:0.##}, so the box stands out of its line");
+                    held++;
+                }
+                Assert.True(held > 0, $"{what} shows no check row to hold to its line");
+            }
+        }
+        finally
+        {
+            dialog.SetRenderScaling(own);
+            Ui.Settle();
+        }
     }
 
     /// <summary>A popup's frame as every popup's is: a width of the popups' scale (<see cref="PopupFrame"/>), the frame's

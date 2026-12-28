@@ -105,8 +105,14 @@ public static class CheckRows
         return list.ContainerFromIndex(at)?.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault();
     }
 
-    /// <summary>A row's box: centred in the row, as wide as its glyph.</summary>
-    public static CheckBox Box() => new() { VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
+    /// <summary>A row's box: as wide as its glyph and as tall as a row, its square in the middle of it, where a form's box
+    /// is as tall as a field, whose square a row would show below its words.</summary>
+    public static CheckBox Box() => new()
+    {
+        VerticalAlignment = VerticalAlignment.Center,
+        MinWidth = 0,
+        Resources = { ["CheckBoxMinHeight"] = ListRow.Height },
+    };
 
     /// <summary>A list's row for whichever choice the list hands its container: its box, which follows the choice while
     /// shown and checks the one it shows, never taking the keys from the list; its name; and what it is, muted. One that
@@ -117,9 +123,6 @@ public static class CheckRows
         check.Focusable = false;
         // On the name's line, whether or not the detail goes under it.
         check.VerticalAlignment = VerticalAlignment.Top;
-        // A row of one line stays as tall as every list's, whatever height the box asks.
-        check.MinHeight = 0;
-        check.MaxHeight = ListRow.Height;
         ProjectLabel name = new() { MinHeight = ListRow.Height };
         TextBlock detail = new WrappingWords { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(check, Dock.Left);
