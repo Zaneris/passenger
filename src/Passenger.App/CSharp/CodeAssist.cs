@@ -1214,7 +1214,7 @@ public sealed class CodeAssist
             new(id, title, ActionGroups.Code, run)
             {
                 // No server's document is asked for .http requests, Godot scenes' paths, Unity assets' references, shaders' names, ShaderLab's commands, features' steps, an .editorconfig's keys, a database's queries, or (generated) a generator's code copied.
-                WhyNot = action => (http && this.context.Languages.Http.IsHttpFile(action.File) || godot && IsGodotScene(action.File) || unity && IsUnityAsset(action.File)
+                WhyNot = action => (writes && !WholeFile.Contains(id) ? action.WhyNotOnCode : null) ?? (http && this.context.Languages.Http.IsHttpFile(action.File) || godot && IsGodotScene(action.File) || unity && IsUnityAsset(action.File)
                     || config && action.File is { } own && IsConfigFile(own)
                     || shader && action.File is { } file && GodotFileKinds.IsShader(file.Path)
                     || shaderLab && (action.File?.Language == Passenger.Languages.Language.ShaderLab || id != AppActions.Complete && ShaderLabAssist.NamesProperties(this.context, action.File))
@@ -1231,6 +1231,10 @@ public sealed class CodeAssist
                 Menus = [menu],
             };
     }
+
+    /// <summary>The actions that write the file shown whole, wherever the keys are, as Save does; every other that writes acts at
+    /// the caret, so it is asked of the code alone (<see cref="ActionContext.OnCode"/>).</summary>
+    private static readonly HashSet<string> WholeFile = [AppActions.CodeCleanup, AppActions.OptimizeUsings];
 
     /// <summary>A web file's server as the status bar names it (TypeScript 7.0.2), else by its language (HTML).</summary>
     private string ServerShown(OpenDocument file, WebDocument web) => context.Web?.Invoke()?.DetailOf(file) ?? WebLanguages.Name(web.Kind);
@@ -1286,8 +1290,8 @@ public sealed class CodeAssist
         actions.GDScriptRenameAsync(document, offset, name, anyway, patience);
 
     /// <summary>Why Rename cannot run at the editor's caret, a file shown read-only included; null when it can.</summary>
-    public Words? WhyNotRename(ActionContext context) =>
-        (IsGodotScene(context.File) || context.File is { } file && Passenger.App.Bdd.FeatureChecks.IsFeature(file.Path) ? null : WhyNot(context, server: true, xaml: true))
+    public Words? WhyNotRename(ActionContext context) => context.WhyNotOnCode
+        ?? (IsGodotScene(context.File) || context.File is { } file && Passenger.App.Bdd.FeatureChecks.IsFeature(file.Path) ? null : WhyNot(context, server: true, xaml: true))
             ?? context.ReadOnlyWhy;
 
     /// <summary>Whether a file is an .editorconfig, a .gitattributes or a .gitignore, which Passenger reads itself.</summary>
@@ -1306,6 +1310,7 @@ public sealed class CodeAssist
     /// one that cannot be edited.</summary>
     private Words? WhyNotXaml(ActionContext action) =>
         action.File is null ? Refusals.NoFile
+        : action.WhyNotOnCode is { } elsewhere ? elsewhere
         : context.XamlOf(action.File) is not { } markup || (markup.Loaded.IsCompleted && !markup.IsLoaded) ? AssistWords.NotProjectXaml
         : action.ReadOnlyWhy;
 

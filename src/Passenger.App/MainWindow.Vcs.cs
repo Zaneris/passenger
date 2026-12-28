@@ -117,6 +117,7 @@ public partial class MainWindow
             Menus = [new MenuPlace("Git", 3, 1)],
             Tools = () => gitView?.Tabs,
             TabNames = [ToolWindows.ToolWindowWords.GitLogTab],
+            Renames = RenamedBranch,
         });
         AddVcsActions();
         AddHistoryActions();

@@ -107,6 +107,7 @@ public sealed class ProfilerCommands
             ExpandAll = () => view?.ExpandAll(),
             CollapseAll = () => view?.CollapseAll(),
             TreeShown = () => view?.TreeShown == true,
+            Renames = () => view?.Renames,
         };
         parts.Dock.Add(window);
         // Each line's share stands beside it while its recording is in sight.

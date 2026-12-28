@@ -270,11 +270,11 @@ public sealed partial class CellGrid : Control, IOwnKeys, ITakesEdits
     private static string Shown(Table table, int row, int column) => table.IsAbsent(row, column) ? string.Empty : table.Cell(row, column);
 
     /// <summary>While a cell is written its box takes Enter, Tab and Escape, but Enter with Ctrl or Cmd, a table's Submit; else Enter and F2 open a cell for writing, and
-    /// a tool window's table takes Enter and F4 on its chosen row where its window acts on them.</summary>
+    /// a tool window's table takes Enter, F4 and F2 on its chosen row where its window acts on them.</summary>
     public bool TakesKey(KeyEventArgs e) => box is not null
         ? e.Key is Key.Tab or Key.Escape || e.Key == Key.Enter && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0
         : e.KeyModifiers == KeyModifiers.None && table is { RowCount: > 0 } shown && (Lists
-            ? rowChosen && ((e.Key == Key.Enter && RowActed is not null) || (e.Key == ListKeys.SourceKey && RowSourced is not null))
+            ? rowChosen && ((e.Key == Key.Enter && RowActed is not null) || (e.Key == ListKeys.SourceKey && RowSourced is not null) || (e.Key == ListKeys.EditKey && RowEdited is not null))
             : e.Key is Key.Enter or Key.F2 && shown.IsEditable(caret.Row, caret.Column));
 
     /// <summary>The cells' menu, Copy and Select All with their keys, at the pointer, or from the keys (the menu key,

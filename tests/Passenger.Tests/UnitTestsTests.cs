@@ -629,6 +629,11 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.True(window.Tests.Tree.Sessions.Select(s => s.Name).SequenceEqual(["Two_and_two_make_four", "Doubling"])
             && window.BottomPanel.Tests.Sessions.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Doubling" && t.IsEffectivelyVisible),
             $"Rename Unit Test Session left the sessions [{string.Join(", ", window.Tests.Tree.Sessions.Select(s => s.Name))}], where the shown one is Doubling on its tab too");
+        // Rename's own keys on a row of a session's tests name the session, never what is at the caret behind.
+        Ui.Click(tree.ContainerFromItem(window.Tests.Tree.Rows[0])!);
+        Ui.Run(window, AppActions.Rename);
+        Assert.True(window.Popup is Passenger.App.Vcs.NamePopup { Text: "Doubling" }, $"Rename on a row of the session Doubling opened {window.Popup?.ToString() ?? "nothing"}, saying {window.Status}");
+        Ui.Press(window, "ESCAPE");
 
         editor.Focus();
         Ui.PlaceAfter(editor, "public void Doubles");

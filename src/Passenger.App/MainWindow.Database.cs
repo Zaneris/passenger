@@ -53,6 +53,8 @@ public partial class MainWindow
             Comes = Docking.ToolWindowComes.AtFirst,
             Leaves = Docking.ToolWindowLeaves.WithSession,
             Menus = [new MenuPlace("Tools", 0, 6)],
+            Renames = () => new RowAct(() => Request(AppActions.DatabaseConnectionRename, DatabaseContext()),
+                databaseExplorer?.Chosen?.Kind == DatabaseNodeKind.Connection ? actions!.WhyNot(AppActions.DatabaseConnectionRename, DatabaseContext()) : Refusals.NoDatabaseConnection),
         };
         Dock.Add(shown);
         Editors.ConsoleOf = document => controller.ConsoleOf(document.Path);

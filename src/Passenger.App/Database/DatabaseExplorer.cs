@@ -177,7 +177,7 @@ public sealed class DatabaseExplorer : DockPanel
             return false;
         }, new ListActs
         {
-            // A connection's own, as its menu shows them: never a table's or a column's, which F2 and Delete leave be.
+            // A connection's own, as its menu shows them: never a table's or a column's, which F2 and Delete say.
             Edit = () => OnConnection(AppActions.DatabaseConnectionEdit),
             Remove = () => OnConnection(AppActions.DatabaseConnectionRemove),
         });
@@ -204,6 +204,10 @@ public sealed class DatabaseExplorer : DockPanel
         if (Chosen is { Kind: DatabaseNodeKind.Connection })
         {
             Request(action);
+        }
+        else
+        {
+            controller.Refuse(Refusals.NoDatabaseConnection);
         }
     }
 

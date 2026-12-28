@@ -240,6 +240,10 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// <summary>What is chosen in it (its rows), for actions that run on them while it has the keys.</summary>
     public Func<object?>? Chosen { get; init; }
 
+    /// <summary>What Rename does on what is chosen in it, by whichever keys and menu ask for it while it has the keys: null
+    /// with nothing chosen it renames, or null itself for a window that renames nothing, where Rename greys.</summary>
+    public Func<RowAct?>? Renames { get; init; }
+
     /// <summary>One of the window's actions its header carries as a button before Expand All, with the button's icon and
     /// the action's title for its tip (the Explorer's Select Opened File).</summary>
     public (string Action, string Icon, Words Title)? HeaderAction { get; init; }

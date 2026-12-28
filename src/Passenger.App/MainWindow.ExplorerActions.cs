@@ -101,12 +101,12 @@ public partial class MainWindow
         OnDisk(A.OpenInTerminal, ActionTitles.OpenInTerminal, path => IdeErrors.Observe(OpenTerminalAt(Directory.Exists(path) ? path : Path.GetDirectoryName(path)!)), ActionTitles.OpenInTerminalInMenu);
         OnDisk(A.OpenInBrowser, ActionTitles.OpenInBrowser, path => Browse(new Uri(path)), ActionTitles.OpenInBrowserInMenu,
             path => Languages.Language.ForPath(path) == Languages.Language.Html ? null : WindowWords.NotAnHtmlPage(Path.GetFileName(path)));
-        // Rider's RenameElement: the Explorer's row where its menu or keys ask, else what is at the editor's caret.
+        // Rider's RenameElement: what is chosen in the tool window with the keys, or what is at the caret where the code has them.
         actions.Add(new IdeAction(A.Rename, ActionTitles.Rename, ActionGroups.Code, c =>
         {
-            if (RowOf(c) is { } row)
+            if (RenamedIn(c) is { } row)
             {
-                RenameRow(row);
+                row.Run();
             }
             else
             {
@@ -114,7 +114,7 @@ public partial class MainWindow
             }
         })
         {
-            WhyNot = c => RowOf(c) is { } row ? row.Kept ?? (row.CanRename ? null : WindowWords.CannotBeRenamed(row.Name)) : assist.WhyNotRename(c),
+            WhyNot = c => RenamedIn(c) is { } row ? row.WhyNot : assist.WhyNotRename(c),
             Menus = [new MenuPlace("Refactor", 1, 0)],
         });
 
@@ -291,6 +291,12 @@ public partial class MainWindow
         NodeKind.Project or NodeKind.Solution or NodeKind.File when row.Path is not null => Path.GetDirectoryName(row.Path),
         _ => null,
     };
+
+    /// <summary>What Rename does on what is chosen in the tool window with the keys, an Explorer's row also from its own menu;
+    /// null where nothing there is renamed.</summary>
+    private RowAct? RenamedIn(ActionContext context) =>
+        RowOf(context) is { } row ? new RowAct(() => RenameRow(row), row.Kept ?? (row.CanRename ? null : WindowWords.CannotBeRenamed(row.Name)))
+        : context.OnCode ? null : context.ToolWindow?.Renames?.Invoke();
 
     /// <summary>Rename on a row: a solution folder's name in the solution, a project's file with what names it, a file
     /// or folder on disk, offering to rename a type named after it.</summary>

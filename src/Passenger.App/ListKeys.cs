@@ -100,6 +100,12 @@ public static class ListKeys
         }
     });
 
+    /// <summary>Whether a key on a list's row is one its menu shows for the row, F2 or F4, which the list hears ahead of the keymap,
+    /// whatever action the keymap in force gives it (Rename's F2 in VS Code's).</summary>
+    public static bool TakesKey(ListBox list, object? focused, KeyEventArgs e) =>
+        e.KeyModifiers == KeyModifiers.None && e.Key is SourceKey or EditKey && WithKeys(focused) == list && given.TryGetValue(list, out ListActs? acts)
+            && (e.Key == SourceKey ? acts.Source : acts.Edit) is not null;
+
     /// <summary>The list one of whose rows has the keys, or which has them itself; null where a field, words or an editor of a
     /// row's own has.</summary>
     public static ListBox? WithKeys(object? focused) =>

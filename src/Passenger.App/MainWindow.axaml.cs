@@ -571,7 +571,7 @@ public partial class MainWindow : IdeWindow
         {
             if (!shifted)
             {
-                if (!BranchesTake(action) && !PlaceTakes(action))
+                if (!PlaceTakes(action))
                 {
                     Request(action);
                 }
@@ -1071,6 +1071,8 @@ public partial class MainWindow : IdeWindow
             HeaderTools = Bottom.Tests.Sessions,
             Menus = [new MenuPlace("Tests", 2, 0)],
             Chosen = () => Bottom.Tests.Selected,
+            // A test is renamed in its code; a session shown is what has a name here.
+            Renames = () => Bottom.TestTree.Shown is null ? null : new RowAct(RenameTestSession, null),
             ExpandAll = Bottom.TestTree.ExpandAll,
             CollapseAll = Bottom.TestTree.CollapseAll,
         });

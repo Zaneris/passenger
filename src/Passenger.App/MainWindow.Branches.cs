@@ -46,17 +46,11 @@ public partial class MainWindow
         panel.FavoritesChanged += (_, favorites) => session.State?.GitBranches.Set(favorites);
     }
 
-    /// <summary>Rider's Git.Rename.Local.Branch shares Rename's keys (Ctrl+R, R in its Visual Studio keymap): while the
-    /// branches panel has them, they rename the local branch chosen there rather than a symbol.</summary>
-    private bool BranchesTake(string action)
-    {
-        if (action != AppActions.Rename || gitView?.Log.Branches is not { IsKeyboardFocusWithin: true } panel || panel.Selected is not { Branch: { Kind: RefKind.Local } branch })
-        {
-            return false;
-        }
-        ShowRenameBranch(branch);
-        return true;
-    }
+    /// <summary>What Rename does in the Git window, as Rider's Git.Rename.Local.Branch shares its keys: with the keys in the
+    /// branches panel, the local branch chosen there renamed; null elsewhere in it.</summary>
+    private RowAct? RenamedBranch() => gitView?.Log.Branches is not { IsKeyboardFocusWithin: true } panel ? null
+        : panel.Selected is { Branch: { Kind: RefKind.Local } branch } ? new RowAct(() => ShowRenameBranch(branch), null)
+        : new RowAct(() => { }, Refusals.NoLocalBranchChosen);
 
     /// <summary>New Branch from: its name asked for (a remote branch's own name to begin with), then made there and
     /// checked out.</summary>

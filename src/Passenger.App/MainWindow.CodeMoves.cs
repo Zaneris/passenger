@@ -24,7 +24,7 @@ public partial class MainWindow
             words: ["Move Argument Right", "Move Parameter Right", "Move Attribute Right"]);
         Add(A.Unwrap, ActionTitles.Unwrap, ActionGroups.Editor, _ => Unwrap(), WhyNoCSharpChange, ("Code", 3, 5), words: ["Remove Enclosing Statement", "Unwrap/Remove"]);
         FollowModes();
-        Add(A.AutoIndentLines, ActionTitles.AutoIndentLines, ActionGroups.Editor, _ => IdeErrors.Observe(AutoIndentLinesAsync()), context => actions!.WhyNot(A.Reformat, context),
+        Add(A.AutoIndentLines, ActionTitles.AutoIndentLines, ActionGroups.Editor, _ => IdeErrors.Observe(AutoIndentLinesAsync()), context => context.WhyNotOnCode ?? actions!.WhyNot(A.Reformat, context),
             ("Code", 3, 6), words: ["Reindent", "Indent Lines"]);
     }
 
@@ -62,11 +62,11 @@ public partial class MainWindow
         });
     }
 
-    /// <summary>Why the file shown takes no change: none is, or it is read-only.</summary>
-    private static Words? WhyNoChange(ActionContext context) => Refusals.NeedsFile(context) ?? context.ReadOnlyWhy;
+    /// <summary>Why the file shown takes no change at the caret: none is, the keys are elsewhere, or it is read-only.</summary>
+    private static Words? WhyNoChange(ActionContext context) => Refusals.NeedsFile(context) ?? context.WhyNotOnCode ?? context.ReadOnlyWhy;
 
     /// <summary>Why the file shown takes no change by C#'s structure.</summary>
-    private Words? WhyNoCSharpChange(ActionContext context) => WhyNoCSharpStructure(context) ?? context.ReadOnlyWhy;
+    private Words? WhyNoCSharpChange(ActionContext context) => context.WhyNotOnCode ?? WhyNoCSharpStructure(context) ?? context.ReadOnlyWhy;
 
     private void MoveStatement(bool up)
     {

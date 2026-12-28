@@ -3,10 +3,13 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
+using Microsoft.Data.Sqlite;
 using Passenger.App;
+using Passenger.App.Database;
 using Passenger.App.Docking;
 using Passenger.App.Run;
 using Passenger.App.ToolWindows;
+using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Vcs;
@@ -29,6 +32,8 @@ public sealed class RowKeysTests : IDisposable
     {
         Flow.StepApart<RowKeysTests>("nothing an editing action does in any tool window changes the open file", t => t.No_editing_action_in_any_tool_window_changes_the_open_file());
         Flow.StepApart<RowKeysTests>("Cut, Copy and Paste on a row of Problems, Commit and the log", t => t.Copy_takes_what_a_row_names_and_Cut_and_Paste_there_say_why_not());
+        Flow.StepApart<RowKeysTests>("refactorings asked for on a row are refused there", t => t.A_refactoring_asked_for_on_a_row_never_takes_the_symbol_at_the_caret());
+        Flow.StepApart<RowKeysTests>("a connection's own keys and Rename, in every keymap", t => t.A_connections_keys_and_Rename_are_its_own_in_every_keymap());
     }
 
     /// <summary>Every action of the editor's that changes text, asked of the menus with the keys in each tool window, on the
@@ -168,7 +173,112 @@ public sealed class RowKeysTests : IDisposable
         }
     }
 
+    /// <summary>Each refactoring, Move Statement and their kin, which act at the caret, grey with the keys on a row of the
+    /// Explorer, Problems or Bookmarks, naming the window with them, and are back once the code has the keys; Rename on a file
+    /// renames the file.</summary>
+    private void A_refactoring_asked_for_on_a_row_never_takes_the_symbol_at_the_caret()
+    {
+        TestFolders.Write(folder, "Program.cs", "int one = 1;\nSystem.Console.WriteLine(one);\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile("Program.cs");
+            Ui.Settle();
+            window.EditorArea.CodeEditor.Focus();
+            string[] atCaret =
+            [
+                .. window.Actions.All.Where(a => a.Menus.Any(m => m.Path == MainMenu.Refactor) && a.Id != AppActions.Rename).Select(a => a.Id),
+                AppActions.Generate, AppActions.SurroundWith, AppActions.CompleteStatement, AppActions.MoveStatementUp, AppActions.MoveStatementDown,
+                AppActions.MoveElementLeft, AppActions.MoveElementRight, AppActions.Unwrap, AppActions.AutoIndentLines, AppActions.FillArgumentsWithDoubles,
+            ];
+            Assert.Contains(AppActions.SafeDelete, atCaret);
+            Assert.Contains(AppActions.Move, atCaret);
+            Ui.Run(window, AppActions.ToggleBookmark);
+            window.BottomPanel.Problems.Show([Broken]);
+            foreach (string show in (string[])[AppActions.FocusExplorer, AppActions.ShowProblems, AppActions.ShowBookmarks])
+            {
+                window.EditorArea.CodeEditor.Focus();
+                Assert.True(window.Perform(show));
+                Ui.Settle();
+                ActionContext on = window.Actions.Context();
+                Words refused = Refusals.KeysInWindow(Assert.IsType<ToolWindow>(on.ToolWindow).Title);
+                string[] offered = [.. atCaret.Where(id => window.Actions.WhyNot(id, on) != refused).Select(id => $"{id} ({window.Actions.WhyNot(id, on)?.English ?? "enabled"})")];
+                Assert.True(offered.Length == 0, $"With the keys in {on.ToolWindow!.Title}, these would act on the code at the caret, or say another reason: {string.Join(", ", offered)}");
+                Assert.True(show == AppActions.FocusExplorer || window.Actions.WhyNot(AppActions.Rename, on) == refused, $"Rename in {on.ToolWindow.Title} would act on the code at the caret");
+            }
+            window.EditorArea.CodeEditor.Focus();
+            Assert.Null(window.Actions.WhyNot(AppActions.MoveStatementDown, window.Actions.Context())?.Shown);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>On a connection of DB Deck's in each keymap Passenger carries, F2 opens its settings, as its menu shows, and
+    /// Rename the name of the connection, never a rename in the editor.</summary>
+    private void A_connections_keys_and_Rename_are_its_own_in_every_keymap()
+    {
+        using (SqliteConnection made = new($"Data Source={Path.Combine(folder, "weather.db")};Pooling=False"))
+        {
+            made.Open();
+            using SqliteCommand create = made.CreateCommand();
+            create.CommandText = "CREATE TABLE forecast (day TEXT PRIMARY KEY)";
+            create.ExecuteNonQuery();
+        }
+        TestFolders.Write(folder, "Notes.txt", Code);
+        string settings = TestFolders.Create("row-keys-settings-");
+        MainWindow window = Open(settings);
+        try
+        {
+            foreach (KeymapPreset preset in Enum.GetValues<KeymapPreset>())
+            {
+                window.ApplySettings(window.Settings with { Keymap = preset });
+                Ui.Settle();
+                Choose("weather.db");
+                Ui.Press(window, "F2");
+                Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseConnectionDialog>().Any(), $"F2 in {preset}'s keymap to open the connection's settings, the popup shown being {window.Popup}");
+                window.OwnedWindows.OfType<DatabaseConnectionDialog>().Single().Close();
+                Ui.Settle();
+                Choose("weather.db");
+                // Where F2 is Rename's own key, a connection's Edit has it, as its menu shows.
+                if (Ui.Shortcut(AppActions.Rename) == "F2")
+                {
+                    window.Perform(AppActions.Rename);
+                    Ui.Settle();
+                }
+                else
+                {
+                    Ui.Run(window, AppActions.Rename);
+                }
+                Assert.True(window.Popup is NamePopup { Text: "weather.db" }, $"Rename in {preset}'s keymap on a connection opened {window.Popup?.ToString() ?? "nothing"}, saying {window.Status}");
+                Ui.Press(window, "ESCAPE");
+            }
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { Keymap = KeymapPreset.VisualStudio });
+            Close(window);
+        }
+
+        void Choose(string name)
+        {
+            DatabaseNode row = window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == name);
+            Ui.Click(Ui.Row(window.DatabaseExplorer.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree"), row));
+        }
+    }
+
     private static Problem Broken => new(ProblemSeverity.Error, "The name 'x' does not exist", null, null, default, "Hello");
+
+    /// <summary>The folder in a window keeping its state in <paramref name="settings"/>, DB Deck shown with its connections found.</summary>
+    private MainWindow Open(string settings)
+    {
+        MainWindow window = Ui.Keeping(folder, settings);
+        window.OpenFile("Notes.txt");
+        window.ShowToolWindow(ToolWindowIds.Database);
+        Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Count > 0, () => window.Database.Said.English);
+        return window;
+    }
 
     /// <summary>A repository with a commit, one file changed since and another open in the editor, the keys in it.</summary>
     private MainWindow OpenWithChanges()

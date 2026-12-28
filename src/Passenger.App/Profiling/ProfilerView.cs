@@ -203,14 +203,7 @@ public sealed class ProfilerView : DockPanel
         kept.RowActed += (_, row) => OpenKept(row);
         kept.CaretMoved += (_, _) => ShowPair();
         kept.RowMenu = KeptMenu;
-        kept.KeyDown += (_, e) =>
-        {
-            if (e.Key == ListKeys.EditKey && e.KeyModifiers == KeyModifiers.None && ChosenKept is [{ } one])
-            {
-                RenameRequested?.Invoke(this, one);
-                e.Handled = true;
-            }
-        };
+        kept.RowEdited += (_, _) => Renames?.Run();
         compare = new Button { Name = "ProfilerCompare", [ShownWords.ContentProperty] = ProfilingWords.Compare, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
         compare.Click += (_, _) => ComparePair();
         comparison.MethodOpened += (_, method) => OpenRequested?.Invoke(this, OfComparison(method));
@@ -469,6 +462,9 @@ public sealed class ProfilerView : DockPanel
             CompareRequested?.Invoke(this, (earlier, later));
         }
     }
+
+    /// <summary>What Rename does with the keys on the one snapshot chosen; null elsewhere.</summary>
+    public RowAct? Renames => kept.IsKeyboardFocusWithin && ChosenKept is [{ } one] ? new RowAct(() => RenameRequested?.Invoke(this, one), null) : null;
 
     /// <summary>The chosen snapshots' menu: one opened, renamed, or compared with another; two compared.</summary>
     private IReadOnlyList<Control> KeptMenu() => ChosenKept switch

@@ -75,6 +75,9 @@ public sealed record IdeAction(string Id, Words Title, Words Group, Action<Actio
     public Words PlainTitle => Title.TrimmedEnd('…');
 }
 
+/// <summary>What one of the window's actions does on a row of a tool window's, and why it can't now; null where it can.</summary>
+public sealed record RowAct(Action Run, Words? WhyNot);
+
 /// <summary>Where an action runs: the tab shown and the file it is, its caret, the expression there, what has the keys (an
 /// editor, a text box, a tool window and the row chosen in it), and the debugger's state. Made as the action is asked
 /// for, before a menu or popup takes the keys.</summary>
