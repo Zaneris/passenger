@@ -155,9 +155,46 @@ public static class MachOFile
         return null;
     }
 
-    /// <summary>The libraries a thin Mach-O at an offset names; null where it is none. Its fields are little-endian, as every
-    /// Mac's since Intel.</summary>
+    /// <summary>The oldest macOS a program says it runs on ("14.0"), a universal one's first slice's; null where it says none.</summary>
+    public static string? OldestSystem(Stream program)
+    {
+        const uint Built = 0x32;
+        if (Slices(program) is not [(_, long offset), ..] || Commands(program, offset) is not { } commands)
+        {
+            return null;
+        }
+        foreach ((uint kind, int at, int length) in LoadCommands(commands))
+        {
+            if (kind == Built && length >= 16)
+            {
+                uint oldest = BinaryPrimitives.ReadUInt32LittleEndian(commands.AsSpan(at + 12));
+                return $"{oldest >> 16}.{(oldest >> 8) & 0xFF}";
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The libraries a thin Mach-O at an offset names; null where it is none.</summary>
     private static List<string>? Linked(Stream program, long offset)
+    {
+        if (Commands(program, offset) is not { } read)
+        {
+            return null;
+        }
+        List<string> libraries = [];
+        foreach ((uint kind, int at, int length) in LoadCommands(read))
+        {
+            if (Linking.Contains(kind) && length >= 12 && Named(read.AsSpan(at, length)) is { } library)
+            {
+                libraries.Add(library);
+            }
+        }
+        return libraries;
+    }
+
+    /// <summary>The load commands of a thin Mach-O at an offset, none where they are cut short; null where it is none. Its fields
+    /// are little-endian, as every Mac's since Intel.</summary>
+    private static byte[]? Commands(Stream program, long offset)
     {
         if (offset < 0 || Read(program, offset, 24) is not { } header || BinaryPrimitives.ReadUInt32LittleEndian(header) is not (Thin32 or Thin64))
         {
@@ -169,15 +206,7 @@ public static class MachOFile
         {
             return [];
         }
-        List<string> libraries = [];
-        foreach ((uint kind, int at, int length) in LoadCommands(read))
-        {
-            if (Linking.Contains(kind) && length >= 12 && Named(read.AsSpan(at, length)) is { } library)
-            {
-                libraries.Add(library);
-            }
-        }
-        return libraries;
+        return read;
     }
 
     /// <summary>A program's load commands, each's kind and where it lies, up to one whose length does not fit what is left.</summary>

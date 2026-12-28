@@ -1,4 +1,5 @@
-using Passenger.WindowsForms.Build;
+extern alias FormsBuild;
+using FormsBuild::Passenger.WindowsForms.Build;
 
 namespace Passenger.UnitTests.Forms;
 

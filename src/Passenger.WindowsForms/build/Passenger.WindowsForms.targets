@@ -239,6 +239,64 @@
     </ItemGroup>
   </Target>
 
+  <!-- dotnet publish -r for a Mac makes what a Mac takes for an app, NAME.app, and for Linux a folder with a desktop entry, its icon and an install.sh. One file stays one file, and
+       PassengerWindowsFormsBundle=false leaves a publish as the SDK makes it. ApplicationId names the app to the systems where the project has one. -->
+  <PropertyGroup Condition="'$(PassengerFormsOwnProgram)' == 'true' And '$(RuntimeIdentifier)' != '' And '$(PublishSingleFile)' != 'true' And '$(UseAppHost)' != 'false' And '$(PassengerWindowsFormsBundle)' != 'false'">
+    <PassengerFormsGiven Condition="$(RuntimeIdentifier.StartsWith('osx-'))">mac</PassengerFormsGiven>
+    <PassengerFormsGiven Condition="$(RuntimeIdentifier.StartsWith('linux-'))">linux</PassengerFormsGiven>
+  </PropertyGroup>
+
+  <Target Name="GiveOffWindows" AfterTargets="ComputeFilesToPublish" DependsOnTargets="_GetAppHostPaths;_GetAppHostCreationConfiguration" Condition="'$(PassengerFormsGiven)' != ''">
+    <PropertyGroup>
+      <PassengerFormsGivenIn>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'off-windows', 'given'))</PassengerFormsGivenIn>
+      <PassengerFormsIcon Condition="'$(ApplicationIcon)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(ApplicationIcon)'))</PassengerFormsIcon>
+      <PassengerFormsMacOnly Condition="'$(PassengerFormsGiven)' == 'mac'">&quot;$(AppHostSourcePath)&quot; @(IntermediateSatelliteAssembliesWithTargetPath->'%(Culture)', ' ')</PassengerFormsMacOnly>
+    </PropertyGroup>
+    <RemoveDir Directories="$(PassengerFormsGivenIn)" />
+    <Exec Command="&quot;$(PassengerFormsHost)&quot; &quot;$(PassengerFormsBuild)&quot; given $(PassengerFormsGiven) &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;$(PassengerFormsIcon)&quot; &quot;$(ApplicationId)&quot; &quot;$(PassengerFormsGivenIn)&quot; $(PassengerFormsMacOnly)" StandardOutputImportance="high" />
+    <!-- The program stands where a Mac looks for it, and all else where its seal takes any file: beside the program it takes no folder of a name with a dot, and no file but code. -->
+    <PropertyGroup Condition="'$(PassengerFormsGiven)' == 'mac'">
+      <PassengerFormsBundle>$([System.IO.File]::ReadAllText('$(PassengerFormsGivenIn)/name')).app/</PassengerFormsBundle>
+      <PassengerFormsStarts>$(PassengerFormsGivenIn)/$(AssemblyName)</PassengerFormsStarts>
+    </PropertyGroup>
+    <CreateAppHost Condition="'$(PassengerFormsGiven)' == 'mac'" AppHostSourcePath="$(AppHostSourcePath)" AppHostDestinationPath="$(PassengerFormsStarts)" AppBinaryName="../Resources/app/$(AssemblyName)$(TargetExt)"
+                   IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')" EnableMacOSCodeSign="true" DotNetSearchLocations="$(AppHostDotNetSearch)" AppRelativeDotNet="$(AppHostRelativeDotNet)" />
+    <ItemGroup>
+      <PassengerFormsBeside Remove="@(PassengerFormsBeside)" />
+      <PassengerFormsBeside Include="$(PassengerFormsGivenIn)/files/*" />
+      <PassengerFormsBeside>
+        <From>%(FullPath)</From>
+      </PassengerFormsBeside>
+    </ItemGroup>
+    <ItemGroup Condition="'$(PassengerFormsGiven)' == 'mac'">
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.RelativePath)' == '$(AssemblyName)'" />
+      <ResolvedFileToPublish>
+        <RelativePath>$(PassengerFormsBundle)Contents/Resources/app/%(ResolvedFileToPublish.RelativePath)</RelativePath>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Include="$(PassengerFormsStarts)" RelativePath="$(PassengerFormsBundle)Contents/MacOS/$(AssemblyName)" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(PassengerFormsBeside)" Condition="'%(PassengerFormsBeside.Extension)' == '.plist'" RelativePath="$(PassengerFormsBundle)Contents/%(PassengerFormsBeside.Filename)%(PassengerFormsBeside.Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(PassengerFormsBeside)" Condition="'%(PassengerFormsBeside.Extension)' == '.icns'" RelativePath="$(PassengerFormsBundle)Contents/Resources/%(PassengerFormsBeside.Filename)%(PassengerFormsBeside.Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <!-- A file of the app's own by one of these names is the one that goes. -->
+    <ItemGroup Condition="'$(PassengerFormsGiven)' == 'linux'">
+      <PassengerFormsByName Include="@(PassengerFormsBeside->'%(Filename)%(Extension)')" />
+      <PassengerFormsByName Remove="@(ResolvedFileToPublish->'%(RelativePath)')" />
+      <ResolvedFileToPublish Include="@(PassengerFormsByName->'%(From)')" RelativePath="%(PassengerFormsByName.Identity)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <!-- An app of an earlier publish here goes first, with whatever it wrote beside itself as it was tried. -->
+    <RemoveDir Directories="$(PublishDir)$(PassengerFormsBundle)" Condition="'$(PassengerFormsGiven)' == 'mac' And Exists('$(PublishDir)$(PassengerFormsBundle)Contents/Resources/app/Passenger.WindowsForms')" />
+  </Target>
+
+  <!-- Sealed by nobody's name, as Apple Silicon wants of any code, a Mac offers whoever downloads it to open it anyway; not sealed whole, it calls it damaged. -->
+  <Target Name="SealOffWindows" AfterTargets="CopyFilesToPublishDirectory" Condition="'$(PassengerFormsGiven)' == 'mac'">
+    <Exec Condition="Exists('/usr/bin/codesign')" Command="/usr/bin/codesign --force --sign - &quot;$(PublishDir)$(PassengerFormsBundle.TrimEnd('/'))&quot;" StandardErrorImportance="low" ContinueOnError="WarnAndContinue" />
+    <Warning Condition="!Exists('/usr/bin/codesign')" Code="PWF0011" Text="$(PassengerFormsBundle.TrimEnd('/')) isn't sealed, which only a Mac does, so one that downloads it calls it damaged: publish it on a Mac, or run codesign --force --sign - on it there" />
+  </Target>
+  <Target Name="TellGivenOffWindows" AfterTargets="Publish" Condition="'$(PassengerFormsGiven)' != ''">
+    <Message Importance="high" Text="  $(MSBuildProjectName) -> $([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))$(PassengerFormsBundle)" />
+    <Message Importance="high" Condition="'$(SelfContained)' != 'true'" Text="  It starts where .NET $([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')) is installed, and nothing tells a person who has none: --self-contained makes one that brings its own" />
+  </Target>
+
   <Target Name="HoldToServedOffWindows" BeforeTargets="ProcessFrameworkReferences;PrepareForBuild" Condition="'$(PassengerFormsOwnProgram)' == 'true'">
     <ItemGroup>
       <PassengerFormsServed Include="$(PassengerFormsReleases)net*/forms.txt" />

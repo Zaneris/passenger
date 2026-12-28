@@ -10,6 +10,7 @@ namespace Passenger.Tests.Forms;
 
 /// <summary>The package Passenger.WindowsForms as an app has it: packed, restored from a folder into a package cache with nothing of ours in it, and the app built, run and
 /// published with that alone, in a folder where nothing of Passenger's is in reach.</summary>
+[AboutMacOS]
 [Collection(Beside.Name)]
 public sealed class FormsPackageTests
 {
@@ -41,18 +42,24 @@ public sealed class FormsPackageTests
         // Here, after a build for Windows in the same folder, and again with nothing changed.
         Assert.Contains("warning PWF1001", await DotnetAsync("App", "build", "-p:RunAnalyzers=true"), StringComparison.Ordinal);
         string built = Path.Combine(folder, "App", "bin", "Debug", FormsPackage.Framework);
-        Assert.Equal(["made before Main", "1 of the database", "of the library: True", "arguments one,two", "its own file: True", "ended"], await RunAsync(Path.Combine(built, "App"), "one", "two"));
+        Assert.Equal(["made before Main", "1 of the database", "of the library: True", "arguments one,two", "its own file: True", "one it names alone: False", "ended"], await RunAsync(Path.Combine(built, "App"), "one", "two"));
         Assert.All(Directory.EnumerateFiles(built, "Passenger.*.resources.dll", SearchOption.AllDirectories), each => Assert.StartsWith(Ours, PathNames.Relative(each, built), StringComparison.Ordinal));
         await DotnetAsync("App", "build", "-r", "win-x64");
         await DotnetAsync("App", "build");
         Assert.Equal("2 of the database", (await RunAsync(Path.Combine(built, "App")))[1]);
 
         // Published for any system's .NET, and for this one.
-        string any = Path.Combine(folder, "any"), one = Path.Combine(folder, "one");
+        string any = Path.Combine(folder, "any"), given = Path.Combine(folder, "one");
         await DotnetAsync("App", "publish", "-o", any);
-        await DotnetAsync("App", "publish", "-o", one, "-r", FormsPackage.Machine, "--no-self-contained");
+        await DotnetAsync("App", "publish", "-o", given, "-r", FormsPackage.Machine, "--no-self-contained");
+        (string one, string started) = OperatingSystem.IsMacOS() ? await BundledAsync(given) : (given, Path.Combine(given, "App"));
         Assert.Equal("3 of the database", (await RunAsync(Path.Combine(any, "App")))[1]);
-        Assert.Equal("4 of the database", (await RunAsync(Path.Combine(one, "App")))[1]);
+        Assert.Equal("4 of the database", (await RunAsync(started))[1]);
+        if (OperatingSystem.IsMacOS())
+        {
+            // From the disk's top folder, where the Finder starts every app.
+            Assert.Contains("one it names alone: True", await RunAsync(started, display: null, [], from: "/"));
+        }
         Assert.False(Directory.Exists(Path.Combine(one, Ours, "runtimes")), "A publish for one system carries the others' libraries");
         Assert.True(File.Exists(Path.Combine(one, Ours, "THIRD-PARTY-NOTICES.txt")), "Whoever is given the app isn't given the licences of what it carries");
         Assert.True(File.Exists(Path.Combine(one, Ours, "ja", "Passenger.Win32.resources.dll")), "The words of what an app runs over are not in its languages");
@@ -60,19 +67,26 @@ public sealed class FormsPackageTests
         // In windows of its own, of an X server that draws to memory: by what the package brings to show them, no test's.
         if (OperatingSystem.IsLinux() && await VirtualDisplays.OpenAsync(TestContext.Current.CancellationToken) is { } display)
         {
-            Assert.Equal("5 of the database", (await RunAsync(Path.Combine(one, "App"), display, []))[1]);
+            Assert.Equal("5 of the database", (await RunAsync(started, display, []))[1]);
         }
 
         if (OperatingSystem.IsLinux())
         {
             // Where nobody can see it, that is said in a line, and no code of anybody's is named.
-            ProcessStartInfo blind = ChildProcesses.Command(Path.Combine(one, "App"), []);
+            ProcessStartInfo blind = ChildProcesses.Command(started, []);
             FormsAppRun.AtHome(blind, Path.Combine(folder, "home"));
             blind.Environment.Remove("DISPLAY");
             ChildResult told = await ChildProcesses.RunAsync(blind, cancel: TestContext.Current.CancellationToken);
             Assert.Equal(1, told.ExitCode);
             Assert.Contains("DISPLAY", told.Error, StringComparison.Ordinal);
             Assert.DoesNotContain("   at ", told.Error, StringComparison.Ordinal);
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            string moved = Path.Combine(folder, "it's \"$one\" off");
+            Directory.Move(one, moved);
+            await ListedAsync(moved);
         }
 
         // As one file, with what the app itself keeps beside it where it looks for that on Windows.
@@ -87,6 +101,43 @@ public sealed class FormsPackageTests
         MakeVisualBasicApp(version);
         await DotnetAsync("Basic", "build");
         Assert.Equal(["its Startup came", "signed in: True"], await RunAsync(Path.Combine(folder, "Basic", "bin", "Debug", FormsPackage.Framework, "Basic")));
+    }
+
+    /// <summary>An app for a Mac is one a Mac takes whole, by its own word; where its files are, and its program.</summary>
+    private async Task<(string Files, string Program)> BundledAsync(string published)
+    {
+        string bundle = Assert.Single(Directory.GetFileSystemEntries(published)), contents = Path.Combine(bundle, "Contents"), program = Path.Combine(contents, "MacOS", "App");
+        Assert.Equal("Shop Till.app", Path.GetFileName(bundle));
+        ChildResult sealedWhole = await ChildProcesses.RunAsync(ChildProcesses.Command("codesign", ["--verify", "--strict", "--deep", bundle]), cancel: TestContext.Current.CancellationToken);
+        Assert.True(sealedWhole.Succeeded, sealedWhole.Error);
+        ChildResult read = await ChildProcesses.RunAsync(ChildProcesses.Command("plutil", ["-extract", "CFBundleIconFile", "raw", Path.Combine(contents, "Info.plist")]), cancel: TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(Path.Combine(contents, "Resources", read.Output.Trim())), read.Output + read.Error);
+        return (Path.Combine(contents, "Resources", "app"), program);
+    }
+
+    /// <summary>An app for Linux is put among a person's by its script, wherever its folder lies and whatever that is called, and taken out again.</summary>
+    private async Task ListedAsync(string published)
+    {
+        string home = Path.Combine(folder, "home"), entry = Path.Combine(home, "data", "applications", "app.desktop");
+        await InstallAsync();
+        string[] says = File.ReadAllLines(entry);
+        Assert.Contains("Name=Shop Till", says);
+        Assert.Contains("Path=" + published, says);
+        Assert.Contains("Icon=" + Path.Combine(published, "app.png"), says);
+        // As a desktop reads it: a text whose \\ is one \, then a command's word between its quotes.
+        string command = says.Single(line => line.StartsWith("Exec=", StringComparison.Ordinal))["Exec=\"".Length..^1].Replace("\\\\", "\\", StringComparison.Ordinal);
+        Assert.Equal(Path.Combine(published, "App"), command.Replace("\\\"", "\"", StringComparison.Ordinal).Replace("\\$", "$", StringComparison.Ordinal));
+        await InstallAsync("--uninstall");
+        Assert.False(File.Exists(entry));
+        Assert.True(File.Exists(Path.Combine(published, "App")));
+
+        async Task InstallAsync(params string[] arguments)
+        {
+            ProcessStartInfo start = ChildProcesses.Command(Path.Combine(published, "install.sh"), arguments);
+            FormsAppRun.AtHome(start, home);
+            ChildResult ran = await ChildProcesses.RunAsync(start, cancel: TestContext.Current.CancellationToken);
+            Assert.True(ran.Succeeded, ran.Output + ran.Error);
+        }
     }
 
     /// <summary>What can't run off Windows is named by the build, and never found out at a start.</summary>
@@ -165,8 +216,9 @@ public sealed class FormsPackageTests
         // The client's version is the repository's, whose restore has it already.
         XDocument central = XDocument.Load(Path.Combine(Debuggees.Root, "Directory.Packages.props"));
         string Of(string package) => $"<PackageReference Include=\"{package}\" Version=\"{central.Descendants("PackageVersion").Single(each => each.Attribute("Include")?.Value == package).Attribute("Version")!.Value}\" />";
-        File.WriteAllText(Path.Combine(app, "App.csproj"), FormsPackage.Project(version, FormsPackage.Framework, string.Empty, Of("Microsoft.Data.SqlClient") + Of("Microsoft.Bcl.Cryptography") + "<Content Include=\"note.txt\" CopyToOutputDirectory=\"PreserveNewest\" /><ProjectReference Include=\"../Library/Library.csproj\" />"));
+        File.WriteAllText(Path.Combine(app, "App.csproj"), FormsPackage.Project(version, FormsPackage.Framework, "<AssemblyTitle>Shop Till</AssemblyTitle><ApplicationIcon>till.ico</ApplicationIcon>", Of("Microsoft.Data.SqlClient") + Of("Microsoft.Bcl.Cryptography") + "<Content Include=\"note.txt\" CopyToOutputDirectory=\"PreserveNewest\" /><ProjectReference Include=\"../Library/Library.csproj\" />"));
         File.WriteAllText(Path.Combine(app, "note.txt"), "a note");
+        File.Copy(Path.Combine(Debuggees.Root, "src", "Passenger.App", "Assets", "Passenger.ico"), Path.Combine(app, "till.ico"));
         File.WriteAllText(Path.Combine(library, "Library.csproj"), $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
@@ -210,6 +262,7 @@ public sealed class FormsPackageTests
                     Application.Run(First);
                     Console.WriteLine($"arguments {string.Join(',', arguments)}");
                     Console.WriteLine($"its own file: {File.Exists(Path.Combine(AppContext.BaseDirectory, "note.txt"))}");
+                    Console.WriteLine($"one it names alone: {File.Exists("note.txt")}");
                     Console.WriteLine("ended");
                 }
 
@@ -289,9 +342,9 @@ public sealed class FormsPackageTests
     private Task<string[]> RunAsync(string program, params string[] arguments) => RunAsync(program, display: null, arguments);
 
     /// <summary>What an app says until it ends by itself: seen by nobody, or on an X server's display.</summary>
-    private async Task<string[]> RunAsync(string program, string? display, string[] arguments)
+    private async Task<string[]> RunAsync(string program, string? display, string[] arguments, string? from = null)
     {
-        ProcessStartInfo start = ChildProcesses.Command(program, arguments);
+        ProcessStartInfo start = ChildProcesses.Command(program, arguments, from);
         FormsAppRun.AtHome(start, Path.Combine(folder, "home"));
         Directory.CreateDirectory(Path.Combine(folder, "home"));
         if (display is null)

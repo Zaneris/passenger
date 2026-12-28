@@ -35,6 +35,7 @@ public class MachOFileTests
         ("Files of no mach o are none a java class that begins as a universal program too", Files_of_no_mach_o_are_none_a_java_class_that_begins_as_a_universal_program_too),
         ("A program cut short gives what is there and a size past its end reads no further", A_program_cut_short_gives_what_is_there_and_a_size_past_its_end_reads_no_further),
         ("A slice past the programs end adds nothing to those that are there", A_slice_past_the_programs_end_adds_nothing_to_those_that_are_there),
+        ("A program says the oldest macOS it runs on", A_program_says_the_oldest_macos_it_runs_on),
         ("A function lies from its symbol to the next of its section as offsets into its image", A_function_lies_from_its_symbol_to_the_next_of_its_section_as_offsets_into_its_image),
         ("A program with no symbol table or a table past its end names no function", A_program_with_no_symbol_table_or_a_table_past_its_end_names_no_function),
         ("The runtimes own library names where its tiering worker starts", The_runtimes_own_library_names_where_its_tiering_worker_starts),
@@ -109,6 +110,23 @@ public class MachOFileTests
         byte[] program = MachOBytes.Universal(MachOBytes.Thin(LibSystem), MachOBytes.Thin(AppKit));
         BinaryPrimitives.WriteUInt32BigEndian(program.AsSpan(8 + 20 + 8), int.MaxValue);
         Assert.Equal([LibSystem], Linked(program));
+    }
+
+    private void A_program_says_the_oldest_macos_it_runs_on()
+    {
+        const int Oldest = 32 + 12;
+        byte[] built = MachOBytes.Commands((0x32, "sdk"));
+        BinaryPrimitives.WriteUInt32LittleEndian(built.AsSpan(Oldest), (14 << 16) | (2 << 8) | 1);
+        Assert.Equal("14.2", Of(built));
+        Assert.Equal("14.2", Of(MachOBytes.Universal(built, built)));
+        Assert.Null(Of(MachOBytes.Thin(LibSystem)));
+        Assert.Null(Of("no program"u8.ToArray()));
+
+        static string? Of(byte[] program)
+        {
+            using MemoryStream stream = new(program);
+            return MachOFile.OldestSystem(stream);
+        }
     }
 
     private void A_function_lies_from_its_symbol_to_the_next_of_its_section_as_offsets_into_its_image()

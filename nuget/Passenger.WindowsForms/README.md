@@ -14,9 +14,13 @@ Runs a Windows Forms app on macOS and Linux, with its forms, its code and its Wi
 Add both to the app's own project, not only to a library it references. Then, on any system the .NET SDK runs on:
 
 - `dotnet run` starts the app.
-- `dotnet publish -r osx-arm64` (`osx-x64`, `linux-x64`, `linux-arm64`) makes it for another system, with `--self-contained` for one without .NET.
+- `dotnet publish -r osx-arm64` (or `osx-x64`) makes `Your App.app`, which a Mac takes for any other app: with its name, its version and its icon, those your project gives the Windows one.
+- `dotnet publish -r linux-x64` (or `linux-arm64`) makes a folder with an `install.sh`, which puts the app among a person's own on the desktop, and takes it out again with `--uninstall`.
+- `--self-contained` with either makes one for people who have no .NET.
 - `-p:PublishSingleFile=true` makes one file of it. .NET lays out what is in it in a folder of the person's at the first start; the app's own files stay beside it, as on Windows.
 - `dotnet publish -r win-x64` makes the Windows app it always was: this package adds nothing to it.
+
+Publish for each system on that system where you can, as a job of GitHub Actions does: only a Mac can seal an app for Macs, and Windows doesn't keep which files are programs. An app others download is best signed by you: Apple's `codesign` and `notarytool` take the `.app` as it is, each `.dylib` in it signed first. `-p:PassengerWindowsFormsBundle=false` leaves the files as they are, for a package of your own.
 
 **This is an early preview**, for trying your app and telling us what doesn't work yet:
 

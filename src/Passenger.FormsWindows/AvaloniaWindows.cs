@@ -319,7 +319,7 @@ internal sealed class AvaloniaWindows : WindowSystem
 internal sealed class FormsApplication : Application
 {
     /// <summary>A Mac's menu bar and its Dock call the app by this.</summary>
-    public FormsApplication() => Name = Starting.AppName;
+    public FormsApplication() => Name = Starting.Title;
 
     public override void Initialize() => Styles.Add(new Style(root => root.OfType<PopupRoot>())
     {

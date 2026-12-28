@@ -1,8 +1,9 @@
+extern alias FormsBuild;
 using System.Reflection.PortableExecutable;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Passenger.WindowsForms.Build;
+using FormsBuild::Passenger.WindowsForms.Build;
 
 namespace Passenger.UnitTests.Forms;
 

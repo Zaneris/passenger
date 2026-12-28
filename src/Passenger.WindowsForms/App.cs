@@ -59,6 +59,7 @@ public static class App
         StartLayer();
         Watch();
         StandByTheFile();
+        StandInTheFolder();
         if (AppContext.GetData(ServesData) is not Action<Thread> serves)
         {
             Threads.Main = Thread.CurrentThread;
@@ -133,6 +134,17 @@ public static class App
             && Path.GetDirectoryName(program) is { } beside && !File.Exists(Path.Combine(beside, Assembly.GetEntryAssembly()?.GetName().Name + ".dll")))
         {
             AppContext.SetData(Base, Path.EndsInDirectorySeparator(beside) ? beside : beside + Path.DirectorySeparatorChar);
+        }
+    }
+
+    /// <summary>Has an app opened from the Finder, which starts every one in the disk's top folder, look for a file it names without one where it itself lies, as an app opened from
+    /// Windows' own menu or desktop does.</summary>
+    [DebuggerNonUserCode]
+    private static void StandInTheFolder()
+    {
+        if (OperatingSystem.IsMacOS() && Environment.CurrentDirectory == "/" && Directory.Exists(AppContext.BaseDirectory))
+        {
+            Environment.CurrentDirectory = AppContext.BaseDirectory;
         }
     }
 

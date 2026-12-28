@@ -12,7 +12,8 @@ namespace Passenger.WindowsForms.Build;
 /// changed all the helpers stand in for by name, for code edited while the app runs. Apart from them, <c>scripts PROJECT SOLUTION INTO</c> gathers the
 /// scripts the app's database is made by (<see cref="ScriptFiles"/>), and <c>published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE...</c> says which of them a
 /// publish leaves out, and writes that to a file for the app (<see cref="PublishedScripts"/>); <c>dependencies DEPS FOLDER (ID/VERSION FILE...)...</c> names
-/// Microsoft's Windows Forms in the app's .deps.json (<see cref="Dependencies"/>).</summary>
+/// Microsoft's Windows Forms in the app's .deps.json (<see cref="Dependencies"/>); <c>given SYSTEM ASSEMBLY ICON IDENTIFIER INTO [HOST LANGUAGE...]</c> writes what macOS or
+/// Linux wants beside a published app to a folder (<see cref="MacBundle"/>, <see cref="LinuxEntry"/>).</summary>
 public static class Program
 {
     private const string By = "Passenger.WindowsForms", Stays = "its calls stay as they are, and those only Windows takes fail elsewhere";
@@ -75,6 +76,9 @@ public static class Program
                 case ["answered", { } library, { } into]:
                     File.WriteAllLines(into, Imports.AnsweredBy(library).Order(StringComparer.Ordinal));
                     return 0;
+                case ["given", ("mac" or "linux") and { } system, { } assembly, { } icon, { } identifier, { } into, .. string[] rest]:
+                    Give(system, assembly, icon, identifier, into, rest);
+                    return 0;
                 default:
                     Console.Error.WriteLine($"{By} : error PWF0001: takes [answers FILE] [names] app ASSEMBLY HELPERS [start], others FOLDER HELPERS ASSEMBLY..., tell ASSEMBLY HELPERS, scripts PROJECT SOLUTION INTO, published SCRIPTS PROJECT SOLUTION LEFT CARRIED FILE..., or packages ANSWERS ASSETS LIST FILE...");
                     return 1;
@@ -100,6 +104,29 @@ public static class Program
             Console.Error.WriteLine($"{By} : error PWF0009: {e.Message}");
             return 1;
         }
+    }
+
+    /// <summary>Writes what a system wants beside a published app, and in <c>name</c> what its folder is called.</summary>
+    private static void Give(string system, string assembly, string icon, string identifier, string into, string[] rest)
+    {
+        AppFacts app = AppFacts.Of(assembly);
+        IconPictures? pictures = icon.Length == 0 ? null : IconPictures.Of(File.ReadAllBytes(icon));
+        if (icon.Length > 0 && pictures is null)
+        {
+            Console.WriteLine($"{By} : warning PWF0010: {Path.GetFileName(icon)} holds no picture that can be read, so the app has the system's own icon for programs here");
+        }
+        identifier = identifier.Length == 0 ? app.Identifier : identifier;
+        string files = Path.Combine(into, "files");
+        Directory.CreateDirectory(files);
+        if (system == "mac")
+        {
+            MacBundle.Write(files, app, identifier, pictures, rest[0], rest[1..]);
+        }
+        else
+        {
+            LinuxEntry.Write(files, app, identifier, pictures);
+        }
+        File.WriteAllText(Path.Combine(into, "name"), app.FileName);
     }
 
     private static int Published(string scripts, (string Folder, string Solution) project, string left, string carried, string[] files)

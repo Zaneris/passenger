@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Threading;
 using Passenger.Editor;
@@ -26,7 +27,10 @@ public static class Starting
     }
 
     /// <summary>What the app is called where the desktop names it: its assembly's name, as in a publish of it.</summary>
-    internal static string AppName => AppContext.GetData(WindowsForms.App.NameData) as string ?? System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? AppDomain.CurrentDomain.FriendlyName;
+    internal static string AppName => AppContext.GetData(WindowsForms.App.NameData) as string ?? Assembly.GetEntryAssembly()?.GetName().Name ?? AppDomain.CurrentDomain.FriendlyName;
+
+    /// <summary>What a person knows the app by, which Windows and its bundle on a Mac show: its title, where another program doesn't run it.</summary>
+    internal static string Title => AppContext.GetData(WindowsForms.App.NameData) is null && Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyTitleAttribute>()?.Title is { Length: > 0 } title ? title : AppName;
 
     /// <summary>X11's options: the class a desktop groups windows by is the app's. Where a window is drawn without a GPU, its framebuffer is kept from frame to frame, so a frame draws
     /// what changed and copies no whole window, as the IDE's own windows do.</summary>

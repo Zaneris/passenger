@@ -1,3 +1,4 @@
+extern alias FormsBuild;
 using System.Data;
 using System.Diagnostics;
 using System.IO.Compression;
@@ -17,7 +18,7 @@ using System.Xml.XPath;
 using System.Xml.Xsl;
 using Microsoft.VisualBasic.FileIO;
 using Passenger.WindowsForms;
-using Passenger.WindowsForms.Build;
+using FormsBuild::Passenger.WindowsForms.Build;
 
 namespace Passenger.UnitTests.Forms;
 

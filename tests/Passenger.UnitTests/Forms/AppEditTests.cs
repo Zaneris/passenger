@@ -1,3 +1,4 @@
+extern alias FormsBuild;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
@@ -7,7 +8,7 @@ using System.Security.Cryptography;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
-using Passenger.WindowsForms.Build;
+using FormsBuild::Passenger.WindowsForms.Build;
 
 namespace Passenger.UnitTests.Forms;
 
@@ -307,7 +308,7 @@ public sealed class AppEditTests : IDisposable
         static string[] HelpersIn(string path)
         {
             using PEReader file = new(File.OpenRead(path));
-            return [.. global::Passenger.WindowsForms.Build.Helpers.In(file.GetMetadataReader()).Order(StringComparer.Ordinal)];
+            return [.. FormsBuild::Passenger.WindowsForms.Build.Helpers.In(file.GetMetadataReader()).Order(StringComparer.Ordinal)];
         }
     }
 
@@ -383,7 +384,7 @@ public sealed class AppEditTests : IDisposable
             Module module = context.LoadFromStream(app).ManifestModule;
             using PEReader file = new(File.OpenRead(path));
             // Resolved as the runtime resolves a call: by the name, in the assembly it says, with the very types it takes.
-            string[] named = [.. global::Passenger.WindowsForms.Build.Helpers.NamedBy(file.GetMetadataReader()).Values.Select(token => module.ResolveMethod(token)!.Name).Order(StringComparer.Ordinal)];
+            string[] named = [.. FormsBuild::Passenger.WindowsForms.Build.Helpers.NamedBy(file.GetMetadataReader()).Values.Select(token => module.ResolveMethod(token)!.Name).Order(StringComparer.Ordinal)];
             Assert.Equal([.. standing.GetType("Passenger.WindowsForms.Stands")!.GetMethods(BindingFlags.Public | BindingFlags.Static).Select(method => method.Name).Append("Run").Order(StringComparer.Ordinal)], named);
         }
         finally
@@ -434,7 +435,7 @@ public sealed class AppEditTests : IDisposable
         File.Copy(helpers, Path.Combine(folder, "changed", Path.GetFileName(helpers)));
         AppEdit.Make(compiled, path, helpers, starts: true, names: true);
         using PEReader file = new(new MemoryStream(File.ReadAllBytes(path)));
-        Dictionary<string, int> named = global::Passenger.WindowsForms.Build.Helpers.NamedBy(file.GetMetadataReader());
+        Dictionary<string, int> named = FormsBuild::Passenger.WindowsForms.Build.Helpers.NamedBy(file.GetMetadataReader());
         int exists = named.Single(each => each.Key.Contains(".Exists(", StringComparison.Ordinal)).Value, known = named.Single(each => each.Key.Contains(".Folder(", StringComparison.Ordinal)).Value;
         Guid module = file.GetMetadataReader().GetGuid(file.GetMetadataReader().GetModuleDefinition().Mvid);
         ChangedAssembly changed = ChangedAssembly.Of(path, module)!;
