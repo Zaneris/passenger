@@ -16,6 +16,7 @@ internal static class Program
         ["mdi-hands"] = MdiForms.AskHands,
         ["mdi-menus"] = MdiMenus.Ask,
         ["fronts"] = Fronts.Ask,
+        ["stacked"] = Stacked.Ask,
         ["clicks"] = Clicks.Ask,
         ["boxes"] = Boxes.Ask,
         ["controls"] = Controls.Ask,

@@ -346,10 +346,26 @@ internal static class Hands
 
     private static Window Named(string title) => Windows.First(window => window.Title?.Replace(' ', '_') == title);
 
-    private static Window? Under(PixelPoint at) =>
-        Windows.LastOrDefault(window => window.IsVisible && new Rect(window.Position.X, window.Position.Y, window.ClientSize.Width, window.ClientSize.Height).Contains(new Point(at.X, at.Y)));
+    /// <summary>The windows there are, the front one last: as each was shown or, since then, pressed.</summary>
+    private static readonly List<Window> Stand = [];
 
-    /// <summary>The mouse at a point of the screen, over the window that is there, the one shown last before any other.</summary>
+    private static Window? Under(PixelPoint at)
+    {
+        Window[] now = [.. Windows.Where(window => window.IsVisible)];
+        Stand.RemoveAll(window => !now.Contains(window));
+        Stand.AddRange(now.Except(Stand));
+        return Stand.LastOrDefault(window => new Rect(window.Position.X, window.Position.Y, window.ClientSize.Width, window.ClientSize.Height).Contains(new Point(at.X, at.Y)));
+    }
+
+    /// <summary>A desktop brings the window that is pressed to the front, those it owns still over it.</summary>
+    private static void Raise(Window pressed)
+    {
+        Window[] raised = [pressed, .. Stand.Where(window => window.Owner == pressed)];
+        Stand.RemoveAll(raised.Contains);
+        Stand.AddRange(raised);
+    }
+
+    /// <summary>The mouse at a point of the screen, over the window that is there, the front one before any other.</summary>
     private static void Point(string[] asked)
     {
         (int x, int y) = (Number(asked[^2]), Number(asked[^1]));
@@ -364,6 +380,7 @@ internal static class Hands
                 break;
             case "down":
                 over.MouseMove(at);
+                Raise(over);
                 over.MouseDown(at, Enum.Parse<MouseButton>(asked[1]));
                 held = over;
                 break;

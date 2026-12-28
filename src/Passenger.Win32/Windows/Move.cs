@@ -95,7 +95,14 @@ internal sealed unsafe class Move
             window.ExtendedStyle = asked.After == Place.Topmost ? window.ExtendedStyle | ExtendedStyle.Topmost : window.ExtendedStyle & ~ExtendedStyle.Topmost;
         }
         Window[] order = [.. Desk.SiblingsOf(window)];
-        Desk.Stand(window, asked.After);
+        if (window.Parent is null && asked.After == Place.Top)
+        {
+            Desk.Raise(window);
+        }
+        else
+        {
+            Desk.Stand(window, asked.After);
+        }
         return !order.SequenceEqual(Desk.SiblingsOf(window));
     }
 

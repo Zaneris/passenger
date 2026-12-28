@@ -140,6 +140,21 @@ public sealed class FormsWindowsTests
                 await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window is { Title: "Renamed", State: "Normal" }), "the window stays small, which the form is not");
             });
         }
+        if (hands.HasManager)
+        {
+            await Flow.StepAsync("a button is pressed in a form the person came back to, over another form of the app's now behind it", async () =>
+            {
+                await app.AskAsync("beside");
+                await app.SaysAsync("beside shown");
+                await UntilAsync(async () => (await hands.WindowsAsync()).Any(window => window.Title == "Beside"), "the second form has no window");
+                await PressAsync(hands, parts["other"].Right - 4, parts["other"].Bottom - 4);
+                await app.SaysAsync("other click");
+                await PressOnceOverAsync(app, parts["button"], "button enter");
+                await app.SaysAsync("button click");
+                await hands.CloseAsync("Beside");
+                await UntilAsync(async () => (await hands.WindowsAsync()).All(window => window.Title != "Beside"), "the second form stays once it is closed");
+            });
+        }
         await Flow.StepAsync("a dialog stands over its form, which takes nothing until it is answered", async () =>
         {
             app.Said();

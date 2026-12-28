@@ -88,12 +88,48 @@ internal static unsafe class Desk
             siblings.Remove(window);
             int at = after switch
             {
-                Place.Top or Place.Topmost or Place.NotTopmost => 0,
+                Place.Top or Place.Topmost or Place.NotTopmost => window.Parent is null ? Below(window) : 0,
                 Place.Bottom => siblings.Count,
                 _ => Of(after) is { } front && siblings.IndexOf(front) is >= 0 and int found ? found + 1 : 0,
             };
             siblings.Insert(at, window);
         }
+    }
+
+    /// <summary>Brings a top window to the front with all that own it and that it owns, those above their owners as they stood, as Windows does whichever of them a person goes
+    /// to. By this order a button is known to be let go of over itself, not over a window behind.</summary>
+    public static void Raise(Window window)
+    {
+        lock (Gate)
+        {
+            Window first = window;
+            while (Of(first.Owner) is { } owner)
+            {
+                first = owner;
+            }
+            Window[] all = [.. Standing.Where(top => top == first || IsOwnedBy(top, first))];
+            all = [.. all.Where(top => IsOwnedBy(top, window)), window, .. all.Where(top => top != window && !IsOwnedBy(top, window))];
+            Standing.RemoveAll(all.Contains);
+            foreach (Window top in all.Reverse())
+            {
+                Standing.Insert(Below(top), top);
+            }
+        }
+    }
+
+    /// <summary>The first place a top window may stand at: below those that lie over all others, unless it is one.</summary>
+    private static int Below(Window window) => window.HasExtended(ExtendedStyle.Topmost) ? 0 : Standing.TakeWhile(top => top.HasExtended(ExtendedStyle.Topmost)).Count();
+
+    private static bool IsOwnedBy(Window top, Window owner)
+    {
+        for (Window? at = Of(top.Owner); at is not null; at = Of(at.Owner))
+        {
+            if (at == owner)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>Takes a window from among its siblings.</summary>
@@ -169,6 +205,10 @@ internal static unsafe class Desk
             });
         }
         nint before = Active;
+        if (before != window.Handle || byPress)
+        {
+            Raise(window);
+        }
         if (before == window.Handle)
         {
             return;
@@ -242,18 +282,6 @@ internal static unsafe class Desk
         Activate(over);
         Shown.Front(over);
         return true;
-
-        static bool IsOwnedBy(Window top, Window owner)
-        {
-            for (Window? at = Of(top.Owner); at is not null; at = Of(at.Owner))
-            {
-                if (at == owner)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
     }
 
     /// <summary>The keys given to a window of the calling thread, or to none, each of the two told; its top window comes to the front

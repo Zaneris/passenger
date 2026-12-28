@@ -94,6 +94,7 @@ public sealed partial class Win32AnswersTests
     [InlineData(MdiHands)]
     [InlineData(MdiMenus)]
     [InlineData("fronts")]
+    [InlineData("stacked")]
     [InlineData("clicks")]
     [InlineData("bars")]
     [InlineData("typing")]
