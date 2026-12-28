@@ -2170,11 +2170,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             }
         }
         choice.Began = true;
+        if (builds.LastBeside is { } script)
+        {
+            AgentCall.Say(string.Create(CultureInfo.InvariantCulture, $"Running {name}: waiting up to {Math.Max(0, waitSeconds)} s for it to end or its host to start"));
+            return await ProgramUpAsync(script, string.Empty, waitSeconds, 200, cancel);
+        }
         if (builds.CopiesOf(name) is { Count: > 0 } copies)
         {
-            // Its copies, or a script beside what else runs, run each in a tab of its own, as a run of several parts' programs do.
-            RunResult ran = await ProgramsRunAsync(name, ([], copies, []), waitSeconds, cancel);
-            return copies is [{ Ended: { IsCompletedSuccessfully: true } over }] ? ran with { ExitCode = await over } : ran;
+            // Its copies run each in a tab of the Run window of its own, as a run of several parts' programs do.
+            return await ProgramsRunAsync(name, ([], copies, []), waitSeconds, cancel);
         }
         if (builds.Containers is { } running)
         {
@@ -2378,14 +2382,23 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new InvalidOperationException($"{part.Name} could not restart: {Tail(part.Runner.ForAgents(), 5)}");
         }
-        HeardServing serving = new(() => part, () => null, part.Runner.Shown, () => part.Plan);
-        // A part's console raises nothing an agent's wait can hear as a whole: looked at every 50 ms.
-        await Until(() => part.Ended.IsCompleted || serving.Serves(), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
-        Task<int> ended = part.Ended;
-        string stands = ended.IsCompletedSuccessfully ? BuildRunController.RunEnded(part.Name, await ended) : serving.Said is { } said ? $"{part.Name}, {said}" : $"{part.Name}, running";
-        return new RunResult(!ended.IsCompleted, ended.IsCompletedSuccessfully ? await ended : null, $"Restarted {part.Name}{(part.Beside is null ? ", its run's other parts running on" : string.Empty)}. {stands}",
-            Tail(part.Runner.ForAgents(), 40));
+        return await ProgramUpAsync(part, $"Restarted {part.Name}{(part.Beside is null ? ", its run's other parts running on" : string.Empty)}. ", waitSeconds, 40, cancel);
     }
+
+    /// <summary>A program of a tab of its own waited for until it ends or its host starts, within the wait: how it stands after
+    /// what is <paramref name="said"/> of its start, its exit code once it has one, and its last lines.</summary>
+    private async Task<RunResult> ProgramUpAsync(INamedRun run, string said, int waitSeconds, int lines, CancellationToken cancel)
+    {
+        HeardServing serving = new(() => run, () => (run as TerminalRun)?.Session, run is PartRun part ? part.Runner.Shown : () => TextSnapshot.Empty, () => (run as PartRun)?.Plan);
+        // Its console raises nothing an agent's wait can hear as a whole: looked at every 50 ms.
+        await Until(() => run.Ended.IsCompleted || serving.Serves(), TimeSpan.FromSeconds(Math.Max(0, waitSeconds)), cancel);
+        Task<int> ended = run.Ended;
+        string stands = ended.IsCompletedSuccessfully ? BuildRunController.RunEnded(run.Name, await ended) : serving.Said is { } serves ? $"{run.Name}, {serves}" : $"{run.Name}, running";
+        return new RunResult(!ended.IsCompleted, ended.IsCompletedSuccessfully ? await ended : null, said + stands, OutputOf(run, lines));
+    }
+
+    /// <summary>The last lines of a program that runs in a tab of its own, the Run window's or the terminal's.</summary>
+    private string OutputOf(INamedRun run, int lines) => run is TerminalRun terminal ? Tail(terminal.Session, lines, terminal) : Tail(((PartRun)run).Runner.ForAgents(), lines);
 
     /// <summary>The last lines of the console of the AppHost the chosen configuration runs (or ran last), which Run's own
     /// console never holds; null where the configuration is no AppHost's.</summary>
@@ -2404,11 +2417,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private string RunHeaded(int lines)
     {
         string output = RunOutput(lines);
-        if (Session.RunPlan?.Name is not { } name)
+        if ((Builds.LastBeside?.Name ?? Session.RunPlan?.Name) is not { } name)
         {
             return output.Length > 0 ? output : "Run has started nothing yet, so its console is empty: run starts a configuration (debug_start's is output of debug)";
         }
-        IRunningProgram program = Session.RunProgram;
+        IRunningProgram program = Builds.LastBeside ?? Session.RunProgram;
         Task<int> ended = program.Ended;
         string stands = program.IsRunning ? $"{name}, running"
             : ended.IsCompletedSuccessfully ? BuildRunController.RunEnded(name, ended.Result)
@@ -2451,7 +2464,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 part.Stop();
                 await part.Ended.WaitAsync(cancel);
-                return $"Stopped {part.Name}, its run's other parts running on{await HowEndedAsync([(part.Name, part)])}";
+                return $"Stopped {part.Name}{(part.Beside is null ? ", its run's other parts running on" : string.Empty)}{await HowEndedAsync([(part.Name, part)])}";
             }
             if (await ComposeTargetAsync(resource, null, starts: false, cancel) is { Service: { } service })
             {
@@ -5580,7 +5593,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>The last lines of what Run's program wrote, where it runs: its tab of the terminal, else the Run console.</summary>
-    private string RunOutput(int lines) => Session.RunProgram is TerminalRun terminal ? Tail(terminal.Session, lines, terminal) : Tail(Session.Runner.ForAgents(), lines);
+    private string RunOutput(int lines) => Builds.LastBeside is { } script ? OutputOf(script, lines) : Session.RunProgram is TerminalRun terminal ? Tail(terminal.Session, lines, terminal) : Tail(Session.Runner.ForAgents(), lines);
 
     /// <summary>An agent's answer's own words, written in English, carried by words the window says too (a refusal's): said
     /// as written, as an agent reads every answer in English whatever the person's language.</summary>

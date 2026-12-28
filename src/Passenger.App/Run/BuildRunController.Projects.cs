@@ -437,7 +437,7 @@ public sealed partial class BuildRunController
             return;
         }
         string? folder = tab.Project?.Project is { Length: > 0 } project ? Path.GetDirectoryName(project) : null;
-        tab.Console.Links.Follow(() => session, () => folder);
+        tab.Console.Links.Follow(() => session, () => tab.WorksIn ?? folder);
         tab.Console.RerunRefused = Untrusted();
         tab.Runner.Exited += (_, _) => RunningChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -605,7 +605,7 @@ public sealed partial class BuildRunController
             Words? refused;
             if (part.Step is { } step)
             {
-                (_, refused) = await StartAloneAsync(step.Configuration, part, part.Run, work);
+                (_, refused, _) = await StartAloneAsync(step.Configuration, part, part.Run, work);
             }
             else if (part.IsContainers)
             {

@@ -307,6 +307,11 @@ public sealed partial class BuildRunController
         }
         work.Say(LaunchWords.BringingServicesUp(chosen.Name));
         ran = chosen.Name;
+        // A Compose part's tab shows the console already.
+        if (!partRuns.Exists(p => p.IsContainers && p.Name == chosen.Name))
+        {
+            ShowInRun(chosen.Name);
+        }
         RunProject = plan.Folder;
         DebugProject = plan.Folder;
         session.RunPlan = null;

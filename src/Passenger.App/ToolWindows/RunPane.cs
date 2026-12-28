@@ -68,6 +68,8 @@ public sealed class RunPane : DockPanel
         }
         parts.Clear();
         partTabs.Clear();
+        // A shell command or a script alone is all the window shows, as any one program is.
+        partTabs.IsVisible = shown is not [{ Beside: not null }];
         foreach (PartRun part in shown)
         {
             parts.Add(part);

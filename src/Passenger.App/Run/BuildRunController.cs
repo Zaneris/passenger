@@ -1434,9 +1434,10 @@ public sealed partial class BuildRunController
         session.Configurations.Chosen is { } chosen ? await RunAsync(chosen, arguments, hotReload, cancellation, scene, steps) : Said(session.NothingTo("run"));
 
     /// <summary>Run of a configuration, the chosen one's or another's (an exported Unity player's own), as Run starts it: a
-    /// shell command or a package's script beside what has the Run window (<see cref="RunsBeside"/>).</summary>
+    /// shell command or a package's script beside whatever else runs (<see cref="RunsBeside"/>).</summary>
     private async Task<Words?> RunAsync(RunConfiguration chosen, string? arguments, bool? hotReload, CancellationToken cancellation, string? scene, bool steps = true)
     {
+        LastBeside = null;
         if (chosen.IsMultiple)
         {
             return await StartProjectsAsync(chosen, debug: false, hotReload, cancellation);
@@ -1490,14 +1491,6 @@ public sealed partial class BuildRunController
     {
         // What the Run window's last program said it needs is its own: this start is heard afresh where it uses the console.
         HearNeeds(null, chosen.Name, debugged: false);
-        if (chosen.IsScript)
-        {
-            return await RunScriptAsync(chosen, arguments, work);
-        }
-        if (chosen.IsShell)
-        {
-            return await RunShellAsync(chosen, arguments, work);
-        }
         if (chosen.IsContainer)
         {
             // With Hot Reload through the debugger in each service: dotnet watch would need the SDK in its image.
@@ -2104,9 +2097,9 @@ public sealed partial class BuildRunController
     private IEnumerable<PartRun> CopyTabs(string configuration) => partRuns.Where(p => p.Copy?.Configuration == configuration);
 
     /// <summary>The copies of a configuration's game its last Run started, each in its tab of the Run or Terminal window, in
-    /// their order; or the one program of a configuration run beside others' (<see cref="RunBesideAsync"/>).</summary>
+    /// their order.</summary>
     public IReadOnlyList<INamedRun> CopiesOf(string configuration) =>
-        [.. CopyTabs(configuration).Concat(BesideTab(configuration) is { } beside ? [beside] : []).Select(c => (c.Place, Run: (INamedRun)c)).Concat(copyRuns.Where(c => c.Configuration == configuration && !profileRuns.ContainsKey(c.Run)).Select(c => (Place: c.Copy, Run: (INamedRun)c.Run)))
+        [.. CopyTabs(configuration).Select(c => (c.Place, Run: (INamedRun)c)).Concat(copyRuns.Where(c => c.Configuration == configuration && c.Copy > 0 && !profileRuns.ContainsKey(c.Run)).Select(c => (Place: c.Copy, Run: (INamedRun)c.Run)))
             .OrderBy(c => c.Place).Select(c => c.Run)];
 
     /// <summary>The places of the copies of a configuration's game Run runs now, in tabs of the Run or Terminal window, the

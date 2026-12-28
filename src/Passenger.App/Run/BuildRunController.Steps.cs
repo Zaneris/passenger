@@ -311,7 +311,7 @@ public sealed partial class BuildRunController
             // The program's output stays shown as those after it run, each saying in its tab that it runs.
             ShowStep(run, tab, choose: before || run.Main is null);
         }
-        (INamedRun? program, Words? refused) = await StartAloneAsync(step, tab, run.Step.Configuration.Name, work);
+        (INamedRun? program, Words? refused, _) = await StartAloneAsync(step, tab, run.Step.Configuration.Name, work);
         if (program is null)
         {
             tab?.Set(PartState.Ended);
@@ -356,24 +356,25 @@ public sealed partial class BuildRunController
 
     /// <summary>Starts one configuration as a step, or <paramref name="beside"/> others, in its tab of the Run window, or of the
     /// Terminal window where it uses one: a project's program built first as its own Run builds it, a script by its package
-    /// manager, a shell command by its shell. The program once it runs, else why not.</summary>
-    private async Task<(INamedRun? Program, Words? Refused)> StartAloneAsync(RunConfiguration step, PartRun? tab, string of, Working work, string? arguments = null,
+    /// manager, a shell command by its shell. The program once it runs and what a script's says of it, else why not.</summary>
+    private async Task<(INamedRun? Program, Words? Refused, Words? Running)> StartAloneAsync(RunConfiguration step, PartRun? tab, string of, Working work, string? arguments = null,
         bool beside = false)
     {
         using IDisposable held = BackgroundWork.Scope();
         if (await parts.Editors.SaveAllLandedAsync(work, work.Stopping) is { } unsaved)
         {
-            return (null, unsaved);
+            return (null, unsaved, null);
         }
         ProcessStartInfo? start;
         Dictionary<string, string> environment = [];
         ShellStart? shell = null;
+        Words? running = null;
         if (step.IsShell)
         {
             (shell, Words? problem) = await ShellCommands.StartAsync(step, arguments, session.Folder ?? Environment.CurrentDirectory, parts.StateFolder());
             if (shell is null)
             {
-                return (null, problem);
+                return (null, problem, null);
             }
             start = ChildProcesses.ThePersons(ChildProcesses.TakesAsking(shell.Start), parts.Unseen);
         }
@@ -382,8 +383,9 @@ public sealed partial class BuildRunController
             (ScriptStart? script, Words? problem) = await ScriptStartAsync(step, arguments, work);
             if (script is null)
             {
-                return (null, problem);
+                return (null, problem, null);
             }
+            running = script.Running;
             foreach (Words note in script.Notes)
             {
                 tab?.Console.Say(note);
@@ -396,30 +398,31 @@ public sealed partial class BuildRunController
             (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(step, arguments, work);
             if (plan is null)
             {
-                return (null, problem);
+                return (null, problem, null);
             }
             // What a start does before such a program runs is its own Run's, never a step's plain start.
             if ((plan.Godot is not null ? LaunchWords.GameStartsApart : plan.Device is not null ? LaunchWords.DeviceAppStartsApart
                 : plan.MacCatalyst is not null ? LaunchWords.CatalystAppStartsApart : plan.Package is not null ? LaunchWords.PackageStartsApart : plan.WhyNot("run")) is { } apart)
             {
-                return (null, apart);
+                return (null, apart, null);
             }
             if (tab is not null)
             {
-                return await RunProjectInTabAsync(tab, plan, reloaded: false, work, null) is { } refused ? (null, refused) : (tab, null);
+                return await RunProjectInTabAsync(tab, plan, reloaded: false, work, null) is { } refused ? (null, refused, null) : (tab, null, null);
             }
             start = StartOf(plan, held: false);
         }
         if (work.Stopping.IsCancellationRequested)
         {
             IdeErrors.Observe(shell?.LetGoAsync(Task.CompletedTask) ?? Task.CompletedTask);
-            return (null, StoppedStarting(step.Name));
+            return (null, StoppedStarting(step.Name), null);
         }
+        tab?.WorksIn = start.WorkingDirectory;
         (INamedRun? program, Words? unstarted) = tab is not null
             ? await tab.StartAsync(start, environment) is { } refusedInTab ? (null, refusedInTab) : (tab, (Words?)null)
             : await AloneInTerminalAsync(step.Name, of, ChildProcesses.WithVariables(start, environment), beside);
         IdeErrors.Observe(shell?.LetGoAsync(program?.Ended ?? Task.CompletedTask) ?? Task.CompletedTask);
-        return (program, unstarted);
+        return (program, unstarted, running);
     }
 
     /// <summary>A step, or a configuration run <paramref name="beside"/> others, in a tab of the Terminal window, which Stop ends

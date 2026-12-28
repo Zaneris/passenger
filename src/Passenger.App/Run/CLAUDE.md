@@ -6,8 +6,9 @@ MSBuild itself is src/Passenger.Host.
   A list of run configurations takes each row from `MainWindow.Listed` (its name, state, why it can't run), in
   `ListedConfiguration.Ordered`'s order.
   Every start of a configuration goes through `BuildRunController.WithStepsAsync` (what it runs before and after itself);
-  a shell command's is worked out by `ShellCommands` over Core's `ShellScripts`, its script always a file, and it or a
-  package's script runs in a tab beside what has the Run window (`RunsBeside`), those tabs shown only through `ShowBeside`.
+  a shell command's is worked out by `ShellCommands` over Core's `ShellScripts`, its script always a file; it and a
+  package's script run in a console of their own, never the Run window's (`RunsBeside`), the window's tabs shown only
+  through `ShowBeside`. A work that starts a program or builds is in `ActionWork.Starts`, which Stop ends, no other.
   The build configuration and platform are one choice (`BuildConfigurationChoices`): command lines take it through
   `WorkspaceModel.BuildArgumentsFor`/`PublishArgumentsFor`, evaluations through `ProjectModels.Properties`/`Each`,
   never a `-c` written elsewhere; an MSBuild question is `MSBuildQuestions.AskAsync`, never a `-getProperty` of one's

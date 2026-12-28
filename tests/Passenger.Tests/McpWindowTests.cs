@@ -856,6 +856,7 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
     public void An_agents_work_shows_in_the_persons_window_as_its_own_never_taking_the_persons_saves_or_programs()
     {
         restored.Expect(2);
+        Flow.StepApart("an agents run of a shell command beside the persons answers its own exit code and output", () => new McpWindowWorkTests(restored), t => t.An_agents_run_of_a_shell_command_beside_the_persons_answers_its_own_exit_code_and_output());
         Flow.StepApart("an agent sees a diff tab in the persons window named as a diff of its file and a tables tab naming no file", () => new McpWindowWorkTests(restored), t => t.An_agent_sees_a_diff_tab_in_the_persons_window_named_as_a_diff_of_its_file_and_a_tables_tab_naming_no_file());
         Flow.StepApart("an agents package change shows as the nuget windows work and waits its turn behind the windows own", () => new McpWindowWorkTests(restored), t => t.An_agents_package_change_shows_as_the_nuget_windows_work_and_waits_its_turn_behind_the_windows_own());
         Flow.StepApart("a save the person makes while an agents replace writes is their own change in local history", () => new McpWindowWorkTests(restored), t => t.A_save_the_person_makes_while_an_agents_replace_writes_is_their_own_change_in_local_history());
@@ -1160,6 +1161,32 @@ public sealed class McpWindowWorkTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(window.TerminalPanel.ActiveTab?.Session == persons, $"The agent's command took the person's tab from the front: {window.TerminalPanel.ActiveTab?.Name} is shown");
             Assert.True(window.TerminalPanel.AgentShell is { } own && own != persons && TerminalTests.Screen(own).Contains("agent-shell", StringComparison.Ordinal),
                 $"The agent's command did not run in the Agent Shell tab: {string.Join(", ", window.TerminalPanel.Tabs.Select(t => t.Name))}");
+        }
+        finally
+        {
+            Gone(client);
+            window.Close();
+        }
+    }
+
+    /// <summary>An agent's run of a shell command while the person's program runs answers the command's exit code and output, as
+    /// output does after it, the person's program running on (#3809).</summary>
+    private void An_agents_run_of_a_shell_command_beside_the_persons_answers_its_own_exit_code_and_output()
+    {
+        MainWindow window = AgentsWindow(Folder, languageServer: false);
+        RunConfiguration Typed(string name, string commands) => new() { Name = name, Kind = RunKind.Shell, TypedInPlace = true, Commands = commands };
+        window.SetConfigurations([Typed("Persons", OperatingSystem.IsWindows() ? "Start-Sleep 600" : "sleep 600"), Typed("Quick", "echo said-by-quick\nexit 3")], "Persons");
+        Ui.Launched(window, window.RunAsync(), "the person's command to start", TimeSpan.FromMinutes(1));
+        PartRun persons = Assert.IsType<PartRun>(window.Builds.LastBeside);
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
+        try
+        {
+            Task<JsonElement> running = Waiting.Apart(() => Call(client, McpTools.Run, new() { ["configuration"] = "Quick" }));
+            Press(Question(window, "the question for the agent's run"), McpWords.AllowUntilClose.English);
+            JsonElement ran = Await(running, "the agent's run");
+            Assert.True(ran.GetProperty("exitCode").GetInt32() == 3 && ran.GetProperty("output").GetString()!.Contains("said-by-quick", StringComparison.Ordinal), $"The agent's run of a shell command answered {ran}");
+            Assert.Contains("said-by-quick", Unasked(window, client, McpTools.Output).GetString()!, StringComparison.Ordinal);
+            Assert.True(persons.IsRunning, "The agent's run ended the person's program");
         }
         finally
         {

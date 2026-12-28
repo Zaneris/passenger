@@ -63,7 +63,7 @@ public partial class MainWindow
     public bool IsRunning => buildRun.IsRunning;
 
     /// <summary>The program Run last started, when it runs in the terminal; null when the last ran in the Run window.</summary>
-    public TerminalRun? RunInTerminal => session.InTerminal;
+    public TerminalRun? RunInTerminal => buildRun.LastBeside is { } own ? own as TerminalRun : session.InTerminal;
 
     /// <summary>The parts of runs of several parts and the copies of a game in tabs of the Run window, in the order they
     /// started.</summary>

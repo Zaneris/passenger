@@ -3,17 +3,17 @@ using Passenger.Workspace;
 
 namespace Passenger.App.Run;
 
-/// <summary>A shell command or a package's script run while other programs have the Run window (#3776): in a tab there of its
-/// own beside theirs, or a tab more of the Terminal window where it uses one, with its own Stop and Rerun, what runs left
-/// as it is. The Run window's console is shown as a tab too while others stand beside it.</summary>
+/// <summary>A shell command or a package's script runs beside whatever else does (#3776, #3809): in a console of its own in the
+/// Run window, or a tab more of the Terminal window where it uses one, with its own Stop and Rerun. The Run window's own
+/// console stays an app's: either is started while the other runs, and each is a tab while both are there.</summary>
 public sealed partial class BuildRunController
 {
-    /// <summary>Whether Run starts a configuration beside what runs: a shell command or a script, whose tab stands there
-    /// already, or while another program, Profile's too, or a run of several parts has the Run window.</summary>
-    private bool RunsBeside(RunConfiguration chosen) => (chosen.IsShell || chosen.IsScript) && !RunsOwnProgram(chosen.Name)
-        && (BesideTab(chosen.Name) is not null || copyRuns.Any(c => c.Configuration == chosen.Name && c.Copy == 0)
-            || WhyNotConsole(chosen) is not null || ProfiledInConsole is not null || parts.Work.Of(AppActions.Profile) is not null
-            || partRuns.Any(p => p is { IsRunning: true, Beside: null, Step: null, IsMain: false }));
+    /// <summary>Whether a configuration runs in a console of its own, never the Run window's: a shell command or a script.</summary>
+    private static bool RunsBeside(RunConfiguration chosen) => chosen.IsShell || chosen.IsScript;
+
+    /// <summary>The shell command or script Run last started, running or not, while nothing it started since has the Run
+    /// window's console or the terminal: what an agent's output reads.</summary>
+    public INamedRun? LastBeside { get; private set; }
 
     /// <summary>The tab of a configuration run beside others, running or not; null for none.</summary>
     private PartRun? BesideTab(string configuration) => partRuns.FindLast(p => p.Beside is not null && p.Run == configuration);
@@ -28,6 +28,10 @@ public sealed partial class BuildRunController
     /// too.</summary>
     private async Task<Words?> RunBesideAsync(RunConfiguration chosen, string? arguments, Working work)
     {
+        if (Untrusted() is { } untrusted)
+        {
+            return untrusted;
+        }
         using IDisposable held = BackgroundWork.Scope();
         bool inTerminal = chosen.Console == ConsoleKind.Terminal;
         string? others = InConsole ?? partRuns.Find(p => p.IsRunning && p.Run != chosen.Name)?.Run;
@@ -46,7 +50,7 @@ public sealed partial class BuildRunController
             parts.Dock.Come(ToolWindowIds.Run);
         }
         work.Say(LaunchWords.Starting(chosen.Name));
-        (INamedRun? run, Words? refused) = chosen.RunsNoShellCommand ? (null, LaunchWords.NamesNoShellCommand)
+        (INamedRun? run, Words? refused, Words? running) = chosen.RunsNoShellCommand ? (null, LaunchWords.NamesNoShellCommand, null)
             : await StartAloneAsync(chosen, tab, chosen.Name, work, arguments, beside: true);
         if (run is null)
         {
@@ -56,9 +60,9 @@ public sealed partial class BuildRunController
             return why;
         }
         tab?.Set(tab.IsRunning ? PartState.Running : PartState.Ended);
-        lastEnd = run.Ended;
+        (LastBeside, lastEnd) = (run, run.Ended);
         RunningChanged?.Invoke(this, EventArgs.Empty);
-        Running(work, others is null ? LaunchWords.Running(chosen.Name) : LaunchWords.RunningBeside(window: inTerminal ? "terminal" : "run", copy: chosen.Name, name: others));
+        Running(work, others is null ? running ?? LaunchWords.Running(chosen.Name) : LaunchWords.RunningBeside(window: inTerminal ? "terminal" : "run", copy: chosen.Name, name: others));
         IdeErrors.Observe(SaidOnceEnded());
         return null;
 
@@ -68,6 +72,11 @@ public sealed partial class BuildRunController
             if (!session.IsEnded)
             {
                 parts.Say(Exited(chosen.Name, code), StatusPlace.Window(parts.Dock, inTerminal ? ToolWindowIds.Terminal : ToolWindowIds.Run));
+                // A window that came for it alone, with nothing to read in it, goes back.
+                if (partRuns is [var only] && only == tab && tab.Console is { Offered: null } console && !console.Sink.HasWritten)
+                {
+                    parts.Dock.Go(ToolWindowIds.Run);
+                }
             }
         }
     }

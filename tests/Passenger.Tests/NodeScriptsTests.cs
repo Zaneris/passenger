@@ -4,6 +4,7 @@ using Passenger.App.Editors;
 using Passenger.App.Explorer;
 using Passenger.App.Run;
 using Passenger.App.Settings;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 
 namespace Passenger.Tests;
@@ -261,7 +262,8 @@ public sealed class NodeScriptsTests
 
     private static string Output(MainWindow window)
     {
-        window.BottomPanel.Run.Flush();
-        return window.BottomPanel.Run.Document.Snapshot.ToString();
+        OutputView? console = (window.Builds.LastBeside as PartRun)?.Console;
+        console?.Flush();
+        return console?.Document.Snapshot.ToString() ?? string.Empty;
     }
 }

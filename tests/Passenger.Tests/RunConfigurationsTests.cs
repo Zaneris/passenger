@@ -151,6 +151,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         Flow.StepApart("a copy of a profile that cannot run kept by an earlier Passenger still runs and says it runs without it", () => new RunConfigurationsTests(folders, built), t => t.A_copy_of_a_profile_that_cannot_run_kept_by_an_earlier_Passenger_still_runs_and_says_it_runs_without_it());
         Flow.StepApart("a debugged program and a script have what they name run before and after them a project among it", () => new RunConfigurationsTests(folders, built), t => t.A_debugged_program_and_a_script_have_what_they_name_run_before_and_after_them_a_project_among_it());
         Flow.StepApart("one started while another waits for what runs before it leaves each its steps after", () => new RunConfigurationsTests(folders, built), t => t.One_started_while_another_waits_for_what_runs_before_it_leaves_each_its_steps_after());
+        Flow.StepApart("a program starts while a shell command runs which goes on in its tab", () => new RunConfigurationsTests(folders, built), t => t.A_program_starts_while_a_shell_command_runs_which_goes_on_in_its_tab());
         Flow.StepApart("the persons own follow the files and folders moved and renamed and Undo takes them back", () => new RunConfigurationsTests(folders, built), t => t.The_persons_own_follow_the_files_and_folders_moved_and_renamed_and_Undo_takes_them_back());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
         Flow.StepApart("a compose file and a launch profile that come while the solutions projects stay as they were reach the configurations", () => new RunConfigurationsTests(folders, built), t => t.A_compose_file_and_a_launch_profile_that_come_while_the_solutions_projects_stay_as_they_were_reach_the_configurations());
@@ -442,6 +443,34 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             Ui.WaitFor(() => record.Lines().Length == 5, () => $"what runs after Hello's session: {string.Join(", ", record.Lines())}", TimeSpan.FromMinutes(1));
             Assert.Equal("After Hello", record.Lines()[^1]);
             Ui.WaitFor(() => !window.IsRunning, "After Hello to end");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Run of a project while a shell command runs starts it in the Run window's console, the command going on in a tab
+    /// beside it, its process the same, and Stop ends both (#3809).</summary>
+    private void A_program_starts_while_a_shell_command_runs_which_goes_on_in_its_tab()
+    {
+        SharedHello();
+        MainWindow window = Keeping();
+        try
+        {
+            window.Session.Configurations.Set([new() { Name = "Waits", Kind = RunKind.Shell, TypedInPlace = true, Commands = OperatingSystem.IsWindows() ? "'waiting'; Start-Sleep 600" : "echo waiting; sleep 600" }],
+                "Waits", window.Session.Projects);
+            Assert.True(Ui.Await(window.RunAsync(), "Waits to start") is null, $"Waits did not start: {window.Status}");
+            int? waits = window.RunParts.SingleOrDefault(p => p.Name == "Waits")?.ProcessId;
+            Assert.True(window.SelectConfiguration("Hello"));
+            Assert.True(Ui.Await(window.RunAsync(), "Hello to start", TimeSpan.FromMinutes(2)) is null, $"Hello did not start while a shell command ran: {window.Status}");
+            Ui.WaitFor(() => window.Runner.Ended.IsCompleted && window.BottomPanel.Run.Document.Snapshot.ToString().Contains("[] in ", StringComparison.Ordinal),
+                () => $"Hello to run in the Run window's console: {window.BottomPanel.Run.Document.Snapshot}");
+            Assert.Equal(["Hello", "Waits"], window.BottomPanel.RunWindow.Parts.Select(p => p.Name));
+            Assert.True(window.BottomPanel.RunWindow.ShownPart?.Name == "Hello", "The Run window does not show what was just started");
+            Assert.True(window.RunParts.Single(p => p.Name == "Waits") is { IsRunning: true } still && still.ProcessId == waits, "The shell command did not go on as the program started");
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.IsRunning, "Stop to end the shell command too");
         }
         finally
         {

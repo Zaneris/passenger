@@ -1306,7 +1306,7 @@ public sealed partial class PassengerTools
         while (true)
         {
             // A program a person runs, or another agent, never takes this agent's line.
-            TerminalSession shell = Session.RunProgram is global::Passenger.App.Run.TerminalRun { IsRunning: true, StartedBy: { } starter } program && starter == connection
+            TerminalSession shell = (Builds.LastBeside ?? Session.RunProgram) is global::Passenger.App.Run.TerminalRun { IsRunning: true, StartedBy: { } starter } program && starter == connection
                 ? program.Session
                 : await Terminal(cancel);
             SemaphoreSlim turn = TerminalTurns.GetValue(shell, _ => new SemaphoreSlim(1, 1));

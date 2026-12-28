@@ -152,6 +152,7 @@ public sealed partial class BuildRunController
             parts.Views.Run.Fold = new GodotConsoleFold();
             session.InTerminal = null;
             ran = $"Export {request.Preset}";
+            ShowInRun(ran);
             parts.Views.Run.SetRunning(true);
             parts.Dock.Come(ToolWindowIds.Run);
             work.Say(BuildWords.Exporting(request.Debug ? "debug" : "release", request.Preset));

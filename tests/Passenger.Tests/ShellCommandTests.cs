@@ -77,8 +77,8 @@ public sealed class ShellCommandTests : IDisposable
                     WorkingDirectory = "in here", Environment = new() { ["GREETING"] = "Grüß dich" },
                 }], file);
                 Assert.True(Ui.Await(window.RunAsync(), $"{file} to start") is null, $"{file} did not run: {window.Status}");
-                Ui.WaitFor(() => window.Runner.Ended.IsCompleted, $"{file} to end");
-                string output = window.BottomPanel.Run.Document.Snapshot.ToString();
+                Ui.WaitFor(() => Script(window).Ended.IsCompleted, $"{file} to end");
+                string output = Script(window).Console.Document.Snapshot.ToString();
                 Assert.True(output.Contains("Grüß dich [one|two & three] in in here", StringComparison.Ordinal), $"{file} did not get its variable, arguments or folder:\n{output}");
                 Assert.True(Ui.Await(window.RunEnd, "its exit code") == 3, $"{file}'s exit code is not told:\n{output}");
             }
@@ -118,8 +118,8 @@ public sealed class ShellCommandTests : IDisposable
             window = Keeping();
             Assert.True(window.Configuration is { Name: "Two", Kind: RunKind.Shell, TypedInPlace: true, Commands: "echo first\necho second" }, $"The commands are not kept with the folder: {window.Configuration}");
             Assert.True(Ui.Await(window.RunAsync(), "the commands to start") is null, $"The commands did not run: {window.Status}");
-            Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the commands to end");
-            string output = window.BottomPanel.Run.Document.Snapshot.ToString();
+            Ui.WaitFor(() => Script(window).Ended.IsCompleted, "the commands to end");
+            string output = Script(window).Console.Document.Snapshot.ToString();
             Assert.True(output.IndexOf("first", StringComparison.Ordinal) is >= 0 and var first && output.IndexOf("second", first, StringComparison.Ordinal) > first, $"Not each command ran:\n{output}");
             string left = Path.Combine(UserTemporary.Of(settings, UserTemporary.ShellCommands), Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             Ui.WaitFor(() => !Directory.Exists(left) || !Directory.EnumerateFiles(left).Any(), "the file the commands were written to to go with their run");
@@ -142,11 +142,11 @@ public sealed class ShellCommandTests : IDisposable
             }], "Waits");
             Assert.True(window.Actions.WhyNot(AppActions.Debug, window.Actions.Context())?.English == Refusals.ShellOnlyRuns("Waits").English, "Debug is offered for a shell command");
             Assert.True(Ui.Await(window.RunAsync(), "the command to start") is null, $"The command did not run: {window.Status}");
-            Ui.WaitFor(() => window.BottomPanel.Run.Document.Snapshot.ToString().Split('\n').Any(l => l.Trim() == "waiting"), "the command to say it waits");
+            Ui.WaitFor(() => Script(window).Console.Document.Snapshot.ToString().Split('\n').Any(l => l.Trim() == "waiting"), "the command to say it waits");
             Assert.Equal("running", window.Listed(window.Configuration!).State);
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.IsRunning, "the command to stop");
-            Assert.True(window.Runner.WasStopped, "The command ended by itself, not by Stop");
+            Assert.True(Script(window).WasStopped, "The command ended by itself, not by Stop");
         }
         finally
         {
@@ -166,7 +166,7 @@ public sealed class ShellCommandTests : IDisposable
             window.SetConfigurations([Runs("Serves", waits), Runs("After", "exit 0"), Runs("Quick", "exit 3") with { After = ["After"] }, Runs("Stays", waits), Runs("In a tab", waits, ConsoleKind.Terminal)], "Serves");
             Assert.True(Ui.Await(window.RunAsync(), "Serves to start") is null, $"Serves did not run: {window.Status}");
             Ui.WaitFor(() => record.Lines().Length == 1, "Serves to run");
-            int? serves = window.Runner.ProcessId;
+            int? serves = Tab("Serves").ProcessId;
 
             Start("Quick");
             Ui.WaitFor(() => record.Lines() is ["Serves", "Quick", "After"], () => $"Quick and what runs after it: {string.Join(", ", record.Lines())}");
@@ -180,22 +180,22 @@ public sealed class ShellCommandTests : IDisposable
             int? stays = Tab("Stays").ProcessId;
             window.Perform(AppActions.RunWindowRerun);
             Ui.WaitFor(() => record.Lines().Length == 5 && Tab("Stays") is { State: PartState.Running, ProcessId: { } now } && now != stays, "Stays to run again in its tab");
-            Assert.True(window.Runner.IsRunning && window.Runner.ProcessId == serves, "Rerun in one's tab ended or restarted the program beside it");
+            Assert.True(Tab("Serves") is { IsRunning: true } serving && serving.ProcessId == serves, "Rerun in one's tab ended or restarted the program beside it");
 
             // Another is chosen, yet the tab shown says whose Rerun it is.
             stays = Tab("Stays").ProcessId;
             window.BottomPanel.RunWindow.ShowPart(Tab("Serves"));
             window.Perform(AppActions.RunWindowRerun);
-            Ui.WaitFor(() => record.Lines().Length == 6 && window.Runner is { IsRunning: true, ProcessId: { } again } && again != serves, () => $"Serves to run again: {string.Join(", ", record.Lines())}");
+            Ui.WaitFor(() => record.Lines().Length == 6 && Tab("Serves") is { State: PartState.Running, ProcessId: { } again } && again != serves, () => $"Serves to run again: {string.Join(", ", record.Lines())}");
             Assert.Equal("Serves", record.Lines()[^1]);
-            Assert.True(Tab("Stays") is { IsRunning: true } still && still.ProcessId == stays, "Rerun of the window's own program ended what runs beside it");
+            Assert.True(Tab("Stays") is { IsRunning: true } still && still.ProcessId == stays, "Rerun of another ended what runs beside it");
 
             Start("In a tab");
             Ui.PumpUntil(() => record.Lines().Length == 7, "one that uses the terminal to run beside them");
             window.BottomPanel.RunWindow.ShowPart(Tab("Stays"));
             window.Perform(AppActions.RunWindowStop);
             Ui.WaitFor(() => Tab("Stays").State == PartState.Ended, "its tab's Stop to end Stays");
-            Assert.True(window.Runner.IsRunning && window.Listed(window.Configuration!).Runs.Running == 1, "Stop in one's tab ended another");
+            Assert.True(Tab("Serves").IsRunning && window.Listed(window.Configuration!).Runs.Running == 1, "Stop in one's tab ended another");
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.IsRunning, "Stop to end everything that runs");
         }
@@ -233,6 +233,9 @@ public sealed class ShellCommandTests : IDisposable
             window.Close();
         }
     }
+
+    /// <summary>What Run last started, a shell command, in its console.</summary>
+    private static PartRun Script(MainWindow window) => Assert.IsType<PartRun>(window.Builds.LastBeside);
 
     private MainWindow Keeping()
     {
