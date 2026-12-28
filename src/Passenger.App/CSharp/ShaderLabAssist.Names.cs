@@ -57,7 +57,7 @@ internal sealed partial class ShaderLabAssist
             context.Say(AssistWords.NoUsagesFound);
             return true;
         }
-        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(name)), places, inPopup ? asked.MapOffset(offset) : null);
+        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(name)), places, inPopup ? asked.MapOffset(offset) : null, of: context.Listed(asked.MapOffset(offset)));
         return true;
     }
 

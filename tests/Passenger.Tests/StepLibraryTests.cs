@@ -127,7 +127,7 @@ public sealed class StepLibraryTests : IClassFixture<RestoredFolders>, IDisposab
             Ui.WaitFor(() => window.EditorArea.Active?.Path == Path.Combine(root, "Calc.Specs", "StepDefinitions", "CalculatorStepDefinitions.cs"),
                 () => $"the linked step's definition in the test project ({window.Status})");
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "public void GivenTheFirst");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), () => $"the linked step in Find ({window.Status})");
             Assert.Equal(linked, Assert.Single(window.Find.Rows, r => r.Usage is not null).Usage!.Path);
 

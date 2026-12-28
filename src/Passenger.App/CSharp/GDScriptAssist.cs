@@ -412,7 +412,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
         int start = NameStart(text, at);
         string name = text.GetText(start, NameEnd(text, at) - start);
         Words? note = unsure.Count == 0 ? null : AssistWords.MayUseUnseen(unsure.Count, GDScriptRefactorings.Places(unsure));
-        context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, places, inPopup ? asked.MapOffset(offset) : null, note);
+        context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, places, inPopup ? asked.MapOffset(offset) : null, note, context.Listed(at));
         return true;
     }
 

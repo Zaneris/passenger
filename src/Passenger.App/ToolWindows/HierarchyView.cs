@@ -14,6 +14,10 @@ namespace Passenger.App.ToolWindows;
 /// <summary>A symbol in a hierarchy, and where going to it lands: a caller at its call, anything else at its name.</summary>
 public sealed record HierarchyNode(HierarchyItem Item, string Path, TextPosition Where)
 {
+    /// <summary>The symbol it names, where that is declared (a caller, where <see cref="Where"/> is its call); null for a place a
+    /// value passes through.</summary>
+    public ListedSymbol? Symbol { get; init; }
+
     /// <summary>The symbol's name as the window shows it (<see cref="HierarchyNames.Of"/>).</summary>
     public Words Name => HierarchyNames.Of(Item);
 }
@@ -176,6 +180,7 @@ public sealed class HierarchyView : DockPanel
         ShownWords.Set(title, TextBlock.TextProperty, heading);
         // Narrowed beside the toggles it ends in an ellipsis; the whole heading is its tip.
         ShownWords.Set(title, ToolTip.TipProperty, heading);
+        Unplace();
         root = top;
         directions = (one, other);
         ShownWords.Set(ways[true], ContentControl.ContentProperty, one.Label);
@@ -185,9 +190,61 @@ public sealed class HierarchyView : DockPanel
         return ChooseAsync(first);
     }
 
+    /// <summary>The symbol Rename and its kin act on: the chosen row's own, else the one the hierarchy was asked for; null with
+    /// none shown.</summary>
+    public ListedSymbol? Symbol => (list.SelectedItem as HierarchyRow)?.Node.Symbol ?? root?.Symbol;
+
+    /// <summary>The symbol the hierarchy was asked for; null with none shown.</summary>
+    public ListedSymbol? Asked => root?.Symbol;
+
+    /// <summary>Every symbol its rows name, in levels closed too.</summary>
+    public IReadOnlyList<ListedSymbol> Symbols => rows.FirstOrDefault() is { } top ? [.. Every([top]).Select(r => r.Node.Symbol).OfType<ListedSymbol>()] : [];
+
+    private static IEnumerable<HierarchyRow> Every(IEnumerable<HierarchyRow> level) => level.SelectMany(row => Every(row.Below ?? []).Prepend(row));
+
+    /// <summary>Shows the same hierarchy as asked again after a rename: the rows open then open again and the same one chosen,
+    /// each told by its place, as a rename moves no line.</summary>
+    public async Task ShowAgainAsync(Words heading, HierarchyNode top, HierarchyDirection one, HierarchyDirection other)
+    {
+        HashSet<(int, string, int)> opened = [.. rows.Where(r => r.IsExpanded).Select(PlaceOf)];
+        (int, string, int)? chosen = list.SelectedItem is HierarchyRow was ? PlaceOf(was) : null;
+        IReadOnlyList<ListedSymbol> before = Symbols;
+        await ShowAsync(heading, top, one, other, IsFirst);
+        for (int at = 0; at < rows.Count && root == top; at++)
+        {
+            if (!rows[at].IsExpanded && rows[at].Expands && opened.Contains(PlaceOf(rows[at])))
+            {
+                await ExpandAsync(rows[at]);
+            }
+        }
+        if (root != top)
+        {
+            return;
+        }
+        foreach (ListedSymbol now in Symbols)
+        {
+            foreach (ListedSymbol same in before.Where(b => b.WasRenamed && b.At == now.At && PathNames.Same(b.Path, now.Path)))
+            {
+                now.TakeNames(same);
+            }
+        }
+        list.SelectedItem = rows.FirstOrDefault(r => PlaceOf(r) == chosen) ?? rows.FirstOrDefault();
+
+        static (int, string, int) PlaceOf(HierarchyRow row) => (row.Depth, row.Node.Path, row.Node.Where.Line);
+    }
+
+    private void Unplace()
+    {
+        foreach (ListedSymbol symbol in Symbols)
+        {
+            symbol.Detach();
+        }
+    }
+
     /// <summary>Lets go of the hierarchy shown: the folder its symbols are in is left.</summary>
     public void LetGo()
     {
+        Unplace();
         root = null;
         directions = null;
         rows.Clear();
@@ -294,8 +351,6 @@ public sealed class HierarchyView : DockPanel
             hidden.IsExpanded = false;
         }
         Choose(top);
-
-        static IEnumerable<HierarchyRow> Every(IEnumerable<HierarchyRow> level) => level.SelectMany(row => Every(row.Below ?? []).Prepend(row));
     }
 
     public void Collapse(HierarchyRow row)

@@ -183,7 +183,7 @@ public sealed class UnityShaderTests : FileColoursFolder
             GoesTo(shader, "#include \"Rip", include, "#include \"Packages");
             GoesTo(include, "sin(_Sp", shader, "_Speed (\"Speed\"");
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "[MainTexture] _Base");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             string[] expected = ["Ripple.hlsl:15", "Ripple.hlsl:3", "Ripple.hlsl:4", "Ripple.shader:5"];
             string[] Listed() => [.. window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Select(u => $"{Path.GetFileName(u.Path)}:{u.Line + 1}").Distinct().Order(StringComparer.Ordinal)];
             Ui.WaitFor(() => Listed().SequenceEqual(expected),

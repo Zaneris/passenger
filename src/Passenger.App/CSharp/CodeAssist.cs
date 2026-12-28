@@ -339,6 +339,16 @@ public sealed class CodeAssist
         remove => actions.ReformattedWhole -= value;
     }
 
+    /// <summary>The symbol named at an offset of the file shown, as a list keeps it (<see cref="AssistContext.Listed"/>).</summary>
+    internal ToolWindows.ListedSymbol? Listed(int offset) => context.Listed(offset);
+
+    /// <summary>A name was renamed (<see cref="AssistContext.Renamed"/>).</summary>
+    public event EventHandler<(string Old, string New)>? Renamed
+    {
+        add => context.Renamed += value;
+        remove => context.Renamed -= value;
+    }
+
     /// <summary>Find Usages' answer, for the Find window: what was searched for and where it is used.</summary>
     public event EventHandler<UsagesFound>? UsagesFound
     {
@@ -1437,7 +1447,14 @@ public sealed class CodeAssist
 
 /// <summary>Find Usages' answer: what was searched for, where it is used, what the answer went without, and, for Show
 /// Usages, the offset its popup opens at.</summary>
-public sealed record UsagesFound(Words Title, IReadOnlyList<LspLocation> Usages, Words? Note, int? PopupAt);
+public sealed record UsagesFound(Words Title, IReadOnlyList<LspLocation> Usages, Words? Note, int? PopupAt)
+{
+    /// <summary>The symbol they were asked for; null where they are of none (an event's log sites, unused steps).</summary>
+    public ToolWindows.ListedSymbol? Of { get; init; }
+
+    /// <summary>Whether each place is another symbol's declaration (an implementation's, a base's) rather than a use of it.</summary>
+    public bool Declares { get; init; }
+}
 
 /// <summary>What a running program's hover card says of what the pointer rests on: a debugger's value as its row of a stop's
 /// values (<see cref="Values"/>), a live app's binding values as code, and what went wrong reading it (a binding that

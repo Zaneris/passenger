@@ -474,7 +474,7 @@ public sealed class WebRoutesTests(WebRoutesTests.Prepared prepared) : IClassFix
             Ui.WaitFor(() => window.EditorArea.Active?.Path.EndsWith("Program.cs", StringComparison.Ordinal) == true
                 && window.EditorArea.CodeEditor.CaretPosition.Line == line, "Go to Declaration to the route's MapGet");
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "todos.Map");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), "the route's requests in the Find window");
             Passenger.App.ToolWindows.Usage usage = Assert.Single(window.Find.Rows.Select(r => r.Usage).OfType<Passenger.App.ToolWindows.Usage>());
             Assert.EndsWith("Shop.http", usage.Path, StringComparison.Ordinal);

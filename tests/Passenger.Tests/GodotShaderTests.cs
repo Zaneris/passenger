@@ -199,7 +199,7 @@ public sealed class GodotShaderTests
 
         Assert.Null(window.OpenFile(Path.Combine(folder, "fx", "water.gdshader")));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "TIME * spe");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         (string File, int Line)[] uses = [("water.gdshader", LineOf(Water, "uniform float speed")), ("water.gdshader", LineOf(Water, "TIME * speed")),
             ("level.tscn", LineOf(Level, "shader_parameter/speed"))];
         Ui.WaitFor(() => uses.All(u => window.Find.Rows.Any(r => r.Usage is { } found && Path.GetFileName(found.Path) == u.File && found.Line == u.Line)),

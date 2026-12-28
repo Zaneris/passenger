@@ -529,7 +529,7 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
     {
         FindView find = window.Find;
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "record Squa");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Shown == "Usages of Square" && find.Rows.Any(r => r.Usage is not null), () => $"the usages of Square in the Find window ({window.Status})");
         return find;
     }
@@ -586,7 +586,7 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
     {
         FindView find = window.Find;
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "=> Lette");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Rows.Any(r => r.Usage is not null), () => $"the usages of Letters in the Find window ({window.Status})");
         FindRow? generated = find.Rows.FirstOrDefault(r => r.Usage?.Path.EndsWith($"{Path.DirectorySeparatorChar}RegexGenerator.g.cs", StringComparison.Ordinal) == true);
         Assert.True(generated?.Usage is { Project: "Gallery" } usage && usage.LineText.Contains("Regex Letters()", StringComparison.Ordinal),

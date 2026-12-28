@@ -68,7 +68,7 @@ What the window, its actions, its state and its words keep to.
   action's file is `ActionContext.File`, a tab of no file `ActionContext.Shown`, a tool window's context
   `MainWindow.ToolContext`. What acts on the code at the caret greys by `ActionContext.WhyNotOnCode`, so with the keys on a
   row it never reaches the code behind (#3804): a list's rows take the editor's actions by `ListKeys.Edits` (Copy what
-  `ListActs.Copied` says a row names), another control its own by `ITakesEdits`, Rename by `ToolWindow.Renames`. Work that takes a while holds a `Working` (`ActionWork.Begin`), saying each stage,
+  `ListActs.Copied` says a row names), another control its own by `ITakesEdits`, Rename by `ToolWindow.Renames`; in a list of a symbol's, Rename, Safe Delete, Move, Change Signature and Find Usages act on that symbol (`ToolWindow.Symbol`). Work that takes a while holds a `Working` (`ActionWork.Begin`), saying each stage,
   honouring `Stopping`, and tells what it came to (`Working.Tell`). Toolbar buttons bind with `ActionButtons.Bind`, a
   tool button greying through `ActionButtons.Greys` (UiRulesTests); the open folder is named by
   `MainWindow.FolderNamed`. Run, Debug, Profile and the gutter grey by one refusal,

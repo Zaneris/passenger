@@ -296,7 +296,7 @@ public partial class MainWindow
     /// null where nothing there is renamed.</summary>
     private RowAct? RenamedIn(ActionContext context) =>
         RowOf(context) is { } row ? new RowAct(() => RenameRow(row), row.Kept ?? (row.CanRename ? null : WindowWords.CannotBeRenamed(row.Name)))
-        : context.OnCode ? null : context.ToolWindow?.Renames?.Invoke();
+        : context.OnCode ? null : context.ToolWindow?.Renames?.Invoke() ?? OnListedSymbol(context, AppActions.Rename);
 
     /// <summary>Rename on a row: a solution folder's name in the solution, a project's file with what names it, a file
     /// or folder on disk, offering to rename a type named after it.</summary>

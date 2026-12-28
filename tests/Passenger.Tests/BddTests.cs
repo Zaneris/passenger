@@ -206,7 +206,7 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.Null(window.OpenFile(StepsFile));
             Ui.Settle();
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "public void GivenTheFirst");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Count(r => r.Usage is not null) >= 2,
                 () => $"the steps GivenTheFirstNumberIs binds in the Find window ({window.Status})");
             Passenger.App.ToolWindows.Usage[] usages = [.. window.Find.Rows.Select(r => r.Usage).OfType<Passenger.App.ToolWindows.Usage>()];

@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.CSharp;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -86,6 +87,9 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
     private Words? detail = detail;
     private Usage? usage = usage;
 
+    /// <summary>The usage as its line last read with every place found on it, which a rename of the symbol is read from.</summary>
+    private Usage? found = usage;
+
     /// <summary>What the row says: a group's name, a usage's code.</summary>
     public Words Said
     {
@@ -148,6 +152,43 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
         usage = usage with { Line = line, Column = Math.Min(Place.Column ?? usage.Column, now.Length), LineText = now, Places = same ? usage.Places : null };
         Said = Words.Verbatim(now.Trim());
         DetailSaid = Words.Verbatim((line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Its symbol was renamed, or that taken back: where its line reads as it was found with each of the symbol's names
+    /// there now the one it goes by, the row stands on those again.</summary>
+    internal void Named(ListedSymbol of, TextSnapshot text)
+    {
+        if (usage is null || found is null || usage.Line >= text.LineCount)
+        {
+            return;
+        }
+        System.Text.StringBuilder line = new();
+        List<TextRange> places = [];
+        int from = 0;
+        foreach (TextRange place in found.Marked)
+        {
+            if (place.Start < from || place.End > found.LineText.Length)
+            {
+                return;
+            }
+            string was = found.LineText[place.Start..place.End];
+            string name = of.Had(was) ? of.Name : was;
+            line.Append(found.LineText, from, place.Start - from);
+            places.Add(new TextRange(line.Length, name.Length));
+            line.Append(name);
+            from = place.End;
+        }
+        line.Append(found.LineText, from, found.LineText.Length - from);
+        string now = line.ToString();
+        if (now == usage.LineText && usage.Marked.SequenceEqual(places) || text.GetLineText(usage.Line) != now)
+        {
+            return;
+        }
+        usage = found = found with
+        {
+            Path = usage.Path, Line = usage.Line, LineText = now, Column = places[0].Start, Length = places[0].Length, Places = found.Places is null ? null : places,
+        };
+        Said = Words.Verbatim(now.Trim());
     }
 
     /// <summary>Its file moved: a usage's row is in the file where it went, and a file's row takes its usages' file's
@@ -303,6 +344,10 @@ public sealed class FindView : DockPanel
     /// <summary>A file opened in the editor: the usages kept in it follow its text from now on, read as it is now.</summary>
     public void Attach(string path, TextDocument text)
     {
+        foreach (ListedSymbol of in OfIn(path))
+        {
+            of.Attach(text);
+        }
         if (placed.TryGetValue(path, out List<FindRow>? rows))
         {
             foreach (FindRow row in rows)
@@ -316,6 +361,10 @@ public sealed class FindView : DockPanel
     /// <summary>A file closed: its usages stay where they were last read.</summary>
     public void Detach(string path)
     {
+        foreach (ListedSymbol of in OfIn(path))
+        {
+            of.Detach();
+        }
         if (placed.TryGetValue(path, out List<FindRow>? rows))
         {
             foreach (FindRow row in rows)
@@ -335,6 +384,11 @@ public sealed class FindView : DockPanel
             {
                 row.Follow(text);
             }
+        }
+        // A rename taken back by the file's own undo, which no command tells of.
+        if (searches.Any(s => s.Of is { WasRenamed: true } of && PathNames.Same(of.Path, path) && !of.Stands(text)))
+        {
+            UiThread.Post(() => IdeErrors.Observe(ReadNamesAsync()));
         }
         if (attached && preview.Tag is string previewed && PathNames.Same(previewed, path))
         {
@@ -363,11 +417,70 @@ public sealed class FindView : DockPanel
                 placed[now] = rows;
             }
         }
+        foreach (Search search in searches)
+        {
+            search.Of?.Move(from, to);
+        }
         foreach (FindRow file in searches.SelectMany(s => Every(s.Roots)).Where(r => r.Usage is null))
         {
             file.Moved(from, to);
         }
         if (attached && preview.Tag is string previewed && PathNames.Within(previewed, from))
+        {
+            ShowPreview();
+        }
+    }
+
+    private IEnumerable<ListedSymbol> OfIn(string path) => searches.Select(s => s.Of).OfType<ListedSymbol>().Where(of => PathNames.Same(of.Path, path));
+
+    /// <summary>The symbol the list shown was asked for, or the one its chosen row declares where each does; null for a search of
+    /// text's, or with no search shown.</summary>
+    public ListedSymbol? Symbol => current?.Of is not { } of ? null
+        : current.Declares && Selected?.Usage is { } usage && AssistContext.NameAt(new TextDocument(usage.LineText).Snapshot, usage.Column) is { Length: > 0 } name
+            ? new ListedSymbol(name, usage.Path, new TextPosition(usage.Line, usage.Column)) : of;
+
+    /// <summary>A symbol was renamed, its files written: the searches asked for it go by its new name, and their rows stand on
+    /// it.</summary>
+    public Task RenamedAsync(string old, string now)
+    {
+        bool any = false;
+        foreach (Search search in searches)
+        {
+            any |= search.Of?.Renamed(old, now) == true;
+        }
+        return any ? ReadNamesAsync() : Task.CompletedTask;
+    }
+
+    /// <summary>Reads what the symbols renamed go by at their places now, after a rename or its undo: their tabs are titled by
+    /// it and their rows stand on it, the files not open read off the window's thread.</summary>
+    public async Task ReadNamesAsync()
+    {
+        foreach (Search search in searches.Where(s => s.Of is { WasRenamed: true }).ToList())
+        {
+            ListedSymbol of = search.Of!;
+            FindRow[] listed = [.. Every(search.Roots).Where(r => r.Usage is not null)];
+            string[] closed = [.. listed.Select(r => r.Usage!.Path).Append(of.Path).Distinct(PathNames.Comparer).Where(p => openText(p) is null)];
+            Dictionary<string, TextSnapshot?> texts = closed.Length == 0 ? [] : await BackgroundWork.Run(() => closed.ToDictionary(p => p, ServerPlaces.Read, PathNames.Comparer));
+            if (!searches.Contains(search))
+            {
+                continue;
+            }
+            if (Now(of.Path) is { } there && of.Take(there) && of.Titled is { } titled)
+            {
+                search.Title = titled(of.Name);
+                DrawTabs();
+            }
+            foreach (FindRow row in listed)
+            {
+                if (Now(row.Usage!.Path) is { } text)
+                {
+                    row.Named(of, text);
+                }
+            }
+
+            TextSnapshot? Now(string path) => openText(path)?.Snapshot ?? texts.GetValueOrDefault(path);
+        }
+        if (attached)
         {
             ShowPreview();
         }
@@ -391,6 +504,10 @@ public sealed class FindView : DockPanel
     /// <summary>A search's usages' rows kept by their file, those of a file open following its text from now on.</summary>
     private void Place(Search search)
     {
+        if (search.Of is { } of && openText(of.Path) is { } asked)
+        {
+            of.Attach(asked);
+        }
         foreach (FindRow row in Every(search.Roots).Where(r => r.Place is not null))
         {
             string path = row.Usage!.Path;
@@ -410,6 +527,7 @@ public sealed class FindView : DockPanel
     /// <summary>A search's usages let go of as it goes, each file's taken out of its list at once.</summary>
     private void Unplace(Search search)
     {
+        search.Of?.Detach();
         HashSet<FindRow> going = [];
         foreach (FindRow row in Every(search.Roots).Where(r => r.Place is not null))
         {
@@ -528,12 +646,14 @@ public sealed class FindView : DockPanel
     /// <summary>A new search's usages in a tab of their own, its groups open but several declarations, and the first usage chosen, with what the
     /// search went without above them (<paramref name="without"/>), when it went without anything. Those in generated
     /// code are grouped alike under <see cref="GeneratedGroup"/>, after the rest.</summary>
-    public void Show(Words title, IReadOnlyList<Usage> usages, Words? without = null)
+    /// <param name="of">The symbol they were asked for, where one was (<see cref="Symbol"/>).</param>
+    /// <param name="declares">Whether each declares a symbol of its own.</param>
+    public void Show(Words title, IReadOnlyList<Usage> usages, Words? without = null, ListedSymbol? of = null, bool declares = false)
     {
         List<Usage> yours = [.. usages.Where(u => !u.Generated)];
         List<Usage> generated = [.. usages.Where(u => u.Generated)];
         FindRow? made = generated.Count == 0 ? null : new FindRow(ToolWindowWords.GeneratedCodeGroup, Counted(generated), 0, null, Kinds(generated, 1));
-        Keep(new Search(title, Kinds(yours, 0), yours.Sum(u => u.Uses), made, generated.Sum(u => u.Uses), without));
+        Keep(new Search(title, Kinds(yours, 0), yours.Sum(u => u.Uses), made, generated.Sum(u => u.Uses), without) { Of = of, Declares = declares });
     }
 
     /// <summary>What a group of a symbol's usages counts: its uses, else, holding only declarations, those.</summary>
@@ -840,6 +960,14 @@ public sealed class FindView : DockPanel
     /// own where it has any, with how many each side has.</summary>
     private sealed record Search(Words Title, IReadOnlyList<FindRow> Yours, int YoursCount, FindRow? Generated, int GeneratedCount, Words? Without)
     {
+        public Words Title { get; set; } = Title;
+
+        /// <summary>The symbol it was asked for; null for a search of text.</summary>
+        public ListedSymbol? Of { get; init; }
+
+        /// <summary>Whether each of its rows declares a symbol of its own.</summary>
+        public bool Declares { get; init; }
+
         /// <summary>Every group at the top, whether shown or not.</summary>
         public IReadOnlyList<FindRow> Roots => Generated is { } made ? [.. Yours, made] : Yours;
     }

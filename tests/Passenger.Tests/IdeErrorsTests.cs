@@ -874,7 +874,7 @@ public sealed class IdeErrorsTests : IClassFixture<RestoredFolders>, IDisposable
             // Find Usages waits on a server that will never answer, as on one deadlocked: without the watch, for ever.
             string text = window.EditorArea.CodeEditor.Document.Snapshot.ToString();
             window.EditorArea.CodeEditor.Selections = Text.SelectionSet.Single(text.IndexOf("Main", StringComparison.Ordinal) + 1);
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.CSharpService.Session is { IsLoaded: true } session && session.Server.ProcessId != first, "a new language server");
             replaced = true;
         }

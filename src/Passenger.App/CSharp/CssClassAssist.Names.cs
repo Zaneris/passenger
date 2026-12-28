@@ -39,7 +39,8 @@ internal sealed partial class CssClassAssist
         }
         if (await AsWorkAsync(inPopup ? AppActions.ShowUsages : AppActions.FindUsages, named, (say, cancel) => UsesAsync(shown, named, say, cancel)) is ({ } places, var note))
         {
-            context.ShowUsages(AssistWords.UsagesOf(named.Shown), places, inPopup ? asked.MapOffset(offset) : null, note);
+            context.ShowUsages(AssistWords.UsagesOf(named.Shown), places, inPopup ? asked.MapOffset(offset) : null, note,
+                new ToolWindows.ListedSymbol(named.Name, shown.Path, shown.Text.Snapshot.GetPosition(asked.MapOffset(named.Start)), now => AssistWords.UsagesOf((named with { Name = now }).Shown)));
         }
         return true;
     }

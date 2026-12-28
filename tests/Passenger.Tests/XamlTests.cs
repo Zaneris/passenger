@@ -1853,14 +1853,13 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         CodeEditor xaml = window.EditorArea.CodeEditor;
         Assert.Contains("<Button Name=\"|Go\"", CaretLine(xaml), StringComparison.Ordinal);
 
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.Settle();
         Ui.WaitFor(() => window.Find.Rows.Count > 0, "the usages in the Find window");
         IReadOnlyList<string> found = [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => r.Label)];
         Assert.Contains(found, f => f.Contains("Go.Content = \"Start\";", StringComparison.Ordinal));
         Assert.Contains(found, f => f.Contains("{Binding #Go.Content}", StringComparison.Ordinal));
 
-        window.EditorArea.CodeEditor.Focus();
         Ui.Run(window, AppActions.Rename);
         Ui.WaitFor(() => window.Assist.Renaming == "Go", "the rename box on the button's name");
         window.KeyTextInput("Start");
@@ -2222,10 +2221,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     internal static IReadOnlyList<string> FoundUsages(MainWindow window)
     {
         int searches = window.Find.Searches.Count;
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => window.Find.Searches.Count > searches, "the usages in the Find window");
-        // Its rows have the keys; what is asked next is asked of the code.
-        window.EditorArea.CodeEditor.Focus();
         return [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => $"{Path.GetFileName(r.Usage!.Path)}:{r.Usage.Line + 1} {r.Label}")];
     }
 

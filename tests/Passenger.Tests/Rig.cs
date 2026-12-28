@@ -3434,6 +3434,14 @@ public static class Ui
         Press(window, shortcut.Notation(), settle);
     }
 
+    /// <summary>Find Usages at the code's caret by its keys, the code given the keys first, as the click that puts a caret there
+    /// gives them: in a list found before, they ask for its symbol again.</summary>
+    public static void FindUsagesAtCaret(Passenger.App.MainWindow window)
+    {
+        window.EditorArea.CodeEditor.Focus();
+        Run(window, Passenger.App.AppActions.FindUsages);
+    }
+
     /// <summary>A layout's button on a group's tab strip for the file it shows, by the action it runs: Editor Only, Editor
     /// and Preview or Preview Only for a file with a preview, a form's View Code, Code and Design or View Designer.</summary>
     public static Avalonia.Controls.Primitives.ToggleButton Layout(Passenger.App.Editors.EditorGroup group, string action) =>

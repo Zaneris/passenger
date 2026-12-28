@@ -3050,7 +3050,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Avalonia.Controls.Border[] Rules() => [.. find.GetVisualDescendants().OfType<Avalonia.Controls.Border>().Where(b => b.IsEffectivelyVisible && b.BorderThickness.Bottom > 0 && b.TemplatedParent is null)];
         Assert.True(Rules().Length == 0, "The empty Find window shows a row with a rule under it, before any search has a tab there");
         Ui.PlaceAfter(editor, "int tot");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Rows.Count > 0, "the usages in the Find window");
         Assert.True(find.Tabs.IsEffectivelyVisible && !find.Tabs.GetVisualAncestors().Contains(find) && Rules().Length == 0,
             "A search's tab stands somewhere other than the Find window's header, or a bar of its own stands over the usages");
@@ -3081,7 +3081,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         window.OpenFile(project.PathOf("Program.cs"));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "Helper.Twi");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Shown == "Usages of Twice", "the second search");
         Assert.Equal(["Usages of total", "Usages of Twice"], find.Searches);
         Assert.Equal(["Invocation", "Declaration"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
@@ -3089,7 +3089,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         // Declared by an interface and by what implements it: those stand closed under the uses, the first use chosen (#3588).
         window.OpenFile(project.PathOf("Gauges.cs"));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "int Rea");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Shown == "Usages of Read", "the usages of an interface's method");
         FindRow last = find.Rows.Last(r => r.Depth == 0);
         Assert.True(last is { Label: "Declaration", IsExpanded: false } && last.Children.SelectMany(p => p.Children).Sum(f => f.Children.Count) > 1 && find.Rows[^1] == last && find.Selected?.Usage is { Uses: > 0 },
@@ -3108,7 +3108,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.OpenFile(project.PathOf("Area.cs"));
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "static int O");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Shown == "Usages of Of" && find.Rows.Any(r => r.Usage?.Path == PathNames.Canonical(wide)), "the usage in the UTF-16 file");
         Usage usage = find.Rows.Select(r => r.Usage).OfType<Usage>().Single(u => u.Path == PathNames.Canonical(wide));
         Assert.True((usage.Line, usage.Column, usage.LineText) == (4, 20, "        return Area.Of(2, 2);"),
@@ -3126,7 +3126,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         })
         {
             Ui.PlaceAfter(editor, at);
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => find.Shown == title, $"the {title}");
             List<FindRow> declared = [.. Visible(find, "Declaration").Where(r => r.Usage is not null)];
             Assert.True(declared.Count == 1 && declared[0].Label == declaration,
@@ -3468,7 +3468,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             string without = Refusals.WithoutUnloaded("Web", window.CSharpService!.FailedLoadOf(web)!.Said).Uncapitalized().Shown;
 
             Ui.PlaceAfter(editor, "int Twi");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), () => $"Find Usages of Twice in the Find window ({window.Status})");
             Assert.True(window.Status?.EndsWith(without, StringComparison.Ordinal) == true,
                 $"Find Usages of Twice, which Web may use but did not load, said '{window.Status}', not that it went without Web's uses: '{without}'");
@@ -4528,7 +4528,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, Ui.Shortcut(AppActions.Back));
         Assert.Equal("Int32.cs", window.EditorArea.Active?.Name);
         Ui.PlaceAfter(editor, "struct In");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         string program = PathNames.Canonical(project.PathOf("Program.cs"));
         Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage?.Path == program),
             () => $"Find Usages of Int32 in its decompiled source to list Program.cs's int, where it lists {string.Join(", ", window.Find.Rows.Select(r => r.Usage?.Path).OfType<string>().Distinct().Select(p => Path.GetFileName(p)))}, saying {window.Status}");
@@ -6646,7 +6646,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             window.OpenFile(triangle);
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "Triangle Ma");
             int searchesBefore = window.Find.Searches.Count;
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Searches.Count > searchesBefore && window.Find.Rows.Any(r => r.Usage is not null), "the usages in the Find window");
             string[] usages = [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => r.Label)];
             Assert.True(usages.Contains("public static Triangle Run() => Triangle.Make();"),
@@ -6698,7 +6698,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         FindView find = window.Find;
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "int tot");
         int searchesBefore = find.Searches.Count;
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => find.Searches.Count > searchesBefore && find.Rows.Count(r => r.Usage is not null) == 3, "the usages in the Find window");
         Avalonia.Controls.ListBox list = find.GetVisualDescendants().OfType<Avalonia.Controls.ListBox>().Single();
         Assert.True(window.FocusManager?.GetFocusedElement() is Avalonia.Visual focused && list.IsVisualAncestorOf(focused),
@@ -6716,6 +6716,72 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(window.EditorArea.CodeEditor.CaretPosition == new TextPosition(second.Line, second.Column) && window.EditorArea.CodeEditor.IsFocused,
             $"Down and Enter in Find Usages' results left the caret at {window.EditorArea.CodeEditor.CaretPosition}, not at the second usage {second.Line}:{second.Column}");
         Assert.Equal(File.ReadAllText(project.PathOf("Loop.cs")), window.EditorArea.Active!.Text.Snapshot.ToString());
+    }
+
+    /// <summary>With the keys on a usage in the Find window, or a caller in the Hierarchy window, Rename renames the symbol the
+    /// list was asked for, or the caller chosen, the caret in the code standing on another name; the list then goes by the new
+    /// name, its rows of files not open too, and by the old one once that is taken back. A text search's rows name none.</summary>
+    [AvaloniaFact]
+    public void Rename_in_a_list_of_a_symbols_usages_or_callers_renames_the_symbol()
+    {
+        MainWindow window = project.Open("Helper.cs");
+        FindView find = window.Find;
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "static int Tw");
+        Ui.FindUsagesAtCaret(window);
+        Ui.WaitFor(() => find.Shown == Passenger.App.CSharp.AssistWords.UsagesOf("Twice").English && find.IsKeyboardFocusWithin, "Twice's usages, with the keys");
+        Ui.PlaceAfter(editor, "class Hel");
+        Assert.True(find.IsKeyboardFocusWithin, "The caret put elsewhere in the code took the keys from the usages");
+        foreach (string id in (string[])[AppActions.Rename, AppActions.SafeDelete, AppActions.Move, AppActions.ChangeSignature, AppActions.FindUsages])
+        {
+            Assert.True(window.Actions.WhyNot(id, window.Actions.Context()) is null, $"{id} on a usage is greyed: {window.Actions.WhyNot(id, window.Actions.Context())?.English}");
+        }
+        RenameTo("Twice", "Doubled");
+        Assert.Contains("static int Doubled(int value)", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
+        Ui.WaitFor(() => find.Shown == Passenger.App.CSharp.AssistWords.UsagesOf("Doubled").English && find.Rows.All(r => r.Usage?.LineText.Contains("Twice", StringComparison.Ordinal) != true),
+            () => $"the usages under the new name, where the tab is {find.Shown} over {string.Join(" | ", find.Rows.Select(r => r.Label))}");
+        FindRow use = find.Rows.Single(r => r.Usage is { } usage && usage.Path == PathNames.Canonical(project.PathOf("Program.cs")));
+        Assert.Equal("Doubled", use.Usage!.LineText.Substring(use.Usage.Column, use.Usage.Length));
+
+        // Safe Delete asks of the same symbol from the list as it stands now, and Undo gives the list its old name back.
+        find.FocusRows();
+        Ui.Run(window, AppActions.SafeDelete);
+        Ui.WaitFor(() => window.OwnedWindows.OfType<ConfirmDialog>().Any(), "Safe Delete to list the usages of Doubled");
+        Ui.ClickButton(window.OwnedWindows.OfType<ConfirmDialog>().Single(), "Cancel");
+        CommandHistory.Command renamed = window.EditorArea.Commands.ToUndo(null) ?? throw new Xunit.Sdk.XunitException("The rename left Undo no command");
+        Assert.Null(Ui.Await(window.EditorArea.Commands.PutAsync(renamed, redo: false, put => put()), "the rename taken back").Why?.English);
+        Ui.WaitFor(() => find.Shown == Passenger.App.CSharp.AssistWords.UsagesOf("Twice").English && find.Rows.Any(r => r.Usage?.LineText.Contains("Helper.Twice", StringComparison.Ordinal) == true),
+            () => $"the usages under the old name again, where the tab is {find.Shown}");
+
+        // A caller chosen is renamed itself, the hierarchy standing on it by its new name.
+        editor.Focus();
+        Ui.PlaceAfter(editor, "static int Tw");
+        Assert.Null(Ui.Await(window.ShowCallHierarchyAsync(), "the call hierarchy")?.English);
+        ListBox callers = window.Hierarchy.GetVisualDescendants().OfType<ListBox>().First();
+        callers.SelectedItem = window.Hierarchy.Rows.Single(r => r.Depth == 1);
+        ListKeys.Hold(callers);
+        Assert.Equal("Main", window.Hierarchy.Symbol?.Name);
+        callers.SelectedItem = window.Hierarchy.Rows[0];
+        ListKeys.Hold(callers);
+        RenameTo("Twice", "Doubled");
+        Ui.WaitFor(() => window.Hierarchy.Asked?.Name == "Doubled" && window.Hierarchy.Rows.Count == 2 && window.Hierarchy.Rows[0].Node.Item.Name.Contains("Doubled", StringComparison.Ordinal),
+            () => $"the hierarchy under the new name, where it lists {string.Join(" | ", window.Hierarchy.Rows.Select(r => r.Node.Item.Name))}");
+
+        // A search of text's rows name no symbol.
+        find.ShowMatches(Words.Verbatim("text"), [new Usage(PathNames.Canonical(project.PathOf("Helper.cs")), 0, 0, 6, "static class Helper", Passenger.Languages.CSharp.UsageKind.Other, "Sample")]);
+        window.ShowToolWindow(ToolWindowIds.Find);
+        find.FocusRows();
+        Assert.Equal(Refusals.KeysInWindow(ToolWindowTitles.Find), window.Actions.WhyNot(AppActions.Rename, window.Actions.Context()));
+        window.Close();
+
+        void RenameTo(string name, string to)
+        {
+            Ui.Run(window, AppActions.Rename);
+            Ui.WaitFor(() => window.Assist.Renaming == name, () => $"the rename box on {name}, asked for in its list, where it is on {window.Assist.Renaming} ({window.Status})");
+            window.KeyTextInput(to);
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => window.EditorArea.Active?.Text.Snapshot.ToString().Contains($"static int {to}(", StringComparison.Ordinal) == true, () => $"{name} renamed ({window.Status})");
+        }
     }
 
     private void Call_and_type_hierarchies_show_who_calls_a_method_and_what_derives_from_a_type(MainWindow window)
@@ -8457,7 +8523,7 @@ public sealed class CodeAssistResponsivenessTests
         Ui.WaitFor(() => window.CSharpService is { IsReady: true }, "the language server");
         Ui.Settle();
         FindView find = window.Find;
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.PumpUntil(() => find.Shown == "Usages of Twice" && find.Rows.Count(r => r.Usage is not null) == 10_002, "the usages in the Find window", TimeSpan.FromMinutes(2));
 
         window.OpenFile(project.PathOf("Measure.cs"));

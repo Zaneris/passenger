@@ -54,6 +54,7 @@ public partial class MainWindow
             Tools = () => find?.Tabs,
             ExpandAll = () => Find.ExpandAll(),
             CollapseAll = () => Find.CollapseAll(),
+            Symbol = () => find?.Symbol,
         });
         // What the searches kept found in a file follows it while it is open; an unbuilt window has kept none.
         Editors.Opened += (_, document) =>
@@ -207,22 +208,22 @@ public partial class MainWindow
         }
         if (found.PopupAt is { } at && usagesAsked is { Focused: CodeEditor editor } asked && editor == Editors.CodeEditor && asked.Stands(popups))
         {
-            ShowUsagesPopup(at, title, usages, note);
+            ShowUsagesPopup(at, title, usages, note, found);
             return;
         }
-        ShowInFind(title, usages, note);
+        ShowInFind(title, usages, note, found);
     }
 
     /// <summary>Show Usages' popup under the line of the offset it was asked at, placed as every popup at a line is: a usage
     /// chosen is gone to, and Open in Find Window lists them there, the keys back in the editor.</summary>
-    private void ShowUsagesPopup(int at, Words title, IReadOnlyList<Usage> usages, Words? note)
+    private void ShowUsagesPopup(int at, Words title, IReadOnlyList<Usage> usages, Words? note, UsagesFound found)
     {
         Navigation.UsagesPopup popup = new(title, usages, note?.Shown);
         popup.FindWindowRequested += (_, _) =>
         {
             assist.Close(popup);
             usagesAsked = null;
-            ShowInFind(title, usages, note);
+            ShowInFind(title, usages, note, found);
         };
         assist.ShowAtLine(popup, at, title, usage =>
         {
@@ -235,9 +236,9 @@ public partial class MainWindow
     }
 
     /// <summary>Usages in a tab of the Find window, which takes the keys where the person still waits for them.</summary>
-    private void ShowInFind(Words title, IReadOnlyList<Usage> usages, Words? note)
+    private void ShowInFind(Words title, IReadOnlyList<Usage> usages, Words? note, UsagesFound found)
     {
-        Find.Show(title, usages, note);
+        Find.Show(title, usages, note, found.Of, found.Declares);
         ShowToolWindow(ToolWindowIds.Find);
         // The usages take the keys where the person still waits for them, once a window just shown has laid out rows to take them.
         if (usagesAsked?.Stands(popups) == true)

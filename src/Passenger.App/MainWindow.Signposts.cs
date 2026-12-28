@@ -125,7 +125,7 @@ public partial class MainWindow
         {
             signposts?.Recount();
         }
-        await ShowUsagesAsync(new UsagesFound(CSharp.AssistWords.UsagesOf(Words.Verbatim(word.Name)), [.. served, .. beside], null, name));
+        await ShowUsagesAsync(new UsagesFound(CSharp.AssistWords.UsagesOf(Words.Verbatim(word.Name)), [.. served, .. beside], null, name) { Of = assist.Listed(name) });
     }
 
     /// <summary>Where a declaration's name first stands as a whole word from the start of the line its signpost heads, a few

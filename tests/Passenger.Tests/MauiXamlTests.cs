@@ -1093,7 +1093,7 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
     private static IReadOnlyList<string> FoundUsages(MainWindow window)
     {
         int searches = window.Find.Searches.Count;
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => window.Find.Searches.Count > searches, "the usages in the Find window");
         return [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => $"{Path.GetFileName(r.Usage!.Path)}:{r.Usage.Line + 1} {r.Label}")];
     }

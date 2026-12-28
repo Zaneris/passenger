@@ -668,7 +668,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         CodeEditor editor = window.EditorArea.CodeEditor;
         Insert(editor, "Title=\"Gallery\">", $"\n    {pasted}");
         Ui.PlaceAfter(editor, "<Button Name=\"G");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), "the usages in the Find window");
         List<Usage> found = [.. window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Where(u => u.Path.EndsWith("MainWindow.axaml", StringComparison.Ordinal))];
         Assert.Equal(2, found.Count);

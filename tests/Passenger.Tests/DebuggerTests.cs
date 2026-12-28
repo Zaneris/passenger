@@ -3515,7 +3515,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
                 () => $"Go to Declaration on Console.Out in the decompiled {library.Name} to land on its declaration there, where the window shows "
                     + $"{window.EditorArea.Active?.Path}:{editor.CaretPosition.Line + 1}, saying {window.Status}");
             editor.GoTo(new TextPosition(signature, lines[signature].IndexOf("WriteLine", StringComparison.Ordinal) + 1));
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage?.Path == Program),
                 () => $"Find Usages of Console.WriteLine(int) in the decompiled {library.Name} to list the program's call, where it lists "
                     + $"{string.Join(", ", window.Find.Rows.Select(r => r.Usage?.Path).OfType<string>().Distinct().Select(Path.GetFileName))}, saying {window.Status}");
@@ -6177,7 +6177,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
                     + $"{window.EditorArea.Active?.Path}:{editor.CaretPosition.Line + 1}, saying {window.Status}");
             window.EditorArea.Activate(embedded);
             Ui.PlaceAfter(editor, "public double Are");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             string called = PathNames.Canonical(program);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage?.Path == called),
                 () => $"Find Usages of Area in the library's embedded {embedded.Name} to list the program's call, where it lists "

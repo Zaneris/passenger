@@ -378,6 +378,7 @@ public partial class MainWindow : IdeWindow
         AddErrorFiles();
         AddContextMenus();
         AddProjectWindows();
+        AddListedSymbols();
         AddDiagramRefactorings();
         AddProblemFixes();
         AddMainMenu();

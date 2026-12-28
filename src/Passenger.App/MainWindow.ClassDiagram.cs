@@ -124,13 +124,7 @@ public partial class MainWindow
     private void RefactorInDiagram(string id, MapNode node)
     {
         GoToMapNode(node);
-        if (Editors.ActiveFile?.Path is not { } shown || node.Given.Path is not { } path || !PathNames.Same(shown, path))
-        {
-            Refuse(Refusals.DiagramDeclarationNotOpened(Words.Verbatim(node.Name)));
-            return;
-        }
-        Editors.CodeEditor.Focus();
-        Request(id, ContextAt(Editors.CodeEditor, null));
+        RequestOnShown(id, node.Given.Path, _ => true, Refusals.DiagramDeclarationNotOpened(Words.Verbatim(node.Name)));
     }
 
     private void AddDiagramAction(string id, Words title, Func<Task> run) => actions!.Add(new IdeAction(id, title, ActionGroups.Ide, _ => IdeErrors.Observe(run()))

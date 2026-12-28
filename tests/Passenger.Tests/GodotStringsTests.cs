@@ -324,7 +324,7 @@ public sealed class GodotStringsTests : IClassFixture<GodotStringsTests.Game>
         try
         {
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "IsActionPressed(\"ju");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is { } found && Path.GetFileName(found.Path) == "hud.gd"), () => $"the project to be read ({window.Status})");
             window.FolderWatcher!.Dispose();
             File.WriteAllText(HudPath, "# Written by another program.\n" + Hud);
@@ -388,7 +388,7 @@ public sealed class GodotStringsTests : IClassFixture<GodotStringsTests.Game>
             Assert.True(said.All(details.Contains), $"Completion was to say what jump and ui_accept are in the person's language, {string.Join(", ", said)}: {string.Join(", ", details.Take(8))}");
 
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "IsActionPressed(\"ju");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             (string File, int Line)[] uses = [("project.godot", GodotSceneTests.LineOf(File.ReadAllText(ProjectPath), "jump={") - 1),
                 ("Main.cs", GodotSceneTests.LineOf(Script, "IsActionPressed(\"jump\")") - 1), ("hud.gd", GodotSceneTests.LineOf(Hud, "is_action_pressed") - 1)];
             Ui.WaitFor(() => uses.All(u => window.Find.Rows.Any(r => r.Usage is { } found && Path.GetFileName(found.Path) == u.File && found.Line == u.Line)),

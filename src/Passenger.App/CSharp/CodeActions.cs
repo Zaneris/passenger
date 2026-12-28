@@ -567,9 +567,18 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             }
             // Held on the name through what is written while the rename is out, however often it is worked out.
             Anchor held = HeldAt(document, now);
+            string word = AssistContext.NameAt(document.Text.Snapshot, now);
             try
             {
-                Told(Renaming, await context.PatientlyAsync(AppActions.Rename, patience => rename(held, name, patience)));
+                RefactorOutcome outcome = await context.PatientlyAsync(AppActions.Rename, patience => rename(held, name, patience));
+                Told(Renaming, outcome);
+                if (outcome is { Problem: null, Files.Count: > 0 })
+                {
+                    context.TellRenamed(old, name);
+                    // Without what the box's name has before the word (a CSS class's dot).
+                    string before = old.EndsWith(word, StringComparison.Ordinal) ? old[..^word.Length] : string.Empty;
+                    context.TellRenamed(word, name.StartsWith(before, StringComparison.Ordinal) ? name[before.Length..] : name);
+                }
             }
             finally
             {
@@ -840,6 +849,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             return RefactorOutcome.Refused(SharedWords.Failed(Renaming, failed.Why));
         }
+        context.TellRenamed(old, name);
         List<RefactoredFile> changed = [.. edited.Where(f => !(context.Editors.Find(f.Path) is { } open && dropped.Contains(open.Name)))];
         Words renamedIn = changed.Count > 1 ? AssistWords.RenamedInFiles(changed.Count) : AssistWords.Renamed;
         Words said = dropped.Count > 0 ? Refusals.EditedMeanwhile(AssistWords.Renamed, dropped)

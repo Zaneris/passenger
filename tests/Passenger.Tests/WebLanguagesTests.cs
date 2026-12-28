@@ -159,7 +159,7 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
             "the statement laid out by TypeScript's formatter");
 
         Ui.PlaceAfter(shown, "export function sumO");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Passenger.App.ToolWindows.FindView find = window.Find;
         Ui.WaitFor(() => find.Rows.Count(r => r.Usage is not null) >= 4, "the function's usages, in both files, in the Find window");
         string[] usages = [.. find.Rows.Where(r => r.Usage is not null).Select(r => r.Label)];

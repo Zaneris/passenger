@@ -461,7 +461,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
     {
         window.OpenFile(MoverPath);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Mo");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Count(u => u.Path.EndsWith(".unity", StringComparison.Ordinal) || u.Path.EndsWith(".prefab", StringComparison.Ordinal)) == 2,
             () => $"Find Usages of Mover to list the scene's and the prefab's objects running it, by its .meta's guid ({window.Status}): {Listed(window)}");
         Usage[] inAssets = [.. window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Where(u => !u.Path.EndsWith(".cs", StringComparison.Ordinal)).OrderBy(u => u.Path, StringComparer.Ordinal)];
@@ -591,7 +591,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
     {
         window.OpenFile(project.PathOf("Assets/Scripts/Actor.cs"));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "int heal");
-        Ui.Run(window, AppActions.FindUsages);
+        Ui.FindUsagesAtCaret(window);
         Ui.WaitFor(() => window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Any(u => PathNames.Same(u.Path, ArenaPath)),
             () => $"Find Usages of Actor.health to list the Hero's stored value, its script deriving from Actor ({window.Status}): {Listed(window)}");
         Assert.True(window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Single(u => PathNames.Same(u.Path, ArenaPath)).Line == LineOf(Arena, "health: 5"),

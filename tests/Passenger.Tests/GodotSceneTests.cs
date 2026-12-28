@@ -367,7 +367,7 @@ public sealed class GodotSceneTests : IClassFixture<GodotSceneTests.Game>
             Assert.Equal("OnStartPressed", text.GetText(onMethod.Range.Start, onMethod.Range.Length));
 
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "void OnStartPr");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             int connected = LineOf(Scene, "method=\"OnStartPressed\"") - 1;
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is { } u && u.Path.EndsWith("main.tscn", StringComparison.Ordinal) && u.Line == connected),
                 () => $"Find Usages of the handler to list the connection calling it ({window.Status}): {string.Join("; ", window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Select(u => $"{u.Path}:{u.Line + 1}"))}");
@@ -743,7 +743,7 @@ public sealed class GodotSceneTests : IClassFixture<GodotSceneTests.Game>
             Ui.WaitFor(() => Marked(window).Count > 0, "the scene's checks to be read");
             CodeEditor editor = window.EditorArea.CodeEditor;
             Ui.PlaceAfter(editor, "void Scor");
-            Ui.Run(window, AppActions.FindUsages);
+            Ui.FindUsagesAtCaret(window);
             int emitted = LineOf(Script, "EmitSignalScored(2)") - 1;
             Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is { } u && u.Path.EndsWith("Hud.cs", StringComparison.Ordinal))
                 && window.Find.Rows.Any(r => r.Usage is { } u && u.Path.EndsWith("Main.cs", StringComparison.Ordinal) && u.Line == emitted)
@@ -751,7 +751,6 @@ public sealed class GodotSceneTests : IClassFixture<GodotSceneTests.Game>
                 () => $"Find Usages of the signal to list its uses by its event and names and the scene's connection ({window.Status}): {string.Join("; ", window.Find.Rows.Select(r => r.Usage).OfType<Usage>().Select(u => $"{u.Path}:{u.Line + 1}"))}");
 
             Ui.PlaceAfter(editor, "void Scor");
-            editor.Focus();
             Ui.Run(window, AppActions.Rename);
             Ui.WaitFor(() => window.Assist.Renaming == "ScoredEventHandler", () => $"Rename's box on the signal's delegate ({window.Assist.Renaming}; {window.Status})");
             window.KeyTextInput("GoalEventHandler");

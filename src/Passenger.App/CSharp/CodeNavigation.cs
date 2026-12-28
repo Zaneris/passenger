@@ -34,7 +34,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
                 if (context.Editors.Active is { } shown && await AssistContext.AsAskedAsync(shown, async () => await CopiedAsync(await lsp.ImplementationAsync(offset))) is { } found
                     && context.Editors.Active == shown)
                 {
-                    Go(found, offset, AssistWords.Implementations, AssistWords.NoImplementations, without: context.DeclaredWithout(shown));
+                    Go(found, offset, AssistWords.Implementations, AssistWords.NoImplementations, without: context.DeclaredWithout(shown), titled: _ => AssistWords.Implementations);
                 }
             }
             catch (LanguageServerFailed failed)
@@ -73,7 +73,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
                 if (Editor.Document == asked)
                 {
                     Go(places, offset, name.Length > 0 ? AssistWords.RelatedOf(what, Words.Verbatim(name)) : what, none, [.. found.Select(t => t.Name is { } named ? Words.Verbatim(named) : null)],
-                        declaring && context.Editors.Active is { } shown ? context.DeclaredWithout(shown) : null);
+                        declaring && context.Editors.Active is { } shown ? context.DeclaredWithout(shown) : null, now => AssistWords.RelatedOf(what, Words.Verbatim(now)));
                 }
             }
         }
@@ -143,7 +143,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
             string name = Editor.Document.Snapshot.GetText(start, end - start);
             Words? untakenNote = untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Path.GetFileName(u.Path))]) : null;
             context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, usages, inPopup ? offset : null,
-                untakenNote is null ? without : without is null ? untakenNote : Clauses.Then(untakenNote, without.Uncapitalized()));
+                untakenNote is null ? without : without is null ? untakenNote : Clauses.Then(untakenNote, without.Uncapitalized()), context.Listed(offset));
         }
         catch (LanguageServerFailed failed)
         {
@@ -151,7 +151,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         }
     }
 
-    /// <summary>Where a declaration's answer leads: its page opened, else its places (<see cref="Go(IReadOnlyList{LspLocation}, int, Words, Words, IReadOnlyList{Words?}?)"/>).</summary>
+    /// <summary>Where a declaration's answer leads: its page opened, else its places (<see cref="Go(IReadOnlyList{LspLocation}, int, Words, Words, IReadOnlyList{Words?}?, Words?, Func{string, Words}?)"/>).</summary>
     public void Go(Declared declared, int offset)
     {
         if (declared.Page is { } page)
@@ -164,8 +164,9 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
 
     /// <summary>Straight to the one place, else the places to choose from, in a popup or kept in the Find window; the status
     /// bar says <paramref name="none"/> when there are none. What the places went without (<paramref name="without"/>: a
-    /// project that may add to them did not load) is said with them, in the list and the status bar.</summary>
-    public void Go(IReadOnlyList<LspLocation> locations, int offset, Words title, Words none, IReadOnlyList<Words?>? names = null, Words? without = null)
+    /// project that may add to them did not load) is said with them, in the list and the status bar. Kept, they are the
+    /// declarations found from the symbol at the offset, titled by its name as <paramref name="titled"/> says.</summary>
+    public void Go(IReadOnlyList<LspLocation> locations, int offset, Words title, Words none, IReadOnlyList<Words?>? names = null, Words? without = null, Func<string, Words>? titled = null)
     {
         if (locations.Count == 0)
         {
@@ -181,7 +182,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
         }
         else if (context.KeepsPlaces())
         {
-            context.ShowUsages(title, locations, popupAt: null, without);
+            context.ShowUsages(title, locations, popupAt: null, without, context.Listed(offset, titled ?? (_ => title)), declares: true);
         }
         else
         {

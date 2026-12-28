@@ -683,7 +683,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             }
             else
             {
-                context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(coded.Name)), coded.Uses, inPopup ? asked.MapOffset(offset) : null);
+                context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(coded.Name)), coded.Uses, inPopup ? asked.MapOffset(offset) : null, of: context.Listed(asked.MapOffset(offset)));
             }
             return;
         }
@@ -702,7 +702,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             context.Say(AssistWords.NoUsagesFound);
             return;
         }
-        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(symbol.Name)), usages, inPopup ? asked.MapOffset(offset) : null);
+        context.ShowUsages(AssistWords.UsagesOf(Words.Verbatim(symbol.Name)), usages, inPopup ? asked.MapOffset(offset) : null, of: context.Listed(asked.MapOffset(offset)));
     }
 
     /// <summary>What Find Usages finds in XAML, said where it finds nothing else.</summary>

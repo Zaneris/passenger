@@ -245,6 +245,10 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// with nothing chosen it renames, or null itself for a window that renames nothing, where Rename greys.</summary>
     public Func<RowAct?>? Renames { get; init; }
 
+    /// <summary>The symbol its list was asked for (a search's usages, a hierarchy), or the one its chosen row names, which Rename,
+    /// Safe Delete, Move, Change Signature and Find Usages act on while it has the keys; null for a window that lists none's.</summary>
+    public Func<ToolWindows.ListedSymbol?>? Symbol { get; init; }
+
     /// <summary>One of the window's actions its header carries as a button before Expand All, with the button's icon and
     /// the action's title for its tip (the Explorer's Select Opened File).</summary>
     public (string Action, string Icon, Words Title)? HeaderAction { get; init; }

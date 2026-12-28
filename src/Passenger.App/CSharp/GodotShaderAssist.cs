@@ -348,7 +348,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             context.Say(AssistWords.NoUsagesFound);
             return true;
         }
-        context.ShowUsages(Words.Verbatim(name), places, inPopup ? asked.MapOffset(offset) : null);
+        context.ShowUsages(Words.Verbatim(name), places, inPopup ? asked.MapOffset(offset) : null, of: context.Listed(asked.MapOffset(offset), Words.Verbatim));
         return true;
     }
 

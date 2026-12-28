@@ -310,8 +310,26 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     /// <summary>Find Usages' answer, for the Find window, or Show Usages' for its popup at an offset: what was searched for,
     /// where it is used, and what the answer went without, when it did.</summary>
-    public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null) =>
-        UsagesFound?.Invoke(this, new UsagesFound(title, usages, note, popupAt));
+    /// <param name="of">The symbol they were asked for (<see cref="Listed"/>), which Rename and its kin act on in their list.</param>
+    /// <param name="declares">Whether each place declares a symbol of its own (<see cref="CSharp.UsagesFound.Declares"/>).</param>
+    public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null, ToolWindows.ListedSymbol? of = null, bool declares = false) =>
+        UsagesFound?.Invoke(this, new UsagesFound(title, usages, note, popupAt) { Of = of, Declares = declares });
+
+    /// <summary>The symbol named at an offset of the file shown, as a list asked for there keeps it, titled by its name as
+    /// <paramref name="titled"/> says (<see cref="AssistWords.UsagesOf"/> where it doesn't); null with no name there.</summary>
+    public ToolWindows.ListedSymbol? Listed(int offset, Func<string, Words>? titled = null)
+    {
+        TextSnapshot text = Editor.Document.Snapshot;
+        offset = Math.Min(offset, text.Length);
+        return Editors.Active is { OfNoFile: false } shown && NameAt(text, offset) is { Length: > 0 } name
+            ? new ToolWindows.ListedSymbol(name, shown.Path, text.GetPosition(TextNavigation.WordAt(text, offset).Start), titled ?? (now => AssistWords.UsagesOf(Words.Verbatim(now)))) : null;
+    }
+
+    /// <summary>A name was renamed, its files written: a list of its usages goes by the new one.</summary>
+    public event EventHandler<(string Old, string New)>? Renamed;
+
+    /// <summary>Tells that a name was renamed.</summary>
+    public void TellRenamed(string old, string now) => Renamed?.Invoke(this, (old, now));
 
     /// <summary>How the window runs a change of files beyond the open ones (<see cref="ChangeFilesAsync"/>).</summary>
     public Func<IReadOnlyCollection<string>, CommandHistory.Recording, Action, Task>? FilesChanging { get; set; }
