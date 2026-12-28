@@ -11,7 +11,8 @@ namespace Passenger.Tests;
 
 /// <summary>Database projects on Microsoft.Build.Sql itself, which DatabaseProjectTests stands in for (#3819): what it takes
 /// in where the project names each file and where it doesn't, the .dacpac each build makes, and where its errors and
-/// warnings are in Problems. It asks nuget.org for a newer version and sends telemetry unless told not to, so it is.</summary>
+/// warnings are in Problems; and one of the format from before it, which Passenger's own files build with that SDK's targets
+/// into the same .dacpac, with no Visual Studio. The SDK asks nuget.org for a newer version and sends telemetry unless told not to, so it is.</summary>
 public sealed class DatabaseSdkTests
 {
     private static string Version => AvaloniaApp.Metadata("MicrosoftBuildSqlVersion");
@@ -22,6 +23,8 @@ public sealed class DatabaseSdkTests
     public void A_database_project_on_its_real_sdk_is_read_built_and_its_problems_placed()
     {
         Assert.SkipUnless(Directory.Exists(Path.Combine(TestRun.Packages, "microsoft.build.sql", Version)), $"Microsoft.Build.Sql {Version} is not in the package cache, where the tests' restore puts it");
+        string own = File.ReadAllText(Path.Combine(NetFrameworkBuilds.Folder, "extensions", "Microsoft", "VisualStudio", "v0", "SSDT", "Microsoft.Data.Tools.Schema.SqlTasks.targets"));
+        Assert.True(own.Contains($">{Version}</PassengerBroughtVersion>", StringComparison.Ordinal), $"Passenger builds an older database project with another version than {Version}, which this test holds it to");
         TestFolders.Write(folder, "Directory.Build.props", """
             <Project>
               <PropertyGroup>
@@ -60,7 +63,24 @@ public sealed class DatabaseSdkTests
             """, "SELECT * FROM [dbo].[Order];\n    SELECT [Id] FROM [dbo].[NoTable];");
         Written("Broken", $"""<Project Sdk="Microsoft.Build.Sql/{Version}" />""", "SELECT [Id] FROM [dbo].[Order];");
         TestFolders.Write(folder, "Broken/Tables/Lines.sql", "CREATE VIEW [dbo].[Lines] AS\n    SELECT [Id] FROM [dbo].[NoTable];\n");
-        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n" + string.Concat(((string[])["Naming", "Taking", "Broken"]).Select(n => $"  <Project Path=\"{n}/{n}.sqlproj\" />\n")) + "</Solution>\n");
+        Written("Older", OlderFormat("""
+            <Build Include="Tables\Order.sql" />
+                <Build Include="Tables\GetOrder.sql" />
+                <PreDeploy Include="Scripts\Before.sql" />
+                <PostDeploy Include="Scripts\After.sql" />
+                <RefactorLog Include="Older.refactorlog" />
+            """), "SELECT [Id] FROM [dbo].[Order];");
+        TestFolders.Write(folder, "Referring/Referring.sqlproj", OlderFormat("""
+            <Build Include="Both.sql" />
+                <ProjectReference Include="..\Older\Older.sqlproj">
+                  <DatabaseVariableLiteralValue>Older</DatabaseVariableLiteralValue>
+                </ProjectReference>
+            """));
+        TestFolders.Write(folder, "Referring/Both.sql", "CREATE VIEW [dbo].[Both] AS\n    SELECT [Id] FROM [Older].[dbo].[Order];\n");
+        TestFolders.Write(folder, "Coded/Coded.sqlproj", OlderFormat("""<Compile Include="Code.cs" />"""));
+        TestFolders.Write(folder, "Coded/Code.cs", "public class Code { }\n");
+        TestFolders.Write(folder, "System/System.sqlproj", OlderFormat("""<ArtifactReference Include="$(DacPacRootPath)\Extensions\Microsoft\SQLDB\Extensions\SqlServer\130\SqlSchemas\master.dacpac" />"""));
+        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n" + string.Concat(((string[])["Naming", "Taking", "Broken", "Older", "Referring", "Coded", "System"]).Select(n => $"  <Project Path=\"{n}/{n}.sqlproj\" />\n")) + "</Solution>\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
@@ -88,11 +108,59 @@ public sealed class DatabaseSdkTests
                 Assert.False(broken.Succeeded, "A view of a table that isn't there was built");
                 Assert.True(Placed(broken, "Broken/Tables/Lines.sql").Contains("SQL71501 (2,22)"), $"The error is not at the table's name: {string.Join('\n', broken.Output)}");
             });
+            Flow.Step("the older format's project is built with the one it references, into what the SDK's own is built into", () =>
+            {
+                Assert.All(window.Projects.Where(p => p.Name is "Older" or "Referring"), p => Assert.Null(p.DataToolsUnbuilt));
+                BuildOutcome built = Built(window, "Referring");
+                Assert.True(built.Succeeded && File.Exists(Path.Combine(folder, "Referring", "bin", "Debug", "Referring.dacpac")), $"The older format was not built: {built.Message.English}\n{string.Join('\n', built.Output)}");
+                Assert.Empty(built.Problems);
+                foreach (string part in (string[])["model.xml", "predeploy.sql", "postdeploy.sql", "refactor.xml"])
+                {
+                    Assert.True(Part("Older", part) == Part("Naming", part), $"The older format's .dacpac holds another {part} than the SDK's:\n{Part("Older", part)}\n\n{Part("Naming", part)}");
+                }
+            });
+            Flow.Step("code for SQL Server and its own master database, which the SDK can't build, are said rather than left out", () =>
+            {
+                Assert.Equal(["PNF0018"], Built(window, "Coded").Problems.Select(p => p.Code));
+                Assert.Equal(["PNF0019"], Built(window, "System").Problems.Select(p => p.Code));
+            });
         }
         finally
         {
             window.Close();
         }
+    }
+
+    /// <summary>A database project as SQL Server Data Tools wrote one, its build imported from Visual Studio's folder.</summary>
+    private static string OlderFormat(string items) => $"""
+        <?xml version="1.0" encoding="utf-8"?>
+        <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+          <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+          <PropertyGroup>
+            <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+            <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+            <OutputType>Database</OutputType>
+            <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+            <TargetLanguage>CS</TargetLanguage>
+            <OutputPath>bin\$(Configuration)\</OutputPath>
+            <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">11.0</VisualStudioVersion>
+            <SSDTExists Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets')">True</SSDTExists>
+            <VisualStudioVersion Condition="'$(SSDTExists)' == ''">11.0</VisualStudioVersion>
+          </PropertyGroup>
+          <Import Condition="'$(SQLDBExtensionsRefPath)' != ''" Project="$(SQLDBExtensionsRefPath)\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+          <Import Condition="'$(SQLDBExtensionsRefPath)' == ''" Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+          <ItemGroup>
+            {items}
+          </ItemGroup>
+        </Project>
+        """;
+
+    /// <summary>A part of the .dacpac a project's build made, its text.</summary>
+    private string Part(string name, string part)
+    {
+        using System.IO.Compression.ZipArchive made = System.IO.Compression.ZipFile.OpenRead(Path.Combine(folder, name, "bin", "Debug", name + ".dacpac"));
+        using StreamReader read = new((made.GetEntry(part) ?? throw new InvalidOperationException($"{name}.dacpac holds no {part}")).Open());
+        return read.ReadToEnd();
     }
 
     private void Written(string name, string project, string statements)

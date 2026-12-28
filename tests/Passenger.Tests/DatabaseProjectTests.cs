@@ -51,11 +51,10 @@ public sealed class DatabaseProjectTests : IDisposable
         </Project>
         """;
 
-    /// <summary>As SQL Server Data Tools wrote one, its build imported from Visual Studio's folder.</summary>
+    /// <summary>As SQL Server Data Tools wrote one, but without the import of Microsoft.Common.props it begins with.</summary>
     private const string Older = """
         <?xml version="1.0" encoding="utf-8"?>
         <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
-          <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
           <PropertyGroup>
             <Name>Older</Name>
             <DSP>Microsoft.Data.Tools.Schema.Sql.Sql130DatabaseSchemaProvider</DSP>
@@ -151,7 +150,7 @@ public sealed class DatabaseProjectTests : IDisposable
             Flow.Step($"{name}'s build says SQL's error and warning in Problems at their place", () => Problems_lists_what_its_build_said(window, name));
         }
         Flow.Step("Add offers an SQL file, and no kind of C#'s, and what it makes is built", () => Add_offers_an_SQL_file_and_no_kind_of_C_sharps(window));
-        Flow.Step("one of the older format shows its files and says why nothing here builds it", () => The_older_format_shows_its_files_and_says_why_it_is_not_built(window));
+        Flow.Step("one of the older format that reads no file of Passenger's shows its files and says why it is not built", () => The_older_format_shows_its_files_and_says_why_it_is_not_built(window));
         window.Close();
         Flow.Step("opened by its own file it is its project's window", () =>
         {

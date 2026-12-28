@@ -12,4 +12,13 @@
     <VisualStudioVersion>0</VisualStudioVersion>
     <MSBuildExtensionsPath32>$(MSBuildThisFileDirectory)extensions</MSBuildExtensionsPath32>
   </PropertyGroup>
+
+  <!-- A database project of the format from before the SDK imports its targets from SQL Server Data Tools' part of the same
+       folder, where v0's take the package's (Microsoft.Build.Sql) and put both properties back. -->
+  <PropertyGroup Condition="'$(UsingMicrosoftNETSdk)' != 'true' And '$(UsingMicrosoftBuildSqlSdk)' != 'true' And '$(MSBuildProjectExtension)' == '.sqlproj'">
+    <PassengerExtensionsPath>$(MSBuildExtensionsPath)</PassengerExtensionsPath>
+    <PassengerStudioVersion>$(VisualStudioVersion)</PassengerStudioVersion>
+    <MSBuildExtensionsPath>$(MSBuildThisFileDirectory)extensions</MSBuildExtensionsPath>
+    <VisualStudioVersion>0</VisualStudioVersion>
+  </PropertyGroup>
 </Project>

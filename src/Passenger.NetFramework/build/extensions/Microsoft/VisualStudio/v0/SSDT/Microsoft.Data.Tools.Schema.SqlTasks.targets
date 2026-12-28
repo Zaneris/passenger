@@ -1,0 +1,59 @@
+<Project>
+  <!-- A database project (.sqlproj) of the format from before the SDK, built by the targets and tasks Microsoft.Build.Sql
+       carries under this file's own name, which the project's restore brings as a download alone: the build that SDK gives
+       its own projects, with no compiler's. A project of the SDK reads none of it. -->
+  <PropertyGroup>
+    <MSBuildExtensionsPath>$(PassengerExtensionsPath)</MSBuildExtensionsPath>
+    <VisualStudioVersion>$(PassengerStudioVersion)</VisualStudioVersion>
+    <PassengerDatabase>true</PassengerDatabase>
+    <PassengerBrought>Microsoft.Build.Sql</PassengerBrought>
+    <PassengerBroughtVersion Condition="'$(PassengerBroughtVersion)' == ''">2.3.0</PassengerBroughtVersion>
+    <PassengerBroughtFor>net472</PassengerBroughtFor>
+
+    <NetCoreBuild>true</NetCoreBuild>
+    <LanguageTargetsImported>true</LanguageTargetsImported>
+    <OutputType>Library</OutputType>
+    <TargetExt>.dacpac</TargetExt>
+    <ImplicitlyExpandNETStandardFacades>false</ImplicitlyExpandNETStandardFacades>
+    <GenerateSqlTargetFrameworkMoniker>false</GenerateSqlTargetFrameworkMoniker>
+    <SkipCopyBuildProduct>true</SkipCopyBuildProduct>
+    <DebugType>None</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildToolsPath)\Microsoft.Common.targets" />
+
+  <PropertyGroup>
+    <NETCoreTargetsPath>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))$(PassengerBrought.ToLowerInvariant())\$(PassengerBroughtVersion)\tools\net8.0</NETCoreTargetsPath>
+    <PassengerDatabaseTargets>$(NETCoreTargetsPath)\Microsoft.Data.Tools.Schema.SqlTasks.targets</PassengerDatabaseTargets>
+    <PassengerDatabaseTargets Condition="'$(NuGetPackageRoot)' == '' Or !Exists('$(PassengerDatabaseTargets)')"></PassengerDatabaseTargets>
+  </PropertyGroup>
+
+  <!-- No assembly is compiled, so none is copied, nor asked what it references. -->
+  <ItemGroup>
+    <IntermediateAssembly Remove="@(IntermediateAssembly)" />
+    <IntermediateRefAssembly Remove="@(IntermediateRefAssembly)" />
+  </ItemGroup>
+  <Target Name="GetFrameworkPaths" />
+  <Target Name="GetReferenceAssemblyPaths" />
+  <Target Name="ComputeIntermediateSatelliteAssemblies" />
+  <Target Name="CreateManifestResourceNames" />
+  <Target Name="CoreCompile" />
+
+  <Import Project="$(PassengerDatabaseTargets)" Condition="'$(PassengerDatabaseTargets)' != ''" />
+
+  <!-- What the package can't build is said, as its build would leave the code out without a word, and name a file of the
+       package's own that it doesn't carry. -->
+  <Target Name="PassengerDatabaseHeld" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_PassengerSystem Include="@(ArtifactReference->'%(Filename)%(Extension)')" Condition="$([System.String]::Copy('%(ArtifactReference.Identity)').Contains('SqlSchemas')) And !Exists('%(ArtifactReference.Identity)')" />
+    </ItemGroup>
+    <Error Code="PNF0017" File="$(MSBuildProjectFullPath)" Condition="'$(PassengerDatabaseTargets)' == ''"
+           Text="$(MSBuildProjectName) is built with the package $(PassengerBrought) $(PassengerBroughtVersion), which no restore has brought yet: it comes from the project's own NuGet sources" />
+    <Error Code="PNF0018" File="$(MSBuildProjectFullPath)" Condition="'@(Compile)' != ''"
+           Text="$(MSBuildProjectName) holds code that runs in SQL Server (@(Compile->'%(Filename)%(Extension)', ', ')), which only Visual Studio's SQL Server Data Tools puts in a database's .dacpac, on Windows" />
+    <Error Code="PNF0019" File="$(MSBuildProjectFullPath)" Condition="'@(_PassengerSystem)' != ''"
+           Text="$(MSBuildProjectName) references SQL Server's own @(_PassengerSystem, ', '), which comes with Visual Studio's SQL Server Data Tools and not with $(PassengerBrought): reference a copy in the project's folder" />
+  </Target>
+</Project>

@@ -273,9 +273,9 @@
         <note>A row of Problems, an error, for an old MSTest project: {library} is an assembly's name, {framework} and {adapter} NuGet packages' names.</note>
       </trans-unit>
       <trans-unit id="DataToolsUnbuilt">
-        <source>{project} is a database project of the format from before the SDK Microsoft.Build.Sql, which only Visual Studio's SQL Server Data Tools builds, on Windows, so Passenger doesn't build it. One that uses that SDK is built on Windows, macOS and Linux</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} SDK Microsoft.Build.Sql ਤੋਂ ਪਹਿਲਾਂ ਦੇ ਫਾਰਮੈਟ ਦਾ ਡਾਟਾਬੇਸ ਪ੍ਰੋਜੈਕਟ ਹੈ, ਜਿਸਨੂੰ ਸਿਰਫ਼ Visual Studio ਦੇ SQL Server Data Tools, Windows 'ਤੇ, ਬਿਲਡ ਕਰਦੇ ਹਨ, ਇਸ ਲਈ Passenger ਇਸਨੂੰ ਬਿਲਡ ਨਹੀਂ ਕਰਦਾ। ਉਸ SDK ਨੂੰ ਵਰਤਣ ਵਾਲਾ ਪ੍ਰੋਜੈਕਟ Windows, macOS ਅਤੇ Linux 'ਤੇ ਬਿਲਡ ਹੁੰਦਾ ਹੈ</target>
-        <note>A row of Problems, an error, what a build says, and what its row in the Explorer says under the pointer, for an old database project (.sqlproj); {project} is its name. SQL Server Data Tools is a part of Visual Studio, Microsoft.Build.Sql the name of an MSBuild SDK.</note>
+        <source>{project} is a database project of the format from before the SDK Microsoft.Build.Sql, and lacks the import of Microsoft.Common.props that such a project begins with, which Passenger builds it by. With that import first in the project, as Visual Studio writes it, it is built</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} SDK Microsoft.Build.Sql ਤੋਂ ਪਹਿਲਾਂ ਦੇ ਫਾਰਮੈਟ ਦਾ ਡਾਟਾਬੇਸ ਪ੍ਰੋਜੈਕਟ ਹੈ, ਅਤੇ ਇਸ ਵਿੱਚ Microsoft.Common.props ਦਾ ਉਹ ਇੰਪੋਰਟ ਨਹੀਂ ਹੈ ਜਿਸ ਨਾਲ ਅਜਿਹਾ ਪ੍ਰੋਜੈਕਟ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ ਅਤੇ ਜਿਸ ਰਾਹੀਂ Passenger ਇਸਨੂੰ ਬਿਲਡ ਕਰਦਾ ਹੈ। ਪ੍ਰੋਜੈਕਟ ਦੇ ਸ਼ੁਰੂ ਵਿੱਚ ਉਹ ਇੰਪੋਰਟ ਹੋਣ 'ਤੇ, ਜਿਵੇਂ Visual Studio ਇਸਨੂੰ ਲਿਖਦਾ ਹੈ, ਇਹ ਬਿਲਡ ਹੁੰਦਾ ਹੈ</target>
+        <note>A row of Problems, an error, what a build says, and what its row in the Explorer says under the pointer, for an old database project (.sqlproj); {project} is its name. Microsoft.Common.props is a file every MSBuild project imports, Microsoft.Build.Sql the name of an MSBuild SDK.</note>
       </trans-unit>
       <trans-unit id="WorkflowsUnbuilt">
         <source>{project} holds workflows of Workflow 3 (.xoml), which .NET Framework builds only with its own compiler of 2012, all of the project's code with them, so Passenger doesn't build it. Workflows of Workflow 4 (.xaml) are built</source>

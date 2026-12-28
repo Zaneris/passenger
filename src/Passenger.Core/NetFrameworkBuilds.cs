@@ -2,8 +2,8 @@ using System.Diagnostics;
 
 namespace Passenger.Core;
 
-/// <summary>What every MSBuild Passenger starts is given to build a .NET Framework project of the format from before the SDK
-/// as it is, with no Visual Studio: three files of Passenger's own (src/Passenger.NetFramework, carried under netframework/)
+/// <summary>What every MSBuild Passenger starts is given to build a .NET Framework project, or a database project, of the
+/// format from before the SDK as it is, with no Visual Studio: three files of Passenger's own (src/Passenger.NetFramework, carried under netframework/)
 /// that MSBuild's props and targets read by properties taken from the environment, so a project's text, a command line and a
 /// project of the SDK stay as they are. A file one of them named already is read by Passenger's own in its place
 /// (<see cref="Theirs"/>), and one a project or a file above it names for itself wins or is read too.</summary>

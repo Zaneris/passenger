@@ -42,9 +42,17 @@
     <PassengerReferencesVersion Condition="'$(PassengerReferencesVersion)' == ''">1.0.3</PassengerReferencesVersion>
   </PropertyGroup>
 
+  <!-- What the project's restore brings for its build, and the framework it is restored as: the reference assemblies, or a
+       database project's build (v0's SSDT). -->
+  <PropertyGroup Condition="'$(PassengerReferencesPackage)' != ''">
+    <PassengerBrought>$(PassengerReferencesPackage)</PassengerBrought>
+    <PassengerBroughtVersion>$(PassengerReferencesVersion)</PassengerBroughtVersion>
+    <PassengerBroughtFor>$(PassengerReferencesFor)</PassengerBroughtFor>
+  </PropertyGroup>
+
   <!-- A project with no PackageReference of its own is restored into a folder of its own in obj/, where neither Visual Studio
        nor NuGet looks: a file of a restore's beside its packages.config fails their builds. -->
-  <PropertyGroup Condition="'$(PassengerReferencesPackage)' != ''">
+  <PropertyGroup Condition="'$(PassengerBrought)' != ''">
     <RestoreProjectStyle Condition="'$(RestoreProjectStyle)' == ''">PackageReference</RestoreProjectStyle>
     <PassengerRestores Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)')), '&lt;PackageReference\s'))">true</PassengerRestores>
     <MSBuildProjectExtensionsPath Condition="'$(MSBuildProjectExtensionsPath)' == ''">$(MSBuildProjectDirectory)\obj\</MSBuildProjectExtensionsPath>
@@ -56,8 +64,8 @@
   </PropertyGroup>
   <Import Project="$(RestoreOutputPath)$(MSBuildProjectFile).nuget.g.props"
           Condition="'$(PassengerRestores)' == 'true' And '$(ExcludeRestorePackageImports)' != 'true' And Exists('$(RestoreOutputPath)$(MSBuildProjectFile).nuget.g.props')" />
-  <ItemGroup Condition="'$(PassengerReferencesPackage)' != ''">
-    <PackageDownload Include="$(PassengerReferencesPackage)" Version="[$(PassengerReferencesVersion)]" />
+  <ItemGroup Condition="'$(PassengerBrought)' != ''">
+    <PackageDownload Include="$(PassengerBrought)" Version="[$(PassengerBroughtVersion)]" />
   </ItemGroup>
   <!-- A project of the SDK's has the same package from the SDK, but where the machine has reference assemblies: asked for there
        too, as the SDK asks. -->
@@ -71,9 +79,9 @@
   </Target>
   <!-- NuGet takes a download only for a framework named as a project of the SDK names its own, so this one's is while the
        restore reads the project. -->
-  <Target Name="PassengerFrameworkNamed" BeforeTargets="_GenerateProjectRestoreGraphPerFramework" Condition="'$(PassengerReferencesPackage)' != '' And '$(TargetFramework)' == ''">
+  <Target Name="PassengerFrameworkNamed" BeforeTargets="_GenerateProjectRestoreGraphPerFramework" Condition="'$(PassengerBrought)' != '' And '$(TargetFramework)' == ''">
     <PropertyGroup>
-      <TargetFramework>$(PassengerReferencesFor)</TargetFramework>
+      <TargetFramework>$(PassengerBroughtFor)</TargetFramework>
     </PropertyGroup>
   </Target>
 

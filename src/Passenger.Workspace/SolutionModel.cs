@@ -421,13 +421,13 @@ public sealed record ProjectModel(
         && ((string[])["{14822709-B5A1-4724-98CA-57A101D1B079}", "{D59BE175-2ED0-4C54-BE3D-CDAA9F3214C8}"]).Any(kind => kinds.Contains(kind, StringComparison.OrdinalIgnoreCase))
         ? ProjectWords.WorkflowsUnbuilt(project.Name) : null);
 
-    /// <summary>What is said of a database project of SQL Server Data Tools' older format, whose build comes with Visual Studio
-    /// alone, so nothing here builds it; null for any other.</summary>
+    /// <summary>What is said of a database project of SQL Server Data Tools' older format that doesn't read the file Passenger
+    /// builds one through, so nothing here builds it; null for any other.</summary>
     public Words? DataToolsUnbuilt => OldDatabases.Of(this);
 
     /// <summary><see cref="DataToolsUnbuilt"/>, read once for each model.</summary>
     private static readonly ProjectFact<Words?> OldDatabases = new(project =>
-        DatabaseProjects.Is(project.Path) && project.Evaluated?.IsClassic == true ? ProjectWords.DataToolsUnbuilt(project.Name) : null);
+        DatabaseProjects.Is(project.Path) && project.Evaluated?.IsClassic == true && project.Property(CarriedProperties.PassengerDatabase) != "true" ? ProjectWords.DataToolsUnbuilt(project.Name) : null);
 
     /// <summary>Whether it holds tests VSTest or Microsoft.Testing.Platform runs: it says so (IsTestProject, MSTest.Sdk), or
     /// references a test SDK, an adapter or a Testing Platform test framework.</summary>
