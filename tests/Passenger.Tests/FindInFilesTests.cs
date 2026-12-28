@@ -1264,6 +1264,20 @@ public sealed class FindInFilesTests : IDisposable
         Ui.Run(window, AppActions.PreviousBookmark);
         Assert.Equal(("Beta.cs", 3), (window.EditorArea.Active!.Name, editor.CaretPosition.Line));
 
+        // The files go round in the alphabet's order whatever their capitals, each reached both ways.
+        string lower = Path.Combine(Path.GetDirectoryName(alpha.Path)!, "aardvark.cs");
+        window.Bookmarks.Toggle(lower, 0);
+        foreach (int step in (int[])[1, -1])
+        {
+            List<string> met = [];
+            for (Passenger.App.Navigation.Bookmark? at = window.Bookmarks.Next(lower, 0, step); met.Count < 3 && at is not null; at = window.Bookmarks.Next(at.Path, at.Line, step))
+            {
+                met.Add(at.Name);
+            }
+            Assert.Equal(step > 0 ? ["Alpha.cs", "Beta.cs", "aardvark.cs"] : ["Beta.cs", "Alpha.cs", "aardvark.cs"], met);
+        }
+        window.Bookmarks.Toggle(lower, 0);
+
         Assert.Equal(2, window.Bookmarks.All.Count);
         Ui.Run(window, AppActions.ToggleBookmark);
         Assert.Equal(["Alpha.cs"], window.Bookmarks.All.Select(b => b.Name));
