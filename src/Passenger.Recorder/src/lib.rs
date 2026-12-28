@@ -6,9 +6,11 @@
 //! made for another process is refused.
 
 mod calls;
+mod il;
 mod layout;
 mod plans;
 mod platform;
+mod reads;
 mod region;
 mod ring;
 mod threads;
@@ -57,11 +59,19 @@ const VARIABLES: [&str; 7] = [
 
 /// The slots of ICorProfilerInfo5 the recorder calls.
 mod info {
+    pub const GET_CODE_INFO: usize = 5;
     pub const GET_FUNCTION_FROM_IP: usize = 7;
     pub const GET_THREAD_INFO: usize = 12;
     pub const GET_CURRENT_THREAD_ID: usize = 13;
     pub const GET_FUNCTION_INFO: usize = 15;
     pub const GET_MODULE_INFO: usize = 20;
+    pub const GET_MODULE_METADATA: usize = 21;
+    pub const GET_IL: usize = 22;
+    pub const GET_IL_ALLOCATOR: usize = 23;
+    pub const SET_IL: usize = 24;
+    pub const SET_IL_MAP: usize = 29;
+    pub const GET_IL_TO_NATIVE_MAPPING: usize = 35;
+    pub const DO_STACK_SNAPSHOT: usize = 36;
     pub const GET_CLASS_LAYOUT: usize = 40;
     pub const SET_FUNCTION_ID_MAPPER2: usize = 59;
     pub const SET_ENTER_LEAVE_HOOKS3_WITH_INFO: usize = 62;
@@ -79,6 +89,8 @@ mod info {
 const WEAK_HANDLE: u32 = 1;
 
 const MONITOR_MODULE_LOADS: u32 = 0x0000_0004;
+const MONITOR_JIT_COMPILATION: u32 = 0x0000_0020;
+const ENABLE_STACK_SNAPSHOT: u32 = 0x1000_0000;
 const MONITOR_EXCEPTIONS: u32 = 0x0000_0040;
 const MONITOR_THREADS: u32 = 0x0000_0200;
 const MONITOR_ENTERLEAVE: u32 = 0x0000_1000;
@@ -527,7 +539,9 @@ mod callback {
     pub const INITIALIZE: usize = 3;
     pub const SHUTDOWN: usize = 4;
     pub const MODULE_UNLOAD_STARTED: usize = 15;
+    pub const JIT_COMPILATION_STARTED: usize = 23;
     pub const THREAD_DESTROYED: usize = 30;
+    pub const EXCEPTION_THROWN: usize = 54;
     pub const EXCEPTION_UNWIND_FUNCTION_ENTER: usize = 62;
     pub const EXCEPTION_UNWIND_FUNCTION_LEAVE: usize = 63;
     pub const GARBAGE_COLLECTION_STARTED: usize = 73;
@@ -586,7 +600,8 @@ fn start(unknown: *mut c_void) -> Option<()> {
     CALLS.set(Calls::new(region, platform::coarse_frequency())).ok()?;
     unsafe {
         let mask: unsafe extern "system" fn(*mut c_void, u32, u32) -> Hresult = method(info, info::SET_EVENT_MASK2);
-        let watched = MONITOR_ENTERLEAVE | ENABLE_FUNCTION_ARGS | ENABLE_FUNCTION_RETVAL | MONITOR_EXCEPTIONS | MONITOR_THREADS | MONITOR_MODULE_LOADS;
+        let watched = MONITOR_ENTERLEAVE | ENABLE_FUNCTION_ARGS | ENABLE_FUNCTION_RETVAL | MONITOR_EXCEPTIONS | MONITOR_THREADS | MONITOR_MODULE_LOADS
+            | if reads::start() { MONITOR_JIT_COMPILATION | ENABLE_STACK_SNAPSHOT } else { 0 };
         if mask(info, watched, HIGH_BASIC_GC) != S_OK {
             return None;
         }
@@ -636,6 +651,7 @@ fn class_text() -> String {
 }
 
 unsafe extern "system" fn shutdown(_this: *mut c_void) -> Hresult {
+    reads::end();
     S_OK
 }
 
@@ -738,6 +754,8 @@ static CALLBACK_TABLE: [Method; callback::COUNT] = {
     table[callback::INITIALIZE] = method!(initialize);
     table[callback::SHUTDOWN] = method!(shutdown);
     table[callback::MODULE_UNLOAD_STARTED] = method!(module_unloading);
+    table[callback::JIT_COMPILATION_STARTED] = method!(reads::compiling);
+    table[callback::EXCEPTION_THROWN] = method!(reads::thrown);
     table[callback::THREAD_DESTROYED] = method!(thread_destroyed);
     table[callback::EXCEPTION_UNWIND_FUNCTION_ENTER] = method!(unwind_enter);
     table[callback::EXCEPTION_UNWIND_FUNCTION_LEAVE] = method!(unwind_leave);
