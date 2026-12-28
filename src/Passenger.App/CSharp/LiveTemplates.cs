@@ -67,7 +67,7 @@ public sealed record LiveTemplate(string Abbreviation, string Description, Templ
 
 /// <summary>Availability: the places a template is offered. Generation uses the places a shortcut is typed (statements,
 /// type members, types and namespaces), Surround With those code is chosen in (statements, an expression, whole lines,
-/// types, anywhere).</summary>
+/// types, anywhere; XAML's elements, one element alone, Avalonia's).</summary>
 [Flags]
 public enum TemplateAvailability
 {
@@ -78,6 +78,9 @@ public enum TemplateAvailability
     Expressions = 8,
     LineStart = 16,
     Everywhere = 32,
+    XamlElements = 64,
+    XamlOneElement = 128,
+    AvaloniaElements = 256,
 }
 
 /// <summary>Use in: typed by its shortcut, offered by Surround With, or both.</summary>
@@ -96,7 +99,7 @@ public readonly record struct TemplateSite(string? TypeName, string? Namespace, 
 public sealed record TemplateMacro(string Name, Words Description, Words? Parameter, Func<TemplateSite, string, string?> Value);
 
 /// <summary>The C# live templates used every day: the shortcut then Tab, or picked from completion; and the surround
-/// templates, offered by Surround With. The built-in ones are here; what a person changed or added is kept in the
+/// templates, C#'s and XAML's, offered by Surround With. The built-in ones are here; what a person changed or added is kept in the
 /// settings as differences from them (<see cref="Settings.TemplateChange"/>), so a built-in one a later Passenger adds
 /// or improves arrives with it.</summary>
 public static class LiveTemplates
@@ -169,28 +172,35 @@ public static class LiveTemplates
             { Live = false, Surround = SurroundScope.Lines },
         new("namespace", AssistWords.TemplateNamespace, TemplateScope.None, "namespace $NAME$\n{\n\t$END$$SELECTION$\n}", V(C("NAME", "MyNamespace")))
             { Live = false, Surround = SurroundScope.Types },
-    }.Select(t => t with { BuiltIn = true })];
 
-    /// <summary>XAML's Surround With: the XML <c>tag</c> (the name to type, the caret then in its start tag) and the
-    /// layout elements a XAML view is wrapped in, each in its start tag once made; those that hold one child only
-    /// offered around one element, Avalonia's Panel only in Avalonia's XAML.</summary>
-    public static IReadOnlyList<XamlSurround> Xaml { get; } =
-    [
-        new(new LiveTemplate("tag", AssistWords.TemplateTag, TemplateScope.None, "<$TAG$$END$>\n\t$SELECTION$\n</$TAG$>", V(C("TAG", "Grid"))) { Live = false, Mnemonic = '1', BuiltIn = true }),
+        // XAML's: the XML tag (the name to type), then the layout elements a view is wrapped in, the caret left in the start tag.
+        new("tag", AssistWords.TemplateTag, TemplateScope.None, "<$TAG$$END$>\n\t$SELECTION$\n</$TAG$>", V(C("TAG", "Grid"))) { Live = false, Surround = SurroundScope.Elements, Mnemonic = '1' },
         Panel("Grid", '2'),
         Panel("StackPanel", '3'),
-        Panel("Border", '4') with { OneChild = true },
-        Panel("ScrollViewer", '5') with { OneChild = true },
+        Panel("Border", '4', SurroundScope.OneElement),
+        Panel("ScrollViewer", '5', SurroundScope.OneElement),
         Panel("DockPanel", '6'),
         Panel("WrapPanel", '7'),
         Panel("Canvas", '8'),
-        Panel("Viewbox", '9') with { OneChild = true },
-        Panel("Panel", '0') with { AvaloniaOnly = true },
-    ];
+        Panel("Viewbox", '9', SurroundScope.OneElement),
+        Panel("Panel", '0', SurroundScope.AvaloniaElements),
+    }.Select(t => t with { BuiltIn = true })];
 
-    private static XamlSurround Panel(string element, char mnemonic) =>
-        new(new LiveTemplate(element, AssistWords.TemplateSurroundWith(element), TemplateScope.None, $"<{element}$END$>\n\t$SELECTION$\n</{element}>", V())
-            { Live = false, Mnemonic = mnemonic, BuiltIn = true });
+    private static LiveTemplate Panel(string element, char mnemonic, SurroundScope around = SurroundScope.Elements) =>
+        new(element, AssistWords.TemplateSurroundWith(element), TemplateScope.None, $"<{element}$END$>\n\t$SELECTION$\n</{element}>", V()) { Live = false, Surround = around, Mnemonic = mnemonic };
+
+    /// <summary>What Surround With wraps, each with the place Settings names it by.</summary>
+    private static readonly (SurroundScope Around, TemplateAvailability Place)[] Surrounded =
+    [
+        (SurroundScope.Statements, TemplateAvailability.Statements),
+        (SurroundScope.Expression, TemplateAvailability.Expressions),
+        (SurroundScope.Lines, TemplateAvailability.LineStart),
+        (SurroundScope.Types, TemplateAvailability.TypesAndNamespaces),
+        (SurroundScope.Everywhere, TemplateAvailability.Everywhere),
+        (SurroundScope.Elements, TemplateAvailability.XamlElements),
+        (SurroundScope.OneElement, TemplateAvailability.XamlOneElement),
+        (SurroundScope.AvaloniaElements, TemplateAvailability.AvaloniaElements),
+    ];
 
     /// <summary>What a template's availability is and what it is used in, read from where it is offered.</summary>
     public static (TemplateAvailability Availability, TemplateUse Use) Availability(LiveTemplate template)
@@ -202,11 +212,10 @@ public static class LiveTemplates
             where |= (template.Scope & TemplateScope.Member) != 0 ? TemplateAvailability.TypeMembers : 0;
             where |= (template.Scope & TemplateScope.Type) != 0 ? TemplateAvailability.TypesAndNamespaces : 0;
         }
-        where |= (template.Surround & SurroundScope.Statements) != 0 ? TemplateAvailability.Statements : 0;
-        where |= (template.Surround & SurroundScope.Expression) != 0 ? TemplateAvailability.Expressions : 0;
-        where |= (template.Surround & SurroundScope.Lines) != 0 ? TemplateAvailability.LineStart : 0;
-        where |= (template.Surround & SurroundScope.Types) != 0 ? TemplateAvailability.TypesAndNamespaces : 0;
-        where |= (template.Surround & SurroundScope.Everywhere) != 0 ? TemplateAvailability.Everywhere : 0;
+        foreach ((SurroundScope scope, TemplateAvailability place) in Surrounded)
+        {
+            where |= (template.Surround & scope) != 0 ? place : 0;
+        }
         TemplateUse use = !template.Live ? TemplateUse.Surround : template.Surround != SurroundScope.None ? TemplateUse.Both : TemplateUse.Generation;
         return (where, use);
     }
@@ -225,11 +234,10 @@ public static class LiveTemplates
         }
         if (use != TemplateUse.Generation)
         {
-            surround |= where.HasFlag(TemplateAvailability.Statements) ? SurroundScope.Statements : 0;
-            surround |= where.HasFlag(TemplateAvailability.Expressions) ? SurroundScope.Expression : 0;
-            surround |= where.HasFlag(TemplateAvailability.LineStart) ? SurroundScope.Lines : 0;
-            surround |= where.HasFlag(TemplateAvailability.TypesAndNamespaces) ? SurroundScope.Types : 0;
-            surround |= where.HasFlag(TemplateAvailability.Everywhere) ? SurroundScope.Everywhere : 0;
+            foreach ((SurroundScope around, TemplateAvailability place) in Surrounded)
+            {
+                surround |= where.HasFlag(place) ? around : 0;
+            }
         }
         return template with { Live = use != TemplateUse.Surround, Scope = scope, Surround = surround };
     }
@@ -272,9 +280,6 @@ public static class LiveTemplates
         }
     }
 }
-
-/// <summary>A XAML surround template: whether it may hold one child only, and whether only Avalonia's XAML has it.</summary>
-public sealed record XamlSurround(LiveTemplate Template, bool OneChild = false, bool AvaloniaOnly = false);
 
 /// <summary>The templates in force: the live and surround templates with the person's changes, and the postfix
 /// templates turned on, with whether completion lists them.</summary>

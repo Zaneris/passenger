@@ -3003,8 +3003,8 @@
         <note>Settings' search: the words that find the page Postfix Completion beside its templates' names and descriptions, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="LiveTemplatesWords">
-        <source>live templates c# shortcut abbreviation snippet expand tab surround with generation availability mnemonic variables macros</source>
-        <target state="translated" state-qualifier="leveraged-mt">modelli dinamici scelta rapida abbreviazione frammento di codice espandi tabulazione racchiudi tra generazione disponibilità variabili macro</target>
+        <source>live templates c# xaml shortcut abbreviation snippet expand tab surround with generation availability mnemonic variables macros</source>
+        <target state="translated" state-qualifier="leveraged-mt">modelli dinamici scelta rapida abbreviazione frammento di codice espandi tabulazione racchiudi tra generazione disponibilità variabili macro xaml</target>
         <note>Settings' search: the words that find the page Live Templates beside its templates' abbreviations and descriptions, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenBuildWindowOnBuildLabel">
@@ -4283,6 +4283,36 @@
         <source>Everywhere</source>
         <target state="translated" state-qualifier="leveraged-mt">Ovunque</target>
         <note>Settings | Live Templates: a place a template is offered, everywhere.</note>
+      </trans-unit>
+      <trans-unit id="PlaceXamlElements">
+        <source>XAML elements</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elementi XAML</target>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
+      </trans-unit>
+      <trans-unit id="PlaceXamlElementsLong">
+        <source>In XAML around any elements</source>
+        <target state="translated" state-qualifier="leveraged-mt">In XAML, attorno a qualsiasi elemento</target>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
+      </trans-unit>
+      <trans-unit id="PlaceXamlOneElement">
+        <source>one XAML element</source>
+        <target state="translated" state-qualifier="leveraged-mt">un elemento XAML</target>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
+      </trans-unit>
+      <trans-unit id="PlaceXamlOneElementLong">
+        <source>In XAML around one element, for what holds one child only</source>
+        <target state="translated" state-qualifier="leveraged-mt">In XAML, attorno a un elemento, per ciò che contiene un solo figlio</target>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
+      </trans-unit>
+      <trans-unit id="PlaceAvaloniaElements">
+        <source>Avalonia XAML elements</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elementi XAML di Avalonia</target>
+        <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
+      </trans-unit>
+      <trans-unit id="PlaceAvaloniaElementsLong">
+        <source>In Avalonia's XAML around any elements</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nello XAML di Avalonia, attorno a qualsiasi elemento</target>
+        <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
       </trans-unit>
       <trans-unit id="Nowhere">
         <source>nowhere</source>

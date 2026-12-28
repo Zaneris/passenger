@@ -50,8 +50,13 @@ internal sealed partial class CodeCompletion
             context.Say(AssistWords.NothingToSurroundElements);
             return;
         }
-        bool avalonia = tree.Root?.Attribute("xmlns")?.Value == AvaloniaDialect.Uri;
-        IReadOnlyList<LiveTemplate> offered = [.. LiveTemplates.Xaml.Where(t => (target.Count == 1 || !t.OneChild) && (avalonia || !t.AvaloniaOnly)).Select(t => t.Template)];
+        IReadOnlyList<LiveTemplate> offered = Templates.Around(SurroundScope.Elements | (target.Count == 1 ? SurroundScope.OneElement : 0)
+            | (tree.Root?.Attribute("xmlns")?.Value == AvaloniaDialect.Uri ? SurroundScope.AvaloniaElements : 0));
+        if (offered.Count == 0)
+        {
+            context.Say(AssistWords.NothingToSurroundElements);
+            return;
+        }
         OfferSurround(document, target.Range, offered, _ => null);
     }
 
@@ -61,7 +66,7 @@ internal sealed partial class CodeCompletion
     private void OfferSurround(OpenDocument document, TextRange range, IReadOnlyList<LiveTemplate> offered, Func<TextRange, IReadOnlySet<int>?> inStrings)
     {
         ChangeTracker opened = new(document.Text);
-        popups.ShowModal(new ChoicePopup(ActionTitles.SurroundWith.TrimmedEnd('…'), [.. offered.Select(t => new Choice(Words.Verbatim(t.Abbreviation), Words.Verbatim(t.Description), t, Mnemonic: t.Mnemonic))]),
+        popups.ShowModal(new ChoicePopup(ActionTitles.SurroundWith.TrimmedEnd('…'), [.. offered.Select(t => new Choice(Words.Verbatim(t.Abbreviation), t.Described, t, Mnemonic: t.Mnemonic))]),
             context.Caret, ActionTitles.SurroundWith.TrimmedEnd('…'), choice =>
             {
                 IReadOnlyList<TextEdit>? still = opened.Map([new TextEdit(range.Start, range.Length, string.Empty)]);

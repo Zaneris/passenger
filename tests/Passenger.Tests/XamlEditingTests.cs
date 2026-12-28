@@ -10,6 +10,7 @@ using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Text;
 using static Passenger.Tests.XamlTests;
 
@@ -657,6 +658,26 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         window.KeyTextInput("DockPanel");
         Ui.Settle();
         Assert.Contains($"        <DockPanel>\n            {title}\n            {button}\n        </DockPanel>\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+        // As Settings leaves them: one turned off is offered no more, and the person's own is, by its digit.
+        AppSettings before = window.Settings;
+        window.ApplySettings(before with
+        {
+            LiveTemplates = new()
+            {
+                ["Grid"] = new TemplateChange { Enabled = false },
+                ["card"] = new TemplateChange { Abbreviation = "Card", Text = "<Border Classes=\"card\">\n\t$SELECTION$\n</Border>", Live = false, Surround = [SurroundScope.OneElement], Mnemonic = "2" },
+            },
+        });
+        Ui.PlaceAfter(editor, "<Butt");
+        Ui.Run(window, AppActions.SurroundWith);
+        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Surround With's templates as Settings leaves them");
+        Assert.Equal(["tag", "Card", "StackPanel"], window.Assist.Offered.Take(3));
+        Ui.Press(window, "2");
+        Ui.Settle();
+        Assert.Contains($"            <Border Classes=\"card\">\n                {button}\n            </Border>\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+        Ui.Run(window, EditorActions.Undo);
+        window.ApplySettings(before);
     }
 
     /// <summary>A lone '\r', U+0085, U+2028 and U+2029 end a line for Roslyn and the language servers, not for the editor:

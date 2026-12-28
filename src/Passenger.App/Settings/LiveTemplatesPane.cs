@@ -12,7 +12,7 @@ using Passenger.Languages.CSharp;
 
 namespace Passenger.App.Settings;
 
-/// <summary>The Editor | Live Templates | C# page: the templates down the left, each its shortcut in bold and its
+/// <summary>The Editor | Live Templates page: the templates down the left, each its shortcut in bold and its
 /// description, sorted by name, under New Template, Clone And Edit Template and Delete Template; the chosen one's
 /// editor on the right (Shortcut, Description, Options, Availability, Use in, Mnemonic, Edit variables, then its text).
 /// Each row's check box turns a template off or on again. Every change goes back to the settings being edited at once,
@@ -29,6 +29,9 @@ public sealed class LiveTemplatesPane : ListPane
         (TemplateAvailability.Expressions, SettingsWords.PlaceExpressions, SettingsWords.PlaceExpressionsLong),
         (TemplateAvailability.LineStart, SettingsWords.PlaceLineStart, SettingsWords.PlaceLineStart),
         (TemplateAvailability.Everywhere, SettingsWords.PlaceEverywhere, SettingsWords.PlaceEverywhere),
+        (TemplateAvailability.XamlElements, SettingsWords.PlaceXamlElements, SettingsWords.PlaceXamlElementsLong),
+        (TemplateAvailability.XamlOneElement, SettingsWords.PlaceXamlOneElement, SettingsWords.PlaceXamlOneElementLong),
+        (TemplateAvailability.AvaloniaElements, SettingsWords.PlaceAvaloniaElements, SettingsWords.PlaceAvaloniaElementsLong),
     ];
 
     private readonly Action<IReadOnlyList<LiveTemplate>> changed;
