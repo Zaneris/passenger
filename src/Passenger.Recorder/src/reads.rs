@@ -212,7 +212,8 @@ fn suits(token: u32, signature: &[u8]) -> Option<(u32, il::Signature)> {
     let value = signature.get(2 + length(&signature[2..])..)?;
     let worth = match value.first()? {
         0x08 | 0x09 => 0,
-        0x0A | 0x0B | 0x0E | 0x12 | 0x18 | 0x19 | 0x1C | 0x1D => 10,
+        // A native integer's place takes the site's number too; a long's or a reference's makes the program invalid.
+        0x18 | 0x19 => 10,
         _ => return None,
     };
     Some((worth + returns as u32, il::Signature { token, two: true, returns }))
@@ -678,4 +679,20 @@ pub fn end() {
         }
     }
     let _ = std::fs::write(&proof.path, out);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A reference's place given a number is no valid program, so a module with no better method is handed over by a this alone.
+    #[test]
+    fn a_method_taking_a_reference_or_a_long_never_hands_a_site_over() {
+        for value in [0x0A, 0x0B, 0x0E, 0x1C] {
+            assert!(suits(1, &[0x20, 1, 0x01, value]).is_none(), "a method taking {value:#x} is taken");
+        }
+        assert!(suits(1, &[0x20, 1, 0x01, 0x12, 0x05]).is_none() && suits(1, &[0x20, 1, 0x01, 0x1D, 0x08]).is_none());
+        let best = [&[0x20, 0, 0x01][..], &[0x20, 1, 0x01, 0x18], &[0x20, 1, 0x01, 0x08]].iter().filter_map(|s| suits(1, s)).min_by_key(|(worth, _)| *worth).unwrap();
+        assert!(best.0 == 0 && best.1.two && suits(1, &[0x20, 0, 0x01]).is_some_and(|(_, s)| !s.two));
+    }
 }
