@@ -67,25 +67,40 @@
         <target state="translated" state-qualifier="leveraged-mt">Очистить</target>
         <note>Prune's question's answer that prunes.</note>
       </trans-unit>
-      <trans-unit id="RemoveVolumeTitle">
-        <source>Remove Volume</source>
-        <target state="translated" state-qualifier="leveraged-mt">Удалить том</target>
-        <note>A volume's Remove question's title.</note>
-      </trans-unit>
       <trans-unit id="RemoveVolumeAsks">
         <source>Remove the volume {volume} and the data it holds? This cannot be undone.</source>
         <target state="translated" state-qualifier="leveraged-mt">Удалить том {volume} и хранящиеся в нём данные? Это действие нельзя отменить.</target>
         <note>A volume's Remove question.</note>
       </trans-unit>
+      <trans-unit id="RemoveTitle">
+        <source>{what, select, volume {Remove Volume} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, volume {Удалить том} project {Удаление проекта Compose} service {Удаление службы} other {Удаление контейнера}}</target>
+        <note>The title of Remove's question for a volume, a container, a Compose project's service, or a whole Compose project.</note>
+      </trans-unit>
+      <trans-unit id="RemoveContainerAsks">
+        <source>{running, select, true {Stop and remove the container {container}?} other {Remove the container {container}?}} What was written inside it goes with it. Its volumes stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{running, select, true {Остановить и удалить контейнер {container}?} other {Удалить контейнер {container}?}} Всё записанное внутри него пропадёт вместе с ним. Его тома останутся.</target>
+        <note>A container's Remove question; running says whether it runs now.</note>
+      </trans-unit>
+      <trans-unit id="RemoveServiceAsks">
+        <source>{count, plural, one {Stop and remove the container of {service}, {containers}? What was written inside it goes with it. Its volumes stay.} other {Stop and remove the containers of {service}, {containers}? What was written inside them goes with them. Their volumes stay.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Остановить и удалить контейнер {service}: {containers}? Всё записанное внутри него пропадёт вместе с ним. Его тома останутся.} few {Остановить и удалить контейнеры {service}: {containers}? Всё записанное внутри них пропадёт вместе с ними. Их тома останутся.} many {Остановить и удалить контейнеры {service}: {containers}? Всё записанное внутри них пропадёт вместе с ними. Их тома останутся.} other {Остановить и удалить контейнеры {service}: {containers}? Всё записанное внутри них пропадёт вместе с ними. Их тома останутся.}}</target>
+        <note>Remove's question for a Compose service: its containers' names listed.</note>
+      </trans-unit>
+      <trans-unit id="RemoveProjectAsks">
+        <source>{count, plural, one {Take down the Compose project {project}? Its container {containers}, what was written inside it and its networks go. Its volumes stay.} other {Take down the Compose project {project}? Its containers {containers}, what was written inside them and its networks go. Its volumes stay.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Удалить проект Compose {project}? Его контейнер {containers}, всё записанное внутри него и его сети пропадут. Его тома останутся.} few {Удалить проект Compose {project}? Его контейнеры {containers}, всё записанное внутри них и его сети пропадут. Его тома останутся.} many {Удалить проект Compose {project}? Его контейнеры {containers}, всё записанное внутри них и его сети пропадут. Его тома останутся.} other {Удалить проект Compose {project}? Его контейнеры {containers}, всё записанное внутри них и его сети пропадут. Его тома останутся.}}</target>
+        <note>Remove's question for a whole Compose project: its containers' names listed.</note>
+      </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">Удалить</target>
-        <note>A volume's Remove question's answer that removes it.</note>
+        <note>Remove's question's answer that removes it: a volume, a container, a Compose project.</note>
       </trans-unit>
       <trans-unit id="NotRemoved">
         <source>Not removed</source>
         <target state="translated" state-qualifier="leveraged-mt">Не удалено</target>
-        <note>A volume's Remove question was answered no.</note>
+        <note>Remove's question was answered no.</note>
       </trans-unit>
       <trans-unit id="NotInspected">
         <source>{name} could not be inspected: {why}</source>

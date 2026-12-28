@@ -67,25 +67,40 @@
         <target state="translated" state-qualifier="leveraged-mt">प्रून करें</target>
         <note>Prune's question's answer that prunes.</note>
       </trans-unit>
-      <trans-unit id="RemoveVolumeTitle">
-        <source>Remove Volume</source>
-        <target state="translated" state-qualifier="leveraged-mt">वॉल्यूम निकालें</target>
-        <note>A volume's Remove question's title.</note>
-      </trans-unit>
       <trans-unit id="RemoveVolumeAsks">
         <source>Remove the volume {volume} and the data it holds? This cannot be undone.</source>
         <target state="translated" state-qualifier="leveraged-mt">वॉल्यूम {volume} और उसमें रखा डेटा निकालें? इसे पूर्ववत नहीं किया जा सकता।</target>
         <note>A volume's Remove question.</note>
       </trans-unit>
+      <trans-unit id="RemoveTitle">
+        <source>{what, select, volume {Remove Volume} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what, select, volume {वॉल्यूम निकालें} project {Compose प्रोजेक्ट हटाएँ} service {सर्विस हटाएँ} other {कंटेनर हटाएँ}}</target>
+        <note>The title of Remove's question for a volume, a container, a Compose project's service, or a whole Compose project.</note>
+      </trans-unit>
+      <trans-unit id="RemoveContainerAsks">
+        <source>{running, select, true {Stop and remove the container {container}?} other {Remove the container {container}?}} What was written inside it goes with it. Its volumes stay.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{running, select, true {कंटेनर {container} को रोककर हटाएँ?} other {कंटेनर {container} हटाएँ?}} उसके भीतर लिखा गया सब कुछ उसके साथ चला जाएगा। उसके वॉल्यूम बने रहेंगे।</target>
+        <note>A container's Remove question; running says whether it runs now.</note>
+      </trans-unit>
+      <trans-unit id="RemoveServiceAsks">
+        <source>{count, plural, one {Stop and remove the container of {service}, {containers}? What was written inside it goes with it. Its volumes stay.} other {Stop and remove the containers of {service}, {containers}? What was written inside them goes with them. Their volumes stay.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{service} का कंटेनर {containers} रोककर हटाएँ? उसके भीतर लिखा गया सब कुछ उसके साथ चला जाएगा। उसके वॉल्यूम बने रहेंगे।} other {{service} के कंटेनर {containers} रोककर हटाएँ? उनके भीतर लिखा गया सब कुछ उनके साथ चला जाएगा। उनके वॉल्यूम बने रहेंगे।}}</target>
+        <note>Remove's question for a Compose service: its containers' names listed.</note>
+      </trans-unit>
+      <trans-unit id="RemoveProjectAsks">
+        <source>{count, plural, one {Take down the Compose project {project}? Its container {containers}, what was written inside it and its networks go. Its volumes stay.} other {Take down the Compose project {project}? Its containers {containers}, what was written inside them and its networks go. Its volumes stay.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Compose प्रोजेक्ट {project} हटाएँ? उसका कंटेनर {containers}, उसके भीतर लिखा गया सब कुछ और उसके नेटवर्क चले जाएँगे। उसके वॉल्यूम बने रहेंगे।} other {Compose प्रोजेक्ट {project} हटाएँ? उसके कंटेनर {containers}, उनके भीतर लिखा गया सब कुछ और उसके नेटवर्क चले जाएँगे। उसके वॉल्यूम बने रहेंगे।}}</target>
+        <note>Remove's question for a whole Compose project: its containers' names listed.</note>
+      </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
         <target state="translated" state-qualifier="leveraged-mt">निकालें</target>
-        <note>A volume's Remove question's answer that removes it.</note>
+        <note>Remove's question's answer that removes it: a volume, a container, a Compose project.</note>
       </trans-unit>
       <trans-unit id="NotRemoved">
         <source>Not removed</source>
         <target state="translated" state-qualifier="leveraged-mt">नहीं निकाला गया</target>
-        <note>A volume's Remove question was answered no.</note>
+        <note>Remove's question was answered no.</note>
       </trans-unit>
       <trans-unit id="NotInspected">
         <source>{name} could not be inspected: {why}</source>

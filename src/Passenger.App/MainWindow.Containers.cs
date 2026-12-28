@@ -326,13 +326,13 @@ public partial class MainWindow
         await ContainersWindow.ActAsync(AppActions.ContainerPrune, "prune", row, words);
     }
 
-    /// <summary>Remove: a container, image or network at once, a Compose project taken down with its volumes kept, and a
-    /// volume only once asked, since its data goes with it.</summary>
+    /// <summary>Remove: an image or network at once, as each can be made again; a container, a Compose service's or a whole
+    /// Compose project, its volumes kept, and a volume only once asked, since what is written in them goes too.</summary>
     private async Task<Words?> RemoveAsync(ContainerRow row)
     {
-        if (row.Object is { Kind: "volume" } volume)
+        if (RemoveQuestion(row) is ({ } what, { } question))
         {
-            ConfirmDialog asked = new(ContainerWords.RemoveVolumeTitle, ContainerWords.RemoveVolumeAsks(volume.Name), ContainerWords.Remove) { Lasting = true };
+            ConfirmDialog asked = new(ContainerWords.RemoveTitle(what), question, ContainerWords.Remove) { Lasting = true };
             Asked = asked;
             if (!await asked.AskAsync(this))
             {
@@ -342,7 +342,23 @@ public partial class MainWindow
         return await ContainerActAsync(AppActions.ContainerRemove, "remove", row);
     }
 
-    /// <summary>The question Prune or a volume's Remove asked last.</summary>
+    /// <summary>What Remove asks of a row first, naming what goes; null for one it removes at once.</summary>
+    private static (string? What, Words? Question) RemoveQuestion(ContainerRow row)
+    {
+        Words containers = FewNames.Of([.. row.Containers.Select(c => c.Name)]);
+        return row switch
+        {
+            { Object: { Kind: "volume" } volume } => ("volume", ContainerWords.RemoveVolumeAsks(volume.Name)),
+            { Kind: ContainerRowKind.Project, Project: { } project } => ("project",
+                ContainerWords.RemoveProjectAsks(count: row.Containers.Count, project: project.Name, containers: containers)),
+            { Service: { } service, Project: not null } => ("service",
+                ContainerWords.RemoveServiceAsks(count: row.Containers.Count, service: service, containers: containers)),
+            { Container: { } one } => ("container", ContainerWords.RemoveContainerAsks(one.IsRunning ? "true" : "false", one.Name)),
+            _ => (null, null),
+        };
+    }
+
+    /// <summary>The question Prune or Remove asked last.</summary>
     public ConfirmDialog? Asked { get; private set; }
 
     /// <summary>Scale: how many containers a Compose service runs, asked for, then <c>docker compose up --scale</c>.</summary>

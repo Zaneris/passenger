@@ -64,21 +64,33 @@
     <value>Prune</value>
     <comment>Prune's question's answer that prunes.</comment>
   </data>
-  <data name="RemoveVolumeTitle" xml:space="preserve">
-    <value>Remove Volume</value>
-    <comment>A volume's Remove question's title.</comment>
-  </data>
   <data name="RemoveVolumeAsks" xml:space="preserve">
     <value>Remove the volume {volume} and the data it holds? This cannot be undone.</value>
     <comment>A volume's Remove question.</comment>
   </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>{what, select, volume {Remove Volume} project {Remove Compose Project} service {Remove Service} other {Remove Container}}</value>
+    <comment>The title of Remove's question for a volume, a container, a Compose project's service, or a whole Compose project.</comment>
+  </data>
+  <data name="RemoveContainerAsks" xml:space="preserve">
+    <value>{running, select, true {Stop and remove the container {container}?} other {Remove the container {container}?}} What was written inside it goes with it. Its volumes stay.</value>
+    <comment>A container's Remove question; running says whether it runs now.</comment>
+  </data>
+  <data name="RemoveServiceAsks" xml:space="preserve">
+    <value>{count, plural, one {Stop and remove the container of {service}, {containers}? What was written inside it goes with it. Its volumes stay.} other {Stop and remove the containers of {service}, {containers}? What was written inside them goes with them. Their volumes stay.}}</value>
+    <comment>Remove's question for a Compose service: its containers' names listed.</comment>
+  </data>
+  <data name="RemoveProjectAsks" xml:space="preserve">
+    <value>{count, plural, one {Take down the Compose project {project}? Its container {containers}, what was written inside it and its networks go. Its volumes stay.} other {Take down the Compose project {project}? Its containers {containers}, what was written inside them and its networks go. Its volumes stay.}}</value>
+    <comment>Remove's question for a whole Compose project: its containers' names listed.</comment>
+  </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
-    <comment>A volume's Remove question's answer that removes it.</comment>
+    <comment>Remove's question's answer that removes it: a volume, a container, a Compose project.</comment>
   </data>
   <data name="NotRemoved" xml:space="preserve">
     <value>Not removed</value>
-    <comment>A volume's Remove question was answered no.</comment>
+    <comment>Remove's question was answered no.</comment>
   </data>
   <data name="NotInspected" xml:space="preserve">
     <value>{name} could not be inspected: {why}</value>

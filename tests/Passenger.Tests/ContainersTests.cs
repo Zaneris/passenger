@@ -534,6 +534,7 @@ public sealed class ContainersTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
         Flow.StepApart<ContainersTests>("prune asks its question before the window is quiet however late the engine answers", t => t.Prune_asks_its_question_before_the_window_is_quiet_however_late_the_engine_answers());
+        Flow.StepApart<ContainersTests>("remove asks for a container and a compose project and removes nothing cancelled", t => t.Remove_asks_for_a_container_and_a_Compose_project_and_removes_nothing_cancelled());
         Flow.StepApart<ContainersTests>("stats come though the cli says much on its errors and say why the stream ended", t => t.Stats_come_though_the_cli_says_much_on_its_errors_and_say_why_the_stream_ended());
         Flow.StepApart<ContainersTests>("the stats table's number columns only widen while a stream lasts and a new stream starts from the titles", t => t.The_stats_tables_number_columns_only_widen_while_a_stream_lasts_and_a_new_stream_starts_from_the_titles());
         string metricsEngine = TestFolders.Create("ctr-metrics-");
@@ -706,6 +707,46 @@ public sealed class ContainersTests
         }
     }
 
+    /// <summary>Remove asks for a container and for a whole Compose project, naming them, as what was written inside goes with them
+    /// (#3809): cancelled, the engine is asked for nothing; agreed to, it removes them.</summary>
+    private void Remove_asks_for_a_container_and_a_Compose_project_and_removes_nothing_cancelled()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
+        string engineFolder = TestFolders.Create("remove-asks-engine-");
+        (string cli, _) = StandInEngine(engineFolder, up: true, compose: true);
+        MainWindow window = ContainerRunsTests.Open(TestFolders.Create("remove-asks-"), engine: new ContainerEngine(cli: cli));
+        try
+        {
+            ContainersView view = Shown(window);
+            int removing = 0;
+            window.Actions.Work.Changed += (_, change) => removing += change.Work.Id == AppActions.ContainerRemove && change.Ended ? 1 : 0;
+            Asks(ContainerRowKind.Container, "solo", ContainerWords.RemoveContainerAsks("false", "solo"));
+            Asks(ContainerRowKind.Project, "shop", ContainerWords.RemoveProjectAsks(count: 1, project: "shop", containers: Words.Verbatim("shop-web-1")));
+
+            void Asks(ContainerRowKind kind, string name, Words question)
+            {
+                Ui.WaitFor(() => view.Choose(r => r.Kind == kind && r.Label == name), $"{name}'s row");
+                int before = removing;
+                Assert.True(window.Perform(AppActions.ContainerRemove), $"Remove did not run: {window.Status}");
+                Ui.Settle();
+                Assert.True(window.Asked is { IsVisible: true }, $"{name} was removed with no question asked");
+                ConfirmDialog asked = DialogButtonsTests.Check(window.Asked!);
+                Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == question.Shown);
+                Ui.ClickButton(asked, "Cancel");
+                Ui.Settle();
+                Assert.True(removing == before, $"{name} was removed though the question was cancelled");
+                Assert.True(window.Perform(AppActions.ContainerRemove), $"Remove did not run again: {window.Status}");
+                Ui.Settle();
+                Ui.ClickButton(window.Asked!, ContainerWords.Remove.Shown);
+                Ui.WaitFor(() => removing > before, $"the engine to be told to remove {name}");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>A Compose project the test brought up: listed with its services, ports and health, the port a link the browser
     /// opens; a container's log streaming into its console with links, the address its program names as its own linked where
     /// its container publishes it; and the project's log merging its services, each a toggle, which Find searches by a
@@ -771,8 +812,8 @@ public sealed class ContainersTests
     }
 
     /// <summary>One busy container chosen in the window: its Stats show the engine's numbers while that tab shows, and nothing
-    /// streams once it is hidden; its Files tab opens a file of its read-only; and Stop, Start, Restart and Remove act on it,
-    /// asking nothing.</summary>
+    /// streams once it is hidden; its Files tab opens a file of its read-only; and Stop, Start and Restart act on it, asking
+    /// nothing, and Remove once agreed to.</summary>
     private static void A_containers_stats_show_its_numbers_its_files_open_read_only_and_stop_start_restart_and_remove_act_on_it(MainWindow window)
     {
         string name = Docker.Container("solo", "trap 'exit 0' TERM; echo 'from inside' > /tmp/note.txt; while true; do :; done");
@@ -808,9 +849,11 @@ public sealed class ContainersTests
             string started = Docker.Run("inspect", "-f", "{{.State.StartedAt}}", name);
             Assert.True(window.Perform(AppActions.ContainerRestart), "Restart did not run");
             Ui.WaitFor(() => Docker.Said("inspect", "-f", "{{.State.StartedAt}}", name) is { } now && now != started, $"{name} restarted");
-            Assert.True(window.Perform(AppActions.ContainerRemove), "Remove did not run");
-            Ui.WaitFor(() => Docker.State(name) is null && Row(view, name) is null, $"{name} removed, and gone from the window");
             Assert.Null(window.Asked);
+            Assert.True(window.Perform(AppActions.ContainerRemove), "Remove did not run");
+            Ui.Settle();
+            Ui.ClickButton(window.Asked!, ContainerWords.Remove.Shown);
+            Ui.WaitFor(() => Docker.State(name) is null && Row(view, name) is null, $"{name} removed, and gone from the window");
         }
         finally
         {

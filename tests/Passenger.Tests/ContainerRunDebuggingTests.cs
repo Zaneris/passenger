@@ -207,6 +207,8 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready 
                 TimeSpan.FromMinutes(2));
             Assert.True(web.IsLive, "Stop of api ended web's session");
             ContainerServicesTests.Act(window, view, project, "web", AppActions.ContainerRemove);
+            Ui.Settle();
+            Ui.ClickButton(window.Asked!, ContainerWords.Remove.Shown);
             Ui.WaitFor(() => !web.IsLive && ContainerRunsTests.StatesNow(project) is { } states && !states.ContainsKey("web"), "web's session to end and its container to go", TimeSpan.FromMinutes(2));
             Assert.Equal("running", ContainerRunsTests.States(project)["cache"]);
 
