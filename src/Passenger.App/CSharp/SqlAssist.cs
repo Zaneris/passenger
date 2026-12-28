@@ -156,13 +156,12 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         WriteOver(context, insert, start, end);
     }
 
-    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within)
+    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what)
     {
         if (!Owns(document) || IsShell(document) || IsRedis(document))
         {
             return null;
         }
-        Words what = ActionTitles.Reformat;
         if (CodeActions.Reformatted.ReadOnly(document, what) is { } refused)
         {
             return refused;

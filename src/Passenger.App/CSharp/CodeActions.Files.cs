@@ -3,7 +3,6 @@ using Passenger.App.Editors;
 using Passenger.App.Godot;
 using Passenger.App.History;
 using Passenger.App.Workspace;
-using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Languages;
 using Passenger.Lsp;
@@ -89,19 +88,14 @@ internal sealed partial class CodeActions
         _ => AppActions.OptimizeUsings,
     };
 
-    /// <summary>Whether a run takes a file, by its name: Optimize Imports a C# file, Code Cleanup a C# or XAML file, and
-    /// Reformat Code any file of a language Reformat Code lays out.</summary>
+    /// <summary>Whether a run takes a file, by its name: Optimize Imports a C# file, Reformat Code and Code Cleanup, which lays
+    /// out as it does, any file of a language Reformat Code lays out.</summary>
     public static bool Takes(Tidying kind, string path)
     {
         bool csharp = path.EndsWith(".cs", PathNames.Comparison);
-        return kind switch
-        {
-            Tidying.OptimizeImports => csharp,
-            Tidying.Cleanup => csharp || XamlService.IsXaml(path),
-            _ => csharp || XamlAssist.LaysOut(path) || GodotScriptTypes.IsScript(path) || FeatureChecks.IsFeature(path)
-                || Language.ForPath(path).Service is LanguageService.CSharp or LanguageService.TypeScript or LanguageService.Html or LanguageService.Css
-                    or LanguageService.Json or LanguageService.Yaml or LanguageService.FSharp,
-        };
+        return csharp || kind != Tidying.OptimizeImports && (XamlAssist.LaysOut(path) || GodotScriptTypes.IsScript(path) || FeatureChecks.IsFeature(path)
+            || Language.ForPath(path).Service is LanguageService.CSharp or LanguageService.TypeScript or LanguageService.Html or LanguageService.Css
+                or LanguageService.Json or LanguageService.Yaml or LanguageService.FSharp);
     }
 
     /// <summary>A run over <paramref name="files"/> (canonical paths of files a run takes, <see cref="Takes"/>). The C#
@@ -411,18 +405,13 @@ internal sealed partial class CodeActions
         {
             return (await ReformatAsync(document, null, () => ServedAsync(document, stop), stop))?.Said;
         }
-        if (XamlService.IsXaml(document.Path))
+        if (kind == Tidying.Cleanup)
         {
-            Reformatted done = await context.Languages.Xaml.ReformatMarkupAsync(document, null, TitleOf(kind));
-            return !done.Applied ? done.Said : done.Changed ? AssistWords.CleanedUpReformatted : AssistWords.AlreadyClean;
+            return (await CleanUpAsync(document, () => ServedAsync(document, stop), null, layOut, stop))?.Said;
         }
         if (context.CSharp?.For(document)?.Lsp is not { } lsp)
         {
             return null;
-        }
-        if (kind == Tidying.Cleanup)
-        {
-            return CleanedUp(await CleanUpAsync(lsp, document, layOut));
         }
         (bool removed, bool sorted) = await TidyUsings(lsp, document);
         return Optimized(removed, sorted);

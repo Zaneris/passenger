@@ -37,7 +37,7 @@ public sealed partial class PassengerTools
         "listing the usages that would break, unless {deleteAnyway: true}.\nintroduce_field, " +
         "introduce_parameter (an expression selected), encapsulate_field (a field): the language server's, {action, choice} " +
         "naming one where it offers several.\noptimize_imports, code_cleanup: {scope: file, project or solution}, by default " +
-        "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats XAML too.\n" +
+        "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats any file.\n" +
         "upgrade_net_framework (path's .NET Framework project, or all): {leaveOut: [project or project:change], take, release: 10}.\nWithout " +
         "options, change_signature, move, extract_interface, pull_members_up and push_members_down " +
         "answer as describe true does for any. Applied, it answers each file changed, the lines its edits start on, and what it " +
@@ -509,7 +509,7 @@ public sealed partial class PassengerTools
         return Applied(kind, !made.Said.IsEmpty || made.Problem is not null ? made : made with { Said = AssistWords.Done(refactoring.Name) });
     }
 
-    /// <summary>Optimize Imports or Code Cleanup, as the window's command makes it, on a file or on each C# file of a
+    /// <summary>Optimize Imports or Code Cleanup, as the window's command makes it, on a file or on each file it takes of a
     /// project or of the solution, as the window's run over the Explorer's choice makes it (<see cref="CodeActions.TidyFilesAsync"/>):
     /// one command that Undo takes back whole, one the language server holds in no project yet left as it is, saying why,
     /// as a file's alone is refused.</summary>
@@ -525,18 +525,7 @@ public sealed partial class PassengerTools
             {
                 throw new ArgumentException($"{kind} on a file needs its path; give scope project or solution for more");
             }
-            if (cleanup && Passenger.App.Xaml.XamlService.IsXaml(Resolve(path)))
-            {
-                // XAML's Code Cleanup is its reformatting, by the window's XAML code style.
-                OpenDocument markup = await DocumentAsync(path, cancel);
-                if (describe)
-                {
-                    return new RefactorAnswer(kind, $"Code Cleanup would reformat {Relative(markup.Path)}", [], []);
-                }
-                CSharp.CodeActions.Reformatted formatted = await FormatXamlAsync(markup, name);
-                return new RefactorAnswer(kind, formatted.Said.English, formatted.Changed ? [new RefactorFile(Relative(markup.Path), Words(RefactoredChange.Changed), [], formatted.Said.English)] : [], []);
-            }
-            (OpenDocument document, LspDocument lsp) = await CSharpOnly(path, kind, cancel);
+            (OpenDocument document, LspDocument? lsp) = cleanup ? await ToLayOutAsync(path, ActionTitles.CodeCleanup, cancel) : await CSharpOnly(path, kind, cancel);
             if (document.ReadOnlyWhy is { } readOnly)
             {
                 throw new InvalidOperationException($"{name} was not applied: {readOnly.English}");
@@ -546,9 +535,19 @@ public sealed partial class PassengerTools
                 return new RefactorAnswer(kind, $"{name} would tidy {Relative(document.Path)}", [], []);
             }
             int before = document.Text.Version;
-            string done = await TidyOne(lsp, document, cleanup);
-            document.Save();
-            await LandedAsync(cancel);
+            string done;
+            if (cleanup)
+            {
+                done = await SavedAsync(await window.Assist.Actions.CleanUpAsync(document, () => Task.FromResult(lsp), cancel: cancel)
+                    ?? throw new InvalidOperationException($"{name} was not applied: {Relative(document.Path)} was closed as it was cleaned up"), document, cancel);
+            }
+            else
+            {
+                (bool removed, bool sorted) = await window.Assist.Actions.TidyUsings(lsp!, document);
+                done = CSharp.CodeActions.Optimized(removed, sorted).English;
+                document.Save();
+                await LandedAsync(cancel);
+            }
             return new RefactorAnswer(kind, $"{Relative(document.Path)}: {done}",
                 document.Text.Version == before ? [] : [new RefactorFile(Relative(document.Path), Words(RefactoredChange.Changed), [], done)], []);
         }
@@ -556,17 +555,19 @@ public sealed partial class PassengerTools
         {
             throw new ArgumentException($"No scope '{scope}'; there are file, project and solution");
         }
-        IReadOnlyList<string> files = await CodeFilesAsync(scope, path, cancel);
+        Tidying tidying = cleanup ? Tidying.Cleanup : Tidying.OptimizeImports;
+        IReadOnlyList<string> files = await CodeFilesAsync(scope, path, tidying, cancel);
+        string each = cleanup ? "file" : "C# file";
         if (describe)
         {
-            return new RefactorAnswer(kind, $"{name} would tidy {Plural.Of(files.Count, "C# file")} of the {scope}",
+            return new RefactorAnswer(kind, $"{name} would tidy {Plural.Of(files.Count, each)} of the {scope}",
                 [.. files.Select(f => new RefactorFile(Relative(f), "unchanged", []))], []);
         }
-        FilesTidied tidied = await window.Assist.Actions.TidyFilesAsync(cleanup ? Tidying.Cleanup : Tidying.OptimizeImports, files, WholeCodeAsync, Relative,
+        FilesTidied tidied = await window.Assist.Actions.TidyFilesAsync(tidying, files, WholeCodeAsync, Relative,
             Session.LocalHistory, null, cancel);
         cancel.ThrowIfCancellationRequested();
         await LandedAsync(cancel);
-        return new RefactorAnswer(kind, $"{name} changed {Numbers.Said(tidied.Changed.Count)} of the {Plural.Of(files.Count, "C# file")} of the {scope}",
+        return new RefactorAnswer(kind, $"{name} changed {Numbers.Said(tidied.Changed.Count)} of the {Plural.Of(files.Count, each)} of the {scope}",
             [.. tidied.Changed.Select(c => new RefactorFile(Relative(c.Path), Words(RefactoredChange.Changed), [], c.Done.English))], [.. tidied.Left.Select(l => l.Said.English)]);
     }
 
@@ -583,20 +584,10 @@ public sealed partial class PassengerTools
             ? NotTakenIn([waited]) : null;
     }
 
-    /// <summary>One file's Optimize Imports or Code Cleanup, in the status bar's words.</summary>
-    private async Task<string> TidyOne(LspDocument lsp, OpenDocument document, bool cleanup)
-    {
-        if (cleanup)
-        {
-            return CSharp.CodeActions.CleanedUp(await window.Assist.Actions.CleanUpAsync(lsp, document)).English;
-        }
-        (bool removed, bool sorted) = await window.Assist.Actions.TidyUsings(lsp, document);
-        return CSharp.CodeActions.Optimized(removed, sorted).English;
-    }
-
-    /// <summary>The C# files of a project (the one a path names or holds) or of the solution, as Find in Files' scopes
-    /// have them: each project's own (<see cref="FolderWalk.ProjectFiles"/>), walked off the UI thread.</summary>
-    private async Task<IReadOnlyList<string>> CodeFilesAsync(string scope, string? path, CancellationToken cancel)
+    /// <summary>The files a run takes (<see cref="CSharp.CodeActions.Takes"/>) of a project (the one a path names or holds) or of
+    /// the solution, as Find in Files' scopes have them: each project's own (<see cref="FolderWalk.ProjectFiles"/>), walked off
+    /// the UI thread.</summary>
+    private async Task<IReadOnlyList<string>> CodeFilesAsync(string scope, string? path, Tidying kind, CancellationToken cancel)
     {
         IReadOnlyList<ProjectModel> projects = Session.Projects;
         if (projects.Count == 0)
@@ -617,7 +608,7 @@ public sealed partial class PassengerTools
             foreach (ProjectModel project in wanted)
             {
                 cancel.ThrowIfCancellationRequested();
-                files.UnionWith(FolderWalk.ProjectFiles(project, ".cs"));
+                files.UnionWith(FolderWalk.ProjectFiles(project).Where(file => CSharp.CodeActions.Takes(kind, file)));
             }
             return (IReadOnlyList<string>)[.. files];
         }, cancel);

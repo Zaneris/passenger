@@ -319,6 +319,7 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
             Assert.Equal("pri", editor.Document.Snapshot.GetText(caret - 3, 3));
             Ui.Run(window, EditorActions.Undo);
             Assert.True(editor.Document.Snapshot.ToString() == Project.Format, $"One Undo did not take the whole format back:\n{editor.Document.Snapshot}");
+            CleansUpAsReformatted(window, editor);
 
             window.ApplySettings(window.Settings with { PrettierOnSave = true });
             editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.Length, 0, "const  more = [1,2,3];\n")]);
@@ -351,6 +352,38 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
             window.Close();
             project.Reset();
         }
+    }
+
+    /// <summary>#3803: Code Cleanup lays a web file out as Reformat Code does, by the project's own Prettier, asked in the editor, from
+    /// the Explorer's row or by an agent, never by its language server against the project's style; each one step of Undo.</summary>
+    private void CleansUpAsReformatted(MainWindow window, CodeEditor editor)
+    {
+        const string Laid = "const label = { name: 'tea', price: 3 }\nconsole.log(label)\n";
+        string path = project.PathOf("src/format.js");
+        (string Where, Action Ask)[] rows =
+        [
+            ("the editor", () => Ui.Run(window, AppActions.CodeCleanup)),
+            ("the Explorer", () =>
+            {
+                window.ExplorerView.Reveal(path);
+                Ui.Settle();
+                Ui.ChooseFromRowMenu(window, window.ExplorerView.Selected!, "Code", "Code Cleanup");
+            }),
+            ("an agent", () => Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Refactor("code_cleanup", path), "an agent's code_cleanup of the script")),
+        ];
+        Cases.Each(rows, row =>
+        {
+            row.Ask();
+            Ui.WaitFor(() => editor.Document.Snapshot.ToString() != Project.Format, () => $"Code Cleanup from {row.Where} to lay the file out; the status bar says {window.Status}");
+            Ui.Settle();
+            Assert.True(editor.Document.Snapshot.ToString() == Laid, $"Code Cleanup from {row.Where} laid the file out against its project's Prettier:\n{editor.Document.Snapshot}");
+            editor.Focus();
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => editor.Document.Snapshot.ToString() == Project.Format, $"Undo of the cleanup from {row.Where}");
+        }, row => row.Where);
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.WaitFor(() => !window.EditorArea.Active!.IsModified, "the file saved as it was");
+        Assert.True(window.Actions.WhyNot(AppActions.OptimizeUsings, window.Actions.Context()) is not null, "Optimize Imports is offered on a script, whose imports it never looks at");
     }
 
     private void Save_saves_the_file_it_was_pressed_on_though_another_tab_is_chosen_while_Prettier_formats_it()

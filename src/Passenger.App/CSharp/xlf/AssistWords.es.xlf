@@ -842,6 +842,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Volviendo a formatear {file}…</target>
         <note>What Reformat Code says it is doing: {file} is the file's name.</note>
       </trans-unit>
+      <trans-unit id="CleaningUp">
+        <source>Cleaning up {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Limpiando {file}…</target>
+        <note>What Code Cleanup says it is doing: {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="AlreadyFormatted">
         <source>Already formatted</source>
         <target state="translated" state-qualifier="leveraged-mt">Ya tiene formato</target>
@@ -881,11 +886,6 @@
         <source>{done} the whole file: {tool} formats no selection</source>
         <target state="translated" state-qualifier="leveraged-mt">{done} el archivo completo: {tool} no da formato a selecciones</target>
         <note>Said once a reformat asked of a selection laid out the whole file: {done} is what it did (Reformatted), {tool} the formatter (Biome).</note>
-      </trans-unit>
-      <trans-unit id="CleanedUpReformatted">
-        <source>Code cleanup reformatted</source>
-        <target state="translated" state-qualifier="leveraged-mt">La limpieza de código volvió a dar formato</target>
-        <note>Said once Code Cleanup reformatted a XAML file.</note>
       </trans-unit>
       <trans-unit id="AlreadyClean">
         <source>Already clean</source>

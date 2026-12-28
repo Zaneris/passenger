@@ -199,8 +199,8 @@ internal sealed partial class XamlAssist : LanguageAssist
     }
 
     /// <summary>Any XAML or XML file, of a project Passenger reads or not, by Passenger's own layout.</summary>
-    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within) =>
-        LaysOut(document.Path) ? await ReformatMarkupAsync(document, within, ActionTitles.Reformat) : null;
+    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what) =>
+        LaysOut(document.Path) ? await ReformatMarkupAsync(document, within, what) : null;
 
     /// <summary>Whether Reformat Code lays a file out by Passenger's own layout of XAML and XML: a file of a language read
     /// as XML (XAML, an MSBuild file, a NuGet.config, a .resx, an .xlf, any XML).</summary>

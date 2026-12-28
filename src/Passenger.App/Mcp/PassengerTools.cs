@@ -1655,39 +1655,34 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "language by the formatter its folder names (Oxfmt, Biome) or its Prettier where it formats it, else the language server.")]
     public Task<string> Format(string path, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
-        if (Resolve(path) is { } full && !Reaches(full, changes: true))
-        {
-            throw new InvalidOperationException(CSharp.CodeActions.Reformatted.Refused(ActionTitles.Reformat, ReadOnlyHere(full, Path.GetFileName(full))).Said.English);
-        }
-        OpenDocument document;
-        LspDocument? lsp = null;
-        if (Bdd.FeatureChecks.IsFeature(Resolve(path)))
-        {
-            document = await DocumentAsync(path, cancel);
-            await FeatureProjectsAsync(document.Path, cancel, bindings: false);
-            await Session.Features.CurrentAsync(document);
-        }
-        else if (CSharp.XamlAssist.LaysOut(Resolve(path)) || Godot.GodotScriptTypes.IsScript(Resolve(path)))
-        {
-            document = await DocumentAsync(path, cancel);
-        }
-        else
-        {
-            Served file = await Serve(path, cancel);
-            ServerServed served = file as ServerServed ?? throw Lacks(file, "Reformat Code", file switch { GodotServed => GodotHas, ShaderServed => ShaderHas, ShaderLabServed => ShaderLabHas, ConfigServed => ConfigHas, _ => MSBuildHas });
-            (document, lsp) = (served.Document, served.Lsp);
-        }
+        (OpenDocument document, LspDocument? lsp) = await ToLayOutAsync(path, ActionTitles.Reformat, cancel);
         CSharp.CodeActions.Reformatted done = await window.Assist.Actions.ReformatAsync(document, null, () => lsp)
             ?? throw new InvalidOperationException($"Reformat Code was not applied: {Relative(document.Path)} was closed as it was reformatted");
         return await SavedAsync(done, document, cancel);
     });
 
-    /// <summary>A XAML file reformatted as the window's Reformat Code and Code Cleanup reformat it, then saved.</summary>
-    private async Task<CSharp.CodeActions.Reformatted> FormatXamlAsync(OpenDocument markup, string what)
+    /// <summary>A file for Reformat Code or Code Cleanup (<paramref name="what"/>) to lay out, with the language server it takes, once
+    /// what reads it is ready; none for a file Passenger lays out itself.</summary>
+    private async Task<(OpenDocument Document, LspDocument? Lsp)> ToLayOutAsync(string path, Passenger.Core.Words what, CancellationToken cancel)
     {
-        CSharp.CodeActions.Reformatted done = await window.Assist.Languages.Xaml.ReformatMarkupAsync(markup, null, what);
-        await SavedAsync(done, markup, CancellationToken.None);
-        return done;
+        if (Resolve(path) is { } full && !Reaches(full, changes: true))
+        {
+            throw new InvalidOperationException(CSharp.CodeActions.Reformatted.Refused(what, ReadOnlyHere(full, Path.GetFileName(full))).Said.English);
+        }
+        if (Bdd.FeatureChecks.IsFeature(Resolve(path)))
+        {
+            OpenDocument feature = await DocumentAsync(path, cancel);
+            await FeatureProjectsAsync(feature.Path, cancel, bindings: false);
+            await Session.Features.CurrentAsync(feature);
+            return (feature, null);
+        }
+        if (CSharp.XamlAssist.LaysOut(Resolve(path)) || Godot.GodotScriptTypes.IsScript(Resolve(path)))
+        {
+            return (await DocumentAsync(path, cancel), null);
+        }
+        Served file = await Serve(path, cancel);
+        ServerServed served = file as ServerServed ?? throw Lacks(file, what.English, file switch { GodotServed => GodotHas, ShaderServed => ShaderHas, ShaderLabServed => ShaderLabHas, ConfigServed => ConfigHas, _ => MSBuildHas });
+        return (served.Document, served.Lsp);
     }
 
     /// <summary>What a reformat came to, as an agent is told it, the file saved once it is applied and the file holds

@@ -684,6 +684,10 @@
     <value>Reformatting {file}…</value>
     <comment>What Reformat Code says it is doing: {file} is the file's name.</comment>
   </data>
+  <data name="CleaningUp" xml:space="preserve">
+    <value>Cleaning up {file}…</value>
+    <comment>What Code Cleanup says it is doing: {file} is the file's name.</comment>
+  </data>
   <data name="AlreadyFormatted" xml:space="preserve">
     <value>Already formatted</value>
     <comment>Said once Reformat Code changes nothing.</comment>
@@ -715,10 +719,6 @@
   <data name="WholeFileTool" xml:space="preserve">
     <value>{done} the whole file: {tool} formats no selection</value>
     <comment>Said once a reformat asked of a selection laid out the whole file: {done} is what it did (Reformatted), {tool} the formatter (Biome).</comment>
-  </data>
-  <data name="CleanedUpReformatted" xml:space="preserve">
-    <value>Code cleanup reformatted</value>
-    <comment>Said once Code Cleanup reformatted a XAML file.</comment>
   </data>
   <data name="AlreadyClean" xml:space="preserve">
     <value>Already clean</value>

@@ -241,8 +241,8 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
     /// off the window's thread, only the lines <paramref name="within"/> takes when given, as one undoable edit fitted to the
     /// file's line endings and indentation: its .editorconfig's (or the person's choice), else Godot's tabs, a selection
     /// the file's own. Refused, said, where laying it out would change what it says or it does not parse.</summary>
-    public override Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within) =>
-        GodotScriptTypes.IsScript(document.Path) ? ReformatAsync(document, within, ActionTitles.Reformat) : Task.FromResult<CodeActions.Reformatted?>(null);
+    public override Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what) =>
+        GodotScriptTypes.IsScript(document.Path) ? ReformatAsync(document, within, what) : Task.FromResult<CodeActions.Reformatted?>(null);
 
     /// <summary>What a save does first to a changed script, as Settings ask: Reformat Code's layout, one undoable edit,
     /// saying only why it was not applied. Whether the file was a script this took.</summary>

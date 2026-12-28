@@ -174,14 +174,14 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
     /// <summary>The folder's formatter for a file: one its configuration names (Oxfmt, Biome) where it lays the file out,
     /// else Prettier's "Run on 'Reformat Code' action", for any file it formats, only <paramref name="within"/> when given:
     /// one its .prettierignore names, or of a type it does not format, goes to its language server.</summary>
-    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within)
+    public override async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what)
     {
         if (context.Web?.Invoke() is not { } web)
         {
             return null;
         }
         using ChangeTracker asked = new(document.Text);
-        if (await FormatWithToolsAsync(web, document, ActionTitles.Reformat, within) is { } laid)
+        if (await FormatWithToolsAsync(web, document, what, within) is { } laid)
         {
             return laid;
         }
@@ -189,7 +189,7 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
         {
             return null;
         }
-        (Prettified outcome, Words said) = await PrettifyAsync(web, document, ActionTitles.Reformat, asked.MapRange(within));
+        (Prettified outcome, Words said) = await PrettifyAsync(web, document, what, asked.MapRange(within));
         return outcome is Prettified.Ignored or Prettified.Unsupported ? null : new CodeActions.Reformatted(outcome != Prettified.Failed, outcome == Prettified.Formatted, said);
     }
 

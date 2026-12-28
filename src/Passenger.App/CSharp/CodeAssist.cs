@@ -1098,16 +1098,23 @@ public sealed class CodeAssist
             new("Code", 0, 2), writes: true);
         Code(AppActions.SurroundWith, ActionTitles.SurroundWith, _ => completion.ShowSurround(), new("Code", 0, 3), server: false, syntax: true, markup: true, writes: true);
         // A file the folder's formatter lays out (Prettier, Oxfmt, Biome), a GDScript, a .feature, a SQL and an XML file need no language server.
+        Words? WhyNotLaidOut(ActionContext context) => (context.File is { } file && (web.FolderReformats(file) || Godot.GodotScriptTypes.IsScript(file.Path) || Passenger.App.Bdd.FeatureChecks.IsFeature(file.Path)
+            || file.Language == Passenger.Languages.Language.Sql || XamlAssist.LaysOut(file.Path))
+            ? null : WhyNot(context, server: true, markup: true)) ?? context.ReadOnlyWhy;
         registry.Add(OverChosen(Tidying.Reformat, new IdeAction(AppActions.Reformat, ActionTitles.Reformat, ActionGroups.Code, context => IdeErrors.Observe(actions.Reformat()))
         {
-            WhyNot = context => (context.File is { } file && (web.FolderReformats(file) || Godot.GodotScriptTypes.IsScript(file.Path) || Passenger.App.Bdd.FeatureChecks.IsFeature(file.Path)
-                || file.Language == Passenger.Languages.Language.Sql || XamlAssist.LaysOut(file.Path))
-                ? null : WhyNot(context, server: true, markup: true)) ?? context.ReadOnlyWhy,
+            WhyNot = WhyNotLaidOut,
             Menus = [new("Code", 1, 0)],
         }));
         web.AddLintingActions(registry);
-        registry.Add(OverChosen(Tidying.Cleanup, CodeAction(AppActions.CodeCleanup, ActionTitles.CodeCleanup, context => IdeErrors.Observe(actions.Cleanup()), new("Code", 1, 1), markup: true, writes: true)));
-        registry.Add(OverChosen(Tidying.OptimizeImports, CodeAction(AppActions.OptimizeUsings, ActionTitles.OptimizeUsings, context => IdeErrors.Observe(actions.OptimizeUsings()), new("Code", 1, 2), writes: true)));
+        registry.Add(OverChosen(Tidying.Cleanup, new IdeAction(AppActions.CodeCleanup, ActionTitles.CodeCleanup, ActionGroups.Code, context => IdeErrors.Observe(actions.Cleanup()))
+        {
+            WhyNot = WhyNotLaidOut,
+            Menus = [new("Code", 1, 1)],
+        }));
+        IdeAction optimize = CodeAction(AppActions.OptimizeUsings, ActionTitles.OptimizeUsings, context => IdeErrors.Observe(actions.OptimizeUsings()), new("Code", 1, 2), writes: true);
+        // A web language's server is asked for no imports.
+        registry.Add(OverChosen(Tidying.OptimizeImports, optimize with { WhyNot = context => context.File is { } file && this.context.WebOf(file) is not null ? Refusals.NotCSharp : optimize.WhyNot(context) }));
         registry.Add(new IdeAction(AppActions.FindUnusedStepDefinitions, ActionTitles.FindUnusedStepDefinitions, ActionGroups.Code,
             context => IdeErrors.Observe(this.context.Languages.Gherkin.ShowUnusedAsync()))
         {
@@ -1232,9 +1239,9 @@ public sealed class CodeAssist
             };
     }
 
-    /// <summary>The actions that write the file shown whole, wherever the keys are, as Save does; every other that writes acts at
+    /// <summary>The actions of these that write the file shown whole, wherever the keys are, as Save does; every other that writes acts at
     /// the caret, so it is asked of the code alone (<see cref="ActionContext.OnCode"/>).</summary>
-    private static readonly HashSet<string> WholeFile = [AppActions.CodeCleanup, AppActions.OptimizeUsings];
+    private static readonly HashSet<string> WholeFile = [AppActions.OptimizeUsings];
 
     /// <summary>A web file's server as the status bar names it (TypeScript 7.0.2), else by its language (HTML).</summary>
     private string ServerShown(OpenDocument file, WebDocument web) => context.Web?.Invoke()?.DetailOf(file) ?? WebLanguages.Name(web.Kind);

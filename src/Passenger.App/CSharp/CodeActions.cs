@@ -3,7 +3,6 @@ using Avalonia;
 using Passenger.App.Editors;
 using Passenger.App.Web;
 using Passenger.App.Workspace;
-using Passenger.App.Xaml;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Languages.CSharp;
@@ -927,20 +926,21 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     {
         using (BackgroundWork.Scope())
         {
-            await ReformatCore();
+            await LayOutShownAsync(Tidying.Reformat);
         }
     }
 
-    /// <summary>Reformat Code on the file shown, held as the action's work from its first moment until it is done, which it
-    /// tells what it came to: reformatted or not, or why not.</summary>
-    private async Task ReformatCore()
+    /// <summary>Reformat Code or Code Cleanup on the file shown, held as the action's work from its first moment until it is
+    /// done, which it tells what it came to: laid out or not, or why not.</summary>
+    private async Task LayOutShownAsync(Tidying kind)
     {
         if (context.Editors.Active is not { } document)
         {
             return;
         }
-        Words what = ActionTitles.Reformat;
-        using Working? working = context.Work?.Begin(AppActions.Reformat, AssistWords.Reformatting(Words.Verbatim(document.Name)), stoppable: false);
+        Words what = TitleOf(kind);
+        Words name = Words.Verbatim(document.Name);
+        using Working? working = context.Work?.Begin(ActionOf(kind), kind == Tidying.Cleanup ? AssistWords.CleaningUp(name) : AssistWords.Reformatting(name), stoppable: false);
         Words? unready = null;
         LspDocument? Server()
         {
@@ -953,12 +953,14 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         try
         {
-            TextRange? within = Selected(document);
-            if (await ReformatAsync(document, within, Server) is { } done)
+            // Code Cleanup is the whole file's, but of markup, which it lays out alone.
+            TextRange? within = kind == Tidying.Reformat || XamlAssist.LaysOut(document.Path) ? Selected(document) : null;
+            Task<LspDocument?> Asked() => Task.FromResult(Server());
+            if (await (kind == Tidying.Cleanup ? CleanUpAsync(document, Asked, within) : ReformatAsync(document, within, Asked)) is { } done)
             {
                 context.Say(done.Said);
                 working?.Tell(done.Applied, done.Said);
-                if (done.Applied && within is null)
+                if (done.Applied && within is null && kind == Tidying.Reformat)
                 {
                     ReformattedWhole?.Invoke(this, document);
                 }
@@ -1097,24 +1099,26 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         ReformatAsync(document, within, () => Task.FromResult(server()), cancel);
 
     /// <summary><see cref="ReformatAsync(OpenDocument, TextRange?, Func{LspDocument?}, CancellationToken)"/> with a server
-    /// that may be waited for.</summary>
-    internal async Task<Reformatted?> ReformatAsync(OpenDocument document, TextRange? within, Func<Task<LspDocument?>> server, CancellationToken cancel = default)
+    /// that may be waited for, for Reformat Code or, as its last step, Code Cleanup (<paramref name="kind"/>).</summary>
+    internal async Task<Reformatted?> ReformatAsync(OpenDocument document, TextRange? within, Func<Task<LspDocument?>> server, CancellationToken cancel = default,
+        Tidying kind = Tidying.Reformat)
     {
-        if (Reformatted.ReadOnly(document, ActionTitles.Reformat) is { } refused)
+        Words what = TitleOf(kind);
+        if (Reformatted.ReadOnly(document, what) is { } refused)
         {
             return refused;
         }
         if (UsesDotnetFormat(document))
         {
-            return await DotnetFormatOneAsync(document, Tidying.Reformat, within is not null, cancel);
+            return await DotnetFormatOneAsync(document, kind, within is not null, cancel);
         }
         using ChangeTracker asked = new(document.Text);
         within = within is { } range ? WholeLines(document.Text.Snapshot, range) : null;
-        if (await context.Languages.FormatAsync(document, within) is { } done)
+        if (await context.Languages.FormatAsync(document, within, what) is { } done)
         {
             return done;
         }
-        return await server() is { } lsp ? await ServerFormatAsync(lsp, document, ActionTitles.Reformat, asked.MapRange(within), cancel) : null;
+        return await server() is { } lsp ? await ServerFormatAsync(lsp, document, what, asked.MapRange(within), cancel) : null;
     }
 
     /// <summary>How long a save waits for a language server's layout before it goes on without it.</summary>
@@ -1263,72 +1267,55 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     {
         using (BackgroundWork.Scope())
         {
-            await CleanupCore();
+            await LayOutShownAsync(Tidying.Cleanup);
         }
     }
 
-    /// <summary>Code Cleanup on the file, through the language server's own fixes: the unnecessary usings removed
-    /// (IDE0005's fix), the usings sorted, then the file reformatted.</summary>
-    private async Task CleanupCore()
+    /// <summary>Code Cleanup on a file, the window's and an agent's alike, wherever it is asked: in a file the C# server serves the
+    /// unnecessary usings removed and the rest sorted first, then, unless <paramref name="layOut"/> is false, the file laid out
+    /// as Reformat Code lays it out (<see cref="ReformatAsync(OpenDocument, TextRange?, Func{Task{LspDocument?}}, CancellationToken, Tidying)"/>);
+    /// what it did said in the status bar's words. Null with no server to ask where it takes one, or once the file has closed.</summary>
+    internal async Task<Reformatted?> CleanUpAsync(OpenDocument document, Func<Task<LspDocument?>> server, TextRange? within = null, bool layOut = true, CancellationToken cancel = default)
     {
-        // Code Cleanup on XAML reformats it, by the same code style.
-        if (context.Editors.Active is { } shown && XamlService.IsXaml(shown.Path))
+        if (Reformatted.ReadOnly(document, ActionTitles.CodeCleanup) is { } refused)
         {
-            Reformatted done = await context.Languages.Xaml.ReformatMarkupAsync(shown, Selected(shown), ActionTitles.CodeCleanup);
-            context.Say(!done.Applied ? done.Said : done.Changed ? AssistWords.CleanedUpReformatted : AssistWords.AlreadyClean);
-            return;
+            return refused;
         }
-        if (context.Ask(ActionTitles.CodeCleanup) is not { } lsp || context.Editors.Active is not { } document)
-        {
-            return;
-        }
-        try
-        {
-            context.Say(CleanedUp(await CleanUpAsync(lsp, document)));
-        }
-        catch (LanguageServerFailed failed)
-        {
-            context.Failed(ActionTitles.CodeCleanup, failed);
-        }
-    }
-
-    /// <summary>What Code Cleanup says it did to a file.</summary>
-    public static Words CleanedUp(IReadOnlyList<Words> done) => done.Count == 0 ? AssistWords.AlreadyClean : AssistWords.CleanedUpDid(done.Aggregate(AssistWords.CommaThen));
-
-    /// <summary>Code Cleanup on a C# file: the unnecessary usings removed, the usings sorted, then, unless
-    /// <paramref name="layOut"/> is false, the file reformatted by Settings' C# formatter; what it did, in the status bar's
-    /// words ("removed unused usings"), none when the file was clean.</summary>
-    public async Task<IReadOnlyList<Words>> CleanUpAsync(LspDocument lsp, OpenDocument document, bool layOut = true)
-    {
         List<Words> done = [];
-        (bool removed, bool sorted) = await TidyUsings(lsp, document);
-        if (removed)
+        if (context.CSharp?.For(document) is not null)
         {
-            done.Add(AssistWords.RemovedUnusedUsings);
-        }
-        if (sorted)
-        {
-            done.Add(AssistWords.SortedUsings);
-        }
-        string unformatted = document.Text.Snapshot.ToString();
-        if (!layOut)
-        {
-            return done;
-        }
-        if ((UsesDotnetFormat(document) ? await DotnetFormatOneAsync(document, Tidying.Cleanup, false, CancellationToken.None)
-            : await ServerFormatAsync(lsp, document, ActionTitles.CodeCleanup)) is { } formatted)
-        {
-            if (!formatted.Applied)
+            if (await server() is not { } lsp)
             {
-                context.Say(formatted.Said);
+                return null;
             }
-            else if (document.Text.Snapshot.ToString() != unformatted)
+            (bool removed, bool sorted) = await TidyUsings(lsp, document);
+            if (removed)
+            {
+                done.Add(AssistWords.RemovedUnusedUsings);
+            }
+            if (sorted)
+            {
+                done.Add(AssistWords.SortedUsings);
+            }
+        }
+        if (layOut)
+        {
+            Reformatted? laid = await ReformatAsync(document, within, server, cancel, Tidying.Cleanup);
+            if (laid is not { Applied: true })
+            {
+                // The usings tidied stand, with why the rest does not.
+                return laid is null || done.Count == 0 ? laid : new Reformatted(true, true, Clauses.Then(CleanedUp(done), laid.Said));
+            }
+            if (laid.Changed)
             {
                 done.Add(AssistWords.ReformattedClause);
             }
         }
-        return done;
+        return new Reformatted(true, done.Count > 0, CleanedUp(done));
     }
+
+    /// <summary>What Code Cleanup says it did to a file.</summary>
+    private static Words CleanedUp(IReadOnlyList<Words> done) => done.Count == 0 ? AssistWords.AlreadyClean : AssistWords.CleanedUpDid(done.Aggregate(AssistWords.CommaThen));
 
     /// <summary>Runs the server's action of that title at a range, if it offers one; whether it did.</summary>
     private async Task<bool> ApplyNamed(LspDocument lsp, OpenDocument document, TextRange range, IReadOnlyList<Diagnostic> diagnostics, string title)

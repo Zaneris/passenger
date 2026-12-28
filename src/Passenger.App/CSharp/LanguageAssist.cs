@@ -151,8 +151,9 @@ internal abstract class LanguageAssist
     /// <summary>Rename at the caret: its box, or why not.</summary>
     public virtual bool Rename(int caret) => false;
 
-    /// <summary>Reformat Code of a file, the window's and an agent's alike, only <paramref name="within"/> when given.</summary>
-    public virtual Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within) =>
+    /// <summary>A file laid out for Reformat Code or Code Cleanup (<paramref name="what"/>), the window's and an agent's alike,
+    /// only <paramref name="within"/> when given.</summary>
+    public virtual Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what) =>
         Task.FromResult<CodeActions.Reformatted?>(null);
 }
 
@@ -352,13 +353,14 @@ internal sealed class LanguageAssists(EditorArea editors, LinkAssist links, Http
         }
     }
 
-    /// <summary>Reformat Code by a language's own formatter; null where none formats the file, for its language server.</summary>
-    public async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within)
+    /// <summary>A file laid out by its language's own formatter for Reformat Code or Code Cleanup (<paramref name="what"/>); null
+    /// where none formats it, for its language server.</summary>
+    public async Task<CodeActions.Reformatted?> FormatAsync(OpenDocument document, TextRange? within, Words what)
     {
         using ChangeTracker asked = new(document.Text);
         foreach (LanguageAssist language in ladder)
         {
-            if (await language.FormatAsync(document, asked.MapRange(within)) is { } done)
+            if (await language.FormatAsync(document, asked.MapRange(within), what) is { } done)
             {
                 return done;
             }
