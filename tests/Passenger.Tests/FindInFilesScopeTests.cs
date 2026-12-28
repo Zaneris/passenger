@@ -253,13 +253,17 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
 
     /// <summary>#3801: every row the Explorer shows as a project is searched as that project: a Docker Compose project's, no
     /// project MSBuild loads, by the files it names; and several rows chosen together by what each project holds, a project
-    /// nested in one's folder and what lies beside a compose project at the solution's top left to themselves.</summary>
+    /// nested in one's folder and what lies beside a compose project at the solution's top left to themselves; a solution
+    /// folder of loose files alone by those files.</summary>
     private void Each_projects_row_a_compose_projects_too_and_several_rows_together_search_what_those_projects_hold_and_no_others()
     {
         string yard = PathNames.Canonical(TestFolders.Create("scope-yard-"));
         try
         {
-            TestFolders.Write(yard, "Yard.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"App/Plugins/Plugins.csproj\" />\n  <Project Path=\"docker-compose.dcproj\" />\n</Solution>\n");
+            TestFolders.Write(yard, "Yard.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"App/Plugins/Plugins.csproj\" />\n  <Project Path=\"docker-compose.dcproj\" />\n"
+                + "  <Folder Name=\"/Solution Items/\">\n    <File Path=\"notes.txt\" />\n    <File Path=\"LICENSE\" />\n  </Folder>\n</Solution>\n");
+            TestFolders.Write(yard, "notes.txt", "the total\n");
+            TestFolders.Write(yard, "LICENSE", "no such word\n");
             TestFolders.Write(yard, "App/App.csproj", TestProjects.Library());
             TestFolders.Write(yard, "App/Main.cs", "class Main { int total; }\n");
             TestFolders.Write(yard, "App/Plugins/Plugins.csproj", TestProjects.Library());
@@ -273,6 +277,7 @@ public sealed class FindInFilesScopeTests : IClassFixture<FindInFilesScopeTests.
             Holds([compose], "docker-compose.yml");
             Holds([app], "Main.cs");
             Holds([app, compose], "docker-compose.yml", "Main.cs");
+            Holds([window.ExplorerView.Tree.Root!.Children!.Single(r => r.Kind == NodeKind.SolutionFolder)], "notes.txt");
             FindInFilesPopup popup = FromMenu(window, compose, "Replace in Files…");
             Assert.True(popup.Project == compose.Path, $"Replace in Files on the Docker Compose project's row opened on {popup.Project}");
             window.Close();

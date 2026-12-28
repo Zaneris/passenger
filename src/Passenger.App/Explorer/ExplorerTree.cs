@@ -997,7 +997,7 @@ public sealed class ExplorerTree
     private ExplorerNode Entry(SolutionEntry entry, int depth, string? parent) => entry switch
     {
         SolutionFolder folder => new ExplorerNode(NodeKind.SolutionFolder, folder.Name, null, depth, false,
-            node => Entries(folder.Children, node.Depth + 1, folder.Path)) { SolutionPath = folder.Path, Projects = [.. ProjectsIn(folder)] },
+            node => Entries(folder.Children, node.Depth + 1, folder.Path)) { SolutionPath = folder.Path, Projects = [.. ProjectsIn(folder)], Loose = [.. LooseIn(folder)] },
         ProjectModel project => Project(project, depth),
         WebSite site => Folder(site.Folder, depth, dimmed: !Directory.Exists(site.Folder)),
         SolutionItem item => new ExplorerNode(NodeKind.File, item.Name, item.Path, depth, !File.Exists(item.Path), null) { SolutionPath = parent },
@@ -1007,6 +1007,10 @@ public sealed class ExplorerTree
     /// <summary>The projects a solution folder holds, at any depth, by their files.</summary>
     private static IEnumerable<string> ProjectsIn(SolutionFolder folder) =>
         folder.Children.SelectMany(IEnumerable<string> (child) => child switch { ProjectModel project => [project.Path], SolutionFolder inner => ProjectsIn(inner), _ => [] });
+
+    /// <summary>What a solution folder holds that is no project's, at any depth: its loose files and its web sites' folders.</summary>
+    private static IEnumerable<SolutionEntry> LooseIn(SolutionFolder folder) =>
+        folder.Children.SelectMany(IEnumerable<SolutionEntry> (child) => child switch { SolutionItem or WebSite => [child], SolutionFolder inner => LooseIn(inner), _ => [] });
 
     /// <summary>The projects a row stands for: a project, or the loaded ones anywhere under a solution folder; never a shared
     /// project, which builds nothing of its own.</summary>
@@ -2008,6 +2012,9 @@ public sealed class ExplorerNode : Observable, ITreeRow
 
     /// <summary>A solution folder's projects at any depth, by their files; none for any other row.</summary>
     public IReadOnlyList<string> Projects { get; init; } = [];
+
+    /// <summary>A solution folder's loose files and web sites at any depth; none for any other row.</summary>
+    public IReadOnlyList<SolutionEntry> Loose { get; init; } = [];
 
     public bool IsVcsModified => change is ChangeKind.Modified or ChangeKind.Renamed;
     public bool IsVcsAdded => change is ChangeKind.Added;

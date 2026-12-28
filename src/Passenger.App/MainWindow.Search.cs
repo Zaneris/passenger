@@ -141,6 +141,8 @@ public partial class MainWindow
                     break;
                 case { Kind: NodeKind.SolutionFolder }:
                     projects.AddRange(row.Projects);
+                    files.AddRange(row.Loose.OfType<SolutionItem>().Select(item => item.Path));
+                    folders.AddRange(row.Loose.OfType<WebSite>().Select(site => site.Folder));
                     break;
                 case { Kind: NodeKind.Solution }:
                     return kept with { Kind = SearchScopeKind.Solution };
