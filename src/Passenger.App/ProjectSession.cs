@@ -2381,7 +2381,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>Why there is no run configuration to run, debug or profile (the <paramref name="verb"/>): no SDK to
     /// load the projects with, or no executable project (<see cref="Refusals.NothingTo"/>).</summary>
-    public Words NothingTo(string verb) => Refusals.NothingTo(verb, Models.MissingSdk, Folder);
+    public Words NothingTo(string verb) => Refusals.NothingTo(verb, Models.MissingSdk, Folder, reading: Projects.Any(p => p.Exists && p.Evaluated is null));
 
     /// <summary>The folder's projects as the project host builds them at design time, which the language server loads.</summary>
     public ProjectBuilds DesignTimeBuilds { get; }

@@ -2297,6 +2297,10 @@ The databases its files name</value>
     <value>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}}: no executable project</value>
     <comment>Run, Debug or Profile (the verb) where the folder has no executable project to run.</comment>
   </data>
+  <data name="NothingReadTo" xml:space="preserve">
+    <value>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}} yet: the projects are still being read</value>
+    <comment>Run, Debug or Profile (the verb) asked as a folder opens, before MSBuild has said which of its projects are executable.</comment>
+  </data>
   <data name="GoDotTestNeverRunsIn" xml:space="preserve">
     <value>{game} never runs its GoDotTest tests: no scene of it calls GoTest.RunTests, neither its main scene nor a test scene (GoDotTest's README makes one in {folder}), so Godot is not started for them</value>
     <comment>A Godot game's GoDotTest tests asked to run where no scene of the game runs them.</comment>

@@ -2867,6 +2867,11 @@ dotnet format
         <target state="translated" state-qualifier="leveraged-mt">Нечего {verb, select, run {запускать} debug {отлаживать} profile {профилировать} other {{verb}}}: нет исполняемого проекта</target>
         <note>Run, Debug or Profile (the verb) where the folder has no executable project to run.</note>
       </trans-unit>
+      <trans-unit id="NothingReadTo">
+        <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}} yet: the projects are still being read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пока нечего {verb, select, run {запускать} debug {отлаживать} profile {профилировать} other {{verb}}}: проекты ещё читаются</target>
+        <note>Run, Debug or Profile (the verb) asked as a folder opens, before MSBuild has said which of its projects are executable.</note>
+      </trans-unit>
       <trans-unit id="GoDotTestNeverRunsIn">
         <source>{game} never runs its GoDotTest tests: no scene of it calls GoTest.RunTests, neither its main scene nor a test scene (GoDotTest's README makes one in {folder}), so Godot is not started for them</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} никогда не запускает свои тесты GoDotTest: ни одна её сцена не вызывает GoTest.RunTests — ни основная, ни тестовая (README GoDotTest создаёт её в {folder}), поэтому Godot для них не запускается</target>

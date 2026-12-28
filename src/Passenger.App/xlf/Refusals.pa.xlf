@@ -2867,6 +2867,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">{verb, select, run {ਰਨ} debug {ਡੀਬੱਗ} profile {ਪ੍ਰੋਫਾਈਲ} other {{verb}}} ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ: ਕੋਈ ਐਗਜ਼ੀਕਿਊਟੇਬਲ ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ</target>
         <note>Run, Debug or Profile (the verb) where the folder has no executable project to run.</note>
       </trans-unit>
+      <trans-unit id="NothingReadTo">
+        <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}} yet: the projects are still being read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{verb, select, run {ਰਨ} debug {ਡੀਬੱਗ} profile {ਪ੍ਰੋਫਾਈਲ} other {{verb}}} ਕਰਨ ਲਈ ਅਜੇ ਕੁਝ ਨਹੀਂ: ਪ੍ਰੋਜੈਕਟ ਅਜੇ ਪੜ੍ਹੇ ਜਾ ਰਹੇ ਹਨ</target>
+        <note>Run, Debug or Profile (the verb) asked as a folder opens, before MSBuild has said which of its projects are executable.</note>
+      </trans-unit>
       <trans-unit id="GoDotTestNeverRunsIn">
         <source>{game} never runs its GoDotTest tests: no scene of it calls GoTest.RunTests, neither its main scene nor a test scene (GoDotTest's README makes one in {folder}), so Godot is not started for them</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} ਆਪਣੇ GoDotTest ਟੈਸਟ ਕਦੇ ਨਹੀਂ ਚਲਾਉਂਦੀ: ਇਸ ਦਾ ਕੋਈ ਸੀਨ GoTest.RunTests ਕਾਲ ਨਹੀਂ ਕਰਦਾ, ਨਾ ਇਸ ਦਾ ਮੁੱਖ ਸੀਨ ਨਾ ਕੋਈ ਟੈਸਟ ਸੀਨ (GoDotTest ਦਾ README {folder} ਵਿੱਚ ਇੱਕ ਬਣਾਉਂਦਾ ਹੈ), ਇਸ ਲਈ ਉਨ੍ਹਾਂ ਲਈ Godot ਸ਼ੁਰੂ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ</target>

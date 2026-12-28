@@ -2867,6 +2867,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{verb, select, run {रन} debug {डीबग} profile {प्रोफ़ाइल} other {{verb}}} करने को कुछ नहीं: कोई एक्ज़िक्यूटेबल प्रोजेक्ट नहीं</target>
         <note>Run, Debug or Profile (the verb) where the folder has no executable project to run.</note>
       </trans-unit>
+      <trans-unit id="NothingReadTo">
+        <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}} yet: the projects are still being read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{verb, select, run {रन} debug {डीबग} profile {प्रोफ़ाइल} other {{verb}}} करने को अभी कुछ नहीं: प्रोजेक्ट अभी पढ़े जा रहे हैं</target>
+        <note>Run, Debug or Profile (the verb) asked as a folder opens, before MSBuild has said which of its projects are executable.</note>
+      </trans-unit>
       <trans-unit id="GoDotTestNeverRunsIn">
         <source>{game} never runs its GoDotTest tests: no scene of it calls GoTest.RunTests, neither its main scene nor a test scene (GoDotTest's README makes one in {folder}), so Godot is not started for them</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} अपने GoDotTest टेस्ट कभी नहीं चलाता: इसका कोई सीन GoTest.RunTests कॉल नहीं करता, न इसका मुख्य सीन न कोई टेस्ट सीन (GoDotTest का README {folder} में एक बनाता है), इसलिए उनके लिए Godot शुरू नहीं किया जाता</target>

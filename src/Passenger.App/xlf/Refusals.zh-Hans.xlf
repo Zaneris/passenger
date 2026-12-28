@@ -2867,6 +2867,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">没有可{verb, select, run {运行} debug {调试} profile {探查} other { {verb} }}的内容：没有可执行项目</target>
         <note>Run, Debug or Profile (the verb) where the folder has no executable project to run.</note>
       </trans-unit>
+      <trans-unit id="NothingReadTo">
+        <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}} yet: the projects are still being read</source>
+        <target state="translated" state-qualifier="leveraged-mt">暂无可{verb, select, run {运行} debug {调试} profile {探查} other { {verb} }}的内容：仍在读取项目</target>
+        <note>Run, Debug or Profile (the verb) asked as a folder opens, before MSBuild has said which of its projects are executable.</note>
+      </trans-unit>
       <trans-unit id="GoDotTestNeverRunsIn">
         <source>{game} never runs its GoDotTest tests: no scene of it calls GoTest.RunTests, neither its main scene nor a test scene (GoDotTest's README makes one in {folder}), so Godot is not started for them</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} 从不运行其 GoDotTest 测试：它的场景（无论是主场景还是测试场景，GoDotTest 的 README 会在 {folder} 中创建一个测试场景）都不调用 GoTest.RunTests，因此不会为这些测试启动 Godot</target>

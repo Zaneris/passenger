@@ -2867,6 +2867,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{verb, select, run {実行} debug {デバッグ} profile {プロファイル} other {{verb}}}するものがありません: 実行可能なプロジェクトがありません</target>
         <note>Run, Debug or Profile (the verb) where the folder has no executable project to run.</note>
       </trans-unit>
+      <trans-unit id="NothingReadTo">
+        <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}} yet: the projects are still being read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{verb, select, run {実行} debug {デバッグ} profile {プロファイル} other {{verb}}}するものがまだありません: プロジェクトを読み込んでいます</target>
+        <note>Run, Debug or Profile (the verb) asked as a folder opens, before MSBuild has said which of its projects are executable.</note>
+      </trans-unit>
       <trans-unit id="GoDotTestNeverRunsIn">
         <source>{game} never runs its GoDotTest tests: no scene of it calls GoTest.RunTests, neither its main scene nor a test scene (GoDotTest's README makes one in {folder}), so Godot is not started for them</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} は GoDotTest のテストを決して実行しません: メイン シーンもテスト シーン (GoDotTest の README は {folder} に作成します) も含め、どのシーンも GoTest.RunTests を呼び出していないため、テストのために Godot は起動されません</target>

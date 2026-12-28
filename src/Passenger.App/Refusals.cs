@@ -249,9 +249,9 @@ public static partial class Refusals
     public static Words OnPathAlready(string root) => OnShellPathAlready(PathNames.Shown(root, null));
 
     /// <summary>No run configuration to run, debug or profile (the <paramref name="verb"/>): the folder has no SDK to
-    /// load its projects with (<see cref="NoSdk"/>), or no executable project.</summary>
-    public static Words NothingTo(string verb, MissingSdk? missing, string? folder) =>
-        missing is null ? NoExecutableProjectTo(verb) : NoSdk(missing, folder);
+    /// load its projects with (<see cref="NoSdk"/>), some are not read yet (<paramref name="reading"/>), or none is executable.</summary>
+    public static Words NothingTo(string verb, MissingSdk? missing, string? folder, bool reading) =>
+        missing is not null ? NoSdk(missing, folder) : reading ? NothingReadTo(verb) : NoExecutableProjectTo(verb);
 
     /// <summary>A Godot game's GoDotTest tests asked to run where no scene of the game calls GoTest.RunTests, so a run would
     /// start Godot and run none until stopped: said before it starts.</summary>

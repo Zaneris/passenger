@@ -126,7 +126,7 @@ public sealed partial class LanguageServerProjectsTests
         Ui.Settle();
     }
 
-    /// <summary>Calculate Code Metrics, begun by the empty window's link, stopped by the toolbar's Stop as it waits on the server.</summary>
+    /// <summary>Calculate Code Metrics, begun by the empty window's link, stopped by Stop Background Work as it waits on the server.</summary>
     private static void StopMetrics(MainWindow window, Button link)
     {
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -140,7 +140,7 @@ public sealed partial class LanguageServerProjectsTests
             Ui.AwaitPumped(held, "the metrics request to reach the language server connection");
             Working work = Assert.IsType<Working>(window.Actions.Work.Of(AppActions.CalculateCodeMetrics));
             Assert.StartsWith("Calculating code metrics for ", work.Stage.English, StringComparison.Ordinal);
-            Ui.Click(window.FindControl<Button>("StopButton")!, settle: false);
+            Assert.True(window.Perform(AppActions.StopWork), $"Stop Background Work did not run: {window.Status}");
             Ui.Await(heard.DoneAsync(default), "Stop to finish the metrics action");
             Assert.Equal((true, "Calculate Code Metrics stopped"), (heard.Outcome?.Failed, heard.Outcome?.Said.English));
             Assert.Null(window.Actions.Work.Of(AppActions.CalculateCodeMetrics));

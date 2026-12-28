@@ -438,7 +438,11 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         window.ApplySettings(window.Settings with { AskBeforeRerun = true });
         try
         {
-            Assert.True(window.Perform(AppActions.RunProgram), $"Run could not run: {window.Status}");
+            // Run is asked for once the projects are read, which says until then that they are not.
+            string reading = Refusals.NothingReadTo("run").Shown;
+            string? Refused() => window.Actions.WhyNot(AppActions.RunProgram, window.Actions.Context())?.Shown;
+            Ui.WaitFor(() => Refused() is not { } why || why != reading, "the projects read");
+            Assert.True(window.Perform(AppActions.RunProgram), $"Run could not run: {Refused()}");
             Ui.WaitFor(() => window.Runner.IsRunning && Processes.ReadId(started) > 0, "the program to run", TimeSpan.FromMinutes(2));
             Assert.True(!window.Builds.WatchesHotReload && UnpromptedQuestion.Showing is null, "The first Run ran with Hot Reload, or asked about it before anything was saved");
             int first = Processes.ReadId(started);
@@ -707,7 +711,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             output.GoTo(output.Document.Snapshot.GetPosition(opcode));
             output.Focus();
             Ui.Press(window, AppActions.Keymap().ShortcutsFor(AppActions.QuickDocumentation).First().Notation());
-            Ui.WaitFor(() => window.Assist.HoverText?.StartsWith("ldc.i4.1", StringComparison.Ordinal) == true, () => $"the caret's opcode's help, not \"{window.Assist.HoverText}\"");
+            Ui.WaitFor(() => window.Assist.HoverText?.StartsWith("ldc.i4.1", StringComparison.Ordinal) == true, () => $"the caret's opcode's help, not \"{window.Assist.HoverText}\" (the keys in Compiled Code: {output.IsKeyboardFocusWithin}, its code shown: {output.IsEffectivelyVisible}, the caret at {output.CaretPosition})");
 
             // A change to the file since the build says over its code that it is of the build before.
             Ui.PlaceAfter(window.EditorArea.CodeEditor, "return 1");

@@ -2867,6 +2867,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Nichts zu {verb, select, run {ausführen} debug {debuggen} profile {profilieren} other {{verb}}}: kein ausführbares Projekt</target>
         <note>Run, Debug or Profile (the verb) where the folder has no executable project to run.</note>
       </trans-unit>
+      <trans-unit id="NothingReadTo">
+        <source>Nothing to {verb, select, run {run} debug {debug} profile {profile} other {{verb}}} yet: the projects are still being read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Noch nichts zu {verb, select, run {ausführen} debug {debuggen} profile {profilieren} other {{verb}}}: Die Projekte werden noch gelesen</target>
+        <note>Run, Debug or Profile (the verb) asked as a folder opens, before MSBuild has said which of its projects are executable.</note>
+      </trans-unit>
       <trans-unit id="GoDotTestNeverRunsIn">
         <source>{game} never runs its GoDotTest tests: no scene of it calls GoTest.RunTests, neither its main scene nor a test scene (GoDotTest's README makes one in {folder}), so Godot is not started for them</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} führt seine GoDotTest-Tests nie aus: Keine seiner Szenen ruft GoTest.RunTests auf, weder seine Hauptszene noch eine Testszene (die README von GoDotTest erstellt eine in {folder}), daher wird Godot für sie nicht gestartet</target>
