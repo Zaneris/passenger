@@ -30,10 +30,10 @@ namespace Passenger.Tests;
 public sealed class TerminalTests
 {
     /// <summary>A shell in the Terminal starts in the window's folder, takes commands and hides as it exits; a full-screen
-    /// program's screen gives the shell's back, its questions are answered, an emoji takes two columns, a Hindi or Punjabi
-    /// word its own, drawn joined, Arabic and Hebrew in the order read, and an input method's text goes in as committed; the
-    /// scrollback holds output, which the Terminal's own Find searches, its place, a selection and a long line through a
-    /// resize, a long log costing a line and frame what a short one does, Clear Buffer leaves the prompt, the cursor its shape.</summary>
+    /// program's screen gives the shell's back, its questions are answered, an emoji takes two columns, and an input
+    /// method's text goes in as committed; the scrollback holds output, which the Terminal's own Find searches, its place, a
+    /// selection and a long line through a resize, a long log costing a line and frame what a short one does, Clear Buffer
+    /// leaves the prompt, the cursor its shape.</summary>
     [AvaloniaFact]
     public void A_shell_in_the_terminal_takes_commands_draws_what_programs_write_and_keeps_its_scrollback()
     {
@@ -51,8 +51,6 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("a log in colour streaming up the screen costs a frame what one changed row does", t => t.A_log_in_colour_streaming_up_the_screen_costs_a_frame_what_one_changed_row_does());
         Flow.StepApart<TerminalTests>("copy on selection copies a finished drag only when enabled", t => t.Copy_on_selection_copies_a_finished_drag_only_when_enabled());
         Flow.StepApart<TerminalTests>("the terminal draws the configured cursor shape", t => t.The_terminal_draws_the_configured_cursor_shape(CursorShape.Bar, false, true, false));
-        Flow.StepApart<TerminalTests>("a Hindi or Punjabi word is drawn with its letters joined on the columns the program counts", t => t.A_Hindi_or_Punjabi_word_is_drawn_with_its_letters_joined_on_the_columns_the_program_counts());
-        Flow.StepApart<TerminalTests>("Arabic and Hebrew among English are drawn in the order read with Arabic joined and pointed at where they are seen", t => t.Arabic_and_Hebrew_among_English_are_drawn_in_the_order_read_with_Arabic_joined_and_pointed_at_where_they_are_seen());
     }
 
     private void The_terminal_draws_the_configured_cursor_shape(CursorShape style, bool centre, bool left, bool bottom)
@@ -365,7 +363,8 @@ public sealed class TerminalTests
     /// cursor after it, a selection over them its text) and is drawn whole across them, its conjuncts joined: pra, a pa,
     /// a virama and a ra in two columns, inks far less than its pa with the virama and its ra drawn apart, as the virama
     /// goes and the ra becomes a stroke under the pa, where a cell drawn alone inked the same either way.</summary>
-    private void A_Hindi_or_Punjabi_word_is_drawn_with_its_letters_joined_on_the_columns_the_program_counts()
+    [AvaloniaFact]
+    public void A_Hindi_or_Punjabi_word_is_drawn_with_its_letters_joined_on_the_columns_the_program_counts()
     {
         foreach (string language in (string[])["hi", "pa"])
         {
@@ -476,7 +475,8 @@ public sealed class TerminalTests
     /// and one of letters that join nothing with a letter in each cell; the cursor stands after the row's text and, on
     /// a Hebrew word's first letter, at that word's right end; a drag over cells as they are seen chooses the letters
     /// drawn there, filled where they stand, and copies them in the order written; a match is filled there too.</summary>
-    private void Arabic_and_Hebrew_among_English_are_drawn_in_the_order_read_with_Arabic_joined_and_pointed_at_where_they_are_seen()
+    [AvaloniaFact]
+    public void Arabic_and_Hebrew_among_English_are_drawn_in_the_order_read_with_Arabic_joined_and_pointed_at_where_they_are_seen()
     {
         foreach ((string script, int letter) in (ReadOnlySpan<(string, int)>)[("Arabic", 'ب'), ("Hebrew", 'ש')])
         {
