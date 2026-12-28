@@ -28,6 +28,14 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-27
+
+- `McpDebuggingTests`' `An_agents_debug_sessions_start_end_and_say_what_they_wait_for_on_Passengers_own_runtime`, its attach step, on
+  the Mac under other agents' load at 23c689e0b ("debug_attach failed: Already under way: Attaching to LoopingConsoleApp…"):
+  **a race in the IDE**. The word that a call is given up and the call after it reach Passenger in either order; the attach given up
+  was ended only once its word had come, so the next, come first, was refused. It waits now for that call to end or answer (#3736).
+  The step sends the next attach a second before the word, which fails each time without the mend.
+
 ## 2026-12-25
 
 - `FormsWindowsTests.A_windows_function_nobody_answers_is_named_once_…` on the Ubuntu VM at 20fcc6bce ("the app never said "asked, ", but: ;
