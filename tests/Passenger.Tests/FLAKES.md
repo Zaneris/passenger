@@ -3376,7 +3376,7 @@ The one-off report-lane failures of the 0.3.0 PR's CI run 41847036147 (#1268):
   that notice to its standard output; 24 burners with the tests at nice 15 failed both so. **The test** read the runtime's
   words as the program's; it reads the program's own, and a let-go that gives up is now told in the debug console
   (6822d614).
-- `MigrationsTests`' `A_missing_tool_and_Design_package_are_found_before_the_command_fixed_in_place_and_the_command_made`,
+- `MigrationsSetupTests`' `A_missing_tool_and_Design_package_are_found_before_the_command_fixed_in_place_and_the_command_made`,
   the Mac under load, twice alone and once in four loaded runs here (#532): "Undo asked 0 questions". The test clicked
   the project's row, undid, and clicked the same row again for the second undo; when the first undo came back within the
   500 ms of a double click (0.43 s here), the second press was the row's double click, which opened Shop.csproj in an
